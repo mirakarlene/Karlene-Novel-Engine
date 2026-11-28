@@ -16,14 +16,6 @@ public sealed partial class ProjectParametersWindow
     {
         var panel = new StackPanel();
         var heading = Heading("Главное меню");
-        heading.Margin = new(0, 0, 0, 4);
-        panel.Children.Add(heading);
-        AddField(panel, "Переход при старте истории", storyStartInput);
-        AddField(panel, "Переход при выходе в главное меню", mainMenuReturnInput);
-        ParameterLayout.Compact(panel);
-        foreach (var row in panel.Children.OfType<Grid>()) row.Margin = new(0);
-        ParameterLayout.SpreadFields(panel);
-        panel.Children.Remove(heading);
         var header = new DockPanel();
         var priority = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(8, 0, 0, 0) };
         priority.Children.Add(new TextBlock { Text = "Приоритет ПКМ", Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -38,10 +30,21 @@ public sealed partial class ProjectParametersWindow
         heading.Margin = new(0);
         heading.VerticalAlignment = VerticalAlignment.Center;
         header.Children.Add(heading);
-        panel.Children.Insert(0, header);
+        panel.Children.Add(header);
+        panel.Children.Add(ParameterLayout.Columns(Transition("Переход при старте истории", storyStartInput),
+            Transition("Переход при выходе в главное меню", mainMenuReturnInput)));
+        ParameterLayout.Compact(panel);
         var card = Card(panel);
         card.Padding = new(12, 3, 12, 3);
         return card;
+
+        static StackPanel Transition(string label, MenuTransitionInput input)
+        {
+            var field = new StackPanel();
+            field.Children.Add(new TextBlock { Text = label, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            field.Children.Add(input);
+            return field;
+        }
     }
 
     private sealed class MenuTransitionInput : DockPanel
@@ -69,6 +72,8 @@ public sealed partial class ProjectParametersWindow
             direction.ToolTip = "Направление перехода";
             duration.Margin = new(4, 0, 0, 0);
             direction.Margin = new(4, 0, 0, 0);
+            direction.Width = 104;
+            kind.Margin = new(0);
             SetDock(duration, Dock.Right);
             SetDock(direction, Dock.Right);
             Children.Add(duration);

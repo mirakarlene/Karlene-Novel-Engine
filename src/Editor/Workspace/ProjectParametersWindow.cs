@@ -96,25 +96,36 @@ public sealed partial class ProjectParametersWindow : Window
         var performance = new StackPanel(); performance.Children.Add(Heading("Производительность"));
         ((TextBlock)performance.Children[0]).Margin = new(0, 0, 0, 4);
         var resourceFields = new StackPanel();
-        var asyncFields = new StackPanel();
-        var audioFields = new StackPanel();
+        var processingFields = new StackPanel();
         var cache = new DockPanel { LastChildFill = true }; GraphicsInput.CacheLimitInput.MinWidth = 80; GraphicsInput.CacheLimitInput.Width = 90; DockPanel.SetDock(GraphicsInput.CacheLimitInput, Dock.Right);
         cache.Children.Add(GraphicsInput.CacheLimitInput); cache.Children.Add(GraphicsInput.LimitCacheInput); resourceFields.Children.Add(cache);
         cache.ToolTip = "Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.";
         AddSwitch(resourceFields, "unload", "Выгружать ресурсы прошлой сцены", value.UnloadPreviousScene);
-        AddSwitch(resourceFields, "preload", "Предзагрузка сцен", value.Preloading);
-        AddField(asyncFields, "Лимит асинхронных задач", AsyncTasksInput);
-        AddField(asyncFields, "Количество сцен", PreloadInput);
-        AddField(audioFields, "Аудио буфер", AudioBufferInput);
-        AddField(audioFields, "Аудиобэкенд", AudioBackendInput);
-        var performanceFields = new UniformGrid { Columns = 3 };
-        foreach (var group in new[] { resourceFields, asyncFields, audioFields })
+        var preloadRow = new DockPanel();
+        var preloadCount = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var preloadLabel = new Label { Content = "Количество сцен", Target = PreloadInput, Padding = new(0),
+            Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(PreloadInput, preloadLabel);
+        PreloadInput.Width = 62;
+        PreloadInput.Margin = new(0);
+        preloadCount.Children.Add(preloadLabel);
+        preloadCount.Children.Add(PreloadInput);
+        DockPanel.SetDock(preloadCount, Dock.Right);
+        preloadRow.Children.Add(preloadCount);
+        AddSwitch(preloadRow, "preload", "Предзагрузка сцен", value.Preloading);
+        resourceFields.Children.Add(preloadRow);
+        AddField(processingFields, "Лимит асинхронных задач", AsyncTasksInput);
+        AddField(processingFields, "Аудио буфер", AudioBufferInput);
+        AddField(processingFields, "Аудиобэкенд", AudioBackendInput);
+        ParameterLayout.Compact(resourceFields);
+        ParameterLayout.Compact(processingFields);
+        foreach (var row in processingFields.Children.OfType<Grid>())
         {
-            ParameterLayout.Compact(group);
-            if (group != audioFields) group.Margin = new(0, 0, 10, 0);
-            performanceFields.Children.Add(group);
+            row.Margin = new(0, 0, 0, 1);
+            row.ColumnDefinitions[0].Width = new(0.50, GridUnitType.Star);
+            row.ColumnDefinitions[1].Width = new(0.50, GridUnitType.Star);
         }
-        performance.Children.Add(performanceFields);
+        performance.Children.Add(ParameterLayout.Columns(resourceFields, processingFields));
         var left = Card(graphics); var right = Card(performance); columns.Children.Add(left); columns.Children.Add(right); Grid.SetColumn(right, 2); body.Children.Add(columns);
         var console = new StackPanel(); console.Children.Add(Heading("Консоль"));
         AddField(console, "Режим отображения", ConsoleModeInput);
@@ -179,7 +190,7 @@ public sealed partial class ProjectParametersWindow : Window
         var buildCards = BuildInput.Children.OfType<Border>().ToArray();
         foreach (var card in buildCards) { ParameterLayout.SpreadFields((Panel)card.Child); }
         var runtimePage = ParameterLayout.Cards(left, right, Card(console), MenuSettingsCard());
-        foreach (FrameworkElement card in runtimePage.Children) card.Margin = new(0, 0, 0, 4);
+        foreach (FrameworkElement card in runtimePage.Children) card.Margin = new(0, 0, 0, 6);
         pages.Add(runtimePage);
         pages.Add(ParameterLayout.Cards(storageCard, diagnosticCard));
         pages.Add(ParameterLayout.Cards(BuildInput, securityCard));
@@ -200,7 +211,7 @@ public sealed partial class ProjectParametersWindow : Window
         var root = new DockPanel { Margin = new(12) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); root.Children.Add(pageContent); Content = root; ShowPage(0);
         foreach (var text in Descendants(columns).OfType<TextBlock>()) text.TextWrapping = TextWrapping.Wrap;
         foreach (var check in switches.Values) if (check.Content is string label) check.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
-        foreach (var input in new[] { GraphicsInput.ApiInput, GraphicsInput.FpsInput, GraphicsInput.MsaaInput, TextureInput, GraphicsInput.CacheLimitInput, AsyncTasksInput, AudioBufferInput, CornerInput }) input.Margin = new(0, 3, 0, 5);
+        foreach (var input in new[] { GraphicsInput.ApiInput, GraphicsInput.FpsInput, GraphicsInput.MsaaInput, TextureInput, CornerInput }) input.Margin = new(0, 3, 0, 5);
     }
     internal void ShowPage(int page)
     {

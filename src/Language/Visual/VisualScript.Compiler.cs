@@ -257,16 +257,16 @@ public sealed partial class VisualScript
     private static string DialogueCommand(ScriptNode node)
     {
         string speaker = node.Speaker.Length == 0 ? "nil" : Quote(node.Speaker);
-        if (node.Kind == ScriptNodeKind.Dialogue && node.SpeakerId.Length == 0 && !node.Narration) return $"d({speaker}, {Quote(node.Text)})";
+        string? nameColor = string.IsNullOrWhiteSpace(node.SpeakerColorOverride) ? null : node.SpeakerColorOverride;
+        if (node.Kind == ScriptNodeKind.Dialogue && node.SpeakerId.Length == 0 && !node.Narration && nameColor == null) return $"d({speaker}, {Quote(node.Text)})";
         string profile = node.SpeakerId.Length == 0 ? "nil" : Quote(node.SpeakerId);
         string effect = node.Kind == ScriptNodeKind.EffectDialogue
             ? Quote(System.Text.Json.JsonSerializer.Serialize(node.TextEffect ?? new TextEffectSettings(), EngineSettings.JsonOptions)) : "nil";
-        string options = node.Narration ? ", true" : "";
-        if (node.Kind == ScriptNodeKind.ReverseDialogue)
-        {
-            int flags = (node.RevealFromStart ? 0 : 1) | (node.ReverseWords ? 2 : 0) | (node.ReverseLetters ? 4 : 0);
-            options = $", {(node.Narration ? "true" : "false")}, {flags}";
-        }
+        string narration = node.Narration ? "true" : "false";
+        string? reverse = node.Kind == ScriptNodeKind.ReverseDialogue
+            ? Number((node.RevealFromStart ? 0 : 1) | (node.ReverseWords ? 2 : 0) | (node.ReverseLetters ? 4 : 0)) : null;
+        string options = nameColor != null ? $", {narration}, {reverse ?? "nil"}, {Quote(nameColor)}" :
+            reverse != null ? $", {narration}, {reverse}" : node.Narration ? ", true" : "";
         return $"kne_say({speaker}, {Quote(node.Text)}, {profile}, {effect}, {(node.Kind == ScriptNodeKind.AutoDialogue ? Number(node.Duration) : "nil")}, {(node.Skippable ? "true" : "false")}{options})";
     }
 

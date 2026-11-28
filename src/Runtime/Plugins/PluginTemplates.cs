@@ -1,11 +1,19 @@
 using System.Globalization;
 using System.IO;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace KNE;
 
 internal static class PluginTemplates
 {
+    private static readonly JsonSerializerOptions ManifestOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     internal static void Create(string path, string author)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -27,10 +35,10 @@ internal static class PluginTemplates
             ? $$"""
                 using KNE;
 
-                [KnePluginMetadata(Name = {{JsonSerializer.Serialize(name)}}, Author = {{JsonSerializer.Serialize(author)}},
+                [KnePluginMetadata(Name = {{SymbolDisplay.FormatLiteral(name, quote: true)}}, Author = {{SymbolDisplay.FormatLiteral(author, quote: true)}},
                     CreatedAt = "{{date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}}", Version = "1.0.0",
                     CreatedWithKne = "{{version}}", MinimumKneVersion = "{{version}}",
-                    Readme = {{JsonSerializer.Serialize(readme)}}, Permissions = PluginPermission.None)]
+                    Readme = {{SymbolDisplay.FormatLiteral(readme, quote: true)}}, Permissions = PluginPermission.None)]
                 [KnePluginContribution("blocks", 0)]
                 public sealed class NewPlugin : IKnePlugin
                 {
@@ -58,7 +66,7 @@ internal static class PluginTemplates
                 {
                     Name = name, Author = author, CreatedAt = date, Version = "1.0.0", CreatedWithKne = version,
                     MinimumKneVersion = version, Readme = readme, Permissions = PluginPermission.None, Contributions = []
-                }, new JsonSerializerOptions { WriteIndented = true });
+                }, ManifestOptions);
             }
         }
         catch

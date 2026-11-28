@@ -17,6 +17,7 @@ internal static class InlineTextPresentation
         public int Offset;
         public int VisibleEnd;
         public bool PreserveLayout;
+        public bool IgnoreInlineColor;
         public object? Fonts;
         public InlineTextDocument? Document;
         public int[]? TextElements;
@@ -41,7 +42,7 @@ internal static class InlineTextPresentation
     internal static void CopyFonts(DependencyObject source, DependencyObject target) =>
         target.SetValue(FontContextProperty, source.GetValue(FontContextProperty));
 
-    public static void Apply(TextBlock target, string markup, int? visibleLength = null, int? visibleSuffix = null, bool preserveLayout = false, int? visiblePrefix = null)
+    public static void Apply(TextBlock target, string markup, int? visibleLength = null, int? visibleSuffix = null, bool preserveLayout = false, int? visiblePrefix = null, bool ignoreInlineColor = false)
     {
         var cache = caches.GetOrCreateValue(target);
         bool changed = cache.Markup != markup;
@@ -65,9 +66,10 @@ internal static class InlineTextPresentation
         var fonts = (FontContext?)target.GetValue(FontContextProperty);
         int start = preserveLayout ? 0 : offset;
         if (!changed && cache.Length == length && cache.Offset == offset && cache.VisibleEnd == visibleEnd && cache.PreserveLayout == preserveLayout &&
-            ReferenceEquals(cache.Fonts, fonts) && target.Text == document.Text[start..length]) return;
+            cache.IgnoreInlineColor == ignoreInlineColor && ReferenceEquals(cache.Fonts, fonts) && target.Text == document.Text[start..length]) return;
         cache.Markup = markup; cache.Length = length;
         cache.Offset = offset; cache.VisibleEnd = visibleEnd; cache.Fonts = fonts; cache.PreserveLayout = preserveLayout;
+        cache.IgnoreInlineColor = ignoreInlineColor;
         bool hasStyles = document.Runs.Count > 0 || preserveLayout && (offset > 0 || visibleEnd < length);
         if (!hasStyles) target.Inlines.Clear();
         target.Text = document.Text[start..length];
@@ -92,7 +94,7 @@ internal static class InlineTextPresentation
             if (begin < visibleEnd && end > visibleEnd) { Add(begin, visibleEnd, style); Add(visibleEnd, end, style); return; }
             var inline = new Run(document.Text[begin..end]);
             if (end <= offset || begin >= visibleEnd) inline.Foreground = Brushes.Transparent;
-            else if (style?.Color is { } color) inline.Foreground = Brush(color);
+            else if (!ignoreInlineColor && style?.Color is { } color) inline.Foreground = Brush(color);
             if (style?.Bold == true) inline.FontWeight = FontWeights.Bold;
             if (style?.Italic == true) inline.FontStyle = FontStyles.Italic;
             if (style?.Size is double size) inline.FontSize = size;

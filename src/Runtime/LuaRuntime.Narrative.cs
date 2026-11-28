@@ -69,6 +69,7 @@ public sealed partial class LuaRuntime
         Register(nameof(UpdateCharacterForLua), "kne_update_character");
         Register(nameof(CheckCharacterForLua), "kne_check_character");
         Register(nameof(PrepareDialogueForLua), "kne_prepare_dialogue");
+        Register(nameof(NormalizeSpeakerColorForLua), "kne_speaker_color");
         Register(nameof(ClearNarrativeText), "kne_clear_remembered_text");
         Register(nameof(ApplyHistorySizeForLua), "kne_set_history_size");
         Register(nameof(RecordChoiceForLua), "kne_record_history_choice");
@@ -78,7 +79,7 @@ public sealed partial class LuaRuntime
     /// <summary>Clears the displayed text without adding a user-input stop.</summary>
     public void ClearNarrativeText()
     {
-        lock (stateLock) story = story with { Speaker = "", Text = "", Character = null, TextEffect = null, RemainingSeconds = null, EraseProgress = 0, Localized = null };
+        lock (stateLock) story = story with { Speaker = "", Text = "", Character = null, TextEffect = null, SpeakerColorOverride = null, RemainingSeconds = null, EraseProgress = 0, Localized = null };
     }
 
     /// <summary>Validates and registers a profile, returning failures as Lua-safe data.</summary>
@@ -113,6 +114,10 @@ public sealed partial class LuaRuntime
     /// <summary>Checks that a default speaker references a registered character.</summary>
     public string CheckCharacterForLua(string id) => id is not null && characters.ContainsKey(id)
         ? "" : "Персонаж не зарегистрирован: " + id;
+
+    public string[] NormalizeSpeakerColorForLua(string value) => string.IsNullOrWhiteSpace(value) ? ["", ""] :
+        InlineText.TryParseRgbColor(value, out string color) ? [color, ""] :
+        ["", "Цвет имени: укажите #RRGGBB или rgb(0–255,0–255,0–255)."];
 
     /// <summary>Returns resolved speaker, immutable profile JSON, effect JSON and an error string.</summary>
     public string[] PrepareDialogueForLua(string speaker, string? characterId, string? effectJson)
@@ -151,7 +156,7 @@ public sealed partial class LuaRuntime
         if (visible == null && value["reveal_visible"] is { } revealed) visible = Convert.ToInt32(revealed);
         return frame with
         {
-            Character = character, TextEffect = effect,
+            Character = character, TextEffect = effect, SpeakerColorOverride = value["speaker_color"] as string,
             PresentationId = Convert.ToInt64(value["presentation_id"] ?? 0),
             RemainingSeconds = remaining,
             IsSkippable = value["skippable"] as bool? != false,

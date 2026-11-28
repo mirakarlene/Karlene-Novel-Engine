@@ -6,6 +6,29 @@ namespace KNE.Tests;
 
 public sealed class NarrativeRuntimeTests
 {
+    [Theory]
+    [InlineData(ScriptNodeKind.Dialogue, "rgb(12, 34, 56)", "#0C2238")]
+    [InlineData(ScriptNodeKind.AutoDialogue, "#aAbBcC", "#AABBCC")]
+    [InlineData(ScriptNodeKind.EffectDialogue, "#aAbBcC", "#AABBCC")]
+    [InlineData(ScriptNodeKind.ReverseDialogue, "rgb(12, 34, 56)", "#0C2238")]
+    [InlineData(ScriptNodeKind.Dialogue, "", null)]
+    public async Task SpeakerOverrideFlowsFromGraphThroughWorker(ScriptNodeKind kind, string color, string? expected)
+    {
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        var line = graph.Nodes.Single(node => node.Id == "dialogue");
+        line.Kind = kind;
+        line.Text = "Мира";
+        line.Speaker = "Анна";
+        line.Duration = 1;
+        line.SpeakerColorOverride = color;
+        var project = await VisualScriptTests.LoadGraphAsync(fixture, graph);
+        await using var runtime = new ProcessGameSession(project, _ => { }) { InitialDialogueSpeed = 0 };
+        await runtime.StartAsync();
+        Assert.Equal("Анна", runtime.Story.Speaker);
+        Assert.Equal(expected, runtime.Story.SpeakerColorOverride);
+    }
+
     [Fact]
     public async Task Character_RegistersWithoutVisuals_ResolvesExplicitProfile_AndKeepsManualSpeakerAndNarratorIndependent()
     {
@@ -41,6 +64,7 @@ public sealed class NarrativeRuntimeTests
     [InlineData("register_character('{\"unknown\":1}')", "unknown")]
     [InlineData("register_character('{}'); register_character('{\"name\":\"Different\"}')", "уже зарегистрирован")]
     [InlineData("kne_say(nil,'missing','unknown')", "не зарегистрирован")]
+    [InlineData("kne_say('Мира','текст',nil,nil,nil,nil,nil,nil,'rgb(256,0,0)')", "Цвет имени")]
     public async Task Character_InvalidDeclarationsAndMissingExplicitProfiles_ReportOriginalFileLine(string command, string message)
     {
         using var fixture = Scene(command);
@@ -59,7 +83,7 @@ public sealed class NarrativeRuntimeTests
     {
         using var fixture = Scene($$"""
             register_character('{"id":"alice","name":"Алиса"}')
-            kne_say(nil,"remembered","alice")
+            kne_say(nil,"remembered","alice",nil,nil,nil,nil,nil,"#4d5e6f")
             text_pause(2, {{(skippable ? "true" : "false")}})
             d(nil,"after")
             """);
@@ -69,6 +93,7 @@ public sealed class NarrativeRuntimeTests
         Assert.Equal("text_pause", runtime.Story.Kind);
         Assert.Equal("remembered", runtime.Story.Text);
         Assert.Equal("alice", runtime.Story.Character!.Id);
+        Assert.Equal("#4D5E6F", runtime.Story.SpeakerColorOverride);
         Assert.Equal(skippable, runtime.Story.CanAdvance);
         Assert.True(runtime.Story.NeedsTick);
         await runtime.TickAsync(1.999);
@@ -82,6 +107,7 @@ public sealed class NarrativeRuntimeTests
             await runtime.TickAsync(.001);
         }
         Assert.Equal("after", runtime.Story.Text);
+        Assert.Null(runtime.Story.SpeakerColorOverride);
         Assert.False(runtime.Story.NeedsTick);
     }
 

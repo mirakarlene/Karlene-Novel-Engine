@@ -159,6 +159,8 @@ public sealed partial class VisualScript
             catch (ArgumentException error) { Fail(node, error.Message); }
             if (node.SpeakerId.Length > 0 && (node.SpeakerId.Length > 128 || !LuaSource.IsIdentifier(node.SpeakerId)))
                 Fail(node, "ID персонажа: латинские буквы, цифры и _, без цифры в начале");
+            if (!string.IsNullOrWhiteSpace(node.SpeakerColorOverride) && !InlineText.TryParseRgbColor(node.SpeakerColorOverride, out _))
+                Fail(node, "цвет имени: укажите #RRGGBB или rgb(0–255,0–255,0–255)");
             if (node.Kind == ScriptNodeKind.RandomBranch && (node.Options.Count < 2 || !node.Options.Any(option => option.Weight > 0)))
                 Fail(node, "случайная ветка требует от 2 до 20 выходов и хотя бы один положительный вес");
             if (node.Ui != null)
@@ -357,6 +359,9 @@ public sealed class ScriptNode
     public string SpeakerId { get; set; } = "";
     /// <summary>Explicit narration bypasses an inherited default speaker.</summary>
     public bool Narration { get; set; }
+    /// <summary>Optional color of this line's speaker name.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpeakerColorOverride { get; set; }
     /// <summary>Registration parameters; registration does not display a sprite.</summary>
     public CharacterProfile? Character { get; set; }
     /// <summary>Whether the player may skip a timed dialogue or text pause.</summary>

@@ -320,26 +320,6 @@
                     </Grid>
                 </Viewbox>
                 <Grid x:Name="PluginsSettingsPage" Grid.Row="1" Visibility="Collapsed">
-                    <Grid.Resources>
-                        <Style x:Key="PluginSandboxSegment" TargetType="RadioButton">
-                            <Setter Property="Foreground" Value="{DynamicResource Editor.Text}"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="RadioButton">
-                                        <Border x:Name="Segment" CornerRadius="5" Background="{DynamicResource Editor.Surface}" BorderThickness="2" BorderBrush="Transparent" Padding="10,4">
-                                            <ContentPresenter RecognizesAccessKey="True"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource KNE.AccentBrush}"/></Trigger>
-                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
-                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Grid.Resources>
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
                     <Border x:Name="PluginsSettingsGroup" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10" Padding="18">
                             <DockPanel>
@@ -392,7 +372,14 @@
                                 <TextBlock Text="Язык программирования" FontWeight="SemiBold"/><TextBlock x:Name="PluginLanguageText" Margin="0,4,0,12"/>
                                 <TextBlock Text="Версия плагина" FontWeight="SemiBold"/><TextBlock x:Name="PluginVersionText" Margin="0,4,0,12"/>
                                 <TextBlock Text="Версия KNE при создании" FontWeight="SemiBold"/><TextBlock x:Name="PluginCreatedWithText" Margin="0,4,0,6"/>
-                                <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="5" Padding="7,3" HorizontalAlignment="Left">
+                                <Border x:Name="PluginCompatibilityBadge" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="5" Padding="7,3" HorizontalAlignment="Left">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=PluginCompatibilityText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
                                     <TextBlock x:Name="PluginCompatibilityText" TextWrapping="Wrap"/>
                                 </Border>
                                 <TextBlock Text="Инструкция по использованию" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,8"/>
@@ -406,8 +393,30 @@
                         </ScrollViewer>
                         </DockPanel>
                     </Border>
-                    <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" Padding="10,6" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10">
-                        <WrapPanel>
+                </Grid>
+                <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button Content="Сохранить" Padding="18,10" Margin="0,0,10,0" Click="BtnSaveSettings_Click" Style="{StaticResource KNE.PrimaryButton}"/><Button Content="Назад" Padding="18,10" Click="BtnSettingsBack_Click"/></StackPanel>
+                    <Border x:Name="PluginGlobalSettings" DockPanel.Dock="Right" Visibility="Collapsed" Padding="10,6" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10">
+                        <Border.Resources>
+                            <Style x:Key="PluginSandboxSegment" TargetType="RadioButton">
+                                <Setter Property="Foreground" Value="{DynamicResource Editor.Text}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="RadioButton">
+                                            <Border x:Name="Segment" CornerRadius="5" Background="{DynamicResource Editor.Surface}" BorderThickness="2" BorderBrush="Transparent" Padding="10,4">
+                                                <ContentPresenter RecognizesAccessKey="True"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource KNE.AccentBrush}"/></Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Border.Resources>
+                        <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Глобальные настройки" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <Border Background="{DynamicResource Editor.Background}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="6" Padding="2" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal" AutomationProperties.Name="Режим песочницы плагинов">
@@ -417,10 +426,9 @@
                                 </StackPanel>
                             </Border>
                             <Button x:Name="ReloadAllPluginsButton" Content="Перезагрузить все" Click="ReloadAllPlugins_Click" Padding="10,4"/>
-                        </WrapPanel>
+                        </StackPanel>
                     </Border>
-                </Grid>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,16,0,0"><Button Content="Сохранить" Padding="18,10" Margin="0,0,10,0" Click="BtnSaveSettings_Click" Style="{StaticResource KNE.PrimaryButton}"/><Button Content="Назад" Padding="18,10" Click="BtnSettingsBack_Click"/></StackPanel>
+                </DockPanel>
             </Grid>
         </Grid>
     </DockPanel>
