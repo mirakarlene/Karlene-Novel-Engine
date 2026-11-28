@@ -60,6 +60,57 @@ public sealed class RevisionWorkspaceTests
     }
 
     [Fact]
+    public Task TutorialTileOpensKnePalettePlaceholderAndWarningUsesNegativeDefault() => WorkspaceTabsTests.Sta(() =>
+    {
+        var tutorials = new TutorialsPage();
+        var owner = new Window { Content = tutorials, Width = 1100, Height = 700, ShowInTaskbar = false };
+        EditorTheme.Apply(owner, "forest");
+        try
+        {
+            owner.Show();
+            owner.UpdateLayout();
+            var list = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialList");
+            var tile = Descendants(list).OfType<Button>().First();
+            string? snapshotDirectory = Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER");
+            if (snapshotDirectory != null)
+            {
+                Directory.CreateDirectory(snapshotDirectory);
+                var image = SceneTransitionPresenter.Capture(tutorials)!;
+                var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+                using var stream = File.Create(Path.Combine(snapshotDirectory, "tutorials-panel.png")); encoder.Save(stream);
+            }
+            bool appeared = false;
+            owner.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var notice = Assert.Single(owner.OwnedWindows.OfType<KneMessageBox>());
+                try
+                {
+                    Assert.Equal("Структура проекта", notice.Title);
+                    Assert.Contains(Descendants(notice).OfType<TextBlock>(), text => text.Text == "Туториал будет добавлен позже.");
+                    Assert.Equal(((SolidColorBrush)owner.FindResource("Editor.Background")).Color, ((SolidColorBrush)notice.Background).Color);
+                    appeared = true;
+                }
+                finally { notice.Close(); }
+            }), DispatcherPriority.ApplicationIdle);
+            tile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(appeared);
+
+            var warning = new KneMessageBox(owner, "Подтверждение", "Проверка", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.No);
+            warning.Loaded += (_, _) =>
+            {
+                var no = Assert.Single(Descendants(warning).OfType<Button>(), button => button.IsDefault);
+                Assert.Equal("Нет", no.Content);
+                no.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            };
+            warning.ShowDialog();
+            Assert.Equal(MessageBoxResult.No, warning.Result);
+        }
+        finally { owner.Close(); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task HelpDialogOpensDocumentationOrReplacesWelcomeWithTheTutorialsPage() => WorkspaceTabsTests.Sta(async () =>
     {
         using var fixture = new Fixture();
@@ -93,10 +144,12 @@ public sealed class RevisionWorkspaceTests
             var visual = WorkspaceTabsTests.Find<RadioButton>(tutorials, "VisualNodesMode");
             var list = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialList");
             Assert.True(traditional.IsChecked);
-            Assert.Contains("Первая сцена на KRL", list.Items.OfType<string>());
+            Assert.Contains(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.Title == "Первая сцена на KRL" && topic.Formats == "KRL");
             visual.IsChecked = true;
             Assert.False(traditional.IsChecked);
-            Assert.Contains("Первая сцена в блок-схеме", list.Items.OfType<string>());
+            Assert.Contains(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.Title == "Первая сцена в блок-схеме" && topic.Formats == "knegraph");
+            Assert.Equal(new[] { "Начинающий", "Базовый", "Продвинутый", "Опытный", "Дополнительное" },
+                list.Items.OfType<TutorialsPage.Topic>().Select(topic => topic.Level));
             var view = (FrameworkElement)window.Content;
             foreach (var size in new[] { new Size(1080, 660), new Size(1480, 910) })
             {

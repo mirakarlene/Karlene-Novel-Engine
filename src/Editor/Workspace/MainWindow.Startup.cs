@@ -22,7 +22,7 @@ public partial class MainWindow
             ShowPanel(WelcomePanel); string warning = "Не удалось открыть проект при запуске. " + error.Message;
             OperationStatus.Text = warning;
             if (MissingProjectWarning != null) MissingProjectWarning(warning);
-            else if (IsVisible) MessageBox.Show(this, warning, "Запуск KNE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else if (IsVisible) KneMessageBox.Show(this, warning, "Запуск KNE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

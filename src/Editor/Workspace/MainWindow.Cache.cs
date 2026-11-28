@@ -7,7 +7,7 @@ public partial class MainWindow
 {
     private async void ClearEditorCache_Click(object sender, RoutedEventArgs e) => await RunOperationAsync(async () =>
     {
-        if (MessageBox.Show(this, "Удалить временные файлы редактора и очистить кэш ресурсов?", "Очистка кэша",
+        if (KneMessageBox.Show(this, "Удалить временные файлы редактора и очистить кэш ресурсов?", "Очистка кэша",
             MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         string profile = Path.GetDirectoryName(settingsStore.SettingsPath)!;
         string help = HelpCacheDirectory;

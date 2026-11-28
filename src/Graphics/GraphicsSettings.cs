@@ -63,6 +63,9 @@ public sealed class ProjectPerformanceSettings
     public bool FpsCounter { get; set; }
     public string FpsCorner { get; set; } = "top_right";
     public bool StatisticsOverlay { get; set; }
+    public bool ShaderDiagnostics { get; set; }
+    public bool RenderDiagnostics { get; set; }
+    public bool SceneDiagnostics { get; set; }
     public bool LoadingIndicator { get; set; } = true;
     public bool DebugMode { get; set; }
     public bool DragDiagnostics { get; set; }

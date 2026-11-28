@@ -66,6 +66,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     private Task shutdown = Task.CompletedTask;
     private Task? cleanup;
     internal bool Disabled => disabled;
+    internal IEnumerable<string> ActiveProgramPaths => disabled ? [] : programs.Select(program => program.Path);
     internal int SurfaceCount => surfaces.Count;
     internal long Captures { get; private set; }
     internal long RenderCount { get; private set; }

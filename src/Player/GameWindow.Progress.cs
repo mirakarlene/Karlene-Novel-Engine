@@ -6,6 +6,7 @@ namespace KNE;
 public partial class GameWindow
 {
     private GameRollbackHistory rollback = null!;
+    private readonly Stack<GameCheckpoint> rollForward = new();
     private readonly GameAutosavePolicy autosave = new();
     private bool historyOpen;
 
@@ -116,19 +117,52 @@ public partial class GameWindow
 
     internal async Task RollbackAsync()
     {
-        if (execution != null || pumpingSceneTime || !ready || historyOpen || rollback.Count == 0) return;
+        if (!CanUseStoryControls || rollback.Count == 0) return;
         GameCheckpoint previous = rollback.Peek();
         if (previous.DialoguePosition is { } position && runtime.DialogueJournal is { } journal)
             previous = previous with { DialogueJournal = journal.Rewind(position) };
         await ExecuteAsync(async () =>
         {
+            var following = await CaptureHistoryPositionAsync(execution!.Token);
             await runtime.RestoreAsync(previous, execution!.Token); rollback.Pop();
-            ResetPlayTime(previous.PlayedSeconds);
-            sceneSaves.Reset(); sceneSaves.MarkRestored(runtime.Visuals.Scene);
-            renderedStory = null; renderedSettings = null; renderedVisuals = null;
-            ResetTriggerInput(); gameplayUi?.Reset(); StopDialogueReveal(); DialogueEffects.Reset(); choicePresentation?.Reset();
-            CloseAudio(); sceneEffects?.Stop(); ShowGameplay(); autosave.Reset();
+            if (following != null) rollForward.Push(following);
+            else rollForward.Clear();
+            RestoreNarrativePresentation(previous);
         }, operation: "Откат игры");
+    }
+
+    internal async Task RollForwardAsync()
+    {
+        if (!CanUseStoryControls || !rollForward.TryPeek(out var following)) return;
+        await ExecuteAsync(async () =>
+        {
+            var previous = await CaptureHistoryPositionAsync(execution!.Token);
+            await runtime.RestoreAsync(following, execution!.Token);
+            rollForward.Pop();
+            if (previous != null) rollback.Push(previous);
+            RestoreNarrativePresentation(following);
+        }, operation: "Возврат по истории");
+    }
+
+    private async Task<GameCheckpoint?> CaptureHistoryPositionAsync(CancellationToken token)
+    {
+        try { return await CaptureRollbackPositionAsync(token); }
+        catch (Exception error) when (GameErrorReport.TryGet(error) == null && error is InvalidOperationException or NotSupportedException or System.IO.InvalidDataException or System.Text.Json.JsonException)
+        {
+            QueueOutput("Позицию в истории не удалось сохранить: " + error.Message);
+            return null;
+        }
+    }
+
+    private void RestoreNarrativePresentation(GameCheckpoint checkpoint)
+    {
+        ResetPlayTime(checkpoint.PlayedSeconds);
+        sceneSaves.Reset(); sceneSaves.MarkRestored(runtime.Visuals.Scene);
+        renderedStory = null; renderedSettings = null; renderedVisuals = null;
+        ResetTriggerInput(); gameplayUi?.Reset(); StopDialogueReveal(); DialogueEffects.Reset(); choicePresentation?.Reset();
+        CloseAudio(); sceneEffects?.Stop(); ShowGameplay(); autosave.Reset();
+        SetDialogueHidden(false);
+        skipReadLines = false;
     }
     private async Task<GameCheckpoint> CheckpointAsync(CancellationToken token)
     {

@@ -22,8 +22,23 @@ public static class PluginPrivileges
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         string full = System.IO.Path.GetFullPath(executable);
         if (!System.IO.File.Exists(full)) throw new System.IO.FileNotFoundException("Программа не найдена.", full);
-        bool Confirm() => MessageBox.Show("Плагин запрашивает права администратора.\n\nПричина: " + reason + "\nПрограмма: " + full + "\nАргументы: " + string.Join(" ", arguments), "Разрешение администратора", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
-        bool approved = Application.Current?.Dispatcher is { } dispatcher ? dispatcher.Invoke(Confirm) : Confirm();
+        bool Confirm()
+        {
+            const string title = "Разрешение администратора";
+            string message = "Плагин запрашивает права администратора.\n\nПричина: " + reason +
+                "\nПрограмма: " + full + "\nАргументы: " + string.Join(" ", arguments);
+            if (Application.Current?.Windows.OfType<GameWindow>().FirstOrDefault(window => window.IsActive) is { } game)
+                return game.ConfirmPluginPermission(title, message);
+            return KneMessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+        bool approved;
+        if (Application.Current?.Dispatcher is { } dispatcher) approved = dispatcher.Invoke(Confirm);
+        else if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) approved = Confirm();
+        else
+        {
+            approved = false;
+            StaTask.Run(() => approved = Confirm()).GetAwaiter().GetResult();
+        }
         if (!approved) return false;
         var start = new ProcessStartInfo(full) { UseShellExecute = true, Verb = "runas" };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);

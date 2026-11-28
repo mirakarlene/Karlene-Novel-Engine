@@ -48,7 +48,17 @@ public sealed partial class ProjectParametersWindow
     }
     private StackPanel ResolutionFields()
     {
-        var panel = new StackPanel(); panel.Children.Add(ResolutionInput);
+        var panel = new StackPanel();
+        var row = new Grid { Margin = new(0, 2, 0, 2) };
+        row.ColumnDefinitions.Add(new() { Width = new GridLength(0.43, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new() { Width = new GridLength(0.57, GridUnitType.Star) });
+        var label = new TextBlock { Text = "Разрешение окна", FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(ResolutionInput, label.Text);
+        ResolutionInput.Margin = new(0);
+        Grid.SetColumn(ResolutionInput, 1);
+        row.Children.Add(label);
+        row.Children.Add(ResolutionInput);
+        panel.Children.Add(row);
         var custom = new WrapPanel { Margin = new(0, 5, 0, 5) };
         custom.Children.Add(new TextBlock { Text = "Ширина", VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 5, 0) }); custom.Children.Add(CustomWidthInput);
         custom.Children.Add(new TextBlock { Text = "Высота", VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 5, 0) }); custom.Children.Add(CustomHeightInput); panel.Children.Add(custom);
@@ -84,6 +94,9 @@ public sealed partial class ProjectParametersWindow
         value.ConsoleMode = (string?)ConsoleModeInput.SelectedValue ?? "embedded";
         value.ConsoleHotkey = ConsoleHotkeyInput.Text.Trim();
         value.DragDiagnostics = Flag("drag_diagnostics");
+        value.ShaderDiagnostics = Flag("shader_diagnostics");
+        value.RenderDiagnostics = Flag("render_diagnostics");
+        value.SceneDiagnostics = Flag("scene_diagnostics");
         value.DisableDefaultAnimations = Flag("default_animations_off");
         value.RenderProxy = (string?)RenderProxyInput.SelectedValue ?? "veldrid";
         value.SkiaBackend = (string?)SkiaBackendInput.SelectedValue ?? "cpu";

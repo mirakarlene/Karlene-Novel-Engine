@@ -7,6 +7,8 @@ internal static class GameTextCatalog
 {
     internal const string LanguageSettingLabel = "Язык игры";
     internal const string LanguageLoadFailed = "Не удалось загрузить перевод.";
+    internal const string AutoDialogueLabel = "Авто";
+    internal const string AutoDialogueOnLabel = "Авто: вкл.";
 
     internal sealed record Result(GameTextEntry[] Entries, string[] SkippedFiles);
 
@@ -37,6 +39,8 @@ internal static class GameTextCatalog
             !settings.Elements.Any(element => element.Action == "text_speed"))
             Add(GameTextCategory.Interface, ScreenLayouts.DialogueSpeedElement().Text, "Настройки игры");
         Add(GameTextCategory.Interface, LanguageSettingLabel, "Настройки игры");
+        Add(GameTextCategory.Interface, AutoDialogueLabel, "Диалог");
+        Add(GameTextCategory.Interface, AutoDialogueOnLabel, "Диалог");
         foreach (string notice in new[]
         {
             "Не удалось сохранить настройки игрока.", "Экран не найден.", "Экран отключён в оформлении.",

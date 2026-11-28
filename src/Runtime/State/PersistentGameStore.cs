@@ -73,6 +73,14 @@ internal sealed class PersistentGameStore
         return true;
     });
 
+    internal void ClearValues() => Access((data, save) =>
+    {
+        if (data.Values.Count == 0) return false;
+        data.Values.Clear();
+        save(data);
+        return true;
+    });
+
     internal long LaunchCount => Access((data, _) => data.Launches);
 
     internal void RecordLaunch() => Access((data, save) =>

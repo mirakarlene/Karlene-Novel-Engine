@@ -285,7 +285,7 @@ public sealed class GameplayUiTests
                 Invoke(window, "ApplyGameplayUi", SceneVisuals.Empty);
                 foreach (var (target, name) in names) Assert.Same(originalParents[target], Find<Button>(window, name).Parent);
                 Assert.Null(window.FindName("LoadAutoButton"));
-                Assert.Equal(new[] { "Назад", "История", "Сохранить", "Загрузить", "Меню" },
+                Assert.Equal(new[] { "Назад", "История", "Авто", "Сохранить", "Загрузить", "Меню" },
                     Find<StackPanel>(window, "GameControls").Children.Cast<Button>().Select(item => (string)item.Content));
             }
             finally { preview.Stop(); window.Close(); }
@@ -358,7 +358,7 @@ public sealed class GameplayUiTests
             Assert.True(scroll.TranslatePoint(new Point(0, scroll.ActualHeight), panel).Y < footer.TranslatePoint(new Point(), panel).Y);
             var controls = Find<StackPanel>(game, "GameControls");
             Assert.Same(footer, controls.Parent);
-            Assert.Equal(5, controls.Children.Count);
+            Assert.Equal(6, controls.Children.Count);
             Assert.False(footer.IsAncestorOf(text));
             var dialogue = panel.TransformToAncestor(content).TransformBounds(new Rect(panel.RenderSize));
             Assert.Equal(960 * scale, dialogue.Width, 2);

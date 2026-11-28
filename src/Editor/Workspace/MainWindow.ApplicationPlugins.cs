@@ -235,7 +235,7 @@ public partial class MainWindow
     {
         bool pluginTabsOpen = DocumentTabs.Items.OfType<TabItem>().Any(tab => tab.Tag is PluginEditorTab);
         bool gameRunning = Application.Current?.Windows.OfType<GameWindow>().Any(window => window.IsVisible) == true;
-        return (!pluginTabsOpen && !gameRunning) || MessageBox.Show(this,
+        return (!pluginTabsOpen && !gameRunning) || KneMessageBox.Show(this,
             "KNE пересоберёт общий реестр плагинов. Открытые вкладки плагинов закроются. Уже запущенная игра получит изменения после перезапуска.",
             "Перезагрузка плагинов", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
     }

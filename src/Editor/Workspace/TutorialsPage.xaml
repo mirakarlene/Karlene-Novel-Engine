@@ -25,13 +25,15 @@
         </Style>
     </UserControl.Resources>
     <Grid MaxWidth="880" Margin="0,32" VerticalAlignment="Top">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,22">
             <Button DockPanel.Dock="Right" Content="На главный экран" Padding="12,6" Click="Back_Click"/>
             <TextBlock Text="Туториалы" FontSize="28" FontWeight="SemiBold"/>
         </DockPanel>
-        <Border Grid.Row="1" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}"
-                BorderThickness="1" Padding="2" CornerRadius="10" HorizontalAlignment="Left" Margin="0,0,0,18">
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}"
+                BorderThickness="1" Padding="2" CornerRadius="10" VerticalAlignment="Top" Margin="0,0,18,0">
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="TraditionalMode" Content="Традиционный код"
                              GroupName="TutorialMode" Style="{StaticResource TutorialMode}" Checked="Mode_Checked"/>
@@ -39,18 +41,22 @@
                              GroupName="TutorialMode" Style="{StaticResource TutorialMode}" Checked="Mode_Checked"/>
             </StackPanel>
         </Border>
-        <ItemsControl x:Name="TutorialList" Grid.Row="2">
+        <Border Grid.Column="1" Background="{DynamicResource Editor.Border}"/>
+        <ItemsControl x:Name="TutorialList" Grid.Column="2" Margin="12,0,0,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}"
-                            BorderThickness="1" CornerRadius="8" Margin="0,0,0,8" Padding="14">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="Готовится" Foreground="{DynamicResource Editor.Muted}" Margin="20,0,0,0"/>
-                            <TextBlock Text="{Binding}" FontSize="15" TextWrapping="Wrap"/>
-                        </DockPanel>
-                    </Border>
+                    <Button Margin="6,0,0,8" Padding="14" HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="{Binding AccessibleName}" Click="Tutorial_Click">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Level}" Foreground="{DynamicResource Editor.Muted}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{Binding Formats}" Foreground="{DynamicResource Editor.Muted}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </Grid>
     </Grid>
 </UserControl>

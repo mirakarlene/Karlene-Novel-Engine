@@ -31,6 +31,13 @@ internal sealed class GraphicsTelemetry
     internal long PreparationCount { get; private set; }
     internal long ReadbackBytes { get; private set; }
     internal string Backend => string.Join(" / ", layers.Values.Select(value => value.Backend).Distinct());
+    internal string RendererDescription => string.Join(" / ", layers.Values.Select(value => value.Backend switch
+    {
+        "directx" => "Veldrid · DirectX",
+        "vulkan" => "Veldrid · Vulkan",
+        "opengl" => "Veldrid · OpenGL",
+        _ => value.Backend
+    }).Distinct());
     internal string? Error => layers.Values.Select(value => value.Error).FirstOrDefault(value => value != null);
     internal int? DrawCalls => layers.Count == 0 || layers.Values.All(value => value.Backend == "WPF") ? null : layers.Values.Sum(value => value.Draws);
     internal long AllocatedBytes => layers.Values.Sum(value => value.Bytes);

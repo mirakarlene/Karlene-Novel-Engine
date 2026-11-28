@@ -101,7 +101,14 @@ public partial class GameWindow
     private async Task<bool> DispatchTriggerAsync(TriggerSignal signal)
     {
         if (!ready || closed || startupFailed || execution != null || !runtime.Story.Triggers.Any(trigger => trigger.Matches(signal))) return false;
-        await ExecuteAsync(() => runtime.TriggerAsync(signal, execution!.Token), operation: "Событие триггера");
+        await ExecuteAsync(async () =>
+        {
+            var previous = runtime.Story;
+            await runtime.TriggerAsync(signal, execution!.Token);
+            if (SameNarrativeStop(previous, runtime.Story)) return;
+            rollForward.Clear();
+            if (runtime.Story.Kind != "dialogue" && dialogueHidden) SetDialogueHidden(false);
+        }, operation: "Событие триггера");
         return true;
     }
     private Task<bool> TryButtonTriggerAsync(object sender)

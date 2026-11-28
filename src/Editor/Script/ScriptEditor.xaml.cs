@@ -288,7 +288,7 @@ public partial class ScriptEditor : UserControl
     {
         if (saving) throw new InvalidOperationException("Дождитесь завершения сохранения.");
         if (Document == null || (!Document.IsDirty && !propertyDraft)) return true;
-        var answer = ConfirmSave?.Invoke(Document.FilePath) ?? MessageBox.Show(Window.GetWindow(this), "Сохранить изменения в сценарии «" + System.IO.Path.GetFileName(Document.FilePath) + "»?",
+        var answer = ConfirmSave?.Invoke(Document.FilePath) ?? KneMessageBox.Show(Window.GetWindow(this), "Сохранить изменения в сценарии «" + System.IO.Path.GetFileName(Document.FilePath) + "»?",
             "Несохранённые изменения",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Cancel) return false;

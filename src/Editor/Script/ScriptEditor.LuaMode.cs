@@ -103,7 +103,7 @@ public partial class ScriptEditor
         {
             await File.WriteAllTextAsync(staging, node.Lua!.Code);
             using (Process.Start(EditorLauncher.CreateStartInfo(editorPath, staging))) { }
-            if (MessageBox.Show(Window.GetWindow(this), "Сохраните изменения во внешнем редакторе и нажмите «ОК», чтобы обновить блок.",
+            if (KneMessageBox.Show(Window.GetWindow(this), "Сохраните изменения во внешнем редакторе и нажмите «ОК», чтобы обновить блок.",
                 "Исходный код Lua", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
             if (new FileInfo(staging).Length > 8 * 1024 * 1024) throw new InvalidDataException("Исходник больше 8 МБ.");
             string text = await File.ReadAllTextAsync(staging);
