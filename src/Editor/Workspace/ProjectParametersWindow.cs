@@ -32,6 +32,8 @@ public sealed partial class ProjectParametersWindow : Window
     internal Func<bool> ConfirmResetProgress { get; set; }
     internal Func<bool> ConfirmDeleteCrashReports { get; set; }
     internal Button DeleteCrashReportsButton { get; } = new() { Content = "Удалить отчёты об ошибках", HorizontalAlignment = HorizontalAlignment.Left };
+    internal Button ResetPersistentButton { get; } = new() { Content = "Очистить глобальные переменные", HorizontalAlignment = HorizontalAlignment.Left };
+    internal Func<bool> ConfirmResetPersistent { get; set; }
     private readonly Dictionary<string, CheckBox> switches = [];
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 6, 0, 0), FontSize = 11 };
     internal ProjectBuildSettingsEditor BuildInput { get; }
@@ -47,12 +49,16 @@ public sealed partial class ProjectParametersWindow : Window
         this.project = project; Title = "Параметры проекта · " + project.Title;
         BuildInput = new(project, projectsStoragePath) { Visibility = Visibility.Collapsed };
         Width = 780; Height = 840; MinWidth = 740; MinHeight = 680; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ResizeMode = ResizeMode.NoResize;
         ConfirmProjectDeletion = () => ConfirmDangerAction("Удаление проекта",
             $"Удалить проект «{project.Title}» и все файлы в папке?\n{project.Path}\n\nНесохранённые изменения будут потеряны. После подтверждения нажмите кнопку ещё 72 раза. Внешняя папка сохранений не удаляется.");
         ConfirmResetProgress = () => ConfirmDangerAction("Сброс прогресса",
             "Удалить сохранения этого проекта из сохранённой папки? Настройки и посторонние файлы останутся. Действие нельзя отменить.");
-        ConfirmDeleteCrashReports = () => MessageBox.Show(this, "Удалить отчёты об ошибках текущего проекта?",
+        ConfirmDeleteCrashReports = () => KneMessageBox.Show(this, "Удалить отчёты об ошибках текущего проекта?",
             "Отчёты об ошибках", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        ConfirmResetPersistent = () => KneMessageBox.Show(this,
+            "Очистить глобальные переменные в текущем хранилище persistent? Слоты сохранений и счётчик запусков сохранятся.",
+            "Глобальные переменные", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         DeleteCrashReportsButton.Click += async (_, _) =>
         {
             if (!ConfirmDeleteCrashReports()) return;
@@ -61,6 +67,7 @@ public sealed partial class ProjectParametersWindow : Window
             catch (Exception error) { status.Text = error.Message; }
             finally { DeleteCrashReportsButton.IsEnabled = true; }
         };
+        ResetPersistentButton.Click += async (_, _) => await ResetPersistentAsync();
         var value = PerformanceSettingsStore.LoadProject(project.Path);
         GraphicsInput.Children.Clear(); // Reuse the value/selection contract while placing its inputs in two columns.
         GraphicsInput.Value = value.Graphics;
@@ -88,7 +95,7 @@ public sealed partial class ProjectParametersWindow : Window
         var graphics = new StackPanel(); graphics.Children.Add(Heading("Графика"));
         AddField(graphics, "Графический API", GraphicsInput.ApiInput); graphics.Children.Add(GraphicsInput.VSyncInput);
         AddField(graphics, "Ограничение FPS", GraphicsInput.FpsInput); AddField(graphics, "Сглаживание", GraphicsInput.MsaaInput); AddField(graphics, "Качество текстур", TextureInput);
-        AddField(graphics, "Разрешение окна", ResolutionFields()); AddField(graphics, "Палитра игры", PaletteInput);
+        graphics.Children.Add(ResolutionFields()); AddField(graphics, "Палитра игры", PaletteInput);
         AddSwitch(graphics, "default_animations_off", "Удалить все стандартные анимации", value.DisableDefaultAnimations);
         var renderer = new StackPanel();
         AddField(renderer, "Прокси рендеринга", RenderProxyInput);
@@ -178,7 +185,11 @@ public sealed partial class ProjectParametersWindow : Window
             var check = switches[key]; if (check.Parent is Panel parent) parent.Children.Remove(check); diagnostics.Children.Add(check);
         }
         diagnostics.Children.Remove(diagnosticGrid); fpsRow.Children.Remove(CornerInput); AddField(diagnostics, "Угол счётчика FPS", CornerInput); CornerInput.Width = double.NaN; CornerInput.MinWidth = 0;
-        diagnostics.Children.Add(DeleteCrashReportsButton); diagnostics.Children.Add(DangerZone); ParameterLayout.Compact(diagnostics);
+        AddSwitch(diagnostics, "shader_diagnostics", "Активные пользовательские шейдеры", value.ShaderDiagnostics);
+        AddSwitch(diagnostics, "render_diagnostics", "Прокси и API рендеринга", value.RenderDiagnostics);
+        AddSwitch(diagnostics, "scene_diagnostics", "Файл и функция сцены", value.SceneDiagnostics);
+        diagnostics.Children.Add(DeleteCrashReportsButton); diagnostics.Children.Add(ResetPersistentButton);
+        diagnostics.Children.Add(DangerZone); ParameterLayout.Compact(diagnostics);
         columns.Children.Clear();
         ParameterLayout.Compact((Panel)securityCard.Child);
         foreach (Border card in BuildInput.Children.OfType<Border>()) { card.Padding = new(8); card.Margin = new(0, 0, 0, 4); ParameterLayout.Compact((Panel)card.Child); }
@@ -268,4 +279,22 @@ public sealed partial class ProjectParametersWindow : Window
     private static Button DangerButton(string content) => new() { Content = content, Background = Brushes.DarkRed, Foreground = Brushes.White, BorderBrush = Brushes.IndianRed, Padding = new(12, 6, 12, 6) };
     private static void AddField(Panel body, string label, UIElement input) { body.Children.Add(new TextBlock { Text = label, FontSize = 12 }); body.Children.Add(input); }
     internal Task SaveAsync() => SaveAllOptionsAsync();
+
+    internal async Task ResetPersistentAsync()
+    {
+        if (!ResetPersistentButton.IsEnabled || !ConfirmResetPersistent()) return;
+        ResetPersistentButton.IsEnabled = false;
+        try
+        {
+            await Task.Run(() =>
+            {
+                var active = PerformanceSettingsStore.LoadProject(project.Path);
+                var directories = GameSystemServices.PersistentDirectories(project.Path, active.ResolveSavesPath(project.Path));
+                new PersistentGameStore(directories.For(active.PersistentLocation)).ClearValues();
+            });
+            status.Text = "Глобальные переменные очищены.";
+        }
+        catch (Exception error) { status.Text = error.Message; }
+        finally { ResetPersistentButton.IsEnabled = true; }
+    }
 }

@@ -32,7 +32,11 @@ namespace KNE
                     var report = journal.Failure ?? EngineDiagnostics.RecordUnexpectedExit(e.Args[1], -1)!;
                     ShowRecovery(report, Path.ChangeExtension(e.Args[1], ".txt"));
                 }
-                catch (Exception error) { MessageBox.Show("Не удалось прочитать отчёт о сбое движка. " + error.Message, "Ошибка диагностики"); Shutdown(1); }
+                catch (Exception error)
+                {
+                    await ShowStartupErrorAsync("Не удалось прочитать отчёт о сбое движка. " + error.Message, "Ошибка диагностики");
+                    Shutdown(1);
+                }
                 return;
             }
             if (e.Args.Length == 1 && e.Args[0] == "--analyze-syntax")
@@ -58,7 +62,7 @@ namespace KNE
 #if KNE_PLAYER
             ProjectInfo standaloneProject;
             try { standaloneProject = await StandalonePlayer.LoadAsync(); }
-            catch (Exception error) { MessageBox.Show(error.Message, "Ошибка запуска игры"); Shutdown(1); return; }
+            catch (Exception error) { await ShowStartupErrorAsync(error.Message, "Ошибка запуска игры"); Shutdown(1); return; }
             if (e.Args.Contains("--verify-player", StringComparer.Ordinal))
             {
                 try
@@ -124,6 +128,14 @@ namespace KNE
                 diagnostics.Record("Интерфейс готов");
             }
             catch (Exception error) { PresentFailure(error, "Ошибка запуска движка"); }
+        }
+
+        private static async Task ShowStartupErrorAsync(string message, string title)
+        {
+            string theme = "kne";
+            try { theme = (await new UserSettingsStore().LoadAsync()).Theme; }
+            catch (Exception error) { Trace.TraceWarning("Startup palette: {0}", error.Message); }
+            KneMessageBox.Show(null, message, title, image: MessageBoxImage.Error, theme: theme);
         }
 
         private void PresentPluginFailure(PluginFailureException error)

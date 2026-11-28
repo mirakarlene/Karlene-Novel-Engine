@@ -15,6 +15,67 @@ namespace KNE.Tests;
 public sealed class EngineWindowTests
 {
     [Fact]
+    public async Task StoryControlsRestoreBothWaysAndStopSkippingAtTheFirstUnreadLine()
+    {
+        using var fixture = new TempProject();
+        fixture.Write("engine/game.json", """{"main_menu":false,"auto_save":false}""");
+        fixture.Write("game/scenes/main.krl", "function main() d('Мира','Первый'); d('Мира','Второй'); d('Мира','Третий'); d('Мира','Четвёртый') end");
+        var project = await fixture.LoadAsync();
+        await OnStaAsync(async () =>
+        {
+            var saves = new GameSaveStore(project.Path, Path.Combine(fixture.Root, "gameplay")).WithInstantDialogue();
+            using var source = new HwndSource(new HwndSourceParameters("KNE input test") { Width = 1, Height = 1, WindowStyle = 0 });
+            var window = new GameWindow(project, saves);
+            try
+            {
+                var text = Find<TextBlock>(window, "DialogueText");
+                var panel = Find<Border>(window, "DialoguePanel");
+                await ActAsync(window, () => window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent)));
+                Assert.Equal("Первый", text.Text);
+                await ActAsync(window, () => PressKey(Key.Space));
+                Assert.Equal("Второй", text.Text);
+                await ActAsync(window, () => PressKey(Key.PageUp));
+                Assert.Equal("Первый", text.Text);
+                await ActAsync(window, () => PressKey(Key.PageDown));
+                Assert.Equal("Второй", text.Text);
+                await ActAsync(window, () => Wheel(120));
+                Assert.Equal("Первый", text.Text);
+                await ActAsync(window, () => Wheel(-120));
+                Assert.Equal("Второй", text.Text);
+                PressKey(Key.H);
+                Assert.Equal(0, panel.Opacity);
+                PressKey(Key.Space);
+                Assert.Equal(1, panel.Opacity);
+                Assert.Equal("Второй", text.Text);
+                window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Middle) { RoutedEvent = Mouse.PreviewMouseUpEvent });
+                Assert.Equal(0, panel.Opacity);
+                PressKey(Key.H);
+                Assert.Equal(1, panel.Opacity);
+
+                await ActAsync(window, () => PressKey(Key.PageUp));
+                await ActAsync(window, () => PressKey(Key.Tab));
+                Assert.Equal("Второй", text.Text);
+                await Task.Delay(250);
+                Assert.Equal("Второй", text.Text);
+                await ActAsync(window, () => Click(window, "AutoDialogueButton"));
+                Assert.Equal("Третий", text.Text);
+                Click(window, "AutoDialogueButton");
+                Assert.Equal("Авто", Find<Button>(window, "AutoDialogueButton").Content);
+                PressKey(Key.F);
+                Assert.Equal(WindowStyle.None, window.WindowStyle);
+                PressKey(Key.F);
+                Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
+            }
+            finally { window.Close(); }
+            Assert.False(saves.Exists("auto"));
+            Assert.False(saves.Exists("quick"));
+
+            void PressKey(Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            void Wheel(int delta) => window.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = Mouse.PreviewMouseWheelEvent });
+        });
+    }
+
+    [Fact]
     public async Task NewGame_MenuWaitsForStart_ThenPauseResumePreservesScene()
     {
         using var fixture = new TempProject();

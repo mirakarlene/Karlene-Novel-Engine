@@ -35,6 +35,8 @@ public partial class GameWindow
         UpdateAudioBackend(active.AudioBackend);
         active.UnloadPreviousScene = saved.UnloadPreviousScene; active.AudioBuffer = saved.AudioBuffer; active.MaxAsyncTasks = saved.MaxAsyncTasks;
         active.FpsCounter = saved.FpsCounter; active.StatisticsOverlay = saved.StatisticsOverlay;
+        active.ShaderDiagnostics = saved.ShaderDiagnostics; active.RenderDiagnostics = saved.RenderDiagnostics;
+        active.SceneDiagnostics = saved.SceneDiagnostics;
         active.FpsCorner = saved.FpsCorner; active.LoadingIndicator = saved.LoadingIndicator;
         active.DragDiagnostics = saved.DragDiagnostics;
         UpdateDiagnosticDragHandles();
@@ -141,7 +143,8 @@ public partial class GameWindow
         bool? fpsOverride = runtime.Visuals.FpsVisible;
         bool showFps = fpsOverride ?? (settings.FpsCounter || settings.StatisticsOverlay);
         if (lastFpsOverride != fpsOverride) { lastFpsOverride = fpsOverride; lastPerformanceReport = 0; }
-        performanceOverlay.Visibility = showFps || settings.StatisticsOverlay ? Visibility.Visible : Visibility.Collapsed;
+        performanceOverlay.Visibility = showFps || settings.StatisticsOverlay || settings.ShaderDiagnostics ||
+            settings.RenderDiagnostics || settings.SceneDiagnostics ? Visibility.Visible : Visibility.Collapsed;
         if (performanceOverlay.Visibility != Visibility.Visible) return;
         performanceOverlay.HorizontalAlignment = settings.FpsCorner.EndsWith("left", StringComparison.Ordinal) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         performanceOverlay.VerticalAlignment = settings.FpsCorner.StartsWith("top", StringComparison.Ordinal) ? VerticalAlignment.Top : VerticalAlignment.Bottom;
@@ -156,6 +159,25 @@ public partial class GameWindow
             performanceText.Text += $"API: {(telemetry.Backend.Length == 0 ? "WPF / ожидание кадра" : telemetry.Backend)}\nRAM: {process.WorkingSet64 / 1048576d:F1} МБ\nVRAM: н/д; ресурсы KNE: {telemetry.AllocatedBytes / 1048576d:F1} МБ\nDraw Calls слоя: {telemetry.DrawCalls?.ToString() ?? "н/д"}\nЛогика: {runtime.LogicMilliseconds:F2} мс\nОбъектов сцены: {objects}";
             if (settings.RenderProxy != "veldrid") performanceText.Text += "\nПользовательские шейдеры: Veldrid";
             if (telemetry.Error != null) performanceText.Text += "\nРезерв WPF: " + telemetry.Error;
+        }
+        var details = new List<string>();
+        if (settings.ShaderDiagnostics)
+        {
+            var names = shaders?.ActiveProgramPaths.Select(Path.GetFileName).ToArray() ?? [];
+            details.Add("Шейдеры: " + (names.Length == 0 ? "нет активных" : "Veldrid\n" + string.Join("\n", names)));
+        }
+        if (settings.RenderDiagnostics)
+        {
+            string selected = ProjectPerformanceSettings.RenderProxies.First(proxy => proxy.Value == settings.RenderProxy).Label;
+            string actual = telemetry.RendererDescription;
+            details.Add("Прокси в проекте: " + selected + "\nПрокси и API кадра: " +
+                (actual.Length == 0 ? "ожидание кадра WPF" : actual));
+        }
+        if (settings.SceneDiagnostics) details.Add($"Сцена: {path ?? "—"}\nФункция: {function ?? "—"}");
+        if (details.Count != 0)
+        {
+            if (performanceText.Text.Length != 0) performanceText.Text += "\n";
+            performanceText.Text += string.Join("\n", details);
         }
     }
     private async Task PreloadResourcesAsync(string path, CancellationToken token)

@@ -77,7 +77,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             OperationStatus.Text = ex.Message;
-            if (IsVisible) MessageBox.Show(this, ex.Message, "Ошибка сохранения");
+            if (IsVisible) KneMessageBox.Show(this, ex.Message, "Ошибка сохранения");
         }
         finally { checkingClose = false; }
     }
@@ -164,7 +164,7 @@ public partial class MainWindow : Window
             {
                 OperationStatus.Text = "Операция не завершена. " + ex.Message;
                 notifications.Add(new("error", ex.Message, Critical: true));
-                if (IsVisible) MessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (IsVisible) KneMessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
         finally
@@ -393,7 +393,7 @@ public partial class MainWindow : Window
             await RefreshStoredProjectsAsync();
             const string message = "Проект не был обнаружен. Возможно, он перемещён или удалён. Проверьте путь «Хранилище проектов» в настройках.";
             if (MissingProjectWarning != null) MissingProjectWarning(message);
-            else MessageBox.Show(this, message, "Проект не найден", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else KneMessageBox.Show(this, message, "Проект не найден", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         await RunOperationAsync(() => OpenProjectAsync(path, remember: true), "Открытие проекта…");
@@ -589,7 +589,7 @@ public partial class MainWindow : Window
                 case "Удалить":
                     if (IsDocumentOpen(source))
                         throw new InvalidOperationException("Открытый сценарий нельзя удалить. Сначала закройте его в редакторе.");
-                    if (MessageBox.Show(this, $"Удалить {file.FileName}? Действие необратимо.", "Удаление",
+                    if (KneMessageBox.Show(this, $"Удалить {file.FileName}? Действие необратимо.", "Удаление",
                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                     await Task.Run(() => operations.Delete(file), lifetime.Token);
                     await OpenProjectAsync(project.Path);
@@ -648,7 +648,7 @@ public partial class MainWindow : Window
                 if (checking) return;
                 checking = true;
                 try { if (await editor.CanLeaveAsync()) { approved = true; _ = window.Dispatcher.BeginInvoke(new Action(window.Close)); } }
-                catch (Exception ex) { MessageBox.Show(window, ex.Message, "Оформление"); }
+                catch (Exception ex) { KneMessageBox.Show(window, ex.Message, "Оформление"); }
                 finally { checking = false; }
             };
             window.ShowDialog();

@@ -9,6 +9,52 @@ namespace KNE.Tests;
 public sealed class ProjectOptionsSettingsTests
 {
     [Fact]
+    public Task DiagnosticSettingsPersistAndConfirmedResetClearsOnlyPersistentValues() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        var persistent = new PersistentGameStore(Path.Combine(project.Path, "saves"));
+        persistent.RecordLaunch();
+        persistent.Set("name", JsonSerializer.SerializeToElement("Мира"));
+        string slot = fixture.Write("saves/quick.json", "test-slot-content");
+        var window = new ProjectParametersWindow(project);
+        try
+        {
+            window.ShowPage(1);
+            foreach (var label in new[] { "Активные пользовательские шейдеры", "Прокси и API рендеринга", "Файл и функция сцены" })
+            {
+                var check = Descendants(window).OfType<System.Windows.Controls.CheckBox>().Single(input =>
+                    input.Content is System.Windows.Controls.TextBlock text && text.Text == label);
+                check.IsChecked = true;
+            }
+            await window.SaveAsync();
+            var performance = PerformanceSettingsStore.LoadProject(project.Path);
+            Assert.True(performance.ShaderDiagnostics);
+            Assert.True(performance.RenderDiagnostics);
+            Assert.True(performance.SceneDiagnostics);
+            window.ConfirmResetPersistent = () => false;
+            await window.ResetPersistentAsync();
+            Assert.Equal("Мира", persistent.Get("name").GetString());
+            window.ConfirmResetPersistent = () => true;
+            await window.ResetPersistentAsync();
+            Assert.False(persistent.Contains("name"));
+            Assert.Equal(1, persistent.LaunchCount);
+            Assert.Equal("test-slot-content", File.ReadAllText(slot));
+        }
+        finally { window.Close(); }
+
+        static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject owner)
+        {
+            foreach (object child in System.Windows.LogicalTreeHelper.GetChildren(owner))
+            {
+                if (child is not System.Windows.DependencyObject element) continue;
+                yield return element;
+                foreach (var descendant in Descendants(element)) yield return descendant;
+            }
+        }
+    });
+
+    [Fact]
     public async Task MissingNewSettingsKeepCompatibleDefaultsWithoutCreatingFiles()
     {
         using var fixture = new TempProject();

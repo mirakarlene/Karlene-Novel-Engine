@@ -58,7 +58,7 @@ public partial class AppearanceEditor : UserControl
     public async Task<bool> CanLeaveAsync()
     {
         if (!IsDirty) return true;
-        var choice = MessageBox.Show(Window.GetWindow(this), "Сохранить изменения оформления?", "Оформление", MessageBoxButton.YesNoCancel);
+        var choice = KneMessageBox.Show(Window.GetWindow(this), "Сохранить изменения оформления?", "Оформление", MessageBoxButton.YesNoCancel);
         if (choice == MessageBoxResult.Cancel) return false;
         if (choice == MessageBoxResult.Yes) await SaveAsync();
         return true;

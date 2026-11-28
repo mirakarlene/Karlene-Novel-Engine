@@ -1,11 +1,25 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace KNE;
 
 public partial class GameWindow
 {
     private TaskCompletionSource<bool>? confirmation;
+
+    // The full-trust plugin API is synchronous. Keep the game's confirmation surface responsive.
+    internal bool ConfirmPluginPermission(string title, string message)
+    {
+        var answer = ConfirmInGameAsync(title, message, blockFlowLifetime.Token);
+        if (!answer.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+            answer.GetAwaiter().OnCompleted(() => frame.Continue = false);
+            Dispatcher.PushFrame(frame);
+        }
+        return answer.IsCompletedSuccessfully && answer.Result;
+    }
 
     private async Task<bool> ConfirmInGameAsync(string title, string message, CancellationToken token = default)
     {

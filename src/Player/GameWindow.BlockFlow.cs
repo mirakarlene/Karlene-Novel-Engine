@@ -18,6 +18,7 @@ public partial class GameWindow
         double seconds = Math.Clamp(System.Diagnostics.Stopwatch.GetElapsedTime(lastSceneTick, now).TotalSeconds, .001, 60);
         lastSceneTick = now;
         await PumpSceneTimeAsync(seconds);
+        await RunAutomaticDialogueAsync();
     }
 
     // A clock tick only writes an explicitly requested scene-entry checkpoint; it never steals focus.
@@ -51,7 +52,13 @@ public partial class GameWindow
                 { QueueOutput("Откат для этого действия недоступен: " + error.Message); }
             }
             await current.TickAsync(seconds, operation.Token);
-            if (before != null && !SameNarrativeStop(previousFrame, current.Story)) rollback.Push(before);
+            if (!SameNarrativeStop(previousFrame, current.Story))
+            {
+                RememberReadDialogue(previousFrame);
+                rollForward.Clear();
+                if (before != null) rollback.Push(before);
+                if (current.Story.Kind != "dialogue" && dialogueHidden) SetDialogueHidden(false);
+            }
             var image = NeedsSceneTransition(previous) ? SceneTransitionPresenter.Capture(SceneArea, SceneRasterScale) : null;
             using var cover = image == null ? null : SceneTransitionPresenter.Hold(SceneArea, image);
             if (!closed && ReferenceEquals(current, runtime))

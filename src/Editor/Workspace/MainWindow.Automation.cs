@@ -158,7 +158,7 @@ public partial class MainWindow
         var versions = await Task.Run(() => store.List(path, "history"), lifetime.Token);
         var window = new VersionHistoryWindow(project.Title, versions, async snapshot =>
         {
-            if (MessageBox.Show(this, "Заменить файлы проекта выбранной версией? Текущие файлы останутся в истории перед откатом.", "Откат автосохранения", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+            if (KneMessageBox.Show(this, "Заменить файлы проекта выбранной версией? Текущие файлы останутся в истории перед откатом.", "Откат автосохранения", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
             if (currentProject?.Path == path && !await CanLeaveAllAsync()) return false;
             string[] opened = currentProject?.Path == path ? OpenEditors.Select(editor => editor.Document!.FilePath).ToArray() : [];
             string? selected = currentProject?.Path == path ? ActiveEditor.Document?.FilePath : null;

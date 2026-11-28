@@ -61,6 +61,7 @@ public partial class GameWindow
             if (closed) return;
             runtime = CreateGameSession();
             rollback.Clear();
+            ResetStoryControls();
             autosave.Reset();
             sceneSaves.Reset();
             ResetTriggerInput();

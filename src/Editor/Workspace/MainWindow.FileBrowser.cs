@@ -161,7 +161,7 @@ public partial class MainWindow
                     await ProjectDirectories.CopyAsync(project.Path, source, target, lifetime.Token);
                     break;
                 case "Удалить":
-                    if (MessageBox.Show(this, $"Удалить «{entry.Name}» со всем содержимым?", "Удаление папки",
+                    if (KneMessageBox.Show(this, $"Удалить «{entry.Name}» со всем содержимым?", "Удаление папки",
                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                     await Task.Run(() => ProjectDirectories.Delete(project.Path, source), lifetime.Token);
                     break;

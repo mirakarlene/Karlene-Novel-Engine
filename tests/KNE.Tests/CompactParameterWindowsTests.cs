@@ -46,6 +46,7 @@ public sealed class CompactParameterWindowsTests
         try
         {
             Assert.Equal((780d, 640d, 740d, 600d), (window.Width, window.Height, window.MinWidth, window.MinHeight));
+            Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
             window.SceneInput.SelectedValue = "chapter.krl::chapter";
             window.InheritResolutionInput.IsChecked = false; window.InheritVolumeInput.IsChecked = false; window.LimitDepthInput.IsChecked = true;
             window.EntryTransitionInput.KindInput.SelectedValue = window.ExitTransitionInput.KindInput.SelectedValue = "custom";
@@ -92,6 +93,7 @@ public sealed class CompactParameterWindowsTests
         try
         {
             Assert.Equal((780d, 840d, 740d, 680d), (window.Width, window.Height, window.MinWidth, window.MinHeight));
+            Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
             window.ResolutionInput.SelectedValue = "custom"; window.AutosaveInput.SelectedValue = "actions";
             window.RenderProxyInput.SelectedValue = "skia"; window.SkiaBackendInput.SelectedValue = "opengl";
             window.AudioBackendInput.SelectedValue = "openal";
@@ -112,7 +114,7 @@ public sealed class CompactParameterWindowsTests
             FrameworkElement[][] pages =
             [
                 [window.GraphicsInput.ApiInput, window.GraphicsInput.VSyncInput, window.GraphicsInput.FpsInput, window.GraphicsInput.MsaaInput, window.TextureInput, window.ResolutionInput, window.CustomWidthInput, window.CustomHeightInput, window.PaletteInput, window.RenderProxyInput, window.SkiaBackendInput, window.GraphicsInput.LimitCacheInput, window.GraphicsInput.CacheLimitInput, window.AsyncTasksInput, window.AudioBufferInput, window.AudioBackendInput, window.PreloadInput, window.ConsoleModeInput, window.ConsoleHotkeyInput, window.RightMousePriorityInput],
-                [window.SavesInput, window.PersistentLocationInput, window.RollbackInput, window.AutosaveInput, window.AutosaveActionsInput, window.MenuMusicInput, window.CornerInput, window.DeleteCrashReportsButton, window.DangerZone],
+                [window.SavesInput, window.PersistentLocationInput, window.RollbackInput, window.AutosaveInput, window.AutosaveActionsInput, window.MenuMusicInput, window.CornerInput, window.DeleteCrashReportsButton, window.ResetPersistentButton, window.DangerZone],
                 [window.BuildInput.TestMode, window.BuildInput.TestPath, window.BuildInput.ReleaseMode, window.BuildInput.ReleasePath, window.BuildInput.Saves, window.FileSystemInput],
                 [window.TitleInput, window.BuildInput.Author, window.BuildInput.Team, window.BuildInput.Version,
                     window.MetadataInput["game_info.description"], window.MetadataInput["metadata.icon"], window.MetadataInput["metadata.default_language"],
@@ -129,6 +131,7 @@ public sealed class CompactParameterWindowsTests
                 Assert.Equal(page > 0, window.PreviousPage.IsEnabled); Assert.Equal(page < pages.Length - 1, window.NextPage.IsEnabled);
                 if (page == 0)
                 {
+                    Assert.Equal(window.PaletteInput.ActualWidth, window.ResolutionInput.ActualWidth, 1);
                     var cards = Assert.IsType<StackPanel>(PageViewport(root).Content);
                     var console = Bounds(Assert.IsType<Border>(cards.Children[2]), root);
                     var menu = Bounds(Assert.IsType<Border>(cards.Children[3]), root);

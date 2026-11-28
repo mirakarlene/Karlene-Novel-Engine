@@ -92,6 +92,8 @@
                                     Click="RollbackButton_Click" IsEnabled="False"/>
                             <Button x:Name="HistoryButton" Content="История" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0"
                                     Click="HistoryButton_Click" IsEnabled="False"/>
+                            <Button x:Name="AutoDialogueButton" Content="Авто" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0"
+                                    ToolTip="Автоматически продолжать диалог" Click="AutoDialogueButton_Click" IsEnabled="False"/>
                             <Button x:Name="SaveButton" Content="Сохранить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="SaveButton_Click" IsEnabled="False"/>
                             <Button x:Name="LoadButton" Content="Загрузить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="LoadButton_Click" IsEnabled="False"/>
                             <Button x:Name="PauseButton" Content="Меню" Style="{StaticResource DialogueFooterButton}" Click="PauseButton_Click"/>

@@ -54,6 +54,7 @@ public partial class GameWindow : Window
         StateChanged += (_, _) => UpdatePlayClock();
         InitializeBlockEffects();
         InitializeShaders();
+        InitializeStoryControls();
         InitializeTriggerInput();
         InitializeProjectEvents();
         ContentRendered += (_, _) => initialViewportSize ??= ((FrameworkElement)Content).RenderSize;
@@ -193,6 +194,7 @@ public partial class GameWindow : Window
         NoticePanel.Visibility = Visibility.Collapsed;
         MenuOverlay.IsEnabled = false;
         GameControls.IsEnabled = false;
+        AutoDialogueButton.IsEnabled = false;
         CommandInput.IsEnabled = false;
         CommandInput.Visibility = Visibility.Collapsed;
         RollbackButton.IsEnabled = HistoryButton.IsEnabled = false;
@@ -259,7 +261,7 @@ public partial class GameWindow : Window
         if (closed) { await candidate.DisposeAsync(); return; }
         runtime = candidate;
         sceneSaves.Reset();
-        rollback.Clear(); autosave.Reset();
+        rollback.Clear(); autosave.Reset(); ResetStoryControls();
         ResetTriggerInput();
         gameplayUi?.Reset();
         DialogueEffects.Reset();
@@ -403,7 +405,12 @@ public partial class GameWindow : Window
             var previousImage = previousMenu == null && NeedsSceneTransition(previousScene, starting)
                 ? SceneTransitionPresenter.Capture(SceneArea, SceneRasterScale) : null;
             if (previousImage != null) transitionCover = SceneTransitionPresenter.Hold(SceneArea, previousImage);
-            if (before != null && !SameNarrativeStop(previousFrame, runtime.Story)) rollback.Push(before);
+            if (playerAction && !SameNarrativeStop(previousFrame, runtime.Story))
+            {
+                RememberReadDialogue(previousFrame);
+                rollForward.Clear();
+                if (before != null) rollback.Push(before);
+            }
             if (closed) return;
             if (starting) ready = true;
             if (ready && !preMenuActive && SaveStorageWritable && SceneSavePolicy.AllowAuto(runtime.Visuals.Scene) &&
@@ -539,12 +546,14 @@ public partial class GameWindow : Window
     }
 
     internal bool CanContinueDialogue => ready && !closed && !startupFailed && !systemFrozen && videoPlayback == null &&
-        execution == null && !pumpingSceneTime && !historyOpen && MenuOverlay.Visibility != Visibility.Visible &&
-        (runtime.Story.CanAdvance || HasButtonTrigger("next"));
+        execution == null && !pumpingSceneTime && !historyOpen && confirmation == null && MenuOverlay.Visibility != Visibility.Visible &&
+        (dialogueHidden || runtime.Story.CanAdvance || HasButtonTrigger("next"));
 
     internal async Task ContinueDialogueAsync()
     {
-        if (!CanContinueDialogue || await DispatchTriggerAsync(new("button", Button: "next"))) return;
+        if (!CanContinueDialogue) return;
+        if (dialogueHidden) { SetDialogueHidden(false); return; }
+        if (await DispatchTriggerAsync(new("button", Button: "next"))) { rollForward.Clear(); return; }
         await ExecuteAsync(() => runtime.AdvanceAsync(execution!.Token), operation: "Продолжение сценария",
             playerAction: true);
     }
@@ -600,6 +609,7 @@ public partial class GameWindow : Window
         if (e.Key == Key.Back && !GameTriggerInput.IsEditing(e.OriginalSource as DependencyObject) && ready && MenuOverlay.Visibility != Visibility.Visible)
         { e.Handled = true; await RollbackAsync(); return; }
         if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; return; }
+        if (await HandleStoryControlKeyAsync(e)) return;
         if (e.Key == Key.Escape && runtime.Story.Kind == "input" && MenuOverlay.Visibility != Visibility.Visible)
         { PlayerInput.Cancel(); e.Handled = true; return; }
         if (e.Key == Key.Escape && ready && execution == null && !preMenuActive)
@@ -734,6 +744,7 @@ public partial class GameWindow : Window
         renderedStory = frame;
         RollbackButton.IsEnabled = execution == null && ready && rollback.Count > 0;
         HistoryButton.IsEnabled = execution == null && ready && runtime.DialogueJournal is { Limit: > 0 };
+        AutoDialogueButton.IsEnabled = execution == null && ready;
         ChoicePanel.IsEnabled = execution == null && frame.Kind == "choice";
         ChoicePanel.Visibility = frame.Kind == "choice" ? Visibility.Visible : Visibility.Collapsed;
         SaveButton.IsEnabled = execution == null && ready && CanSaveInScene;

@@ -55,6 +55,7 @@ public sealed class SceneParametersWindow : Window
     {
         this.project = project; document = PerformanceSettingsStore.LoadScenes(project.Path); definitions = SceneDefinition.Read(project); CaptureOriginals();
         Title = "Параметры сцены · " + project.Title; Width = 780; Height = 640; MinWidth = 740; MinHeight = 600; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ResizeMode = ResizeMode.NoResize;
         EntryTransitionInput = new(project); ExitTransitionInput = new(project);
         SceneInput.ItemsSource = Choices();
         var root = new DockPanel { Margin = new(16) };

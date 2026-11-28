@@ -23,8 +23,11 @@ public partial class GameWindow
         try
         {
             string path = PathSafety.ResolveRelative(saves.DirectoryPath, "preferences.json");
-            if (File.Exists(path) && new FileInfo(path).Length < 16 * 1024)
+            if (File.Exists(path) && new FileInfo(path).Length < 1024 * 1024)
                 preferences = JsonSerializer.Deserialize<GamePreferences>(File.ReadAllText(path)) ?? new();
+            preferences.ReadLines ??= [];
+            preferences.ReadLines.RemoveWhere(key => key == null || key.Length != 16 || !key.All(Uri.IsHexDigit));
+            if (preferences.ReadLines.Count > ReadLinesLimit) preferences.ReadLines = preferences.ReadLines.Take(ReadLinesLimit).ToHashSet(StringComparer.Ordinal);
             preferences.MusicVolume = double.IsFinite(preferences.MusicVolume) ? Math.Clamp(preferences.MusicVolume, 0, 1) : 0.8;
             preferences.SoundVolume = double.IsFinite(preferences.SoundVolume) ? Math.Clamp(preferences.SoundVolume, 0, 1) : 0.8;
             preferences.TextSpeed = Math.Clamp(preferences.TextSpeed, 0, DialogueSpeed.Maximum);
@@ -59,6 +62,7 @@ public partial class GameWindow
         preferences.Language = code;
         preferencesDirty = true;
         if (runtime is ProcessGameSession session) session.PresentationLanguage = code;
+        RefreshAutomaticDialogueLabel();
         Title = translations.Translate(GameTextCategory.MainMenu, runtime.WindowSettings.Title);
         if (activeScreen is { } screen) ShowLayout(screen);
         FlushPreferences();
@@ -391,4 +395,5 @@ public sealed class GamePreferences
     public double SoundVolume { get; set; } = 0.8;
     public int TextSpeed { get; set; } = DialogueSpeed.Default;
     public string? Language { get; set; }
+    public HashSet<string> ReadLines { get; set; } = new(StringComparer.Ordinal);
 }
