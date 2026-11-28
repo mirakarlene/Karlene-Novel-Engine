@@ -31,6 +31,7 @@ public sealed class ProcessGameSession : IGameSession
     internal Func<double>? PlayClock { get; init; }
     private int? playerDialogueSpeed;
     internal string? PresentationLanguage { get; set; }
+    internal bool ReportPluginFailuresToEditor { get; init; } = true;
     private long dialogueSpeedVersion, appliedDialogueSpeedVersion;
     internal int? InitialDialogueSpeed { init => playerDialogueSpeed = value; }
     internal int? EffectiveDialogueSpeed
@@ -46,6 +47,8 @@ public sealed class ProcessGameSession : IGameSession
     private double playedSeconds;
     private readonly bool pluginsEnabled;
     private readonly string[] applicationPlugins;
+    private readonly string[] disabledApplicationPlugins;
+    private readonly string? pluginSandboxMode;
     private readonly string? debuggerPipe;
     public TimeSpan ExecutionLimit { get; }
     public int? WorkerProcessId { get { lock (sync) return worker?.Id; } }
@@ -65,6 +68,8 @@ public sealed class ProcessGameSession : IGameSession
     {
         this.project = project ?? throw new ArgumentNullException(nameof(project));
         applicationPlugins = project.ApplicationPlugins.ToArray();
+        disabledApplicationPlugins = project.DisabledApplicationPlugins.ToArray();
+        pluginSandboxMode = project.PluginSandboxMode;
         this.preview = preview;
         this.pluginsEnabled = (pluginsEnabled ?? EngineLaunch.PluginsEnabled) && project.Engine.Security.AllowPlugins;
         this.editorSource = editorSource;
@@ -255,7 +260,9 @@ public sealed class ProcessGameSession : IGameSession
                 ConfirmedDialogueSpeed = speedVersion != appliedDialogueSpeedVersion
             };
         }
-        request = request with { ApplicationPlugins = applicationPlugins, PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage };
+        request = request with { ApplicationPlugins = applicationPlugins, PluginSandboxMode = pluginSandboxMode,
+            DisabledApplicationPlugins = disabledApplicationPlugins,
+            PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage };
         var reader = responses!;
         await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
         await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
@@ -323,7 +330,7 @@ public sealed class ProcessGameSession : IGameSession
         return await exchange.ConfigureAwait(false);
     }
 
-    private static Exception CreateException(WorkerMessage message)
+    private Exception CreateException(WorkerMessage message)
     {
         Exception error = message.ErrorType switch
         {
@@ -338,7 +345,7 @@ public sealed class ProcessGameSession : IGameSession
         if (message.Report != null)
         {
             GameErrorReport.Attach(error, message.Report);
-            if (message.Report.PluginFailure)
+            if (message.Report.PluginFailure && ReportPluginFailuresToEditor)
                 PluginFailure.Report(error, message.Report.File ?? "Игровой worker", message.Report.Operation);
         }
         return error;

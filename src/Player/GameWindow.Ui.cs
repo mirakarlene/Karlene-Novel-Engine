@@ -10,7 +10,7 @@ public partial class GameWindow
             new Dictionary<string, System.Windows.Controls.Button>
             {
                 ["save"] = SaveButton, ["load"] = LoadButton,
-                ["auto_save"] = LoadAutoButton, ["pause"] = PauseButton,
+                ["pause"] = PauseButton,
                 ["rollback"] = RollbackButton, ["history"] = HistoryButton
             }, project.Path, assets);
         gameplayUi.Apply(visuals);

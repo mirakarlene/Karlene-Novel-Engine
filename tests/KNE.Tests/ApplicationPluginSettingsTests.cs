@@ -37,6 +37,103 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
         kne.register_group([[{"id":"global-lua","title":"Глобальный Lua","color":"#2786A6"}]])
         """;
 
+    [Theory]
+    [InlineData(".cs")]
+    [InlineData(".lua")]
+    public void CreatedPluginReadsDeclarationsAndLoadsInItsSupportedMode(string extension)
+    {
+        using var fixture = new TempProject();
+        string source = Path.Combine(fixture.Root, "Новый плагин" + extension);
+        PluginTemplates.Create(source, "Автор");
+        var metadata = PluginMetadata.Read(source);
+        Assert.Equal("Новый плагин", metadata.Name);
+        Assert.Equal("Автор", metadata.Author);
+        Assert.Equal("1.0.0", metadata.Declarations.Version);
+        Assert.Equal(PluginDeclarations.CurrentKneVersion, metadata.Declarations.CreatedWithKne);
+        Assert.Equal(PluginPermission.None, metadata.Declarations.Permissions);
+        Assert.Equal("Добавляет: нет заявленных дополнений", metadata.Declarations.Summary);
+        Assert.True(metadata.Declarations.IsCompatible);
+        Assert.Throws<IOException>(() => PluginTemplates.Create(source, "Другой автор"));
+        Assert.Equal("Автор", PluginMetadata.Read(source).Author);
+        using var host = new PluginHost(fixture.ProjectPath, true, new object(), extension == ".cs" ? PluginSandbox.Trusted : PluginSandbox.Limited);
+        host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: [source]);
+        Assert.True(host.ApplicationLoads[source].Loaded);
+    }
+
+    [Theory]
+    [InlineData(PluginSandbox.Strict)]
+    [InlineData(PluginSandbox.Limited)]
+    public void RestrictedHostsBlockCSharpAndEnforceLuaRights(string mode)
+    {
+        using var fixture = new TempProject();
+        string cs = External(fixture, "blocked.cs", "this code must never compile");
+        string lua = External(fixture, "limited.lua", mode == PluginSandbox.Limited
+            ? "assert(io == nil and debug == nil and luanet == nil); kne.write_text('generated.txt', 'sandboxed'); assert(kne.read_text('generated.txt') == 'sandboxed')"
+            : "assert(io == nil and debug == nil and luanet == nil); kne.write_text('generated.txt', 'sandboxed')");
+        File.WriteAllText(Path.ChangeExtension(lua, ".kneplugin.json"), JsonSerializer.Serialize(
+            new PluginManifest("limited", "limited.lua") { Permissions = PluginPermission.FileSystem, MinimumKneVersion = "99.0.0" }));
+        using var host = new PluginHost(fixture.ProjectPath, true, new object(), mode);
+        void Load() => host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: [cs, lua]);
+        if (mode == PluginSandbox.Strict)
+        {
+            var error = Assert.Throws<PluginFailureException>(Load);
+            Assert.Contains("запрещена песочницей", error.Message);
+            Assert.NotNull(host.ApplicationLoads[lua].Error);
+            Assert.False(Directory.Exists(Path.Combine(fixture.ProjectPath, ".kne", "plugin-data")));
+        }
+        else
+        {
+            Load();
+            Assert.True(host.ApplicationLoads[lua].Loaded);
+            Assert.Contains("вне заявленного диапазона", host.ApplicationLoads[lua].Warning);
+            var data = Assert.Single(Directory.EnumerateFiles(Path.Combine(fixture.ProjectPath, ".kne", "plugin-data"), "generated.txt", SearchOption.AllDirectories));
+            Assert.Equal("sandboxed", File.ReadAllText(data));
+            Assert.False(File.Exists(Path.Combine(fixture.ProjectPath, "generated.txt")));
+        }
+        Assert.True(host.ApplicationLoads[cs].Blocked);
+    }
+
+    [Fact]
+    public void DisabledPluginStaysDisabledWhenAlsoListedInTheProject()
+    {
+        using var fixture = new TempProject();
+        string folder = Path.Combine(fixture.ProjectPath, "plugins");
+        Directory.CreateDirectory(folder);
+        string source = Path.Combine(folder, "authored.lua");
+        PluginTemplates.Create(source, "Автор");
+        Assert.Contains(source, PluginHost.ManifestSourcePaths(fixture.ProjectPath));
+        File.WriteAllText(source, "error('disabled source must never run')");
+        using var host = new PluginHost(fixture.ProjectPath, true, new object(), PluginSandbox.Limited, [source]);
+        host.Load(() => new EditorPluginContext(host.Api));
+        Assert.True(host.IsDisabled(source));
+        Assert.Empty(host.Api.Groups);
+    }
+
+    [Fact]
+    public async Task IsolatedPluginSessionLoadsLuaAndRunsItsTextHook()
+    {
+        using var fixture = new TempProject();
+        string source = External(fixture, "isolated.lua", """
+            function isolated(text, speaker)
+                assert(text == 'Плагин загружен')
+                return 'Изменённая реплика', speaker
+            end
+            kne.before_text('isolated')
+            """);
+        await PluginTestSession.RunAsync(source, PluginSandbox.Limited, CancellationToken.None);
+        // A denied registration must fail in the worker instead of silently running unrestricted.
+        File.WriteAllText(Path.ChangeExtension(source, ".kneplugin.json"), """{"id":"isolated","source":"isolated.lua","permissions":"None"}""");
+        var notifications = new List<PluginFailureException>();
+        PluginFailure.Detected += notifications.Add;
+        try
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(() => PluginTestSession.RunAsync(source, PluginSandbox.Limited, CancellationToken.None));
+            Assert.Contains("песочницей", GameErrorReport.TryGet(error)!.Details);
+            Assert.Empty(notifications);
+        }
+        finally { PluginFailure.Detected -= notifications.Add; }
+    }
+
     [Fact]
     public async Task Profile_NormalizesDuplicatesAndInvalidPaths_KeepsMissingSourcesAndPluginPalette()
     {
@@ -54,14 +151,43 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
     }
 
     [Fact]
+    public Task Settings_ReloadsSourceAndPersistsDisabledState() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var store = Store(fixture);
+        string source = External(fixture, "reload.lua", "kne.register_group([[{\"id\":\"before\",\"title\":\"До\",\"color\":\"#2786A6\"}]])");
+        await store.SaveAsync(new UserSettings { ApplicationPlugins = [source] });
+        var window = Window(store);
+        try
+        {
+            await LoadSettings(window);
+            Invoke(window, "BtnSettings_Click", window, new RoutedEventArgs());
+            Assert.True(Find<RadioButton>(window, "PluginSandboxLimited").IsChecked == true);
+            Assert.Equal("before", Assert.Single(PluginCatalog.Current!.Groups).Id);
+            File.WriteAllText(source, "kne.register_group([[{\"id\":\"after\",\"title\":\"После\",\"color\":\"#2786A6\"}]])");
+            Invoke(window, "ReloadPlugin_Click", window, new RoutedEventArgs());
+            Assert.Equal("after", Assert.Single(PluginCatalog.Current!.Groups).Id);
+            Invoke(window, "TogglePlugin_Click", window, new RoutedEventArgs());
+            Assert.Equal("Включить", Find<Button>(window, "TogglePluginButton").Content);
+            Assert.Single(PluginCatalog.Current.Groups);
+            await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");
+            Assert.Null(PluginCatalog.Current);
+            Assert.Equal(source, Assert.Single((await store.LoadAsync()).DisabledApplicationPlugins));
+            Assert.True(File.Exists(source));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task Settings_AddSaveReopenAndRemove_ActivatesPluginsAndPreservesSourceFiles() => WorkspaceTabsTests.Sta(async () =>
     {
         using var fixture = new TempProject(); var store = Store(fixture);
-        await store.SaveAsync(new UserSettings { UserName = "Автор", WelcomeObjects = "stars" });
+        await store.SaveAsync(new UserSettings { UserName = "Автор", WelcomeObjects = "stars", PluginSandboxMode = PluginSandbox.Trusted });
         string cs = External(fixture, "Мой плагин.cs", CSharpSource), lua = External(fixture, "Мой плагин.lua", LuaSource);
         var previous = PluginCatalog.Current; var window = Window(store);
         try
         {
+            Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
             await LoadSettings(window); Invoke(window, "BtnSettings_Click", window, new RoutedEventArgs());
             var list = Find<ListBox>(window, "ApplicationPluginsList");
             Assert.Empty(list.Items); Assert.False(Find<Button>(window, "RemoveApplicationPluginButton").IsEnabled);
@@ -107,7 +233,7 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
     {
         using var fixture = new TempProject(); var store = Store(fixture);
         string source = External(fixture, "global.cs", CSharpSource);
-        await store.SaveAsync(new UserSettings { ApplicationPlugins = [source], Theme = "global.neon" });
+        await store.SaveAsync(new UserSettings { ApplicationPlugins = [source], Theme = "global.neon", PluginSandboxMode = PluginSandbox.Trusted });
         var previous = PluginCatalog.Current; var window = Window(store);
         try
         {
@@ -295,7 +421,9 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
             Assert.Equal("C#", Find<TextBlock>(window, "PluginLanguageText").Text);
             Assert.Equal("# Инструкция\nДобавьте блок в сцену.", Find<TextBox>(window, "PluginReadmeText").Text);
             Assert.Equal("MIT\nCopyright Автор KNE", Find<TextBox>(window, "PluginLicenseText").Text);
-            var root = (FrameworkElement)window.Content; Layout(root, 1100, 700); Snapshot(root, "plugin-metadata-1100.png", 1100, 700);
+            var root = (FrameworkElement)window.Content;
+            Layout(root, 1100, 700); Snapshot(root, "plugin-metadata-1100.png", 1100, 700);
+            Layout(root, 1500, 950); Snapshot(root, "plugin-metadata-1500.png", 1500, 950);
             Find<Button>(window, "PreviousSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Find<Button>(window, "NextSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(0, list.SelectedIndex); Assert.Equal(2, list.Items.Count); Assert.Empty((await store.LoadAsync()).ApplicationPlugins);

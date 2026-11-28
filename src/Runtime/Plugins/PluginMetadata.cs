@@ -5,19 +5,34 @@ using System.Text.Json;
 namespace KNE;
 
 /// <summary>Reads publisher metadata without executing plugin code.</summary>
-internal sealed record PluginMetadata(string Name, string Author, string CreatedAt, string Language, string Readme, string License)
+internal sealed record PluginMetadata(string Name, string Author, string CreatedAt, string Language, string Readme, string License,
+    PluginDeclarations Declarations)
 {
     internal static PluginMetadata Read(string source)
     {
-        string path = Path.ChangeExtension(source, ".kneplugin.json");
-        PluginManifest? manifest = File.Exists(path) ? ReadManifest(path) : null;
-        string directory = Path.GetDirectoryName(path)!;
-        return new(manifest?.Name ?? Path.GetFileName(source), manifest?.Author ?? "Не указан",
-            manifest?.CreatedAt?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "Не указана",
+        PluginManifest? manifest = ReadSidecar(source);
+        string directory = Path.GetDirectoryName(source)!;
+        var csharp = ReadCSharp(source);
+        string? Field(string name) => csharp?.Fields.GetValueOrDefault(name);
+        return new(Field("Name") ?? manifest?.Name ?? Path.GetFileName(source), Field("Author") ?? manifest?.Author ?? "Не указан",
+            Field("CreatedAt") ?? manifest?.CreatedAt?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "Не указана",
             Path.GetExtension(source).Equals(".lua", StringComparison.OrdinalIgnoreCase) ? "Lua" : "C#",
-            ReadText(directory, manifest?.ReadmeFile) ?? manifest?.Readme ?? "Инструкция не предоставлена.",
-            ReadText(directory, manifest?.LicenseFile) ?? manifest?.License ?? "Лицензия не указана.");
+            Field("Readme") ?? ReadText(directory, manifest?.ReadmeFile) ?? manifest?.Readme ?? "Инструкция не предоставлена.",
+            Field("License") ?? ReadText(directory, manifest?.LicenseFile) ?? manifest?.License ?? "Лицензия не указана.",
+            csharp?.Declarations ?? PluginDeclarations.FromManifest(manifest));
     }
+
+    internal static PluginDeclarations ReadDeclarations(string source, PluginManifest? manifest = null) =>
+        ReadCSharp(source)?.Declarations ?? PluginDeclarations.FromManifest(manifest ?? ReadSidecar(source));
+
+    private static PluginManifest? ReadSidecar(string source)
+    {
+        string path = Path.ChangeExtension(source, ".kneplugin.json");
+        return File.Exists(path) ? ReadManifest(path) : null;
+    }
+
+    private static CSharpPluginMetadata? ReadCSharp(string source) =>
+        Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(source) ? CSharpPluginMetadata.Read(source) : null;
 
     internal static PluginManifest ReadManifest(string path)
     {

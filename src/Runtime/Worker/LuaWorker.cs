@@ -7,7 +7,8 @@ namespace KNE;
 
 internal sealed record WorkerRequest(long Id, string Command, int Option = 0, string? Text = null, GameCheckpoint? Checkpoint = null,
     EditorPreviewSource? EditorSource = null, double Seconds = 0, bool Cancel = false, string[]? ApplicationPlugins = null,
-    SystemReply? SystemReply = null, double PlayedSeconds = 0, int? DialogueSpeed = null, bool ConfirmedDialogueSpeed = false, string? Language = null);
+    SystemReply? SystemReply = null, double PlayedSeconds = 0, int? DialogueSpeed = null, bool ConfirmedDialogueSpeed = false, string? Language = null,
+    string? PluginSandboxMode = null, string[]? DisabledApplicationPlugins = null);
 internal sealed record SessionSnapshot(RuntimeWindowSettings Window, StoryFrame Story, SceneVisuals Visuals,
     PreviewLocation? Location = null, JsonElement Variables = default, bool TransitionInProgress = false, double LogicMilliseconds = 0,
     IReadOnlyList<string>? PluginScreens = null, int? DialogueSpeed = null);
@@ -77,7 +78,12 @@ internal static class LuaWorker
             {
                 try
                 {
-                    if (runtime == null) project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
+                    if (runtime == null)
+                    {
+                        project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
+                        project.PluginSandboxMode = request.PluginSandboxMode == null ? null : PluginSandbox.Normalize(request.PluginSandboxMode);
+                        project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
+                    }
                     activeRequestId = request.Id;
                     runtime ??= new LuaRuntime(project, line => Send(new("log", Text: line)),
                         TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: request.EditorSource,

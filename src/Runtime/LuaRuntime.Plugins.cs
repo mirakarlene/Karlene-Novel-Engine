@@ -12,7 +12,7 @@ public sealed partial class LuaRuntime
     private void InitializePlugins()
     {
         DisposePlugins();
-        pluginHost = new(project.Path, false, this);
+        pluginHost = new(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins);
         lua!["kne_plugins_enabled"] = pluginsEnabled;
         Register(nameof(ReadPluginForLua), "kne_plugin_source");
         Register(nameof(ExecuteCSharpPlugin), "kne_plugin_csharp");
@@ -94,6 +94,9 @@ public sealed partial class LuaRuntime
             string extension = Path.GetExtension(full).ToLowerInvariant();
             bool allowed = kind switch { "vlua" => extension == ".vlua", "lua" => ScriptDocument.IsLuaPath(full), "cs" => extension == ".cs", "script" => ScriptDocument.IsLuaPath(full) || extension is ".krl" or ".cs", _ => false };
             if (!allowed) throw new ArgumentException("Поддерживаются .lua, .vlua, .krl и .cs. Расширение должно соответствовать блоку.");
+            if (pluginHost?.IsDisabled(full) == true) throw new ArgumentException("Плагин отключён в настройках KNE.");
+            if (PluginSandbox.IsRestricted(project.PluginSandboxMode) && pluginHost?.Manages(full) == true)
+                throw new ArgumentException("Этот модуль загружается менеджером плагинов в отдельной песочнице.");
             string source = VisualLua.ReadProjectSource(full);
             return [extension == ".krl" ? LuaSource.Prepare(source) : source, Path.GetRelativePath(project.Path, full).Replace('\\', '/'), ""];
         }
@@ -109,6 +112,7 @@ public sealed partial class LuaRuntime
     {
         if (!pluginsEnabled) return "Сторонние плагины отключены в этом запуске движка.";
         if (project.Engine.Security.Restricted) return "C#-плагины запрещены ограниченной политикой проекта.";
+        if (PluginSandbox.IsRestricted(project.PluginSandboxMode)) return "Для C#-плагинов нужен доверенный режим.";
         EngineDiagnostics.Trace("Выполнение C#-плагина", relative);
         using var context = new PluginContext(this);
         try

@@ -9,6 +9,8 @@ public sealed partial class ProjectParametersWindow
 {
     private readonly MenuTransitionInput storyStartInput = new("StoryStartTransition");
     private readonly MenuTransitionInput mainMenuReturnInput = new("MainMenuReturnTransition");
+    internal ComboBox RightMousePriorityInput { get; } = GraphicsSettingsEditor.Choice(
+        [new GraphicsOption<string>("pause_menu", "Меню паузы"), new("scene_triggers", "Триггеры сцены")]);
 
     private Border MenuSettingsCard()
     {
@@ -21,6 +23,22 @@ public sealed partial class ProjectParametersWindow
         ParameterLayout.Compact(panel);
         foreach (var row in panel.Children.OfType<Grid>()) row.Margin = new(0);
         ParameterLayout.SpreadFields(panel);
+        panel.Children.Remove(heading);
+        var header = new DockPanel();
+        var priority = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(8, 0, 0, 0) };
+        priority.Children.Add(new TextBlock { Text = "Приоритет ПКМ", Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        RightMousePriorityInput.Margin = new(0);
+        RightMousePriorityInput.MinHeight = 0;
+        RightMousePriorityInput.Height = 24;
+        System.Windows.Automation.AutomationProperties.SetName(RightMousePriorityInput, "Приоритет ПКМ");
+        RightMousePriorityInput.ToolTip = "Если действует триггер ПКМ, он получит нажатие первым. В открытом меню ПКМ возвращает в игру.";
+        priority.Children.Add(RightMousePriorityInput);
+        DockPanel.SetDock(priority, Dock.Right);
+        header.Children.Add(priority);
+        heading.Margin = new(0);
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(heading);
+        panel.Children.Insert(0, header);
         var card = Card(panel);
         card.Padding = new(12, 3, 12, 3);
         return card;

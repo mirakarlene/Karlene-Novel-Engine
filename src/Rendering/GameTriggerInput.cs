@@ -65,7 +65,7 @@ internal sealed class GameTriggerInput
         if (button.Tag is int option) return "choice:" + option;
         return button.Name switch
         {
-            "SaveButton" => "save", "LoadButton" => "load", "LoadAutoButton" => "auto_save", "PauseButton" => "pause",
+            "SaveButton" => "save", "LoadButton" => "load", "PauseButton" => "pause",
             "RollbackButton" => "rollback", "HistoryButton" => "history",
             "SubmitButton" => "input_submit", "CancelButton" => "input_cancel", _ => null
         };

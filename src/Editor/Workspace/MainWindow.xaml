@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:KNE"
-        Title="Karlene Novel Engine" Height="950" Width="1500" MinHeight="700" MinWidth="1100" Background="{DynamicResource Editor.Background}"
+        Title="Karlene Novel Engine" Height="950" Width="1500" MinHeight="700" MinWidth="1100" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Editor.Background}"
         Loaded="Window_Loaded" Closed="Window_Closed" Closing="Window_Closing" PreviewKeyDown="MainWindow_PreviewKeyDown" PreviewMouseMove="WelcomePointer_Move" MouseLeave="WelcomePointer_Leave">
     <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Themes/Theme.xaml"/><ResourceDictionary Source="../Themes/EditorStyles.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
     <Grid>
@@ -319,12 +320,33 @@
                     </Grid>
                 </Viewbox>
                 <Grid x:Name="PluginsSettingsPage" Grid.Row="1" Visibility="Collapsed">
+                    <Grid.Resources>
+                        <Style x:Key="PluginSandboxSegment" TargetType="RadioButton">
+                            <Setter Property="Foreground" Value="{DynamicResource Editor.Text}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="RadioButton">
+                                        <Border x:Name="Segment" CornerRadius="5" Background="{DynamicResource Editor.Surface}" BorderThickness="2" BorderBrush="Transparent" Padding="10,4">
+                                            <ContentPresenter RecognizesAccessKey="True"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource KNE.AccentBrush}"/></Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource Editor.Background}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Grid.Resources>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
                     <Border x:Name="PluginsSettingsGroup" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10" Padding="18">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="Плагины" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,16"/>
                                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                                         <Button x:Name="AddApplicationPluginButton" Content="Добавить…" Padding="12,6" Margin="0,0,8,0" Click="AddApplicationPlugin_Click"/>
+                                        <Button x:Name="CreateApplicationPluginButton" Content="Создать…" Padding="12,6" Margin="0,0,8,0" Click="CreateApplicationPlugin_Click"/>
                                         <Button x:Name="RemoveApplicationPluginButton" Content="Убрать из списка" Padding="12,6" Click="RemoveApplicationPlugin_Click">
                                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="IsEnabled" Value="True"/><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=ApplicationPluginsList}" Value="-1"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Button.Style>
                                         </Button>
@@ -334,24 +356,68 @@
                                     <TextBlock Text="C# и Lua. Изменения применяются после сохранения настроек. Удаление из списка оставляет файл на диске." Foreground="{DynamicResource Editor.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                 </StackPanel>
                                 <ListBox x:Name="ApplicationPluginsList" SelectionChanged="ApplicationPluginsList_SelectionChanged" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Подключённые плагины KNE">
-                                    <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="6,3" ToolTip="{Binding Path}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="{DynamicResource Editor.Muted}" FontSize="11" Margin="12,0,0,0"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock Text="{Binding Path}" Foreground="{DynamicResource Editor.Muted}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="6,3" ToolTip="{Binding Detail}">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" Margin="0,5,7,0" VerticalAlignment="Top"/>
+                                                <StackPanel Grid.Column="1">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="{DynamicResource Editor.Muted}" FontSize="11" Margin="8,0,0,0"/>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Path}" Foreground="{DynamicResource Editor.Muted}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Editor.Muted}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
                                 </ListBox>
                             </DockPanel>
                         </Border>
                     <Border x:Name="PluginDetailsGroup" Grid.Column="2" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10" Padding="18">
+                        <DockPanel>
+                            <WrapPanel x:Name="PluginCardActions" DockPanel.Dock="Bottom" Margin="0,8,0,0" IsEnabled="False">
+                                <Button x:Name="OpenPluginSourceButton" Content="Открыть во внешнем редакторе" Padding="4,4" Margin="0,0,6,4" Click="OpenPluginSource_Click"/>
+                                <Button x:Name="ReloadPluginButton" Content="Перезагрузить" Padding="4,4" Margin="0,0,6,4" Click="ReloadPlugin_Click"/>
+                                <Button x:Name="TestPluginButton" Content="Тестировать" Padding="4,4" Margin="0,0,6,4" Click="TestPlugin_Click"/>
+                                <Button x:Name="TogglePluginButton" Content="Отключить" Padding="4,4" Margin="0,0,6,4" Click="TogglePlugin_Click"/>
+                                <Button x:Name="RemovePluginCardButton" Content="Удалить" Padding="4,4" Margin="0,0,6,4" Click="RemoveApplicationPlugin_Click"/>
+                            </WrapPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel>
                                 <TextBlock x:Name="PluginNameText" Text="Выберите плагин" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,16"/>
                                 <TextBlock Text="Автор" FontWeight="SemiBold"/><TextBlock x:Name="PluginAuthorText" TextWrapping="Wrap" Margin="0,4,0,12"/>
                                 <TextBlock Text="Дата создания" FontWeight="SemiBold"/><TextBlock x:Name="PluginCreatedAtText" Margin="0,4,0,12"/>
                                 <TextBlock Text="Язык программирования" FontWeight="SemiBold"/><TextBlock x:Name="PluginLanguageText" Margin="0,4,0,12"/>
+                                <TextBlock Text="Версия плагина" FontWeight="SemiBold"/><TextBlock x:Name="PluginVersionText" Margin="0,4,0,12"/>
+                                <TextBlock Text="Версия KNE при создании" FontWeight="SemiBold"/><TextBlock x:Name="PluginCreatedWithText" Margin="0,4,0,6"/>
+                                <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="5" Padding="7,3" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="PluginCompatibilityText" TextWrapping="Wrap"/>
+                                </Border>
                                 <TextBlock Text="Инструкция по использованию" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,8"/>
                                 <TextBox x:Name="PluginReadmeText" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Padding="0"/>
                                 <TextBlock Text="Лицензия" FontSize="17" FontWeight="SemiBold" Margin="0,20,0,8"/>
                                 <TextBox x:Name="PluginLicenseText" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Padding="0"/>
+                                <TextBlock Text="Запрашиваемые права" FontSize="17" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                                <TextBlock x:Name="PluginPermissionsText" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="PluginMetadataStatus" Foreground="{DynamicResource Editor.Muted}" TextWrapping="Wrap" Margin="0,16,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" Padding="10,6" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10">
+                        <WrapPanel>
+                            <TextBlock Text="Глобальные настройки" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Border Background="{DynamicResource Editor.Background}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="6" Padding="2" Margin="0,0,10,0">
+                                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Режим песочницы плагинов">
+                                    <RadioButton x:Name="PluginSandboxStrict" Style="{StaticResource PluginSandboxSegment}" GroupName="PluginSandbox" Content="Строгий" ToolTip="Lua без доступа к файлам и сети. C# отключён."/>
+                                    <RadioButton x:Name="PluginSandboxLimited" Style="{StaticResource PluginSandboxSegment}" GroupName="PluginSandbox" Content="Ограниченный" ToolTip="Lua использует права из манифеста. C# отключён."/>
+                                    <RadioButton x:Name="PluginSandboxTrusted" Style="{StaticResource PluginSandboxSegment}" GroupName="PluginSandbox" Content="Доверенный" ToolTip="Lua и C# используют права процесса KNE с учётом ограничений проекта."/>
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="ReloadAllPluginsButton" Content="Перезагрузить все" Click="ReloadAllPlugins_Click" Padding="10,4"/>
+                        </WrapPanel>
                     </Border>
                 </Grid>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,16,0,0"><Button Content="Сохранить" Padding="18,10" Margin="0,0,10,0" Click="BtnSaveSettings_Click" Style="{StaticResource KNE.PrimaryButton}"/><Button Content="Назад" Padding="18,10" Click="BtnSettingsBack_Click"/></StackPanel>

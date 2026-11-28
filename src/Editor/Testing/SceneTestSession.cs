@@ -96,7 +96,9 @@ public sealed class SceneTestSession : IAsyncDisposable
         var configuration = JsonSerializer.Deserialize<ProjectConfiguration>(JsonSerializer.Serialize(project.Configuration, ProjectConfiguration.JsonOptions), ProjectConfiguration.JsonOptions)!;
         configuration.EntryPoints ??= new();
         configuration.EntryPoints.MainScene = Path.GetRelativePath(project.Path, PathSafety.EnsureInside(project.Path, selection.FilePath)).Replace('\\', '/');
-        var isolated = new ProjectInfo { Path = project.Path, Configuration = configuration, Engine = project.Engine, ApplicationPlugins = project.ApplicationPlugins };
+        var isolated = new ProjectInfo { Path = project.Path, Configuration = configuration, Engine = project.Engine,
+            ApplicationPlugins = project.ApplicationPlugins, PluginSandboxMode = project.PluginSandboxMode,
+            DisabledApplicationPlugins = project.DisabledApplicationPlugins };
         session = new ProcessGameSession(isolated, _ => { }, preview: true,
             editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.Function, StepCommands: false, SceneTest: true, Seed: seed));
         await session.StartAsync(token).ConfigureAwait(false);

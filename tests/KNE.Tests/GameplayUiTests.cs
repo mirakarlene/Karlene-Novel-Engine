@@ -249,7 +249,7 @@ public sealed class GameplayUiTests
             var window = new GameWindow(project); var preview = new ScenePreview();
             try
             {
-                var names = new[] { ("rollback", "RollbackButton"), ("history", "HistoryButton"), ("save", "SaveButton"), ("load", "LoadButton"), ("auto_save", "LoadAutoButton"), ("pause", "PauseButton") };
+                var names = new[] { ("rollback", "RollbackButton"), ("history", "HistoryButton"), ("save", "SaveButton"), ("load", "LoadButton"), ("pause", "PauseButton") };
                 var originalParents = names.ToDictionary(item => item.Item1, item => Find<Button>(window, item.Item2).Parent);
                 var styles = names.Select((item, i) => new GameplayUiConfiguration(item.Item1, GameplayUiStyle.ForTarget(item.Item1) with
                 {
@@ -284,8 +284,8 @@ public sealed class GameplayUiTests
                 Assert.Equal(Visibility.Collapsed, Find<Button>(window, "HistoryButton").Visibility);
                 Invoke(window, "ApplyGameplayUi", SceneVisuals.Empty);
                 foreach (var (target, name) in names) Assert.Same(originalParents[target], Find<Button>(window, name).Parent);
-                Assert.Equal("auto", Find<Button>(window, "LoadAutoButton").Tag);
-                Assert.Equal(new[] { "Сохранить", "Загрузить", "Автосохранение", "Меню", "Назад", "История" },
+                Assert.Null(window.FindName("LoadAutoButton"));
+                Assert.Equal(new[] { "Назад", "История", "Сохранить", "Загрузить", "Меню" },
                     Find<StackPanel>(window, "GameControls").Children.Cast<Button>().Select(item => (string)item.Content));
             }
             finally { preview.Stop(); window.Close(); }
@@ -358,7 +358,7 @@ public sealed class GameplayUiTests
             Assert.True(scroll.TranslatePoint(new Point(0, scroll.ActualHeight), panel).Y < footer.TranslatePoint(new Point(), panel).Y);
             var controls = Find<StackPanel>(game, "GameControls");
             Assert.Same(footer, controls.Parent);
-            Assert.Equal(6, controls.Children.Count);
+            Assert.Equal(5, controls.Children.Count);
             Assert.False(footer.IsAncestorOf(text));
             var dialogue = panel.TransformToAncestor(content).TransformBounds(new Rect(panel.RenderSize));
             Assert.Equal(960 * scale, dialogue.Width, 2);

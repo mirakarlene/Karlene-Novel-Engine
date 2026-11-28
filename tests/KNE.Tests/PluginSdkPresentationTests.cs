@@ -33,6 +33,8 @@ public sealed class PluginSdkPresentationTests
             string firstPath = fixture.Write("first.knegraph", first.Serialize());
             string secondPath = fixture.Write("second.knegraph", second.Serialize());
             var window = new MainWindow(); var previous = PluginCatalog.Current;
+            ((UserSettings)typeof(MainWindow).GetField("settings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!)
+                .PluginSandboxMode = PluginSandbox.Trusted;
             try
             {
                 await WorkspaceTabsTests.Invoke(window, "OpenProjectAsync", fixture.ProjectPath, false);

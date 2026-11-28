@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace KNE;
@@ -8,8 +9,17 @@ namespace KNE;
 public partial class MainWindow
 {
     private readonly List<string> applicationPluginDraft = [];
+    private readonly HashSet<string> disabledApplicationPluginDraft = new(StringComparer.OrdinalIgnoreCase);
     private string? applicationPluginLoadError;
-    private sealed record ApplicationPluginEntry(string Name, string Path, string Status);
+    private static readonly Brush pluginGreen = PluginStatusBrush(0x4EBB78);
+    private static readonly Brush pluginYellow = PluginStatusBrush(0xDFAE43);
+    private static readonly Brush pluginRed = PluginStatusBrush(0xE15E68);
+    private static readonly Brush pluginGray = PluginStatusBrush(0x91919B);
+    private readonly Dictionary<string, ApplicationPluginLoad> lastApplicationPluginLoads = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record ApplicationPluginEntry(string Name, string Path, string Status, Brush StatusBrush,
+        string Summary, string Detail, PluginMetadata? Metadata);
+    private string SelectedPluginSandbox => PluginSandboxStrict.IsChecked == true ? PluginSandbox.Strict :
+        PluginSandboxTrusted.IsChecked == true ? PluginSandbox.Trusted : PluginSandbox.Limited;
     private int settingsPage;
     private void SetSettingsPage(int page)
     {
@@ -29,36 +39,98 @@ public partial class MainWindow
         if (PluginNameText == null) return; // Selection may change while XAML is being initialized.
         PluginNameText.Text = "Выберите плагин";
         PluginAuthorText.Text = PluginCreatedAtText.Text = PluginLanguageText.Text = PluginReadmeText.Text = PluginLicenseText.Text = PluginMetadataStatus.Text = "";
+        PluginVersionText.Text = PluginCreatedWithText.Text = PluginCompatibilityText.Text = PluginPermissionsText.Text = "";
+        PluginCardActions.IsEnabled = ApplicationPluginsList.SelectedItem is ApplicationPluginEntry;
         if (ApplicationPluginsList.SelectedItem is not ApplicationPluginEntry entry) return;
         PluginNameText.Text = entry.Name;
         PluginLanguageText.Text = Path.GetExtension(entry.Path).Equals(".lua", StringComparison.OrdinalIgnoreCase) ? "Lua" : "C#";
+        bool disabled = disabledApplicationPluginDraft.Contains(entry.Path);
+        TogglePluginButton.Content = disabled ? "Включить" : "Отключить";
+        bool exists = File.Exists(entry.Path);
+        OpenPluginSourceButton.IsEnabled = TestPluginButton.IsEnabled = exists;
+        ReloadPluginButton.IsEnabled = exists && !disabled;
+        PluginMetadataStatus.Text = entry.Detail == entry.Path ? "" : entry.Detail;
+        if (entry.Metadata is not { } metadata) return;
+        PluginAuthorText.Text = metadata.Author;
+        PluginCreatedAtText.Text = metadata.CreatedAt;
+        PluginReadmeText.Text = metadata.Readme;
+        PluginLicenseText.Text = metadata.License;
+        var declaration = metadata.Declarations;
+        PluginVersionText.Text = declaration.Version ?? "Не указана";
+        PluginCreatedWithText.Text = declaration.CreatedWithKne ?? "Не указана";
+        string current = PluginDeclarations.CurrentKneVersion;
+        PluginCompatibilityText.Text = !declaration.HasCompatibilityRange ? "Совместимость не указана" :
+            declaration.IsCompatible ? $"Совместим с KNE {current}" : $"KNE {current} вне диапазона совместимости";
+        PluginPermissionsText.Text = declaration.Permissions switch
+        {
+            null => "Не указаны",
+            PluginPermission.None => "Нет",
+            { } permissions => string.Join(Environment.NewLine, PluginDeclarations.PermissionLabels
+                .Where(entry => permissions.HasFlag(entry.Permission)).Select(entry => "• " + entry.Label))
+        };
+    }
+    private static Brush PluginStatusBrush(int rgb)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+        brush.Freeze();
+        return brush;
+    }
+    private ApplicationPluginEntry DescribeApplicationPlugin(string path)
+    {
+        string name = Path.GetFileName(path);
+        bool disabled = disabledApplicationPluginDraft.Contains(path);
+        if (!File.Exists(path))
+            return new(name, path, disabled ? "Отключён" : "Ошибка загрузки", disabled ? pluginGray : pluginRed,
+                "Добавляет: не указано", "Файл не найден: " + path, null);
+        PluginMetadata? metadata = null;
+        string? metadataError = null;
         try
         {
-            var metadata = PluginMetadata.Read(entry.Path);
-            PluginNameText.Text = metadata.Name; PluginAuthorText.Text = metadata.Author;
-            PluginCreatedAtText.Text = metadata.CreatedAt; PluginLanguageText.Text = metadata.Language;
-            PluginReadmeText.Text = metadata.Readme; PluginLicenseText.Text = metadata.License;
+            metadata = PluginMetadata.Read(path);
         }
-        catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        { PluginMetadataStatus.Text = "Не удалось прочитать сведения о плагине: " + error.Message; }
+        catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        { metadataError = "Не удалось прочитать сведения о плагине: " + error.Message; }
+        ApplicationPluginEntry Entry(string status, Brush brush, string? detail = null) =>
+            new(metadata?.Name ?? name, path, status, brush, metadata?.Declarations.Summary ?? "Добавляет: не указано",
+                detail ?? path, metadata);
+        if (disabled) return Entry("Отключён", pluginGray, metadataError);
+        if (!EngineLaunch.PluginsEnabled) return Entry("Безопасный режим", pluginYellow, "Перезапустите KNE с разрешёнными плагинами.");
+        if (!settings.ActiveApplicationPlugins.Contains(path, StringComparer.OrdinalIgnoreCase))
+            return Entry("Ожидает сохранения", pluginYellow, metadataError);
+        if (lastApplicationPluginLoads.TryGetValue(path, out var loaded))
+        {
+            if (loaded.Error != null) return Entry("Ошибка загрузки", pluginRed, loaded.Error);
+            if (loaded.Blocked) return Entry("Загрузка запрещена", pluginYellow, loaded.Warning);
+            if (editorPlugins != null && loaded.Loaded)
+            {
+                string? warning = loaded.Warning ?? metadataError;
+                return warning == null ? Entry("Активен", pluginGreen) : Entry("С предупреждением", pluginYellow, warning);
+            }
+        }
+        return Entry("Не загружен", pluginYellow, metadataError ?? applicationPluginLoadError);
     }
     private void ResetApplicationPluginDraft()
     {
         applicationPluginDraft.Clear(); applicationPluginDraft.AddRange(settings.ApplicationPlugins);
+        disabledApplicationPluginDraft.Clear(); disabledApplicationPluginDraft.UnionWith(settings.DisabledApplicationPlugins);
+        PluginSandboxStrict.IsChecked = settings.PluginSandboxMode == PluginSandbox.Strict;
+        PluginSandboxLimited.IsChecked = settings.PluginSandboxMode == PluginSandbox.Limited;
+        PluginSandboxTrusted.IsChecked = settings.PluginSandboxMode == PluginSandbox.Trusted;
         RefreshApplicationPluginList();
     }
     private void RefreshApplicationPluginList()
     {
         string? selected = (ApplicationPluginsList.SelectedItem as ApplicationPluginEntry)?.Path;
-        bool pending = !applicationPluginDraft.SequenceEqual(settings.ApplicationPlugins, StringComparer.OrdinalIgnoreCase);
-        var entries = applicationPluginDraft.Select(path => new ApplicationPluginEntry(Path.GetFileName(path), path,
-            !File.Exists(path) ? "Файл не найден" : !EngineLaunch.PluginsEnabled ? "Безопасный режим" : pending ? "Ожидает сохранения" : applicationPluginLoadError != null ? "Ошибка загрузки" : "Подключён")).ToArray();
+        bool pending = HasPluginDraftChanges;
+        var entries = applicationPluginDraft.Select(DescribeApplicationPlugin).ToArray();
         ApplicationPluginsList.ItemsSource = entries;
         ApplicationPluginsList.SelectedItem = entries.FirstOrDefault(entry => entry.Path.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? entries.FirstOrDefault();
         ApplicationPluginsStatus.Text = applicationPluginLoadError != null && !pending ? "Не удалось загрузить плагины: " + applicationPluginLoadError
             : entries.Length == 0 ? "Плагины не подключены. Добавьте файл .lua или .cs."
             : $"Подключено файлов: {entries.Length}." + (pending ? " Есть несохранённые изменения." : "");
     }
+    private bool HasPluginDraftChanges => !applicationPluginDraft.SequenceEqual(settings.ApplicationPlugins, StringComparer.OrdinalIgnoreCase) ||
+        !disabledApplicationPluginDraft.SetEquals(settings.DisabledApplicationPlugins) || SelectedPluginSandbox != settings.PluginSandboxMode;
     private void AddApplicationPluginFiles(IEnumerable<string> paths)
     {
         // Validate the entire selection before changing the draft. Files are never copied or executed here.
@@ -74,18 +146,117 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) == true)
             await RunOperationAsync(() => { AddApplicationPluginFiles(dialog.FileNames); return Task.CompletedTask; }, "Добавление плагинов…");
     }
+    private async void CreateApplicationPlugin_Click(object sender, RoutedEventArgs e)
+    {
+        if (applicationPluginDraft.Count >= ApplicationPluginFiles.MaximumCount)
+        {
+            ApplicationPluginsStatus.Text = "Можно подключить не более 64 плагинов KNE.";
+            return;
+        }
+        var picker = new Window { Owner = this, Title = "Создать плагин", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
+        EditorTheme.Apply(picker, settings.Theme);
+        string? extension = null;
+        var choices = new StackPanel { Margin = new Thickness(18), Orientation = Orientation.Horizontal };
+        foreach (var (label, value) in new[] { ("C#", ".cs"), ("Lua", ".lua") })
+        {
+            var button = new Button { Content = label, Padding = new Thickness(24, 8, 24, 8), Margin = new Thickness(4) };
+            button.Click += (_, _) => { extension = value; picker.DialogResult = true; };
+            choices.Children.Add(button);
+        }
+        picker.Content = choices;
+        if (picker.ShowDialog() != true || extension == null) return;
+        var save = new SaveFileDialog { Title = "Создать плагин", Filter = $"Плагин KNE (*{extension})|*{extension}",
+            DefaultExt = extension, AddExtension = true, OverwritePrompt = false };
+        if (save.ShowDialog(this) != true) return;
+        await RunOperationAsync(() =>
+        {
+            if (!Path.GetExtension(save.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Используйте расширение " + extension + ".");
+            PluginTemplates.Create(save.FileName, settings.UserName);
+            AddApplicationPluginFiles([save.FileName]);
+            ApplicationPluginsList.SelectedItem = ApplicationPluginsList.Items.OfType<ApplicationPluginEntry>()
+                .FirstOrDefault(entry => entry.Path.Equals(save.FileName, StringComparison.OrdinalIgnoreCase));
+            OpenPluginSource(save.FileName);
+            return Task.CompletedTask;
+        }, "Создание плагина…");
+    }
+    private void OpenPluginSource(string source) =>
+        launchProjectScript(EditorLauncher.CreateStartInfo(settings.EditorPath, ApplicationPluginFiles.Validate(source)));
+
+    private async void OpenPluginSource_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplicationPluginsList.SelectedItem is not ApplicationPluginEntry entry) return;
+        await RunOperationAsync(() => { OpenPluginSource(entry.Path); return Task.CompletedTask; }, "Открытие плагина…");
+    }
+    private async void TestPlugin_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplicationPluginsList.SelectedItem is not ApplicationPluginEntry entry) return;
+        string mode = SelectedPluginSandbox;
+        await RunOperationAsync(async () =>
+        {
+            await PluginTestSession.RunAsync(entry.Path, mode, lifetime.Token);
+            ApplicationPluginsStatus.Text = $"Тестовая сессия плагина «{entry.Name}» завершилась успешно.";
+        }, "Тестирование плагина…");
+    }
+    private void TogglePlugin_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplicationPluginsList.SelectedItem is not ApplicationPluginEntry entry) return;
+        if (!disabledApplicationPluginDraft.Add(entry.Path)) disabledApplicationPluginDraft.Remove(entry.Path);
+        RefreshApplicationPluginList();
+    }
+    private void ReloadPlugin_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplicationPluginsList.SelectedItem is ApplicationPluginEntry entry)
+            RequestApplicationPluginReload(entry.Path);
+    }
+    private void ReloadAllPlugins_Click(object sender, RoutedEventArgs e) => RequestApplicationPluginReload(null);
+    private void RequestApplicationPluginReload(string? source)
+    {
+        if (!EngineLaunch.PluginsEnabled)
+        {
+            ApplicationPluginsStatus.Text = "Для перезагрузки плагинов сначала перезапустите KNE с разрешёнными плагинами.";
+            return;
+        }
+        if (HasPluginDraftChanges)
+        {
+            ApplicationPluginsStatus.Text = "Сохраните изменения списка и режима песочницы перед перезагрузкой.";
+            return;
+        }
+        if (source != null && lastApplicationPluginLoads.TryGetValue(source, out var result) && result.Blocked)
+        {
+            ApplicationPluginsStatus.Text = result.Warning;
+            return;
+        }
+        if (ConfirmApplicationPluginReload()) ReloadApplicationPlugins();
+    }
+    private bool ConfirmApplicationPluginReload()
+    {
+        bool pluginTabsOpen = DocumentTabs.Items.OfType<TabItem>().Any(tab => tab.Tag is PluginEditorTab);
+        bool gameRunning = Application.Current?.Windows.OfType<GameWindow>().Any(window => window.IsVisible) == true;
+        return (!pluginTabsOpen && !gameRunning) || MessageBox.Show(this,
+            "KNE пересоберёт общий реестр плагинов. Открытые вкладки плагинов закроются. Уже запущенная игра получит изменения после перезапуска.",
+            "Перезагрузка плагинов", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+    }
     private void RemoveApplicationPlugin_Click(object sender, RoutedEventArgs e)
     {
         if (ApplicationPluginsList.SelectedItem is not ApplicationPluginEntry entry) return;
         int index = ApplicationPluginsList.SelectedIndex;
         applicationPluginDraft.RemoveAll(path => path.Equals(entry.Path, StringComparison.OrdinalIgnoreCase));
+        disabledApplicationPluginDraft.Remove(entry.Path);
         RefreshApplicationPluginList();
         ApplicationPluginsList.SelectedIndex = Math.Min(index, ApplicationPluginsList.Items.Count - 1);
     }
     private void ReloadApplicationPlugins()
     {
         applicationPluginLoadError = null;
-        if (currentProject != null) currentProject.ApplicationPlugins = settings.ApplicationPlugins.ToArray();
+        lastApplicationPluginLoads.Clear();
+        if (currentProject != null)
+        {
+            currentProject.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
+            currentProject.PluginSandboxMode = settings.PluginSandboxMode;
+            currentProject.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
+        }
         UnloadEditorPlugins();
         try { LoadEditorPlugins(Project?.Path); }
         catch (Exception error) { applicationPluginLoadError = error.Message; OperationStatus.Text = "Не удалось загрузить плагины: " + error.Message; }

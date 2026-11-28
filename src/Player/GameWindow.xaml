@@ -88,14 +88,13 @@
                     </ScrollViewer>
                     <Grid x:Name="DialogueFooter" Grid.Row="1" Margin="0,8,0,0">
                         <StackPanel x:Name="GameControls" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed">
-                            <Button x:Name="SaveButton" Content="Сохранить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="SaveButton_Click" IsEnabled="False"/>
-                            <Button x:Name="LoadButton" Content="Загрузить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="LoadButton_Click" IsEnabled="False"/>
-                            <Button x:Name="LoadAutoButton" Content="Автосохранение" Tag="auto" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="LoadButton_Click" IsEnabled="False"/>
-                            <Button x:Name="PauseButton" Content="Меню" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="PauseButton_Click"/>
                             <Button x:Name="RollbackButton" Content="Назад" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0"
                                     Click="RollbackButton_Click" IsEnabled="False"/>
-                            <Button x:Name="HistoryButton" Content="История" Style="{StaticResource DialogueFooterButton}"
+                            <Button x:Name="HistoryButton" Content="История" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0"
                                     Click="HistoryButton_Click" IsEnabled="False"/>
+                            <Button x:Name="SaveButton" Content="Сохранить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="SaveButton_Click" IsEnabled="False"/>
+                            <Button x:Name="LoadButton" Content="Загрузить" Style="{StaticResource DialogueFooterButton}" Margin="0,0,6,0" Click="LoadButton_Click" IsEnabled="False"/>
+                            <Button x:Name="PauseButton" Content="Меню" Style="{StaticResource DialogueFooterButton}" Click="PauseButton_Click"/>
                         </StackPanel>
                     </Grid>
                 </Grid>

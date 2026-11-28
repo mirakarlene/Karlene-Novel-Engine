@@ -13,18 +13,19 @@ public partial class MainWindow
     {
         if (pluginProject == (projectDirectory ?? "")) return;
         UnloadEditorPlugins();
+        lastApplicationPluginLoads.Clear();
         if (!EngineLaunch.PluginsEnabled)
         {
             if (projectDirectory != null) { AddTranslationsButton(); AddSceneNavigatorButton(); }
             return;
         }
-        if (projectDirectory == null && settings.ApplicationPlugins.Count == 0) { EditorTheme.Apply(this, settings.Theme); return; }
+        if (projectDirectory == null && !settings.ActiveApplicationPlugins.Any()) { EditorTheme.Apply(this, settings.Theme); return; }
         string directory = projectDirectory ?? System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(settingsStore.SettingsPath))!;
         System.IO.Directory.CreateDirectory(directory);
-        var host = new PluginHost(directory, true, this);
+        var host = new PluginHost(directory, true, this, settings.PluginSandboxMode, settings.DisabledApplicationPlugins);
         try
         {
-            host.Load(() => new EditorPluginContext(host.Api, lifetime.Token), lifetime.Token, settings.ApplicationPlugins, includeProjectPlugins: projectDirectory != null);
+            host.Load(() => new EditorPluginContext(host.Api, lifetime.Token), lifetime.Token, settings.ActiveApplicationPlugins, includeProjectPlugins: projectDirectory != null);
             editorPlugins = host; pluginProject = projectDirectory ?? ""; PluginCatalog.Current = host.Api;
             ThemeInput.ItemsSource = EditorTheme.Themes; ThemeInput.SelectedValue = settings.Theme;
             EditorTheme.Apply(this, settings.Theme);
@@ -47,6 +48,10 @@ public partial class MainWindow
             }
         }
         catch (Exception error) { UnloadEditorPlugins(); host.Dispose(); applicationPluginLoadError = error.Message; throw; }
+        finally
+        {
+            foreach (var (path, status) in host.ApplicationLoads) lastApplicationPluginLoads[path] = status;
+        }
     }
     private PluginEditorContext PluginEditor() => new(currentProject!.Path, () => ActiveEditor.GetPluginGraph(), graph => ActiveEditor.ReplacePluginGraph(graph));
     private Button AddPluginButton(string title, Action execute, double horizontalPadding = 14)

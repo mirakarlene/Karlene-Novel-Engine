@@ -22,6 +22,7 @@ public partial class GameWindow : Window
     private bool closed;
     private int textLength;
     private RuntimeWindowSettings? renderedSettings;
+    private (int Width, int Height) appliedStoryWindowSize;
     private StoryFrame? renderedStory;
     private ChoicePresentation? choicePresentation;
     private SceneVisuals? renderedVisuals;
@@ -170,6 +171,7 @@ public partial class GameWindow : Window
         MenuOverlay.Visibility = settings.Game.MainMenu && !preview &&
             string.IsNullOrWhiteSpace(project.Configuration.EntryPoints?.PreMenuScene) ? Visibility.Visible : Visibility.Collapsed;
         renderedSettings = settings.RuntimeDefaults(project.Title);
+        appliedStoryWindowSize = (settings.Window.Width, settings.Window.Height);
     }
 
     private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
@@ -202,7 +204,6 @@ public partial class GameWindow : Window
         PauseButton.IsEnabled = false;
         SaveButton.IsEnabled = false;
         LoadButton.IsEnabled = false;
-        LoadAutoButton.IsEnabled = false;
         SaveSelectedButton.IsEnabled = false;
         LoadSelectedButton.IsEnabled = false;
         DeleteSelectedButton.IsEnabled = false;
@@ -510,8 +511,7 @@ public partial class GameWindow : Window
     private async void LoadButton_Click(object sender, RoutedEventArgs e)
     {
         if (await TryButtonTriggerAsync(sender)) { e.Handled = true; return; }
-        string slot = sender is Button { Tag: "auto" } ? "auto" : "quick";
-        await LoadGameAsync(slot);
+        await LoadGameAsync("quick");
     }
 
     private async Task LoadGameAsync(string slot)
@@ -664,15 +664,17 @@ public partial class GameWindow : Window
         if (settings != renderedSettings)
         {
             Title = translations.Translate(GameTextCategory.MainMenu, settings.Title);
-            // Apply only changed runtime values so a title update does not undo a player's window resize.
-            var initial = renderedSettings == null && initialClientSizeApplied ? project.Engine.Window : null;
-            bool keepInitialSize = initial != null && settings.Width == initial.Width && settings.Height == initial.Height;
-            if (!keepInitialSize && renderedSettings == null && vmInitialArea is { } area && WindowState == WindowState.Normal && !fullscreen)
-                ApplyVmBounds(area, settings.Width, settings.Height);
-            else if (!keepInitialSize)
+            // Presentation resets must not reapply the same story dimensions to a resized window.
+            if (appliedStoryWindowSize != (settings.Width, settings.Height))
             {
-                if (settings.Width != renderedSettings?.Width) Width = settings.Width;
-                if (settings.Height != renderedSettings?.Height) Height = settings.Height;
+                if (renderedSettings == null && vmInitialArea is { } area && WindowState == WindowState.Normal && !fullscreen)
+                    ApplyVmBounds(area, settings.Width, settings.Height);
+                else
+                {
+                    if (settings.Width != appliedStoryWindowSize.Width) Width = settings.Width;
+                    if (settings.Height != appliedStoryWindowSize.Height) Height = settings.Height;
+                }
+                appliedStoryWindowSize = (settings.Width, settings.Height);
             }
             Background = Brush(settings.Background);
             bool defaultBackground = settings.Background == project.Engine.Theme.BackgroundColor;
@@ -737,7 +739,6 @@ public partial class GameWindow : Window
         SaveButton.IsEnabled = execution == null && ready && CanSaveInScene;
         SaveSelectedButton.IsEnabled = execution == null && ready && CanSaveInScene;
         LoadButton.IsEnabled = execution == null && (saves.Exists("quick") || HasButtonTrigger("load"));
-        LoadAutoButton.IsEnabled = execution == null && (saves.Exists("auto") || HasButtonTrigger("auto_save"));
         ContinueButton.IsEnabled = execution == null && (saves.Exists("auto") || saves.Exists("quick"));
         UpdateScreenButtons();
         if (execution == null && ready)
