@@ -439,7 +439,7 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
             Assert.True(buttons.ActualWidth + global.ActualWidth <= footer.ActualWidth);
             Layout(root, 1500, 950); Snapshot(root, "plugin-metadata-1500.png", 1500, 950);
             Find<Button>(window, "PreviousSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.Equal(Visibility.Collapsed, global.Visibility);
+            Assert.Equal(Visibility.Hidden, global.Visibility);
             Find<Button>(window, "NextSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(0, list.SelectedIndex); Assert.Equal(2, list.Items.Count); Assert.Empty((await store.LoadAsync()).ApplicationPlugins);
             list.SelectedIndex = 1;

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Xunit;
 
@@ -14,13 +15,15 @@ namespace KNE.Tests;
 public sealed class NarrativeEditorTests
 {
     [Fact]
-    public Task SpeakerColorPaletteChoosesHexAndEmptyFieldClearsTheOverride() => WorkspaceTabsTests.Sta(async () =>
+    public Task SpeakerColorPaletteSynchronizesInputsAndRemembersOnlyConfirmedFormat() => WorkspaceTabsTests.Sta(async () =>
     {
         using var fixture = new TempProject();
         var graph = VisualScript.Create();
-        var editor = new ScriptEditor();
+        string preferencePath = Path.Combine(fixture.Root, "speaker-color-format.txt");
+        var editor = new ScriptEditor { ColorFormatPreference = new SpeakerColorFormatPreference(preferencePath) };
         await editor.OpenAsync(fixture.ProjectPath, fixture.Write("game/scenes/speaker-color.knegraph", graph.Serialize()));
         var window = new Window { Content = editor, Width = 1200, Height = 750, ShowInTaskbar = false };
+        EditorTheme.Apply(window, "kne");
         try
         {
             window.Show();
@@ -33,21 +36,58 @@ public sealed class NarrativeEditorTests
             var input = ColorInput();
             var paletteButton = row.Children.OfType<Button>().Single();
             var popup = row.Children.OfType<Popup>().Single();
-            var swatches = Assert.IsType<UniformGrid>(Assert.IsType<Border>(popup.Child).Child);
-            var red = swatches.Children.OfType<Button>().Single(button => Equals(button.ToolTip, "#FF0000"));
             var apply = WorkspaceTabsTests.Find<Button>(editor, "ApplyPropertiesButton");
             row.BringIntoView();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Click(paletteButton);
             Assert.True(popup.IsOpen);
-            Assert.Equal("#FF0000", System.Windows.Automation.AutomationProperties.GetName(red));
-            Click(red);
+            var picker = Assert.IsType<SpeakerColorPicker>(Assert.IsType<Border>(popup.Child).Child);
+            picker.HexInput.Text = "#12A45C";
+            Assert.Equal(new[] { "18", "164", "92" }, new[] { picker.RedInput.Text, picker.GreenInput.Text, picker.BlueInput.Text });
+            Assert.Equal(Color.FromRgb(18, 164, 92), ((SolidColorBrush)picker.ColorSample.Background).Color);
+            Assert.Empty(input.Text);
+            Click(picker.CancelColorButton);
             Assert.False(popup.IsOpen);
-            Assert.Equal("#FF0000", input.Text);
+            Assert.Empty(input.Text);
+            Assert.False(File.Exists(preferencePath));
+
+            Click(paletteButton);
+            picker.HexInput.Text = "#FF0000";
+            picker.HueInput.Value = 120;
+            Assert.Equal("#00FF00", picker.HexInput.Text);
+            picker.RedInput.Text = "256";
+            Assert.False(picker.ApplyColorButton.IsEnabled);
+            picker.RedInput.Text = "18";
+            picker.GreenInput.Text = "164";
+            picker.BlueInput.Text = "92";
+            Assert.Equal("#12A45C", picker.HexInput.Text);
+            Assert.True(picker.ApplyColorButton.IsEnabled);
+            if (Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER") is { } directory)
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var bitmap = SceneTransitionPresenter.Capture((Border)popup.Child)!;
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                Directory.CreateDirectory(directory);
+                using var stream = File.Create(Path.Combine(directory, "speaker-color-picker.png"));
+                encoder.Save(stream);
+            }
+            Click(picker.ApplyColorButton);
+            Assert.False(popup.IsOpen);
+            Assert.Equal("rgb(18, 164, 92)", input.Text);
+            Assert.True(new SpeakerColorFormatPreference(preferencePath).PreferRgb(false));
             Click(apply);
-            Assert.Equal("#FF0000", Line().SpeakerColorOverride);
+            Assert.Equal("rgb(18, 164, 92)", Line().SpeakerColorOverride);
 
             ColorInput().Text = "";
+            var clearedRow = ColorRow();
+            var reopened = clearedRow.Children.OfType<Popup>().Single();
+            Click(clearedRow.Children.OfType<Button>().Single());
+            var nextPicker = Assert.IsType<SpeakerColorPicker>(Assert.IsType<Border>(reopened.Child).Child);
+            Assert.Equal(1, nextPicker.OutputFormat.SelectedIndex);
+            nextPicker.OutputFormat.SelectedIndex = 0;
+            Click(nextPicker.CancelColorButton);
+            Assert.True(new SpeakerColorFormatPreference(preferencePath).PreferRgb(false));
             Click(apply);
             Assert.Null(Line().SpeakerColorOverride);
         }

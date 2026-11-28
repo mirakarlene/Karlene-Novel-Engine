@@ -35,6 +35,20 @@ public sealed class WorkspaceLayoutRefinementsTests
             Assert.InRange(((Grid)general.Content).ActualHeight, general.ViewportHeight, general.ViewportHeight + 1);
             var manualBackup = first.OfType<Button>().Single(button => Equals(button.Content, "Создать резервную копию"));
             var generalGrid = (Grid)general.Content;
+            var save = Find<Button>(window, "SaveSettingsButton");
+            var back = Find<Button>(window, "BackFromSettingsButton");
+            Rect saveBounds = Bounds(save), backBounds = Bounds(back);
+            Rect contentBounds = Bounds(generalGrid);
+            void AlignedEdges(Rect bounds)
+            {
+                Assert.InRange(bounds.Left, contentBounds.Left - 1, contentBounds.Left + 1);
+                Assert.InRange(bounds.Right, contentBounds.Right - 1, contentBounds.Right + 1);
+            }
+            void StationaryButtons()
+            {
+                Assert.Equal(saveBounds, Bounds(save));
+                Assert.Equal(backBounds, Bounds(back));
+            }
             Assert.InRange(generalGrid.ActualWidth, 1, 1300);
             Assert.InRange(Math.Abs(Bounds(generalGrid).Left - Bounds(general).Left - (general.ActualWidth - generalGrid.ActualWidth) / 2), 0, 2);
             Assert.True(Bounds(general).Bottom - Bounds(manualBackup).Bottom > 48);
@@ -74,6 +88,8 @@ public sealed class WorkspaceLayoutRefinementsTests
             foreach (var control in new FrameworkElement[] { general.Startup, general.StartupProject, general.Toasts, general.Breaks, general.WorkTime }) { Assert.DoesNotContain(control, first); Assert.Contains(control, second); }
             Fits(Find<TextBlock>(window, "SettingsPageLabel")); Capture(root, "saving-" + width);
             Next(); Assert.Equal("2 / 4 · Поведение и уведомления", Find<TextBlock>(window, "SettingsPageLabel").Text);
+            AlignedEdges(Bounds((Grid)general.BehaviorPage.Content));
+            StationaryButtons();
             general.Startup.SelectedValue = "project"; general.StartupProject.Text = fixture.ProjectPath; general.Tips.IsChecked = true; general.Breaks.IsChecked = true; general.BreakType.SelectedValue = "strict"; general.BreakInterval.SelectedValue = 90; general.WorkTime.IsChecked = true;
             general.Status.Text = "Проверка обратной связи"; Layout(); Assert.Equal(general.Status.Text, general.BehaviorStatus.Text);
             if (height == 950) Assert.Equal(0, general.BehaviorPage.ScrollableHeight);
@@ -84,6 +100,8 @@ public sealed class WorkspaceLayoutRefinementsTests
             Next(); Assert.Equal("3 / 4 · Проекты и Рендер", Find<TextBlock>(window, "SettingsPageLabel").Text); Assert.Equal(Visibility.Visible, Find<FrameworkElement>(window, "ProjectsRenderSettingsPage").Visibility);
             var projectSettings = Find<Viewbox>(window, "ProjectsRenderSettingsPage");
             var settingsGrid = (Grid)projectSettings.Child;
+            AlignedEdges(Bounds(settingsGrid));
+            StationaryButtons();
             // Compare the rendered scale with the page before the minimap controls were added.
             Assert.True(Bounds(settingsGrid).Width >= (width == 1500 ? 1265 : 830), "Settings text and cards were scaled down.");
             var render = Find<Border>(window, "RenderSettingsGroup");
@@ -123,6 +141,9 @@ public sealed class WorkspaceLayoutRefinementsTests
             minimapSize.SelectedValue = 168d;
             minimapCorner.SelectedValue = "top_left";
             Next(); Assert.Equal("4 / 4 · Плагины", Find<TextBlock>(window, "SettingsPageLabel").Text); Assert.False(Find<Button>(window, "NextSettingsPageButton").IsEnabled);
+            AlignedEdges(Rect.Union(Bounds(Find<Border>(window, "PluginsSettingsGroup")), Bounds(Find<Border>(window, "PluginDetailsGroup"))));
+            StationaryButtons();
+            Capture(root, "plugins-" + width);
             for (int i = 0; i < 3; i++) Find<Button>(window, "PreviousSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Layout();
             Assert.Equal(expected, general.Value); Assert.False(Find<Button>(window, "PreviousSettingsPageButton").IsEnabled);
             await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");

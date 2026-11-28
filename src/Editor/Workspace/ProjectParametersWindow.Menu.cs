@@ -16,23 +16,24 @@ public sealed partial class ProjectParametersWindow
     {
         var panel = new StackPanel();
         var heading = Heading("Главное меню");
-        var header = new DockPanel();
-        var priority = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(8, 0, 0, 0) };
-        priority.Children.Add(new TextBlock { Text = "Приоритет ПКМ", Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        heading.Margin = new(0);
+        panel.Children.Add(heading);
+        var start = Transition("Переход при старте истории", storyStartInput);
+        var leave = Transition("Переход при выходе в главное меню", mainMenuReturnInput);
+        panel.Children.Add(ParameterLayout.Columns(start, leave));
+
+        var priority = new Grid { Margin = new(0, 4, 0, 0) };
+        priority.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        priority.ColumnDefinitions.Add(new());
+        priority.Children.Add(new TextBlock { Text = "Приоритет ПКМ", FontSize = 12, Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
         RightMousePriorityInput.Margin = new(0);
         RightMousePriorityInput.MinHeight = 0;
         RightMousePriorityInput.Height = 24;
         System.Windows.Automation.AutomationProperties.SetName(RightMousePriorityInput, "Приоритет ПКМ");
         RightMousePriorityInput.ToolTip = "Если действует триггер ПКМ, он получит нажатие первым. В открытом меню ПКМ возвращает в игру.";
+        Grid.SetColumn(RightMousePriorityInput, 1);
         priority.Children.Add(RightMousePriorityInput);
-        DockPanel.SetDock(priority, Dock.Right);
-        header.Children.Add(priority);
-        heading.Margin = new(0);
-        heading.VerticalAlignment = VerticalAlignment.Center;
-        header.Children.Add(heading);
-        panel.Children.Add(header);
-        panel.Children.Add(ParameterLayout.Columns(Transition("Переход при старте истории", storyStartInput),
-            Transition("Переход при выходе в главное меню", mainMenuReturnInput)));
+        leave.Children.Add(priority);
         ParameterLayout.Compact(panel);
         var card = Card(panel);
         card.Padding = new(12, 3, 12, 3);

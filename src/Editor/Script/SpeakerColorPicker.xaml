@@ -1,0 +1,91 @@
+<UserControl x:Class="KNE.SpeakerColorPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="280" KeyboardNavigation.TabNavigation="Cycle">
+    <StackPanel>
+        <Canvas x:Name="ToneArea" Height="128" ClipToBounds="True" Cursor="Cross"
+                AutomationProperties.Name="Насыщенность и яркость">
+            <Grid Width="{Binding ActualWidth, ElementName=ToneArea}" Height="128" IsHitTestVisible="False">
+                <Border x:Name="HueFill"/>
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0"/>
+                            <GradientStop Color="#FF000000" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+            <Ellipse x:Name="ToneMarkerOutline" Width="12" Height="12" Stroke="Black" StrokeThickness="2" IsHitTestVisible="False"/>
+            <Ellipse x:Name="ToneMarker" Width="10" Height="10" Stroke="White" StrokeThickness="2" IsHitTestVisible="False"/>
+        </Canvas>
+        <Grid Margin="0,8,0,5">
+            <Border Height="10" Margin="5,0" VerticalAlignment="Center">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#FFFF0000" Offset="0"/>
+                        <GradientStop Color="#FFFFFF00" Offset="0.1666667"/>
+                        <GradientStop Color="#FF00FF00" Offset="0.3333333"/>
+                        <GradientStop Color="#FF00FFFF" Offset="0.5"/>
+                        <GradientStop Color="#FF0000FF" Offset="0.6666667"/>
+                        <GradientStop Color="#FFFF00FF" Offset="0.8333333"/>
+                        <GradientStop Color="#FFFF0000" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Slider x:Name="HueInput" Minimum="0" Maximum="360" SmallChange="1" LargeChange="15"
+                    IsMoveToPointEnabled="True" AutomationProperties.Name="Оттенок">
+                <Slider.Template>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent" Height="20">
+                            <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+                                <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="10">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Text}"
+                                                        BorderThickness="1" CornerRadius="3"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Slider.Template>
+            </Slider>
+        </Grid>
+        <DockPanel Margin="0,4,0,0">
+            <Border x:Name="ColorSample" Width="30" Margin="8,0,0,0" DockPanel.Dock="Right"
+                    BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="4"/>
+            <Label Target="{Binding ElementName=HexInput}" Content="HEX" Padding="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="HexInput" Padding="6,4" MaxLength="7" AutomationProperties.Name="Цвет HEX"/>
+        </DockPanel>
+        <UniformGrid Columns="3" Margin="0,6,0,0">
+            <DockPanel Margin="0,0,6,0"><Label Content="R" Padding="0,0,4,0" VerticalAlignment="Center"/><TextBox x:Name="RedInput" Padding="6,4" MaxLength="3" AutomationProperties.Name="Красный, от 0 до 255"/></DockPanel>
+            <DockPanel Margin="0,0,6,0"><Label Content="G" Padding="0,0,4,0" VerticalAlignment="Center"/><TextBox x:Name="GreenInput" Padding="6,4" MaxLength="3" AutomationProperties.Name="Зелёный, от 0 до 255"/></DockPanel>
+            <DockPanel><Label Content="B" Padding="0,0,4,0" VerticalAlignment="Center"/><TextBox x:Name="BlueInput" Padding="6,4" MaxLength="3" AutomationProperties.Name="Синий, от 0 до 255"/></DockPanel>
+        </UniformGrid>
+        <TextBlock x:Name="InputError" Foreground="{DynamicResource Editor.Text}" Margin="0,6,0,0"
+                   TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+        <DockPanel Margin="0,8,0,0" LastChildFill="False">
+            <ComboBox x:Name="OutputFormat" Width="69" AutomationProperties.Name="Формат цвета">
+                <ComboBoxItem Content="HEX"/>
+                <ComboBoxItem Content="RGB"/>
+            </ComboBox>
+            <Button x:Name="CancelColorButton" DockPanel.Dock="Right" Content="Отмена" Padding="8,4"/>
+            <Button x:Name="ApplyColorButton" DockPanel.Dock="Right" Content="Применить" Padding="8,4" Margin="0,0,6,0"
+                    Style="{DynamicResource KNE.PrimaryButton}"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

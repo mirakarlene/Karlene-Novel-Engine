@@ -218,10 +218,10 @@
                 </DockPanel>
             </Grid>
 
-            <Grid x:Name="SettingsPanel" Visibility="Collapsed" MaxWidth="1380" Margin="4">
+            <Grid x:Name="SettingsPanel" Visibility="Collapsed" MaxWidth="1300" Margin="4">
                 <Grid.Resources><local:AccessibilitySelectedConverter x:Key="AccessibilitySelected"/></Grid.Resources>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel Margin="0,0,0,16">
+                <DockPanel Margin="0,0,0,16" MaxWidth="{Binding ActualWidth, ElementName=ProjectsRenderSettingsPage}">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="PreviousSettingsPageButton" Content="←" IsEnabled="False" Padding="14,8" Click="PreviousSettingsPage_Click" ToolTip="Предыдущая страница" AutomationProperties.Name="Предыдущая страница настроек"/>
                         <TextBlock x:Name="SettingsPageLabel" Text="1 / 4 · Сохранение и горячие клавиши" VerticalAlignment="Center" Margin="14,0"/>
@@ -229,9 +229,10 @@
                     </StackPanel>
                     <TextBlock Text="Настройки" FontSize="28" FontWeight="Bold"/>
                 </DockPanel>
-                <local:GeneralSettingsEditor x:Name="GeneralSettingsPage" Grid.Row="1"/>
-                <ContentControl x:Name="BehaviorSettingsPage" Grid.Row="1" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                <Viewbox x:Name="ProjectsRenderSettingsPage" Grid.Row="1" Visibility="Collapsed" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+                <local:GeneralSettingsEditor x:Name="GeneralSettingsPage" Grid.Row="1" MaxWidth="{Binding ActualWidth, ElementName=ProjectsRenderSettingsPage}"/>
+                <ContentControl x:Name="BehaviorSettingsPage" Grid.Row="1" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                MaxWidth="{Binding ActualWidth, ElementName=ProjectsRenderSettingsPage}"/>
+                <Viewbox x:Name="ProjectsRenderSettingsPage" Grid.Row="1" Visibility="Hidden" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top">
                     <Grid Width="1300">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*" MinWidth="280"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.6*" MinWidth="610"/></Grid.ColumnDefinitions>
                         <StackPanel x:Name="LeftSettingsColumn"><Border x:Name="ProjectsSettingsGroup" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10" Padding="18" VerticalAlignment="Top">
@@ -319,7 +320,7 @@
                         </Border>
                     </Grid>
                 </Viewbox>
-                <Grid x:Name="PluginsSettingsPage" Grid.Row="1" Visibility="Collapsed">
+                <Grid x:Name="PluginsSettingsPage" Grid.Row="1" Visibility="Collapsed" MaxWidth="{Binding ActualWidth, ElementName=ProjectsRenderSettingsPage}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
                     <Border x:Name="PluginsSettingsGroup" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10" Padding="18">
                             <DockPanel>
@@ -394,9 +395,9 @@
                         </DockPanel>
                     </Border>
                 </Grid>
-                <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button Content="Сохранить" Padding="18,10" Margin="0,0,10,0" Click="BtnSaveSettings_Click" Style="{StaticResource KNE.PrimaryButton}"/><Button Content="Назад" Padding="18,10" Click="BtnSettingsBack_Click"/></StackPanel>
-                    <Border x:Name="PluginGlobalSettings" DockPanel.Dock="Right" Visibility="Collapsed" Padding="10,6" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10">
+                <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False" MaxWidth="{Binding ActualWidth, ElementName=ProjectsRenderSettingsPage}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom"><Button x:Name="SaveSettingsButton" Content="Сохранить" Padding="18,10" Margin="0,0,10,0" Click="BtnSaveSettings_Click" Style="{StaticResource KNE.PrimaryButton}"/><Button x:Name="BackFromSettingsButton" Content="Назад" Padding="18,10" Click="BtnSettingsBack_Click"/></StackPanel>
+                    <Border x:Name="PluginGlobalSettings" DockPanel.Dock="Right" Visibility="Hidden" Padding="10,2" Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" CornerRadius="10">
                         <Border.Resources>
                             <Style x:Key="PluginSandboxSegment" TargetType="RadioButton">
                                 <Setter Property="Foreground" Value="{DynamicResource Editor.Text}"/>

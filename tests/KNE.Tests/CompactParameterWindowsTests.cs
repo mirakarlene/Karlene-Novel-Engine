@@ -147,6 +147,8 @@ public sealed class CompactParameterWindowsTests
                     start.SelectedValue = "slide";
                     leave.SelectedValue = "iris";
                     Layout(window);
+                    Assert.True(Bounds(window.RightMousePriorityInput, root).Top >= Bounds(start, root).Bottom);
+                    Assert.True(Bounds(window.RightMousePriorityInput, root).Top >= Bounds(leave, root).Bottom);
                     foreach (var input in Logical(root).OfType<FrameworkElement>().Where(item => item.Name.StartsWith("StoryStartTransition") || item.Name.StartsWith("MainMenuReturnTransition")))
                         FitsPage(input, root);
                 }

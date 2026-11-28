@@ -54,6 +54,7 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
         grid.SetBinding(MinHeightProperty, new Binding(nameof(ViewportHeight)) { Source = this });
         var (behaviorGrid, behaviorLeft, behaviorRight) = Columns(); BehaviorPage.Content = behaviorGrid;
+        behaviorGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
         behaviorGrid.SetBinding(MinHeightProperty, new Binding(nameof(ViewportHeight)) { Source = BehaviorPage });
         var backup = Section(left, "Резервное копирование"); Field(backup, "Путь хранения", PathRow(BackupPath, "Выбрать…", () => BrowseFolder(BackupPath)));
         var storageHint = Hint("Резервные копии хранятся отдельно от проектов. При перемещении хранилища проекты не перемещаются автоматически");
@@ -106,10 +107,13 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         {
             // Use less outer whitespace at the minimum window height while keeping the graph rows spaced.
             bool compact = args.NewSize.Height < 600;
-            double padding = compact ? 10 : 18;
+            bool narrow = compact && args.NewSize.Width < 900;
+            backupPolicy.ColumnDefinitions[0].Width = new GridLength(narrow ? 1.6 : 1.4, GridUnitType.Star);
+            double padding = narrow ? 6 : compact ? 10 : 18;
             backupCard.Padding = new Thickness(18, padding, 18, padding);
-            backupTitle.Margin = new Thickness(0, 0, 0, compact ? 8 : 12);
-            storageHint.Margin = retentionHint.Margin = new Thickness(0, 3, 0, compact ? 4 : 7);
+            backupTitle.Margin = new Thickness(0, 0, 0, narrow ? 6 : compact ? 8 : 12);
+            storageHint.Margin = retentionHint.Margin = new Thickness(0, 3, 0, narrow ? 2 : compact ? 4 : 7);
+            graphCard.Padding = new Thickness(18, narrow ? 6 : 8, 18, narrow ? 6 : 8);
             graphCard.Margin = new Thickness(0, 0, 0, compact ? 0 : 12);
         };
         var autosave = Section(right, "Автосохранение"); Field(autosave, "Интервал автосохранения", AutosaveInterval); Field(autosave, "Максимум версий на проект", HistoryLimit); autosave.Children.Add(KeepHistory);

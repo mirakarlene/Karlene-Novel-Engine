@@ -150,6 +150,11 @@ public sealed class RevisionWorkspaceTests
             Assert.Contains(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.Title == "Первая сцена в блок-схеме" && topic.Formats == "knegraph");
             Assert.Equal(new[] { "Начинающий", "Базовый", "Продвинутый", "Опытный", "Дополнительное" },
                 list.Items.OfType<TutorialsPage.Topic>().Select(topic => topic.Level));
+            Assert.All(list.Items.OfType<TutorialsPage.Topic>(), topic =>
+            {
+                Assert.Contains("мин", topic.EstimatedDuration);
+                Assert.False(string.IsNullOrWhiteSpace(topic.Outcome));
+            });
             var view = (FrameworkElement)window.Content;
             foreach (var size in new[] { new Size(1080, 660), new Size(1480, 910) })
             {
@@ -157,6 +162,28 @@ public sealed class RevisionWorkspaceTests
                 var edge = list.TranslatePoint(new Point(list.ActualWidth, list.ActualHeight), view);
                 Assert.InRange(edge.X, 0, size.Width);
                 Assert.InRange(edge.Y, 0, size.Height);
+                var divider = WorkspaceTabsTests.Find<Border>(tutorials, "TutorialDivider");
+                Assert.True(list.TranslatePoint(new Point(0, 0), view).X > divider.TranslatePoint(new Point(0, 0), view).X);
+                Assert.InRange(list.ActualWidth, 685, size.Width);
+                Assert.InRange(list.ActualHeight, 450, size.Height);
+                var tiles = Descendants(list).OfType<Button>().ToArray();
+                Assert.Equal(5, tiles.Length);
+                Assert.All(tiles, tile =>
+                {
+                    Assert.InRange(tile.ActualWidth, 320, size.Width);
+                    Assert.InRange(tile.ActualHeight, 134, size.Height);
+                    var topic = Assert.IsType<TutorialsPage.Topic>(tile.DataContext);
+                    Assert.Contains(Descendants(tile).OfType<TextBlock>(), text => text.Text == topic.Outcome);
+                });
+                if (Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER") is { } renderDirectory)
+                {
+                    var image = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
+                    image.Render(view);
+                    var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+                    Directory.CreateDirectory(renderDirectory);
+                    using var file = File.Create(Path.Combine(renderDirectory, $"tutorials-{size.Width}.png"));
+                    encoder.Save(file);
+                }
             }
             Invoke(window, "TutorialsBack_Click", new Button(), new RoutedEventArgs());
             Assert.Equal(Visibility.Visible, welcome.Visibility);
