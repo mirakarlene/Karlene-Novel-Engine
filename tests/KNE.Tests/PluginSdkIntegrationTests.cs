@@ -164,6 +164,8 @@ public sealed class PluginSdkIntegrationTests
         await WorkspaceTabsTests.Sta(async () =>
         {
             var window = new MainWindow(); var previous = PluginCatalog.Current;
+            ((UserSettings)typeof(MainWindow).GetField("settings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!)
+                .PluginSandboxMode = PluginSandbox.Trusted;
             try
             {
                 await WorkspaceTabsTests.Invoke(window, "OpenProjectAsync", fixture.ProjectPath, false);

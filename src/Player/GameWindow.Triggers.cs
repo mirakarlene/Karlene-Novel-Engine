@@ -16,6 +16,10 @@ public partial class GameWindow
 
     private void InitializeTriggerInput()
     {
+        PreviewMouseDown += (_, args) =>
+        {
+            if (args.ChangedButton == MouseButton.Right && TryTogglePauseMenu()) args.Handled = true;
+        };
         advancedTriggers = new(this, SceneArea, TriggerScope, QueueTrigger);
         PreviewKeyUp += (_, args) => triggerInput.KeyUp(args);
         Deactivated += (_, _) => triggerInput.Reset();
@@ -34,6 +38,22 @@ public partial class GameWindow
                 QueueTrigger(SceneVisit, new("text_closed"));
             }
         };
+    }
+    private bool TryTogglePauseMenu()
+    {
+        if (!ready || closed || startupFailed || preMenuActive || execution != null || historyOpen ||
+            systemFrozen || confirmation != null || videoPlayback != null || DebugOverlay.IsMouseOver) return false;
+        if (MenuOverlay.Visibility == Visibility.Visible)
+        {
+            ShowGameplay();
+            return true;
+        }
+        if (project.Engine.Screens.Find("pause") == null) return false;
+        if (project.Engine.Game.RightMousePriority == "scene_triggers" &&
+            TriggerScope()?.Triggers.Any(trigger => trigger.EffectiveMouseButton == "right" &&
+                trigger.Kind is "double_click" or "long_press" or "gesture") == true) return false;
+        ShowMenu();
+        return true;
     }
     private WindowTriggerScope? TriggerScope()
     {

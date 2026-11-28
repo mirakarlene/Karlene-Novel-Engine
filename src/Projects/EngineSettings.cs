@@ -281,6 +281,7 @@ public sealed class GameDefaults
     public string? MenuMusic { get; set; }
     public MenuTransitionSettings StoryStartTransition { get; set; } = new();
     public MenuTransitionSettings MainMenuReturnTransition { get; set; } = new();
+    public string RightMousePriority { get; set; } = "pause_menu";
     internal void Validate(string root)
     {
         if (AutoSaveInterval is not ("dialogue" or "choice" or "actions") || AutoSaveActions is < 1 or > 1000 || RollbackDepth is < 0 or > 1000)
@@ -288,6 +289,8 @@ public sealed class GameDefaults
         if (StoryStartTransition == null || MainMenuReturnTransition == null) throw new InvalidDataException("Настройки переходов главного меню должны быть объектами.");
         StoryStartTransition.Validate();
         MainMenuReturnTransition.Validate();
+        if (RightMousePriority is not ("pause_menu" or "scene_triggers"))
+            throw new InvalidDataException("Приоритет ПКМ: допустимы pause_menu и scene_triggers.");
         if (!string.IsNullOrWhiteSpace(MenuMusic))
             try { _ = ResourcePaths.Resolve(root, MenuMusic, audio: true); }
             catch (ArgumentException error) { throw new InvalidDataException("Некорректная фоновая музыка: " + error.Message, error); }

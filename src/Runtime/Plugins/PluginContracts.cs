@@ -21,6 +21,12 @@ public sealed record PluginManifest(string Id, string Source, int ApiVersion = 1
     public string? License { get; init; }
     /// <summary>Optional UTF-8 license file relative to the manifest directory.</summary>
     public string? LicenseFile { get; init; }
+    public string? Version { get; init; }
+    public string? CreatedWithKne { get; init; }
+    public string? MinimumKneVersion { get; init; }
+    public string? MaximumKneVersion { get; init; }
+    public PluginPermission? Permissions { get; init; }
+    public Dictionary<string, int>? Contributions { get; init; }
 }
 
 /// <summary>A configurable value in a plugin block.</summary>

@@ -7,7 +7,6 @@ namespace KNE;
 public partial class GameWindow
 {
     private Rect? vmInitialArea;
-    private bool initialClientSizeApplied;
     private Size? initialViewportSize;
 
     private void GameClient_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -93,7 +92,6 @@ public partial class GameWindow
             Width = width;
             Height = height;
         }
-        initialClientSizeApplied = true;
     }
 
     internal static Rect CenterVmBounds(Rect area, double width, double height)

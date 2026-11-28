@@ -304,6 +304,8 @@ public partial class GameWindow
             }
             var loadedProject = await ProjectLoader.LoadProjectAsync(project.Path, blockFlowLifetime.Token);
             loadedProject.ApplicationPlugins = project.ApplicationPlugins;
+            loadedProject.PluginSandboxMode = project.PluginSandboxMode;
+            loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
             var replacement = new GameWindow(loadedProject, preview: preview) { CountSystemLaunch = false };
             if (Application.Current?.MainWindow == this) Application.Current.MainWindow = replacement;
             replacement.Show();

@@ -26,8 +26,12 @@ public sealed class UserSettings
     /// <summary>Decorative welcome-object shape; defaults to the original bubbles.</summary>
     public string WelcomeObjects { get; set; } = "bubbles";
     public GraphicsSettings Graphics { get; set; } = new();
-    /// <summary>Absolute C# and Lua extension paths enabled for this KNE user profile.</summary>
+    /// <summary>Absolute C# and Lua extension paths registered in this KNE user profile.</summary>
     public List<string> ApplicationPlugins { get; set; } = [];
+    public List<string> DisabledApplicationPlugins { get; set; } = [];
+    public string PluginSandboxMode { get; set; } = PluginSandbox.Limited;
+    internal IEnumerable<string> ActiveApplicationPlugins => ApplicationPlugins
+        .Except(DisabledApplicationPlugins, StringComparer.OrdinalIgnoreCase);
     public EditorPreferences Editor { get; set; } = new();
     public Dictionary<string, string> Hotkeys { get; set; } = [];
 
@@ -74,7 +78,10 @@ public sealed class UserSettingsStore
                 settings.ProjectBrowserView = settings.ProjectBrowserView == "table" ? "table" : "tiles";
                 settings.GraphMinimap = GraphMinimapSettings.Normalize(settings.GraphMinimap);
                 settings.ApplicationPlugins = ApplicationPluginFiles.Normalize(settings.ApplicationPlugins).ToList();
-                settings.Theme = settings.ApplicationPlugins.Count > 0 && !string.IsNullOrWhiteSpace(settings.Theme) && settings.Theme.Length <= 160 ? settings.Theme : EditorTheme.Normalize(settings.Theme);
+                settings.PluginSandboxMode = PluginSandbox.Normalize(settings.PluginSandboxMode);
+                settings.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(settings.DisabledApplicationPlugins)
+                    .Intersect(settings.ApplicationPlugins, StringComparer.OrdinalIgnoreCase).ToList();
+                settings.Theme = settings.ActiveApplicationPlugins.Any() && !string.IsNullOrWhiteSpace(settings.Theme) && settings.Theme.Length <= 160 ? settings.Theme : EditorTheme.Normalize(settings.Theme);
                 settings.UserName = (settings.UserName ?? "").Trim();
                 settings.AccessibilityMode = BlockAccessibility.Normalize(settings.AccessibilityMode);
                 settings.WelcomeObjects = WelcomeBubbles.Normalize(settings.WelcomeObjects);

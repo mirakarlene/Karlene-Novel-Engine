@@ -50,8 +50,60 @@ public sealed class EngineWindowTests
                 _ = window.ContinueDialogueAsync();
                 Assert.Equal("Добро пожаловать! Это базовая сцена.", Find<TextBlock>(window, "DialogueText").Text);
                 Click(window, "ResumeButton");
+                RightClick();
+                Assert.Equal(Visibility.Visible, Find<Border>(window, "MenuOverlay").Visibility);
+                RightClick();
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "MenuOverlay").Visibility);
                 await ActAsync(window, () => _ = window.ContinueDialogueAsync());
                 Assert.Equal("Нажмите ЛКМ, пробел или Enter, чтобы продолжить.", Find<TextBlock>(window, "DialogueText").Text);
+
+                void RightClick() => window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right)
+                { RoutedEvent = Mouse.PreviewMouseDownEvent });
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
+    public async Task RightMouseScenePriorityLeavesActiveDoubleClickTriggerInControl()
+    {
+        using var fixture = new TempProject();
+        fixture.Write("engine/game.json", """{"right_mouse_priority":"scene_triggers"}""");
+        var graph = VisualScript.Create();
+        var trigger = BlockLibrary.Create(ScriptNodeKind.TriggerDoubleClick);
+        trigger.Id = "trigger";
+        trigger.Trigger = trigger.Trigger! with { MouseButton = "right" };
+        trigger.Next = "dialogue";
+        graph.Nodes.Single(node => node.Id == "start").Next = trigger.Id;
+        graph.Nodes.Single(node => node.Id == "dialogue").Text = "Double-click received";
+        graph.Nodes.Add(trigger);
+        fixture.Write("game/scenes/main.krl", "-- Visual main");
+        fixture.Write("game/scenes/main.knegraph", graph.Serialize());
+        var project = await fixture.LoadAsync();
+        project.Configuration.EntryPoints!.MainScene = "game/scenes/main.knegraph";
+        await OnStaAsync(async () =>
+        {
+            var window = new GameWindow(project, new GameSaveStore(project.Path).WithInstantDialogue());
+            try
+            {
+                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                await WaitForMainMenuAsync(window);
+                await ActAsync(window, () => Click(window, "StartButton"));
+                var menu = Find<Border>(window, "MenuOverlay");
+                Raise(Mouse.PreviewMouseDownEvent);
+                Raise(Mouse.PreviewMouseUpEvent);
+                Assert.Equal(Visibility.Collapsed, menu.Visibility);
+                await ActAsync(window, () => Raise(Mouse.PreviewMouseDownEvent));
+                Raise(Mouse.PreviewMouseUpEvent);
+                Assert.Equal("Double-click received", Find<TextBlock>(window, "DialogueText").Text);
+
+                Raise(Mouse.PreviewMouseDownEvent);
+                Assert.Equal(Visibility.Visible, menu.Visibility);
+                Raise(Mouse.PreviewMouseDownEvent);
+                Assert.Equal(Visibility.Collapsed, menu.Visibility);
+
+                void Raise(RoutedEvent route) => window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right)
+                { RoutedEvent = route });
             }
             finally { window.Close(); }
         });
@@ -145,6 +197,43 @@ public sealed class EngineWindowTests
             double resizedHeight = window.Height;
             await ActAsync(window, () => Click(window, "StartButton"));
             Assert.Equal(resizedHeight, window.Height);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task StartStoryKeepsManualWindowSizeAndStillAppliesNewScriptDimensions() => OnStaAsync(async () =>
+    {
+        using var fixture = new TempProject();
+        fixture.Write("engine/window.json", """{"mode":"maximized","width":1280,"height":720}""");
+        fixture.Write("game/scenes/main.krl", """
+            function main()
+                d(nil, "Первая реплика")
+                set_window_size(1140, 660)
+                d(nil, "После изменения сценариями")
+            end
+            """);
+        var project = await fixture.LoadAsync();
+        var window = new GameWindow(project, new GameSaveStore(project.Path).WithInstantDialogue())
+        { ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await WaitForMainMenuAsync(window);
+            window.WindowState = WindowState.Normal;
+            window.Width = 1050;
+            window.Height = 630;
+            window.UpdateLayout();
+
+            await ActAsync(window, () => Click(window, "StartButton"));
+
+            Assert.Equal("Первая реплика", Find<TextBlock>(window, "DialogueText").Text);
+            Assert.Equal(1050, window.Width);
+            Assert.Equal(630, window.Height);
+            await window.ContinueDialogueAsync();
+            Assert.Equal("После изменения сценариями", Find<TextBlock>(window, "DialogueText").Text);
+            Assert.Equal(1140, window.Width);
+            Assert.Equal(660, window.Height);
         }
         finally { window.Close(); }
     });

@@ -12,14 +12,14 @@ public partial class ScenePreview
     {
         if (project is null) return;
         gameplayUi ??= new(SceneArea, DialoguePanel, SpeakerText, DialogueText, ChoicePanel, previewUiButtons, project.Path, assets);
-        foreach (string target in GameplayUiStyle.ButtonTargets.Where(target => target != "choice"))
+        foreach (string target in GameplayUiStyle.ButtonTargets.Where(target => target is not ("choice" or "auto_save")))
         {
             bool configured = visuals.UiConfigurations.Any(entry => entry.Target == target);
             if (configured && !previewUiButtons.ContainsKey(target))
             {
                 var button = new Button
                 {
-                    Content = target switch { "save" => "Сохранить", "load" => "Загрузить", "auto_save" => "Автосохранение", "rollback" => "Назад", "history" => "История", _ => "Меню" },
+                    Content = target switch { "save" => "Сохранить", "load" => "Загрузить", "rollback" => "Назад", "history" => "История", _ => "Меню" },
                     IsHitTestVisible = false, Focusable = false, Tag = target
                 };
                 button.BorderBrush = Brush(project.Engine.Theme.AccentColor);

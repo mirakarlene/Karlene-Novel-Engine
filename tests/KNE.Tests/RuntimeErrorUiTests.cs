@@ -205,7 +205,7 @@ public sealed class RuntimeErrorUiTests
         Assert.Equal(Visibility.Collapsed, Find<StackPanel>(window, "GameControls").Visibility);
         Assert.False(Find<TextBox>(window, "CommandInput").IsEnabled);
         Assert.False(Find<StackPanel>(window, "ChoicePanel").IsEnabled);
-        foreach (string button in new[] { "RollbackButton", "HistoryButton", "StartButton", "ContinueButton", "ResumeButton", "PauseButton", "SaveButton", "LoadButton", "LoadAutoButton", "SaveSelectedButton", "LoadSelectedButton", "DeleteSelectedButton" })
+        foreach (string button in new[] { "RollbackButton", "HistoryButton", "StartButton", "ContinueButton", "ResumeButton", "PauseButton", "SaveButton", "LoadButton", "SaveSelectedButton", "LoadSelectedButton", "DeleteSelectedButton" })
             Assert.False(Find<Button>(window, button).IsEnabled, button);
         Assert.True(Find<Button>(window, "StartupErrorExitButton").IsEnabled);
         Assert.Empty(Find<Canvas>(window, "ScreenCanvas").Children);
