@@ -61,12 +61,18 @@ internal static class NarrativeRuntimeLua
                 if problem ~= "" then error(problem, 2) end
                 kne_editor_pause()
             end
-            function kne_say(speaker, text, character, effect, auto_seconds, skippable, narration, reverse)
+            function kne_say(speaker, text, character, effect, auto_seconds, skippable, narration, reverse, speaker_color)
                 if character ~= nil and type(character) ~= "string" then error("ID персонажа должен быть строкой", 2) end
                 if effect ~= nil and type(effect) ~= "string" then error("Эффект должен быть JSON-строкой", 2) end
                 if skippable ~= nil and type(skippable) ~= "boolean" then error("Возможность пропуска должна быть логическим значением", 2) end
                 if narration ~= nil and type(narration) ~= "boolean" then error("Рассказчик должен быть логическим значением", 2) end
                 if reverse ~= nil and (math.type(reverse) ~= "integer" or reverse < 0 or reverse > 7) then error("Флаги обратной реплики: целое число от 0 до 7", 2) end
+                if speaker_color ~= nil then
+                    if type(speaker_color) ~= "string" then error("Цвет имени должен быть строкой", 2) end
+                    local color = kne_speaker_color(speaker_color)
+                    if color[1] ~= "" then error(color[1], 2) end
+                    speaker_color = color[0] ~= "" and color[0] or nil
+                end
                 if auto_seconds ~= nil then seconds(auto_seconds) end
                 if skippable == false and auto_seconds == nil then error("Непропускаемая реплика требует время автоматического перехода", 2) end
                 speaker = speaker == nil and "" or tostring(speaker)
@@ -84,7 +90,7 @@ internal static class NarrativeRuntimeLua
                     local inherited = current_speaker()
                     if inherited and inherited ~= "" then character = inherited end
                 end
-                if narration then speaker, character = "", nil end
+                if narration then speaker, character, speaker_color = "", nil, nil end
                 local result = kne_prepare_dialogue(speaker, character, effect)
                 if result[3] ~= "" then error(result[3], 2) end
                 local flags = reverse or 0
@@ -103,7 +109,7 @@ internal static class NarrativeRuntimeLua
                     if wait and wait < 0 then wait = nil end
                     local event = {kind = "dialogue", speaker = name, text = parts[part],
                         source_text = tostring(text), source_speaker = result[0], source_flags = flags,
-                        character = result[1], effect = result[2], seconds = wait,
+                        character = result[1], effect = result[2], speaker_color = speaker_color, seconds = wait,
                         skippable = final and skippable ~= false or not final and wait == nil, presentation_id = presentation}
                     if letters < total_letters then
                         event.reveal_visible = letters
@@ -118,7 +124,7 @@ internal static class NarrativeRuntimeLua
                         speed = kne_dialogue_speed()
                         if letters > revealed and speed ~= 0 then
                             local duration = speed < 0 and math.min((letters - revealed) / 35, 12) or (letters - revealed) / speed
-                            local reveal = {kind = "dialogue", speaker = name, text = event.text, character = result[1], effect = result[2],
+                            local reveal = {kind = "dialogue", speaker = name, text = event.text, character = result[1], effect = result[2], speaker_color = speaker_color,
                                 source_text = event.source_text, source_speaker = event.source_speaker, source_flags = flags,
                                 seconds = duration, skippable = true, presentation_id = presentation,
                                 reveal_from = revealed, reveal_count = letters, reveal_from_end = from_end}
@@ -136,7 +142,7 @@ internal static class NarrativeRuntimeLua
                 seconds(duration)
                 if skippable ~= nil and type(skippable) ~= "boolean" then error("Возможность пропуска должна быть логическим значением", 2) end
                 if duration == 0 then return end
-                return emit({kind = "text_pause", speaker = last.speaker, text = last.text, character = last.character, effect = last.effect,
+                return emit({kind = "text_pause", speaker = last.speaker, text = last.text, character = last.character, effect = last.effect, speaker_color = last.speaker_color,
                     seconds = duration, skippable = skippable ~= false, presentation_id = last.presentation_id})
             end
             function clear_text(animated, duration)
@@ -146,7 +152,7 @@ internal static class NarrativeRuntimeLua
                 last = {speaker = "", text = "", presentation_id = previous.presentation_id}
                 if animated and duration > 0 and previous.text ~= "" then
                     emit({kind = "clear_text", speaker = previous.speaker, text = previous.text, character = previous.character,
-                        effect = previous.effect, seconds = duration, skippable = false, presentation_id = previous.presentation_id})
+                        effect = previous.effect, speaker_color = previous.speaker_color, seconds = duration, skippable = false, presentation_id = previous.presentation_id})
                 end
                 kne_clear_remembered_text()
                 kne_notify_text_closed()

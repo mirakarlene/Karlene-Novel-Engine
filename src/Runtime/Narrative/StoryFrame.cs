@@ -17,6 +17,8 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     /// <summary>Authoritative countdown of the visible timed choice.</summary>
     public ChoiceTimerState? ChoiceTimer { get; init; }
     public CharacterProfile? Character { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpeakerColorOverride { get; init; }
     public TextEffectSettings? TextEffect { get; init; }
     /// <summary>Configuration of the currently pending player-input request.</summary>
     public TextInputSettings? Input { get; init; }

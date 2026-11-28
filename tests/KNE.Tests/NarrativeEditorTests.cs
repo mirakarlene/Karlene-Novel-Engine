@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -12,6 +13,49 @@ namespace KNE.Tests;
 
 public sealed class NarrativeEditorTests
 {
+    [Fact]
+    public Task SpeakerColorPaletteChoosesHexAndEmptyFieldClearsTheOverride() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        var editor = new ScriptEditor();
+        await editor.OpenAsync(fixture.ProjectPath, fixture.Write("game/scenes/speaker-color.knegraph", graph.Serialize()));
+        var window = new Window { Content = editor, Width = 1200, Height = 750, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            editor.SelectGraphBlocks(["dialogue"]);
+            var fields = WorkspaceTabsTests.Find<StackPanel>(editor, "ExtendedProperties");
+            TextBox ColorInput() => ColorRow().Children.OfType<TextBox>().Single();
+            DockPanel ColorRow() => fields.Children.OfType<DockPanel>().Single(panel => panel.Children.OfType<Popup>().Any());
+            ScriptNode Line() => editor.Document!.Graph!.Nodes.Single(node => node.Id == "dialogue");
+            var row = ColorRow();
+            var input = ColorInput();
+            var paletteButton = row.Children.OfType<Button>().Single();
+            var popup = row.Children.OfType<Popup>().Single();
+            var swatches = Assert.IsType<UniformGrid>(Assert.IsType<Border>(popup.Child).Child);
+            var red = swatches.Children.OfType<Button>().Single(button => Equals(button.ToolTip, "#FF0000"));
+            var apply = WorkspaceTabsTests.Find<Button>(editor, "ApplyPropertiesButton");
+            row.BringIntoView();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Click(paletteButton);
+            Assert.True(popup.IsOpen);
+            Assert.Equal("#FF0000", System.Windows.Automation.AutomationProperties.GetName(red));
+            Click(red);
+            Assert.False(popup.IsOpen);
+            Assert.Equal("#FF0000", input.Text);
+            Click(apply);
+            Assert.Equal("#FF0000", Line().SpeakerColorOverride);
+
+            ColorInput().Text = "";
+            Click(apply);
+            Assert.Null(Line().SpeakerColorOverride);
+        }
+        finally { window.Close(); }
+
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    });
+
     [Fact]
     public void NarrativeCatalog_KeepsLegacyOrdinals_AndExposesOrangeCommandsWithRunnableDefaults()
     {

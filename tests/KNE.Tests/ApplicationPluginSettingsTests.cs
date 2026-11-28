@@ -44,17 +44,23 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
     {
         using var fixture = new TempProject();
         string source = Path.Combine(fixture.Root, "Новый плагин" + extension);
-        PluginTemplates.Create(source, "Автор");
+        const string author = "Автор \"Renée\" \\ команда";
+        PluginTemplates.Create(source, author);
+        string metadataSource = File.ReadAllText(extension == ".cs" ? source : Path.ChangeExtension(source, ".kneplugin.json"));
+        Assert.Contains("Новый плагин", metadataSource);
+        Assert.Contains("Заполните описание плагина", metadataSource);
+        Assert.Contains("Renée", metadataSource);
+        Assert.DoesNotContain("\\u04", metadataSource, StringComparison.OrdinalIgnoreCase);
         var metadata = PluginMetadata.Read(source);
         Assert.Equal("Новый плагин", metadata.Name);
-        Assert.Equal("Автор", metadata.Author);
+        Assert.Equal(author, metadata.Author);
         Assert.Equal("1.0.0", metadata.Declarations.Version);
         Assert.Equal(PluginDeclarations.CurrentKneVersion, metadata.Declarations.CreatedWithKne);
         Assert.Equal(PluginPermission.None, metadata.Declarations.Permissions);
         Assert.Equal("Добавляет: нет заявленных дополнений", metadata.Declarations.Summary);
         Assert.True(metadata.Declarations.IsCompatible);
         Assert.Throws<IOException>(() => PluginTemplates.Create(source, "Другой автор"));
-        Assert.Equal("Автор", PluginMetadata.Read(source).Author);
+        Assert.Equal(author, PluginMetadata.Read(source).Author);
         using var host = new PluginHost(fixture.ProjectPath, true, new object(), extension == ".cs" ? PluginSandbox.Trusted : PluginSandbox.Limited);
         host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: [source]);
         Assert.True(host.ApplicationLoads[source].Loaded);
@@ -405,7 +411,7 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
         string cs = External(fixture, "documented.cs", "invalid source must not execute on selection");
         string lua = External(fixture, "plain.lua", "error('must not run')");
         File.WriteAllText(Path.ChangeExtension(cs, ".kneplugin.json"), JsonSerializer.Serialize(new PluginManifest("documented", "documented.cs")
-        { Name = "Документированный плагин", Author = "Автор KNE", CreatedAt = new(2026, 10, 20), ReadmeFile = "usage.md", LicenseFile = "LICENSE.plugin" }));
+        { Name = "Документированный плагин", Author = "Автор KNE", CreatedAt = new(2026, 10, 20), ReadmeFile = "usage.md", LicenseFile = "LICENSE.plugin", MinimumKneVersion = PluginDeclarations.CurrentKneVersion }));
         External(fixture, "usage.md", "# Инструкция\nДобавьте блок в сцену."); External(fixture, "LICENSE.plugin", "MIT\nCopyright Автор KNE");
         try
         {
@@ -422,18 +428,29 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
             Assert.Equal("# Инструкция\nДобавьте блок в сцену.", Find<TextBox>(window, "PluginReadmeText").Text);
             Assert.Equal("MIT\nCopyright Автор KNE", Find<TextBox>(window, "PluginLicenseText").Text);
             var root = (FrameworkElement)window.Content;
+            var global = Find<Border>(window, "PluginGlobalSettings");
+            var badge = Find<Border>(window, "PluginCompatibilityBadge");
+            var footer = Assert.IsType<DockPanel>(global.Parent);
+            var buttons = Assert.IsType<StackPanel>(footer.Children[0]);
+            Assert.Equal(new[] { "Сохранить", "Назад" }, buttons.Children.OfType<Button>().Select(button => (string)button.Content));
+            Assert.Equal(Visibility.Visible, badge.Visibility);
+            Assert.Equal(Visibility.Visible, global.Visibility);
             Layout(root, 1100, 700); Snapshot(root, "plugin-metadata-1100.png", 1100, 700);
+            Assert.True(buttons.ActualWidth + global.ActualWidth <= footer.ActualWidth);
             Layout(root, 1500, 950); Snapshot(root, "plugin-metadata-1500.png", 1500, 950);
             Find<Button>(window, "PreviousSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(Visibility.Collapsed, global.Visibility);
             Find<Button>(window, "NextSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(0, list.SelectedIndex); Assert.Equal(2, list.Items.Count); Assert.Empty((await store.LoadAsync()).ApplicationPlugins);
             list.SelectedIndex = 1;
+            Assert.Equal(Visibility.Collapsed, badge.Visibility);
             Assert.Equal("Lua", Find<TextBlock>(window, "PluginLanguageText").Text);
             Assert.Equal("Не указан", Find<TextBlock>(window, "PluginAuthorText").Text);
             Assert.Equal("Не указана", Find<TextBlock>(window, "PluginCreatedAtText").Text);
             Assert.Equal("Инструкция не предоставлена.", Find<TextBox>(window, "PluginReadmeText").Text);
             Assert.Equal("Лицензия не указана.", Find<TextBox>(window, "PluginLicenseText").Text);
             list.SelectedIndex = -1; Assert.Equal("Выберите плагин", Find<TextBlock>(window, "PluginNameText").Text);
+            Assert.Equal(Visibility.Collapsed, badge.Visibility);
             Assert.Empty(Find<TextBox>(window, "PluginReadmeText").Text);
         }
         finally { window.Close(); }

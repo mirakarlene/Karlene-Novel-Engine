@@ -25,14 +25,14 @@ internal static class NarrativePresentation
         text.FontSize = character?.FontSize ?? style?.FontSize ?? theme.Dialogue.FontSize;
         speaker.FontSize = character?.FontSize ?? style?.FontSize ?? theme.Dialogue.SpeakerFontSize;
         var cache = brushes.GetOrCreateValue(text);
-        string nameColor = character?.NameColor ?? style?.TextColor ?? theme.Dialogue.SpeakerColor;
+        string nameColor = story.SpeakerColorOverride ?? character?.NameColor ?? style?.TextColor ?? theme.Dialogue.SpeakerColor;
         string textColor = style?.TextColor ?? theme.Dialogue.TextColor;
         if (cache.NameColor != nameColor) { cache.NameColor = nameColor; cache.NameBrush = Brush(nameColor); }
         if (cache.TextColor != textColor) { cache.TextColor = textColor; cache.TextBrush = Brush(textColor); }
         speaker.Foreground = cache.NameBrush; text.Foreground = cache.TextBrush;
         speaker.TextAlignment = text.TextAlignment = (character?.TextAlignment ?? style?.TextAlignment) switch
         { "center" => TextAlignment.Center, "right" => TextAlignment.Right, "justify" => TextAlignment.Justify, _ => TextAlignment.Left };
-        InlineTextPresentation.Apply(speaker, story.Speaker);
+        InlineTextPresentation.Apply(speaker, story.Speaker, ignoreInlineColor: story.SpeakerColorOverride != null);
         speaker.Visibility = story.Speaker.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ApplyDialogueText(text, effects, story, animate);
     }

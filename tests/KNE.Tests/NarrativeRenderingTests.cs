@@ -17,6 +17,30 @@ public sealed class NarrativeRenderingTests
     public static IEnumerable<object[]> Effects => TextEffectSettings.Kinds.Select(kind => new object[] { kind });
 
     [Fact]
+    public Task SpeakerOverrideWinsOverProfileThemeAndInlineColorAndThenFallsBack() => Sta(() =>
+    {
+        var speaker = new TextBlock();
+        var text = new TextBlock();
+        var effects = new EffectTextPresenter();
+        var theme = new GameTheme();
+        var frame = new StoryFrame("dialogue", "{b}{color=blue}Мира{/color}{/b}", "Реплика", [])
+        {
+            Character = new CharacterProfile { NameColor = "#00FF00" },
+            SpeakerColorOverride = "#FF0000"
+        };
+        NarrativePresentation.Apply(speaker, text, effects, frame, theme, SceneVisuals.Empty, false);
+        var run = Assert.Single(speaker.Inlines.OfType<System.Windows.Documents.Run>());
+        Assert.Equal(Colors.Red, Assert.IsType<SolidColorBrush>(run.Foreground).Color);
+        Assert.Equal(FontWeights.Bold, run.FontWeight);
+        Assert.Equal(theme.Dialogue.TextColor, Assert.IsType<SolidColorBrush>(text.Foreground).Color.ToString());
+
+        NarrativePresentation.Apply(speaker, text, effects, frame with { SpeakerColorOverride = null }, theme, SceneVisuals.Empty, false);
+        Assert.Equal(Colors.Blue, Assert.IsType<SolidColorBrush>(Assert.Single(speaker.Inlines.OfType<System.Windows.Documents.Run>()).Foreground).Color);
+        Assert.Equal(Colors.Lime, Assert.IsType<SolidColorBrush>(speaker.Foreground).Color);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task EffectRevealKeepsItsGlyphsAndMasksCharactersByOriginalTextPosition() => Sta(() =>
     {
         var text = new TextBlock { Foreground = Brushes.White, FontSize = 24 };

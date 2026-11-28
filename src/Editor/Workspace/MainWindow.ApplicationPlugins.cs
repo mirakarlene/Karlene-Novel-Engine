@@ -28,6 +28,7 @@ public partial class MainWindow
         BehaviorSettingsPage.Visibility = settingsPage == 1 ? Visibility.Visible : Visibility.Collapsed;
         ProjectsRenderSettingsPage.Visibility = settingsPage == 2 ? Visibility.Visible : Visibility.Collapsed;
         PluginsSettingsPage.Visibility = settingsPage == 3 ? Visibility.Visible : Visibility.Collapsed;
+        PluginGlobalSettings.Visibility = PluginsSettingsPage.Visibility;
         PreviousSettingsPageButton.IsEnabled = settingsPage > 0;
         NextSettingsPageButton.IsEnabled = settingsPage < 3;
         SettingsPageLabel.Text = $"{settingsPage + 1} / 4 · " + new[] { "Сохранение и горячие клавиши", "Поведение и уведомления", "Проекты и Рендер", "Плагины" }[settingsPage];
@@ -59,7 +60,7 @@ public partial class MainWindow
         PluginVersionText.Text = declaration.Version ?? "Не указана";
         PluginCreatedWithText.Text = declaration.CreatedWithKne ?? "Не указана";
         string current = PluginDeclarations.CurrentKneVersion;
-        PluginCompatibilityText.Text = !declaration.HasCompatibilityRange ? "Совместимость не указана" :
+        PluginCompatibilityText.Text = !declaration.HasCompatibilityRange ? "" :
             declaration.IsCompatible ? $"Совместим с KNE {current}" : $"KNE {current} вне диапазона совместимости";
         PluginPermissionsText.Text = declaration.Permissions switch
         {

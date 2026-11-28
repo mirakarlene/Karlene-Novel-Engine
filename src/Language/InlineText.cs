@@ -210,14 +210,30 @@ public static class InlineText
     private static string ParseColor(string value)
     {
         if (Colors.TryGetValue(value, out string? named)) return named;
-        if (value.Length == 7 && value[0] == '#' && value[1..].All(Uri.IsHexDigit)) return value.ToUpperInvariant();
+        if (TryParseRgbColor(value, out string color)) return color;
+        throw new InvalidDataException("Цвет {color=...}: ключевое слово, #RRGGBB или rgb(0–255,0–255,0–255). Получено: " + value);
+    }
+
+    internal static bool TryParseRgbColor(string value, out string color)
+    {
+        value = value.Trim();
+        if (value.Length == 7 && value[0] == '#' && value[1..].All(Uri.IsHexDigit))
+        {
+            color = value.ToUpperInvariant();
+            return true;
+        }
         if (value.StartsWith("rgb(", StringComparison.OrdinalIgnoreCase) && value.EndsWith(')'))
         {
             string[] channels = value[4..^1].Split(',');
             if (channels.Length == 3 && byte.TryParse(channels[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out byte r) &&
                 byte.TryParse(channels[1].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out byte g) &&
-                byte.TryParse(channels[2].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out byte b)) return $"#{r:X2}{g:X2}{b:X2}";
+                byte.TryParse(channels[2].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out byte b))
+            {
+                color = $"#{r:X2}{g:X2}{b:X2}";
+                return true;
+            }
         }
-        throw new InvalidDataException("Цвет {color=...}: ключевое слово, #RRGGBB или rgb(0–255,0–255,0–255). Получено: " + value);
+        color = "";
+        return false;
     }
 }
