@@ -41,7 +41,7 @@ public partial class GameWindow
     }
     private bool TryTogglePauseMenu()
     {
-        if (!ready || closed || startupFailed || preMenuActive || execution != null || historyOpen ||
+        if (FrozenFrame || !ready || closed || startupFailed || preMenuActive || execution != null || historyOpen ||
             systemFrozen || confirmation != null || videoPlayback != null || DebugOverlay.IsMouseOver) return false;
         if (MenuOverlay.Visibility == Visibility.Visible)
         {
@@ -57,7 +57,7 @@ public partial class GameWindow
     }
     private WindowTriggerScope? TriggerScope()
     {
-        if (!ready || closed || startupFailed || systemFrozen || historyOpen || confirmation != null || videoPlayback != null || MenuOverlay.Visibility == Visibility.Visible)
+        if (FrozenFrame || !ready || closed || startupFailed || systemFrozen || historyOpen || confirmation != null || videoPlayback != null || MenuOverlay.Visibility == Visibility.Visible)
             return null;
         var story = runtime.Story;
         return !story.Completed && story.Triggers.Count != 0 ? new(SceneVisit, story.Triggers) : null;
@@ -100,7 +100,7 @@ public partial class GameWindow
     }
     private async Task<bool> DispatchTriggerAsync(TriggerSignal signal)
     {
-        if (!ready || closed || startupFailed || execution != null || !runtime.Story.Triggers.Any(trigger => trigger.Matches(signal))) return false;
+        if (FrozenFrame || !ready || closed || startupFailed || execution != null || !runtime.Story.Triggers.Any(trigger => trigger.Matches(signal))) return false;
         await ExecuteAsync(async () =>
         {
             var previous = runtime.Story;

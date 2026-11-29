@@ -28,6 +28,7 @@ public sealed class ProcessGameSession : IGameSession
     private volatile bool systemHostWaiting;
     private GameSystemServices? localSystem;
     internal Func<SystemCall, CancellationToken, Task<SystemReply>>? SystemHost { get; init; }
+    internal Func<SystemCall, CancellationToken, Task<SystemReply?>>? EditorPresentationHost { get; init; }
     internal Func<double>? PlayClock { get; init; }
     private int? playerDialogueSpeed;
     internal string? PresentationLanguage { get; set; }
@@ -288,6 +289,8 @@ public sealed class ProcessGameSession : IGameSession
                 try
                 {
                     if (SystemHost != null) reply = await SystemHost(call, token).ConfigureAwait(false);
+                    else if (EditorPresentationHost != null &&
+                        await EditorPresentationHost(call, token).ConfigureAwait(false) is { } presentationReply) reply = presentationReply;
                     else
                     {
                         localSystem ??= new(project);

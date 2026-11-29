@@ -22,7 +22,7 @@ public partial class GameWindow
     private bool? lastFpsOverride;
     private readonly HashSet<string> rendererWarnings = [];
     internal string ProjectPath => project.Path;
-    internal async Task CloseForProjectDeletionAsync() { exitApproved = true; Close(); if (shaders != null) await shaders.DisposeAsync(); await runtime.DisposeAsync(); }
+    internal async Task CloseForProjectDeletionAsync() { exitApproved = true; Close(); await shutdown; }
     /// <summary>Applies saved graphics and scene policies to an already open game, without restarting its story.</summary>
     internal void ReloadPerformanceSettings()
     {
@@ -132,7 +132,7 @@ public partial class GameWindow
             performanceScene = path; performanceFunction = function; activeScenePerformance = project.Engine.ScenePerformance.For(path, function);
             AnimatedBackdrop.SetQuality(activeScenePerformance.EffectsQuality);
             sceneEffects?.Stop(); scenePolicyChanged = true;
-            if (project.Engine.Performance.Preloading && path != null)
+            if (!IsEditorPlayback && project.Engine.Performance.Preloading && path != null)
             { preloading = new(); _ = PreloadResourcesAsync(path, preloading.Token); }
         }
         var telemetry = GraphicsEnvironment.For(this);

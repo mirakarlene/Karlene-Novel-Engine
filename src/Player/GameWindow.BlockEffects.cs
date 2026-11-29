@@ -53,6 +53,7 @@ public partial class GameWindow
                     GameTriggerInput.SetButtonId(view, "screen:" + layout.Name + "/" + element.Id);
                     if (view is Button button) button.Click += async (_, _) =>
                     {
+                        if (FrozenFrame) return;
                         if (await TryButtonTriggerAsync(view)) return;
                         if (element.Action is "back" or "resume") ScriptScreenViewbox.Visibility = MainScriptScreenViewbox.Visibility = Visibility.Collapsed;
                         else await DispatchScreenActionAsync(element);
@@ -62,6 +63,7 @@ public partial class GameWindow
                 }
         }
         refreshScreenResources = false;
+        if (FrozenFrame) return;
         foreach (var channel in scene.AudioChannels)
         {
             var player = audioPlayers[channel.Channel];

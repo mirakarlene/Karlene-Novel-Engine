@@ -19,7 +19,7 @@ public partial class GameWindow
     private long automaticSince;
     private double automaticDelay;
 
-    private bool CanUseStoryControls => ready && !closed && !startupFailed && !systemFrozen && !historyOpen &&
+    private bool CanUseStoryControls => !FrozenFrame && ready && !closed && !startupFailed && !systemFrozen && !historyOpen &&
         confirmation == null && videoPlayback == null && execution == null && !pumpingSceneTime && !returningToMenu &&
         MenuOverlay.Visibility != Visibility.Visible && !preMenuActive;
 

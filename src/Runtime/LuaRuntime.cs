@@ -654,7 +654,7 @@ public sealed partial class LuaRuntime : IGameSession
             await Task.Run(() =>
             {
                 action();
-                if (!replaying) DrainNamedSaves(write: true);
+                if (!replaying) DrainNamedSaves(write: editorSource == null);
                 if (lua != null) lua.DoString("kne_publish_variables()", "KNE variable snapshot");
             }, linked.Token).ConfigureAwait(false);
             linked.Token.ThrowIfCancellationRequested();

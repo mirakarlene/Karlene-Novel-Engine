@@ -190,9 +190,9 @@ public sealed class BlockLibraryTests
             var window = new SceneTestingWindow(project, new(project.MainScenePath, paused, 2, null, false, "main", false), false);
             try
             {
-                await window.InitializeAsync(); var surface = Find<ScenePreview>(window, "SceneSurface");
-                Assert.Equal("snapshot after timer", Find<TextBlock>(surface, "DialogueText").Text);
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
+                await window.InitializeAsync();
+                Assert.Equal("snapshot after timer", Find<TextBlock>(window, "DialogueText").Text);
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
             }
             finally { window.Close(); }
         });
@@ -233,10 +233,10 @@ public sealed class BlockLibraryTests
             var window = new SceneTestingWindow(project, new(project.MainScenePath, source, 1, null, false, "main", false), true);
             try
             {
-                await window.InitializeAsync(); var surface = Find<ScenePreview>(window, "SceneSurface");
-                await Until(() => Find<TextBlock>(surface, "DialogueText").Text == "timer finished");
-                Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
+                await window.InitializeAsync();
+                await Until(() => Find<TextBlock>(window, "DialogueText").Text == "timer finished");
+                Assert.True(Find<Button>(window.TestingChrome, "NextFrameButton").IsEnabled);
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
             }
             finally { window.Close(); }
         });

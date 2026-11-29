@@ -44,7 +44,7 @@
         </Style>
         </ResourceDictionary>
     </Window.Resources>
-    <Grid SizeChanged="GameClient_SizeChanged">
+    <Grid x:Name="SceneViewportHost" SizeChanged="GameClient_SizeChanged">
         <Grid Background="Black">
           <Border x:Name="StartupViewportBackground" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True"
                   Background="{Binding Background, ElementName=DefaultBackground}">
