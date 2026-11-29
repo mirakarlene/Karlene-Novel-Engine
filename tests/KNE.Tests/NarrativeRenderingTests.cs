@@ -381,17 +381,21 @@ public sealed class NarrativeRenderingTests
             var window = new SceneTestingWindow(project, new(project.MainScenePath, source, 1, null, false, "main", false), true);
             try
             {
-                await window.InitializeAsync(); Field<DispatcherTimer>(window, "sceneClock").Stop();
-                var scene = Field<SceneTestSession>(window, "scene"); await scene.AdvanceAsync(); Invoke(window, "Render");
-                Assert.Equal("text_pause", scene.Story.Kind); Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);
-                Invoke(window, "Next_Click", window, new RoutedEventArgs());
-                await Until(() => scene.Story.RemainingSeconds == 20);
-                Assert.False(Find<Button>(window, "NextFrameButton").IsEnabled);
-                Invoke(window, "Next_Click", window, new RoutedEventArgs()); await Task.Delay(30);
+                await window.InitializeAsync();
+                ((DispatcherTimer)typeof(GameWindow).GetField("renderTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).Stop();
+                var scene = window.Scene!;
+                await window.ContinueDialogueAsync(); // Reveal the first line.
+                await window.ContinueDialogueAsync();
+                Assert.Equal("text_pause", scene.Story.Kind); Assert.True(Find<Button>(window.TestingChrome, "NextFrameButton").IsEnabled);
+                await window.ContinueDialogueAsync();
+                Assert.Equal(20, scene.Story.RemainingSeconds);
+                Assert.False(Find<Button>(window.TestingChrome, "NextFrameButton").IsEnabled);
+                await window.ContinueDialogueAsync();
                 Assert.Equal("text_pause", scene.Story.Kind); Assert.Equal(20, scene.Story.RemainingSeconds);
-                await scene.TickAsync(20); Invoke(window, "Render");
-                Assert.Equal("last", Find<TextBlock>(Find<ScenePreview>(window, "SceneSurface"), "DialogueText").Text);
-                Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);
+                await (Task)typeof(GameWindow).GetMethod("PumpSceneTimeAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [20d])!;
+                await window.ContinueDialogueAsync(); // Reveal the last line.
+                Assert.Equal("last", Find<TextBlock>(window, "DialogueText").Text);
+                Assert.True(Find<Button>(window.TestingChrome, "NextFrameButton").IsEnabled);
             }
             finally { window.Close(); }
         });
@@ -419,7 +423,7 @@ public sealed class NarrativeRenderingTests
                     preview.DisplayScene(project, project.Engine.RuntimeDefaults(project.Title), visuals, story, false, false);
                     foreach (var surface in new FrameworkElement[] { window, preview })
                     {
-                        var speaker = Find<TextBlock>(surface, "SpeakerText"); var text = Find<TextBlock>(surface, "DialogueText");
+                        var speaker = Find<TextBlock>(surface, "SpeakerText"); var text = Find<TextBlock>(window, "DialogueText");
                         Assert.Equal(story.Character?.FontFamily ?? style.FontFamily, text.FontFamily.Source);
                         Assert.Equal(story.Character?.FontSize ?? style.FontSize, text.FontSize);
                         Assert.Equal(story.Character is null ? TextAlignment.Center : TextAlignment.Right, text.TextAlignment);

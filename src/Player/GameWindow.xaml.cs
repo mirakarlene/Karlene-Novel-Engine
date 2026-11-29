@@ -35,20 +35,38 @@ public partial class GameWindow : Window
     private double sceneViewportScale = 1;
     private DateTime noticeUntil;
     private readonly bool preview;
+    private readonly SceneTestingPlayback? testing;
+    private bool FrozenFrame => testing?.IsSnapshot == true;
+    internal bool IsEditorPlayback => testing != null;
 
     private double SceneRasterScale => sceneViewportScale * VisualTreeHelper.GetDpi(GameStage).DpiScaleX;
 
-    public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
+    public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false) : this(project, saves, preview, null) { }
+
+    private protected GameWindow(ProjectInfo project, SceneTestingPlayback playback) : this(project, null, true, playback) { }
+
+    private GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, SceneTestingPlayback? testing)
     {
         InitializeComponent();
         this.project = project;
         this.preview = preview;
+        this.testing = testing;
         rollback = new(project.Engine.Game.RollbackDepth);
-        this.saves = saves ?? new GameSaveStore(project.Path);
-        LoadPreferences();
+        string? gameSaveDirectory = testing == null ? null : project.Engine.Performance.ResolveSavesPath(project.Path);
+        this.saves = saves ?? new GameSaveStore(project.Path, testing == null ? null :
+            System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KNE", "scene-testing", Guid.NewGuid().ToString("N")));
+        LoadPreferences(gameSaveDirectory);
+        if (testing != null)
+        {
+            testing.Output = QueueOutput;
+            testing.PresentationHost = InvokeEditorPresentationAsync;
+            testing.Language = preferences.Language;
+            testing.TextSpeed = FrozenFrame ? 0 : preferences.TextSpeed;
+            if (FrozenFrame) preferences.Animate = false;
+        }
         Title = translations.Translate(GameTextCategory.MainMenu, project.Title); Icon = ProjectIcon.Load(project.Path, project.Configuration.Metadata?.Icon); InitializePerformance();
         ApplyEngineTheme();
-        runtime = CreateGameSession();
+        runtime = testing is null ? CreateGameSession() : testing;
         Activated += (_, _) => UpdatePlayClock();
         Deactivated += (_, _) => UpdatePlayClock();
         StateChanged += (_, _) => UpdatePlayClock();
@@ -56,19 +74,27 @@ public partial class GameWindow : Window
         InitializeShaders();
         InitializeStoryControls();
         InitializeTriggerInput();
-        InitializeProjectEvents();
-        ContentRendered += (_, _) => initialViewportSize ??= ((FrameworkElement)Content).RenderSize;
+        if (testing == null) InitializeProjectEvents();
+        ContentRendered += (_, _) => initialViewportSize ??= SceneViewportHost.RenderSize;
         music.MediaEnded += (_, _) => { if (runtime.Visuals.AudioChannels.All(c => c.Channel != "music") && (runtime.Visuals.LoopMusic || menuMusicPlaying)) { music.Position = TimeSpan.Zero; music.Play(); } };
         music.MediaFailed += (_, e) => QueueOutput("Ошибка музыки: " + e.ErrorException.Message);
         sound.MediaFailed += (_, e) => QueueOutput("Ошибка звука: " + e.ErrorException.Message);
         renderTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background,
             PlayerClock_Tick, Dispatcher);
+        if (IsEditorPlayback) renderTimer.Stop();
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         if (loaded) return;
         loaded = true;
+        if (testing != null)
+        {
+            StartupViewportBackground.Visibility = Visibility.Visible;
+            UpdateStartupBackgroundBounds(SceneViewportHost.RenderSize);
+            await InitializeEditorPlaybackAsync();
+            return;
+        }
         RecordProjectActivity();
         if (diagnosticConsole) SetConsoleVisible(true, focus: false);
         try { InitializePlayerPlugins(); ApplyEngineTheme(); }
@@ -216,7 +242,7 @@ public partial class GameWindow : Window
         CloseAudio();
         sceneEffects?.Stop();
         currentErrorReport = GameErrorReport.Create(project, error, operation);
-        if (project.Engine.Security.CrashReports) _ = PersistCrashReportAsync(currentErrorReport);
+        if (!IsEditorPlayback && project.Engine.Security.CrashReports) _ = PersistCrashReportAsync(currentErrorReport);
         StartupErrorMessage.Text = currentErrorReport.ToDisplayText();
         terminal?.Write(StartupErrorMessage.Text);
         ErrorActionStatus.Text = "";
@@ -236,6 +262,11 @@ public partial class GameWindow : Window
 
     private async Task StartGameAsync()
     {
+        if (testing != null)
+        {
+            await RestartEditorPlaybackAsync();
+            return;
+        }
         await ExecuteAsync(async () =>
         {
             await systemInitialization.WaitAsync(execution!.Token);
@@ -290,7 +321,7 @@ public partial class GameWindow : Window
         await LoadGameAsync(saves.Exists("auto") ? "auto" : "quick");
     }
 
-    private async void PauseButton_Click(object sender, RoutedEventArgs e) { if (await TryButtonTriggerAsync(sender)) return; if (execution == null && ready && !preMenuActive) ShowMenu(); }
+    private async void PauseButton_Click(object sender, RoutedEventArgs e) { if (FrozenFrame || await TryButtonTriggerAsync(sender)) return; if (execution == null && ready && !preMenuActive) ShowMenu(); }
     private void ResumeButton_Click(object sender, RoutedEventArgs e) { if (execution == null && ready) ShowGameplay(); }
     private void ExitButton_Click(object sender, RoutedEventArgs e) => Close();
 
@@ -395,7 +426,7 @@ public partial class GameWindow : Window
             var previousFrame = runtime.Story;
             string previousKind = previousFrame.Kind;
             GameCheckpoint? before = null;
-            if (playerAction && ready && project.Engine.Game.RollbackDepth > 0 && (previousKind is "dialogue" or "choice"))
+            if (!IsEditorPlayback && playerAction && ready && project.Engine.Game.RollbackDepth > 0 && (previousKind is "dialogue" or "choice"))
             {
                 try { before = await CaptureRollbackPositionAsync(execution.Token); }
                 catch (Exception error) when (GameErrorReport.TryGet(error) == null && error is InvalidOperationException or NotSupportedException or System.IO.InvalidDataException or System.Text.Json.JsonException)
@@ -523,7 +554,7 @@ public partial class GameWindow : Window
 
     private async Task LoadGameAsync(string slot)
     {
-        if (execution != null || preMenuActive) return;
+        if (IsEditorPlayback || execution != null || preMenuActive) return;
         await ExecuteAsync(async () =>
         {
             await systemInitialization.WaitAsync(execution!.Token);
@@ -545,7 +576,7 @@ public partial class GameWindow : Window
         }, operation: "Загрузка сохранения");
     }
 
-    internal bool CanContinueDialogue => ready && !closed && !startupFailed && !systemFrozen && videoPlayback == null &&
+    internal bool CanContinueDialogue => !FrozenFrame && ready && !closed && !startupFailed && !systemFrozen && videoPlayback == null &&
         execution == null && !pumpingSceneTime && !historyOpen && confirmation == null && MenuOverlay.Visibility != Visibility.Visible &&
         (dialogueHidden || runtime.Story.CanAdvance || HasButtonTrigger("next"));
 
@@ -560,6 +591,7 @@ public partial class GameWindow : Window
 
     private async void ChoiceButton_Click(object sender, RoutedEventArgs e)
     {
+        if (testing?.CanAnswer == false) return;
         if (await TryButtonTriggerAsync(sender)) { e.Handled = true; return; }
         if (sender is Button { Tag: int index } && execution == null && MenuOverlay.Visibility != Visibility.Visible)
             await ExecuteAsync(() => runtime.ChooseAsync(index, execution!.Token), operation: "Выбор ответа", playerAction: true);
@@ -577,6 +609,7 @@ public partial class GameWindow : Window
 
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (FrozenFrame) return;
         if (StartupSplash.Visibility == Visibility.Visible || returningToMenu) { e.Handled = true; return; }
         if (ConfirmationOverlay.Visibility == Visibility.Visible)
         {
@@ -625,7 +658,9 @@ public partial class GameWindow : Window
         }
     }
 
-    private async void Window_Closed(object? sender, EventArgs e)
+    private void Window_Closed(object? sender, EventArgs e) => shutdown = ShutDownAsync();
+
+    private async Task ShutDownAsync()
     {
         DisposePlayerPlugins();
         CompleteConfirmation(false);
@@ -673,7 +708,7 @@ public partial class GameWindow : Window
         var settings = runtime.WindowSettings;
         if (settings != renderedSettings)
         {
-            Title = translations.Translate(GameTextCategory.MainMenu, settings.Title);
+            if (!IsEditorPlayback) Title = translations.Translate(GameTextCategory.MainMenu, settings.Title);
             // Presentation resets must not reapply the same story dimensions to a resized window.
             if (appliedStoryWindowSize != (settings.Width, settings.Height))
             {
@@ -682,7 +717,7 @@ public partial class GameWindow : Window
                 else
                 {
                     if (settings.Width != appliedStoryWindowSize.Width) Width = settings.Width;
-                    if (settings.Height != appliedStoryWindowSize.Height) Height = settings.Height;
+                    if (settings.Height != appliedStoryWindowSize.Height) Height = settings.Height + (IsEditorPlayback ? 70 : 0);
                 }
                 appliedStoryWindowSize = (settings.Width, settings.Height);
             }
@@ -701,6 +736,7 @@ public partial class GameWindow : Window
         RenderScriptHud();
         HandleSceneEnd(runtime.Story);
         shaders?.SetFrame(runtime.WindowSettings, runtime.Visuals, runtime.Story);
+        if (IsEditorPlayback) OnEditorFramePresented();
     }
 
     private void RenderConsole()
@@ -738,15 +774,22 @@ public partial class GameWindow : Window
         choicePresentation ??= new(ChoicePanel, ChoiceTimer, button => button.Style = (Style)FindResource(typeof(Button)), ChoiceButton_Click);
         choicePresentation.Display(frame, preferences.Animate && project.Engine.Theme.AnimationEnabled && !clockSuspended &&
             MenuOverlay.Visibility != Visibility.Visible, Brush(project.Engine.Theme.AccentColor));
-        PlayerInput.Display(frame);
+        PlayerInput.Display(frame, testing?.CanAnswer != false);
         PlayerInput.Feedback.Visibility = frame.InputFeedback.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         PlayerInput.SubmitButton.IsEnabled = PlayerInput.CancelButton.IsEnabled = execution == null;
         renderedStory = frame;
-        RollbackButton.IsEnabled = execution == null && ready && rollback.Count > 0;
+        RollbackButton.IsEnabled = execution == null && ready && (testing?.Scene?.CanGoBack ?? rollback.Count > 0);
         HistoryButton.IsEnabled = execution == null && ready && runtime.DialogueJournal is { Limit: > 0 };
         AutoDialogueButton.IsEnabled = execution == null && ready;
         ChoicePanel.IsEnabled = execution == null && frame.Kind == "choice";
         ChoicePanel.Visibility = frame.Kind == "choice" ? Visibility.Visible : Visibility.Collapsed;
+        if (FrozenFrame)
+        {
+            SceneArea.IsHitTestVisible = testing!.CanAnswer && frame.Kind is ("choice" or "input");
+            GameControls.IsHitTestVisible = false;
+            KeyboardNavigation.SetTabNavigation(SceneArea, SceneArea.IsHitTestVisible ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.None);
+            KeyboardNavigation.SetTabNavigation(GameControls, KeyboardNavigationMode.None);
+        }
         SaveButton.IsEnabled = execution == null && ready && CanSaveInScene;
         SaveSelectedButton.IsEnabled = execution == null && ready && CanSaveInScene;
         LoadButton.IsEnabled = execution == null && (saves.Exists("quick") || HasButtonTrigger("load"));
@@ -772,7 +815,7 @@ public partial class GameWindow : Window
         CharacterImage.HorizontalAlignment = scene.Position switch { "left" => HorizontalAlignment.Left, "right" => HorizontalAlignment.Right, _ => HorizontalAlignment.Center };
         try
         {
-            if (!scene.AudioChannels.Any(c => c.Channel == "music") && scene.MusicVersion != renderedVisuals?.MusicVersion)
+            if (!FrozenFrame && !scene.AudioChannels.Any(c => c.Channel == "music") && scene.MusicVersion != renderedVisuals?.MusicVersion)
             {
                 music.Close();
                 activeAudioChannels.Remove("music");
@@ -782,7 +825,7 @@ public partial class GameWindow : Window
         catch (Exception ex) { QueueOutput("Ошибка музыки: " + ex.Message); }
         try
         {
-            if (!scene.AudioChannels.Any(c => c.Channel == "sfx") && scene.Sound != null && scene.SoundVersion != renderedVisuals?.SoundVersion)
+            if (!FrozenFrame && !scene.AudioChannels.Any(c => c.Channel == "sfx") && scene.Sound != null && scene.SoundVersion != renderedVisuals?.SoundVersion)
             {
                 sound.BufferProfile = project.Engine.Performance.AudioBuffer; sound.Open(new Uri(scene.Sound)); sound.Play(); if (sound.Source != null) activeAudioChannels.Add("sfx");
             }

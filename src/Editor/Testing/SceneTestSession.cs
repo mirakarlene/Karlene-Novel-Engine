@@ -17,6 +17,19 @@ public sealed class SceneTestSession : IAsyncDisposable
     public StoryFrame Story => session?.Story ?? StoryFrame.Empty;
     public SceneVisuals Visuals => session?.Visuals ?? SceneVisuals.Empty;
     public double LogicMilliseconds => session?.LogicMilliseconds ?? 0;
+    internal DialogueJournalSnapshot? DialogueJournal => session?.DialogueJournal;
+    internal JsonElement Variables => session?.Variables ?? default;
+    private string? language;
+    internal string? Language
+    {
+        get => language;
+        set { language = value; if (session != null) session.PresentationLanguage = value; }
+    }
+    internal int? TextSpeed { get; set; }
+    internal Func<SystemCall, CancellationToken, Task<SystemReply?>>? PresentationHost { get; set; }
+    internal int? EffectiveDialogueSpeed => session?.EffectiveDialogueSpeed;
+    internal void SetPlayerDialogueSpeed(int speed) => session?.SetPlayerDialogueSpeed(speed);
+    internal Action<string> Output { get; set; } = _ => { };
     public PreviewLocation? Location => session?.Location;
     public RuntimeWindowSettings Window => session?.WindowSettings ?? project.Engine.RuntimeDefaults(project.Title);
     public bool CanGoBack => history.Any(action => IsVisibleFrame(action.BeforeKind));
@@ -99,8 +112,9 @@ public sealed class SceneTestSession : IAsyncDisposable
         var isolated = new ProjectInfo { Path = project.Path, Configuration = configuration, Engine = project.Engine,
             ApplicationPlugins = project.ApplicationPlugins, PluginSandboxMode = project.PluginSandboxMode,
             DisabledApplicationPlugins = project.DisabledApplicationPlugins };
-        session = new ProcessGameSession(isolated, _ => { }, preview: true,
-            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.Function, StepCommands: false, SceneTest: true, Seed: seed));
+        session = new ProcessGameSession(isolated, Output, preview: true,
+            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.Function, StepCommands: false, SceneTest: true, Seed: seed))
+        { PresentationLanguage = Language, InitialDialogueSpeed = TextSpeed, EditorPresentationHost = PresentationHost };
         await session.StartAsync(token).ConfigureAwait(false);
     }
     private Task<string> ReadSourceSignatureAsync(CancellationToken token) => Task.Run(() =>

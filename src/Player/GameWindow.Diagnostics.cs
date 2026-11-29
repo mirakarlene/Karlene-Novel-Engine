@@ -41,7 +41,7 @@ public partial class GameWindow
     private void RenderVariables()
     {
         if (!IsConsoleOpen) return;
-        var variables = runtime is ProcessGameSession session ? session.Variables : default;
+        var variables = runtime.Variables;
         if (formattedVariableBody == null || !variables.Equals(formattedSnapshot))
         {
             formattedSnapshot = variables;
@@ -69,6 +69,7 @@ public partial class GameWindow
     private async Task RestartFromErrorAsync()
     {
         if (!ConsoleAllowed || !startupFailed || execution != null || closed) return;
+        if (IsEditorPlayback) { await RestartEditorPlaybackAsync(); return; }
         RestoreErrorPresentation();
         diagnosticConsole = true;
         SetConsoleVisible(true);

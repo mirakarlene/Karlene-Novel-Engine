@@ -44,7 +44,7 @@ public partial class GameWindow
             var previousFrame = current.Story;
             GameCheckpoint? before = null;
             double? timeToAdvance = previousFrame.ChoiceTimer?.RemainingSeconds ?? previousFrame.RemainingSeconds;
-            if (project.Engine.Game.RollbackDepth > 0 && (previousFrame.Kind is "dialogue" or "choice") && timeToAdvance <= seconds + 1e-7)
+            if (!IsEditorPlayback && project.Engine.Game.RollbackDepth > 0 && (previousFrame.Kind is "dialogue" or "choice") && timeToAdvance <= seconds + 1e-7)
             {
                 try { before = await CaptureRollbackPositionAsync(operation.Token); }
                 catch (Exception error) when (GameErrorReport.TryGet(error) == null &&
@@ -81,7 +81,11 @@ public partial class GameWindow
         {
             lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
             clockTickOperation = null; pumpingSceneTime = false;
-            if (!closed) StopButton.IsEnabled = execution != null;
+            if (!closed)
+            {
+                StopButton.IsEnabled = execution != null;
+                if (IsEditorPlayback && !startupFailed) OnEditorFramePresented();
+            }
         }
     }
 }
