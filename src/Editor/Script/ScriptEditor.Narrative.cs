@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 
 namespace KNE;
@@ -14,14 +13,7 @@ public partial class ScriptEditor
     private string selectedSpeakerId = "";
     private string? characterPickerNode;
     private int characterPickerGeneration;
-    private static readonly Color[] speakerPalette =
-    [
-        Colors.White, Colors.Silver, Colors.DimGray, Colors.Black,
-        Colors.Red, Colors.Coral, Colors.Orange, Colors.Gold,
-        Colors.Green, Colors.LimeGreen, Colors.Teal, Colors.Cyan,
-        Colors.DodgerBlue, Colors.Blue, Colors.Purple, Colors.HotPink
-    ];
-
+    internal SpeakerColorFormatPreference ColorFormatPreference { get; set; } = SpeakerColorFormatPreference.Shared;
     private static bool IsDialogue(ScriptNodeKind kind) => kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue;
     private static bool HasCharacterPicker(ScriptNodeKind kind) => IsDialogue(kind) || kind is ScriptNodeKind.SetSpeaker or ScriptNodeKind.UpdateCharacter;
 
@@ -168,32 +160,31 @@ public partial class ScriptEditor
         row.Children.Add(button);
         ExtendedProperties.Children.Add(row);
 
-        var swatches = new UniformGrid { Columns = 4 };
-        var border = new Border { Child = swatches, Padding = new Thickness(6), BorderThickness = new Thickness(1) };
+        var border = new Border { Padding = new Thickness(10), BorderThickness = new Thickness(1) };
         border.SetResourceReference(Border.BackgroundProperty, "Editor.Surface");
         border.SetResourceReference(Border.BorderBrushProperty, "Editor.Border");
         var popup = new Popup { Name = "SpeakerColorPalette", PlacementTarget = button, Placement = PlacementMode.Bottom,
             StaysOpen = false, AllowsTransparency = true, Child = border };
         row.Children.Add(popup);
         row.Children.Add(input);
-        KeyboardNavigation.SetTabNavigation(swatches, KeyboardNavigationMode.Cycle);
-        button.Click += (_, _) => popup.IsOpen = !popup.IsOpen;
-        popup.Opened += (_, _) => ((Button)swatches.Children[0]).Focus();
-        swatches.PreviewKeyDown += (_, args) =>
+        button.Click += (_, _) =>
         {
-            if (args.Key != Key.Escape) return;
+            if (popup.IsOpen) { ClosePicker(); return; }
+            if (border.Child is not SpeakerColorPicker picker)
+            {
+                picker = new SpeakerColorPicker(ColorFormatPreference);
+                picker.EditCancelled += ClosePicker;
+                picker.ColorApplied += selected => { input.Text = selected; ClosePicker(); };
+                border.Child = picker;
+            }
+            picker.Edit(input.Text);
+            popup.IsOpen = true;
+        };
+        popup.Opened += (_, _) => (border.Child as SpeakerColorPicker)?.FocusColorInput();
+        void ClosePicker()
+        {
             popup.IsOpen = false;
             button.Focus();
-            args.Handled = true;
-        };
-        foreach (Color entry in speakerPalette)
-        {
-            string hex = $"#{entry.R:X2}{entry.G:X2}{entry.B:X2}";
-            var swatch = new Button { Margin = new Thickness(2), Padding = new Thickness(3), ToolTip = hex,
-                Content = new Border { Width = 22, Height = 22, Background = new SolidColorBrush(entry) } };
-            AutomationProperties.SetName(swatch, hex);
-            swatch.Click += (_, _) => { input.Text = hex; popup.IsOpen = false; button.Focus(); };
-            swatches.Children.Add(swatch);
         }
         input.TextChanged += (_, _) => TrackProperties();
         extendedEdits.Add(node => node.SpeakerColorOverride = string.IsNullOrWhiteSpace(input.Text) ? null : input.Text.Trim());

@@ -26,9 +26,9 @@ public partial class MainWindow
         settingsPage = Math.Clamp(page, 0, 3);
         GeneralSettingsPage.Visibility = settingsPage == 0 ? Visibility.Visible : Visibility.Collapsed;
         BehaviorSettingsPage.Visibility = settingsPage == 1 ? Visibility.Visible : Visibility.Collapsed;
-        ProjectsRenderSettingsPage.Visibility = settingsPage == 2 ? Visibility.Visible : Visibility.Collapsed;
+        ProjectsRenderSettingsPage.Visibility = settingsPage == 2 ? Visibility.Visible : Visibility.Hidden;
         PluginsSettingsPage.Visibility = settingsPage == 3 ? Visibility.Visible : Visibility.Collapsed;
-        PluginGlobalSettings.Visibility = PluginsSettingsPage.Visibility;
+        PluginGlobalSettings.Visibility = settingsPage == 3 ? Visibility.Visible : Visibility.Hidden;
         PreviousSettingsPageButton.IsEnabled = settingsPage > 0;
         NextSettingsPageButton.IsEnabled = settingsPage < 3;
         SettingsPageLabel.Text = $"{settingsPage + 1} / 4 · " + new[] { "Сохранение и горячие клавиши", "Поведение и уведомления", "Проекты и Рендер", "Плагины" }[settingsPage];
