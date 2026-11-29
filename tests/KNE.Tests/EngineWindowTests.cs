@@ -301,6 +301,29 @@ public sealed class EngineWindowTests
 
     [Theory]
     [InlineData(false)] [InlineData(true)]
+    public Task StartupNoticeIsOptInAndUsesProjectTerminology(bool enabled) => OnStaAsync(async () =>
+    {
+        using var fixture = new TempProject();
+        if (enabled) fixture.Write("engine/game.json", """{"show_project_loading_notice":true}""");
+        var window = new GameWindow(await fixture.LoadAsync());
+        try
+        {
+            var complete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var execute = typeof(GameWindow).GetMethod("ExecuteAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var operation = (Task)execute.Invoke(window, [(Func<Task>)(() => complete.Task), true, "Тест запуска", false, null])!;
+            try
+            {
+                var notice = Find<Border>(window, "NoticePanel");
+                Assert.Equal(enabled ? Visibility.Visible : Visibility.Collapsed, notice.Visibility);
+                if (enabled) Assert.Equal("Загрузка проекта…", Find<TextBlock>(window, "NoticeText").Text);
+            }
+            finally { complete.SetResult(); await operation; }
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
     public Task DiagnosticDraggingIsOptInAndKeepsPanelsInTheClient(bool enabled) => OnStaAsync(async () =>
     {
         using var fixture = new TempProject();
@@ -329,6 +352,41 @@ public sealed class EngineWindowTests
                 Assert.Equal(client.ActualWidth, moved.Right, 2);
                 Assert.Equal(client.ActualHeight, moved.Bottom, 2);
             }
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task DiagnosticDragKeepsTheGrabPointUnderTheCursorWhenAnEdgeAlignedPanelResizes() => OnStaAsync(async () =>
+    {
+        using var fixture = new TempProject();
+        await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { DragDiagnostics = true });
+        var window = new GameWindow(await fixture.LoadAsync());
+        try
+        {
+            var client = (Grid)window.Content;
+            var panel = Find<Border>(window, "NoticePanel");
+            var handle = Find<TextBlock>(window, "NoticeText");
+            panel.Visibility = Visibility.Visible;
+            panel.VerticalAlignment = VerticalAlignment.Bottom;
+            panel.HorizontalAlignment = HorizontalAlignment.Right;
+            handle.Text = "Короткое сообщение";
+            client.Measure(new(640, 480));
+            client.Arrange(new Rect(0, 0, 640, 480));
+            client.UpdateLayout();
+            var grabbedAt = new Point(20, 8);
+            var pointer = handle.TranslatePoint(grabbedAt, client) - new Vector(180, 160);
+            var track = typeof(GameWindow).GetMethod("TrackDiagnosticPanel", BindingFlags.NonPublic | BindingFlags.Static)!;
+            track.Invoke(null, [panel, handle, client, panel.RenderTransform, grabbedAt, pointer]);
+            Assert.Equal(pointer, handle.TranslatePoint(grabbedAt, client));
+
+            handle.Text = "Сообщение диагностики\nДобавлена строка\nИ ещё одна строка";
+            client.UpdateLayout();
+            Assert.NotEqual(pointer, handle.TranslatePoint(grabbedAt, client));
+            track.Invoke(null, [panel, handle, client, panel.RenderTransform, grabbedAt, pointer]);
+            var actual = handle.TranslatePoint(grabbedAt, client);
+            Assert.Equal(pointer.X, actual.X, 2);
+            Assert.Equal(pointer.Y, actual.Y, 2);
         }
         finally { window.Close(); }
     });

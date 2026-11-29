@@ -27,9 +27,7 @@ public partial class GameWindow
         InlineTextPresentation.SetFonts(this, project.Path, runtime.Visuals.Fonts);
         DialogueText.Visibility = Visibility.Visible;
         var story = runtime.Story;
-        if (FrozenFrame && story.Reveal is { } frozenReveal)
-            story = WithVisibleCharacters(story, frozenReveal, frozenReveal.Last);
-        else if (story.Reveal is { } reveal && (story.VisibleSuffix ?? story.VisiblePrefix) is int visible)
+        if (story.Reveal is { } reveal && (story.VisibleSuffix ?? story.VisiblePrefix) is int visible)
         {
             if (dialogueRevealFrame is not { } previous || previous.PresentationId != story.PresentationId ||
                 previous.Reveal != reveal || previous.Text != story.Text || story.RemainingSeconds > previous.RemainingSeconds)
@@ -52,7 +50,7 @@ public partial class GameWindow
         }
         else StopDialogueReveal();
         NarrativePresentation.Apply(SpeakerText, DialogueText, DialogueEffects, story, project.Engine.Theme, runtime.Visuals, animateDialogue);
-        PlayerInput.ApplyAppearance(DialogueText);
+        PlayerInput.ApplyAppearance(DialogueText, themedHints: true);
         if (runtime.Story.Kind == "input") { DialogueText.Visibility = Visibility.Collapsed; DialogueEffects.Stop(); }
     }
 

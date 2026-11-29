@@ -67,7 +67,7 @@ internal sealed class ShaderPreviewWindow : Window
             var snapshot = overrides.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             var compiled = await Task.Run(() => ShaderGraphCompiler.Compile(graph, project.Path, path, snapshot), lifetime.Token);
             if (closed || version != revision) return;
-            program = compiled; programRevision = version; status.Text = Path.GetFileName(path) + "\nAPI: " + project.Engine.Performance.Graphics.Api;
+            program = compiled; programRevision = version; status.Text = Path.GetFileName(path);
             if (buildInputs)
             {
                 inputs.Children.Clear();

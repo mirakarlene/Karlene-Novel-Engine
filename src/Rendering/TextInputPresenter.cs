@@ -90,11 +90,23 @@ public sealed class TextInputPresenter : StackPanel
         if (settings?.AutoFocus != true || !IsEnabled || !IsVisible) return;
         if (settings.IsPassword) Password.Focus(); else Answer.Focus();
     }
-    public void ApplyAppearance(TextBlock dialogue)
+    public void ApplyAppearance(TextBlock dialogue) => ApplyAppearance(dialogue, themedHints: false);
+
+    internal void ApplyAppearance(TextBlock dialogue, bool themedHints)
     {
         prompt.Foreground = dialogue.Foreground;
         prompt.FontFamily = Answer.FontFamily = Password.FontFamily = dialogue.FontFamily;
         prompt.FontSize = Answer.FontSize = Password.FontSize = dialogue.FontSize;
+        if (themedHints)
+        {
+            Placeholder.Foreground = maskHint.Foreground = dialogue.Foreground;
+            Placeholder.Opacity = maskHint.Opacity = .75;
+            Placeholder.FontFamily = dialogue.FontFamily;
+            Placeholder.FontSize = dialogue.FontSize;
+            Placeholder.VerticalAlignment = VerticalAlignment.Center;
+            Placeholder.Margin = new Thickness(Answer.Padding.Left, 0, Answer.Padding.Right, 0);
+            Placeholder.TextTrimming = TextTrimming.CharacterEllipsis;
+        }
     }
     private void UpdatePlaceholder() => Placeholder.Visibility = Draft.Length == 0 && !Answer.IsKeyboardFocusWithin && !Password.IsKeyboardFocusWithin && !Answer.IsFocused && !Password.IsFocused ? Visibility.Visible : Visibility.Collapsed;
     private void NormalizeDraft()

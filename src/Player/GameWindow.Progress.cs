@@ -26,7 +26,7 @@ public partial class GameWindow
 
     private async void HistoryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (FrozenFrame || await TryButtonTriggerAsync(sender) || historyOpen || execution != null || pumpingSceneTime || !ready ||
+        if (await TryButtonTriggerAsync(sender) || historyOpen || execution != null || pumpingSceneTime || !ready ||
             MenuOverlay.Visibility == Visibility.Visible ||
             runtime.DialogueJournal is not { Limit: > 0 } journal) return;
         OpenHistory(journal);
@@ -117,13 +117,7 @@ public partial class GameWindow
 
     internal async Task RollbackAsync()
     {
-        if (!CanUseStoryControls) return;
-        if (testing?.Scene is { } scene)
-        {
-            if (scene.CanGoBack) await BackInEditorAsync();
-            return;
-        }
-        if (rollback.Count == 0) return;
+        if (!CanUseStoryControls || rollback.Count == 0) return;
         GameCheckpoint previous = rollback.Peek();
         if (previous.DialoguePosition is { } position && runtime.DialogueJournal is { } journal)
             previous = previous with { DialogueJournal = journal.Rewind(position) };

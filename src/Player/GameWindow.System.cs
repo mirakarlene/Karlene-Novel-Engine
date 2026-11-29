@@ -16,7 +16,7 @@ public partial class GameWindow
     private Task systemInitialization = Task.CompletedTask;
     private GameStorageStatus? saveStorage;
     private string? startupStorageNotice;
-    private bool SaveStorageWritable => !IsEditorPlayback && saveStorage?.Writable != false;
+    private bool SaveStorageWritable => saveStorage?.Writable != false;
     internal bool CountSystemLaunch { get; init; } = true;
     private bool systemFrozen;
     private Action<string>? scanInput;
@@ -128,35 +128,12 @@ public partial class GameWindow
         if (systemServices == null) return SystemReply.Failure("Системные службы игры недоступны.");
         if (SystemBlocks.UsesFileSystem(call.Operation) && !await AskForFileAccessAsync(token))
             return SystemReply.Failure("Игрок запретил доступ к файловой системе.");
-        if (await InvokeWindowPresentationAsync(call, token) is { } presentation) return presentation;
         switch (call.Operation)
         {
             case "save_checkpoint" when !SaveStorageWritable:
                 QueueOutput("Именованный слот пропущен. " + saveStorage!.Message);
                 return SystemReply.From(false);
             case "play_time": return SystemReply.From(ReadPlayTime() / 60d);
-            case "persistent_clear":
-                bool confirmed = await ConfirmSystemRequestAsync("Сброс persistent",
-                    "Очистить все глобальные переменные и счётчик запусков этой игры?", token);
-                if (confirmed) await systemServices.InvokeAsync(call with { Operation = "persistent_clear_confirmed" }, token);
-                return SystemReply.From(confirmed);
-            case "open_browser":
-            case "clipboard_write":
-            case "clipboard_read":
-            case "take_screenshot":
-                return await InvokeExternalAsync(call, token);
-            case "freeze_and_scan":
-                return SystemReply.From(await (await OnGameThreadAsync(() => ScanProjectAsync(call, token), token)));
-        }
-        if (SystemBlocks.FileFunctions.Contains(call.Operation))
-            return await Task.Run(() => systemServices.InvokeFile(call, token), token);
-        return await systemServices.InvokeAsync(call, token);
-    }
-
-    private async Task<SystemReply?> InvokeWindowPresentationAsync(SystemCall call, CancellationToken token)
-    {
-        switch (call.Operation)
-        {
             case "enable_console":
             case "disable_console":
                 return await OnGameThreadAsync(() =>
@@ -166,6 +143,11 @@ public partial class GameWindow
                     SetConsoleVisible(scriptConsoleEnabled.Value, focus: false);
                     return SystemReply.From(true);
                 }, token);
+            case "persistent_clear":
+                bool confirmed = await ConfirmSystemRequestAsync("Сброс persistent",
+                    "Очистить все глобальные переменные и счётчик запусков этой игры?", token);
+                if (confirmed) await systemServices.InvokeAsync(call with { Operation = "persistent_clear_confirmed" }, token);
+                return SystemReply.From(confirmed);
             case "minimize_game":
             case "fullscreen_game":
             case "windowed_game":
@@ -175,15 +157,23 @@ public partial class GameWindow
                     else if (fullscreen != (call.Operation == "fullscreen_game")) ToggleFullscreen();
                     return SystemReply.From(true);
                 }, token);
+            case "open_browser":
+            case "clipboard_write":
+            case "clipboard_read":
+            case "take_screenshot":
+                return await InvokeExternalAsync(call, token);
+            case "freeze_and_scan":
+                return SystemReply.From(await (await OnGameThreadAsync(() => ScanProjectAsync(call, token), token)));
             case "global_pause":
                 await (await OnGameThreadAsync(() => PauseProjectAsync(call, token), token));
                 return SystemReply.From(true);
             case "show_video":
                 await (await OnGameThreadAsync(() => PlayVideoAsync(call, token), token));
                 return SystemReply.From(true);
-            default:
-                return null;
         }
+        if (SystemBlocks.FileFunctions.Contains(call.Operation))
+            return await Task.Run(() => systemServices.InvokeFile(call, token), token);
+        return await systemServices.InvokeAsync(call, token);
     }
 
     private async Task<SystemReply> InvokeExternalAsync(SystemCall call, CancellationToken token)

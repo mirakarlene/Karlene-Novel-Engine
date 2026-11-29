@@ -22,11 +22,6 @@ public sealed class EditorPreview : IAsyncDisposable
     public StoryFrame Story => session?.Story ?? StoryFrame.Empty;
     public SceneVisuals Visuals => session?.Visuals ?? SceneVisuals.Empty;
     public double LogicMilliseconds => session?.LogicMilliseconds ?? 0;
-    internal DialogueJournalSnapshot? DialogueJournal => session?.DialogueJournal;
-    internal JsonElement Variables => session?.Variables ?? default;
-    internal string? Language { get; set; }
-    internal int? TextSpeed { get; set; }
-    internal Func<SystemCall, CancellationToken, Task<SystemReply?>>? PresentationHost { get; set; }
     public RuntimeWindowSettings Window => session?.WindowSettings ?? project.Engine.RuntimeDefaults(project.Title);
     public PreviewLocation? Location => session?.Location;
     public bool NeedsChoice => Story.Kind == "choice";
@@ -56,8 +51,7 @@ public sealed class EditorPreview : IAsyncDisposable
             ApplicationPlugins = project.ApplicationPlugins, PluginSandboxMode = project.PluginSandboxMode,
             DisabledApplicationPlugins = project.DisabledApplicationPlugins };
         session = new ProcessGameSession(previewProject, output, preview: !selection.FromMain,
-            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.FromMain ? null : selection.Function))
-        { PresentationLanguage = Language, InitialDialogueSpeed = TextSpeed, EditorPresentationHost = PresentationHost };
+            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.FromMain ? null : selection.Function));
         await session.StartAsync(token).ConfigureAwait(false);
         await ReachAsync(token).ConfigureAwait(false);
     }

@@ -18,11 +18,11 @@ public partial class GameWindow
     private readonly List<(Button Button, string Action)> screenButtons = [];
     private bool openingSaveBrowser;
 
-    private void LoadPreferences(string? directory = null)
+    private void LoadPreferences()
     {
         try
         {
-            string path = PathSafety.ResolveRelative(directory ?? saves.DirectoryPath, "preferences.json");
+            string path = PathSafety.ResolveRelative(saves.DirectoryPath, "preferences.json");
             if (File.Exists(path) && new FileInfo(path).Length < 1024 * 1024)
                 preferences = JsonSerializer.Deserialize<GamePreferences>(File.ReadAllText(path)) ?? new();
             preferences.ReadLines ??= [];
@@ -62,7 +62,6 @@ public partial class GameWindow
         preferences.Language = code;
         preferencesDirty = true;
         if (runtime is ProcessGameSession session) session.PresentationLanguage = code;
-        if (testing != null) testing.Language = code;
         RefreshAutomaticDialogueLabel();
         Title = translations.Translate(GameTextCategory.MainMenu, runtime.WindowSettings.Title);
         if (activeScreen is { } screen) ShowLayout(screen);
@@ -243,18 +242,13 @@ public partial class GameWindow
         var label = panel.Children.OfType<TextBlock>().Single();
         string title = label.Text;
         AutomationProperties.SetName(slider, title);
-        slider.Value = (runtime as ProcessGameSession)?.EffectiveDialogueSpeed ?? testing?.Scene?.EffectiveDialogueSpeed ?? preferences.TextSpeed;
+        slider.Value = (runtime as ProcessGameSession)?.EffectiveDialogueSpeed ?? preferences.TextSpeed;
         UpdateLabel();
         slider.ValueChanged += (_, _) =>
         {
             preferences.TextSpeed = (int)slider.Value;
             preferencesDirty = true;
             (runtime as ProcessGameSession)?.SetPlayerDialogueSpeed(preferences.TextSpeed);
-            if (testing != null)
-            {
-                testing.TextSpeed = preferences.TextSpeed;
-                testing.Scene?.SetPlayerDialogueSpeed(preferences.TextSpeed);
-            }
             UpdateLabel();
         };
 

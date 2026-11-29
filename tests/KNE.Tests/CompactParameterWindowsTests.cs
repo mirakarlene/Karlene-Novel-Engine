@@ -132,12 +132,22 @@ public sealed class CompactParameterWindowsTests
                 if (page == 0)
                 {
                     Assert.Equal(window.PaletteInput.ActualWidth, window.ResolutionInput.ActualWidth, 1);
+                    var graphicsBottom = new[]
+                    {
+                        window.GraphicsInput.ApiInput, window.GraphicsInput.FpsInput, window.GraphicsInput.MsaaInput, window.TextureInput,
+                        window.ResolutionInput, window.PaletteInput, window.RenderProxyInput, window.SkiaBackendInput
+                    }.Max(input => Bounds(input, root).Bottom);
+                    Assert.True(Bounds(window.GraphicsInput.VSyncInput, root).Top > graphicsBottom);
+                    Assert.True(Bounds(window.GraphicsInput.VSyncInput, root).Left < Bounds(window.PaletteInput, root).Left);
                     var cards = Assert.IsType<StackPanel>(PageViewport(root).Content);
                     var console = Bounds(Assert.IsType<Border>(cards.Children[2]), root);
                     var menu = Bounds(Assert.IsType<Border>(cards.Children[3]), root);
                     Assert.Equal(console.Width, menu.Width);
                     Assert.Equal(console.Left, menu.Left);
                     Assert.True(console.Bottom < menu.Top);
+                    var loadingNotice = Logical(cards.Children[3]).OfType<CheckBox>().Single();
+                    Assert.False(loadingNotice.IsChecked);
+                    FitsPage(loadingNotice, root);
                 }
                 if (page < 2) AssertStackedCardsFit(root, page == 0 ? 4 : 2);
                 if (page == 0)

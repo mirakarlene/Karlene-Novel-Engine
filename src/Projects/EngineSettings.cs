@@ -282,6 +282,7 @@ public sealed class GameDefaults
     public MenuTransitionSettings StoryStartTransition { get; set; } = new();
     public MenuTransitionSettings MainMenuReturnTransition { get; set; } = new();
     public string RightMousePriority { get; set; } = "pause_menu";
+    public bool ShowProjectLoadingNotice { get; set; }
     internal void Validate(string root)
     {
         if (AutoSaveInterval is not ("dialogue" or "choice" or "actions") || AutoSaveActions is < 1 or > 1000 || RollbackDepth is < 0 or > 1000)

@@ -60,7 +60,7 @@ public sealed class RevisionWorkspaceTests
     }
 
     [Fact]
-    public Task TutorialTileOpensKnePalettePlaceholderAndWarningUsesNegativeDefault() => WorkspaceTabsTests.Sta(() =>
+    public Task TutorialSelectionShowsDetailsAndStartOpensKnePalettePlaceholder() => WorkspaceTabsTests.Sta(() =>
     {
         var tutorials = new TutorialsPage();
         var owner = new Window { Content = tutorials, Width = 1100, Height = 700, ShowInTaskbar = false };
@@ -70,7 +70,23 @@ public sealed class RevisionWorkspaceTests
             owner.Show();
             owner.UpdateLayout();
             var list = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialList");
-            var tile = Descendants(list).OfType<Button>().First();
+            var tiles = Descendants(list).OfType<Button>().ToArray();
+            var details = WorkspaceTabsTests.Find<StackPanel>(tutorials, "TutorialDetails");
+            var start = WorkspaceTabsTests.Find<Button>(tutorials, "StartTutorial");
+            Assert.Equal(Visibility.Collapsed, details.Visibility);
+            Assert.All(tiles.Skip(1), tile => { Assert.False(tile.IsEnabled); Assert.True(tile.Opacity < 1); });
+            tiles[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(Visibility.Collapsed, details.Visibility);
+            tiles[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            owner.UpdateLayout();
+            Assert.Equal(Visibility.Visible, details.Visibility);
+            Assert.Empty(owner.OwnedWindows.Cast<Window>());
+            var sections = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialSections");
+            Assert.Equal("Нарратив", Assert.Single(sections.Items.OfType<BlockGroup>()).Title);
+            var guide = WorkspaceTabsTests.Find<CheckBox>(tutorials, "ShowMira");
+            Assert.Equal("Отображать Миру как гида", guide.Content);
+            Assert.False(guide.IsChecked);
+            guide.IsChecked = true;
             string? snapshotDirectory = Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER");
             if (snapshotDirectory != null)
             {
@@ -85,14 +101,14 @@ public sealed class RevisionWorkspaceTests
                 var notice = Assert.Single(owner.OwnedWindows.OfType<KneMessageBox>());
                 try
                 {
-                    Assert.Equal("Структура проекта", notice.Title);
+                    Assert.Equal("Искусство нарратива", notice.Title);
                     Assert.Contains(Descendants(notice).OfType<TextBlock>(), text => text.Text == "Туториал будет добавлен позже.");
                     Assert.Equal(((SolidColorBrush)owner.FindResource("Editor.Background")).Color, ((SolidColorBrush)notice.Background).Color);
                     appeared = true;
                 }
                 finally { notice.Close(); }
             }), DispatcherPriority.ApplicationIdle);
-            tile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(appeared);
 
             var warning = new KneMessageBox(owner, "Подтверждение", "Проверка", MessageBoxButton.YesNo,
@@ -144,16 +160,19 @@ public sealed class RevisionWorkspaceTests
             var visual = WorkspaceTabsTests.Find<RadioButton>(tutorials, "VisualNodesMode");
             var list = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialList");
             Assert.True(traditional.IsChecked);
-            Assert.Contains(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.Title == "Первая сцена на KRL" && topic.Formats == "KRL");
+            var first = Assert.Single(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.CanStart);
+            Assert.Equal("Искусство нарратива", first.Title);
+            Assert.Equal("KRL", first.Formats);
+            Assert.Equal("Около 30 мин", first.EstimatedDuration);
             visual.IsChecked = true;
             Assert.False(traditional.IsChecked);
-            Assert.Contains(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.Title == "Первая сцена в блок-схеме" && topic.Formats == "knegraph");
+            Assert.Equal(first with { Formats = "knegraph" }, Assert.Single(list.Items.OfType<TutorialsPage.Topic>(), topic => topic.CanStart));
             Assert.Equal(new[] { "Начинающий", "Базовый", "Продвинутый", "Опытный", "Дополнительное" },
                 list.Items.OfType<TutorialsPage.Topic>().Select(topic => topic.Level));
             Assert.All(list.Items.OfType<TutorialsPage.Topic>(), topic =>
             {
                 Assert.Contains("мин", topic.EstimatedDuration);
-                Assert.False(string.IsNullOrWhiteSpace(topic.Outcome));
+                Assert.Equal(topic.CanStart ? "Доступно" : "Недоступно", topic.StatusText);
             });
             var view = (FrameworkElement)window.Content;
             foreach (var size in new[] { new Size(1080, 660), new Size(1480, 910) })
@@ -165,15 +184,15 @@ public sealed class RevisionWorkspaceTests
                 var divider = WorkspaceTabsTests.Find<Border>(tutorials, "TutorialDivider");
                 Assert.True(list.TranslatePoint(new Point(0, 0), view).X > divider.TranslatePoint(new Point(0, 0), view).X);
                 Assert.InRange(list.ActualWidth, 685, size.Width);
-                Assert.InRange(list.ActualHeight, 450, size.Height);
+                Assert.InRange(list.ActualHeight, 390, 438);
                 var tiles = Descendants(list).OfType<Button>().ToArray();
                 Assert.Equal(5, tiles.Length);
                 Assert.All(tiles, tile =>
                 {
                     Assert.InRange(tile.ActualWidth, 320, size.Width);
-                    Assert.InRange(tile.ActualHeight, 134, size.Height);
+                    Assert.InRange(tile.ActualHeight, 126, 140);
                     var topic = Assert.IsType<TutorialsPage.Topic>(tile.DataContext);
-                    Assert.Contains(Descendants(tile).OfType<TextBlock>(), text => text.Text == topic.Outcome);
+                    Assert.Contains(Descendants(tile).OfType<TextBlock>(), text => text.Text == topic.StatusText);
                 });
                 if (Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER") is { } renderDirectory)
                 {

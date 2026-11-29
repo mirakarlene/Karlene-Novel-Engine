@@ -22,7 +22,7 @@ public sealed partial class ProjectParametersWindow
         var leave = Transition("Переход при выходе в главное меню", mainMenuReturnInput);
         panel.Children.Add(ParameterLayout.Columns(start, leave));
 
-        var priority = new Grid { Margin = new(0, 4, 0, 0) };
+        var priority = new Grid();
         priority.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         priority.ColumnDefinitions.Add(new());
         priority.Children.Add(new TextBlock { Text = "Приоритет ПКМ", FontSize = 12, Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -30,11 +30,15 @@ public sealed partial class ProjectParametersWindow
         RightMousePriorityInput.MinHeight = 0;
         RightMousePriorityInput.Height = 24;
         System.Windows.Automation.AutomationProperties.SetName(RightMousePriorityInput, "Приоритет ПКМ");
-        RightMousePriorityInput.ToolTip = "Если действует триггер ПКМ, он получит нажатие первым. В открытом меню ПКМ возвращает в игру.";
+        RightMousePriorityInput.ToolTip = "Если действует триггер ПКМ, он получит нажатие первым. В открытом меню ПКМ возвращает к сцене.";
         Grid.SetColumn(RightMousePriorityInput, 1);
         priority.Children.Add(RightMousePriorityInput);
-        leave.Children.Add(priority);
+        var loading = Switch("project_loading_notice", "Показывать уведомление «Загрузка проекта»", project.Engine.Game.ShowProjectLoadingNotice);
+        loading.Margin = new(0);
+        var options = ParameterLayout.Columns(loading, priority);
+        panel.Children.Add(options);
         ParameterLayout.Compact(panel);
+        options.Margin = new(0, 4, 0, 0);
         var card = Card(panel);
         card.Padding = new(12, 3, 12, 3);
         return card;

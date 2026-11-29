@@ -32,8 +32,9 @@
         </DockPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="27*" MinWidth="278"/><ColumnDefinition Width="1"/><ColumnDefinition Width="73*"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
             <Border Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Border}"
-                    BorderThickness="1" Padding="2" CornerRadius="10" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,12,0">
+                    BorderThickness="1" Padding="2" CornerRadius="10" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="TraditionalMode" Content="Традиционный код"
                                  GroupName="TutorialMode" Style="{StaticResource TutorialMode}" Checked="Mode_Checked"/>
@@ -41,21 +42,53 @@
                                  GroupName="TutorialMode" Style="{StaticResource TutorialMode}" Checked="Mode_Checked"/>
                 </StackPanel>
             </Border>
+            <StackPanel x:Name="TutorialDetails" Visibility="Collapsed" Margin="0,18,0,0">
+                <TextBlock Text="Разделы блоков" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <ItemsControl x:Name="TutorialSections">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" Margin="0,0,0,3"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox x:Name="ShowMira" Content="Отображать Миру как гида" Margin="0,12,0,10"/>
+                <Button x:Name="StartTutorial" Content="Начать" Click="Start_Click"
+                        Padding="14,6" HorizontalAlignment="Left"/>
+            </StackPanel>
+            </StackPanel>
             <Border x:Name="TutorialDivider" Grid.Column="1" Background="{DynamicResource Editor.Border}"/>
-            <ItemsControl x:Name="TutorialList" Grid.Column="2" Margin="12,0,0,0">
+            <ItemsControl x:Name="TutorialList" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" MaxHeight="438">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" Rows="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Margin="6,0,0,8" Padding="18" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                        <Button x:Name="Tile" Margin="6,0,0,8" Padding="18,12" MinHeight="126" IsEnabled="{Binding CanStart}"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
                                 AutomationProperties.Name="{Binding AccessibleName}" Click="Tutorial_Click">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Level}" Foreground="{DynamicResource Editor.Muted}" Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding Level}" Foreground="{Binding LevelColor}" Margin="0,6,0,0"/>
                                 <TextBlock Text="{Binding Formats}" Foreground="{DynamicResource Editor.Muted}" Margin="0,3,0,0"/>
                                 <TextBlock Text="{Binding EstimatedDuration}" Foreground="{DynamicResource Editor.Muted}" Margin="0,3,0,0"/>
-                                <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding StatusText}" Margin="0,6,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource Editor.Muted}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Completed}" Value="True">
+                                                    <Setter Property="Foreground" Value="SeaGreen"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </Button>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding CanStart}" Value="False">
+                                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Editor.Background}"/>
+                                <Setter TargetName="Tile" Property="Opacity" Value="0.62"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
