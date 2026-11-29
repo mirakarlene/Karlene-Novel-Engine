@@ -26,20 +26,18 @@ public partial class GameWindow
     {
         var offset = new TranslateTransform();
         panel.RenderTransform = offset;
-        Point previous = default;
+        Point grabbedAt = default;
         handle.PreviewMouseLeftButtonDown += (_, args) =>
         {
-            if (!enabled() || !handle.CaptureMouse()) return;
-            previous = args.GetPosition(host);
-            args.Handled = true;
+            if (!enabled()) return;
+            grabbedAt = args.GetPosition(handle);
+            args.Handled = handle.CaptureMouse();
         };
         handle.PreviewMouseMove += (_, args) =>
         {
             if (!handle.IsMouseCaptured) return;
             if (!enabled() || args.LeftButton != MouseButtonState.Pressed) { handle.ReleaseMouseCapture(); return; }
-            Point position = args.GetPosition(host);
-            MoveDiagnosticPanel(panel, host, offset, position - previous);
-            previous = position;
+            TrackDiagnosticPanel(panel, handle, host, offset, grabbedAt, args.GetPosition(host));
             args.Handled = true;
         };
         handle.PreviewMouseLeftButtonUp += (_, args) =>
@@ -48,15 +46,24 @@ public partial class GameWindow
             handle.ReleaseMouseCapture();
             args.Handled = true;
         };
-        host.SizeChanged += (_, _) =>
+        void KeepPanelInClient(object sender, SizeChangedEventArgs args)
         {
-            if (enabled()) MoveDiagnosticPanel(panel, host, offset, default);
-        };
-        panel.SizeChanged += (_, _) =>
-        {
-            if (enabled()) MoveDiagnosticPanel(panel, host, offset, default);
-        };
+            if (!enabled()) return;
+            if (handle.IsMouseCaptured) TrackDiagnosticPanel(panel, handle, host, offset, grabbedAt, Mouse.GetPosition(host));
+            else MoveDiagnosticPanel(panel, host, offset, default);
+        }
+        host.SizeChanged += KeepPanelInClient;
+        panel.SizeChanged += KeepPanelInClient;
+        if (!ReferenceEquals(panel, handle)) handle.SizeChanged += KeepPanelInClient;
         return offset;
+    }
+
+    private static void TrackDiagnosticPanel(FrameworkElement panel, FrameworkElement handle, FrameworkElement host,
+        TranslateTransform offset, Point grabbedAt, Point pointer)
+    {
+        if (!host.IsAncestorOf(panel)) return;
+        // The handle can move when a diagnostic label reflows or an edge-aligned panel resizes.
+        MoveDiagnosticPanel(panel, host, offset, pointer - handle.TranslatePoint(grabbedAt, host));
     }
 
     private static void MoveDiagnosticPanel(FrameworkElement panel, FrameworkElement host, TranslateTransform offset, Vector movement)

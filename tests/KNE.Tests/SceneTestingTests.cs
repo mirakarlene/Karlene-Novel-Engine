@@ -78,12 +78,12 @@ public sealed class SceneTestingTests
             var window = new SceneTestingWindow(project, new(path, graph.Compile(editorPreview: true), 1, "background", false, "snapshot", false), false);
             try
             {
-                await window.InitializeAsync();
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
-                Assert.Equal("Choose once", Find<TextBlock>(window, "DialogueText").Text);
-                var choices = Find<StackPanel>(window, "ChoicePanel"); Assert.Equal(2, choices.Children.Count); Assert.False(Find<Grid>(window, "SceneArea").IsHitTestVisible);
-                var frame = window.Frame!; Assert.False(frame.Reached); Assert.Equal("choice", frame.Story.Kind);
-                Assert.NotNull(frame.Story.Identity); Assert.Contains("Снимок фрейма", Find<TextBlock>(window.TestingChrome, "TestingStatus").Text);
+                await window.InitializeAsync(); var surface = Find<ScenePreview>(window, "SceneSurface");
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
+                Assert.Equal("Choose once", Find<TextBlock>(surface, "DialogueText").Text);
+                var choices = Find<StackPanel>(surface, "ChoicePanel"); Assert.Equal(2, choices.Children.Count); Assert.False(choices.IsHitTestVisible);
+                var frame = Field<EditorPreview>(window, "frame"); Assert.False(frame.Reached); Assert.Equal("choice", frame.Story.Kind);
+                Assert.NotNull(frame.Story.Identity); Assert.Contains("Снимок фрейма", Find<TextBlock>(window, "TestingStatus").Text);
             }
             finally { window.Close(); }
         });
@@ -100,15 +100,15 @@ public sealed class SceneTestingTests
             var window = new SceneTestingWindow(project, new(project.MainScenePath, source, 2, null, true, "main", false), false);
             try
             {
-                Assert.Null(window.Frame);
+                Assert.Null(Field<EditorPreview?>(window, "frame"));
                 await window.InitializeAsync();
-
-                Assert.Equal("selected:3", Find<TextBlock>(window, "DialogueText").Text);
-                Assert.Equal(Visibility.Collapsed, Find<Button>(window.TestingChrome, "NextFrameButton").Visibility);
-                var backdrop = Find<AnimatedBackground>(window, "AnimatedBackdrop"); double phase = backdrop.Phase; backdrop.Step(.05); Assert.Equal(phase, backdrop.Phase);
-                var identity = window.Frame!.Story.Identity; Assert.NotNull(identity);
-                Assert.Contains($"фрейм {identity.SceneFrameId} / в игре {identity.GlobalFrameId}", Find<TextBlock>(window.TestingChrome, "TestingStatus").Text);
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
+                var surface = Find<ScenePreview>(window, "SceneSurface");
+                Assert.Equal("selected:3", Find<TextBlock>(surface, "DialogueText").Text);
+                Assert.Equal(Visibility.Collapsed, Find<Button>(window, "NextFrameButton").Visibility);
+                var backdrop = Find<AnimatedBackground>(surface, "AnimatedBackdrop"); double phase = backdrop.Phase; backdrop.Step(.05); Assert.Equal(phase, backdrop.Phase);
+                var identity = Field<EditorPreview>(window, "frame").Story.Identity; Assert.NotNull(identity);
+                Assert.Contains($"фрейм {identity.SceneFrameId} / в игре {identity.GlobalFrameId}", Find<TextBlock>(window, "TestingStatus").Text);
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
                 Capture(window, "frame-window.png");
             }
             finally { window.Close(); }
@@ -118,146 +118,32 @@ public sealed class SceneTestingTests
     [Fact]
     public async Task SceneWindow_EndOverlayReturnsToLastFrame_AndRestartBeginsScene()
     {
-        using var fixture = new TempProject(); var project = await fixture.LoadAsync();
-        fixture.Write("saves/preferences.json", """{"TextSpeed":0}""");
-        const string source = "function main() error('main is outside selected scene') end\nfunction isolated() d(nil,'first') d(nil,'last') end";
+        using var fixture = new TempProject();
+        await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { DebugMode = true, FpsCounter = true, StatisticsOverlay = true, ConsoleMode = "terminal" });
+        var project = await fixture.LoadAsync();
+        const string source = "function main() error('main is outside selected scene') end\nfunction isolated() save_named('preview-test'); d(nil,'first'); d(nil,'last') end";
         await Sta(async () =>
         {
             var window = new SceneTestingWindow(project, new(project.MainScenePath, source, 2, null, false, "isolated", false), true);
             try
             {
-                await window.InitializeAsync();
-                Assert.Equal("first", Find<TextBlock>(window, "DialogueText").Text);
-                Click(window.TestingChrome, "NextFrameButton"); await Until(() => Find<TextBlock>(window, "DialogueText").Text == "last");
-                Click(window.TestingChrome, "NextFrameButton"); await Until(() => Find<Border>(window.TestingChrome, "SceneEndOverlay").Visibility == Visibility.Visible);
-                Assert.True(Find<Button>(window.TestingChrome, "BackFrameButton").IsEnabled); Capture(window, "scene-end.png");
-                Click(window.TestingChrome, "BackFrameButton"); await Until(() => Find<Border>(window.TestingChrome, "SceneEndOverlay").Visibility == Visibility.Collapsed);
-                Assert.Equal("last", Find<TextBlock>(window, "DialogueText").Text);
-                Click(window.TestingChrome, "NextFrameButton"); await Until(() => Find<Border>(window.TestingChrome, "SceneEndOverlay").Visibility == Visibility.Visible);
-                Click(window.TestingChrome, "RestartSceneButton"); await Until(() => Find<TextBlock>(window, "DialogueText").Text == "first");
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window.TestingChrome, "SceneEndOverlay").Visibility);
+                await window.InitializeAsync(); var surface = Find<ScenePreview>(window, "SceneSurface");
+                Assert.Null(window.FindName("DebugOverlay"));
+                Assert.False(TextInputPresentationTests.RaiseKey(window, Key.F3).Handled);
+                Assert.Contains("Замеры появятся", SceneMetrics.Describe(project.Path, "game/scenes/main.krl"));
+                Assert.Equal("first", Find<TextBlock>(surface, "DialogueText").Text);
+                Click(window, "NextFrameButton"); await Until(() => Find<TextBlock>(surface, "DialogueText").Text == "last");
+                Click(window, "NextFrameButton"); await Until(() => Find<Border>(window, "SceneEndOverlay").Visibility == Visibility.Visible);
+                Assert.True(Find<Button>(window, "BackFrameButton").IsEnabled); Capture(window, "scene-end.png");
+                Click(window, "BackFrameButton"); await Until(() => Find<Border>(window, "SceneEndOverlay").Visibility == Visibility.Collapsed);
+                Assert.Equal("last", Find<TextBlock>(surface, "DialogueText").Text);
+                Click(window, "NextFrameButton"); await Until(() => Find<Border>(window, "SceneEndOverlay").Visibility == Visibility.Visible);
+                Click(window, "RestartSceneButton"); await Until(() => Find<TextBlock>(surface, "DialogueText").Text == "first");
+                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "SceneEndOverlay").Visibility);
             }
             finally { window.Close(); }
         });
-    }
-
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(640, 480)]
-    public async Task EditorWindows_RenderSameGameplayLayoutAndAuthorScreens_AsPlayer(int width, int height)
-    {
-        using var fixture = new TempProject();
-        fixture.Write("saves/preferences.json", """{"Animate":false,"TextSpeed":0}""");
-        const string script = """
-            function main()
-                configure_ui('history', '{"width":148,"opacity":0.7}')
-                show_screen('settings',0.35,'main')
-                watermark('KNE test', 'top_right', 50)
-                d('Мира','Тот же цвет, текст и размер диалога.')
-                choice('Выберите ответ', {'Первый вариант', 'Второй вариант'})
-            end
-            """;
-        fixture.Write("game/scenes/main.krl", script);
-        var project = await fixture.LoadAsync();
-        await Sta(async () =>
-        {
-            var selection = new EditorSelection(project.MainScenePath, script, 5, null, false, "main", false);
-            var game = new GameWindow(project);
-            var frame = new SceneTestingWindow(project, selection, false);
-            var scene = new SceneTestingWindow(project, selection, true);
-            try
-            {
-                await (Task)typeof(GameWindow).GetMethod("StartGameAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(game, null)!;
-                await frame.InitializeAsync();
-                await scene.InitializeAsync();
-                var stageSize = new Size(width, height - 54);
-                var gameRoot = Find<Grid>(game, "SceneViewportHost");
-                gameRoot.Measure(stageSize);
-                gameRoot.Arrange(new Rect(stageSize));
-                gameRoot.UpdateLayout();
-                var expected = Find<Border>(game, "DialoguePanel");
-                var expectedControls = Find<StackPanel>(game, "GameControls").Children.OfType<Button>().Select(button => button.Content).ToArray();
-                Assert.Contains("Авто", expectedControls);
-
-                foreach (var window in new[] { frame, scene })
-                {
-                    var root = Find<Grid>(window, "SceneViewportHost");
-                    root.Measure(stageSize);
-                    root.Arrange(new Rect(stageSize));
-                    root.UpdateLayout();
-                    var dialogue = Find<Border>(window, "DialoguePanel");
-                    Assert.Equal(Find<Grid>(game, "GameStage").RenderSize, Find<Grid>(window, "GameStage").RenderSize);
-                    Assert.Equal(expected.RenderSize, dialogue.RenderSize);
-                    Assert.Equal(expected.Margin, dialogue.Margin);
-                    Assert.Equal(expected.Padding, dialogue.Padding);
-                    Assert.Equal(expected.CornerRadius, dialogue.CornerRadius);
-                    Assert.Equal("Мира", Find<TextBlock>(window, "SpeakerText").Text);
-                    Assert.Equal("Тот же цвет, текст и размер диалога.", Find<TextBlock>(window, "DialogueText").Text);
-                    Assert.Equal(expectedControls, Find<StackPanel>(window, "GameControls").Children.OfType<Button>().Select(button => button.Content).ToArray());
-                    Assert.Equal(148, Find<Button>(window, "HistoryButton").Width);
-                    Assert.Equal(.7, Find<Button>(window, "HistoryButton").Opacity);
-                    Assert.Equal(Visibility.Visible, Find<Viewbox>(window, "MainScriptScreenViewbox").Visibility);
-                    Assert.Equal(.35, Find<Viewbox>(window, "MainScriptScreenViewbox").Opacity);
-                    Assert.Equal("KNE test", Find<TextBlock>(window, "WatermarkText").Text);
-                    Assert.Equal(Visibility.Collapsed, Find<Border>(window, "MenuOverlay").Visibility);
-                    Assert.False(Find<Button>(window, "SaveButton").IsEnabled);
-                    Capture(window, $"editor-gameplay-{(ReferenceEquals(window, frame) ? "frame" : "scene")}-{width}.png", new(width, height));
-                }
-
-                await frame.ContinueDialogueAsync();
-                Assert.Equal("Тот же цвет, текст и размер диалога.", Find<TextBlock>(frame, "DialogueText").Text);
-                Click(scene, "HistoryButton");
-                await Until(() => Find<Border>(scene, "HistoryScreen").Visibility == Visibility.Visible);
-                Assert.NotEmpty(Find<ListBox>(scene, "HistoryEntries").Items);
-                Click(scene, "HistoryBackButton");
-                Click(scene, "PauseButton");
-                await Until(() => Find<Border>(scene, "MenuOverlay").Visibility == Visibility.Visible);
-                Assert.NotEmpty(Find<Canvas>(scene, "ScreenCanvas").Children);
-                Click(scene, "ResumeButton");
-                await scene.ContinueDialogueAsync();
-                Assert.Equal(2, Find<StackPanel>(scene, "ChoicePanel").Children.Count);
-                await scene.RollbackAsync();
-                Assert.Equal("Тот же цвет, текст и размер диалога.", Find<TextBlock>(scene, "DialogueText").Text);
-            }
-            finally
-            {
-                await frame.CloseForProjectDeletionAsync();
-                await scene.CloseForProjectDeletionAsync();
-                await game.CloseForProjectDeletionAsync();
-            }
-        });
-        Assert.False(File.Exists(Path.Combine(project.Path, "saves", "quick.json")));
-    }
-
-    [Fact]
-    public async Task SceneWindow_LoadedPresentsScriptConsole_WithoutStartingMainOrWritingGameSlot()
-    {
-        using var fixture = new TempProject();
-        fixture.Write("saves/preferences.json", """{"TextSpeed":0}""");
-        var project = await fixture.LoadAsync();
-        const string script = """
-            function main() error('main must not run') end
-            function selected()
-                enable_console()
-                save_named('editor-test')
-                print('scene console')
-                d(nil, 'selected only')
-            end
-            """;
-        await Sta(async () =>
-        {
-            var window = new SceneTestingWindow(project, new(project.MainScenePath, script, 2, null, false, "selected", false), true);
-            try
-            {
-                window.Show();
-                await Until(() => Find<TextBlock>(window, "DialogueText").Text == "selected only");
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
-                Assert.Equal(Visibility.Visible, Find<Border>(window, "DebugOverlay").Visibility);
-                Assert.Contains("scene console", Find<TextBlock>(window, "ConsoleOutput").Text);
-            }
-            finally { await window.CloseForProjectDeletionAsync(); }
-        });
-        Assert.False(File.Exists(Path.Combine(project.Path, "saves", "editor-test.json")));
+        Assert.False(File.Exists(Path.Combine(project.Path, "saves", "preview-test.json")));
     }
 
     [Fact]
@@ -272,16 +158,13 @@ public sealed class SceneTestingTests
                 await InvokeAsync(window, "OpenProjectAsync", fixture.ProjectPath, false);
                 await InvokeAsync(window, "OpenScriptAsync", Path.Combine(fixture.ProjectPath, "game/scenes/main.krl"));
                 var editor = Find<ScriptEditor>(window, "SceneEditor");
-                editor.ConfirmSave = _ => MessageBoxResult.No;
                 Find<KrlCodeEditor>(editor, "CodeEditor").Text = "function main() d(nil,'unsaved') end";
                 Assert.Empty(host.Tests); Assert.Null(window.FindName("EmbeddedPreview"));
                 Click(editor, "RunButton"); Click(editor, "TestSceneButton"); Assert.Equal(2, host.Tests.Count);
                 foreach (var testing in host.Tests)
                 {
-                    Assert.Null(testing.Scene);
-                    Assert.Null(testing.Frame);
-                    await testing.InitializeAsync();
-                    Assert.Equal("unsaved", testing.Scene?.Story.Text ?? testing.Frame?.Story.Text);
+                    Assert.Null(Field<SceneTestSession?>(testing, "scene")); Assert.Null(Field<EditorPreview?>(testing, "frame"));
+                    Assert.Contains("unsaved", Field<EditorSelection>(testing, "selection").Source);
                 }
                 Assert.Equal(new[] { "Главный экран", "Сохранить всё" }, Labels(window, "ExitActionsGroup"));
                 Assert.Equal(new[] { "Создать файл", "Импорт файла" }, Labels(window, "ImportActionsGroup"));

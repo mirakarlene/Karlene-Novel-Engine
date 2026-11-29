@@ -9,6 +9,7 @@ internal static class GameTextCatalog
     internal const string LanguageLoadFailed = "Не удалось загрузить перевод.";
     internal const string AutoDialogueLabel = "Авто";
     internal const string AutoDialogueOnLabel = "Авто: вкл.";
+    internal const string ProjectLoadingNotice = "Загрузка проекта…";
 
     internal sealed record Result(GameTextEntry[] Entries, string[] SkippedFiles);
 
@@ -44,7 +45,7 @@ internal static class GameTextCatalog
         foreach (string notice in new[]
         {
             "Не удалось сохранить настройки игрока.", "Экран не найден.", "Экран отключён в оформлении.",
-            "Экран сохранений отключён.", "Главное меню отключено.", "Загрузка игры…",
+            "Экран сохранений отключён.", "Главное меню отключено.", ProjectLoadingNotice,
             "Выполнение…", "Выполнение остановлено.", "Игра сохранена.", LanguageLoadFailed
         })
             Add(GameTextCategory.Notifications, notice, "Движок KNE");

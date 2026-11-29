@@ -33,7 +33,7 @@ public partial class GameWindow
     private void RenderGlobalTimer()
     {
         if (ScriptHud.Visibility != Visibility.Visible || runtime.Visuals.GlobalTimer is not { Visible: true } timer) return;
-        var elapsed = TimeSpan.FromSeconds(FrozenFrame ? 0 : Math.Max(0, ReadPlayTime() - timer.StartSeconds));
+        var elapsed = TimeSpan.FromSeconds(Math.Max(0, ReadPlayTime() - timer.StartSeconds));
         string text = timer.Format == "mm:ss:fff"
             ? FormattableString.Invariant($"{(long)elapsed.TotalMinutes:D2}:{elapsed.Seconds:D2}:{elapsed.Milliseconds:D3}")
             : FormattableString.Invariant($"{(long)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}");

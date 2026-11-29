@@ -57,12 +57,9 @@ public partial class GameWindow
             ready = false;
             CloseAudio();
             SuspendScenePresentation();
-            if (!IsEditorPlayback)
-            {
-                await runtime.DisposeAsync();
-                if (closed) return;
-                runtime = CreateGameSession();
-            }
+            await runtime.DisposeAsync();
+            if (closed) return;
+            runtime = CreateGameSession();
             rollback.Clear();
             ResetStoryControls();
             autosave.Reset();

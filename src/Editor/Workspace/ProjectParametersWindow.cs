@@ -93,13 +93,24 @@ public sealed partial class ProjectParametersWindow : Window
         InitializeOptions(project);
         var columns = new Grid(); columns.ColumnDefinitions.Add(new()); columns.ColumnDefinitions.Add(new() { Width = new GridLength(16) }); columns.ColumnDefinitions.Add(new());
         var graphics = new StackPanel(); graphics.Children.Add(Heading("Графика"));
-        AddField(graphics, "Графический API", GraphicsInput.ApiInput); graphics.Children.Add(GraphicsInput.VSyncInput);
-        AddField(graphics, "Ограничение FPS", GraphicsInput.FpsInput); AddField(graphics, "Сглаживание", GraphicsInput.MsaaInput); AddField(graphics, "Качество текстур", TextureInput);
-        graphics.Children.Add(ResolutionFields()); AddField(graphics, "Палитра игры", PaletteInput);
-        AddSwitch(graphics, "default_animations_off", "Удалить все стандартные анимации", value.DisableDefaultAnimations);
-        var renderer = new StackPanel();
-        AddField(renderer, "Прокси рендеринга", RenderProxyInput);
-        AddField(renderer, "Бэкенд SkiaSharp", SkiaBackendInput);
+        var graphicsFields = new StackPanel();
+        AddField(graphicsFields, "Графический API", GraphicsInput.ApiInput);
+        AddField(graphicsFields, "Ограничение FPS", GraphicsInput.FpsInput);
+        AddField(graphicsFields, "Сглаживание", GraphicsInput.MsaaInput);
+        AddField(graphicsFields, "Качество текстур", TextureInput);
+        var presentationFields = new StackPanel();
+        presentationFields.Children.Add(ResolutionFields());
+        AddField(presentationFields, "Палитра проекта", PaletteInput);
+        AddField(presentationFields, "Прокси рендеринга", RenderProxyInput);
+        AddField(presentationFields, "Бэкенд SkiaSharp", SkiaBackendInput);
+        ParameterLayout.Compact(graphicsFields);
+        ParameterLayout.Compact(presentationFields);
+        graphics.Children.Add(ParameterLayout.Columns(graphicsFields, presentationFields));
+        GraphicsInput.VSyncInput.Margin = new(0);
+        var disableAnimations = Switch("default_animations_off", "Удалить все стандартные анимации", value.DisableDefaultAnimations);
+        disableAnimations.Margin = new(0);
+        var graphicsSwitches = ParameterLayout.Columns(GraphicsInput.VSyncInput, disableAnimations);
+        graphics.Children.Add(graphicsSwitches);
         var performance = new StackPanel(); performance.Children.Add(Heading("Производительность"));
         ((TextBlock)performance.Children[0]).Margin = new(0, 0, 0, 4);
         var resourceFields = new StackPanel();
@@ -128,7 +139,7 @@ public sealed partial class ProjectParametersWindow : Window
         ParameterLayout.Compact(processingFields);
         foreach (var row in processingFields.Children.OfType<Grid>())
         {
-            row.Margin = new(0, 0, 0, 1);
+            row.Margin = new(0, 2, 0, 2);
             row.ColumnDefinitions[0].Width = new(0.50, GridUnitType.Star);
             row.ColumnDefinitions[1].Width = new(0.50, GridUnitType.Star);
         }
@@ -142,7 +153,7 @@ public sealed partial class ProjectParametersWindow : Window
         for (int i = 0; i < 3; i++) diagnosticGrid.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var fpsRow = new DockPanel(); CornerInput.MinWidth = 130; CornerInput.Width = 155; DockPanel.SetDock(CornerInput, Dock.Right); fpsRow.Children.Add(CornerInput); AddSwitch(fpsRow, "fps", "Счётчик FPS", value.FpsCounter); Place(diagnosticGrid, fpsRow, 0, 0);
         Place(diagnosticGrid, Switch("stats", "Оверлей статистики (RAM, GPU, Draw Calls)", value.StatisticsOverlay), 0, 1);
-        Place(diagnosticGrid, Switch("loading", "Уведомление загрузки в углу", value.LoadingIndicator), 1, 0);
+        Place(diagnosticGrid, Switch("loading", "Показывать уведомление о выполнении", value.LoadingIndicator), 1, 0);
         Place(diagnosticGrid, Switch("debug", "Режим отладки (консоль при запуске)", value.DebugMode), 1, 1);
         var dragDiagnostics = Switch("drag_diagnostics", "Передвигать панель диагностики с помощью курсора", value.DragDiagnostics);
 
@@ -179,6 +190,12 @@ public sealed partial class ProjectParametersWindow : Window
         var securityCard = SecurityCard(project.Engine.Security);
         body.Children.Clear();
         ParameterLayout.Compact(graphics); ParameterLayout.Compact(console); ParameterLayout.Compact(storage);
+        graphicsSwitches.Margin = new(0, 6, 0, 0);
+        foreach (var row in console.Children.OfType<Grid>())
+        {
+            row.ColumnDefinitions[0].Width = new(.50, GridUnitType.Star);
+            row.ColumnDefinitions[1].Width = new(.50, GridUnitType.Star);
+        }
         diagnosticGrid.Children.Clear();
         foreach (string key in new[] { "fps", "stats", "loading", "debug" })
         {
@@ -194,10 +211,9 @@ public sealed partial class ProjectParametersWindow : Window
         ParameterLayout.Compact((Panel)securityCard.Child);
         foreach (Border card in BuildInput.Children.OfType<Border>()) { card.Padding = new(8); card.Margin = new(0, 0, 0, 4); ParameterLayout.Compact((Panel)card.Child); }
         foreach (FrameworkElement card in new FrameworkElement[] { storageCard, diagnosticCard, securityCard }) card.Margin = new(0);
-        foreach (var panel in new[] { graphics, console, storage, diagnostics, (Panel)securityCard.Child }) ParameterLayout.SpreadFields(panel);
+        foreach (var panel in new[] { console, storage, diagnostics, (Panel)securityCard.Child }) ParameterLayout.SpreadFields(panel);
         right.Padding = new(12, 5, 12, 5);
         diagnostics.Children.Insert(1, dragDiagnostics);
-        ParameterLayout.Compact(renderer); ParameterLayout.SpreadFields(renderer); graphics.Children.Add(renderer);
         var buildCards = BuildInput.Children.OfType<Border>().ToArray();
         foreach (var card in buildCards) { ParameterLayout.SpreadFields((Panel)card.Child); }
         var runtimePage = ParameterLayout.Cards(left, right, Card(console), MenuSettingsCard());
@@ -222,7 +238,7 @@ public sealed partial class ProjectParametersWindow : Window
         var root = new DockPanel { Margin = new(12) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); root.Children.Add(pageContent); Content = root; ShowPage(0);
         foreach (var text in Descendants(columns).OfType<TextBlock>()) text.TextWrapping = TextWrapping.Wrap;
         foreach (var check in switches.Values) if (check.Content is string label) check.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
-        foreach (var input in new[] { GraphicsInput.ApiInput, GraphicsInput.FpsInput, GraphicsInput.MsaaInput, TextureInput, CornerInput }) input.Margin = new(0, 3, 0, 5);
+        CornerInput.Margin = new(0, 3, 0, 5);
     }
     internal void ShowPage(int page)
     {

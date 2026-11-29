@@ -170,8 +170,10 @@ public sealed class TextInputPresentationTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    [Fact]
-    public Task InputScenes_DefaultLayoutKeepsFieldAndButtonsInsideDialogue_AndUsesThemeTypography() => Sta(async () =>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(640, 480)]
+    public Task InputScenes_DefaultLayoutKeepsFieldAndButtonsInsideDialogue_AndUsesThemeTypography(int width, int height) => Sta(async () =>
     {
         using var fixture = new TempProject(); var project = await fixture.LoadAsync();
         var preview = new ScenePreview(); var window = new GameWindow(project);
@@ -188,7 +190,7 @@ public sealed class TextInputPresentationTests
             preview.DisplayScene(project, session.WindowSettings, SceneVisuals.Empty, story, false, true);
             foreach (var item in new[] { (Owner: (FrameworkElement)window, Root: (FrameworkElement)window.Content, Name: "input-game.png"), (Owner: (FrameworkElement)preview, Root: (FrameworkElement)preview, Name: "input.png") })
             {
-                item.Root.Measure(new Size(1280, 720)); item.Root.Arrange(new Rect(0, 0, 1280, 720)); item.Root.UpdateLayout();
+                item.Root.Measure(new Size(width, height)); item.Root.Arrange(new Rect(0, 0, width, height)); item.Root.UpdateLayout();
                 var input = (TextInputPresenter)item.Owner.FindName("PlayerInput"); var dialogue = (Border)item.Owner.FindName("DialoguePanel");
                 var scroll = Descendants(dialogue).OfType<ScrollViewer>().First();
                 var position = input.CancelButton.TranslatePoint(new Point(), scroll);
@@ -196,10 +198,23 @@ public sealed class TextInputPresentationTests
                 Assert.True(position.Y + input.CancelButton.ActualHeight <= scroll.ViewportHeight,
                     $"{item.Name}: cancel button ends at {position.Y + input.CancelButton.ActualHeight}, viewport height is {scroll.ViewportHeight}.");
                 Assert.Equal(project.Engine.Theme.Dialogue.FontSize, input.Answer.FontSize); Assert.True(input.Answer.ActualWidth > 500);
+                if (ReferenceEquals(item.Owner, window))
+                {
+                    Assert.Same(window.FindResource("GameButtonBrush"), input.Answer.Background);
+                    Assert.Same(window.FindResource("GameTextBrush"), input.Answer.Foreground);
+                    Assert.IsType<ScrollViewer>(input.Answer.Template.FindName("PART_ContentHost", input.Answer));
+                    Assert.Equal(new CornerRadius(8), Assert.IsType<Border>(input.Answer.Template.FindName("Outline", input.Answer)).CornerRadius);
+                    input.Display(story with { Input = settings with { IsPassword = true } });
+                    input.Password.ApplyTemplate();
+                    Assert.Same(window.FindResource("GameButtonBrush"), input.Password.Background);
+                    Assert.IsType<ScrollViewer>(input.Password.Template.FindName("PART_ContentHost", input.Password));
+                    input.Display(story);
+                    item.Root.UpdateLayout();
+                }
                 if (Environment.GetEnvironmentVariable("KNE_INPUT_RENDER") is { Length: > 0 } directory)
                 {
-                    Directory.CreateDirectory(directory); var image = new RenderTargetBitmap(1280, 720, 96, 96, PixelFormats.Pbgra32); image.Render(item.Root);
-                    var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image)); using var output = File.Create(Path.Combine(directory, item.Name)); encoder.Save(output);
+                    Directory.CreateDirectory(directory); var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32); image.Render(item.Root);
+                    var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image)); using var output = File.Create(Path.Combine(directory, $"{width}-{item.Name}")); encoder.Save(output);
                 }
             }
         }

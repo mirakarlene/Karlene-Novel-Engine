@@ -34,6 +34,8 @@ public sealed class ProjectOptionsEditingTests
             window.PreloadInput.SelectedValue = 2; window.GraphicsInput.CacheLimitInput.SelectedValue = 32;
             window.RollbackInput.Text = "25"; window.AutosaveInput.SelectedValue = "actions"; window.AutosaveActionsInput.Text = "7";
             window.MenuMusicInput.Text = "assets/menu.wav"; window.FileSystemInput.SelectedValue = "project";
+            Assert.False(Flags(window)["project_loading_notice"].IsChecked);
+            Flags(window)["project_loading_notice"].IsChecked = true;
             Flags(window)["autosave"].IsChecked = true; Flags(window)["encrypt"].IsChecked = true;
             Flags(window)["release_debug"].IsChecked = true; Flags(window)["reports"].IsChecked = false;
             Flags(window)["plugins"].IsChecked = false; Flags(window)["network"].IsChecked = false;
@@ -56,6 +58,7 @@ public sealed class ProjectOptionsEditingTests
             Assert.Equal(2, loaded.Engine.Performance.PreloadScenes); Assert.Equal(32, loaded.Engine.Performance.Graphics.ResourceCacheLimitMb);
             Assert.Equal(25, loaded.Engine.Game.RollbackDepth); Assert.True(loaded.Engine.Game.AutoSave); Assert.Equal("actions", loaded.Engine.Game.AutoSaveInterval);
             Assert.Equal(7, loaded.Engine.Game.AutoSaveActions); Assert.Equal("assets/menu.wav", loaded.Engine.Game.MenuMusic);
+            Assert.True(loaded.Engine.Game.ShowProjectLoadingNotice);
             Assert.True(loaded.Engine.Security.EncryptScripts); Assert.True(loaded.Engine.Security.ReleaseDebugConsole); Assert.False(loaded.Engine.Security.CrashReports);
             Assert.False(loaded.Engine.Security.AllowPlugins); Assert.False(loaded.Engine.Security.AllowNetwork); Assert.Equal("project", loaded.Engine.Security.FileSystem);
             var build = ProjectBuildSettingsStore.Load(loaded.Path); Assert.Equal("Автор", build.Author); Assert.Equal("Команда", build.Team); Assert.Equal("2.1", build.Version);

@@ -5,27 +5,42 @@ namespace KNE;
 
 public partial class TutorialsPage : UserControl
 {
-    internal sealed record Topic(string Title, string Level, string Formats, int Minutes, string Outcome)
+    internal enum TopicStatus { Unavailable, Available, Completed }
+    internal sealed record Topic(string Title, string Level, string Formats, int Minutes,
+        TopicStatus Status = TopicStatus.Unavailable, IReadOnlyList<BlockGroup>? Sections = null)
     {
         public string EstimatedDuration => $"Около {Minutes} мин";
-        public string AccessibleName => $"{Title}. {Level}. {Formats}. {EstimatedDuration}. {Outcome}";
+        public bool CanStart => Status != TopicStatus.Unavailable;
+        public bool Completed => Status == TopicStatus.Completed;
+        public string StatusText => Status switch { TopicStatus.Available => "Доступно", TopicStatus.Completed => "Завершено", _ => "Недоступно" };
+        public string LevelColor => Level switch
+        {
+            "Начинающий" => "#367ADB",
+            "Базовый" => "#348865",
+            "Продвинутый" => "#AA5F21",
+            "Опытный" => "#AB4863",
+            _ => "#8B5DC5"
+        };
+        public string AccessibleName => $"{Title}. {Level}. {Formats}. {EstimatedDuration}. {StatusText}";
     }
+    private static readonly BlockGroup[] narrativeSections = BlockLibrary.BuiltInGroups.Where(group => group.Id == "narrative").ToArray();
     private static readonly Topic[] codeTopics =
     [
-        new("Структура проекта", "Начинающий", "KRL · Lua", 5, "Найти сценарии, ресурсы и настройки проекта."),
-        new("Первая сцена на KRL", "Базовый", "KRL", 10, "Написать сцену с репликами и запустить её."),
-        new("Выборы и переходы в коде", "Продвинутый", "KRL", 15, "Направить игрока в разные сцены в зависимости от ответа."),
-        new("Функции и модули Lua", "Опытный", "Lua", 20, "Вынести игровую логику в функции и подключить модуль Lua."),
-        new("Связь Lua и KRL", "Дополнительное", "KRL · Lua", 15, "Запустить Lua-скрипт из сценария KRL.")
+        new("Искусство нарратива", "Начинающий", "KRL", 30, TopicStatus.Available, narrativeSections),
+        new("Первая сцена на KRL", "Базовый", "KRL", 10),
+        new("Выборы и переходы в коде", "Продвинутый", "KRL", 15),
+        new("Функции и модули Lua", "Опытный", "Lua", 20),
+        new("Связь Lua и KRL", "Дополнительное", "KRL · Lua", 15)
     ];
     private static readonly Topic[] graphTopics =
     [
-        new("Структура проекта", "Начинающий", "knegraph · kneshader · VLua", 5, "Найти схемы сцен, шейдеров и модулей."),
-        new("Первая сцена в блок-схеме", "Базовый", "knegraph", 10, "Соединить блоки сцены и проверить реплику в игре."),
-        new("Выборы и переходы между блоками", "Продвинутый", "knegraph", 15, "Собрать ветки диалога с разными продолжениями."),
-        new("Эффекты сцены с шейдерами", "Опытный", "knegraph · kneshader", 20, "Подключить эффект к нужному слою сцены."),
-        new("Связь сцены с модулем VLua", "Дополнительное", "knegraph · VLua", 15, "Вызвать модуль VLua из блока сценария.")
+        codeTopics[0] with { Formats = "knegraph" },
+        new("Первая сцена в блок-схеме", "Базовый", "knegraph", 10),
+        new("Выборы и переходы между блоками", "Продвинутый", "knegraph", 15),
+        new("Эффекты сцены с шейдерами", "Опытный", "knegraph · kneshader", 20),
+        new("Связь сцены с модулем VLua", "Дополнительное", "knegraph · VLua", 15)
     ];
+    private Topic? selected;
 
     public TutorialsPage()
     {
@@ -37,12 +52,29 @@ public partial class TutorialsPage : UserControl
 
     private void Back_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, e);
 
-    private void Mode_Checked(object sender, RoutedEventArgs e) =>
-        TutorialList.ItemsSource = ReferenceEquals(sender, VisualNodesMode) ? graphTopics : codeTopics;
+    private void Mode_Checked(object sender, RoutedEventArgs e)
+    {
+        var topics = ReferenceEquals(sender, VisualNodesMode) ? graphTopics : codeTopics;
+        if (selected != null) SelectTopic(topics[0]);
+        TutorialList.ItemsSource = topics;
+    }
 
     private void Tutorial_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: Topic topic })
-            KneMessageBox.Show(Window.GetWindow(this), "Туториал будет добавлен позже.", topic.Title);
+        if (sender is not Button { DataContext: Topic { CanStart: true } topic }) return;
+        SelectTopic(topic);
+    }
+
+    private void SelectTopic(Topic topic)
+    {
+        selected = topic;
+        TutorialSections.ItemsSource = topic.Sections;
+        TutorialDetails.Visibility = Visibility.Visible;
+    }
+
+    private void Start_Click(object sender, RoutedEventArgs e)
+    {
+        if (selected != null)
+            KneMessageBox.Show(Window.GetWindow(this), "Туториал будет добавлен позже.", selected.Title);
     }
 }

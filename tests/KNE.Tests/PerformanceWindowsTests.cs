@@ -33,13 +33,13 @@ public sealed class PerformanceWindowsTests
                 window.AudioBackendInput.SelectedValue = "sdl_mixer";
                 window.CornerInput.SelectedValue = "top_left"; window.SavesInput.Text = "  progress/slots  ";
                 string Label(CheckBox input) => input.Content is TextBlock text ? text.Text : (string)input.Content;
-                string[] labels = ["Счётчик FPS", "Оверлей статистики (RAM, GPU, Draw Calls)", "Уведомление загрузки в углу", "Режим отладки (консоль при запуске)", "Предзагрузка сцен", "Выгружать ресурсы прошлой сцены", "Автосохранение"];
+                string[] labels = ["Счётчик FPS", "Оверлей статистики (RAM, GPU, Draw Calls)", "Показывать уведомление о выполнении", "Режим отладки (консоль при запуске)", "Предзагрузка сцен", "Выгружать ресурсы прошлой сцены", "Автосохранение"];
                 var toggles = Descendants(window.Content).OfType<CheckBox>().Where(input => labels.Contains(Label(input))).ToDictionary(Label);
                 window.ShowPage(1);
                 foreach (var toggle in Descendants(window.Content).OfType<CheckBox>().Where(input => labels.Contains(Label(input)))) toggles[Label(toggle)] = toggle;
                 Assert.Equal(7, toggles.Count);
                 toggles["Счётчик FPS"].IsChecked = true; toggles["Оверлей статистики (RAM, GPU, Draw Calls)"].IsChecked = true;
-                toggles["Уведомление загрузки в углу"].IsChecked = false; toggles["Режим отладки (консоль при запуске)"].IsChecked = true;
+                toggles["Показывать уведомление о выполнении"].IsChecked = false; toggles["Режим отладки (консоль при запуске)"].IsChecked = true;
                 toggles["Предзагрузка сцен"].IsChecked = false; toggles["Выгружать ресурсы прошлой сцены"].IsChecked = true;
                 Capture(window, "project-parameters.png");
                 await window.SaveAsync();
