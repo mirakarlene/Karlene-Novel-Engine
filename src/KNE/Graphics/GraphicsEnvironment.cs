@@ -12,6 +12,9 @@ namespace KNE;
 /// <summary>Window-scoped graphics preferences inherited by KNE's graphics layers.</summary>
 public static class GraphicsEnvironment
 {
+    // The test host can exercise window and scene behavior on a runner without video drivers.
+    internal static bool SoftwareOnly { get; set; }
+
     public static readonly DependencyProperty SettingsProperty = DependencyProperty.RegisterAttached("Settings", typeof(GraphicsSettings), typeof(GraphicsEnvironment), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, SettingsChanged));
     internal static readonly DependencyProperty ClockProperty = DependencyProperty.RegisterAttached("Clock", typeof(GraphicsFrameClock), typeof(GraphicsEnvironment));
     internal static readonly DependencyProperty LayerProperty = DependencyProperty.RegisterAttached("Layer", typeof(GraphicsLayer), typeof(GraphicsEnvironment));

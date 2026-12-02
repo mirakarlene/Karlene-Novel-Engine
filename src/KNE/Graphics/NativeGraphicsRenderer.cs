@@ -88,6 +88,10 @@ internal sealed class NativeGraphicsRenderer : IDisposable
 
     internal static NativeGraphicsRenderer Create(string api, bool vsync)
     {
+        // Guard before probing any driver. A native failure can take down the whole test host.
+        if (GraphicsEnvironment.SoftwareOnly && (api is "auto" or "directx" or "vulkan" or "opengl"))
+            throw new PlatformNotSupportedException("Native rendering requires the GPU test profile.");
+
         if (api == "auto")
         {
             var failures = new List<Exception>();

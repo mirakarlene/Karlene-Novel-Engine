@@ -174,6 +174,9 @@ internal sealed class SharedGraphicsWorker
                     if (job.Settings is not { } settings) { renderer?.ReleasePreparationResources(); job.Complete(null, null); continue; }
                     if (job.Frame is { } frame)
                     {
+                        if (GraphicsEnvironment.SoftwareOnly)
+                            settings = settings with { RenderProxy = "skia", SkiaBackend = "cpu" };
+
                         var selection = (settings.RenderProxy, settings.SkiaBackend, settings.MsaaSamples, settings.CacheBudgetBytes);
                         if (layerSettings != selection)
                         {
