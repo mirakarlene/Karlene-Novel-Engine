@@ -21,6 +21,8 @@ public sealed record ProjectCreationOptions
     public int MaxFps { get; init; } = 60;
     /// <summary>One of the predefined game palettes, independent of the editor theme.</summary>
     public string Palette { get; init; } = "violet";
+    public ProjectLicense License { get; init; }
+    public string CopyrightHolder { get; init; } = "";
     /// <summary>Startup size presets, ordered with the recommended Full HD format first.</summary>
     public static IReadOnlyList<ProjectResolution> Resolutions { get; } = [
         new("fhd", "1920×1080 · Full HD", 1920, 1080, "Рекомендуется · для большинства современных мониторов"),
@@ -39,6 +41,8 @@ public sealed record ProjectCreationOptions
         if (Width is < 640 or > 3840 || Height is < 480 or > 2160) throw new InvalidDataException("Размер окна: ширина от 640 до 3840, высота от 480 до 2160 пикселей.");
         new GraphicsSettings { Api = GraphicsApi, MaxFps = MaxFps }.Validate();
         if (!Palettes.Any(palette => palette.Value == Palette)) throw new InvalidDataException("Выберите палитру проекта.");
+        if (ProjectLicenses.Get(License).RequiresHolder && !ProjectLicenses.IsValidHolder(CopyrightHolder))
+            throw new InvalidDataException("Укажите правообладателя проекта одной строкой.");
     }
 
     /// <summary>Creates consistent startup, graphics, theme and editable screen settings from the wizard choices.</summary>

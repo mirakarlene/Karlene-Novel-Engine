@@ -26,6 +26,10 @@
     <PackageReference Include="Silk.NET.OpenAL.Soft.Native" />
     <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Standard license texts are bundled from SPDX license-list-data v3.27.0. -->
+    <EmbeddedResource Include="Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
+  </ItemGroup>
   <Target Name="ExcludeSkiaNativeDebugSymbols" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"

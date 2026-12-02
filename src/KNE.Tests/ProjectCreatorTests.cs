@@ -45,6 +45,39 @@ public sealed class ProjectCreatorTests
     }
 
     [Fact]
+    public async Task EmptyProjectRequiresTheCopyrightHolderBeforeWritingAnyFiles()
+    {
+        using var fixture = new TempProject();
+        await Assert.ThrowsAsync<InvalidDataException>(() => ProjectCreator.CreateEmptyProjectAsync(
+            "Без правообладателя", fixture.Root, ProjectAuthoringMode.Code, new() { License = ProjectLicense.Mit }));
+        Assert.False(Directory.Exists(Path.Combine(fixture.Root, "Без правообладателя")));
+    }
+
+    [Theory]
+    [InlineData(ProjectLicense.Mit, "MIT", "MERCHANTABILITY")]
+    [InlineData(ProjectLicense.Apache2, "Apache 2.0", "Grant of Patent License")]
+    [InlineData(ProjectLicense.Bsd3, "BSD (3-Clause)", "endorse or promote")]
+    [InlineData(ProjectLicense.Gpl3, "GNU GPL v3", "END OF TERMS AND CONDITIONS")]
+    [InlineData(ProjectLicense.Lgpl3, "GNU LGPL v3", "GNU GENERAL PUBLIC LICENSE")]
+    [InlineData(ProjectLicense.Mpl2, "MPL 2.0", "Exhibit B")]
+    [InlineData(ProjectLicense.Agpl3, "AGPL v3", "Remote Network Interaction")]
+    [InlineData(ProjectLicense.AllRightsReserved, "All Rights Reserved", "Все права защищены")]
+    public async Task EmptyProjectWritesTheSelectedLicenseToItsReadme(ProjectLicense license, string title, string licenseText)
+    {
+        using var fixture = new TempProject();
+        const string holder = "Команда проекта";
+        string path = await ProjectCreator.CreateEmptyProjectAsync("Выбранная лицензия", fixture.Root, ProjectAuthoringMode.Code,
+            new() { License = license, CopyrightHolder = license == ProjectLicense.Mpl2 ? "" : holder });
+        string readme = File.ReadAllText(Path.Combine(path, "README.txt"));
+        Assert.Contains("Лицензия — " + title, readme);
+        Assert.Contains(licenseText, readme);
+        Assert.DoesNotContain("Заполните этот раздел", readme);
+        Assert.Contains("Лицензия движка", readme);
+        if (license != ProjectLicense.Mpl2) Assert.Contains(holder, readme);
+        if (license == ProjectLicense.Lgpl3) Assert.Contains("GNU LESSER GENERAL PUBLIC LICENSE", readme);
+    }
+
+    [Fact]
     public async Task CreateProject_VisualMain_OpensAsEditableConnectedGraph()
     {
         using var fixture = new TempProject();

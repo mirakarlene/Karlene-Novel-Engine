@@ -45,6 +45,9 @@ public partial class GameWindow : Window
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
     {
         InitializeComponent();
+        PlayerInput.Answer.Padding = PlayerInput.Password.Padding = new Thickness(10, 4, 10, 4);
+        PlayerInput.SubmitButton.Margin = new Thickness(0, 8, 8, 0);
+        PlayerInput.CancelButton.Margin = new Thickness(0, 8, 0, 0);
         this.project = project;
         this.preview = preview;
         rollback = new(project.Engine.Game.RollbackDepth);

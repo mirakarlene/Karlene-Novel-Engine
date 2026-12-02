@@ -271,6 +271,8 @@ public partial class MainWindow : Window
     internal static (ProjectAuthoringMode Mode, ProjectCreationOptions Options)? ChooseProjectSetup(Window owner, string theme)
     {
         var mode = ProjectAuthoringMode.Code;
+        var license = ProjectLicense.None;
+        string copyrightHolder = "";
         ProjectSetupDialog.Draft? draft = null;
         while (true)
         {
@@ -280,8 +282,11 @@ public partial class MainWindow : Window
             mode = authoring.AuthoringMode;
             while (true)
             {
-                var templates = new ProjectTemplateDialog(theme, mode) { Owner = owner };
-                if (templates.ShowDialog() != true)
+                var templates = new ProjectTemplateDialog(theme, mode, license, copyrightHolder) { Owner = owner };
+                bool confirmed = templates.ShowDialog() == true;
+                license = templates.License;
+                copyrightHolder = templates.CopyrightHolder;
+                if (!confirmed)
                 {
                     if (templates.BackRequested) break;
                     return null;
@@ -289,7 +294,8 @@ public partial class MainWindow : Window
                 var setup = new ProjectSetupDialog { Owner = owner };
                 EditorTheme.Apply(setup, theme);
                 if (draft != null) setup.RestoreDraft(draft);
-                if (setup.ShowSettings() == true) return (mode, setup.Options);
+                if (setup.ShowSettings() == true)
+                    return (mode, setup.Options with { License = license, CopyrightHolder = copyrightHolder });
                 if (!setup.BackRequested) return null;
                 draft = setup.ReadDraft();
             }

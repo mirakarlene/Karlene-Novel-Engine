@@ -4,6 +4,8 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -253,7 +255,17 @@ public sealed class ProjectSetupTests
                             Assert.Equal(Visibility.Hidden, description.Visibility);
                             Assert.All(tiles.Children.OfType<Button>().Skip(1), placeholder => Assert.Equal("…", Assert.IsType<TextBlock>(placeholder.Content).Text));
                             var preview = Assert.IsType<UniformGrid>(Assert.IsType<Border>(container.Children[2]).Child);
-                            var actions = Assert.IsType<DockPanel>(container.Children[3]);
+                            var additional = Assert.IsType<Expander>(container.Children[3]);
+                            var licenseBody = Assert.IsType<StackPanel>(additional.Content);
+                            var licenses = Assert.IsType<UniformGrid>(licenseBody.Children[0]);
+                            var holder = Assert.IsType<TextBox>(Assert.IsType<DockPanel>(licenseBody.Children[1]).Children[1]);
+                            var cards = licenses.Children.Cast<RadioButton>().ToArray();
+                            Assert.Equal(new[]
+                            {
+                                ProjectLicense.Mit, ProjectLicense.Apache2, ProjectLicense.Bsd3, ProjectLicense.Gpl3, ProjectLicense.Lgpl3,
+                                ProjectLicense.Mpl2, ProjectLicense.Agpl3, ProjectLicense.AllRightsReserved, ProjectLicense.None
+                            }, cards.Select(card => (ProjectLicense)card.Tag));
+                            var actions = Assert.IsType<DockPanel>(container.Children[4]);
                             var buttons = actions.Children.OfType<Button>().ToDictionary(button => (string)button.Content);
                             Assert.Equal(Dock.Left, DockPanel.GetDock(buttons["Отмена"]));
                             Assert.Equal(Dock.Right, DockPanel.GetDock(buttons["Назад"]));
@@ -281,6 +293,48 @@ public sealed class ProjectSetupTests
                             });
                             Click(empty);
                             Assert.Equal(9, preview.Children.Count);
+                            if (step == 2)
+                            {
+                                Assert.False(additional.IsExpanded);
+                                Assert.Equal(ProjectLicense.None, templates.License);
+                                var expanderPeer = new ExpanderAutomationPeer(additional);
+                                Assert.IsAssignableFrom<IExpandCollapseProvider>(expanderPeer.GetPattern(PatternInterface.ExpandCollapse)).Expand();
+                                var mit = new RadioButtonAutomationPeer(cards[0]);
+                                Assert.Equal("MIT", mit.GetName());
+                                Assert.False(string.IsNullOrWhiteSpace(mit.GetHelpText()));
+                                Assert.IsAssignableFrom<ISelectionItemProvider>(mit.GetPattern(PatternInterface.SelectionItem)).Select();
+                                Assert.Equal(ProjectLicense.Mit, templates.License);
+                                Assert.False(confirm.IsEnabled);
+                                holder.Text = "Команда проекта";
+                                Assert.True(confirm.IsEnabled);
+                                templates.UpdateLayout();
+                                Assert.True(licenses.IsVisible);
+                                Assert.True(holder.IsVisible);
+                                Assert.InRange(actions.TranslatePoint(new Point(0, actions.ActualHeight), templates).Y, 1, templates.ActualHeight);
+                                Assert.All(cards, card =>
+                                {
+                                    Point bottom = card.TranslatePoint(new Point(card.ActualWidth, card.ActualHeight), container);
+                                    Assert.InRange(bottom.X, 1, container.ActualWidth);
+                                    Assert.InRange(bottom.Y, 1, actions.TranslatePoint(new Point(), container).Y);
+                                });
+                                if (Environment.GetEnvironmentVariable("KNE_SETUP_RENDER") is { } directory)
+                                {
+                                    Directory.CreateDirectory(directory);
+                                    int width = (int)Math.Ceiling(container.ActualWidth + container.Margin.Left + container.Margin.Right);
+                                    int height = (int)Math.Ceiling(container.ActualHeight + container.Margin.Top + container.Margin.Bottom);
+                                    var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                                    bitmap.Render(container);
+                                    var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                                    using var output = File.Create(Path.Combine(directory, "project-template-licenses.png"));
+                                    encoder.Save(output);
+                                }
+                            }
+                            else
+                            {
+                                Assert.True(additional.IsExpanded);
+                                Assert.Equal(ProjectLicense.Mit, templates.License);
+                                Assert.Equal("Команда проекта", holder.Text);
+                            }
                             Click(confirm);
                             break;
                         case 2:
@@ -298,7 +352,7 @@ public sealed class ProjectSetupTests
                             break;
                         case 3:
                             var templateBack = Assert.IsType<ProjectTemplateDialog>(active);
-                            var templateActions = Assert.IsType<DockPanel>(((StackPanel)templateBack.Content).Children[3]);
+                            var templateActions = Assert.IsType<DockPanel>(((StackPanel)templateBack.Content).Children[4]);
                             Click(templateActions.Children.OfType<Button>().Single(button => Equals(button.Content, "Назад")));
                             break;
                         case 4:
@@ -327,7 +381,7 @@ public sealed class ProjectSetupTests
                 timer.Start();
                 var result = MainWindow.ChooseProjectSetup(owner, "kne");
                 Assert.Null(failure);
-                Assert.Equal((ProjectAuthoringMode.Visual, expected), result);
+                Assert.Equal((ProjectAuthoringMode.Visual, expected with { License = ProjectLicense.Mit, CopyrightHolder = "Команда проекта" }), result);
                 return Task.CompletedTask;
             }
             finally { timer.Stop(); if (owner.IsVisible) owner.Close(); }

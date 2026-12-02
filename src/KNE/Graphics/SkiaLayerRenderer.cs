@@ -17,6 +17,8 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
 {
     private readonly SilkLayerContext? context;
     private readonly GRContext? gpu;
+    private readonly Dictionary<GraphicsTexture, SKImage> images = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<GraphicsTexture> frameTextures = new(ReferenceEqualityComparer.Instance);
     private SKSurface? surface;
     private (int Width, int Height, int Samples) surfaceSize;
 
@@ -45,6 +47,7 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
         if (gpu != null && samples > gpu.GetMaxSurfaceSampleCount(info.ColorType))
             throw new NotSupportedException("OpenGL SkiaSharp не поддерживает выбранный уровень MSAA.");
         if (gpu != null && budget != long.MaxValue) gpu.SetResourceCacheLimit(budget);
+        allocated = PrepareImages(frame, allocated, budget);
         var size = (frame.Width, frame.Height, samples);
         if (surface == null || size != surfaceSize)
         {
@@ -57,57 +60,74 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
         using var paint = new SKPaint();
-        var images = new Dictionary<long, SKImage>();
+        foreach (var sprite in frame.Sprites)
+        {
+            paint.Color = SKColors.White.WithAlpha(Opacity(sprite.Opacity));
+            var bounds = sprite.Bounds;
+            canvas.DrawImage(images[sprite.Texture], new SKRect((float)bounds.Left, (float)bounds.Top, (float)bounds.Right, (float)bounds.Bottom),
+                new SKSamplingOptions(SKFilterMode.Linear), paint);
+        }
+
+        int draws = frame.Sprites.Count;
+        if (frame.Geometry is { Count: > 0 } geometry)
+        {
+            var positions = new SKPoint[geometry.Count];
+            var colors = new SKColor[geometry.Count];
+            for (int i = 0; i < geometry.Count; i++)
+            {
+                var vertex = geometry[i];
+                positions[i] = new SKPoint(vertex.Position.X, vertex.Position.Y);
+                var color = LayerVertexColor.Straight(vertex.Color);
+                colors[i] = new SKColor(Opacity(color.X), Opacity(color.Y), Opacity(color.Z), Opacity(color.W));
+            }
+            using var triangles = SKVertices.CreateCopy(SKVertexMode.Triangles, positions, null, colors);
+            paint.Color = SKColors.White;
+            // The vertex colors are the destination in Skia's paint/vertex blend.
+            canvas.DrawVertices(triangles, SKBlendMode.Dst, paint);
+            draws++;
+        }
+
+        var pixels = ArrayPool<byte>.Shared.Rent(info.BytesSize);
+        try
+        {
+            fixed (byte* destination = pixels)
+                if (!surface.ReadPixels(info, (nint)destination, info.RowBytes, 0, 0))
+                    throw new InvalidOperationException("Не удалось прочитать пиксели SkiaSharp.");
+            return new(frame.Width, frame.Height, pixels, gpu == null ? "SkiaSharp · CPU" : "Silk.NET + SkiaSharp · OpenGL",
+                draws, gpu == null ? 0 : allocated, watch.Elapsed.TotalMilliseconds, samples, static buffer => ArrayPool<byte>.Shared.Return(buffer));
+        }
+        catch { ArrayPool<byte>.Shared.Return(pixels); throw; }
+    }
+
+    private long PrepareImages(GraphicsFrame frame, long allocated, long budget)
+    {
         try
         {
             foreach (var sprite in frame.Sprites)
             {
                 var texture = sprite.Texture;
-                if (!images.TryGetValue(texture.Id, out var image))
-                {
-                    var source = new SKImageInfo(texture.Width, texture.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-                    allocated += source.BytesSize;
-                    if (allocated > budget) throw new InvalidOperationException("Слой SkiaSharp превышает лимит кэша.");
-                    image = SKImage.FromPixelCopy(source, texture.Pixels, source.RowBytes);
-                    images.Add(texture.Id, image);
-                }
-                paint.Color = SKColors.White.WithAlpha(Opacity(sprite.Opacity));
-                var bounds = sprite.Bounds;
-                canvas.DrawImage(image, new SKRect((float)bounds.Left, (float)bounds.Top, (float)bounds.Right, (float)bounds.Bottom),
-                    new SKSamplingOptions(SKFilterMode.Linear), paint);
+                if (frameTextures.Add(texture)) allocated += (long)texture.Width * texture.Height * 4;
             }
+            if (allocated > budget) throw new InvalidOperationException("Слой SkiaSharp превышает лимит кэша.");
 
-            int draws = frame.Sprites.Count;
-            if (frame.Geometry is { Count: > 0 } geometry)
+            // Reuse immutable texture snapshots so Skia can retain their OpenGL uploads.
+            // Retire textures outside this frame before preparing its replacements.
+            foreach (var (texture, image) in images)
             {
-                var positions = new SKPoint[geometry.Count];
-                var colors = new SKColor[geometry.Count];
-                for (int i = 0; i < geometry.Count; i++)
-                {
-                    var vertex = geometry[i];
-                    positions[i] = new SKPoint(vertex.Position.X, vertex.Position.Y);
-                    var color = LayerVertexColor.Straight(vertex.Color);
-                    colors[i] = new SKColor(Opacity(color.X), Opacity(color.Y), Opacity(color.Z), Opacity(color.W));
-                }
-                using var triangles = SKVertices.CreateCopy(SKVertexMode.Triangles, positions, null, colors);
-                paint.Color = SKColors.White;
-                // The vertex colors are the destination in Skia's paint/vertex blend.
-                canvas.DrawVertices(triangles, SKBlendMode.Dst, paint);
-                draws++;
+                if (frameTextures.Contains(texture)) continue;
+                image.Dispose();
+                images.Remove(texture);
             }
-
-            var pixels = ArrayPool<byte>.Shared.Rent(info.BytesSize);
-            try
+            foreach (var texture in frameTextures)
             {
-                fixed (byte* destination = pixels)
-                    if (!surface.ReadPixels(info, (nint)destination, info.RowBytes, 0, 0))
-                        throw new InvalidOperationException("Не удалось прочитать пиксели SkiaSharp.");
-                return new(frame.Width, frame.Height, pixels, gpu == null ? "SkiaSharp · CPU" : "Silk.NET + SkiaSharp · OpenGL",
-                    draws, gpu == null ? 0 : allocated, watch.Elapsed.TotalMilliseconds, samples, static buffer => ArrayPool<byte>.Shared.Return(buffer));
+                if (images.ContainsKey(texture)) continue;
+                var info = new SKImageInfo(texture.Width, texture.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                images.Add(texture, SKImage.FromPixelCopy(info, texture.Pixels, info.RowBytes)
+                    ?? throw new InvalidOperationException("Не удалось подготовить текстуру SkiaSharp."));
             }
-            catch { ArrayPool<byte>.Shared.Return(pixels); throw; }
+            return allocated;
         }
-        finally { foreach (var image in images.Values) image.Dispose(); }
+        finally { frameTextures.Clear(); }
     }
 
     private static byte Opacity(float value) => (byte)MathF.Round(Math.Clamp(value, 0, 1) * 255);
@@ -117,6 +137,8 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
         try
         {
             if (gpu != null && !context!.TryActivate()) gpu.AbandonContext(false);
+            foreach (var image in images.Values) image.Dispose();
+            images.Clear();
             surface?.Dispose();
             gpu?.Dispose();
         }
