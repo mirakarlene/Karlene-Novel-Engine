@@ -1,0 +1,80 @@
+name: Build preliminary Windows x64 artifact
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        description: Expected channel in the pushed tag
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read build version
+        id: version
+        shell: pwsh
+        env:
+          KNE_EXPECTED_CHANNEL: ${{ inputs.channel }}
+        run: |
+          $version = ./src/tools/Get-KneVersion.ps1 -Tag $env:GITHUB_REF_NAME
+          if ($version.Channel -cne $env:KNE_EXPECTED_CHANNEL) {
+            throw "Expected a $env:KNE_EXPECTED_CHANNEL tag, got $($version.Channel)."
+          }
+
+          "KNE_VERSION=$($version.SemVer)" >> $env:GITHUB_ENV
+          "KNE_DISPLAY_VERSION=$($version.DisplayVersion)" >> $env:GITHUB_ENV
+          "zip=publish/KarleneNovelEngine-$($version.DisplayVersion)-win-x64.zip" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        working-directory: src
+        run: dotnet restore KNE.slnx -p:Version=$env:KNE_VERSION
+
+      - name: Build
+        working-directory: src
+        run: |
+          dotnet build KNE.slnx -c Release --no-restore -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+
+      - name: Test
+        working-directory: src
+        run: dotnet test KNE.slnx -c Release --no-build --verbosity normal
+
+      - name: Publish Windows x64
+        working-directory: src
+        run: |
+          dotnet publish KNE/KNE.csproj -c Release -r win-x64 --self-contained true -o ../publish/win-x64 -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+
+      - name: Package build
+        shell: pwsh
+        env:
+          KNE_BUILD_ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          $output = 'publish/win-x64'
+          foreach ($file in 'LICENSE', 'LICENSE-EXCEPTION', 'README.md') {
+            Copy-Item -LiteralPath $file -Destination $output
+          }
+          # Preserve the relative links from README to the guides and SDK examples.
+          Copy-Item -LiteralPath docs -Destination $output -Recurse
+          New-Item -ItemType Directory -Path "$output/src" -Force | Out-Null
+          Copy-Item -LiteralPath src/examples -Destination "$output/src" -Recurse
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path -LiteralPath $output).Path,
+            (Join-Path $PWD $env:KNE_BUILD_ZIP)
+          )
+
+      - name: Upload Windows x64 ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.version.outputs.zip }}
+          archive: false
+          if-no-files-found: error
+          overwrite: true
