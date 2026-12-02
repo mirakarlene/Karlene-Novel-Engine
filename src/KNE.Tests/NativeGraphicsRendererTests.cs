@@ -14,6 +14,24 @@ public sealed class NativeGraphicsRendererTests
     public void SkiaCpu_CompositesPremultipliedSpritesAndGeometry() =>
         AssertLayer(new SkiaLayerRenderer(false), "SkiaSharp · CPU", 0);
 
+    [Fact]
+    public void SkiaCpu_ReusedPixelBufferWithNewSnapshotProducesUpdatedColor()
+    {
+        using var renderer = new SkiaLayerRenderer(false);
+        byte[] source = [0, 0, 255, 255];
+        var firstTexture = GraphicsTextures.Snapshot(1, 1, source);
+        var bounds = new Rect(0, 0, 1, 1);
+        using var first = renderer.Render(new(1, 1, [new(firstTexture, bounds)]), 0, 8);
+
+        source[2] = 0;
+        source[1] = 255;
+        var newTexture = GraphicsTextures.Snapshot(1, 1, source);
+        using var next = renderer.Render(new(1, 1, [new(newTexture, bounds)]), 0, 8);
+
+        Pixel(first, 0, 0, 0, 0, 255, 255);
+        Pixel(next, 0, 0, 0, 255, 0, 255);
+    }
+
     [GpuTheory]
     [InlineData(false, 0)] [InlineData(false, 4)] [InlineData(true, 0)] [InlineData(true, 4)]
     public void AlternativeOpenGlLayers_ComposeWithoutFlippingOrLosingAlpha(bool imgui, int samples) =>

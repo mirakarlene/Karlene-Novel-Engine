@@ -97,11 +97,8 @@ public static class ProjectCreator
                 end
                 """);
             string initScript = ProjectDiagnosticsTemplate.Create(empty ? ProjectAuthoringMode.Code : authoringMode, staging);
-            File.WriteAllText(Path.Combine(staging, "README.txt"), $$"""
-                {{projectName}}
-
-                Лицензия проекта
-
+            DateTime created = DateTime.UtcNow;
+            string projectLicense = options.License == ProjectLicense.None ? """
                 Заполните этот раздел перед публикацией проекта.
                 Правообладатель — [имя или название команды]
                 Лицензия — [название, версия и ссылка на текст лицензии]
@@ -112,6 +109,13 @@ public static class ProjectCreator
                 [Укажите, при каких условиях разрешены использование, копирование,
                 изменение и распространение проекта и его материалов.]
                 [Укажите лицензии материалов третьих лиц, если они используются.]
+                """ : ProjectLicenses.ReadmeText(options.License, options.CopyrightHolder, created.Year);
+            File.WriteAllText(Path.Combine(staging, "README.txt"), $$"""
+                {{projectName}}
+
+                Лицензия проекта
+
+                {{projectLicense}}
 
                 Лицензия движка
 
@@ -123,7 +127,7 @@ public static class ProjectCreator
             {
                 AuthoringMode = authoringMode,
                 EngineFormatVersion = ProjectCompatibility.CurrentFormatVersion,
-                Metadata = new ProjectMetadata { Name = projectName, CreationName = projectName, CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+                Metadata = new ProjectMetadata { Name = projectName, CreationName = projectName, CreatedDate = created.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
                 GameInfo = new GameInfo { Title = projectName, Description = "Новая визуальная новелла" },
                 EntryPoints = new EntryPoints { MainScene = mainScene, InitScript = initScript }
             };

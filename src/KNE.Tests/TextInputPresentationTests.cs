@@ -203,14 +203,24 @@ public sealed class TextInputPresentationTests
                 Assert.Equal(project.Engine.Theme.Dialogue.FontSize, input.Answer.FontSize); Assert.True(input.Answer.ActualWidth > 500);
                 if (ReferenceEquals(item.Owner, window))
                 {
-                    Assert.Same(window.FindResource("GameButtonBrush"), input.Answer.Background);
+                    Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(input.Answer.Background).Color);
                     Assert.Same(window.FindResource("GameTextBrush"), input.Answer.Foreground);
                     Assert.IsType<ScrollViewer>(input.Answer.Template.FindName("PART_ContentHost", input.Answer));
-                    Assert.Equal(new CornerRadius(8), Assert.IsType<Border>(input.Answer.Template.FindName("Outline", input.Answer)).CornerRadius);
-                    input.Display(story with { Input = settings with { IsPassword = true } });
+                    var outline = Assert.IsType<Border>(input.Answer.Template.FindName("Outline", input.Answer));
+                    Assert.Equal(new CornerRadius(8), outline.CornerRadius);
+                    Assert.Equal(new Thickness(1), outline.BorderThickness);
+                    Assert.Same(window.FindResource("GameAccentBrush"), outline.BorderBrush);
+                    Assert.Equal(new Thickness(10, 4, 10, 4), input.Answer.Padding);
+                    double fieldBottom = input.Answer.TranslatePoint(new Point(0, input.Answer.ActualHeight), scroll).Y;
+                    Assert.True(input.SubmitButton.TranslatePoint(new Point(), scroll).Y - fieldBottom >= 8);
+                    input.Display(story with { Input = settings with { IsPassword = true, InputMask = "" } });
                     input.Password.ApplyTemplate();
-                    Assert.Same(window.FindResource("GameButtonBrush"), input.Password.Background);
+                    Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(input.Password.Background).Color);
+                    Assert.Equal(input.Answer.Padding, input.Password.Padding);
                     Assert.IsType<ScrollViewer>(input.Password.Template.FindName("PART_ContentHost", input.Password));
+                    item.Root.UpdateLayout();
+                    double passwordBottom = input.Password.TranslatePoint(new Point(0, input.Password.ActualHeight), scroll).Y;
+                    Assert.InRange(input.SubmitButton.TranslatePoint(new Point(), scroll).Y - passwordBottom, 7.99, 8.01);
                     input.Display(story);
                     item.Root.UpdateLayout();
                 }

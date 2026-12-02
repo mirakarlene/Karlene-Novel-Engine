@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.IO;
@@ -10,14 +11,24 @@ namespace KNE;
 
 internal sealed class ProjectTemplateDialog : Window
 {
+    private readonly TextBox holder = new() { Name = "CopyrightHolderInput", VerticalContentAlignment = VerticalAlignment.Center };
     internal bool BackRequested { get; private set; }
+    internal ProjectLicense License { get; private set; }
+    internal string CopyrightHolder => holder.Text.Trim();
 
-    internal ProjectTemplateDialog(string theme, ProjectAuthoringMode mode)
+    internal ProjectTemplateDialog(string theme, ProjectAuthoringMode mode,
+        ProjectLicense license = ProjectLicense.None, string copyrightHolder = "")
     {
         Title = "Шаблоны";
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
+        License = license;
+        holder.Text = copyrightHolder;
+        Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/KNE;component/Editor/Dialogs/ProjectCreationCards.xaml", UriKind.Relative)
+        });
 
         var body = new StackPanel { Margin = new Thickness(16) };
         var tiles = new UniformGrid { Columns = 4, Rows = 2, Margin = new Thickness(0, 0, 0, 6) };
@@ -60,7 +71,7 @@ internal sealed class ProjectTemplateDialog : Window
         preview.SetResourceReference(Border.BorderBrushProperty, "Editor.Border");
         body.Children.Add(preview);
 
-        var actions = new DockPanel();
+        var actions = new DockPanel { Name = "TemplateActions" };
         var cancel = new Button { Content = "Отмена", IsCancel = true, Padding = new Thickness(12, 4, 12, 4) };
         cancel.Click += (_, _) => DialogResult = false;
         DockPanel.SetDock(cancel, Dock.Left);
@@ -76,9 +87,57 @@ internal sealed class ProjectTemplateDialog : Window
         };
         confirm.Click += (_, _) => { if (confirm.IsEnabled) DialogResult = true; };
         actions.Children.Add(confirm);
+        bool templateSelected = false;
+        var licenseCards = new UniformGrid { Name = "LicenseCards", Columns = 3, Rows = 3 };
+        var licenseBody = new StackPanel { Width = 608 };
+        licenseBody.Children.Add(licenseCards);
+        var holderLabel = new Label { Content = "Правообладатель (обязательно)", Target = holder };
+        holderLabel.SetResourceReference(ForegroundProperty, "Editor.Text");
+        AutomationProperties.SetName(holder, "Правообладатель проекта");
+        var holderRow = new DockPanel { Margin = new Thickness(4) };
+        DockPanel.SetDock(holderLabel, Dock.Left);
+        holderRow.Children.Add(holderLabel);
+        holderRow.Children.Add(holder);
+        licenseBody.Children.Add(holderRow);
+        var additional = new Expander
+        {
+            Name = "TemplateAdvanced", Header = "Дополнительно", Content = licenseBody,
+            Margin = new Thickness(3, 0, 3, 10), IsExpanded = license != ProjectLicense.None
+        };
+        additional.SetResourceReference(ForegroundProperty, "Editor.Text");
+        body.Children.Add(additional);
+        var cardStyle = (Style)FindResource("SetupCard");
+        foreach (var choice in ProjectLicenses.Cards)
+        {
+            var tile = new DockPanel();
+            var licenseIcon = new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Top, Child = ProjectFileFormats.BlankFileIcon() };
+            DockPanel.SetDock(licenseIcon, Dock.Left);
+            tile.Children.Add(licenseIcon);
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = choice.Title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            var details = new TextBlock { Text = choice.Description, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            details.SetResourceReference(TextBlock.ForegroundProperty, "Editor.Muted");
+            text.Children.Add(details);
+            tile.Children.Add(text);
+            var card = new RadioButton
+            {
+                Content = tile, GroupName = "ProjectLicense", Style = cardStyle,
+                Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(4, 2, 4, 2),
+                IsChecked = choice.License == License, Tag = choice.License
+            };
+            AutomationProperties.SetName(card, choice.Title);
+            AutomationProperties.SetHelpText(card, choice.Description);
+            card.Checked += (_, _) => { License = choice.License; UpdateConfirmation(); };
+            licenseCards.Children.Add(card);
+        }
+        holder.TextChanged += (_, _) => UpdateConfirmation();
+        UpdateConfirmation();
+
         empty.Click += (_, _) =>
         {
-            if (confirm.IsEnabled) return;
+            if (templateSelected) return;
+            templateSelected = true;
             description.Visibility = Visibility.Visible;
             var formats = ProjectFileFormats.CreateGroups.SelectMany(group => group).ToArray();
             var folder = formats.Single(format => format.IsDirectory);
@@ -89,13 +148,20 @@ internal sealed class ProjectTemplateDialog : Window
             AddPreviewIcon(sceneFormat.Folder + "/" + scene, sceneFormat);
             AddPreviewIcon(ProjectDiagnosticsTemplate.CodePath, ProjectFileFormats.Lua);
             empty.SetResourceReference(BorderBrushProperty, "KNE.AccentBrush");
-            confirm.IsEnabled = true;
-            confirm.Focus();
+            UpdateConfirmation();
+            if (confirm.IsEnabled) confirm.Focus();
         };
         body.Children.Add(actions);
 
         Content = body;
         EditorTheme.Apply(this, theme);
+
+        void UpdateConfirmation()
+        {
+            bool needsHolder = ProjectLicenses.Get(License).RequiresHolder;
+            holderRow.Visibility = needsHolder ? Visibility.Visible : Visibility.Collapsed;
+            confirm.IsEnabled = templateSelected && (!needsHolder || ProjectLicenses.IsValidHolder(CopyrightHolder));
+        }
 
         void AddPreviewIcon(string path, ProjectFileFormat format)
         {
