@@ -104,6 +104,11 @@ public sealed class CompactParameterWindowsTests
             window.BuildInput.TestMode.SelectedValue = "remote_debug"; window.BuildInput.ReleaseMode.SelectedValue = "single_file";
             window.MetadataInput.Additional.Text += new string('\n', 100);
             Show(window, width, height); var root = (FrameworkElement)window.Content;
+            // Windows can cap a native window to the monitor's tracking size. Keep
+            // testing content at the requested size, with the same window chrome.
+            if (window.ActualWidth < width) root.Width = root.ActualWidth + width - window.ActualWidth;
+            if (window.ActualHeight < height) root.Height = root.ActualHeight + height - window.ActualHeight;
+            Layout(window);
             FitsPage(Logical(root).OfType<CheckBox>().Single(check =>
                 check.Content is TextBlock { Text: "Удалить все стандартные анимации" }), root);
             var save = Logical(root).OfType<Button>().Single(button => Equals(button.Content, "Сохранить"));

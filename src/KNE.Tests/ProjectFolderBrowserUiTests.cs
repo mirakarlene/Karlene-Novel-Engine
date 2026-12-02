@@ -60,10 +60,17 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
             Assert.True((await Store(fixture).LoadAsync()).ScrollLongProjectTreeNames);
             Invoke(window, "ShowPanel", Find<Grid>(window, "ProjectPanel"));
             Layout(window, 1100);
+            // ScrollViewer publishes its extent on LayoutUpdated after the
+            // template has applied the new horizontal scrolling policy.
+            await Idle(window);
+            Layout(window, 1100);
+            scroll = FileBrowserDesignTests.Descendants(tree).OfType<ScrollViewer>().Single();
 
             Assert.Equal(TextTrimming.None, label.TextTrimming);
             Assert.True(label.ActualWidth > trimmedWidth);
-            Assert.True(scroll.ScrollableWidth > 0);
+            Assert.True(scroll.ScrollableWidth > 0,
+                $"Scroll mode: {scroll.HorizontalScrollBarVisibility}; extent: {scroll.ExtentWidth:F1}, " +
+                $"viewport: {scroll.ViewportWidth:F1}; label: {label.ActualWidth:F1}.");
             Assert.Equal(Visibility.Visible, scroll.ComputedHorizontalScrollBarVisibility);
             var bar = FileBrowserDesignTests.Descendants(scroll).OfType<ScrollBar>().Single(item => item.Orientation == Orientation.Horizontal);
             Assert.True(bar.IsHitTestVisible);
