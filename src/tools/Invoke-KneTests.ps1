@@ -78,10 +78,22 @@ elseif ($administrator) {
         icacls.exe $workspace /grant "${sid}:(OI)(CI)M" /Q
         if ($LASTEXITCODE -ne 0) { throw 'Could not grant the test account access to the checkout.' }
 
-        $process = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') `
-            -ArgumentList "-NoLogo -NoProfile -NonInteractive -File `"$PSCommandPath`" -Profile $Profile -LogPath `"$log`"" `
-            -WorkingDirectory $workspace -Credential ([pscredential]::new(".\$name", $password)) `
-            -LoadUserProfile -WindowStyle Hidden -PassThru
+        # Leave ProcessStartInfo.Environment untouched. Windows then loads the
+        # test user's environment and profile instead of inheriting runneradmin's paths.
+        $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = Join-Path $PSHOME 'pwsh.exe'
+        $startInfo.WorkingDirectory = $workspace
+        $startInfo.UseShellExecute = $false
+        $startInfo.Domain = '.'
+        $startInfo.UserName = $name
+        $startInfo.Password = $password
+        $startInfo.LoadUserProfile = $true
+        $startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+        foreach ($argument in '-NoLogo', '-NoProfile', '-NonInteractive', '-File', $PSCommandPath,
+            '-Profile', $Profile, '-LogPath', $log) {
+            $startInfo.ArgumentList.Add($argument)
+        }
+        $process = [System.Diagnostics.Process]::Start($startInfo)
         try {
             $process.WaitForExit()
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Encoding utf8 }
