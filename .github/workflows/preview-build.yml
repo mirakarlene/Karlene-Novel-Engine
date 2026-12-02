@@ -53,7 +53,8 @@ jobs:
 
       - name: Test
         working-directory: src
-        run: dotnet test KNE.slnx -c Release --no-build --verbosity normal
+        shell: pwsh
+        run: ./tools/Invoke-KneTests.ps1 -Profile CI
 
       - name: Publish Windows x64
         working-directory: src

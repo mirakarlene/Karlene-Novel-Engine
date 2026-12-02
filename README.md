@@ -43,3 +43,5 @@ An exported game runs without the KNE editor installed. The Runtime Library Exce
 ## Участие в проекте
 
 Создание Pull Requests намеренно доступно только участникам репозитория (Only collaborators can create PRs). Развитие ядра KNE ведётся под единым архитектурным руководством Mira Karlene. Предложения и сообщения об ошибках принимаются через [Issues](https://github.com/mirakarlene/Karlene-Novel-Engine/issues). Альтернативные идеи приветствуются в форках на условиях GPLv3.
+
+PR в `main` и сборки InDev, Nighty и Day используют общий профиль тестов без GPU. Для проверки OpenGL, Vulkan и Direct3D 11 выберите **Actions → Windows GPU tests → Run workflow** на ветке `main`. Для этого нужен выделенный Windows x64 runner с меткой `kne-gpu`, подходящими драйверами и интерактивной сессией пользователя. Локально после сборки решения в Release запустите `./tools/Invoke-KneTests.ps1 -Profile GPU` из `src` в PowerShell 7.

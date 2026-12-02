@@ -29,6 +29,7 @@ jobs:
         with:
           # The dispatch branch supplies the workflow, while the tag supplies the source.
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -65,7 +66,8 @@ jobs:
 
       - name: Test
         working-directory: src
-        run: dotnet test KNE.slnx -c Release --no-build --verbosity normal
+        shell: pwsh
+        run: ./tools/Invoke-KneTests.ps1 -Profile CI
 
       - name: Publish Windows x64
         working-directory: src

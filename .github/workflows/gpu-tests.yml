@@ -1,0 +1,35 @@
+name: Windows GPU tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Keep manual runs on the reviewed main branch and a dedicated Windows runner.
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, kne-gpu]
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: src
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build KNE.slnx -c Release
+      - name: Test
+        run: ./tools/Invoke-KneTests.ps1 -Profile GPU
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-gpu-test-results
+          path: src/TestResults/GPU/KneTests.trx
