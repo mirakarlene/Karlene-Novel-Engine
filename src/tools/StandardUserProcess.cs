@@ -11,7 +11,8 @@ using Microsoft.Win32.SafeHandles;
 public static class StandardUserProcess
 {
     private const uint DisableMaxPrivilege = 0x1;
-    private const uint CreateNoWindow = 0x08000000;
+    private const uint CreateNewConsole = 0x10;
+    private const uint UseShowWindow = 0x1;
     private const int TokenIntegrityLevel = 25;
     private const uint IntegrityGroup = 0x20;
 
@@ -32,10 +33,12 @@ public static class StandardUserProcess
             using (token)
             {
                 SetMediumIntegrity(token);
-                var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+                // Give the child its own hidden console. Console initialization on the
+                // hosted runner can fail when its parent and child have different tokens.
+                var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Flags = UseShowWindow };
                 // Win32 may write into the command line while parsing the executable.
                 if (CreateProcessAsUserW(token, executable, new StringBuilder(commandLine),
-                    IntPtr.Zero, IntPtr.Zero, 0, CreateNoWindow, IntPtr.Zero, null,
+                    IntPtr.Zero, IntPtr.Zero, 0, CreateNewConsole, IntPtr.Zero, null,
                     ref startup, out var child) == 0)
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessAsUserW failed.");
 
@@ -94,7 +97,8 @@ public static class StandardUserProcess
     {
         public int Size;
         private IntPtr reserved, desktop, title;
-        private uint x, y, xSize, ySize, xChars, yChars, fillAttribute, flags;
+        private uint x, y, xSize, ySize, xChars, yChars, fillAttribute;
+        public uint Flags;
         private ushort showWindow, reservedSize;
         private IntPtr reservedBytes, standardInput, standardOutput, standardError;
     }
