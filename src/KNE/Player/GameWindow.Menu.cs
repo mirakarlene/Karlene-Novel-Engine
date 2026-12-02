@@ -17,10 +17,8 @@ public partial class GameWindow
     private void SuspendScenePresentation()
     {
         scenePresentationSuspended = true;
-        preloading?.Cancel();
-        preloading?.Dispose();
-        preloading = null;
         performanceScene = performanceFunction = null;
+        preparedImageScene = null;
         BackgroundImage.Source = CharacterImage.Source = DefaultBackgroundImage.Source = null;
         sceneEffects?.Stop();
         SceneTitle.Visibility = Visibility.Collapsed;
@@ -30,7 +28,7 @@ public partial class GameWindow
         ScriptScreenCanvas.Children.Clear();
         MainScriptScreenCanvas.Children.Clear();
         if (shaders != null) _ = shaders.SetActiveAsync([]);
-        assets.Clear();
+        if (preparedSession == null) assets.Clear();
         DefaultBackground.Background = EnginePresentation.CreateBackground(project.Engine.Theme);
         DefaultBackground.Visibility = Visibility.Visible;
         UpdateDefaultBackdropVisibility(true);
@@ -64,6 +62,8 @@ public partial class GameWindow
             await runtime.DisposeAsync();
             if (closed) return;
             runtime = CreateGameSession();
+            ResetPlayTime();
+            await PrepareNextGameAsync(blockFlowLifetime.Token);
             rollback.Clear();
             ResetStoryControls();
             autosave.Reset();
@@ -74,7 +74,6 @@ public partial class GameWindow
             choicePresentation?.Reset();
             renderedStory = null;
             renderedVisuals = null;
-            ResetPlayTime();
             if (project.Engine.Screens.Find("main_menu") == null && restartWithoutMenu)
             {
                 cover?.Dispose();

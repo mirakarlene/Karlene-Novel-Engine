@@ -314,7 +314,7 @@ public sealed class EngineWindowTests
         {
             var complete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var execute = typeof(GameWindow).GetMethod("ExecuteAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var operation = (Task)execute.Invoke(window, [(Func<Task>)(() => complete.Task), true, "Тест запуска", false, null])!;
+            var operation = (Task)execute.Invoke(window, [(Func<Task>)(() => complete.Task), true, "Тест запуска", false, null, false])!;
             try
             {
                 var notice = Find<Border>(window, "NoticePanel");

@@ -14,6 +14,7 @@ public partial class GameWindow
 
     private async void PlayerClock_Tick(object? sender, EventArgs e)
     {
+        if ((!loaded && !ready) || closed) return;
         UpdatePlayClock();
         RenderOutput();
         if (pumpingSceneTime || historyOpen || confirmation != null) return;
@@ -56,6 +57,7 @@ public partial class GameWindow
                 { QueueOutput("Откат для этого действия недоступен: " + error.Message); }
             }
             await current.TickAsync(seconds, operation.Token);
+            await PrepareSceneImagesAsync(previous, operation.Token);
             if (!SameNarrativeStop(previousFrame, current.Story))
             {
                 RememberReadDialogue(previousFrame);

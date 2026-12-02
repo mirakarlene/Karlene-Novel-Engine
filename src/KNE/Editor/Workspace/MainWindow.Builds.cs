@@ -43,7 +43,7 @@ public partial class MainWindow
         var options = ProjectBuildSettingsStore.Load(project.Path);
         if (options.TestMode == "vm")
         {
-            new GameWindow(project).ShowVmTest(this);
+            await new GameWindow(project).ShowVmTestAsync(this, lifetime.Token);
             return;
         }
         RemoteDebugView? debug = null;

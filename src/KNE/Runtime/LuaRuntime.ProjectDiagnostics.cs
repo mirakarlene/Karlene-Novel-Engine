@@ -28,23 +28,6 @@ public sealed partial class LuaRuntime
     /// <summary>Returns startup checks for the current project as a Lua table literal.</summary>
     public string ReadProjectDiagnosticsForLua() => BuildProjectDiagnostics(project, scripts, executionToken);
 
-    internal static void ReportStockProjectOpening(ProjectInfo project, GameScripts scripts, Action<string> output, CancellationToken token)
-    {
-        string initialization = Path.GetRelativePath(project.Path, project.InitScriptPath).Replace('\\', '/');
-        var script = scripts.Initialization.FirstOrDefault(file => file.Path.Equals(initialization, StringComparison.OrdinalIgnoreCase));
-        if (script == null || !ProjectDiagnosticsTemplate.IsStockReport(script.Source)) return;
-
-        string report = BuildProjectDiagnostics(project, scripts, token);
-        token.ThrowIfCancellationRequested();
-        using var lua = new Lua();
-        lua.State.Encoding = Encoding.UTF8;
-        var lines = lua.DoString("local lines = {}\nlocal function print(line) lines[#lines+1] = line end\n" +
-            "local function project_diagnostics() return " + report + " end\n" +
-            ProjectDiagnosticsTemplate.Source + "\nreturn table.concat(lines, '\\n')", "KNE startup diagnostics");
-        if (lines.SingleOrDefault() is string text)
-            foreach (string line in text.Split('\n')) output(line);
-    }
-
     private static string BuildProjectDiagnostics(ProjectInfo project, GameScripts? scripts, CancellationToken token)
     {
         string savesDirectory = StandalonePlayer.RuntimeManifest?.SavesDirectory(AppContext.BaseDirectory) ??

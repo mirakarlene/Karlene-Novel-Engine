@@ -70,7 +70,9 @@ internal sealed class FramePacer
         if (seconds < last || rate != maxFps) { rate = maxFps; accepted = double.NegativeInfinity; next = seconds; }
         last = seconds;
         if (maxFps == 0) return true;
-        if (seconds == accepted || seconds + 1e-9 < next) return false;
+        // Composition timestamps are rounded to 100 ns. Accept the event when
+        // it differs from the exact fractional deadline by at most one clock tick.
+        if (seconds == accepted || seconds + 1d / TimeSpan.TicksPerSecond < next) return false;
         double period = 1d / maxFps;
         // Keep fractional deadline remainder across ordinary delivery jitter. A long stall drops debt.
         next = seconds - next >= period * 2 ? seconds + period : next + period;
@@ -125,7 +127,8 @@ internal sealed class GraphicsFrameClock : IDisposable
     {
         var settings = GraphicsEnvironment.ResolveSettings(owner); double now = time.Elapsed.TotalSeconds;
         if (settings.VSync != subscribed) { Refresh(); return; }
-        if (!pacer.ShouldRender(now, settings.MaxFps)) return;
+        double frameTime = args is RenderingEventArgs frame ? frame.RenderingTime.TotalSeconds : now;
+        if (!pacer.ShouldRender(frameTime, settings.MaxFps)) return;
         double delta = Math.Clamp(now - previous, 0, .05); previous = now; advance(delta);
         if (primary && window != null && window is not GameWindow) GraphicsEnvironment.For(window).Presented();
     }

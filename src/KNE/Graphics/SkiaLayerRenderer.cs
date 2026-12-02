@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Buffers;
 using System.Diagnostics;
 using System.Numerics;
 using SkiaSharp;
@@ -19,6 +18,10 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
     private readonly GRContext? gpu;
     private readonly Dictionary<GraphicsTexture, SKImage> images = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<GraphicsTexture> frameTextures = new(ReferenceEqualityComparer.Instance);
+    private readonly SKPaint paint = new();
+    private byte[]? readback;
+    private int readbackSize;
+    private bool disposed;
     private SKSurface? surface;
     private (int Width, int Height, int Samples) surfaceSize;
 
@@ -59,7 +62,6 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
         }
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
-        using var paint = new SKPaint();
         foreach (var sprite in frame.Sprites)
         {
             paint.Color = SKColors.White.WithAlpha(Opacity(sprite.Opacity));
@@ -87,16 +89,28 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
             draws++;
         }
 
-        var pixels = ArrayPool<byte>.Shared.Rent(info.BytesSize);
+        Volatile.Write(ref readbackSize, info.BytesSize);
+        var pixels = Interlocked.Exchange(ref readback, null);
+        if (pixels?.Length != info.BytesSize) pixels = GC.AllocateUninitializedArray<byte>(info.BytesSize);
         try
         {
             fixed (byte* destination = pixels)
                 if (!surface.ReadPixels(info, (nint)destination, info.RowBytes, 0, 0))
                     throw new InvalidOperationException("Не удалось прочитать пиксели SkiaSharp.");
             return new(frame.Width, frame.Height, pixels, gpu == null ? "SkiaSharp · CPU" : "Silk.NET + SkiaSharp · OpenGL",
-                draws, gpu == null ? 0 : allocated, watch.Elapsed.TotalMilliseconds, samples, static buffer => ArrayPool<byte>.Shared.Return(buffer));
+                draws, gpu == null ? 0 : allocated, watch.Elapsed.TotalMilliseconds, samples, ReturnReadback);
         }
-        catch { ArrayPool<byte>.Shared.Return(pixels); throw; }
+        catch { ReturnReadback(pixels); throw; }
+    }
+
+    private void ReturnReadback(byte[] pixels)
+    {
+        // The dispatcher may still hold the previous frame during a resize or close.
+        // Retain at most one exact-sized buffer, owned by this renderer's lifetime.
+        if (pixels.Length != Volatile.Read(ref readbackSize) || Volatile.Read(ref disposed)) return;
+        Interlocked.CompareExchange(ref readback, pixels, null);
+        if (pixels.Length != Volatile.Read(ref readbackSize) || Volatile.Read(ref disposed))
+            Interlocked.CompareExchange(ref readback, null, pixels);
     }
 
     private long PrepareImages(GraphicsFrame frame, long allocated, long budget)
@@ -134,11 +148,14 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
 
     public void Dispose()
     {
+        Volatile.Write(ref disposed, true);
+        Interlocked.Exchange(ref readback, null);
         try
         {
             if (gpu != null && !context!.TryActivate()) gpu.AbandonContext(false);
             foreach (var image in images.Values) image.Dispose();
             images.Clear();
+            paint.Dispose();
             surface?.Dispose();
             gpu?.Dispose();
         }

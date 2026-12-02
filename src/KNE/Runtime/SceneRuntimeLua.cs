@@ -9,8 +9,9 @@ internal static class SceneRuntimeLua
 {
     public const string Source = """
         do
-            local definitions, loaded = {}, {}
+            local definitions, loaded, prepared = {}, {}, {}
             local function_paths, identities = {}, setmetatable({}, {__mode = "k"})
+            local path_functions = {}
             local scene_contexts = setmetatable({}, {__mode = "k"})
             local subsystem_entries = {}
             local owned = setmetatable({}, {__mode = "k"})
@@ -75,29 +76,37 @@ internal static class SceneRuntimeLua
                 local info = debug.getinfo(entry, "S")
                 if info.source:sub(1, 1) == "@" then identities[entry] = {file = info.source:sub(2), name = name} end
             end
+            local function compile_scene(path)
+                local result = kne_scene_code_result(path)
+                if result[1] ~= "" then return nil, result[1] end
+                return load(result[0], "@" .. path, "t", _G)
+            end
+            function kne_prepare_script(path)
+                if not loaded[path] then prepared[path] = table.pack(compile_scene(path)) end
+            end
             function kne_load_script(path)
                 if loaded[path] then return end
                 loaded[path] = true
-                local result = kne_scene_code_result(path)
-                if result[1] ~= "" then
-                    kne_record_script_error(path, 0, result[1], result[1])
-                    error(result[1], 0)
-                end
-                local code = result[0]
-                local chunk, problem = load(code, "@" .. path, "t", _G)
+                local compiled = prepared[path]
+                prepared[path] = nil
+                local chunk, problem
+                if compiled then chunk, problem = compiled[1], compiled[2]
+                else chunk, problem = compile_scene(path) end
                 if not chunk then
                     kne_record_script_error(path, tonumber(problem:match(":(%d+):")) or 0, problem, problem)
                     error(problem, 0)
                 end
                 local ok, result = xpcall(chunk, handle_error)
                 if not ok then error(result, 0) end
-                for name, declared in pairs(function_paths) do
+                for name in pairs(path_functions[path] or {}) do
                     local entry = rawget(_G, name)
-                    if declared == path and type(entry) == "function" then identities[entry] = {file = path, name = name} end
+                    if function_paths[name] == path and type(entry) == "function" then identities[entry] = {file = path, name = name} end
                 end
             end
             function kne_declare_function(name, path)
                 function_paths[name] = path
+                path_functions[path] = path_functions[path] or {}
+                path_functions[path][name] = true
                 if rawget(_G, name) ~= nil then return end
                 local placeholder
                 placeholder = function(...)

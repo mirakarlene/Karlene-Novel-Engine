@@ -17,11 +17,11 @@ public partial class GameWindow
     private ScenePerformanceSettings activeScenePerformance = new();
     private string? performanceScene;
     private string? performanceFunction;
+    private (string File, string Function)? preparedImageScene;
     private bool scenePolicyChanged;
-    private CancellationTokenSource? preloading;
     private readonly TextBlock performanceText = new() { Foreground = Brushes.White, FontFamily = new("Consolas"), FontSize = 12 };
     private Border? performanceOverlay;
-    private readonly FramePacer performancePacer = new();
+    private TimeSpan? lastCompositionFrame;
     private long lastPerformanceReport;
     private bool? lastFpsOverride;
     private readonly HashSet<string> rendererWarnings = [];
@@ -57,7 +57,6 @@ public partial class GameWindow
         if (reopen) SetConsoleVisible(true, focus: false);
         project.Engine.ScenePerformance.Scenes = scenes.Scenes;
         project.Engine.ScenePerformance.Functions = scenes.Functions;
-        preloading?.Cancel(); preloading?.Dispose(); preloading = null;
         bool textureChanged = GraphicsEnvironment.GetSettings(this).TextureQuality != saved.Graphics.TextureQuality;
         assets.Configure(saved.Graphics); GraphicsEnvironment.SetSettings(this, saved.LayerGraphics);
         if (textureChanged)
@@ -72,7 +71,7 @@ public partial class GameWindow
             refreshScreenResources = true; scenePolicyChanged = true;
             if (activeScreen is { } screen) ShowLayout(screen);
         }
-        performanceScene = null; lastPerformanceReport = 0; performancePacer.Reset();
+        performanceScene = null; lastPerformanceReport = 0; lastCompositionFrame = null;
         if (!scenePresentationSuspended) UpdatePerformance();
     }
     private void ConfigureDefaultBackdrop() => AnimatedBackdrop.Configure(project.Engine.Theme,
@@ -86,7 +85,13 @@ public partial class GameWindow
     {
         if (!IsVisible || WindowState == WindowState.Minimized || systemFrozen) return;
         RenderGlobalTimer();
-        if (args is RenderingEventArgs frame && performancePacer.ShouldRender(frame.RenderingTime.TotalSeconds, project.Engine.Performance.Graphics.MaxFps)) GraphicsEnvironment.For(this).Presented();
+        // This is the WPF compositor's cadence. A second frame cap here discarded
+        // valid presentations on top of the caps already used by the render layers.
+        if (performanceOverlay?.IsVisible == true && args is RenderingEventArgs frame && lastCompositionFrame != frame.RenderingTime)
+        {
+            lastCompositionFrame = frame.RenderingTime;
+            GraphicsEnvironment.For(this).Presented();
+        }
     }
     private void InitializePerformance()
     {
@@ -131,13 +136,14 @@ public partial class GameWindow
         if (shaders != null) _ = shaders.SetActiveAsync(runtime.Visuals.ShaderSuppressions.Length == 0 ? runtime.Visuals.Shaders : []);
         if (path != performanceScene || function != performanceFunction)
         {
-            preloading?.Cancel(); preloading?.Dispose(); preloading = null;
-            if (performanceScene != null && project.Engine.Performance.UnloadPreviousScene) assets.RetainForScene(project, runtime.Visuals);
+            // Some callers publish a session snapshot directly. Preserve the unload policy
+            // even if the snapshot did not pass through the asynchronous scene preparation.
+            if (performanceScene != null && project.Engine.Performance.UnloadPreviousScene &&
+                runtime.Visuals.Scene is { } scene && preparedImageScene != (scene.File, scene.Function))
+                assets.RetainForScene(project, runtime.Visuals);
             performanceScene = path; performanceFunction = function; activeScenePerformance = project.Engine.ScenePerformance.For(path, function);
             AnimatedBackdrop.SetQuality(activeScenePerformance.EffectsQuality);
             sceneEffects?.Stop(); scenePolicyChanged = true;
-            if (project.Engine.Performance.Preloading && path != null)
-            { preloading = new(); _ = PreloadResourcesAsync(path, preloading.Token); }
         }
         var telemetry = GraphicsEnvironment.For(this);
         int objects = (runtime.Visuals.Background == null ? 0 : 1) + (runtime.Visuals.Character == null ? 0 : 1) + ScriptScreenCanvas.Children.Count + MainScriptScreenCanvas.Children.Count;
@@ -184,10 +190,21 @@ public partial class GameWindow
             performanceText.Text += string.Join("\n", details);
         }
     }
-    private async Task PreloadResourcesAsync(string path, CancellationToken token)
+    private async Task PrepareSceneImagesAsync(SceneRuntimeState? previous, CancellationToken token)
     {
-        try { await assets.PreloadAsync(project, path, token); }
-        catch (OperationCanceledException) { }
-        catch (Exception error) { EngineDiagnostics.Trace("Предзагрузка ресурсов", error.Message); }
+        var visuals = runtime.Visuals;
+        var current = visuals.Scene;
+        if (closed || current == null || current.Exited ||
+            previous?.File == current.File && previous.Function == current.Function) return;
+        bool unload = previous != null && project.Engine.Performance.UnloadPreviousScene;
+        string path = Path.IsPathFullyQualified(current.File) ? Path.GetRelativePath(project.Path, current.File) : current.File;
+        try
+        {
+            if (project.Engine.Performance.Preloading) await assets.PreloadAsync(project, path, visuals, unload, token);
+            else if (unload) assets.RetainForScene(project, visuals);
+            preparedImageScene = (current.File, current.Function);
+        }
+        catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
+        { EngineDiagnostics.Trace("Предзагрузка ресурсов", error.Message); }
     }
 }

@@ -9,6 +9,7 @@ namespace KNE;
 /// <summary>A read-only catalog of project functions and the single game entry point.</summary>
 public sealed class GameScripts
 {
+    private readonly Dictionary<string, GameScript> filesByPath;
     public IReadOnlyList<GameScript> Files { get; }
     public IReadOnlyList<GameFunction> Functions { get; }
     public GameFunction Main { get; }
@@ -17,6 +18,7 @@ public sealed class GameScripts
     private GameScripts(List<GameScript> files, List<GameFunction> functions, GameFunction main)
     {
         Files = files; Functions = functions; Main = main;
+        filesByPath = files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         Initialization = files.Where(f => f.Priority != null).OrderBy(f => f.Priority).ThenBy(f => f.Path, StringComparer.Ordinal).ToArray();
     }
 
@@ -73,10 +75,22 @@ public sealed class GameScripts
         return new(files, functions, mains[0]);
     }
 
-    public GameScript FindFile(string path) => Files.FirstOrDefault(f => f.Path.Equals(path.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))
-        ?? (ScriptDocument.IsLuaPath(path) ? Files.FirstOrDefault(f => f.Path.Equals(Path.ChangeExtension(path.Replace('\\', '/'),
-            ScriptDocument.IsVisualLuaPath(path) ? ".lua" : ".vlua"), StringComparison.OrdinalIgnoreCase)) : null)
-        ?? throw new FileNotFoundException("Сценарий не найден в проекте: " + path);
+    public GameScript FindFile(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+        if (filesByPath.TryGetValue(normalized, out var file)) return file;
+        if (ScriptDocument.IsLuaPath(normalized) && filesByPath.TryGetValue(Path.ChangeExtension(normalized,
+            ScriptDocument.IsVisualLuaPath(normalized) ? ".lua" : ".vlua"), out var twin)) return twin;
+        throw new FileNotFoundException("Сценарий не найден в проекте: " + path);
+    }
+
+    internal static bool UsesFileSystem(GameScript script)
+    {
+        if (script.Graph is { } graph)
+            return graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
+        return LuaSyntax.Parse(script.Source).Any(token => token.Kind is LuaTokenKind.Function or LuaTokenKind.Identifier &&
+            SystemBlocks.UsesFileSystem(script.Source[token.Start..token.End]));
+    }
 
     public string PreviewFunction(string path)
     {

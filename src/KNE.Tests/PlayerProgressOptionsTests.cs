@@ -260,17 +260,22 @@ public sealed class PlayerProgressOptionsTests
     [InlineData(false)] [InlineData(true)]
     public Task PlayerPreloadingSwitchActuallyControlsSpeculativeSceneResourceLoading(bool enabled) => WorkspaceTabsTests.Sta(async () =>
     {
-        using var fixture = new TempProject(); WritePng(fixture, "current.png"); WritePng(fixture, "next.png");
-        fixture.Write("game/scenes/main.krl", "function main() background('current.png'); d(nil,'waiting'); call(next_scene) end");
+        using var fixture = new TempProject();
+        WritePng(fixture, "current.png"); WritePng(fixture, "second.png"); WritePng(fixture, "next.png");
+        fixture.Write("game/scenes/main.krl", "function main() background('current.png'); d(nil,'waiting'); background('second.png'); d(nil,'second frame'); call(next_scene) end");
         fixture.Write("game/scenes/next.krl", "function next_scene() background('next.png'); d(nil,'next') end");
         await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { Preloading = enabled, PreloadScenes = 1 });
-        var window = new GameWindow(await fixture.LoadAsync());
+        var window = new GameWindow(await fixture.LoadAsync(), new GameSaveStore(fixture.ProjectPath).WithInstantDialogue());
         try
         {
             await InvokeTask(window, "StartGameAsync"); var cache = Field<SceneAssetCache>(window, "assets");
-            if (enabled) await WaitUntil(window, () => cache.CachedCount == 2); else Assert.Null(Field<object?>(window, "preloading"));
-            Assert.Equal(enabled ? 2 : 1, cache.CachedCount); Assert.Equal(enabled ? 8 : 4, cache.CachedBytes);
+            Assert.Equal(enabled ? 3 : 1, cache.CachedCount); Assert.Equal(enabled ? 12 : 4, cache.CachedBytes);
             Assert.Equal("waiting", Field<IGameSession>(window, "runtime").Story.Text);
+            var prepared = enabled ? cache.Load(Path.Combine(fixture.ProjectPath, "second.png")) : null;
+            await window.ContinueDialogueAsync();
+            Assert.Equal("second frame", Find<TextBlock>(window, "DialogueText").Text);
+            if (enabled) Assert.Same(prepared, Find<System.Windows.Controls.Image>(window, "BackgroundImage").Source);
+            Assert.Equal(enabled ? 3 : 2, cache.CachedCount);
         }
         finally { window.Close(); }
     });

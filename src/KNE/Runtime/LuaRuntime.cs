@@ -86,15 +86,27 @@ public sealed partial class LuaRuntime : IGameSession
 
     public Task StartAsync(CancellationToken cancellationToken = default) => RunAsync(() => StartCore(), cancellationToken, "Запуск игры");
 
-    private void StartCore(bool bootstrapOnly = false, bool preMenu = false)
+    private bool entryStarted;
+
+    internal ProjectOpening InspectOpening()
     {
-        if (initialized) throw new InvalidOperationException("Игра уже запущена.");
+        var catalog = scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled);
+        string entryPath = preview ? Path.GetRelativePath(project.Path, project.MainScenePath) : catalog.Main.Path;
+        return new(entryPath, catalog.Files.Any(GameScripts.UsesFileSystem));
+    }
+
+    internal Task PrepareOpeningAsync(CancellationToken token = default) =>
+        RunAsync(() => InitializeCore(prepareScenes: true), token, "Инициализация проекта");
+
+    private void InitializeCore(bool prepareScenes)
+    {
+        if (initialized) return;
         if (!replaying) initialDialogueSpeed = playerDialogueSpeed;
         currentDialogueSpeed = initialDialogueSpeed;
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
-        scripts = GameScripts.Load(project, editorSource, pluginsEnabled);
+        scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled);
         frames = FrameCatalog.Load(project, scripts, editorSource);
         lua?.Dispose();
         lua = new Lua();
@@ -223,7 +235,6 @@ public sealed partial class LuaRuntime : IGameSession
         InitializeTextInput();
         InitializeChoices();
         string initPath = project.InitScriptPath;
-        string scenePath = project.MainScenePath;
         string scriptModules = Path.GetDirectoryName(initPath)!.Replace('\\', '/') + "/?.lua";
         string root = project.Path.Replace('\\', '/') + "/?.lua";
         lua["package.path"] = scriptModules + ";" + root + ";" + lua["package.path"];
@@ -232,49 +243,71 @@ public sealed partial class LuaRuntime : IGameSession
         using (var declare = (LuaFunction)lua["kne_declare_function"])
             foreach (var function in scripts.Functions) declare.Call(function.Name, function.Path);
         string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
+        using (var load = (LuaFunction)lua["kne_load_script"])
+            foreach (var script in scripts.Initialization)
+                if (!script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) load.Call(script.Path);
+        if (prepareScenes)
+        {
+            // Compile complete scene files up front. Top-level scene code still runs on first use,
+            // so dormant branches keep their original side effects and error timing.
+            using var prepare = (LuaFunction)lua["kne_prepare_script"];
+            foreach (var path in scripts.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                executionToken.ThrowIfCancellationRequested();
+                if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);
+            }
+        }
+        initialized = true;
+    }
+
+    private void StartCore(bool bootstrapOnly = false, bool preMenu = false)
+    {
+        if (entryStarted) throw new InvalidOperationException("Игра уже запущена.");
+        InitializeCore(prepareScenes: false);
+        if (bootstrapOnly) return;
+        string scenePath = project.MainScenePath;
+        string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
         string? preMenuFile = preMenu
             ? Path.GetRelativePath(project.Path, ProjectLifecycle.Resolve(project, project.Configuration.EntryPoints?.PreMenuScene)
                 ?? throw new InvalidDataException("Сцена до главного меню не задана.")).Replace('\\', '/')
             : null;
-        using (var load = (LuaFunction)lua["kne_load_script"])
+        var state = lua!;
+        using (var load = (LuaFunction)state["kne_load_script"])
         {
-            foreach (var script in scripts.Initialization)
-                if (!script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) load.Call(script.Path);
-            if (!bootstrapOnly && debugFile == null)
-                load.Call(preMenuFile ?? (preview ? Path.GetRelativePath(project.Path, scenePath).Replace('\\', '/') : scripts.Main.Path));
+            if (debugFile == null)
+                load.Call(preMenuFile ?? (preview ? Path.GetRelativePath(project.Path, scenePath).Replace('\\', '/') : scripts!.Main.Path));
         }
-        if (bootstrapOnly) { initialized = true; return; }
         if (debugFile != null)
         {
-            lua["kne_debug_module"] = scripts.FindFile(debugFile).Path;
-            lua.DoString("""
+            state["kne_debug_module"] = scripts!.FindFile(debugFile).Path;
+            state.DoString("""
                 kne_story = kne_scene_thread(function()
                     return kne_run_scene(function() kne_load_script(kne_debug_module) end)
                 end)
                 """, "KNE Visual Lua debug");
             ResumeStory(null);
-            initialized = true;
+            entryStarted = true;
             return;
         }
-        string entryName = preMenuFile != null ? scripts.PreviewFunction(preMenuFile) :
-            editorSource?.EntryFunction ?? (preview ? scripts.PreviewFunction(Path.GetRelativePath(project.Path, scenePath)) : "main");
-        if (editorSource?.EntryFunction != null && !scripts.Functions.Any(f => f.Name == entryName &&
+        string entryName = preMenuFile != null ? scripts!.PreviewFunction(preMenuFile) :
+            editorSource?.EntryFunction ?? (preview ? scripts!.PreviewFunction(Path.GetRelativePath(project.Path, scenePath)) : "main");
+        if (editorSource?.EntryFunction != null && !scripts!.Functions.Any(f => f.Name == entryName &&
             f.Path.Equals(editorSource.RelativePath(project.Path), StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException("Функция предпросмотра не объявлена в выбранном файле: " + entryName);
-        lua["kne_entry"] = lua[entryName];
+        state["kne_entry"] = state[entryName];
         PublishPluginEvent("on_scene_start", new { Scene = entryName });
-        using var main = lua["kne_entry"] as LuaFunction ?? throw new InvalidDataException("Не найдена игровая функция: " + entryName);
+        using var main = state["kne_entry"] as LuaFunction ?? throw new InvalidDataException("Не найдена игровая функция: " + entryName);
         if (interactive)
         {
-            lua.DoString("kne_story = kne_scene_thread(function() return kne_run_scene(kne_entry) end)", "KNE scene");
+            state.DoString("kne_story = kne_scene_thread(function() return kne_run_scene(kne_entry) end)", "KNE scene");
             ResumeStory(null);
         }
         else
         {
-            using var run = (LuaFunction)lua["kne_run_scene"];
+            using var run = (LuaFunction)state["kne_run_scene"];
             run.Call(main);
         }
-        initialized = true;
+        entryStarted = true;
     }
 
     /// <summary>Canonicalizes a project scene path for the coroutine scheduler's per-session cache.</summary>
@@ -457,6 +490,8 @@ public sealed partial class LuaRuntime : IGameSession
         int? replayedPlayerSpeed = initialDialogueSpeed;
         replaying = true;
         initialized = false;
+        entryStarted = false;
+        scripts = null;
         seed = checkpoint.Seed;
         history.Clear();
         lock (stateLock) { visuals = SceneVisuals.Empty; story = StoryFrame.Empty; }

@@ -30,13 +30,20 @@ internal sealed class SceneAssetCache
     {
         lock (sync) { generation++; images.Clear(); bytes = access = 0; }
     }
-    internal void RetainForScene(ProjectInfo project, SceneVisuals visuals)
+    internal void RetainForScene(ProjectInfo project, SceneVisuals visuals) => Retain(VisibleImages(project, visuals));
+
+    private static HashSet<string> VisibleImages(ProjectInfo project, SceneVisuals visuals)
     {
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string? path in new[] { visuals.Background, visuals.Character }) if (path != null) keep.Add(path);
         foreach (string path in visuals.UiConfigurations.Select(item => item.Style.Texture).OfType<string>()) keep.Add(PathSafety.ResolveRelative(project.Path, path));
         foreach (string path in project.Engine.Screens.Screens.Where(screen => screen.Id == visuals.OverlayScreen).SelectMany(screen => screen.Elements).Where(element => element.Type == "image").Select(element => element.Image).OfType<string>()) keep.Add(PathSafety.ResolveRelative(project.Path, path));
         if (project.Engine.Theme.BackgroundImage is { } background) keep.Add(PathSafety.ResolveRelative(project.Path, background));
+        return keep;
+    }
+
+    private void Retain(HashSet<string> keep)
+    {
         lock (sync)
         {
             generation++;
@@ -87,80 +94,103 @@ internal sealed class SceneAssetCache
         }
         return image;
     }
-    internal async Task PreloadAsync(ProjectInfo project, string? scenePath, CancellationToken token)
+    private sealed record SceneResources(string[] Images, string[] Targets);
+
+    private sealed record ResourceIndex(
+        Dictionary<string, SceneResources> Scenes, Dictionary<string, string> Functions);
+
+    private ResourceIndex? resourceIndex;
+
+    internal Task PreloadAsync(ProjectInfo project, string? scenePath, CancellationToken token) =>
+        PreloadAsync(project, scenePath, null, false, token);
+
+    internal Task PreloadAsync(ProjectInfo project, string? scenePath, SceneVisuals? visuals, bool unload, CancellationToken token)
     {
-        if (!project.Engine.Performance.Preloading) return;
-        await Task.Run(() =>
+        if (!project.Engine.Performance.Preloading || scenePath == null) return Task.CompletedTask;
+        return Task.Run(() =>
         {
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var graphs = new Dictionary<string, VisualScript>(StringComparer.Ordinal);
-            var scripts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var functions = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var file in project.Files.Where(file => ScriptDocument.IsVisualPath(file.FilePath)).Take(500))
+            // Keep only resource references, since the Lua worker owns the parsed scripts.
+            var index = resourceIndex ??= IndexResources(project, token);
+            string full = PathSafety.ResolveRelative(project.Path, scenePath);
+            index.Scenes.TryGetValue(full, out var scene);
+            var current = visuals == null ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : VisibleImages(project, visuals);
+            var next = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (scene != null)
+            {
+                current.UnionWith(scene.Images);
+                foreach (string target in scene.Targets.Where(index.Functions.ContainsKey).Take(project.Engine.Performance.PreloadScenes))
+                    if (index.Scenes.TryGetValue(index.Functions[target], out var neighbor)) next.UnionWith(neighbor.Images);
+            }
+            if (unload) Retain(current);
+
+            // The current scene has first claim on the traversal budget. Decode visible images
+            // last so speculative neighbors cannot evict images needed for the first frame.
+            foreach (string path in current.Concat(next).Distinct(StringComparer.OrdinalIgnoreCase).Take(24).Reverse())
             {
                 token.ThrowIfCancellationRequested();
-                try { if (new FileInfo(file.FilePath).Length <= 2 * 1024 * 1024) { var graph = VisualScript.Parse(ScriptProtection.ReadText(file.FilePath)); graphs.TryAdd(graph.FunctionName, graph); } }
-                catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException) { }
-            }
-            VisualScript? source = null;
-            foreach (var file in project.Files.Where(file => Path.GetExtension(file.FilePath).ToLowerInvariant() is ".lua" or ".krl").Take(500))
-            {
-                token.ThrowIfCancellationRequested();
-                try
-                {
-                    if (new FileInfo(file.FilePath).Length > 2 * 1024 * 1024) continue;
-                    string text = ScriptProtection.ReadText(file.FilePath); scripts[file.FilePath] = text;
-                    foreach (var declaration in LuaSource.Functions(text)) functions.TryAdd(declaration.Name, file.FilePath);
-                }
-                catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException) { }
-            }
-            var targetNames = new HashSet<string>(StringComparer.Ordinal);
-            if (scenePath != null)
-            {
-                string full = PathSafety.ResolveRelative(project.Path, scenePath);
-                try { if (File.Exists(full) && ScriptDocument.IsVisualPath(full) && new FileInfo(full).Length <= 2 * 1024 * 1024) source = VisualScript.Parse(ScriptProtection.ReadText(full)); }
-                catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException) { }
-                if (scripts.TryGetValue(full, out string? text))
-                {
-                    var tokens = LuaSyntax.Parse(text).Where(item => item.Kind != LuaTokenKind.Comment).ToArray();
-                    for (int i = 0; i + 2 < tokens.Length; i++)
-                        if (text[tokens[i].Start..tokens[i].End] is "goto" or "goto_scene" or "jump" or "call" or "call_scene")
-                        { var target = tokens[i + 2]; targetNames.Add(text[target.Start..target.End].Trim('"', '\'')); }
-                }
-            }
-            if (source != null) foreach (var node in source.Nodes.Where(node => node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto)) targetNames.Add(node.Path);
-            targetNames = targetNames.Where(name => graphs.ContainsKey(name) || functions.ContainsKey(name)).Take(project.Engine.Performance.PreloadScenes).ToHashSet(StringComparer.Ordinal);
-            IEnumerable<VisualScript> candidates = (source == null ? Enumerable.Empty<VisualScript>() : new[] { source }).Concat(targetNames.Select(name => graphs.GetValueOrDefault(name)).OfType<VisualScript>()).Take(4);
-            foreach (var graph in candidates)
-                foreach (var node in graph.Nodes.Where(node => node.Kind is ScriptNodeKind.Background or ScriptNodeKind.Character).Take(24))
-                {
-                    token.ThrowIfCancellationRequested();
-                    try { if (!string.IsNullOrWhiteSpace(node.Path)) paths.Add(ResourcePaths.Resolve(project.Path, node.Path)); }
-                    catch (Exception error) when (error is IOException or ArgumentException) { }
-                }
-            var codePaths = targetNames.Select(name => functions.GetValueOrDefault(name)).OfType<string>();
-            if (scenePath != null) codePaths = new[] { PathSafety.ResolveRelative(project.Path, scenePath) }.Concat(codePaths);
-            foreach (string file in codePaths.Distinct(StringComparer.OrdinalIgnoreCase).Take(4))
-                if (scripts.TryGetValue(file, out string? text))
-                {
-                    var tokens = LuaSyntax.Parse(text).Where(item => item.Kind != LuaTokenKind.Comment).ToArray();
-                    for (int i = 0; i + 2 < tokens.Length && paths.Count < 24; i++)
-                    {
-                        if (text[tokens[i].Start..tokens[i].End] is not ("background" or "show_character")) continue;
-                        var literal = tokens[i + 1].Kind == LuaTokenKind.String ? tokens[i + 1] : tokens[i + 2];
-                        if (literal.Kind != LuaTokenKind.String || literal.Length < 2) continue;
-                        string resource = text[(literal.Start + 1)..(literal.End - 1)];
-                        // Dynamic expressions and escaped/long strings are left for normal runtime loading.
-                        if (resource.Contains('\\')) continue;
-                        try { paths.Add(ResourcePaths.Resolve(project.Path, resource)); }
-                        catch (Exception error) when (error is IOException or ArgumentException) { }
-                    }
-                }
-            foreach (string path in paths.Take(24))
-            {
-                token.ThrowIfCancellationRequested();
-                try { _ = Load(path, token); } catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or InvalidDataException or System.IO.FileFormatException) { }
+                try { _ = Load(path, token); }
+                catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
+                    InvalidDataException or UnauthorizedAccessException or System.IO.FileFormatException or System.Runtime.InteropServices.COMException) { }
             }
         }, token);
+    }
+
+    private static ResourceIndex IndexResources(ProjectInfo project, CancellationToken token)
+    {
+        var scenes = new Dictionary<string, SceneResources>(StringComparer.OrdinalIgnoreCase);
+        var functions = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var file in project.Files.Where(file => ScriptDocument.IsExecutablePath(file.FilePath)).Take(1000))
+        {
+            token.ThrowIfCancellationRequested();
+            string path = file.FilePath;
+            try
+            {
+                if (new FileInfo(path).Length > 2 * 1024 * 1024) continue;
+                string source = VisualLua.ReadProjectSource(path);
+                if (ScriptDocument.IsVisualPath(path))
+                {
+                    var graph = VisualScript.Parse(source);
+                    functions.TryAdd(graph.FunctionName, path);
+                    scenes[path] = new(
+                        ResolveImages(project, graph.Nodes.Where(node => node.Kind is ScriptNodeKind.Background or ScriptNodeKind.Character).Select(node => node.Path)),
+                        graph.Nodes.Where(node => node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto)
+                            .Select(node => node.Path).Distinct(StringComparer.Ordinal).ToArray());
+                    continue;
+                }
+
+                foreach (var declaration in LuaSource.Functions(source)) functions.TryAdd(declaration.Name, path);
+                var images = new List<string>();
+                var targets = new HashSet<string>(StringComparer.Ordinal);
+                var tokens = LuaSyntax.Parse(source).Where(item => item.Kind != LuaTokenKind.Comment).ToArray();
+                for (int i = 0; i + 2 < tokens.Length; i++)
+                {
+                    var call = source.AsSpan(tokens[i].Start, tokens[i].Length);
+                    if (call is "goto" or "goto_scene" or "jump" or "call" or "call_scene")
+                        targets.Add(source[tokens[i + 2].Start..tokens[i + 2].End].Trim('"', '\''));
+                    if (call is not ("background" or "show_character")) continue;
+                    var literal = tokens[i + 1].Kind == LuaTokenKind.String ? tokens[i + 1] : tokens[i + 2];
+                    if (literal.Kind != LuaTokenKind.String || literal.Length < 2) continue;
+                    string resource = source[(literal.Start + 1)..(literal.End - 1)];
+                    // Dynamic expressions and escaped/long strings use normal runtime loading.
+                    if (!resource.Contains('\\')) images.Add(resource);
+                }
+                scenes[path] = new(ResolveImages(project, images), targets.ToArray());
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException) { }
+        }
+        return new(scenes, functions);
+    }
+
+    private static string[] ResolveImages(ProjectInfo project, IEnumerable<string> resources)
+    {
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string resource in resources)
+        {
+            if (string.IsNullOrWhiteSpace(resource)) continue;
+            try { paths.Add(ResourcePaths.Resolve(project.Path, resource)); }
+            catch (Exception error) when (error is IOException or ArgumentException) { }
+            if (paths.Count >= 24) break;
+        }
+        return paths.ToArray();
     }
 }

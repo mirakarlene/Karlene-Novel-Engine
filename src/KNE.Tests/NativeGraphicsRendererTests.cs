@@ -32,6 +32,29 @@ public sealed class NativeGraphicsRendererTests
         Pixel(next, 0, 0, 0, 255, 0, 255);
     }
 
+    [Fact]
+    public void SkiaCpu_ReusesOnlyReturnedReadbackBuffersOfTheActiveSize()
+    {
+        using var renderer = new SkiaLayerRenderer(false);
+        var frame = new GraphicsFrame(15, 17, []);
+        using var first = renderer.Render(frame, 0, 16_000);
+        byte[] reusable = first.Pixels;
+        using var inFlight = renderer.Render(frame, 0, 16_000);
+        Assert.Equal(15 * 17 * 4, reusable.Length);
+        Assert.NotSame(reusable, inFlight.Pixels);
+        first.Dispose();
+        using var reused = renderer.Render(frame, 0, 16_000);
+        Assert.Same(reusable, reused.Pixels);
+        using var resized = renderer.Render(frame with { Width = 17 }, 0, 16_000);
+        inFlight.Dispose();
+        reused.Dispose();
+        byte[] resizedBuffer = resized.Pixels;
+        resized.Dispose();
+        using var next = renderer.Render(frame with { Width = 17 }, 0, 16_000);
+        Assert.Equal(17 * 17 * 4, next.Pixels.Length);
+        Assert.Same(resizedBuffer, next.Pixels);
+    }
+
     [GpuTheory]
     [InlineData(false, 0)] [InlineData(false, 4)] [InlineData(true, 0)] [InlineData(true, 4)]
     public void AlternativeOpenGlLayers_ComposeWithoutFlippingOrLosingAlpha(bool imgui, int samples) =>
