@@ -273,7 +273,7 @@ public sealed class EngineWindowTests
         fixture.Write("game/scenes/main.krl", """
             function main()
                 d(nil, "Первая реплика")
-                set_window_size(1140, 660)
+                set_window_size(1000, 660)
                 d(nil, "После изменения сценариями")
             end
             """);
@@ -285,18 +285,19 @@ public sealed class EngineWindowTests
             window.Show();
             await WaitForMainMenuAsync(window);
             window.WindowState = WindowState.Normal;
-            window.Width = 1050;
+            // The sizes distinguish the manual resize and script command on a 1024px display.
+            window.Width = 960;
             window.Height = 630;
             window.UpdateLayout();
 
             await ActAsync(window, () => Click(window, "StartButton"));
 
             Assert.Equal("Первая реплика", Find<TextBlock>(window, "DialogueText").Text);
-            Assert.Equal(1050, window.Width);
+            Assert.Equal(960, window.Width);
             Assert.Equal(630, window.Height);
             await window.ContinueDialogueAsync();
             Assert.Equal("После изменения сценариями", Find<TextBlock>(window, "DialogueText").Text);
-            Assert.Equal(1140, window.Width);
+            Assert.Equal(1000, window.Width);
             Assert.Equal(660, window.Height);
         }
         finally { window.Close(); }

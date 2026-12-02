@@ -135,6 +135,8 @@ public sealed class CompactProjectParametersTests
                 Assert.False(window.DangerZone.IsExpanded); EditorTheme.Apply(window, "kne");
                 Assert.Equal(780, window.Width); Assert.Equal(840, window.Height); Assert.Equal(SizeToContent.Manual, window.SizeToContent);
                 window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = -10000; window.Top = -10000; window.ShowInTaskbar = false; window.ShowActivated = false; window.Show(); window.UpdateLayout();
+                // Compare against the size after Windows applies the monitor's limits.
+                var shownSize = new Size(window.Width, window.Height);
                 var content = Assert.IsType<DockPanel>(window.Content); Assert.Empty(Descendants(content).OfType<ScrollViewer>()); Assert.Empty(Descendants(content).OfType<Viewbox>());
                 var graphics = Parent<Border>(window.GraphicsInput.ApiInput); var performance = Parent<Border>(window.AsyncTasksInput);
                 Assert.Same(graphics.Parent, performance.Parent); Assert.NotSame(graphics, performance); Assert.IsType<StackPanel>(graphics.Parent);
@@ -154,7 +156,8 @@ public sealed class CompactProjectParametersTests
                 AssertFits(save, content); AssertFits(cancel, content);
                 foreach (FrameworkElement element in new FrameworkElement[] { window.CornerInput, window.SavesInput, window.DangerZone }) AssertFits(element, viewport);
                 if (expanded) AssertFits(window.DeleteProjectButton, viewport);
-                Assert.Equal(saveBounds, save.TransformToAncestor(content).TransformBounds(new Rect(save.RenderSize))); Assert.Equal(780, window.Width); Assert.Equal(840, window.Height);
+                Assert.Equal(saveBounds, save.TransformToAncestor(content).TransformBounds(new Rect(save.RenderSize)));
+                Assert.Equal(shownSize, new Size(window.Width, window.Height));
             }
             finally { window.Close(); }
             return Task.CompletedTask;

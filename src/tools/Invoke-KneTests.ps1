@@ -82,7 +82,7 @@ elseif ($administrator) {
         # test user's environment and profile instead of inheriting runneradmin's paths.
         $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
         $startInfo.FileName = Join-Path $PSHOME 'pwsh.exe'
-        $startInfo.WorkingDirectory = $workspace
+        $startInfo.WorkingDirectory = Split-Path -Parent $PSScriptRoot
         $startInfo.UseShellExecute = $false
         $startInfo.Domain = '.'
         $startInfo.UserName = $name
