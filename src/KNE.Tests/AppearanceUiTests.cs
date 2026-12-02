@@ -147,6 +147,7 @@ public sealed class AppearanceUiTests
                 Find<ListBox>(editor, "ElementsList").SelectedItem = main.Elements.Single(e => e.Action == "start");
                 Find<TextBox>(editor, "ElementX").Text = "350";
                 Find<TextBox>(editor, "ElementY").Text = "280";
+                Find<TextBox>(editor, "ElementWidth").Text = "300";
                 Find<TextBox>(editor, "MotionX").Text = "-80";
                 Find<TextBox>(editor, "MotionY").Text = "30";
                 Find<TextBox>(editor, "MotionOrder").Text = "3";
@@ -155,10 +156,11 @@ public sealed class AppearanceUiTests
                 Find<CheckBox>(editor, "MotionLoop").IsChecked = true;
                 Click(editor, "ApplyElementButton");
                 var element = editor.Document.Layout.Find("main_menu")!.Elements.Single(e => e.Action == "start");
-                Assert.Equal(350, element.X); Assert.Equal(-80, element.MotionX); Assert.Equal(30, element.MotionY);
+                Assert.Equal(350, element.X); Assert.Equal(300, element.Width); Assert.Equal(-80, element.MotionX); Assert.Equal(30, element.MotionY);
                 Assert.Equal(3, element.MotionOrder); Assert.Equal(0.5, element.Delay); Assert.Equal(2, element.Duration); Assert.True(element.Loop);
+                int originalLayer = editor.Document.Layout.Find("main_menu")!.Elements.IndexOf(element);
                 Click(editor, "RaiseLayerButton");
-                Assert.Equal("start", editor.Document.Layout.Find("main_menu")!.Elements[3].Action);
+                Assert.Equal("start", editor.Document.Layout.Find("main_menu")!.Elements[originalLayer + 1].Action);
                 Find<TextBox>(editor, "ElementX").Text = "-1"; Click(editor, "ApplyElementButton");
                 Assert.Equal(350, editor.Document.Layout.Find("main_menu")!.Elements.Single(e => e.Action == "start").X);
                 Assert.Contains("X", Find<TextBlock>(editor, "EditorStatus").Text);
