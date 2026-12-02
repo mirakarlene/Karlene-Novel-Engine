@@ -15,12 +15,14 @@ description: Проверяет доступность WPF-интерфейса 
 
 ## Тесты KNE
 
-- [AccessibilityUiTests](../../../tests/KNE.Tests/AccessibilityUiTests.cs) проверяет расположение доступных настроек и сохранение выбранного режима.
-- [AccessibilityPresentationTests](../../../tests/KNE.Tests/AccessibilityPresentationTests.cs) проверяет цветовые преобразования, значки и имена категорий, контрастные обводки и переключение режима в работающем редакторе.
+- [AccessibilityUiTests](../../../src/KNE.Tests/AccessibilityUiTests.cs) проверяет расположение доступных настроек и сохранение выбранного режима.
+- [AccessibilityPresentationTests](../../../src/KNE.Tests/AccessibilityPresentationTests.cs) проверяет цветовые преобразования, значки и имена категорий, контрастные обводки и переключение режима в работающем редакторе.
 - Для минимального размера, длинных подписей и проверки действий на экране используй [kne-ui-verification](../kne-ui-verification/SKILL.md).
 
+Запускай проверки из каталога `src`.
+
 ~~~powershell
-dotnet test tests/KNE.Tests/KNE.Tests.csproj -c Release --filter 'FullyQualifiedName~KNE.Tests.AccessibilityUiTests|FullyQualifiedName~KNE.Tests.AccessibilityPresentationTests'
+dotnet test KNE.Tests/KNE.Tests.csproj -c Release --filter 'FullyQualifiedName~KNE.Tests.AccessibilityUiTests|FullyQualifiedName~KNE.Tests.AccessibilityPresentationTests'
 ~~~
 
 В замечании назови место, действие, ожидаемый и фактический результат. Напиши, что подтверждено тестом, что проверено в интерфейсе и какие сценарии с клавиатурой или диктором ещё требуют проверки.
