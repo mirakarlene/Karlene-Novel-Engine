@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 namespace KNE;
 
 /// <summary>Monotonic periodic saves, independently scheduled from save-triggered backups.</summary>

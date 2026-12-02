@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -156,17 +159,28 @@ public sealed class BlockEffectsTests
     public async Task GameEnd_MenuUsesMainLayoutAndScreenUsesRequestedLayout_WithoutReturningToPause()
     {
         using var fixture = new TempProject(); var project = await fixture.LoadAsync();
-        await Sta(() =>
+        await WorkspaceTabsTests.Sta(async () =>
         {
             var window = new GameWindow(project);
             var handle = typeof(GameWindow).GetMethod("HandleSceneEnd", BindingFlags.NonPublic | BindingFlags.Instance)!;
             var ready = typeof(GameWindow).GetField("ready", BindingFlags.NonPublic | BindingFlags.Instance)!;
             var activeScreen = typeof(GameWindow).GetField("activeScreen", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            ready.SetValue(window, true);
-            handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "menu" }]);
-            Assert.False((bool)ready.GetValue(window)!); Assert.Equal("main_menu", activeScreen.GetValue(window));
-            handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "screen", EndScreen = "settings" }]);
-            Assert.Equal("settings", activeScreen.GetValue(window)); window.Close();
+            var returningToMenu = typeof(GameWindow).GetField("returningToMenu", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            try
+            {
+                ready.SetValue(window, true);
+                handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "menu" }]);
+                // Natural completion queues the menu transition on the WPF dispatcher.
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while ((bool)returningToMenu.GetValue(window)!)
+                    await Task.Delay(10, timeout.Token);
+                Assert.False((bool)ready.GetValue(window)!);
+                Assert.Equal("main_menu", activeScreen.GetValue(window));
+                handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "screen", EndScreen = "settings" }]);
+                Assert.Equal("settings", activeScreen.GetValue(window));
+            }
+            finally { window.Close(); }
         });
     }
 

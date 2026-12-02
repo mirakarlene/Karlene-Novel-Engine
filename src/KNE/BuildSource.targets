@@ -5,7 +5,7 @@
     <KneBuildSource Include="KNE.csproj;BuildSource.targets" />
     <KneBuildSource Include="**/*.cs;**/*.xaml;Resources/**/*"
                     Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
-    <KneSharedBuildSource Include="../Directory.Build.props;../Directory.Packages.props;../global.json" />
+    <KneSharedBuildSource Include="../Directory.Build.props;../Directory.Packages.props;../global.json;../../LICENSE;../../LICENSE-EXCEPTION" />
   </ItemGroup>
   <Target Name="CreateKneBuildSource" BeforeTargets="AssignTargetPaths" Condition="'$(KnePlayerBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup><KneSourceStage>$(IntermediateOutputPath)kne-build-source</KneSourceStage></PropertyGroup>

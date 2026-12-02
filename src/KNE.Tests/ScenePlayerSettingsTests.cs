@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -113,7 +116,7 @@ public sealed class ScenePlayerSettingsTests
                 await InvokeTask(window, "PumpSceneTimeAsync", 10d); Assert.Equal("after wait", runtime.Story.Text); Assert.Equal(visit, runtime.Visuals.Scene!.Visit); Assert.False(extraLayer); Assert.Equal(originalChildren, sceneArea.Children.Count);
             }
             finally { sceneArea.LayoutUpdated -= observer; }
-            var finishing = InvokeTask(window, "ExecuteAsync", (Func<Task>)(() => runtime.AdvanceAsync()), false, "Natural scene end", true);
+            var finishing = window.ContinueDialogueAsync();
             var elapsed = Stopwatch.StartNew(); while (sceneArea.Children.Count == originalChildren && !finishing.IsCompleted && elapsed.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(5);
             Assert.True(sceneArea.Children.Count > originalChildren, "Natural scene completion did not show its exit transition."); Assert.True(runtime.Visuals.Scene!.Exited); Assert.True(runtime.Story.Completed);
             var footer = Find<Grid>(window, "DialogueFooter");

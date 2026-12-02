@@ -1,0 +1,28 @@
+Karlene Novel Engine Runtime Library Exception
+Version 1.0
+
+This exception is an additional permission under section 7 of the GNU General
+Public License, version 3 (GPLv3), for the Karlene Novel Engine code distributed
+under GPLv3 or any later version.
+
+A Standalone Game is a project built with Karlene Novel Engine that runs using
+the packaged KNE player without requiring the KNE editor. Independent Game
+Material is the project's scripts, graphs, shaders, game-specific code, assets
+and other content that is independent of the KNE source code. Using KNE's
+interfaces or project formats, or packaging this material in the same file as
+the KNE player, does not by itself make the material a derivative of KNE.
+
+The KNE copyright holders grant you permission to combine the KNE runtime with
+Independent Game Material and convey the resulting Standalone Game under terms
+of your choice for the Independent Game Material, including proprietary terms.
+Sections 5 and 6 of GPLv3 do not require you to apply the GPL to that material
+or to provide its source code merely because of this combination. This
+permission also covers shared KNE code included in the exported player by the
+KNE build as part of the standalone package.
+
+When you convey a Standalone Game, the KNE code included in it remains subject
+to the GPL, including the applicable license notice and Corresponding Source
+requirements for that code and modifications to it. This permission does not
+extend to distribution of the KNE editor or to third-party material whose
+copyright holders have not granted it. You may retain this exception in a
+modified version of KNE or distribute that version under the GPL without it.
