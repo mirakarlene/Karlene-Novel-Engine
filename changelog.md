@@ -15,6 +15,7 @@
 - Workflow Day для Windows x64. По Git-тегу он собирает KNE, запускает тесты и готовит черновик релиза с ZIP.
 - Workflow InDev и Nighty запускают тесты и собирают автономный Windows x64 ZIP по тегам своих каналов. ZIP доступен в Actions Artifacts.
 - InDev, Nighty и Day можно запускать вручную через Run workflow в GitHub Actions. Укажите существующий тег нужного канала.
+- Workflow Create tag and build ставит тег на коммит main и запускает выбранную сборку по каналу, версии и эпохе из формы GitHub Actions.
 - История изменений и правило обновлять её в каждом PR.
 
 ### Изменено
