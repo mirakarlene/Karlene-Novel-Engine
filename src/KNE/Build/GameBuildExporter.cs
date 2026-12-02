@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -36,7 +39,20 @@ public sealed class GameBuildExporter
         try
         {
             using (var archive = typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip") ?? throw new InvalidOperationException("В этой версии KNE отсутствует набор исходников для экспорта. Пересоберите редактор."))
-            using (var zip = new ZipArchive(archive)) ExtractZip(zip, source, token);
+            {
+                using (var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true))
+                    ExtractZip(zip, source, token);
+                if (!test)
+                {
+                    // Keep the license notices and exact KNE inputs beside the game even for single-file exports.
+                    // This archive predates staging the project's content and therefore contains only KNE files.
+                    archive.Position = 0;
+                    string runtimeSourceDirectory = Path.Combine(result, "runtime-source");
+                    Directory.CreateDirectory(runtimeSourceDirectory);
+                    using var runtimeSource = File.Create(Path.Combine(runtimeSourceDirectory, "KNE-Runtime-Source.zip"));
+                    await archive.CopyToAsync(runtimeSource, token).ConfigureAwait(false);
+                }
+            }
             string game = Path.Combine(source, "PlayerContent"); Directory.CreateDirectory(game);
             await CopyProjectAsync(project, game, token).ConfigureAwait(false);
             bool encrypt = !test && project.Engine.Security.EncryptScripts;

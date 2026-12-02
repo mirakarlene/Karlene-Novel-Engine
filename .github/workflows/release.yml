@@ -1,0 +1,92 @@
+name: Build Day release
+
+on:
+  push:
+    tags:
+      # Numeric components only. Exclude components with leading zeroes.
+      - '[1-9].[0-9]+.[0-9]+-day'
+      - '1[0-9].[0-9]+.[0-9]+-day'
+      - '2[0-4].[0-9]+.[0-9]+-day'
+      - '!*.0[0-9]*.*-day'
+      - '!*.*.0[0-9]*-day'
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^(?<major>[1-9]|1[0-9]|2[0-4])\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-day$') {
+            throw "Invalid Day release tag '$tag'. Expected Major.Minor.Patch-day with Major from 1 to 24."
+          }
+
+          # The major version is the one-based position in the Greek alphabet.
+          $epochs = @(
+            'Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta',
+            'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu',
+            'Nu', 'Xi', 'Omicron', 'Pi', 'Rho', 'Sigma',
+            'Tau', 'Upsilon', 'Phi', 'Chi', 'Psi', 'Omega'
+          )
+          $epoch = $epochs[[int]$Matches.major - 1]
+          $version = $tag.Substring(0, $tag.Length - '-day'.Length)
+          $title = 'Karlene Novel Engine — v{0} "{1}" (Day)' -f $version, $epoch
+          "title=$title" >> $env:GITHUB_OUTPUT
+          "asset=publish/KarleneNovelEngine-$tag-win-x64.zip" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        working-directory: src
+        run: dotnet restore KNE.slnx
+
+      - name: Build
+        working-directory: src
+        run: dotnet build KNE.slnx -c Release --no-restore
+
+      - name: Test
+        working-directory: src
+        run: dotnet test KNE.slnx -c Release --no-build --verbosity normal
+
+      - name: Publish Windows x64
+        working-directory: src
+        run: dotnet publish KNE/KNE.csproj -c Release -r win-x64 --self-contained true -o ../publish/win-x64
+
+      - name: Package release
+        env:
+          KNE_RELEASE_ASSET: ${{ steps.version.outputs.asset }}
+        shell: pwsh
+        run: |
+          $output = 'publish/win-x64'
+          foreach ($file in 'LICENSE', 'LICENSE-EXCEPTION', 'README.md') {
+            $destination = Join-Path $output $file
+            if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) {
+              Copy-Item -LiteralPath $file -Destination $destination
+            }
+          }
+          # Keep the documentation and SDK examples at the paths used by README and the guide.
+          Copy-Item -LiteralPath docs -Destination $output -Recurse
+          New-Item -ItemType Directory -Path "$output/src" -Force | Out-Null
+          Copy-Item -LiteralPath src/examples -Destination "$output/src" -Recurse
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path -LiteralPath $output).Path,
+            (Join-Path $PWD $env:KNE_RELEASE_ASSET)
+          )
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ steps.version.outputs.title }}
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: ${{ steps.version.outputs.asset }}

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 namespace KNE;
 
 /// <summary>Editor color families adapted to the game's existing layout and authored artwork.</summary>

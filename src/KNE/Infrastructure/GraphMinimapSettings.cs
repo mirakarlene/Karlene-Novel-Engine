@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 namespace KNE;
 
 /// <summary>Size, position and color of the minimap in graph editors.</summary>

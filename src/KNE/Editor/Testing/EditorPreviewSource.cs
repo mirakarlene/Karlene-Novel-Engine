@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 namespace KNE;
 
 /// <summary>An unsaved document executed only by an isolated editor preview session.</summary>

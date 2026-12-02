@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -36,15 +39,17 @@ public sealed class StudioConfigurationTests
         await Sta(async () =>
         {
             var editor = new AppearanceEditor(); await editor.OpenAsync(project);
+            var existingScreenIds = editor.Document!.Layout.Screens.Select(screen => screen.Id).ToArray();
             Click(editor, "AddScreenButton"); Click(editor, "AddScreenButton");
             Assert.Equal(new[] { "Новый экран", "Новый экран 2" }, editor.Document!.Layout.Screens.TakeLast(2).Select(item => item.Name));
+            var newScreenIds = editor.Document.Layout.Screens.TakeLast(2).Select(screen => screen.Id).ToArray();
             var last = editor.Document.Layout.Screens.Last(); string id = last.Id;
             Find<TextBox>(editor, "ScreenName").Text = " новый экран "; Click(editor, "ApplyElementButton");
             Assert.Equal("Новый экран 2", editor.Document.Layout.Screens.Single(item => item.Id == id).Name);
             Assert.Contains("уникальными", Find<TextBlock>(editor, "EditorStatus").Text);
             await editor.SaveAsync();
             var reloaded = await fixture.LoadAsync();
-            Assert.Equal(7, reloaded.Engine.Screens.Screens.Count);
+            Assert.Equal(existingScreenIds.Concat(newScreenIds), reloaded.Engine.Screens.Screens.Select(screen => screen.Id));
         });
     }
 

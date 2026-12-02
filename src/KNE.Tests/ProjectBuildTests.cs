@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -164,6 +167,15 @@ public sealed class ProjectBuildTests
             Assert.DoesNotContain(zip.Entries, entry => entry.FullName.Contains("private", StringComparison.Ordinal));
         }
         Assert.Equal(mode != "framework_dependent" && mode != "single_file", File.Exists(Path.Combine(Path.GetDirectoryName(built.Executable)!, "coreclr.dll")));
+        using (var runtimeSource = ZipFile.OpenRead(Path.Combine(built.Directory, "runtime-source", "KNE-Runtime-Source.zip")))
+        {
+            Assert.NotNull(runtimeSource.GetEntry("LICENSE"));
+            Assert.NotNull(runtimeSource.GetEntry("LICENSE-EXCEPTION"));
+            Assert.NotNull(runtimeSource.GetEntry("Runtime/Worker/ProcessGameSession.cs"));
+            // The archive can accompany a proprietary game without publishing its scripts or encryption key.
+            Assert.DoesNotContain(runtimeSource.Entries, entry => entry.FullName.StartsWith("PlayerContent/", StringComparison.Ordinal) ||
+                entry.FullName is "kne-game.zip" or "kne-script-key.bin");
+        }
         var info = new ProcessStartInfo(built.Executable) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, RedirectStandardOutput = true, RedirectStandardError = true }; info.ArgumentList.Add("--verify-player"); info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         string binaries = Path.GetDirectoryName(built.Executable)!;
         if (mode == "single_file")

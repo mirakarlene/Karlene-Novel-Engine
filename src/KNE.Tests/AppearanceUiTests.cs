@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -138,7 +141,8 @@ public sealed class AppearanceUiTests
             {
                 await editor.OpenAsync(project);
                 var screens = Find<ListBox>(editor, "ScreensList");
-                Assert.Equal(5, screens.Items.Count);
+                Assert.Equal(new[] { "main_menu", "gameplay", "pause", "settings", "saves", "history" },
+                    screens.Items.Cast<GameScreen>().Select(screen => screen.Id));
                 var main = editor.Document!.Layout.Find("main_menu")!;
                 Find<ListBox>(editor, "ElementsList").SelectedItem = main.Elements.Single(e => e.Action == "start");
                 Find<TextBox>(editor, "ElementX").Text = "350";
@@ -189,15 +193,19 @@ public sealed class AppearanceUiTests
             try
             {
                 await editor.OpenAsync(project);
+                var existingScreens = editor.Document!.Layout.Screens.Select(screen => screen.Id).ToArray();
                 Click(editor, "AddScreenButton");
-                Assert.Equal(6, editor.Document!.Layout.Screens.Count);
                 var custom = (GameScreen)Find<ListBox>(editor, "ScreensList").SelectedItem;
+                var withCustomScreen = existingScreens.Append(custom.Id).ToArray();
+                Assert.Equal(withCustomScreen, editor.Document.Layout.Screens.Select(screen => screen.Id));
                 Find<TextBox>(editor, "ScreenName").Text = "Галерея";
                 await editor.SaveAsync(); Assert.Equal("Галерея", custom.Name);
                 Click(editor, "DeleteScreenButton");
-                Assert.Equal(5, editor.Document.Layout.Screens.Count);
-                Click(editor, "UndoAppearanceButton"); Assert.Equal(6, editor.Document.Layout.Screens.Count);
-                Click(editor, "RedoAppearanceButton"); Assert.Equal(5, editor.Document.Layout.Screens.Count);
+                Assert.Equal(existingScreens, editor.Document.Layout.Screens.Select(screen => screen.Id));
+                Click(editor, "UndoAppearanceButton");
+                Assert.Equal(withCustomScreen, editor.Document.Layout.Screens.Select(screen => screen.Id));
+                Click(editor, "RedoAppearanceButton");
+                Assert.Equal(existingScreens, editor.Document.Layout.Screens.Select(screen => screen.Id));
                 Find<ListBox>(editor, "ScreensList").SelectedItem = editor.Document.Layout.Find("gameplay");
                 Click(editor, "DeleteScreenButton");
                 Assert.NotNull(editor.Document.Layout.Find("gameplay"));
