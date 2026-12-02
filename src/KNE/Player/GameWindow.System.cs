@@ -67,9 +67,9 @@ public partial class GameWindow
         UpdatePlayClock();
     }
 
-    private async Task InitializeSystemServicesAsync(bool usesFiles)
+    private async Task InitializeSystemServicesAsync(bool usesFiles, CancellationToken token)
     {
-        var storage = await Task.Run(() => GameStartupDiagnostics.SelectStorage(project, saves.DirectoryPath), blockFlowLifetime.Token);
+        var storage = await Task.Run(() => GameStartupDiagnostics.SelectStorage(project, saves.DirectoryPath), token);
         saveStorage = storage.Effective;
         if (storage.Effective.Directory != storage.Requested.Directory)
         {
@@ -89,21 +89,13 @@ public partial class GameWindow
         systemConsent = new(systemServices.ConsentDirectory);
         if (CountSystemLaunch && !preview)
         {
-            try { await Task.Run(systemServices.RecordLaunch, blockFlowLifetime.Token); }
+            try { await Task.Run(systemServices.RecordLaunch, token); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 QueueOutput("Не удалось обновить счётчик запусков в persistent. " + error.Message);
             }
         }
-        if (usesFiles) await AskForFileAccessAsync(blockFlowLifetime.Token);
-    }
-
-    private static bool UsesFiles(GameScript script)
-    {
-        if (script.Graph is { } graph)
-            return graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
-        return LuaSyntax.Parse(script.Source).Any(token => token.Kind is LuaTokenKind.Function or LuaTokenKind.Identifier &&
-            SystemBlocks.UsesFileSystem(script.Source[token.Start..token.End]));
+        if (usesFiles) await AskForFileAccessAsync(token);
     }
 
     private Task<bool> AskForFileAccessAsync(CancellationToken token)
@@ -124,6 +116,9 @@ public partial class GameWindow
         {
             token.ThrowIfCancellationRequested();
             if (closed) throw new OperationCanceledException(token);
+            // Permission dialogs and other window-bound APIs need a visible owner.
+            // Loaded waits for the same preparation task before enabling gameplay.
+            if (showWhilePreparing && !IsVisible) Show();
             return operation();
         }, System.Windows.Threading.DispatcherPriority.Normal, token).Task;
 
@@ -312,7 +307,7 @@ public partial class GameWindow
             loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
             var replacement = new GameWindow(loadedProject, preview: preview) { CountSystemLaunch = false };
             if (Application.Current?.MainWindow == this) Application.Current.MainWindow = replacement;
-            replacement.Show();
+            await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
             exitApproved = true;
             Close();
         }

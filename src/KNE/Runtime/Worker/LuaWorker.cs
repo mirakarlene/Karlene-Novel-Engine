@@ -16,11 +16,14 @@ internal sealed record WorkerRequest(long Id, string Command, int Option = 0, st
 internal sealed record SessionSnapshot(RuntimeWindowSettings Window, StoryFrame Story, SceneVisuals Visuals,
     PreviewLocation? Location = null, JsonElement Variables = default, bool TransitionInProgress = false, double LogicMilliseconds = 0,
     IReadOnlyList<string>? PluginScreens = null, int? DialogueSpeed = null);
+internal sealed record ProjectOpening(string EntryPath, bool UsesFiles);
 internal sealed record WorkerMessage(string Type, long Id = 0, string? Text = null, SessionSnapshot? Snapshot = null,
     GameCheckpoint? Checkpoint = null, string? Error = null, string? ErrorType = null, GameErrorReport? Report = null, bool InputHandled = false,
     SystemCall? SystemCall = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    DialogueJournalSnapshot? DialogueJournal = null);
+    DialogueJournalSnapshot? DialogueJournal = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    ProjectOpening? Opening = null);
 
 internal static class LuaWorker
 {
@@ -102,6 +105,13 @@ internal static class LuaWorker
                     string? eventText = null;
                     switch (request.Command)
                     {
+                        case "inspect_opening":
+                            Send(new("result", request.Id, Opening: runtime.InspectOpening()));
+                            continue;
+                        case "prepare_opening":
+                            await runtime.PrepareOpeningAsync().ConfigureAwait(false);
+                            Send(new("result", request.Id));
+                            continue;
                         case "start": await runtime.StartAsync().ConfigureAwait(false); break;
                         case "pre_menu": await runtime.StartPreMenuAsync().ConfigureAwait(false); break;
                         case "project_event":

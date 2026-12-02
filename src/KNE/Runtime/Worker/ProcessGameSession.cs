@@ -87,6 +87,10 @@ public sealed class ProcessGameSession : IGameSession
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => ExecuteAsync("start", cancellationToken);
+    internal async Task<ProjectOpening> InspectOpeningAsync(CancellationToken token) =>
+        (await ExecuteAsync("inspect_opening", token).ConfigureAwait(false)).Opening
+        ?? throw new InvalidDataException("Lua-worker не вернул данные запуска.");
+    internal Task PrepareOpeningAsync(CancellationToken token) => ExecuteAsync("prepare_opening", token);
     internal Task StartPreMenuAsync(CancellationToken token) => ExecuteAsync("pre_menu", token);
     internal async Task<string?> RunProjectEventAsync(ProjectLifecycleEvent invocation, CancellationToken token) =>
         (await ExecuteAsync("project_event", token, text: JsonSerializer.Serialize(invocation)).ConfigureAwait(false)).Text;
@@ -315,7 +319,9 @@ public sealed class ProcessGameSession : IGameSession
                 }
                 throw CreateException(message);
             }
-            if (message.Type != "result" || message.Snapshot == null) throw new InvalidDataException("Некорректный ответ Lua.");
+            if (message.Type != "result" || message.Snapshot == null &&
+                request.Command is not ("inspect_opening" or "prepare_opening"))
+                throw new InvalidDataException("Некорректный ответ Lua.");
             lock (sync) appliedDialogueSpeedVersion = speedVersion;
             if (request.Command == "restore" && request.Checkpoint != null) playedSeconds = request.Checkpoint.PlayedSeconds;
             return message;

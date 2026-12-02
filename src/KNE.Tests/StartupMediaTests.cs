@@ -16,18 +16,23 @@ public sealed class StartupMediaTests
     [Theory]
     [InlineData(ProjectAuthoringMode.Code)]
     [InlineData(ProjectAuthoringMode.Visual)]
-    public async Task StockDiagnosticsReportsBeforeAnyProjectScriptsRun(ProjectAuthoringMode mode)
+    public async Task StockDiagnosticsRunsOnceInTheConfiguredInitializationOrder(ProjectAuthoringMode mode)
     {
         using var fixture = new TempProject();
         string path = ProjectCreator.CreateProject("Отчёт при открытии", fixture.Root, mode,
             new ProjectCreationOptions { Width = 1280, Height = 720 });
-        File.WriteAllText(Path.Combine(path, "custom.lua"), "init(-1) error('must not run during diagnostics')");
+        File.WriteAllText(Path.Combine(path, "custom.lua"), "init(1) print('INITIALIZATION_COMPLETE')");
         var project = await ProjectLoader.LoadProjectAsync(path);
         var lines = new List<string>();
-        LuaRuntime.ReportStockProjectOpening(project, GameScripts.Load(project), lines.Add, CancellationToken.None);
+        await using var worker = new ProcessGameSession(project, lines.Add);
+        await worker.InspectOpeningAsync(CancellationToken.None);
+        await worker.PrepareOpeningAsync(CancellationToken.None);
         Assert.Equal("Диагностика KNE — Отчёт при открытии", lines.FirstOrDefault());
         Assert.Contains(lines, line => line.StartsWith("Сценариев проверено:", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, line => line.Contains("Ошибка целостности", StringComparison.Ordinal));
+        Assert.Equal("INITIALIZATION_COMPLETE", lines.Last());
+        await worker.StartAsync();
+        Assert.Single(lines, line => line == "Диагностика KNE — Отчёт при открытии");
     }
 
     [Fact]

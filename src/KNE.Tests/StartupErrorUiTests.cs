@@ -26,12 +26,12 @@ public sealed class StartupErrorUiTests
             : "function main() end");
         if (!sameFile) fixture.Write("game/scenes/other.lua", "function main() end");
         var project = await fixture.LoadAsync();
-        await Sta(() =>
+        await Sta(async () =>
         {
             var window = new GameWindow(project);
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                await window.ShowPreparedAsync();
                 AssertErrorScreen(window);
                 string message = Find<TextBox>(window, "StartupErrorMessage").Text;
                 Assert.Contains("main", message);
@@ -41,7 +41,6 @@ public sealed class StartupErrorUiTests
                 Assert.Empty(Find<TextBlock>(window, "ConsoleOutput").Text);
             }
             finally { window.Close(); }
-            return Task.CompletedTask;
         });
     }
 
@@ -55,18 +54,17 @@ public sealed class StartupErrorUiTests
         fixture.Write("game/scripts/gamelogic.lua", "error('INIT_MUST_NOT_RUN')");
         fixture.Write("engine/game.json", mainMenu ? "{\"main_menu\":true}" : "{\"main_menu\":false}");
         var project = await fixture.LoadAsync();
-        await Sta(() =>
+        await Sta(async () =>
         {
             var window = new GameWindow(project);
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                await window.ShowPreparedAsync();
                 AssertErrorScreen(window);
                 Assert.Contains("main", Find<TextBox>(window, "StartupErrorMessage").Text);
                 Assert.DoesNotContain("INIT_MUST_NOT_RUN", Find<TextBox>(window, "StartupErrorMessage").Text);
             }
             finally { window.Close(); }
-            return Task.CompletedTask;
         });
     }
 
@@ -87,9 +85,12 @@ public sealed class StartupErrorUiTests
             var window = new GameWindow(project, store);
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-                Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
-                await InvokeTask(window, "StartGameAsync");
+                await window.ShowPreparedAsync();
+                if (!initializerFails)
+                {
+                    Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
+                    await InvokeTask(window, "StartGameAsync");
+                }
                 AssertErrorScreen(window);
                 Assert.Contains("STARTUP_FAILURE_MARKER", Find<TextBox>(window, "StartupErrorMessage").Text);
                 Invoke(window, "RenderOutput");
@@ -102,28 +103,45 @@ public sealed class StartupErrorUiTests
     }
 
     [Fact]
-    public async Task ValidMain_MenuDoesNotExecuteIt_AndStartRunsIt()
+    public async Task PreparedOpening_RunsOrderedInitializersBeforeShowingAndUsesTheirWorkerOnStart()
     {
         using var fixture = new TempProject();
-        fixture.Write("game/scenes/main.krl", "function main() d(nil, 'MAIN_EXECUTED_ON_START') end");
-        fixture.Write("game/scripts/gamelogic.lua", "print('INIT_EXECUTED_ON_START')");
+        fixture.Write("game/scenes/main.krl", "function main() d(nil, init_order); d(nil, 'second') end");
+        fixture.Write("game/scripts/gamelogic.lua", "init_order = init_order .. 'middle '");
+        fixture.Write("first.lua", "init(-1) init_order = 'first '");
+        fixture.Write("last.lua", "init(2) init_order = init_order .. 'last'; print('INITIALIZED')");
+        await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { LoadingIndicator = true });
         var project = await fixture.LoadAsync();
         await Sta(async () =>
         {
-            var window = new GameWindow(project);
+            var window = new GameWindow(project, new GameSaveStore(project.Path).WithInstantDialogue());
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                int? preparedPidAtShow = null;
+                var prepared = typeof(GameWindow).GetField("preparedSession", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                window.IsVisibleChanged += (_, args) =>
+                {
+                    if (args.NewValue is true)
+                        preparedPidAtShow = (prepared.GetValue(window) as ProcessGameSession)?.WorkerProcessId;
+                };
+                await window.ShowPreparedAsync();
+                Assert.NotNull(preparedPidAtShow);
                 Assert.Equal(Visibility.Visible, Find<Border>(window, "MenuOverlay").Visibility);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
                 Assert.Empty(Find<TextBlock>(window, "DialogueText").Text);
-                Assert.Empty(Find<TextBlock>(window, "ConsoleOutput").Text);
-                Assert.True(Find<Button>(window, "StartButton").IsEnabled);
+                var notice = Find<Border>(window, "NoticePanel");
+                bool showedBusyNotice = false;
+                notice.IsVisibleChanged += (_, args) => showedBusyNotice |= args.NewValue is true;
                 await InvokeTask(window, "StartGameAsync");
+                var runtime = (ProcessGameSession)typeof(GameWindow).GetField("runtime", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                Assert.Equal(preparedPidAtShow, runtime.WorkerProcessId);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "MenuOverlay").Visibility);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
-                Assert.Equal("MAIN_EXECUTED_ON_START", Find<TextBlock>(window, "DialogueText").Text);
-                Assert.Contains("INIT_EXECUTED_ON_START", Find<TextBlock>(window, "ConsoleOutput").Text);
+                Assert.Equal("first middle last", Find<TextBlock>(window, "DialogueText").Text);
+                Assert.Single(Find<TextBlock>(window, "ConsoleOutput").Text.Split('\n'), line => line.Trim() == "INITIALIZED");
+                await window.ContinueDialogueAsync();
+                Assert.Equal("second", Find<TextBlock>(window, "DialogueText").Text);
+                Assert.False(showedBusyNotice);
             }
             finally { window.Close(); }
         });
@@ -142,9 +160,7 @@ public sealed class StartupErrorUiTests
             var window = new GameWindow(project);
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-                var initialization = (Task)typeof(GameWindow).GetField("systemInitialization", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-                await initialization;
+                await window.ShowPreparedAsync();
                 Assert.Equal(Visibility.Visible, Find<Border>(window, "NoticePanel").Visibility);
                 Assert.Contains("папку сохранений", Find<TextBlock>(window, "NoticeText").Text);
                 await InvokeTask(window, "StartGameAsync");
@@ -173,7 +189,7 @@ public sealed class StartupErrorUiTests
             window.Closed += (_, _) => closed = true;
             try
             {
-                window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                await window.ShowPreparedAsync();
                 string message = Find<TextBox>(window, "StartupErrorMessage").Text;
                 foreach (Key key in new[] { Key.F3, Key.Escape, Key.Space, Key.F11 })
                 {

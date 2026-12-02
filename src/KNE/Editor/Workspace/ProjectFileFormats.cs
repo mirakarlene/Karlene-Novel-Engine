@@ -58,10 +58,21 @@ internal static class ProjectFileFormats
     private const string Page = "M5,1 H19 L27,9 V31 H5 Z M19,1 V9 H27";
     private const string FolderShape = "M2,7 H13 L16,11 H30 V27 H2 Z";
     internal const string LuaMark = "M11,20 A5,5 0 1 0 21,20 A5,5 0 1 0 11,20 M21,14 A2,2 0 1 0 25,14 A2,2 0 1 0 21,14";
+    // Each realized tree row has its own visual, but the icon outlines are immutable.
+    private static readonly Geometry PageGeometry = FrozenGeometry(Page);
+    private static readonly Geometry FolderGeometry = FrozenGeometry(FolderShape);
+    private static readonly Geometry TableGeometry = FrozenGeometry("M9,14 H23 V25 H9 Z M9,18 H23 M9,21.5 H23 M16,14 V25");
+    private static readonly Geometry LuaGeometry = FrozenGeometry(LuaMark);
+    private static Geometry FrozenGeometry(string path)
+    {
+        var geometry = Geometry.Parse(path);
+        geometry.Freeze();
+        return geometry;
+    }
 
     internal static FrameworkElement BlankFileIcon()
     {
-        var icon = new Path { Data = Geometry.Parse(Page), Width = 32, Height = 32, StrokeThickness = 1.5 };
+        var icon = new Path { Data = PageGeometry, Width = 32, Height = 32, StrokeThickness = 1.5 };
         icon.SetResourceReference(Shape.StrokeProperty, "Editor.Text");
         return icon;
     }
@@ -70,18 +81,18 @@ internal static class ProjectFileFormats
     {
         var color = new SolidColorBrush((Color)ColorConverter.ConvertFromString(format.Color));
         var canvas = new System.Windows.Controls.Canvas { Width = 32, Height = 32 };
-        canvas.Children.Add(new Path { Data = Geometry.Parse(format.IsDirectory ? FolderShape : Page), Stroke = color, StrokeThickness = 1.5 });
+        canvas.Children.Add(new Path { Data = format.IsDirectory ? FolderGeometry : PageGeometry, Stroke = color, StrokeThickness = 1.5 });
         if (format == Csv)
         {
             canvas.Children.Add(new Path
             {
-                Data = Geometry.Parse("M9,14 H23 V25 H9 Z M9,18 H23 M9,21.5 H23 M16,14 V25"),
+                Data = TableGeometry,
                 Stroke = color, StrokeThickness = 1
             });
         }
         else if (format.Extension is ".lua" or ".vlua")
         {
-            var mark = new Path { Data = Geometry.Parse(LuaMark), Fill = color };
+            var mark = new Path { Data = LuaGeometry, Fill = color };
             if (format == VisualLua) mark.RenderTransform = new RotateTransform(180, 16, 19);
             canvas.Children.Add(mark);
         }

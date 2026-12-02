@@ -37,13 +37,13 @@ public partial class GameWindow
         DefaultBackground.Margin = DefaultBackgroundImage.Margin = BackgroundImage.Margin = margin;
     }
 
-    internal void ShowVmTest(Window editor)
+    internal Task ShowVmTestAsync(Window editor, CancellationToken token)
     {
         var area = WorkAreaFor(editor);
         vmInitialArea = area;
         WindowStartupLocation = WindowStartupLocation.Manual;
         ApplyVmBounds(area, Width, Height);
-        Show();
+        return ShowPreparedAsync(token);
     }
 
     private static Rect WorkAreaFor(Window editor)

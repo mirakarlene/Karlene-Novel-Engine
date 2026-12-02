@@ -268,7 +268,6 @@ public sealed class PlayerProgressOptionsTests
         try
         {
             await InvokeTask(window, "StartGameAsync"); var cache = Field<SceneAssetCache>(window, "assets");
-            if (enabled) await WaitUntil(window, () => cache.CachedCount == 2); else Assert.Null(Field<object?>(window, "preloading"));
             Assert.Equal(enabled ? 2 : 1, cache.CachedCount); Assert.Equal(enabled ? 8 : 4, cache.CachedBytes);
             Assert.Equal("waiting", Field<IGameSession>(window, "runtime").Story.Text);
         }

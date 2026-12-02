@@ -8,6 +8,21 @@ namespace KNE.Tests;
 public sealed class GraphicsFramePacingRegressionTests
 {
     [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(144)]
+    public void FramePacer_AcceptsEachCompositionTimestampRoundedToWpfTicks(int refresh)
+    {
+        var pacer = new FramePacer();
+        for (int frame = 0; frame <= refresh * 2; frame++)
+        {
+            double time = TimeSpan.FromTicks(frame * (long)TimeSpan.TicksPerSecond / refresh).TotalSeconds;
+            Assert.True(pacer.ShouldRender(time, refresh));
+            Assert.False(pacer.ShouldRender(time, refresh));
+        }
+    }
+
+    [Theory]
     [InlineData(30, 30)]
     [InlineData(60, 60)]
     [InlineData(144, 144)]
