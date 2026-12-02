@@ -28,13 +28,24 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
         var window = Create(fixture);
         try
         {
+            // Scroll metrics must come from the window's live layout. Arranging
+            // detached content can leave the extent from the previous scroll mode.
+            window.Width = 1100;
+            window.Height = 700;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -10000;
+            window.Top = -10000;
+            window.ShowInTaskbar = false;
+            window.ShowActivated = false;
+            window.Show();
+            await WaitForPreferencesAsync(window);
             await WorkspaceTabsTests.Invoke(window, "OpenProjectAsync", fixture.ProjectPath, false);
-            Layout(window, 1100);
+            window.UpdateLayout();
             var tree = Find<TreeView>(window, "ProjectFilesTree");
             var node = tree.Items.Cast<ProjectTreeNode>().Single(item => item.Name == "chapters");
             var folder = Assert.IsType<TreeViewItem>(tree.ItemContainerGenerator.ContainerFromItem(node));
             folder.IsExpanded = true;
-            Layout(window, 1100);
+            window.UpdateLayout();
             var scroll = FileBrowserDesignTests.Descendants(tree).OfType<ScrollViewer>().Single();
             string longName = new string('д', 120) + ".txt";
             var label = FileBrowserDesignTests.Descendants(folder).OfType<TextBlock>().Single(item => item.Text == longName);
@@ -46,10 +57,10 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
             Assert.InRange(trimmedWidth, 1, scroll.ViewportWidth - 1);
             var treeColumn = Assert.IsType<Grid>(tree.Parent).ColumnDefinitions[0];
             treeColumn.Width = new GridLength(280);
-            Layout(window, 1100);
+            window.UpdateLayout();
             Assert.True(label.ActualWidth > trimmedWidth);
             treeColumn.Width = new GridLength(220);
-            Layout(window, 1100);
+            window.UpdateLayout();
             Assert.Equal(trimmedWidth, label.ActualWidth, 1);
 
             Invoke(window, "BtnSettings_Click", window, new RoutedEventArgs());
@@ -59,11 +70,8 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
             await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");
             Assert.True((await Store(fixture).LoadAsync()).ScrollLongProjectTreeNames);
             Invoke(window, "ShowPanel", Find<Grid>(window, "ProjectPanel"));
-            Layout(window, 1100);
-            // ScrollViewer publishes its extent on LayoutUpdated after the
-            // template has applied the new horizontal scrolling policy.
             await Idle(window);
-            Layout(window, 1100);
+            window.UpdateLayout();
             scroll = FileBrowserDesignTests.Descendants(tree).OfType<ScrollViewer>().Single();
 
             Assert.Equal(TextTrimming.None, label.TextTrimming);
@@ -84,11 +92,11 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
             thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
             thumb.RaiseEvent(new DragDeltaEventArgs(40, 0) { RoutedEvent = Thumb.DragDeltaEvent });
             thumb.RaiseEvent(new DragCompletedEventArgs(40, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-            Layout(window, 1100);
+            window.UpdateLayout();
             Assert.True(scroll.HorizontalOffset > 0);
             folder.IsExpanded = false;
             await Idle(window);
-            Layout(window, 1100);
+            window.UpdateLayout();
             Assert.True(scroll.ScrollableWidth > 0);
             Assert.Equal(0, scroll.HorizontalOffset);
 
@@ -105,7 +113,8 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
             mode.SelectedIndex = 0;
             await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");
             Invoke(window, "ShowPanel", Find<Grid>(window, "ProjectPanel"));
-            Layout(window, 1100);
+            await Idle(window);
+            window.UpdateLayout();
             Assert.Equal(Visibility.Collapsed, scroll.ComputedHorizontalScrollBarVisibility);
             Assert.Equal(0, scroll.ScrollableWidth);
         }
@@ -382,9 +391,14 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
     private static object? Invoke(object owner, string method, params object[] args) => owner.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(owner, args);
     private static void Layout(MainWindow window, int width) => FileBrowserDesignTests.Layout((FrameworkElement)window.Content, new(width, 700));
     private static async Task Idle(MainWindow window) { for (int i = 0; i < 10; i++) await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
-    private static async Task LoadPreferences(MainWindow window)
+    private static Task LoadPreferences(MainWindow window)
     {
         Invoke(window, "Window_Loaded", window, new RoutedEventArgs());
+        return WaitForPreferencesAsync(window);
+    }
+
+    private static async Task WaitForPreferencesAsync(MainWindow window)
+    {
         for (int i = 0; i < 200; i++) { await Idle(window); if (!(bool)typeof(MainWindow).GetField("busy", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!) return; await Task.Delay(10); }
         throw new TimeoutException("Preferences did not load.");
     }
