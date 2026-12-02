@@ -5,7 +5,7 @@
 param(
     [ValidateSet('CI', 'GPU')]
     [string] $Profile = 'CI',
-    [switch] $RestrictedChild
+    [string] $LogPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,34 +46,56 @@ try {
 }
 finally { $identity.Dispose() }
 
-if ($RestrictedChild) {
-    # The native child has a separate console. Preserve all output for the CI log.
+if ($LogPath) {
+    # The test account has a separate console. Preserve all output for the CI log.
     try {
-        if ($administrator) { throw 'The test child still has administrator privileges.' }
-        Invoke-ProfileTests *> $env:KNE_RESTRICTED_TEST_LOG
+        if ($administrator) { throw 'The test account has administrator privileges.' }
+        Invoke-ProfileTests *> $LogPath
     }
     catch {
-        $_ | Out-File -LiteralPath $env:KNE_RESTRICTED_TEST_LOG -Append -Encoding utf8
+        $_ | Out-File -LiteralPath $LogPath -Append -Encoding utf8
         exit 1
     }
 }
 elseif ($administrator) {
-    if (-not ('StandardUserProcess' -as [type])) {
-        Add-Type -Path (Join-Path $PSScriptRoot 'StandardUserProcess.cs')
+    if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+        throw 'Run this profile from a PowerShell session without administrator rights.'
     }
-    $log = [IO.Path]::GetTempFileName()
-    $env:KNE_RESTRICTED_TEST_LOG = $log
+
+    # Hosted Windows runners start elevated. A dedicated account gives WPF and
+    # plugin workers a normal Windows logon, with write access to this checkout.
+    $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+    $reportDirectory = New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot "../TestResults/$Profile")
+    $log = Join-Path $reportDirectory.FullName 'test-output.log'
+    if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
+
+    $name = 'kne-ci-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+    $password = ConvertTo-SecureString ("aA1!" + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+    $account = New-LocalUser -Name $name -Password $password -Description 'Temporary KNE Actions test account'
+    $sid = '*' + $account.SID.Value
     try {
-        $shell = Join-Path $PSHOME 'pwsh.exe'
-        $command = "`"$shell`" -NoLogo -NoProfile -NonInteractive -File `"$PSCommandPath`" -Profile $Profile -RestrictedChild"
-        $status = [StandardUserProcess]::Run($shell, $command)
-        Get-Content -LiteralPath $log -Encoding utf8
-        if ($status -ne 0) { throw ('The standard-user test process failed (exit code 0x{0:X8}).' -f $status) }
-        if ((Get-Item -LiteralPath $log).Length -eq 0) { throw 'The test child produced no output.' }
+        Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $account
+        icacls.exe $workspace /grant "${sid}:(OI)(CI)M" /Q
+        if ($LASTEXITCODE -ne 0) { throw 'Could not grant the test account access to the checkout.' }
+
+        $process = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') `
+            -ArgumentList "-NoLogo -NoProfile -NonInteractive -File `"$PSCommandPath`" -Profile $Profile -LogPath `"$log`"" `
+            -WorkingDirectory $workspace -Credential ([pscredential]::new(".\$name", $password)) `
+            -LoadUserProfile -WindowStyle Hidden -PassThru
+        try {
+            $process.WaitForExit()
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Encoding utf8 }
+            if ($process.ExitCode -ne 0) {
+                throw ('The standard-user test process failed (exit code 0x{0:X8}).' -f $process.ExitCode)
+            }
+            if (!(Test-Path -LiteralPath $log)) { throw 'The test process produced no output.' }
+        }
+        finally { $process.Dispose() }
     }
     finally {
-        Remove-Item Env:KNE_RESTRICTED_TEST_LOG
-        Remove-Item -LiteralPath $log
+        icacls.exe $workspace /remove:g $sid /Q
+        Remove-LocalUser -SID $account.SID
+        $password.Dispose()
     }
 }
 else {
