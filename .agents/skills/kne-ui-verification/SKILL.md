@@ -11,16 +11,16 @@ description: Проверяет изменения WPF-интерфейса Karl
 
 | Что изменилось | Существующее покрытие |
 | --- | --- |
-| «Параметры проекта» или «Параметры сцены» | [CompactParameterWindowsTests](../../../tests/KNE.Tests/CompactParameterWindowsTests.cs) проверяет страницы, доступность условных полей и отсутствие обрезания. Размеры проекта 780×840 и 740×680, размеры сцены 780×640 и 740×600. |
-| Настройки KNE и режимы коррекции цвета | [AccessibilityUiTests](../../../tests/KNE.Tests/AccessibilityUiTests.cs) проверяет минимальный размер и применение настроек. Для имён элементов, цвета и различимости категорий см. [kne-ui-accessibility](../kne-ui-accessibility/SKILL.md). |
-| Запуск игры, меню, окно рантайма или расположение элементов сцены | [EngineWindowTests](../../../tests/KNE.Tests/EngineWindowTests.cs) проверяет запуск, меню и начальный размер. [GameplayUiTests](../../../tests/KNE.Tests/GameplayUiTests.cs) проверяет компоновку сцены, диалога и зон клика. |
-| Встроенный предпросмотр | [ScenePreviewUiTests](../../../tests/KNE.Tests/ScenePreviewUiTests.cs) проверяет ресурсы темы, спрайт и диалог на реальном WPF-экране предпросмотра. |
-| Масштабирование слоя с анимированным фоном и шейдером | [WavePostProcessingTests](../../../tests/KNE.Tests/WavePostProcessingTests.cs) проверяет обновление текстур при изменении размера. Для этого случая включи `KNE_GPU_TEST=1` при наличии подходящего Windows GPU. |
+| «Параметры проекта» или «Параметры сцены» | [CompactParameterWindowsTests](../../../src/KNE.Tests/CompactParameterWindowsTests.cs) проверяет страницы, доступность условных полей и отсутствие обрезания. Размеры проекта 780×840 и 740×680, размеры сцены 780×640 и 740×600. |
+| Настройки KNE и режимы коррекции цвета | [AccessibilityUiTests](../../../src/KNE.Tests/AccessibilityUiTests.cs) проверяет минимальный размер и применение настроек. Для имён элементов, цвета и различимости категорий см. [kne-ui-accessibility](../kne-ui-accessibility/SKILL.md). |
+| Запуск игры, меню, окно рантайма или расположение элементов сцены | [EngineWindowTests](../../../src/KNE.Tests/EngineWindowTests.cs) проверяет запуск, меню и начальный размер. [GameplayUiTests](../../../src/KNE.Tests/GameplayUiTests.cs) проверяет компоновку сцены, диалога и зон клика. |
+| Встроенный предпросмотр | [ScenePreviewUiTests](../../../src/KNE.Tests/ScenePreviewUiTests.cs) проверяет ресурсы темы, спрайт и диалог на реальном WPF-экране предпросмотра. |
+| Масштабирование слоя с анимированным фоном и шейдером | [WavePostProcessingTests](../../../src/KNE.Tests/WavePostProcessingTests.cs) проверяет обновление текстур при изменении размера. Для этого случая включи `KNE_GPU_TEST=1` при наличии подходящего Windows GPU. |
 
-Выполняй целевые тесты из корня репозитория на Windows. Пример для окон параметров:
+Выполняй целевые тесты из каталога `src` на Windows. Пример для окон параметров:
 
 ~~~powershell
-dotnet test tests/KNE.Tests/KNE.Tests.csproj -c Release --filter 'FullyQualifiedName~KNE.Tests.CompactParameterWindowsTests'
+dotnet test KNE.Tests/KNE.Tests.csproj -c Release --filter 'FullyQualifiedName~KNE.Tests.CompactParameterWindowsTests'
 ~~~
 
 При необходимости сохрани снимки во временный каталог через уже поддерживаемые переменные `KNE_COMPACT_RENDER` для компактных окон, `KNE_RENDER_DIR` для тестов игрового окна и `KNE_EDITOR_RENDER` для предпросмотра и поддерживающих его тестов редактора. Укажи абсолютный путь к каталогу. Снимок подтверждает визуальную проверку после просмотра. Результат теста подтверждает только его утверждения.

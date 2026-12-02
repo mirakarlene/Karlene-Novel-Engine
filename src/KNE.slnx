@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/tests/">
+    <Project Path="KNE.Tests/KNE.Tests.csproj" />
+  </Folder>
+  <Project Path="KNE/KNE.csproj" />
+</Solution>

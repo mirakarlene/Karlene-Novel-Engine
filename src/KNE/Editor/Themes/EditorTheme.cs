@@ -21,7 +21,7 @@ public static class EditorTheme
         {
             foreach (string file in new[] { "Theme.xaml", "EditorStyles.xaml" })
             {
-                string uri = "/KNE;component/src/Editor/Themes/" + file;
+                string uri = "/KNE;component/Editor/Themes/" + file;
                 if (!window.Resources.MergedDictionaries.Any(dictionary => dictionary.Source?.OriginalString.EndsWith(file, StringComparison.Ordinal) == true))
                     window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(uri, UriKind.Relative) });
             }
