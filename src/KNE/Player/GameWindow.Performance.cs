@@ -17,6 +17,7 @@ public partial class GameWindow
     private ScenePerformanceSettings activeScenePerformance = new();
     private string? performanceScene;
     private string? performanceFunction;
+    private (string File, string Function)? preparedImageScene;
     private bool scenePolicyChanged;
     private readonly TextBlock performanceText = new() { Foreground = Brushes.White, FontFamily = new("Consolas"), FontSize = 12 };
     private Border? performanceOverlay;
@@ -135,6 +136,11 @@ public partial class GameWindow
         if (shaders != null) _ = shaders.SetActiveAsync(runtime.Visuals.ShaderSuppressions.Length == 0 ? runtime.Visuals.Shaders : []);
         if (path != performanceScene || function != performanceFunction)
         {
+            // Some callers publish a session snapshot directly. Preserve the unload policy
+            // even if the snapshot did not pass through the asynchronous scene preparation.
+            if (performanceScene != null && project.Engine.Performance.UnloadPreviousScene &&
+                runtime.Visuals.Scene is { } scene && preparedImageScene != (scene.File, scene.Function))
+                assets.RetainForScene(project, runtime.Visuals);
             performanceScene = path; performanceFunction = function; activeScenePerformance = project.Engine.ScenePerformance.For(path, function);
             AnimatedBackdrop.SetQuality(activeScenePerformance.EffectsQuality);
             sceneEffects?.Stop(); scenePolicyChanged = true;
@@ -188,13 +194,15 @@ public partial class GameWindow
     {
         var visuals = runtime.Visuals;
         var current = visuals.Scene;
-        if (closed || current == null || current.Exited || previous?.File == current.File) return;
+        if (closed || current == null || current.Exited ||
+            previous?.File == current.File && previous.Function == current.Function) return;
         bool unload = previous != null && project.Engine.Performance.UnloadPreviousScene;
         string path = Path.IsPathFullyQualified(current.File) ? Path.GetRelativePath(project.Path, current.File) : current.File;
         try
         {
             if (project.Engine.Performance.Preloading) await assets.PreloadAsync(project, path, visuals, unload, token);
             else if (unload) assets.RetainForScene(project, visuals);
+            preparedImageScene = (current.File, current.Function);
         }
         catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
         { EngineDiagnostics.Trace("Предзагрузка ресурсов", error.Message); }

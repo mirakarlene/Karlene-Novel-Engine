@@ -18,6 +18,7 @@ public partial class GameWindow
     {
         scenePresentationSuspended = true;
         performanceScene = performanceFunction = null;
+        preparedImageScene = null;
         BackgroundImage.Source = CharacterImage.Source = DefaultBackgroundImage.Source = null;
         sceneEffects?.Stop();
         SceneTitle.Visibility = Visibility.Collapsed;

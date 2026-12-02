@@ -35,6 +35,7 @@ public partial class GameWindow : Window
     private bool loaded;
     private bool showWhilePreparing;
     private ProcessGameSession? preparedSession;
+    private int preparedTextSpeed;
     private bool startupFailed;
     private bool fullscreen;
     private WindowState previousWindowState;
@@ -159,14 +160,15 @@ public partial class GameWindow : Window
             var opening = await candidate.InspectOpeningAsync(token);
             if (initializeServices)
                 await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token));
-            if (preferences.TextSpeed is { } speed && candidate.EffectiveDialogueSpeed != speed)
-                candidate.SetPlayerDialogueSpeed(speed);
+            int speed = preferences.TextSpeed;
+            if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
             candidate.PresentationLanguage = preferences.Language;
             await candidate.PrepareOpeningAsync(token);
             var menuVisuals = UsesMainMenu ? SceneVisuals.Empty with { OverlayScreen = "main_menu" } : null;
             await assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token);
             token.ThrowIfCancellationRequested();
             preparedSession = candidate;
+            preparedTextSpeed = speed;
         }
         catch { await candidate.DisposeAsync(); throw; }
     }
@@ -295,8 +297,16 @@ public partial class GameWindow : Window
         await ExecuteAsync(async () =>
         {
             if (openingPreparation != null) await openingPreparation.WaitAsync(execution!.Token);
+            // An explicit settings change must be visible to init and reproducible
+            // when loading a save, so only reuse a worker with matching input settings.
+            if (preparedSession is { } obsolete && preparedTextSpeed != preferences.TextSpeed)
+            {
+                preparedSession = null;
+                await obsolete.DisposeAsync();
+            }
             var candidate = preparedSession ?? CreateGameSession();
             preparedSession = null;
+            candidate.PresentationLanguage = preferences.Language;
             double previousPlayTime = ReadPlayTime();
             ResetPlayTime();
             try { await candidate.StartAsync(execution!.Token); }
