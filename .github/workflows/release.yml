@@ -1,6 +1,12 @@
 name: Build Day release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Git tag, for example 3.4.5+epoch.2.20261202T140500Z
+        required: true
+        type: string
   push:
     tags:
       # Select Day tags by shape. The parser also checks the epoch and calendar date.
@@ -15,8 +21,14 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    concurrency:
+      group: kne-day-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The dispatch branch supplies the workflow, while the tag supplies the source.
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -24,14 +36,20 @@ jobs:
       - name: Read release version
         id: version
         shell: pwsh
+        env:
+          KNE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $version = ./src/tools/Get-KneVersion.ps1 -Tag $env:GITHUB_REF_NAME
+          $version = ./src/tools/Get-KneVersion.ps1 -Tag $env:KNE_TAG
           if ($version.Channel -ne 'day') {
             throw 'The Day workflow only publishes tags for the day channel.'
           }
 
           "KNE_VERSION=$($version.SemVer)" >> $env:GITHUB_ENV
           "KNE_DISPLAY_VERSION=$($version.DisplayVersion)" >> $env:GITHUB_ENV
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+          "tag=$($version.SemVer)" >> $env:GITHUB_OUTPUT
           "title=Karlene Novel Engine — v$($version.DisplayVersion)" >> $env:GITHUB_OUTPUT
           # Keep the asset name free of the '+' GitHub may normalize on upload.
           "asset=publish/KarleneNovelEngine-$($version.DisplayVersion)-win-x64.zip" >> $env:GITHUB_OUTPUT
@@ -75,10 +93,29 @@ jobs:
             (Join-Path $PWD $env:KNE_RELEASE_ASSET)
           )
 
+      - name: Check that the release is unpublished
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KNE_RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # The release action can replace assets on an existing release.
+          $tag = [Uri]::EscapeDataString($env:KNE_RELEASE_TAG)
+          $uri = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json" }
+          $release = Invoke-RestMethod -Uri $uri -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable status
+          if ($status -eq 200 -and !$release.draft) {
+            throw "Release $env:KNE_RELEASE_TAG is already published."
+          }
+          if ($status -notin 200, 404) {
+            throw "Unable to check whether $env:KNE_RELEASE_TAG is published (HTTP $status)."
+          }
+
       - name: Create draft release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ steps.version.outputs.commit }}
           name: ${{ steps.version.outputs.title }}
           draft: true
           prerelease: false

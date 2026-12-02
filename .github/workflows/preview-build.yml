@@ -4,7 +4,11 @@ on:
   workflow_call:
     inputs:
       channel:
-        description: Expected channel in the pushed tag
+        description: Expected channel in the tag
+        required: true
+        type: string
+      tag:
+        description: Git tag to build
         required: true
         type: string
 
@@ -14,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Resolve a manual tag explicitly and keep automatic builds pinned to the push commit.
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
 
       - name: Read build version
@@ -21,8 +27,9 @@ jobs:
         shell: pwsh
         env:
           KNE_EXPECTED_CHANNEL: ${{ inputs.channel }}
+          KNE_TAG: ${{ inputs.tag }}
         run: |
-          $version = ./src/tools/Get-KneVersion.ps1 -Tag $env:GITHUB_REF_NAME
+          $version = ./src/tools/Get-KneVersion.ps1 -Tag $env:KNE_TAG
           if ($version.Channel -cne $env:KNE_EXPECTED_CHANNEL) {
             throw "Expected a $env:KNE_EXPECTED_CHANNEL tag, got $($version.Channel)."
           }
