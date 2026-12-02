@@ -1,0 +1,88 @@
+name: Create tag and build
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Build channel
+        required: true
+        type: choice
+        options:
+          - indev
+          - nighty
+          - day
+      version:
+        description: Major.Minor.Patch, for example 3.4.5
+        required: true
+        type: string
+      epoch:
+        description: Greek epoch number from 1 to 24
+        required: true
+        type: number
+
+jobs:
+  tag-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Require main
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -cne 'refs/heads/main') {
+            throw 'Select main in Run workflow before creating a KNE tag.'
+          }
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create tag and dispatch the build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KNE_CHANNEL: ${{ inputs.channel }}
+          KNE_CORE_VERSION: ${{ inputs.version }}
+          KNE_EPOCH: ${{ inputs.epoch }}
+        run: |
+          if ($env:KNE_CORE_VERSION -cnotmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z') {
+            throw 'Version must have the form Major.Minor.Patch.'
+          }
+          $workflow = switch -CaseSensitive ($env:KNE_CHANNEL) {
+            'indev' { 'indev.yml' }
+            'nighty' { 'nighty.yml' }
+            'day' { 'release.yml' }
+            default { throw "Unknown KNE channel '$env:KNE_CHANNEL'." }
+          }
+
+          $repoApi = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+            'X-GitHub-Api-Version' = '2026-03-10'
+          }
+          # The workflow run's creation time makes the tag stable across retry attempts.
+          $run = Invoke-RestMethod -Uri "$repoApi/actions/runs/$env:GITHUB_RUN_ID" -Headers $headers
+          $createdAt = [DateTimeOffset] $run.created_at
+          $timestamp = $createdAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+          $suffix = if ($env:KNE_CHANNEL -ceq 'day') { '' } else { "-$env:KNE_CHANNEL" }
+          $tag = "$($env:KNE_CORE_VERSION)$suffix+epoch.$($env:KNE_EPOCH).$timestamp"
+          $version = ./src/tools/Get-KneVersion.ps1 -Tag $tag
+
+          # POST creates the ref only if its name is free. The dispatch SHA is the selected main snapshot.
+          $refBody = @{ ref = "refs/tags/$($version.SemVer)"; sha = $env:GITHUB_SHA } | ConvertTo-Json -Compress
+          $null = Invoke-RestMethod -Uri "$repoApi/git/refs" -Headers $headers -Method Post -ContentType 'application/json' -Body $refBody
+          "Created tag $($version.SemVer) at $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
+
+          # A ref created with GITHUB_TOKEN does not fire the channel's tag-push workflow.
+          $buildBody = @{ ref = 'main'; inputs = @{ tag = $version.SemVer } } | ConvertTo-Json -Compress
+          try {
+            $build = Invoke-RestMethod -Uri "$repoApi/actions/workflows/$workflow/dispatches" -Headers $headers -Method Post -ContentType 'application/json' -Body $buildBody
+          } catch {
+            "To retry the build, run $workflow manually with tag $($version.SemVer)." >> $env:GITHUB_STEP_SUMMARY
+            throw
+          }
+          if ($build.html_url) {
+            "[Open the build run]($($build.html_url))" >> $env:GITHUB_STEP_SUMMARY
+          }
