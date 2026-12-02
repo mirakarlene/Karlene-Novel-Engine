@@ -13,8 +13,6 @@ public static class StandardUserProcess
     private const uint DisableMaxPrivilege = 0x1;
     private const uint CreateNewConsole = 0x10;
     private const uint UseShowWindow = 0x1;
-    private const int TokenIntegrityLevel = 25;
-    private const uint IntegrityGroup = 0x20;
 
     public static int Run(string executable, string commandLine)
     {
@@ -32,7 +30,6 @@ public static class StandardUserProcess
 
             using (token)
             {
-                SetMediumIntegrity(token);
                 // Give the child its own hidden console. Console initialization on the
                 // hosted runner can fail when its parent and child have different tokens.
                 var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Flags = UseShowWindow };
@@ -53,36 +50,13 @@ public static class StandardUserProcess
         finally { Marshal.FreeHGlobal(administratorSid); }
     }
 
-    private static void SetMediumIntegrity(SafeAccessTokenHandle token)
-    {
-        var medium = new SecurityIdentifier("S-1-16-8192");
-        int headerSize = Marshal.SizeOf<SidAndAttributes>();
-        int size = headerSize + medium.BinaryLength;
-        IntPtr buffer = Marshal.AllocHGlobal(size);
-        try
-        {
-            // TOKEN_MANDATORY_LABEL consists of a SID_AND_ATTRIBUTES and the SID it points to.
-            IntPtr sid = IntPtr.Add(buffer, headerSize);
-            WriteSid(medium, sid);
-            Marshal.StructureToPtr(new SidAndAttributes { Sid = sid, Attributes = IntegrityGroup }, buffer, false);
-            if (SetTokenInformation(token, TokenIntegrityLevel, buffer, size) == 0)
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Setting medium token integrity failed.");
-        }
-        finally { Marshal.FreeHGlobal(buffer); }
-    }
-
     private static IntPtr AllocateSid(SecurityIdentifier value)
-    {
-        IntPtr pointer = Marshal.AllocHGlobal(value.BinaryLength);
-        WriteSid(value, pointer);
-        return pointer;
-    }
-
-    private static void WriteSid(SecurityIdentifier value, IntPtr pointer)
     {
         var bytes = new byte[value.BinaryLength];
         value.GetBinaryForm(bytes, 0);
+        IntPtr pointer = Marshal.AllocHGlobal(bytes.Length);
         Marshal.Copy(bytes, 0, pointer, bytes.Length);
+        return pointer;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -114,9 +88,6 @@ public static class StandardUserProcess
     private static extern int CreateRestrictedToken(SafeAccessTokenHandle original, uint flags,
         uint disableCount, ref SidAndAttributes disabled, uint deleteCount, IntPtr deleted,
         uint restrictCount, IntPtr restricted, out SafeAccessTokenHandle token);
-
-    [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
-    private static extern int SetTokenInformation(SafeAccessTokenHandle token, int informationClass, IntPtr information, int size);
 
     // PowerShell compiles this helper with Add-Type, which does not run LibraryImport generators.
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
