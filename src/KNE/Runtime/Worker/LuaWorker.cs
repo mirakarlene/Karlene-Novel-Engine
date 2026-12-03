@@ -81,6 +81,7 @@ internal static class LuaWorker
                 }
             });
             DialogueJournalSnapshot? lastJournal = null;
+            bool publishingSeek = false;
             await foreach (var request in queue.Reader.ReadAllAsync().ConfigureAwait(false))
             {
                 try
@@ -94,8 +95,11 @@ internal static class LuaWorker
                     activeRequestId = request.Id;
                     runtime ??= new LuaRuntime(project, line => Send(new("log", Text: line)),
                         TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: request.EditorSource,
-                        variablesUpdated: value => Send(new("variables", Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
-                            runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed))), debugger: debug?.Debugger) { SystemHost = CallHostAsync };
+                        variablesUpdated: value =>
+                        {
+                            if (!publishingSeek) Send(new("variables", Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
+                                runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
+                        }, debugger: debug?.Debugger) { SystemHost = CallHostAsync };
                     await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed,
                         confirmed: request.ConfirmedDialogueSpeed && request.Command != "restore").ConfigureAwait(false);
                     runtime.SetPresentationLanguage(request.Language);
@@ -119,6 +123,15 @@ internal static class LuaWorker
                                 ?? throw new InvalidDataException("Не указано событие проекта.")).ConfigureAwait(false);
                             break;
                         case "advance": await runtime.AdvanceAsync().ConfigureAwait(false); break;
+                        case "seek_preview":
+                            if (request.EditorSource == null) throw new InvalidOperationException("Поиск фрейма доступен в предпросмотре.");
+                            var seek = JsonSerializer.Deserialize<PreviewSeek>(request.Text!) ?? throw new InvalidDataException("Нет цели предпросмотра.");
+                            // Keep source stepping within the worker. Send one snapshot at the next
+                            // requested stop so the dispatcher is free to handle other editor actions.
+                            publishingSeek = true;
+                            try { eventText = (await SeekPreviewAsync(runtime, seek).ConfigureAwait(false)).ToString(System.Globalization.CultureInfo.InvariantCulture); }
+                            finally { publishingSeek = false; }
+                            break;
                         case "choose": await runtime.ChooseAsync(request.Option).ConfigureAwait(false); break;
                         case "input": await runtime.SubmitInputAsync(request.Text ?? "", request.Cancel).ConfigureAwait(false); break;
                         case "tick": await runtime.TickAsync(request.Seconds).ConfigureAwait(false); break;
@@ -160,5 +173,20 @@ internal static class LuaWorker
             Send(new("fatal", Error: ex.Message));
             return 1;
         }
+    }
+
+    private static async Task<int> SeekPreviewAsync(LuaRuntime runtime, PreviewSeek seek)
+    {
+        int limit = Math.Clamp(seek.MaximumSteps, 0, 2000);
+        for (int i = 0; i < limit; i++)
+        {
+            var story = runtime.Story;
+            if (story.Completed || story.Kind is "choice" or "input" ||
+                (seek.NextText ? story.Kind is not ("preview" or "wait") : seek.Matches(runtime.Location))) return i;
+            if (story.Kind == "wait" || story.NeedsTick && !story.CanAdvance)
+                await runtime.TickAsync(Math.Clamp(story.RemainingSeconds ?? 1, .001, 60)).ConfigureAwait(false);
+            else await runtime.AdvanceAsync().ConfigureAwait(false);
+        }
+        throw new InvalidDataException("Предпросмотр остановлен после 2000 шагов. Выберите более ранний сегмент или проверьте цикл.");
     }
 }

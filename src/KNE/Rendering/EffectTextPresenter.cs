@@ -92,6 +92,17 @@ public sealed class EffectTextPresenter : Canvas
 
     private void PresentCore(TextBlock text, TextEffectSettings? effect, bool play, object? frameKey, bool preserveTextPhase, StoryFrame? story = null)
     {
+        // The animated glyph renderer cannot carry interactive WPF inlines or
+        // paragraph layout. Keep that content visible and actionable in its own layer.
+        if (effect == null || InlineTextPresentation.HasExtendedStyle(text))
+        {
+            if (settings != null) Reset();
+            source = text;
+            PlainText = text.Text;
+            text.Opacity = 1;
+            Visibility = Visibility.Collapsed;
+            return;
+        }
         bool changed = !ReferenceEquals(source, text) || settings != effect || !Equals(this.frameKey, frameKey) || !preserveTextPhase && PlainText != text.Text;
         source = text; settings = effect; animate = play; PlainText = text.Text; this.frameKey = frameKey;
         Visibility = effect is not null && text.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

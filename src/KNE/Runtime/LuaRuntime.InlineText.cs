@@ -48,33 +48,40 @@ public sealed partial class LuaRuntime
         {
             var document = InlineText.Reverse(ResolveInline(source), (flags & 2) != 0, (flags & 4) != 0);
             bool reveal = (flags & 9) != 0;
-            int[] elements = reveal ? [.. StringInfo.ParseCombiningCharacters(document.Text), document.Text.Length] : [];
-            string? fullMarkup = reveal ? InlineText.ToMarkup(document) : null;
             var result = new List<string> { "" };
             var pauses = document.Pauses.Where(pause => pause.Seconds != 0).ToArray();
-            foreach (var pause in pauses)
+            int start = 0;
+            int firstPause = 0;
+            for (int i = 0; i <= pauses.Length; i++)
             {
-                Fragment(pause.Offset, (pause.Seconds ?? -1).ToString("R", CultureInfo.InvariantCulture));
-            }
-            if (pauses.Length == 0 || pauses[^1].Offset != document.Text.Length)
-            {
-                Fragment(document.Text.Length, "final");
-            }
-            result.Insert(1, ((result.Count - 1) / 3).ToString(CultureInfo.InvariantCulture));
-            return result.ToArray();
+                bool clear = i < pauses.Length;
+                if (clear && pauses[i].Marker != "clear") continue;
+                int end = clear ? pauses[i].Offset : document.Text.Length;
+                int[] elements = reveal ? [.. StringInfo.ParseCombiningCharacters(document.Text[start..end]), end - start] : [];
+                string? fullMarkup = reveal ? InlineText.ToMarkup(document, end - start, start) : null;
+                for (int j = firstPause; j < i; j++)
+                    Fragment(pauses[j].Offset, pauses[j].Marker ?? (pauses[j].Seconds ?? -1).ToString("R", CultureInfo.InvariantCulture));
+                if (clear || (i == firstPause ? start < end || start == 0 : pauses[i - 1].Offset != end))
+                    Fragment(end, clear ? "clear" : "final");
+                start = end;
+                firstPause = i + 1;
 
-            void Fragment(int offset, string duration)
-            {
-                int count = 0;
-                if (reveal)
+                void Fragment(int offset, string duration)
                 {
-                    int index = Array.BinarySearch(elements, offset);
-                    count = index < 0 ? ~index : index;
+                    int count = 0;
+                    if (reveal)
+                    {
+                        int index = Array.BinarySearch(elements, offset - start);
+                        count = index < 0 ? ~index : index;
+                    }
+                    result.Add(fullMarkup ?? InlineText.ToMarkup(document, offset - start, start));
+                    result.Add(duration);
+                    result.Add(count.ToString(CultureInfo.InvariantCulture));
+                    result.Add(Math.Max(0, elements.Length - 1).ToString(CultureInfo.InvariantCulture));
                 }
-                result.Add(fullMarkup ?? InlineText.ToMarkup(document, offset));
-                result.Add(duration);
-                result.Add(count.ToString(CultureInfo.InvariantCulture));
             }
+            result.Insert(1, ((result.Count - 1) / 4).ToString(CultureInfo.InvariantCulture));
+            return result.ToArray();
         }
         catch (InvalidDataException error) { return ["Инлайн-текст: " + error.Message]; }
     }

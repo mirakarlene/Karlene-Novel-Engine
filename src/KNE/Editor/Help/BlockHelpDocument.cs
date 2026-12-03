@@ -110,6 +110,19 @@ public static class BlockHelpDocument
             d(nil, "Привет, {b}{player_name}{/b}!{w=0.5} Начнём?")</code></pre>
             <p>Фигурные скобки подставляют значение переменной. Серый <code>{missing}</code> означает, что имя неизвестно, а <code>{null}</code> означает пустое значение. Красный <code>{error}</code> указывает на ошибку вычисления. Чтобы напечатать сами скобки, удвойте их.</p>
             <p>Используйте парные теги <code>{b}</code>, <code>{i}</code>, <code>{size=24}</code> и <code>{color=red}</code>. Цвет также можно записать как <code>#ff0000</code> или <code>rgb(255,0,0)</code>. Тег <code>{font=имя}</code> работает после подключения шрифта. В реплике <code>{w}</code> ждёт действия игрока, а <code>{w=0.5}</code> делает паузу на полсекунды.</p>
+            <p>Закрывайте парные теги по порядку, начиная с внутреннего. Например, <code>{center}{b}Заголовок{/b}{/center}</code>.</p>
+            <table><thead><tr><th>Теги</th><th>Действие</th></tr></thead><tbody>
+              <tr><td><code>{s}</code>, <code>{sc}</code>, <code>{mono}</code></td><td>Зачёркивание, малые заглавные и моноширинный шрифт.</td></tr>
+              <tr><td><code>{left}</code>, <code>{center}</code>, <code>{right}</code>, <code>{justify}</code></td><td>Выравнивание абзаца.</td></tr>
+              <tr><td><code>{upper}</code>, <code>{lower}</code>, <code>{title}</code></td><td>Регистр букв и заглавная буква в начале каждого слова.</td></tr>
+              <tr><td><code>{ls=3}</code>, <code>{lh=150}</code>, <code>{indent=20}</code>, <code>{ml=12}</code>, <code>{mr=12}</code></td><td>Интервал между символами, высота строки в процентах, отступ первой строки и поля абзаца. Отступы задаются в логических пикселях.</td></tr>
+              <tr><td><code>{shadow}</code>, <code>{glow}</code>, <code>{outline}</code>, <code>{opacity=0.5}</code>, <code>{rotate=15}</code>, <code>{scale=1.5}</code></td><td>Статичные эффекты. Прозрачность от 0 до 1, поворот в градусах, масштаб 1.5 означает 150%.</td></tr>
+              <tr><td><code>{br}</code>, <code>{tab}</code>, <code>{nbsp}</code>, <code>{em}</code>, <code>{eps}</code>, <code>{quote}</code>, <code>{blockquote}</code></td><td>Перенос, табуляция, неразрывный пробел, тире, многоточие, кавычки «…» и отдельная цитата.</td></tr>
+              <tr><td><code>{spoiler=blur}</code>, <code>{spoiler=dark}</code>, <code>{spoiler=strike}</code>, <code>{spoiler=garble}</code></td><td>Скрытый текст раскрывается при наведении или фокусе. Для <code>{spoiler}</code> используется размытие.</td></tr>
+              <tr><td><code>{tooltip=подсказка}</code>, <code>{link=https://example.com}</code></td><td>Подсказка рядом с указателем и кликабельная ссылка. Рантайм проверяет настройки проекта и разрешение игрока перед открытием браузера.</td></tr>
+              <tr><td><code>{lang=en}</code>, <code>{dir=rtl}</code>, <code>{ruby=よみ}</code>, <code>{phonetic=транскрипция}</code></td><td>Язык, направление <code>rtl</code> или <code>ltr</code>, аннотация над текстом или мелкая транскрипция под ним.</td></tr>
+              <tr><td><code>{input}</code>, <code>{clr}</code>, <code>{page-break}</code></td><td>Ожидание любой клавиши и очистка текущей реплики в режиме ADV. Например, <code>Первая часть{input}{clr}Вторая часть</code>.</td></tr>
+            </tbody></table>
             <h3>Создайте эффект в шейдерной схеме</h3>
             <ol><li>Нажмите «Создать файл» и выберите «Шейдерная схема» (<code>.kneshader</code>).</li>
             <li>В шейдерной схеме соедините блоки, передающие значения, и подключите результат к <code>Fragment Output</code>.</li>

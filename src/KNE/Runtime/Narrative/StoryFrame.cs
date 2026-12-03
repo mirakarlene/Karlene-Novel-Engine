@@ -30,6 +30,8 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     public string InputFeedback { get; init; } = "";
     public double? RemainingSeconds { get; init; }
     public bool IsSkippable { get; init; } = true;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WaitForKey { get; init; }
     public double EraseProgress { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? VisibleSuffix { get; init; }

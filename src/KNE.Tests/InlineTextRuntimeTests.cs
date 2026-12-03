@@ -10,6 +10,31 @@ namespace KNE.Tests;
 
 public sealed class InlineTextRuntimeTests
 {
+    [Fact]
+    public async Task KeyWaitAndPageBreakSplitOneLineAndReplayAtThePreservedPage()
+    {
+        using var fixture = Scene("d(nil, '{b}Первый{input}{clr}Второй{input}{page-break}Третий{/b}')");
+        await using var runtime = new ProcessGameSession(await fixture.LoadAsync(), _ => { });
+        await runtime.StartAsync();
+        Assert.Equal("Первый", Plain(runtime.Story.Text));
+        Assert.True(runtime.Story.WaitForKey);
+        long first = runtime.Story.PresentationId;
+        await runtime.TickAsync(.5);
+        Assert.Equal("Первый", Plain(runtime.Story.Text));
+        await runtime.AdvanceAsync();
+        Assert.Equal("Второй", Plain(runtime.Story.Text));
+        Assert.True(runtime.Story.WaitForKey);
+        Assert.NotEqual(first, runtime.Story.PresentationId);
+        var saved = await runtime.GetCheckpointAsync();
+        await runtime.AdvanceAsync();
+        Assert.Equal("Третий", Plain(runtime.Story.Text));
+        Assert.False(runtime.Story.WaitForKey);
+        Assert.True(Assert.Single(InlineText.Parse(runtime.Story.Text).Runs).Bold);
+        await runtime.RestoreAsync(saved);
+        Assert.Equal("Второй", Plain(runtime.Story.Text));
+        Assert.True(runtime.Story.WaitForKey);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

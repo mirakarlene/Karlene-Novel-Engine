@@ -326,7 +326,8 @@ public sealed partial class LuaRuntime : IGameSession
         if (scripts != null)
         {
             var script = scripts.FindFile(relative);
-            return script.Graph?.Compile(editorPreview: editorSource?.StepCommands == true) ?? FrameCatalog.Instrument(script.Path, script.Source);
+            return script.Graph != null ? scripts.GraphSource(script, editorSource?.StepCommands == true) :
+                frames!.Instrument(script.Path, script.Source);
         }
         string path = PathSafety.ResolveRelative(project.Path, ResolveScenePath(relative));
         string code = VisualLua.ReadProjectSource(path);
@@ -423,6 +424,7 @@ public sealed partial class LuaRuntime : IGameSession
             frame = ReadInputFrame(frame, value);
             frame = ReadChoiceFrame(frame, value);
             frame = frame with { Triggers = ReadTriggers(value), HasBackgroundTasks = value["background"] as bool? == true,
+                WaitForKey = value["wait_for_key"] as bool? == true,
                 Identity = frames?.ResolveKey(value["key"] as string, Location!.File, Location.Line, Location.FunctionLine) ??
                 frames?.Resolve(Location!.File, Location.Line, Location.NodeId, Location.FunctionLine) };
             frame = LocalizeFrame(frame, value);
@@ -608,6 +610,7 @@ public sealed partial class LuaRuntime : IGameSession
     private static string FrameSignature(StoryFrame frame)
     {
         string original = JsonSerializer.Serialize(new { frame.Kind, frame.Speaker, frame.Text, frame.Options, frame.Completed });
+        if (frame.WaitForKey) original += "|inline-key";
         if (frame.Character is null && frame.TextEffect is null && frame.RemainingSeconds is null && frame.IsSkippable && frame.EraseProgress == 0 && frame.Input is null && frame.ChoiceOptions is null && frame.ChoiceTimer is null && frame.VisibleSuffix is null && frame.VisiblePrefix is null) return original;
         string narrative = original + JsonSerializer.Serialize(new { frame.Character, frame.TextEffect, frame.RemainingSeconds, frame.IsSkippable, frame.EraseProgress });
         if (frame.Input != null) narrative += JsonSerializer.Serialize(new { frame.Input, frame.InputFeedback });

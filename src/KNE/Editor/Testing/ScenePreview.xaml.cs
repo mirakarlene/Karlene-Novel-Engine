@@ -61,14 +61,47 @@ public partial class ScenePreview : UserControl
     private long renderedOverlayVersion = -1;
     private string? renderedBackgroundPath;
     private string? renderedCharacterPath;
+    private string? renderedWindowBackground;
     private string? resourceScene;
     private bool? renderedBackdropAnimate;
     private StoryFrame? renderedSceneStory;
     private ChoicePresentation? choicePresentation;
+    private ProjectInfo? assetProject;
+
+    internal void UseStandaloneSurface()
+    {
+        standalone = true;
+        PreviewToolbar.Visibility = PreviewStatus.Visibility = Visibility.Collapsed;
+    }
+
+    internal Task PrepareImagesAsync(ProjectInfo value, SceneVisuals visuals, CancellationToken token)
+    {
+        ConfigureAssets(value);
+        bool defaultImageNeeded = !ReferenceEquals(project, value) && value.Engine.Theme.BackgroundImage != null;
+        var assetsToDecode = new[] {
+            renderedBackgroundPath != visuals.Background ? visuals.Background : null,
+            renderedCharacterPath != visuals.Character ? visuals.Character : null,
+            defaultImageNeeded ? ResourcePaths.Resolve(value.Path, value.Engine.Theme.BackgroundImage!) : null
+        }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (assetsToDecode.Length == 0) return Task.CompletedTask;
+        return Task.Run(() =>
+        {
+            foreach (string path in assetsToDecode) _ = assets.Load(path, token);
+        }, token);
+    }
+
+    private void ConfigureAssets(ProjectInfo value)
+    {
+        if (ReferenceEquals(assetProject, value)) return;
+        assets.Clear();
+        assets.Configure(value.Engine.Performance.Graphics);
+        assetProject = value;
+    }
+
     public void DisplayScene(ProjectInfo value, RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate, bool allowChoices)
     {
-        standalone = true; PreviewToolbar.Visibility = PreviewStatus.Visibility = Visibility.Collapsed;
-        if (!ReferenceEquals(project, value)) { assets.Clear(); project = value; assets.Configure(value.Engine.Performance.Graphics); ApplyTheme(); ConfigureShaders(); }
+        UseStandaloneSurface();
+        if (!ReferenceEquals(project, value)) { ConfigureAssets(value); project = value; ApplyTheme(); ConfigureShaders(); }
         RenderScene(window, visuals, story, animate);
         ChoicePanel.IsHitTestVisible = allowChoices;
         ScriptScreenCanvas.IsHitTestVisible = MainScriptScreenCanvas.IsHitTestVisible = allowChoices && story.Triggers.Any(trigger => trigger.Kind is "button" or "hotspot");
@@ -80,6 +113,16 @@ public partial class ScenePreview : UserControl
     public ScenePreview()
     {
         InitializeComponent();
+        PlayerInput.Answer.Padding = PlayerInput.Password.Padding = new Thickness(10, 4, 10, 4);
+        PlayerInput.SubmitButton.Margin = new Thickness(0, 8, 8, 0);
+        PlayerInput.CancelButton.Margin = new Thickness(0, 8, 0, 0);
+        InlineTextPresentation.SetLinkHandler(this, uri =>
+        {
+            if (project?.Engine.Security.AllowNetwork != true) return Task.CompletedTask;
+            try { using var browser = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
+            catch (Exception error) { PreviewStatus.Text = error.GetBaseException().Message; }
+            return Task.CompletedTask;
+        });
         sceneEffects = new(VisualLayer, BackgroundImage, CharacterImage, SceneFlash, SceneTitle);
         debounce.Tick += async (_, _) =>
         {
@@ -120,6 +163,7 @@ public partial class ScenePreview : UserControl
         active = false; revision++; debounce.Stop(); operation?.Cancel();
         ResetPresentation();
         assets.Clear(); BackgroundImage.Source = CharacterImage.Source = DefaultBackgroundImage.Source = null;
+        assetProject = null;
         renderedBackgroundPath = renderedCharacterPath = null;
         var previous = preview; preview = null; pendingSelection = null;
         AnimatedBackdrop.Configure(project?.Engine.Theme ?? new(), false);
@@ -192,12 +236,21 @@ public partial class ScenePreview : UserControl
     {
         if (project == null) return;
         var theme = project.Engine.Theme; var dialogue = theme.Dialogue;
-        SceneArea.Width = project.Engine.Window.Width; SceneArea.Height = project.Engine.Window.Height;
+        var viewport = project.Engine.Window;
+        SceneArea.Width = standalone ? 1280 : viewport.Width;
+        SceneArea.Height = standalone ? 720 : viewport.Height;
+        Resources["GameTextBrush"] = Brush(theme.TextColor);
+        Resources["GameAccentBrush"] = Brush(theme.AccentColor);
         SceneArea.Background = EnginePresentation.CreateBackground(theme);
+        renderedWindowBackground = null;
         DefaultBackground.Background = EnginePresentation.CreateBackground(theme);
         DefaultBackgroundImage.Source = LoadImage(theme.BackgroundImage == null ? null : ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
-        DialoguePanel.Height = dialogue.Height; DialoguePanel.Margin = new Thickness(dialogue.Margin);
-        DialoguePanel.Padding = new Thickness(dialogue.Padding); DialoguePanel.CornerRadius = new CornerRadius(dialogue.CornerRadius);
+        DialoguePanel.Height = dialogue.Height == 240 ? 224 : dialogue.Height;
+        DialoguePanel.Margin = new Thickness(dialogue.Margin);
+        DialoguePanel.Width = Math.Min(960, 1280 - dialogue.Margin * 2);
+        DialoguePanel.MaxHeight = Math.Max(120, 720 - dialogue.Margin * 2);
+        DialoguePanel.Padding = dialogue is { Height: 240, Padding: 24 } ? new Thickness(24, 16, 24, 16) : new Thickness(dialogue.Padding);
+        DialoguePanel.CornerRadius = new CornerRadius(dialogue.CornerRadius);
         DialoguePanel.Background = Brush(dialogue.BackgroundColor); DialoguePanel.BorderBrush = Brush(dialogue.BorderColor);
         SpeakerText.FontSize = dialogue.SpeakerFontSize; SpeakerText.Foreground = Brush(dialogue.SpeakerColor);
         DialogueText.FontSize = dialogue.FontSize; DialogueText.Foreground = Brush(dialogue.TextColor);
@@ -248,11 +301,22 @@ public partial class ScenePreview : UserControl
         var performance = project.Engine.ScenePerformance.For(scenePath, visuals.Scene?.Function);
         animate &= performance.EffectsQuality != "low";
         AnimatedBackdrop.SetQuality(performance.EffectsQuality);
-        SceneArea.Width = window.Width; SceneArea.Height = window.Height;
-        SceneArea.Background = Brush(window.Background);
+        if (!standalone) { SceneArea.Width = window.Width; SceneArea.Height = window.Height; }
+        if (renderedWindowBackground != window.Background)
+        {
+            renderedWindowBackground = window.Background;
+            SceneArea.Background = Brush(window.Background);
+            if (standalone) PreviewBorder.Background = SceneArea.Background;
+        }
         DefaultBackground.Visibility = !visuals.BackgroundsCleared && window.Background == theme.BackgroundColor ? Visibility.Visible : Visibility.Collapsed;
         DefaultBackgroundImage.Visibility = DefaultBackground.Visibility;
         if (renderedBackgroundPath != visuals.Background) { BackgroundImage.Source = LoadImage(visuals.Background); renderedBackgroundPath = visuals.Background; }
+        if (standalone)
+        {
+            ViewportBackground.Source = BackgroundImage.Source ??
+                (DefaultBackground.Visibility == Visibility.Visible ? DefaultBackgroundImage.Source : null);
+            ViewportBackground.Visibility = ViewportBackground.Source != null ? Visibility.Visible : Visibility.Collapsed;
+        }
         if (renderedCharacterPath != visuals.Character) { CharacterImage.Source = LoadImage(visuals.Character); renderedCharacterPath = visuals.Character; }
         bool defaultAnimations = !project.Engine.Performance.DisableDefaultAnimations;
         AnimatedBackdrop.Visibility = defaultAnimations && visuals.Background == null && theme.BackgroundImage == null && DefaultBackground.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;

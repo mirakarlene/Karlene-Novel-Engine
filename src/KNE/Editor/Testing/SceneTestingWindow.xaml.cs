@@ -32,18 +32,22 @@ public partial class SceneTestingWindow : Window
         InitializeComponent(); GraphicsEnvironment.SetSettings(this, project.Engine.Performance.Graphics); this.project = project; this.selection = selection; sceneMode = sceneTest;
         Title = (sceneMode ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + project.Title;
         InitializeTestingTriggers();
-        Width = project.Engine.Window.Width; Height = project.Engine.Window.Height + 70;
-        SceneSurface.DisplayScene(project, project.Engine.RuntimeDefaults(project.Title), SceneVisuals.Empty, StoryFrame.Empty, false, false);
+        Width = project.Engine.Window.Width; Height = project.Engine.Window.Height;
+        SceneSurface.UseStandaloneSurface();
         NextFrameButton.Visibility = sceneMode ? Visibility.Visible : Visibility.Collapsed;
         SceneSurface.MouseLeftButtonUp += async (_, e) =>
         {
-            if (sceneMode && scene?.Story.CanAdvance == true && GameTriggerInput.FindButton(e.OriginalSource as DependencyObject) == null)
+            if (sceneMode && scene?.Story is { CanAdvance: true, WaitForKey: false } && !GameTriggerInput.UsesOwnInput(e.OriginalSource as DependencyObject))
             { e.Handled = true; await ExecuteAsync(() => scene.AdvanceAsync(lifetime.Token)); }
         };
         PreviewKeyDown += async (_, e) =>
         {
-            if (e.Key == Key.Space && e.OriginalSource is not TextBox && sceneMode && scene?.Story.CanAdvance == true)
-            { e.Handled = true; await ExecuteAsync(() => scene.AdvanceAsync(lifetime.Token)); }
+            if (sceneMode && scene?.Story is { CanAdvance: true } story && (e.Key == Key.Space || story.WaitForKey) &&
+                !GameTriggerInput.UsesOwnInput(e.OriginalSource as DependencyObject))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) await ExecuteAsync(() => scene.AdvanceAsync(lifetime.Token));
+            }
         };
         sceneClock.Tick += async (_, _) =>
         {
@@ -61,7 +65,23 @@ public partial class SceneTestingWindow : Window
         if (sceneMode) { scene = new SceneTestSession(project, selection); await scene.RestartAsync(lifetime.Token); lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp(); sceneClock.Start(); }
         else { frame = new EditorPreview(project, _ => { }); await frame.SeekAsync(selection with { FromMain = false }, lifetime.Token); await SeekTextFrameAsync(); }
     });
-    private async void Testing_Loaded(object sender, RoutedEventArgs e) => await InitializeAsync();
+    private async void Testing_Loaded(object sender, RoutedEventArgs e)
+    {
+        UpdateLayout();
+        var client = (FrameworkElement)Content;
+        double chromeWidth = ActualWidth - client.ActualWidth;
+        double chromeHeight = ActualHeight - SceneSurface.ActualHeight;
+        Rect workArea = SystemParameters.WorkArea;
+        double scale = Math.Min(1, Math.Min((workArea.Width - chromeWidth) / project.Engine.Window.Width,
+            (workArea.Height - chromeHeight) / project.Engine.Window.Height));
+        if (scale > 0)
+        {
+            Width = Math.Max(MinWidth, project.Engine.Window.Width * scale + chromeWidth);
+            Height = Math.Max(MinHeight, project.Engine.Window.Height * scale + chromeHeight);
+        }
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        await InitializeAsync();
+    }
     private async void Testing_Closed(object? sender, EventArgs e)
     {
         closed = true; sceneClock.Stop(); lifetime.Cancel(); SceneSurface.Stop();
@@ -77,15 +97,14 @@ public partial class SceneTestingWindow : Window
     private async Task SeekTextFrameAsync()
     {
         if (frame?.Reached != true) return;
-        for (int i = 0; frame.Story.Kind is "preview" or "wait" && i < 2000; i++) await frame.StepAsync(lifetime.Token);
-        if (frame.Story.Kind is "preview" or "wait") throw new InvalidOperationException("Фрейм не найден после 2000 команд. Проверьте цикл в сцене.");
+        await frame.SeekTextFrameAsync(lifetime.Token);
         snapshotReady = true;
     }
     private async Task ExecuteAsync(Func<Task> action)
     {
         if (busy || closed) return; busy = true; NextFrameButton.IsEnabled = false; SceneSurface.IsHitTestVisible = false;
         BackFrameButton.IsEnabled = RestartSceneButton.IsEnabled = false;
-        try { await action(); if (!closed) Render(); }
+        try { await action(); if (!closed) await RenderAsync(); }
         catch (OperationCanceledException) { }
         catch (Exception error)
         {
@@ -98,19 +117,27 @@ public partial class SceneTestingWindow : Window
         }
         finally { busy = false; if (!closed) { SceneSurface.IsHitTestVisible = true; RestartSceneButton.IsEnabled = true; ScheduleTestingTriggers(); } }
     }
-    private void Render()
+    private async Task RenderAsync()
     {
         if (sceneMode && scene != null)
         {
-            if (!scene.Completed) SceneSurface.DisplayScene(project, scene.Window, scene.Visuals, scene.Story, true, true);
+            if (!scene.Completed)
+            {
+                await SceneSurface.PrepareImagesAsync(project, scene.Visuals, lifetime.Token);
+                if (closed) return;
+                SceneSurface.DisplayScene(project, scene.Window, scene.Visuals, scene.Story, true, true);
+            }
             else SceneSurface.StopChoicePresentation();
             SceneEndOverlay.Visibility = scene.Completed ? Visibility.Visible : Visibility.Collapsed;
             BackFrameButton.IsEnabled = scene.CanGoBack;
-            NextFrameButton.IsEnabled = scene.Story.CanAdvance || scene.Story.Triggers.Any(trigger => trigger.Matches(new("button", Button: "next")));
+            NextFrameButton.IsEnabled = !scene.Story.WaitForKey && (scene.Story.CanAdvance ||
+                scene.Story.Triggers.Any(trigger => trigger.Matches(new("button", Button: "next"))));
             TestingStatus.Text = "Изолированный тест сцены · " + (selection.Function ?? "сценарий") + DescribeIdentity(scene.Story);
         }
         else if (frame != null)
         {
+            await SceneSurface.PrepareImagesAsync(project, frame.Visuals, lifetime.Token);
+            if (closed) return;
             SceneSurface.DisplayScene(project, frame.Window, frame.Visuals, frame.Story, false, (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady);
             TestingStatus.Text = (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
                 frame.Story.Completed ? "После выделенного сегмента нет текстового фрейма." : "Снимок фрейма · " + frame.Status + DescribeIdentity(frame.Story);

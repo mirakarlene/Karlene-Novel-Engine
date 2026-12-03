@@ -30,6 +30,9 @@ public sealed class FrameCatalog
     }
 
     public IReadOnlyList<FrameEntry> Entries { get; }
+    private ILookup<string, FrameEntry>? entriesByFile;
+    private Dictionary<string, FrameEntry>? entriesByKey;
+    private ILookup<string, FrameEntry> ByFile => entriesByFile ??= Entries.ToLookup(entry => entry.File, StringComparer.OrdinalIgnoreCase);
     private readonly string projectPath;
     private FrameCatalog(string projectPath, IReadOnlyList<FrameEntry> entries) { this.projectPath = projectPath; Entries = entries; }
 
@@ -123,19 +126,28 @@ public sealed class FrameCatalog
         if (file == null || line is not > 0) return null;
         string? relative = NormalizeFile(file);
         if (relative == null) return null;
-        var entries = Entries.Where(entry => entry.File.Equals(relative, StringComparison.OrdinalIgnoreCase));
+        IEnumerable<FrameEntry> entries = ByFile[relative];
         if (functionLine is > 0 && entries.Any(entry => entry.FunctionLine == functionLine))
             entries = entries.Where(entry => entry.FunctionLine == functionLine);
-        var ordered = entries.Where(entry => entry.Line <= line).OrderByDescending(entry => entry.Line).ThenBy(entry => entry.HasText).ToArray();
-        if (ordered.Length == 0) return null;
-        var selected = ordered[0];
+        FrameEntry? selected = null;
+        // Keep the first entry at the closest preceding line, preferring the
+        // line marker over a text call at the same line.
+        foreach (var entry in entries)
+            if (entry.Line <= line && (selected == null || entry.Line > selected.Line ||
+                entry.Line == selected.Line && selected.HasText && !entry.HasText))
+                selected = entry;
+        if (selected == null) return null;
         if (selected.NodeId != null && nodeId != null && selected.NodeId != nodeId) return null;
         return selected.Identity;
     }
 
-    internal FrameIdentity? ResolveKey(string? key, string file, int line, int? functionLine = null) => key == null ? null : Entries
-        .FirstOrDefault(entry => entry.Key == key && entry.File.Equals(NormalizeFile(file), StringComparison.OrdinalIgnoreCase)
-            && entry.Line <= line && (functionLine is not > 0 || entry.FunctionLine == functionLine))?.Identity;
+    internal FrameIdentity? ResolveKey(string? key, string file, int line, int? functionLine = null)
+    {
+        if (key == null) return null;
+        entriesByKey ??= Entries.ToDictionary(entry => entry.Key, StringComparer.Ordinal);
+        return entriesByKey.TryGetValue(key, out var entry) && entry.File.Equals(NormalizeFile(file), StringComparison.OrdinalIgnoreCase) &&
+            entry.Line <= line && (functionLine is not > 0 || entry.FunctionLine == functionLine) ? entry.Identity : null;
+    }
 
     private string? NormalizeFile(string file)
     {
@@ -145,12 +157,14 @@ public sealed class FrameCatalog
     }
 
     /// <summary>Adds source-preserving call identities, including distinct dialogue calls on the same Lua line.</summary>
-    internal static string Instrument(string file, string source)
+    internal string Instrument(string file, string source)
     {
         if (ScriptDocument.IsVisualPath(file)) return source;
         var calls = TextCalls(source).ToArray();
-        var entries = CodeEntries(file, source).Where(entry => entry.HasText).ToArray();
         if (calls.Length == 0) return source;
+        // Discover already computed the call keys for this exact source and its draft override.
+        // Reuse them without computing every source-line identity a second time.
+        var entries = ByFile[file].Where(entry => entry.HasText).ToArray();
         var result = new StringBuilder(source.Length + calls.Length * 100);
         int copied = 0;
         for (int index = 0; index < calls.Length; index++)
@@ -167,9 +181,9 @@ public sealed class FrameCatalog
     }
 
     private sealed record TextCall(LuaToken Name, LuaToken Open, LuaToken Close, bool HasArguments);
-    private static IEnumerable<TextCall> TextCalls(string source)
+    private static IEnumerable<TextCall> TextCalls(string source, LuaToken[]? tokens = null)
     {
-        var tokens = LuaSyntax.Parse(source).Where(token => token.Kind != LuaTokenKind.Comment).ToArray();
+        tokens ??= LuaSyntax.Parse(source).Where(token => token.Kind != LuaTokenKind.Comment).ToArray();
         var byOffset = tokens.ToDictionary(token => token.Start);
         for (int index = 0; index + 1 < tokens.Length; index++)
         {
@@ -226,7 +240,7 @@ public sealed class FrameCatalog
             {
                 // A draft graph does not have to compile in order to reserve IDs for its blocks.
                 var lines = new Dictionary<string, int>(StringComparer.Ordinal);
-                try { lines = GraphLines(file.Graph.Compile(editorSource?.StepCommands == true)); }
+                try { lines = GraphLines(scripts?.GraphSource(file, editorSource?.StepCommands == true) ?? file.Graph.Compile(editorSource?.StepCommands == true)); }
                 catch (InvalidDataException) { }
                 foreach (var node in file.Graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))
                     yield return new(Key(file.Path, file.Graph.FunctionName, "node:" + node.Id), file.Path, file.Graph.FunctionName,
@@ -256,11 +270,12 @@ public sealed class FrameCatalog
         var byOffset = allTokens.Select((token, index) => (token.Start, index)).ToDictionary(item => item.Start, item => item.index);
         var groups = allTokens.GroupBy(token => Line(token.Start));
         var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        int declarationIndex = -1;
         foreach (var group in groups)
         {
             var tokens = group.ToArray();
             if (tokens.Length == 1 && source.AsSpan(tokens[0].Start, tokens[0].Length).SequenceEqual("end")) continue;
-            var declaration = declarations.LastOrDefault(function => function.Line <= group.Key);
+            var declaration = DeclarationAt(group.Key);
             string function = declaration?.Name ?? "<init>";
             int functionLine = declaration?.Line ?? 0;
             string anchor = string.Join("\u001f", tokens.Select(token => source.Substring(token.Start, token.Length)));
@@ -270,10 +285,11 @@ public sealed class FrameCatalog
             yield return new(Key(file, function, "line:" + anchor + "\u001e" + occurrence), file, function, functionLine, group.Key, null, false);
         }
         occurrences.Clear();
-        foreach (var call in TextCalls(source))
+        declarationIndex = -1;
+        foreach (var call in TextCalls(source, allTokens))
         {
             int line = Line(call.Name.Start);
-            var declaration = declarations.LastOrDefault(function => function.Line <= line);
+            var declaration = DeclarationAt(line);
             string function = declaration?.Name ?? "<init>";
             string anchor = string.Join("\u001f", allTokens.Skip(byOffset[call.Name.Start]).Take(byOffset[call.Close.Start] - byOffset[call.Name.Start] + 1)
                 .Select(token => source.Substring(token.Start, token.Length)));
@@ -282,6 +298,13 @@ public sealed class FrameCatalog
             occurrences[occurrenceKey] = occurrence;
             yield return new(Key(file, function, "call:" + anchor + "\u001e" + occurrence), file, function,
                 declaration?.Line ?? 0, line, null, true);
+        }
+
+        LuaFunctionDeclaration? DeclarationAt(int line)
+        {
+            while (declarationIndex + 1 < declarations.Length && declarations[declarationIndex + 1].Line <= line)
+                declarationIndex++;
+            return declarationIndex < 0 ? null : declarations[declarationIndex];
         }
     }
 

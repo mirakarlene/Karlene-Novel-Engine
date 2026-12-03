@@ -142,7 +142,7 @@ public partial class GameWindow
     private async Task RunAutomaticDialogueAsync()
     {
         var frame = runtime.Story;
-        if (!CanUseStoryControls || dialogueHidden || CommandInput.IsKeyboardFocusWithin || !frame.CanAdvance || frame.Kind != "dialogue")
+        if (!CanUseStoryControls || dialogueHidden || CommandInput.IsKeyboardFocusWithin || !frame.CanAdvance || frame.WaitForKey || frame.Kind != "dialogue")
         {
             automaticFrame = null;
             if (frame.Kind is "choice" or "input" or "completed") skipReadLines = false;

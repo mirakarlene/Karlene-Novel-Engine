@@ -103,18 +103,19 @@ internal static class NarrativeRuntimeLua
                 local parts = kne_prepare_inline_dialogue(tostring(text), speed >= 0 and (flags | 8) or flags)
                 if parts[0] ~= "" then error(parts[0], 2) end
                 local name = kne_inline_text(result[0])
-                local count, presentation, revealed = tonumber(parts[1]), nil, 0
-                local total_letters = tonumber(parts[count * 3 + 1])
+                local count, presentation, revealed, page = tonumber(parts[1]), nil, 0, 1
                 for index = 1, count do
-                    local part = index * 3 - 1
+                    local part = index * 4 - 2
                     local duration, letters = parts[part + 1], tonumber(parts[part + 2])
+                    local total_letters = tonumber(parts[part + 3])
                     local final = duration == "final"
                     local wait = final and auto_seconds or tonumber(duration)
                     if wait and wait < 0 then wait = nil end
                     local event = {kind = "dialogue", speaker = name, text = parts[part],
-                        source_text = tostring(text), source_speaker = result[0], source_flags = flags,
+                        source_text = tostring(text), source_speaker = result[0], source_flags = flags, source_page = page,
                         character = result[1], effect = result[2], speaker_color = speaker_color, seconds = wait,
-                        skippable = final and skippable ~= false or not final and wait == nil, presentation_id = presentation}
+                        skippable = final and skippable ~= false or not final and wait == nil, presentation_id = presentation,
+                        wait_for_key = duration == "input"}
                     if letters < total_letters then
                         event.reveal_visible = letters
                         event.reveal_from_end = from_end
@@ -129,15 +130,21 @@ internal static class NarrativeRuntimeLua
                         if letters > revealed and speed ~= 0 then
                             local duration = speed < 0 and math.min((letters - revealed) / 35, 12) or (letters - revealed) / speed
                             local reveal = {kind = "dialogue", speaker = name, text = event.text, character = result[1], effect = result[2], speaker_color = speaker_color,
-                                source_text = event.source_text, source_speaker = event.source_speaker, source_flags = flags,
+                                source_text = event.source_text, source_speaker = event.source_speaker, source_flags = flags, source_page = page,
                                 seconds = duration, skippable = true, presentation_id = presentation,
                                 reveal_from = revealed, reveal_count = letters, reveal_from_end = from_end}
                             emit(reveal)
                             event.presentation_id = reveal.presentation_id
                         end
-                        revealed = letters
-                        emit(event)
-                        presentation = event.presentation_id
+                        if duration == "clear" then
+                            kne_clear_remembered_text()
+                            last = {speaker = "", text = ""}
+                            revealed, presentation, page = 0, nil, page + 1
+                        else
+                            revealed = letters
+                            emit(event)
+                            presentation = event.presentation_id
+                        end
                     end
                 end
             end

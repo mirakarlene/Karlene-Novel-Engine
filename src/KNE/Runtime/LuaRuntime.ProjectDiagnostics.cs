@@ -79,7 +79,7 @@ public sealed partial class LuaRuntime
             context = script.Path;
             try
             {
-                string source = script.ExecutableSource;
+                string source = script.Graph != null ? scripts!.GraphSource(script, stepCommands: false) : script.Source;
                 checkedScripts++;
                 using var chunk = compiler.LoadString(source, "@" + script.Path);
                 if (script.Graph == null)

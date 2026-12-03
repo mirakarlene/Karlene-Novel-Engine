@@ -15,6 +15,54 @@ namespace KNE.Tests;
 
 public sealed class SceneTestingTests
 {
+    [Theory]
+    [InlineData(false, 640, 480)]
+    [InlineData(true, 960, 540)]
+    public async Task TestingSurfaceUsesProjectViewportAndRuntimeDialogue(bool sceneTest, int width, int height)
+    {
+        using var fixture = new TempProject();
+        const string source = "function main()\n d(nil,'Реплика для предпросмотра')\nend";
+        string path = fixture.Write("game/scenes/main.krl", source);
+        fixture.Write("engine/window.json", $$"""{"width":{{width}},"height":{{height}}}""");
+        var project = await fixture.LoadAsync();
+        await Sta(async () =>
+        {
+            var window = new SceneTestingWindow(project, new(path, source, 2, null, false, "main", false), sceneTest);
+            try
+            {
+                Assert.Equal(width, window.Width);
+                Assert.Equal(height, window.Height);
+                await window.InitializeAsync();
+                var surface = Find<ScenePreview>(window, "SceneSurface");
+                surface.Measure(new Size(width, height));
+                surface.Arrange(new Rect(0, 0, width, height));
+                surface.UpdateLayout();
+                var stage = Find<Grid>(surface, "SceneArea");
+                Assert.Equal(new Size(1280, 720), stage.RenderSize);
+                var dialogue = Find<Border>(surface, "DialoguePanel");
+                Assert.Equal(224, dialogue.Height);
+                Assert.Equal(new Thickness(24, 16, 24, 16), dialogue.Padding);
+                Assert.Equal("Реплика для предпросмотра", Find<TextBlock>(surface, "DialogueText").Text);
+                var border = Find<Border>(surface, "PreviewBorder");
+                Assert.Equal(width, surface.RenderSize.Width);
+                Assert.Equal(stage.Background.ToString(), border.Background.ToString());
+                Rect bounds = dialogue.TransformToAncestor(surface).TransformBounds(new Rect(dialogue.RenderSize));
+                Assert.True(bounds.Left > 0 && bounds.Right < width && bounds.Bottom < height);
+                if (Environment.GetEnvironmentVariable("KNE_EDITOR_RENDER") is { } output)
+                {
+                    Directory.CreateDirectory(output);
+                    var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                    image.Render(surface);
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(image));
+                    using var file = File.Create(Path.Combine(output, $"runtime-dialogue-{width}x{height}.png"));
+                    encoder.Save(file);
+                }
+            }
+            finally { window.Close(); }
+        });
+    }
+
     [Fact]
     public async Task Scene_EndBackAndRestart_ReplayChoiceLocalsAndRandomWithoutWritingGameSaves()
     {
@@ -163,7 +211,10 @@ public sealed class SceneTestingTests
                 var editor = Find<ScriptEditor>(window, "SceneEditor");
                 Find<KrlCodeEditor>(editor, "CodeEditor").Text = "function main() d(nil,'unsaved') end";
                 Assert.Empty(host.Tests); Assert.Null(window.FindName("EmbeddedPreview"));
-                Click(editor, "RunButton"); Click(editor, "TestSceneButton"); Assert.Equal(2, host.Tests.Count);
+                Click(editor, "RunButton");
+                Click(editor, "TestSceneButton");
+                Find<KrlCodeEditor>(editor, "CodeEditor").Text = "function main() d(nil,'later edit') end";
+                await Until(() => host.Tests.Count == 2);
                 foreach (var testing in host.Tests)
                 {
                     Assert.Null(Field<SceneTestSession?>(testing, "scene")); Assert.Null(Field<EditorPreview?>(testing, "frame"));

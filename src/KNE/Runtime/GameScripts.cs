@@ -10,6 +10,7 @@ namespace KNE;
 public sealed class GameScripts
 {
     private readonly Dictionary<string, GameScript> filesByPath;
+    private readonly Dictionary<(string Path, bool StepCommands), string> graphSources = new();
     public IReadOnlyList<GameScript> Files { get; }
     public IReadOnlyList<GameFunction> Functions { get; }
     public GameFunction Main { get; }
@@ -90,6 +91,14 @@ public sealed class GameScripts
             return graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
         return LuaSyntax.Parse(script.Source).Any(token => token.Kind is LuaTokenKind.Function or LuaTokenKind.Identifier &&
             SystemBlocks.UsesFileSystem(script.Source[token.Start..token.End]));
+    }
+
+    internal string GraphSource(GameScript script, bool stepCommands)
+    {
+        var key = (script.Path, stepCommands);
+        if (!graphSources.TryGetValue(key, out string? source))
+            graphSources[key] = source = script.Graph!.Compile(editorPreview: stepCommands);
+        return source;
     }
 
     public string PreviewFunction(string path)

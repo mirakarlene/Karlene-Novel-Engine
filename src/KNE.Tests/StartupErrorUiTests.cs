@@ -15,6 +15,34 @@ namespace KNE.Tests;
 [Trait("Category", "Integration")]
 public sealed class StartupErrorUiTests
 {
+    [Fact]
+    public async Task DiagnosticWindowAppearsBeforeTheStartupWorkerIsReady()
+    {
+        using var fixture = new TempProject();
+        await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath,
+            new() { DebugMode = true, ConsoleMode = "embedded", RenderDiagnostics = true });
+        var project = await fixture.LoadAsync();
+        await Sta(async () =>
+        {
+            var window = new GameWindow(project);
+            try
+            {
+                var preparation = typeof(GameWindow).GetField("openingPreparation", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                bool visibleDuringPreparation = false;
+                window.IsVisibleChanged += (_, args) =>
+                    visibleDuringPreparation |= args.NewValue is true && preparation.GetValue(window) is Task { IsCompleted: false };
+                await window.ShowPreparedAsync();
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.True(visibleDuringPreparation);
+                Assert.Equal(Visibility.Visible, Find<Border>(window, "DebugOverlay").Visibility);
+                Assert.Contains("Прокси в проекте", ((TextBlock)typeof(GameWindow)
+                    .GetField("performanceText", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).Text);
+                Assert.Equal(Visibility.Visible, Find<Border>(window, "MenuOverlay").Visibility);
+            }
+            finally { window.Close(); }
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

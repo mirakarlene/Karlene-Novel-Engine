@@ -92,6 +92,8 @@ public static class LuaSource
     /// <summary>Supports gameplay goto(...) while preserving native Lua goto label statements.</summary>
     public static string Prepare(string source)
     {
+        // Most files never use the gameplay goto alias. They need no tokenization here.
+        if (!source.Contains("goto", StringComparison.Ordinal)) return source;
         var tokens = Tokens(source);
         var result = new StringBuilder(source.Length);
         int copied = 0;

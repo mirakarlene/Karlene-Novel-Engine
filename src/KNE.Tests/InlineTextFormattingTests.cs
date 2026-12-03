@@ -13,6 +13,65 @@ namespace KNE.Tests;
 
 public sealed class InlineTextFormattingTests
 {
+    [Theory]
+    [InlineData("{s}{sc}{mono}Текст{/mono}{/sc}{/s}")]
+    [InlineData("{center}{lh=150}{ml=12}{indent=20}{mr=4}Абзац{/mr}{/indent}{/ml}{/lh}{/center}")]
+    [InlineData("{scale=1.5}{rotate=-25}{opacity=.4}{shadow}{glow}{outline}Слой{/outline}{/glow}{/shadow}{/opacity}{/rotate}{/scale}")]
+    [InlineData("{lang=ja}{dir=rtl}{ruby=かん}{phonetic=hàn}{ls=3}漢{/ls}{/phonetic}{/ruby}{/dir}{/lang}")]
+    [InlineData("{spoiler=garble}{tooltip=Страница}{link=https://example.com}Ссылка{/link}{/tooltip}{/spoiler}")]
+    public void ExtendedStylesRoundTripWithBalancedRanges(string source)
+    {
+        var parsed = InlineText.Parse(source);
+        var rendered = InlineText.Parse(InlineText.ToMarkup(parsed));
+        Assert.Single(parsed.Runs);
+        Assert.NotEqual(InlineText.PlainStyle, parsed.Runs[0].Extra);
+        Assert.Equal(parsed.Text, rendered.Text);
+        Assert.Equal(parsed.Runs.ToArray(), rendered.Runs.ToArray());
+    }
+
+    [Fact]
+    public void SymbolsAndCaseResolveAsPlainTextAfterVariableSubstitution()
+    {
+        var parsed = InlineText.Parse("{quote}{upper}{name}{/upper}{/quote}{br}{tab}{nbsp}{em}{eps} {title}два слова{/title} {lower}ВНИЗ{/lower}",
+            _ => "ёж");
+        Assert.Equal("«ЁЖ»\n\t\u00a0—… Два Слова вниз", parsed.Text);
+        Assert.Empty(parsed.Runs);
+    }
+
+    [Theory]
+    [InlineData("{link=file:///C:/test.txt}x{/link}")]
+    [InlineData("{link=javascript:alert(1)}x{/link}")]
+    [InlineData("{dir=vertical}x{/dir}")]
+    [InlineData("{opacity=NaN}x{/opacity}")]
+    [InlineData("{lh=0}x{/lh}")]
+    [InlineData("{ls=3}x{/scale}")]
+    public void InvalidExtendedTagsAreRejected(string markup) => Assert.Throws<InvalidDataException>(() => InlineText.Parse(markup));
+
+    [Fact]
+    public Task InlineParagraphAndHyperlinkRetainTheirWpfBehavior() => WorkspaceTabsTests.Sta(() =>
+    {
+        var target = new TextBlock { Width = 480, FontSize = 20, TextWrapping = TextWrapping.Wrap };
+        Uri? opened = null;
+        InlineTextPresentation.SetLinkHandler(target, uri => { opened = uri; return Task.CompletedTask; });
+        InlineTextPresentation.Apply(target, "{center}{lh=150}{ml=8}{s}цитата{/s}{/ml}{/lh}{/center}{br}{link=https://example.com/guide}справка{/link}");
+        target.Measure(new Size(480, 300));
+        target.Arrange(new Rect(0, 0, 480, 300));
+        var box = Assert.IsType<Border>(Assert.IsType<InlineUIContainer>(target.Inlines.FirstInline).Child);
+        var paragraph = Assert.IsType<TextBlock>(box.Child);
+        Assert.Equal(TextAlignment.Center, paragraph.TextAlignment);
+        Assert.True(paragraph.LineHeight > target.FontSize);
+        Assert.Equal(8, box.Padding.Left);
+        var crossed = Assert.IsType<Run>(paragraph.Inlines.FirstInline);
+        Assert.Equal("цитата", crossed.Text);
+        Assert.Equal(TextDecorationLocation.Strikethrough, Assert.Single(crossed.TextDecorations).Location);
+        Assert.Null(opened);
+        var link = Assert.Single(target.Inlines.OfType<Hyperlink>());
+        link.RaiseEvent(new System.Windows.Navigation.RequestNavigateEventArgs(link.NavigateUri, "")
+            { RoutedEvent = Hyperlink.RequestNavigateEvent });
+        Assert.Equal(new Uri("https://example.com/guide"), opened);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public void NestedStylesCombineAndClosingEachTagRestoresOnlyItsOwnOuterState()
     {
