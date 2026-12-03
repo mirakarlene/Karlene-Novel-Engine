@@ -385,14 +385,18 @@ public sealed class NarrativeRenderingTests
             try
             {
                 await window.InitializeAsync(); Field<DispatcherTimer>(window, "sceneClock").Stop();
-                var scene = Field<SceneTestSession>(window, "scene"); await scene.AdvanceAsync(); Invoke(window, "Render");
+                var render = typeof(SceneTestingWindow).GetMethod("RenderAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var scene = Field<SceneTestSession>(window, "scene");
+                await scene.AdvanceAsync();
+                await (Task)render.Invoke(window, null)!;
                 Assert.Equal("text_pause", scene.Story.Kind); Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);
                 Invoke(window, "Next_Click", window, new RoutedEventArgs());
                 await Until(() => scene.Story.RemainingSeconds == 20);
                 Assert.False(Find<Button>(window, "NextFrameButton").IsEnabled);
                 Invoke(window, "Next_Click", window, new RoutedEventArgs()); await Task.Delay(30);
                 Assert.Equal("text_pause", scene.Story.Kind); Assert.Equal(20, scene.Story.RemainingSeconds);
-                await scene.TickAsync(20); Invoke(window, "Render");
+                await scene.TickAsync(20);
+                await (Task)render.Invoke(window, null)!;
                 Assert.Equal("last", Find<TextBlock>(Find<ScenePreview>(window, "SceneSurface"), "DialogueText").Text);
                 Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);
             }
