@@ -15,13 +15,45 @@ public sealed record InlineTextRun(int Start, int Length, string? Color)
     public bool Italic { get; init; }
     public double? Size { get; init; }
     public string? Font { get; init; }
+    internal InlineTextStyle Extra { get; init; } = new();
 }
-public sealed record InlineTextPause(int Offset, double? Seconds);
+internal sealed record InlineTextStyle
+{
+    internal bool Strike { get; init; }
+    internal bool SmallCaps { get; init; }
+    internal bool Monospace { get; init; }
+    internal bool Blockquote { get; init; }
+    internal bool Shadow { get; init; }
+    internal bool Glow { get; init; }
+    internal bool Outline { get; init; }
+    internal string? Alignment { get; init; }
+    internal string? Language { get; init; }
+    internal string? Direction { get; init; }
+    internal string? Case { get; init; }
+    internal string? Spoiler { get; init; }
+    internal string? Tooltip { get; init; }
+    internal string? Link { get; init; }
+    internal string? Ruby { get; init; }
+    internal string? Phonetic { get; init; }
+    internal double? LetterSpacing { get; init; }
+    internal double? LineHeight { get; init; }
+    internal double? Indent { get; init; }
+    internal double? MarginLeft { get; init; }
+    internal double? MarginRight { get; init; }
+    internal double? Opacity { get; init; }
+    internal double? Rotate { get; init; }
+    internal double? Scale { get; init; }
+}
+public sealed record InlineTextPause(int Offset, double? Seconds)
+{
+    internal string? Marker { get; init; }
+}
 public sealed record InlineTextValue(string Text, string? Color = null);
 
 /// <summary>Parses narrative markup without executing expressions or interpreting substituted values as markup.</summary>
 public static class InlineText
 {
+    internal static readonly InlineTextStyle PlainStyle = new();
     private static readonly IReadOnlyDictionary<string, string> Colors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["red"] = "#FF0000", ["blue"] = "#0000FF", ["green"] = "#008000", ["yellow"] = "#FFFF00",
@@ -35,6 +67,7 @@ public static class InlineText
     public static InlineTextDocument ParseValues(string source, Func<string, InlineTextValue>? resolveVariable, Func<string, bool>? fontIsConnected = null)
     {
         ArgumentNullException.ThrowIfNull(source);
+        if (source.AsSpan().IndexOfAny('{', '}') < 0) return new(source, [], []);
         var text = new StringBuilder(source.Length);
         var runs = new List<InlineTextRun>();
         var pauses = new List<InlineTextPause>();
@@ -57,11 +90,14 @@ public static class InlineText
             string tag = source[(position + 1)..end];
             int equals = tag.IndexOf('=');
             string name = equals < 0 ? tag : tag[..equals];
-            bool opening = tag is "b" or "i" || equals >= 0 && name is "color" or "font" or "size";
-            bool closing = tag is "/color" or "/b" or "/i" or "/font" or "/size";
+            bool opening = IsStyle(name, equals >= 0);
+            bool closing = equals < 0 && tag.StartsWith('/') && (IsStyle(tag[1..], false) || IsStyle(tag[1..], true));
             bool pause = tag == "w" || tag.StartsWith("w=", StringComparison.Ordinal);
+            string? character = tag switch
+            { "br" => "\n", "tab" => "\t", "nbsp" => "\u00a0", "em" => "—", "eps" => "…", _ => null };
+            string? marker = tag switch { "clr" or "page-break" => "clear", "input" => "input", _ => null };
             bool variable = resolveVariable != null && LuaSource.IsIdentifier(tag) && tag != "w";
-            if (!opening && !closing && !pause && !variable) continue;
+            if (!opening && !closing && !pause && !variable && character == null && marker == null) continue;
             Append(source[copied..position]);
             if (opening)
             {
@@ -74,13 +110,16 @@ public static class InlineText
                     "b" => style with { Bold = true },
                     "i" => style with { Italic = true },
                     "size" => style with { Size = ParseSize(argument) },
-                    _ => style with { Font = ParseFont(argument, fontIsConnected) }
+                    "font" => style with { Font = ParseFont(argument, fontIsConnected) },
+                    _ => style with { Extra = ExtraStyle(style.Extra, name, equals < 0 ? null : argument) }
                 };
+                if (name == "quote") Append("«");
             }
             else if (closing)
             {
                 if (!styles.TryPop(out var previous) || previous.Tag != tag[1..])
                     throw new InvalidDataException($"Тег {{{tag}}} закрывает неверный тег форматирования.");
+                if (previous.Tag == "quote") Append("»");
                 style = previous.Style;
             }
             else if (pause)
@@ -95,6 +134,8 @@ public static class InlineText
                 }
                 pauses.Add(new(text.Length, seconds));
             }
+            else if (character != null) Append(character);
+            else if (marker != null) pauses.Add(new(text.Length, null) { Marker = marker });
             else
             {
                 var value = resolveVariable!(tag); Append(value.Text, value.Color);
@@ -107,8 +148,22 @@ public static class InlineText
 
         void Append(string value, string? explicitColor = null)
         {
-            int start = text.Length; text.Append(value);
+            int start = text.Length;
+            if (style.Extra.Case is { } transform)
+            {
+                var culture = style.Extra.Language is { } language ? CultureInfo.GetCultureInfo(language) : CultureInfo.InvariantCulture;
+                value = transform switch
+                {
+                    "upper" => value.ToUpper(culture),
+                    "lower" => value.ToLower(culture),
+                    _ => culture.TextInfo.ToTitleCase(value.ToLower(culture))
+                };
+                if (transform == "title" && start > 0 && value.Length > 0 && char.IsLetterOrDigit(text[start - 1]))
+                    value = char.ToLower(value[0], culture) + value[1..];
+            }
+            text.Append(value);
             var applied = explicitColor == null ? style : style with { Color = explicitColor };
+            if (applied.Extra.Case != null) applied = applied with { Extra = applied.Extra with { Case = null } };
             if (value.Length != 0 && applied != plain)
                 AppendRun(runs, applied with { Start = start, Length = value.Length });
         }
@@ -132,7 +187,15 @@ public static class InlineText
             if (run.Italic) result.Append("{i}");
             if (run.Size is double size) result.Append("{size=").Append(size.ToString(CultureInfo.InvariantCulture)).Append('}');
             if (run.Font != null) result.Append("{font=").Append(run.Font).Append('}');
+            var extended = run.Extra == PlainStyle ? [] : StyleTags(run.Extra).ToArray();
+            foreach (var (tag, argument) in extended)
+            {
+                result.Append('{').Append(tag);
+                if (argument != null) result.Append('=').Append(argument);
+                result.Append('}');
+            }
             result.Append(Escape(document.Text[start..copied]));
+            for (int i = extended.Length - 1; i >= 0; i--) result.Append("{/").Append(extended[i].Tag).Append('}');
             if (run.Font != null) result.Append("{/font}");
             if (run.Size != null) result.Append("{/size}");
             if (run.Italic) result.Append("{/i}");
@@ -140,6 +203,104 @@ public static class InlineText
             if (run.Color != null) result.Append("{/color}");
         }
         return result.Append(Escape(document.Text[copied..end])).ToString();
+    }
+
+    private static bool IsStyle(string name, bool hasArgument) => hasArgument
+        ? name is "color" or "size" or "font" or "ls" or "lh" or "indent" or "ml" or "mr" or "opacity" or "rotate" or "scale" or
+            "spoiler" or "tooltip" or "link" or "lang" or "dir" or "ruby" or "phonetic"
+        : name is "b" or "i" or "s" or "sc" or "mono" or "center" or "right" or "left" or "justify" or
+            "upper" or "lower" or "title" or "shadow" or "glow" or "outline" or "quote" or "blockquote" or "spoiler";
+
+    private static InlineTextStyle ExtraStyle(InlineTextStyle style, string name, string? value) => name switch
+    {
+        "s" => style with { Strike = true },
+        "sc" => style with { SmallCaps = true },
+        "mono" => style with { Monospace = true },
+        "center" or "right" or "left" or "justify" => style with { Alignment = name },
+        "upper" or "lower" or "title" => style with { Case = name },
+        "ls" => style with { LetterSpacing = Number(name, value, -16, 64) },
+        "lh" => style with { LineHeight = Number(name, value, 50, 400) },
+        "indent" => style with { Indent = Number(name, value, 0, 512) },
+        "ml" => style with { MarginLeft = Number(name, value, 0, 512) },
+        "mr" => style with { MarginRight = Number(name, value, 0, 512) },
+        "shadow" => style with { Shadow = true },
+        "glow" => style with { Glow = true },
+        "outline" => style with { Outline = true },
+        "opacity" => style with { Opacity = Number(name, value, 0, 1) },
+        "rotate" => style with { Rotate = Number(name, value, -360, 360) },
+        "scale" => style with { Scale = Number(name, value, .1, 8) },
+        "blockquote" => style with { Blockquote = true },
+        "quote" => style,
+        "spoiler" => style with { Spoiler = value is null ? "blur" : value is "blur" or "dark" or "strike" or "garble" ? value : throw BadTag(name) },
+        "tooltip" => style with { Tooltip = Bounded(name, value) },
+        "link" => style with { Link = WebLink(value) },
+        "lang" => style with { Language = Language(value) },
+        "dir" => style with { Direction = value is "rtl" or "ltr" ? value : throw BadTag(name) },
+        "ruby" => style with { Ruby = Bounded(name, value) },
+        "phonetic" => style with { Phonetic = Bounded(name, value) },
+        _ => throw BadTag(name)
+    };
+
+    private static IEnumerable<(string Tag, string? Argument)> StyleTags(InlineTextStyle style)
+    {
+        if (style.Strike) yield return ("s", null);
+        if (style.SmallCaps) yield return ("sc", null);
+        if (style.Monospace) yield return ("mono", null);
+        if (style.Blockquote) yield return ("blockquote", null);
+        if (style.Shadow) yield return ("shadow", null);
+        if (style.Glow) yield return ("glow", null);
+        if (style.Outline) yield return ("outline", null);
+        if (style.Alignment != null) yield return (style.Alignment, null);
+        if (style.Spoiler != null) yield return ("spoiler", style.Spoiler);
+        if (style.Tooltip != null) yield return ("tooltip", style.Tooltip);
+        if (style.Link != null) yield return ("link", style.Link);
+        if (style.Language != null) yield return ("lang", style.Language);
+        if (style.Direction != null) yield return ("dir", style.Direction);
+        if (style.Ruby != null) yield return ("ruby", style.Ruby);
+        if (style.Phonetic != null) yield return ("phonetic", style.Phonetic);
+        if (style.LetterSpacing is double spacing) yield return ("ls", Format(spacing));
+        if (style.LineHeight is double height) yield return ("lh", Format(height));
+        if (style.Indent is double indent) yield return ("indent", Format(indent));
+        if (style.MarginLeft is double left) yield return ("ml", Format(left));
+        if (style.MarginRight is double right) yield return ("mr", Format(right));
+        if (style.Opacity is double opacity) yield return ("opacity", Format(opacity));
+        if (style.Rotate is double rotate) yield return ("rotate", Format(rotate));
+        if (style.Scale is double scale) yield return ("scale", Format(scale));
+        static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    }
+
+    private static InvalidDataException BadTag(string tag) => new($"Недопустимый параметр тега {{{tag}}}.");
+    private static string Bounded(string name, string? value) => value is { Length: > 0 and <= 1024 } ? value : throw BadTag(name);
+    private static double Number(string name, string? value, double minimum, double maximum) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && number >= minimum && number <= maximum
+            ? number : throw BadTag(name);
+    private static string WebLink(string? value) =>
+        value is { Length: <= 2048 } && Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.Host.Length > 0
+            ? value : throw BadTag("link");
+    private static string Language(string? value)
+    {
+        try { return CultureInfo.GetCultureInfo(Bounded("lang", value)).Name; }
+        catch (CultureNotFoundException) { throw BadTag("lang"); }
+    }
+
+    internal static InlineTextDocument? Page(InlineTextDocument document, int page)
+    {
+        int start = 0, end = document.Text.Length, current = 1;
+        foreach (var marker in document.Pauses)
+        {
+            if (marker.Marker != "clear") continue;
+            if (current == page) { end = marker.Offset; break; }
+            start = marker.Offset;
+            current++;
+        }
+        if (current != page) return null;
+        if (start == 0 && end == document.Text.Length) return document;
+        var runs = document.Runs.Where(run => run.Start < end && run.Start + run.Length > start).Select(run =>
+        {
+            int begin = Math.Max(start, run.Start);
+            return run with { Start = begin - start, Length = Math.Min(end, run.Start + run.Length) - begin };
+        }).ToArray();
+        return new(document.Text[start..end], runs, []);
     }
 
     public static InlineTextDocument Reverse(InlineTextDocument document, bool reverseWords, bool reverseLetters)

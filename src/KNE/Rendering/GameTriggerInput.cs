@@ -43,7 +43,7 @@ internal sealed class GameTriggerInput
     internal static bool UsesOwnInput(DependencyObject? source)
     {
         for (var current = source; current != null; current = Parent(current))
-            if (current is ButtonBase or TextBoxBase or PasswordBox or Selector or RangeBase or Thumb) return true;
+            if (current is ButtonBase or TextBoxBase or PasswordBox or Selector or RangeBase or Thumb or System.Windows.Documents.Hyperlink) return true;
         return false;
     }
     private static DependencyObject? Parent(DependencyObject current) => current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current);

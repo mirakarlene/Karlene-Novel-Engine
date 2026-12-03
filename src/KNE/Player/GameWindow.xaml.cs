@@ -48,6 +48,7 @@ public partial class GameWindow : Window
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
     {
         InitializeComponent();
+        InlineTextPresentation.SetLinkHandler(this, OpenInlineLinkAsync);
         PlayerInput.Answer.Padding = PlayerInput.Password.Padding = new Thickness(10, 4, 10, 4);
         PlayerInput.SubmitButton.Margin = new Thickness(0, 8, 8, 0);
         PlayerInput.CancelButton.Margin = new Thickness(0, 8, 0, 0);
@@ -82,6 +83,7 @@ public partial class GameWindow : Window
         if (startupFailed) return;
         RecordProjectActivity();
         if (diagnosticConsole) SetConsoleVisible(true, focus: false);
+        UpdatePerformance();
         try { InitializePlayerPlugins(); ApplyEngineTheme(); }
         catch (Exception error) { ShowStartupError(error, "Загрузка UI плагинов"); return; }
         if (project.Engine.Window.Mode == "maximized") WindowState = WindowState.Maximized;
@@ -126,7 +128,14 @@ public partial class GameWindow : Window
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, blockFlowLifetime.Token);
         showWhilePreparing = true;
-        try { await (openingPreparation ??= PrepareOpeningAsync(lifetime.Token)); }
+        try
+        {
+            var preparation = openingPreparation ??= PrepareOpeningAsync(lifetime.Token);
+            // Diagnostics must be available while the worker is preparing. Loaded
+            // observes the same task and enables gameplay only after it finishes.
+            if ((diagnosticConsole || ShowsPerformanceDiagnostics(null)) && !IsVisible) Show();
+            await preparation;
+        }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
             if (!closed) { exitApproved = true; Close(); }
@@ -155,6 +164,7 @@ public partial class GameWindow : Window
     private async Task PrepareNextGameAsync(CancellationToken token, bool initializeServices = false)
     {
         var candidate = CreateGameSession();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             var opening = await candidate.InspectOpeningAsync(token);
@@ -163,12 +173,14 @@ public partial class GameWindow : Window
             int speed = preferences.TextSpeed;
             if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
             candidate.PresentationLanguage = preferences.Language;
-            await candidate.PrepareOpeningAsync(token);
             var menuVisuals = UsesMainMenu ? SceneVisuals.Empty with { OverlayScreen = "main_menu" } : null;
-            await assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token);
+            await Task.WhenAll(candidate.PrepareOpeningAsync(token),
+                assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token));
             token.ThrowIfCancellationRequested();
             preparedSession = candidate;
             preparedTextSpeed = speed;
+            if (diagnosticConsole)
+                QueueOutput($"Подготовка проекта: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F2} с.");
         }
         catch { await candidate.DisposeAsync(); throw; }
     }
@@ -645,7 +657,7 @@ public partial class GameWindow : Window
     private async void SceneArea_Continue(object sender, MouseButtonEventArgs e)
     {
         var source = e.OriginalSource as DependencyObject;
-        if (!CanContinueDialogue || GameTriggerInput.UsesOwnInput(source) ||
+        if (!CanContinueDialogue || runtime.Story.WaitForKey || GameTriggerInput.UsesOwnInput(source) ||
             source is Visual hit && (ReferenceEquals(hit, DialogueFooter) || DialogueFooter.IsAncestorOf(hit))) return;
         e.Handled = true;
         await ContinueDialogueAsync();
@@ -678,6 +690,12 @@ public partial class GameWindow : Window
             return;
         }
         if (!CommandInput.IsKeyboardFocusWithin) RecordScriptInput((e.Key == Key.System ? e.SystemKey : e.Key).ToString());
+        if (runtime.Story.WaitForKey && CanContinueDialogue && !GameTriggerInput.UsesOwnInput(e.OriginalSource as DependencyObject))
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) await ContinueDialogueAsync();
+            return;
+        }
         if (!CommandInput.IsKeyboardFocusWithin && advancedTriggers.KeyDown(e)) { e.Handled = true; return; }
         var signal = triggerInput.KeyDown(e);
         if (signal != null && runtime.Story.Triggers.Any(trigger => trigger.Matches(signal)) && ready && execution == null)
@@ -748,6 +766,7 @@ public partial class GameWindow : Window
         RenderConsole();
         if (scenePresentationSuspended || returningToMenu)
         {
+            UpdatePerformanceOverlay(null, null, 0);
             UpdateScreenButtons();
             return;
         }

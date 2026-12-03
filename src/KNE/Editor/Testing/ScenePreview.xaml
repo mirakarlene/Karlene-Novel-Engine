@@ -13,7 +13,9 @@
             </WrapPanel>
             <TextBlock Text="Предпросмотр сцены" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>
-        <Border Grid.Row="1" Background="#FF100A18" BorderBrush="#FFB6A6C8" BorderThickness="1">
+        <Border x:Name="PreviewBorder" Grid.Row="1" Background="#FF100A18" BorderBrush="#FFB6A6C8" BorderThickness="1">
+            <Grid ClipToBounds="True">
+            <Image x:Name="ViewportBackground" Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Collapsed"/>
             <Viewbox x:Name="SceneViewbox" Stretch="Uniform">
                 <Grid Width="1280" Height="720">
                 <Grid x:Name="SceneArea" Width="1280" Height="720" ClipToBounds="True">
@@ -29,7 +31,8 @@
                     </Grid>
                     <Grid x:Name="ShaderUiLayer">
                     <TextBlock x:Name="SceneTitle" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="36" Foreground="White" Margin="48" IsHitTestVisible="False" Visibility="Collapsed"/>
-                    <Border x:Name="DialoguePanel" VerticalAlignment="Bottom" Visibility="Collapsed" BorderThickness="1">
+                    <Border x:Name="DialoguePanel" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            MaxWidth="960" Visibility="Collapsed" BorderThickness="1">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <TextBlock x:Name="SpeakerText" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -37,8 +40,12 @@
                                     <TextBlock x:Name="DialogueText" TextWrapping="Wrap"/>
                                     <local:EffectTextPresenter x:Name="DialogueEffects"/>
                                 </Grid>
-                                <StackPanel x:Name="ChoicePanel" Margin="0,12,0,0"/>
-                                <local:TextInputPresenter x:Name="PlayerInput" Submitted="PlayerInput_Submitted"/>
+                                <StackPanel x:Name="ChoicePanel" Margin="0,16,0,0"/>
+                                <local:TextInputPresenter x:Name="PlayerInput" Submitted="PlayerInput_Submitted">
+                                <local:TextInputPresenter.Resources>
+                                    <ResourceDictionary Source="../../Rendering/RuntimeTextInputStyles.xaml"/>
+                                </local:TextInputPresenter.Resources>
+                                </local:TextInputPresenter>
                             </StackPanel>
                         </ScrollViewer>
                     </Border>
@@ -49,6 +56,7 @@
                 </Grid>
                 </Grid>
             </Viewbox>
+            </Grid>
         </Border>
         <TextBlock x:Name="PreviewStatus" Grid.Row="2" Text="Выберите строку кода или блок." TextWrapping="Wrap" MaxHeight="64" TextTrimming="CharacterEllipsis" Foreground="#FF536174" Margin="0,6,0,0"/>
     </Grid>

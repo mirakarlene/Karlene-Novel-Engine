@@ -12,20 +12,21 @@ public partial class MainWindow
 {
     private readonly Action<Window> presentTestingWindow;
     private readonly Action<string> presentAnalysisReport;
-    private void OpenTestingWindow(bool sceneTest)
+    private async void OpenTestingWindow(bool sceneTest)
     {
-        if (currentProject == null || closed) return;
+        if (currentProject is not { } project || closed) return;
         try
         {
             if (ActiveEditor.Document is { Graph.IsShader: true } shaderDocument)
             {
-                var shaderWindow = new ShaderPreviewWindow(currentProject, shaderDocument.Graph, shaderDocument.FilePath); EditorTheme.Apply(shaderWindow, settings.Theme); presentTestingWindow(shaderWindow); return;
+                var shaderWindow = new ShaderPreviewWindow(project, shaderDocument.Graph, shaderDocument.FilePath); EditorTheme.Apply(shaderWindow, settings.Theme); presentTestingWindow(shaderWindow); return;
             }
-            var selection = ActiveEditor.CapturePreview(sceneTest);
-            if (selection == null) return;
-            presentTestingWindow(new SceneTestingWindow(currentProject, selection with { FromMain = false }, sceneTest));
+            var selection = await ActiveEditor.CapturePreviewAsync(sceneTest, lifetime.Token);
+            if (selection == null || closed || !ReferenceEquals(project, currentProject)) return;
+            presentTestingWindow(new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest));
         }
-        catch (Exception error) { OperationStatus.Text = "Тестирование: " + error.Message; }
+        catch (OperationCanceledException) when (closed || lifetime.IsCancellationRequested) { }
+        catch (Exception error) { if (!closed) OperationStatus.Text = "Тестирование: " + error.Message; }
     }
 
     private void BtnExit_Click(object sender, RoutedEventArgs e) => Close();

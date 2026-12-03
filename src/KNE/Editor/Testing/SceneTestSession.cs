@@ -108,22 +108,37 @@ public sealed class SceneTestSession : IAsyncDisposable
     }
     private Task<string> ReadSourceSignatureAsync(CancellationToken token) => Task.Run(() =>
     {
-        var scripts = GameScripts.Load(project, new(selection.FilePath, selection.Source), pluginsEnabled: EngineLaunch.PluginsEnabled);
-        string sources = string.Join("\n", scripts.Files.Select(file => file.Path + "\n" + file.Priority + "\n" + file.Source));
-        foreach (string path in ProjectLoader.EnumerateFiles(project.Path, token).Files.Where(path => Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase))
-            sources += "\n" + Path.GetRelativePath(project.Path, path) + "\n" + File.ReadAllText(path);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        void Add(string value) => hash.AppendData(System.Text.Encoding.UTF8.GetBytes(value + "\0"));
+        string draft = PathSafety.EnsureInside(project.Path, selection.FilePath);
+        Add(draft);
+        Add(selection.Source);
+        // A replay guard only needs source identity. The worker parses the scripts
+        // and takes the unsaved draft as the authoritative source for this file.
+        foreach (string path in ProjectLoader.EnumerateFiles(project.Path, token).Files
+            .Where(path => ScriptDocument.IsExecutablePath(path) || Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.OrdinalIgnoreCase))
+        {
+            token.ThrowIfCancellationRequested();
+            if (path.Equals(draft, StringComparison.OrdinalIgnoreCase)) continue;
+            using var source = File.OpenRead(path);
+            Add(Path.GetRelativePath(project.Path, path));
+            hash.AppendData(System.Security.Cryptography.SHA256.HashData(source));
+        }
         foreach (string path in EngineLaunch.PluginsEnabled ? project.ApplicationPlugins : [])
         {
             token.ThrowIfCancellationRequested();
             using var source = File.OpenRead(ApplicationPluginFiles.Validate(path));
-            sources += "\napplication-plugin:" + path + "\n" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(source));
+            Add("application-plugin:" + path);
+            hash.AppendData(System.Security.Cryptography.SHA256.HashData(source));
         }
         foreach (string relative in new[] { "project.json", "engine/state.json" })
         {
             string path = PathSafety.ResolveRelative(project.Path, relative);
-            sources += "\n" + relative + "\n" + (File.Exists(path) ? File.ReadAllText(path) : "<missing>");
+            Add(relative);
+            Add(File.Exists(path) ? File.ReadAllText(path) : "<missing>");
         }
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sources)));
+        return Convert.ToHexString(hash.GetHashAndReset());
     }, token);
     public async ValueTask DisposeAsync() { if (session != null) await session.DisposeAsync().ConfigureAwait(false); session = null; }
 }

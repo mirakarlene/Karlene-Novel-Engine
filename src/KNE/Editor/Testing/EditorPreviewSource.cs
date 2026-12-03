@@ -15,3 +15,11 @@ public sealed record EditorPreviewSource(string FilePath, string Source, string?
 }
 
 public sealed record PreviewLocation(string File, int Line, string? NodeId, int? FunctionLine = null);
+
+internal sealed record PreviewSeek(string File, int Line, string? NodeId, int? FunctionLine, bool NextText = false, int MaximumSteps = 2000)
+{
+    internal bool Matches(PreviewLocation? location) =>
+        location != null && location.File.Replace('\\', '/').Equals(File, StringComparison.OrdinalIgnoreCase) &&
+        (NodeId != null ? location.NodeId == NodeId :
+            (FunctionLine == null || location.FunctionLine == null || FunctionLine == location.FunctionLine) && location.Line >= Line);
+}

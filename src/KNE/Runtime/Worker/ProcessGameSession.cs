@@ -91,6 +91,9 @@ public sealed class ProcessGameSession : IGameSession
         (await ExecuteAsync("inspect_opening", token).ConfigureAwait(false)).Opening
         ?? throw new InvalidDataException("Lua-worker не вернул данные запуска.");
     internal Task PrepareOpeningAsync(CancellationToken token) => ExecuteAsync("prepare_opening", token);
+    internal async Task<int> SeekPreviewAsync(PreviewSeek target, CancellationToken token) =>
+        int.Parse((await ExecuteAsync("seek_preview", token, text: JsonSerializer.Serialize(target)).ConfigureAwait(false)).Text!,
+            System.Globalization.CultureInfo.InvariantCulture);
     internal Task StartPreMenuAsync(CancellationToken token) => ExecuteAsync("pre_menu", token);
     internal async Task<string?> RunProjectEventAsync(ProjectLifecycleEvent invocation, CancellationToken token) =>
         (await ExecuteAsync("project_event", token, text: JsonSerializer.Serialize(invocation)).ConfigureAwait(false)).Text;

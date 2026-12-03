@@ -12,7 +12,7 @@ using System.Windows.Media;
 namespace KNE;
 
 /// <summary>Applies resolved narrative markup to WPF runs.</summary>
-internal static class InlineTextPresentation
+internal static partial class InlineTextPresentation
 {
     private sealed class Cache
     {
@@ -25,6 +25,8 @@ internal static class InlineTextPresentation
         public object? Fonts;
         public InlineTextDocument? Document;
         public int[]? TextElements;
+        public Inline? FirstRichInline;
+        public bool HasExtendedStyle;
     }
     private static readonly ConditionalWeakTable<TextBlock, Cache> caches = new();
     private static readonly Dictionary<string, Brush> brushes = new(StringComparer.Ordinal);
@@ -54,6 +56,7 @@ internal static class InlineTextPresentation
         {
             cache.Document = InlineText.Parse(markup);
             cache.TextElements = null;
+            cache.HasExtendedStyle = cache.Document.Runs.Any(run => run.Extra != InlineText.PlainStyle);
         }
         var document = cache.Document;
         int length = Math.Clamp(visibleLength ?? document.Text.Length, 0, document.Text.Length);
@@ -70,15 +73,21 @@ internal static class InlineTextPresentation
         var fonts = (FontContext?)target.GetValue(FontContextProperty);
         int start = preserveLayout ? 0 : offset;
         if (!changed && cache.Length == length && cache.Offset == offset && cache.VisibleEnd == visibleEnd && cache.PreserveLayout == preserveLayout &&
-            cache.IgnoreInlineColor == ignoreInlineColor && ReferenceEquals(cache.Fonts, fonts) && target.Text == document.Text[start..length]) return;
+            cache.IgnoreInlineColor == ignoreInlineColor && ReferenceEquals(cache.Fonts, fonts) &&
+            (cache.FirstRichInline != null ? ReferenceEquals(cache.FirstRichInline, target.Inlines.FirstInline) :
+                target.Text == document.Text[start..length])) return;
         cache.Markup = markup; cache.Length = length;
         cache.Offset = offset; cache.VisibleEnd = visibleEnd; cache.Fonts = fonts; cache.PreserveLayout = preserveLayout;
         cache.IgnoreInlineColor = ignoreInlineColor;
+        cache.FirstRichInline = null;
         bool hasStyles = document.Runs.Count > 0 || preserveLayout && (offset > 0 || visibleEnd < length);
         if (!hasStyles) target.Inlines.Clear();
         target.Text = document.Text[start..length];
         if (!hasStyles) return;
         target.Inlines.Clear();
+        TextBlock? paragraph = null;
+        InlineParagraph? currentParagraph = null;
+        bool rich = false;
         int copied = start;
         foreach (var run in document.Runs)
         {
@@ -91,6 +100,7 @@ internal static class InlineTextPresentation
             Add(styledStart, copied, run);
         }
         if (copied < length) Add(copied, length, null);
+        if (rich) cache.FirstRichInline = target.Inlines.FirstInline;
 
         void Add(int begin, int end, InlineTextRun? style)
         {
@@ -103,9 +113,23 @@ internal static class InlineTextPresentation
             if (style?.Italic == true) inline.FontStyle = FontStyles.Italic;
             if (style?.Size is double size) inline.FontSize = size;
             if (style?.Font is { } alias && fonts != null && ResolveFont(fonts, alias) is { } family) inline.FontFamily = family;
-            target.Inlines.Add(inline);
+            var appearance = style?.Extra;
+            var layout = InlineParagraph.From(appearance);
+            if (layout != currentParagraph)
+            {
+                if (target.Inlines.Count != 0 && begin > 0 && document.Text[begin - 1] != '\n') target.Inlines.Add(new LineBreak());
+                paragraph = layout == null ? null : CreateParagraph(target, layout);
+                currentParagraph = layout;
+                rich = true;
+            }
+            TextBlock destination = paragraph ?? target;
+            var formatted = appearance == null ? inline : FormatRun(target, inline, appearance, end > offset && begin < visibleEnd);
+            destination.Inlines.Add(formatted);
+            rich |= formatted is not Run;
         }
     }
+
+    internal static bool HasExtendedStyle(TextBlock text) => caches.TryGetValue(text, out var cache) && cache.HasExtendedStyle;
 
     private static FontFamily? ResolveFont(FontContext context, string alias)
     {

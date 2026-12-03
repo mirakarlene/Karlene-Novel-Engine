@@ -85,43 +85,7 @@
                             <StackPanel x:Name="ChoicePanel" Margin="0,16,0,0"/>
                             <local:TextInputPresenter x:Name="PlayerInput" Margin="0" Submitted="PlayerInput_Submitted">
                                 <local:TextInputPresenter.Resources>
-                                    <Style x:Key="ProjectTextField" TargetType="Control">
-                                        <Setter Property="Foreground" Value="{DynamicResource GameTextBrush}"/>
-                                        <Setter Property="Background" Value="Black"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource GameAccentBrush}"/>
-                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Control">
-                                                    <Grid x:Name="Field">
-                                                        <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
-                                                        <Border x:Name="Outline" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                                                                CornerRadius="8" Opacity="0.65" IsHitTestVisible="False"/>
-                                                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
-                                                                      Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
-                                                    </Grid>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                                            <Setter TargetName="Outline" Property="Opacity" Value="1"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter TargetName="Field" Property="Opacity" Value="0.55"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                    <Style TargetType="TextBox" BasedOn="{StaticResource ProjectTextField}">
-                                        <Setter Property="CaretBrush" Value="{DynamicResource GameTextBrush}"/>
-                                        <Setter Property="SelectionBrush" Value="{DynamicResource GameAccentBrush}"/>
-                                        <Setter Property="SelectionOpacity" Value="0.5"/>
-                                    </Style>
-                                    <Style TargetType="PasswordBox" BasedOn="{StaticResource ProjectTextField}">
-                                        <Setter Property="CaretBrush" Value="{DynamicResource GameTextBrush}"/>
-                                        <Setter Property="SelectionBrush" Value="{DynamicResource GameAccentBrush}"/>
-                                        <Setter Property="SelectionOpacity" Value="0.5"/>
-                                    </Style>
+                                    <ResourceDictionary Source="../Rendering/RuntimeTextInputStyles.xaml"/>
                                 </local:TextInputPresenter.Resources>
                             </local:TextInputPresenter>
                         </StackPanel>

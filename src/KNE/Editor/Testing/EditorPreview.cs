@@ -21,7 +21,7 @@ public sealed class EditorPreview : IAsyncDisposable
     private ProcessGameSession? session;
     private EditorSelection? target;
     private int choiceIndex;
-    private int? targetFunctionLine;
+    private PreviewSeek? seek;
     public StoryFrame Story => session?.Story ?? StoryFrame.Empty;
     public SceneVisuals Visuals => session?.Visuals ?? SceneVisuals.Empty;
     public double LogicMilliseconds => session?.LogicMilliseconds ?? 0;
@@ -44,7 +44,9 @@ public sealed class EditorPreview : IAsyncDisposable
         if (target?.FilePath != selection.FilePath || target.Source != selection.Source || target.Function != selection.Function || target.FromMain != selection.FromMain) { choices.Clear(); inputs.Clear(); }
         inputIndex = 0;
         target = selection; choiceIndex = 0; Reached = false;
-        targetFunctionLine = selection.Function == null ? null : LuaSource.Functions(selection.Source).FirstOrDefault(f => f.Name == selection.Function)?.Line;
+        int? functionLine = selection.Function == null ? null : await Task.Run(() =>
+            LuaSource.Functions(selection.Source).FirstOrDefault(f => f.Name == selection.Function)?.Line, token).ConfigureAwait(false);
+        seek = new(Path.GetRelativePath(project.Path, selection.FilePath).Replace('\\', '/'), selection.Line, selection.NodeId, functionLine);
         if (session != null) await session.DisposeAsync().ConfigureAwait(false);
         var configuration = JsonSerializer.Deserialize<ProjectConfiguration>(
             JsonSerializer.Serialize(project.Configuration, ProjectConfiguration.JsonOptions), ProjectConfiguration.JsonOptions)!;
@@ -93,6 +95,8 @@ public sealed class EditorPreview : IAsyncDisposable
         for (int step = 0; step < 2000; step++)
         {
             token.ThrowIfCancellationRequested();
+            if (!Matches() && !Story.Completed && !NeedsChoice && !NeedsInput)
+                step += await session!.SeekPreviewAsync(seek! with { MaximumSteps = 2000 - step }, token).ConfigureAwait(false);
             if (Matches()) { Reached = true; Status = DescribeLocation(); return; }
             if (Story.Completed) { Status = "Сценарий завершён. Выбранный сегмент не достигнут в этой ветке. Сбросьте выборы, чтобы пройти другую."; return; }
             if (NeedsInput)
@@ -117,24 +121,23 @@ public sealed class EditorPreview : IAsyncDisposable
                 choiceIndex++;
                 await session!.ChooseAsync(remembered.Answer, token).ConfigureAwait(false);
             }
-            else if (Story.Kind == "wait" || (Story.NeedsTick && !Story.CanAdvance)) await session!.TickAsync(PreviewTick(), token).ConfigureAwait(false);
-            else await session!.AdvanceAsync(token).ConfigureAwait(false);
         }
         throw new InvalidDataException("Предпросмотр остановлен после 2000 шагов. Выберите более ранний сегмент или проверьте цикл.");
     }
 
     private double PreviewTick() => Math.Clamp(Story.RemainingSeconds ?? 1, 0.001, 60);
 
-    private bool Matches()
+    internal async Task SeekTextFrameAsync(CancellationToken token)
     {
-        if (target == null || Location == null) return false;
-        string relative = Path.GetRelativePath(project.Path, target.FilePath).Replace('\\', '/');
-        if (!Location.File.Replace('\\', '/').Equals(relative, StringComparison.OrdinalIgnoreCase) &&
-            !Location.File.Equals(target.FilePath, StringComparison.OrdinalIgnoreCase)) return false;
-        if (target.NodeId == null && targetFunctionLine != null && Location.FunctionLine != null && targetFunctionLine != Location.FunctionLine)
-            return false;
-        return target.NodeId != null ? target.NodeId == Location.NodeId : Location.Line >= target.Line;
+        if (session != null && seek != null && Reached && Story.Kind is ("preview" or "wait"))
+        {
+            await session.SeekPreviewAsync(seek with { NextText = true }, token).ConfigureAwait(false);
+            Reached = Matches();
+            Status = DescribeLocation();
+        }
     }
+
+    private bool Matches() => seek?.Matches(Location) == true;
 
     private string DescribeLocation() => Location == null ? "Начало сцены" :
         Location.File + (Location.NodeId == null ? $":{Location.Line} · ближайшая исполняемая команда" : " · блок " + Location.NodeId);

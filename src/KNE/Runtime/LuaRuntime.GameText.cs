@@ -78,13 +78,21 @@ public sealed partial class LuaRuntime
                 if (text != source)
                 {
                     int flags = Convert.ToInt32(value["source_flags"]);
-                    var localized = InlineText.Reverse(ResolveInline(text), (flags & 2) != 0, (flags & 4) != 0);
+                    int page = Convert.ToInt32(value["source_page"] ?? 1);
+                    var authored = InlineText.Reverse(ResolveInline(source), (flags & 2) != 0, (flags & 4) != 0);
+                    var translation = InlineText.Reverse(ResolveInline(text), (flags & 2) != 0, (flags & 4) != 0);
+                    // Clearing is part of the authored flow. A translation with missing
+                    // page separators cannot safely substitute text into the current page.
+                    if (authored.Pauses.Count(pause => pause.Marker == "clear") != translation.Pauses.Count(pause => pause.Marker == "clear"))
+                        return frame;
+                    var localized = InlineText.Page(translation, page);
+                    if (localized == null) return frame;
                     string markup = InlineText.ToMarkup(localized);
                     int length = StringInfo.ParseCombiningCharacters(localized.Text).Length;
                     int originalLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Parse(frame.Text).Text).Length);
                     if (frame.Reveal == null && frame.VisiblePrefix == null && frame.VisibleSuffix == null)
                     {
-                        int fullLength = Math.Max(1, StringInfo.ParseCombiningCharacters(ResolveInline(source).Text).Length);
+                        int fullLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Page(authored, page)?.Text ?? "").Length);
                         if (originalLength < fullLength)
                         {
                             int[] elements = [.. StringInfo.ParseCombiningCharacters(localized.Text), localized.Text.Length];

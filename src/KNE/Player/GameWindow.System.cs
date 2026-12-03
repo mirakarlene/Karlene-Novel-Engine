@@ -225,6 +225,19 @@ public partial class GameWindow
         }, token);
     }
 
+    private async Task OpenInlineLinkAsync(Uri uri)
+    {
+        if (closed || startupFailed || systemConsent == null) return;
+        try
+        {
+            var reply = await InvokeExternalAsync(new("open_browser", System.Text.Json.JsonSerializer.SerializeToElement(new[] { uri.AbsoluteUri })),
+                blockFlowLifetime.Token);
+            if (reply.Error != null && !closed) Notify(reply.Error);
+        }
+        catch (OperationCanceledException) when (closed) { }
+        catch (Exception error) { if (!closed) Notify(error.Message); }
+    }
+
     private async Task<string> ScanProjectAsync(SystemCall call, CancellationToken token)
     {
         string resume = GameSystemServices.String(call, 0, "left");

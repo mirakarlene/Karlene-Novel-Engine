@@ -49,34 +49,56 @@ public partial class ScriptEditor : UserControl
 
     /// <summary>Captures unsaved edits for an isolated editor worker.</summary>
     public EditorSelection? CapturePreview() => CapturePreview(false);
-    public EditorSelection? CapturePreview(bool sceneTest)
+    public EditorSelection? CapturePreview(bool sceneTest) => CapturePreviewWork(sceneTest)?.Invoke();
+
+    internal async Task<EditorSelection?> CapturePreviewAsync(bool sceneTest, CancellationToken token)
+    {
+        var compile = CapturePreviewWork(sceneTest);
+        return compile == null ? null : await Task.Run(compile, token).ConfigureAwait(false);
+    }
+
+    private Func<EditorSelection>? CapturePreviewWork(bool sceneTest)
     {
         if (Document == null) return null;
         ApplyProperties();
-        var graph = Document.Graph;
-        if (graph?.IsVisualLua == true)
+        string path = Document.FilePath;
+        if (Document.Graph is { } graph)
         {
-            var lines = new Dictionary<string, int>(StringComparer.Ordinal);
-            string source = VisualLua.Compile(graph, lines);
-            int luaLine = Selected is { } node ? lines.GetValueOrDefault(node.Id, 1) : 1;
-            string? luaFunction = LuaSource.Functions(source).LastOrDefault(item => item.Line <= luaLine)?.Name;
-            return new(Document.FilePath, source, luaLine, null, false, luaFunction);
+            // Freeze the draft while on the dispatcher. Compilation and validation may walk
+            // the whole graph and must not read mutable editor nodes on a background thread.
+            string draft = System.Text.Json.JsonSerializer.Serialize(graph, VisualScript.JsonOptions);
+            string? selected = Selected?.Id;
+            bool initSelected = Selected?.Kind == ScriptNodeKind.Initialization;
+            bool animate = Selected?.PreviewAnimation == true;
+            return () =>
+            {
+                var snapshot = VisualScript.Parse(draft);
+                if (snapshot.IsVisualLua)
+                {
+                    var lines = new Dictionary<string, int>(StringComparer.Ordinal);
+                    string lua = VisualLua.Compile(snapshot, lines);
+                    int luaLine = selected == null ? 1 : lines.GetValueOrDefault(selected, 1);
+                    string? luaFunction = LuaSource.Functions(lua).LastOrDefault(item => item.Line <= luaLine)?.Name;
+                    return new(path, lua, luaLine, null, false, luaFunction);
+                }
+                string source = snapshot.Compile(editorPreview: !sceneTest);
+                if (snapshot.InitPriority is int priority)
+                    source = source.Insert(source.IndexOf('\n') + 1, FormattableString.Invariant($"init({priority})\n"));
+                return new(path, source, 1, initSelected || selected == null
+                    ? snapshot.Nodes.Single(node => node.Kind == ScriptNodeKind.Start).Id : selected, animate, snapshot.FunctionName);
+            };
         }
-        if (graph != null)
+        string code = Document.Code;
+        int caret = Math.Min(CodeEditor.CaretIndex, code.Length);
+        return () =>
         {
-            string source = graph.Compile(editorPreview: !sceneTest);
-            if (graph.InitPriority is int priority)
-                source = source.Insert(source.IndexOf('\n') + 1, FormattableString.Invariant($"init({priority})\n"));
-            return new(Document.FilePath, source, 1,
-                Selected is { Kind: not ScriptNodeKind.Initialization } node ? node.Id : graph.Nodes.Single(n => n.Kind == ScriptNodeKind.Start).Id,
-                Selected?.PreviewAnimation == true, graph.FunctionName);
-        }
-        int line = 1;
-        for (int index = 0; index < Math.Min(CodeEditor.CaretIndex, Document.Code.Length); index++)
-            if (Document.Code[index] == '\n') line++;
-        var functions = LuaSource.Functions(Document.Code);
-        string? function = functions.LastOrDefault(f => f.Line <= line)?.Name ?? functions.FirstOrDefault()?.Name;
-        return new(Document.FilePath, Document.Code, line, null, false, function);
+            int line = 1;
+            foreach (char character in code.AsSpan(0, caret))
+                if (character == '\n') line++;
+            var functions = LuaSource.Functions(code);
+            string? function = functions.LastOrDefault(f => f.Line <= line)?.Name ?? functions.FirstOrDefault()?.Name;
+            return new(path, code, line, null, false, function);
+        };
     }
 
     private void Code_SelectionChanged(object? sender, EventArgs e)
@@ -743,13 +765,12 @@ public partial class ScriptEditor : UserControl
     private void Run_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         ApplyProperties();
-        if (Document?.Graph is { IsShader: false } graph) _ = graph.Compile();
         RunRequested?.Invoke(this, EventArgs.Empty);
     });
 
     private void TestScene_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        ApplyProperties(); _ = Document?.Graph?.Compile();
+        ApplyProperties();
         TestSceneRequested?.Invoke(this, EventArgs.Empty);
     });
 

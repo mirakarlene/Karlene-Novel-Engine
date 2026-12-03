@@ -101,14 +101,19 @@ public partial class GameWindow
         assets.Configure(settings.Graphics);
         Loaded += (_, _) => { CompositionTarget.Rendering -= PerformanceRendering; CompositionTarget.Rendering += PerformanceRendering; };
         diagnosticConsole = settings.DebugMode && (StandalonePlayer.Current is not { TestBuild: false } || project.Engine.Security.ReleaseDebugConsole);
+        if (diagnosticConsole) Panel.SetZIndex(DebugOverlay, 109); // Above the splash, with system prompts still on top.
         DebugOverlay.Visibility = diagnosticConsole && settings.ConsoleMode == "embedded" ? Visibility.Visible : Visibility.Collapsed;
         CommandInput.ToolTip = $"Команда отладки: Enter. {settings.ConsoleHotkey} — закрыть консоль.";
         performanceOverlay = new Border { Child = performanceText, Background = new SolidColorBrush(Color.FromArgb(210, 20, 16, 30)), Padding = new(8), Margin = new(12), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-        Panel.SetZIndex(performanceOverlay, 9);
-        GameStage.Children.Add(performanceOverlay);
+        var diagnosticsStage = new Grid { Width = GameStage.Width, Height = GameStage.Height };
+        diagnosticsStage.Children.Add(performanceOverlay);
+        // Match the logical game surface while painting above the menu.
+        var diagnosticsViewport = new Viewbox { Child = diagnosticsStage, Stretch = Stretch.Uniform };
+        Panel.SetZIndex(diagnosticsViewport, 108);
+        ((Grid)Content).Children.Add(diagnosticsViewport);
         bool CanDrag() => project.Engine.Performance.DragDiagnostics;
         consoleDragOffset = EnableDiagnosticDrag(DebugOverlay, StatusText, (FrameworkElement)Content, () => CanDrag() && detachedConsole == null);
-        EnableDiagnosticDrag(performanceOverlay, performanceOverlay, GameStage, CanDrag);
+        EnableDiagnosticDrag(performanceOverlay, performanceOverlay, diagnosticsStage, CanDrag);
         EnableDiagnosticDrag(NoticePanel, NoticePanel, (FrameworkElement)Content, CanDrag);
         UpdateDiagnosticDragHandles();
     }
@@ -148,19 +153,31 @@ public partial class GameWindow
         var telemetry = GraphicsEnvironment.For(this);
         int objects = (runtime.Visuals.Background == null ? 0 : 1) + (runtime.Visuals.Character == null ? 0 : 1) + ScriptScreenCanvas.Children.Count + MainScriptScreenCanvas.Children.Count;
         if (path != null) SceneMetrics.Record(project.Path, path, runtime.LogicMilliseconds, telemetry.DrawCalls, objects);
+        UpdatePerformanceOverlay(path, function, objects);
+    }
+
+    private bool ShowsPerformanceDiagnostics(bool? fpsOverride)
+    {
+        var settings = project.Engine.Performance;
+        return (fpsOverride ?? (settings.FpsCounter || settings.StatisticsOverlay)) ||
+            settings.StatisticsOverlay || settings.ShaderDiagnostics || settings.RenderDiagnostics || settings.SceneDiagnostics;
+    }
+
+    private void UpdatePerformanceOverlay(string? path, string? function, int objects)
+    {
         var settings = project.Engine.Performance;
         if (performanceOverlay == null) return;
         bool? fpsOverride = runtime.Visuals.FpsVisible;
         bool showFps = fpsOverride ?? (settings.FpsCounter || settings.StatisticsOverlay);
         if (lastFpsOverride != fpsOverride) { lastFpsOverride = fpsOverride; lastPerformanceReport = 0; }
-        performanceOverlay.Visibility = showFps || settings.StatisticsOverlay || settings.ShaderDiagnostics ||
-            settings.RenderDiagnostics || settings.SceneDiagnostics ? Visibility.Visible : Visibility.Collapsed;
+        performanceOverlay.Visibility = ShowsPerformanceDiagnostics(fpsOverride) ? Visibility.Visible : Visibility.Collapsed;
         if (performanceOverlay.Visibility != Visibility.Visible) return;
         performanceOverlay.HorizontalAlignment = settings.FpsCorner.EndsWith("left", StringComparison.Ordinal) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         performanceOverlay.VerticalAlignment = settings.FpsCorner.StartsWith("top", StringComparison.Ordinal) ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         long now = Stopwatch.GetTimestamp();
         if (lastPerformanceReport != 0 && Stopwatch.GetElapsedTime(lastPerformanceReport, now).TotalSeconds < 1) return;
         lastPerformanceReport = now;
+        var telemetry = GraphicsEnvironment.For(this);
         performanceText.Text = showFps ? $"FPS компоновки: {telemetry.Fps:F1}" : "";
         if (settings.StatisticsOverlay)
         {
