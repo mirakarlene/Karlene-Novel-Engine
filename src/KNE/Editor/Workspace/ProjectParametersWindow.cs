@@ -112,7 +112,10 @@ public sealed partial class ProjectParametersWindow : Window
         disableAnimations.Margin = new(0);
         var graphicsSwitches = ParameterLayout.Columns(GraphicsInput.VSyncInput, disableAnimations);
         graphics.Children.Add(graphicsSwitches);
-        var performance = new StackPanel(); performance.Children.Add(Heading("Производительность"));
+        var performance = new StackPanel();
+        var performanceHeading = Heading("Производительность");
+        performanceHeading.Margin = new(0, 0, 0, 2);
+        performance.Children.Add(performanceHeading);
         var resourceFields = new StackPanel();
         var processingFields = new StackPanel();
         AddField(resourceFields, "Лимит кэша", GraphicsInput.CacheLimitInput);
@@ -231,6 +234,13 @@ public sealed partial class ProjectParametersWindow : Window
         pager.Children.Add(PreviousPage); pager.Children.Add(pageLabel); pager.Children.Add(NextPage);
         PreviousPage.Click += (_, _) => ShowPage(Page - 1); NextPage.Click += (_, _) => ShowPage(Page + 1);
         Closed += (_, _) => { if (!DeletionRequested) ResetDeletion(); };
+        // The footer is anchored at the bottom. An empty status should not
+        // reserve a text line above it on the compact pages.
+        var statusStyle = new Style(typeof(TextBlock));
+        var noStatus = new Trigger { Property = TextBlock.TextProperty, Value = "" };
+        noStatus.Setters.Add(new Setter(VisibilityProperty, Visibility.Collapsed));
+        statusStyle.Triggers.Add(noStatus);
+        status.Style = statusStyle;
         var bottom = new StackPanel(); bottom.Children.Add(status); bottom.Children.Add(footer); bottom.Children.Add(pager);
         var root = new DockPanel { Margin = new(12) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); root.Children.Add(pageContent); Content = root; ShowPage(0);
         foreach (var check in switches.Values) if (check.Content is string label) check.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
