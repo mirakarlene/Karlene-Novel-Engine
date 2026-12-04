@@ -37,6 +37,7 @@ public sealed partial class LuaRuntime : IGameSession
     private int seed = Random.Shared.Next(1, int.MaxValue);
     private string fingerprint = "";
     private GameScripts? scripts;
+    internal bool UseLoadedProjectFiles { get; init; }
     private FrameCatalog? frames;
     private FrameIdentity? currentScriptFrame;
     private readonly bool preview;
@@ -90,7 +91,7 @@ public sealed partial class LuaRuntime : IGameSession
 
     internal ProjectOpening InspectOpening()
     {
-        var catalog = scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled);
+        var catalog = OpeningScripts();
         string entryPath = preview ? Path.GetRelativePath(project.Path, project.MainScenePath) : catalog.Main.Path;
         return new(entryPath, catalog.Files.Any(GameScripts.UsesFileSystem));
     }
@@ -106,7 +107,7 @@ public sealed partial class LuaRuntime : IGameSession
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
-        scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled);
+        scripts = OpeningScripts();
         frames = FrameCatalog.Load(project, scripts, editorSource);
         lua?.Dispose();
         lua = new Lua();
@@ -259,6 +260,10 @@ public sealed partial class LuaRuntime : IGameSession
         }
         initialized = true;
     }
+
+    private GameScripts OpeningScripts() =>
+        scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled,
+            UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
 
     private void StartCore(bool bootstrapOnly = false, bool preMenu = false)
     {

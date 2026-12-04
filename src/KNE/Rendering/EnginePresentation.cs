@@ -3,6 +3,7 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace KNE;
@@ -10,6 +11,42 @@ namespace KNE;
 /// <summary>Creates the scalable ornamental default background from editable theme colors.</summary>
 public static class EnginePresentation
 {
+    internal static Thickness BackgroundFillMargin(Size viewport, Size stage)
+    {
+        double scale = Math.Min(viewport.Width / stage.Width, viewport.Height / stage.Height);
+        if (!double.IsFinite(scale) || scale <= 0) return default;
+        // Extend just the background into the margins. The 1280×720 layer
+        // and its input coordinates continue to use uniform scaling.
+        double horizontal = Math.Min(0, (stage.Width - viewport.Width / scale) / 2);
+        double vertical = Math.Min(0, (stage.Height - viewport.Height / scale) / 2);
+        return new(horizontal, vertical, horizontal, vertical);
+    }
+
+    internal static void ApplyDialogueTheme(GameTheme theme, Size stage, Border panel, TextBlock speaker, TextBlock dialogue)
+    {
+        var settings = theme.Dialogue;
+        panel.Height = settings.Height == 240 ? 224 : settings.Height;
+        panel.Margin = new(settings.Margin);
+        double margins = settings.Margin * 2;
+        panel.Width = Math.Min(960, stage.Width - margins);
+        panel.MaxHeight = Math.Max(120, stage.Height - margins);
+        panel.Padding = settings is { Height: 240, Padding: 24 } ? new(24, 16, 24, 16) : new(settings.Padding);
+        panel.CornerRadius = new(settings.CornerRadius);
+        panel.Background = ColorBrush(settings.BackgroundColor);
+        panel.BorderBrush = ColorBrush(settings.BorderColor);
+        speaker.FontSize = settings.SpeakerFontSize;
+        speaker.Foreground = ColorBrush(settings.SpeakerColor);
+        dialogue.FontSize = settings.FontSize;
+        dialogue.Foreground = ColorBrush(settings.TextColor);
+    }
+
+    private static SolidColorBrush ColorBrush(string value)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(value));
+        brush.Freeze();
+        return brush;
+    }
+
     /// <summary>Builds a frozen tiled brush, or a solid background when the pattern is disabled.</summary>
     public static Brush CreateBackground(GameTheme theme)
     {

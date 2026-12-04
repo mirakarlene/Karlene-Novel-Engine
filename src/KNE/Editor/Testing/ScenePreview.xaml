@@ -14,10 +14,11 @@
             <TextBlock Text="Предпросмотр сцены" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>
         <Border x:Name="PreviewBorder" Grid.Row="1" Background="#FF100A18" BorderBrush="#FFB6A6C8" BorderThickness="1">
-            <Grid ClipToBounds="True">
+            <Grid x:Name="ViewportContent" ClipToBounds="True" SizeChanged="ViewportContent_SizeChanged">
+            <Border x:Name="ViewportBackdrop" Visibility="Collapsed" IsHitTestVisible="False"/>
             <Image x:Name="ViewportBackground" Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Collapsed"/>
             <Viewbox x:Name="SceneViewbox" Stretch="Uniform">
-                <Grid Width="1280" Height="720">
+                <Grid x:Name="PreviewStage" Width="1280" Height="720" ClipToBounds="True">
                 <Grid x:Name="SceneArea" Width="1280" Height="720" ClipToBounds="True">
                     <Grid x:Name="VisualLayer">
                     <Grid x:Name="ShaderBackgroundLayer">

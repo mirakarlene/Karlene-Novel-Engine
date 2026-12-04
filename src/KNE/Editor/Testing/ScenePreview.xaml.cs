@@ -31,7 +31,8 @@ public partial class ScenePreview : UserControl
         shaders = new(owner, this, shader => shader.Target switch {
             "background" => ShaderBackgroundLayer, "sprite" => CharacterImage, "ui" => ShaderUiLayer,
             "screen" when string.Equals(owner.Engine.Screens.Screens.FirstOrDefault(screen => screen.Id == renderedOverlay)?.Name.Trim(), shader.Screen.Trim(), StringComparison.OrdinalIgnoreCase) => MainScriptScreenViewbox.Visibility == Visibility.Visible ? MainScriptScreenViewbox : ScriptScreenViewbox,
-            "screen" => null, _ => SceneArea }, error => PreviewStatus.Text = "Шейдер: " + error.GetBaseException().Message);
+            "screen" => null, _ => SceneArea }, error => PreviewStatus.Text = "Шейдер: " + error.GetBaseException().Message,
+            ShaderBackgroundLayer, SceneArea, () => PreviewRasterScale);
         _ = shaders.InitializeAsync();
     }
     private readonly DispatcherTimer debounce = new() { Interval = TimeSpan.FromMilliseconds(350) };
@@ -67,11 +68,32 @@ public partial class ScenePreview : UserControl
     private StoryFrame? renderedSceneStory;
     private ChoicePresentation? choicePresentation;
     private ProjectInfo? assetProject;
+    private double PreviewRasterScale
+    {
+        get
+        {
+            double scale = Math.Min(SceneViewbox.ActualWidth / PreviewStage.Width, SceneViewbox.ActualHeight / PreviewStage.Height);
+            return (scale > 0 ? scale : 1) * VisualTreeHelper.GetDpi(SceneArea).DpiScaleX;
+        }
+    }
 
     internal void UseStandaloneSurface()
     {
         standalone = true;
         PreviewToolbar.Visibility = PreviewStatus.Visibility = Visibility.Collapsed;
+        PreviewBorder.BorderThickness = new(0);
+    }
+
+    private void ViewportContent_SizeChanged(object sender, SizeChangedEventArgs args) => UpdateViewportFill(args.NewSize);
+
+    private void UpdateViewportFill(Size viewport)
+    {
+        if (!standalone) return;
+        var stage = new Size(PreviewStage.Width, PreviewStage.Height);
+        var margin = EnginePresentation.BackgroundFillMargin(viewport, stage);
+        DefaultBackground.Margin = DefaultBackgroundImage.Margin = BackgroundImage.Margin = margin;
+        double scale = Math.Min(viewport.Width / stage.Width, viewport.Height / stage.Height);
+        if (scale > 0) AnimatedBackdrop.SetViewportScale(scale);
     }
 
     internal Task PrepareImagesAsync(ProjectInfo value, SceneVisuals visuals, CancellationToken token)
@@ -102,12 +124,11 @@ public partial class ScenePreview : UserControl
     {
         UseStandaloneSurface();
         if (!ReferenceEquals(project, value)) { ConfigureAssets(value); project = value; ApplyTheme(); ConfigureShaders(); }
-        RenderScene(window, visuals, story, animate);
+        RenderScene(window, visuals, story, animate, allowChoices);
         ChoicePanel.IsHitTestVisible = allowChoices;
         ScriptScreenCanvas.IsHitTestVisible = MainScriptScreenCanvas.IsHitTestVisible = allowChoices && story.Triggers.Any(trigger => trigger.Kind is "button" or "hotspot");
         foreach (var entry in previewUiButtons)
             entry.Value.IsHitTestVisible = allowChoices && story.Triggers.Any(trigger => trigger.Matches(new("button", Button: entry.Key)) || trigger.Kind == "hotspot");
-        PlayerInput.Display(story, allowChoices);
     }
 
     public ScenePreview()
@@ -235,7 +256,7 @@ public partial class ScenePreview : UserControl
     private void ApplyTheme()
     {
         if (project == null) return;
-        var theme = project.Engine.Theme; var dialogue = theme.Dialogue;
+        var theme = project.Engine.Theme;
         var viewport = project.Engine.Window;
         SceneArea.Width = standalone ? 1280 : viewport.Width;
         SceneArea.Height = standalone ? 720 : viewport.Height;
@@ -245,16 +266,9 @@ public partial class ScenePreview : UserControl
         renderedWindowBackground = null;
         DefaultBackground.Background = EnginePresentation.CreateBackground(theme);
         DefaultBackgroundImage.Source = LoadImage(theme.BackgroundImage == null ? null : ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
-        DialoguePanel.Height = dialogue.Height == 240 ? 224 : dialogue.Height;
-        DialoguePanel.Margin = new Thickness(dialogue.Margin);
-        DialoguePanel.Width = Math.Min(960, 1280 - dialogue.Margin * 2);
-        DialoguePanel.MaxHeight = Math.Max(120, 720 - dialogue.Margin * 2);
-        DialoguePanel.Padding = dialogue is { Height: 240, Padding: 24 } ? new Thickness(24, 16, 24, 16) : new Thickness(dialogue.Padding);
-        DialoguePanel.CornerRadius = new CornerRadius(dialogue.CornerRadius);
-        DialoguePanel.Background = Brush(dialogue.BackgroundColor); DialoguePanel.BorderBrush = Brush(dialogue.BorderColor);
-        SpeakerText.FontSize = dialogue.SpeakerFontSize; SpeakerText.Foreground = Brush(dialogue.SpeakerColor);
-        DialogueText.FontSize = dialogue.FontSize; DialogueText.Foreground = Brush(dialogue.TextColor);
+        EnginePresentation.ApplyDialogueTheme(theme, new(PreviewStage.Width, PreviewStage.Height), DialoguePanel, SpeakerText, DialogueText);
         SpeakerText.FontFamily = DialogueText.FontFamily = new FontFamily(theme.FontFamily);
+        PreviewStage.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, DialogueText.FontFamily);
         SceneTitle.FontFamily = new FontFamily(theme.FontFamily); SceneTitle.Foreground = Brush(theme.TextColor);
         CharacterImage.Width = theme.CharacterWidth;
         ClearScene();
@@ -285,7 +299,7 @@ public partial class ScenePreview : UserControl
         StepButton.IsEnabled = !value.NeedsChoice && value.Story.CanAdvance;
     }
 
-    private void RenderScene(RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate)
+    private void RenderScene(RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate, bool allowChoices = true)
     {
         if (project == null) return;
         var theme = project.Engine.Theme;
@@ -313,9 +327,12 @@ public partial class ScenePreview : UserControl
         if (renderedBackgroundPath != visuals.Background) { BackgroundImage.Source = LoadImage(visuals.Background); renderedBackgroundPath = visuals.Background; }
         if (standalone)
         {
+            ViewportBackdrop.Background = DefaultBackground.Background;
+            ViewportBackdrop.Visibility = DefaultBackground.Visibility;
             ViewportBackground.Source = BackgroundImage.Source ??
                 (DefaultBackground.Visibility == Visibility.Visible ? DefaultBackgroundImage.Source : null);
             ViewportBackground.Visibility = ViewportBackground.Source != null ? Visibility.Visible : Visibility.Collapsed;
+            UpdateViewportFill(ViewportContent.RenderSize);
         }
         if (renderedCharacterPath != visuals.Character) { CharacterImage.Source = LoadImage(visuals.Character); renderedCharacterPath = visuals.Character; }
         bool defaultAnimations = !project.Engine.Performance.DisableDefaultAnimations;
@@ -345,7 +362,7 @@ public partial class ScenePreview : UserControl
                 }
             renderedOverlay = visuals.OverlayScreen; renderedOverlayVersion = visuals.ScreenVersion;
         }
-        PlayerInput.Display(story, !standalone || PlayerInput.IsEnabled);
+        PlayerInput.Display(story, allowChoices);
         choicePresentation ??= new(ChoicePanel, ChoiceTimer, button =>
         {
             button.FontSize = 16;

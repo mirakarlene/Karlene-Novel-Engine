@@ -16,7 +16,11 @@ public partial class GameWindow
     {
         if ((!loaded && !ready) || closed) return;
         UpdatePlayClock();
-        RenderOutput();
+        if (refreshScreenResources || scenePolicyChanged || !ReferenceEquals(runtime.Story, lastPresentedStory) || !ReferenceEquals(runtime.Visuals, lastPresentedVisuals) ||
+            runtime.WindowSettings != lastPresentedWindow)
+            RenderOutput();
+        else
+            RefreshPlayerStatus();
         if (pumpingSceneTime || historyOpen || confirmation != null) return;
         await RunIdleEventAsync();
         long now = System.Diagnostics.Stopwatch.GetTimestamp();

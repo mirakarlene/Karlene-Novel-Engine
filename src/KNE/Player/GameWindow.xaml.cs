@@ -196,7 +196,6 @@ public partial class GameWindow : Window
     {
         var settings = project.Engine;
         var theme = settings.Theme;
-        var dialogue = theme.Dialogue;
         if (vmInitialArea == null)
         {
             Width = settings.Window.Width; Height = settings.Window.Height;
@@ -220,17 +219,7 @@ public partial class GameWindow : Window
         ConfigureDefaultBackdrop();
         DefaultBackgroundImage.Source = theme.BackgroundImage == null ? null : LoadImage(ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
         UpdateDefaultBackdropVisibility(true);
-        DialoguePanel.Height = dialogue.Height == 240 ? 224 : dialogue.Height;
-        DialoguePanel.Margin = new Thickness(dialogue.Margin);
-        double margin = 2 * dialogue.Margin;
-        DialoguePanel.Width = Math.Min(960, GameStage.Width - margin);
-        DialoguePanel.MaxHeight = Math.Max(120, GameStage.Height - margin);
-        DialoguePanel.Padding = dialogue is { Height: 240, Padding: 24 } ? new Thickness(24, 16, 24, 16) : new Thickness(dialogue.Padding);
-        DialoguePanel.CornerRadius = new CornerRadius(dialogue.CornerRadius);
-        DialoguePanel.Background = Brush(dialogue.BackgroundColor);
-        DialoguePanel.BorderBrush = Brush(dialogue.BorderColor);
-        SpeakerText.FontSize = dialogue.SpeakerFontSize; SpeakerText.Foreground = Brush(dialogue.SpeakerColor);
-        DialogueText.FontSize = dialogue.FontSize; DialogueText.Foreground = Brush(dialogue.TextColor);
+        EnginePresentation.ApplyDialogueTheme(theme, new(GameStage.Width, GameStage.Height), DialoguePanel, SpeakerText, DialogueText);
         CharacterImage.Width = theme.CharacterWidth;
         MenuTitle.Text = translations.Translate(GameTextCategory.MainMenu, project.Title);
         MenuSubtitle.Text = translations.Translate(GameTextCategory.MainMenu, settings.Game.Subtitle);
@@ -762,16 +751,26 @@ public partial class GameWindow : Window
         pendingOutput.Enqueue(text);
     }
 
+    private StoryFrame? lastPresentedStory;
+    private SceneVisuals? lastPresentedVisuals;
+    private RuntimeWindowSettings? lastPresentedWindow;
+
+    private void RefreshPlayerStatus(bool refreshDiagnostics = true)
+    {
+        FlushPreferences();
+        if (NoticePanel.Visibility == Visibility.Visible && execution == null && DateTime.UtcNow >= noticeUntil)
+            NoticePanel.Visibility = Visibility.Collapsed;
+        RenderConsole();
+        if (refreshDiagnostics && !startupFailed) UpdatePerformanceOverlay(performanceScene, performanceFunction, lastPresentedObjectCount);
+    }
+
     private void RenderOutput()
     {
         if (closed || startupFailed || systemFrozen) return;
         if ((execution != null || pumpingSceneTime) && !presentDuringOperation) { RenderConsole(); return; }
         try { RenderPluginScreens(); }
         catch (Exception error) { ShowStartupError(error, "Экран плагина"); return; }
-        FlushPreferences();
-        if (NoticePanel.Visibility == Visibility.Visible && execution == null && DateTime.UtcNow >= noticeUntil)
-            NoticePanel.Visibility = Visibility.Collapsed;
-        RenderConsole();
+        RefreshPlayerStatus(refreshDiagnostics: false);
         if (scenePresentationSuspended || returningToMenu)
         {
             UpdatePerformanceOverlay(null, null, 0);
@@ -807,8 +806,13 @@ public partial class GameWindow : Window
         ApplyGameplayUi(runtime.Visuals);
         RenderNarrative();
         RenderScriptHud();
-        HandleSceneEnd(runtime.Story);
         shaders?.SetFrame(runtime.WindowSettings, runtime.Visuals, runtime.Story);
+        // The player clock still services timers and diagnostics between Lua snapshots.
+        // Reapplying an unchanged snapshot would dirty WPF layout during animation.
+        lastPresentedStory = runtime.Story;
+        lastPresentedVisuals = runtime.Visuals;
+        lastPresentedWindow = settings;
+        HandleSceneEnd(lastPresentedStory);
     }
 
     private void RenderConsole()

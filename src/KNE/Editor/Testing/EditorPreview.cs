@@ -57,8 +57,8 @@ public sealed class EditorPreview : IAsyncDisposable
             DisabledApplicationPlugins = project.DisabledApplicationPlugins };
         session = new ProcessGameSession(previewProject, output, preview: !selection.FromMain,
             editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.FromMain ? null : selection.Function));
-        await session.StartAsync(token).ConfigureAwait(false);
-        await ReachAsync(token).ConfigureAwait(false);
+        int steps = await session.StartPreviewAsync(seek, token).ConfigureAwait(false);
+        await ReachAsync(token, steps).ConfigureAwait(false);
     }
 
     public async Task ChooseAsync(int option, CancellationToken token = default)
@@ -90,9 +90,9 @@ public sealed class EditorPreview : IAsyncDisposable
 
     public void ResetChoices() { choices.Clear(); inputs.Clear(); }
 
-    private async Task ReachAsync(CancellationToken token)
+    private async Task ReachAsync(CancellationToken token, int completedSteps = 0)
     {
-        for (int step = 0; step < 2000; step++)
+        for (int step = completedSteps; step < 2000; step++)
         {
             token.ThrowIfCancellationRequested();
             if (!Matches() && !Story.Completed && !NeedsChoice && !NeedsInput)

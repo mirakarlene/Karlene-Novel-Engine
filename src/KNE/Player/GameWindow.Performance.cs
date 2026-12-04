@@ -152,6 +152,8 @@ public partial class GameWindow
         QueueOutput(warning);
         Notify(warning);
     }
+    private int lastPresentedObjectCount;
+
     private void UpdatePerformance()
     {
         string? path = runtime.Visuals.Scene?.File ?? (runtime as ProcessGameSession)?.Location?.File;
@@ -173,6 +175,7 @@ public partial class GameWindow
         }
         var telemetry = GraphicsEnvironment.For(this);
         int objects = (runtime.Visuals.Background == null ? 0 : 1) + (runtime.Visuals.Character == null ? 0 : 1) + ScriptScreenCanvas.Children.Count + MainScriptScreenCanvas.Children.Count;
+        lastPresentedObjectCount = objects;
         if (path != null) SceneMetrics.Record(project.Path, path, runtime.LogicMilliseconds, telemetry.DrawCalls, objects);
         UpdatePerformanceOverlay(path, function, objects);
     }

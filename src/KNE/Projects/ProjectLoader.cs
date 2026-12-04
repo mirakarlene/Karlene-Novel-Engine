@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using System.IO;
+using System.IO.Enumeration;
 using System.Text.Json;
 
 namespace KNE;
@@ -61,6 +62,11 @@ public sealed class ProjectInfo
 
 public static class ProjectLoader
 {
+    private static readonly EnumerationOptions FileListingOptions = new()
+    {
+        AttributesToSkip = 0,
+        IgnoreInaccessible = false
+    };
     public static async Task<ProjectInfo> LoadProjectAsync(string projectPath, CancellationToken cancellationToken = default)
     {
         string root = PathSafety.NormalizeDirectory(projectPath);
@@ -111,7 +117,11 @@ public static class ProjectLoader
         while (pending.TryPop(out string? directory))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
+            // Windows supplies attributes in the directory listing. Avoid a
+            // separate filesystem call for every texture, audio file and script.
+            var entries = new FileSystemEnumerable<(string Path, FileAttributes Attributes)>(directory,
+                static (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.Attributes), FileListingOptions);
+            foreach (var (entry, attributes) in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (entry.Equals(savesDirectory, StringComparison.OrdinalIgnoreCase) ||
@@ -119,7 +129,6 @@ public static class ProjectLoader
                 if (directory.Equals(root, StringComparison.OrdinalIgnoreCase) &&
                     (Path.GetFileName(entry).Equals("saves", StringComparison.OrdinalIgnoreCase) ||
                      Path.GetFileName(entry).Equals(".kne-backups", StringComparison.OrdinalIgnoreCase))) continue;
-                FileAttributes attributes = File.GetAttributes(entry);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                 {
                     warnings.Add("Пропущена символическая ссылка: " + entry);

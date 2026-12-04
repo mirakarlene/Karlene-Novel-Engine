@@ -21,6 +21,7 @@ public partial class SceneTestingWindow : Window
     private readonly DispatcherTimer sceneClock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private long lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
     private Task? closingResources;
+    private Size? requestedViewport;
     internal string ProjectPath => project.Path;
     internal async Task CloseForProjectDeletionAsync()
     {
@@ -29,7 +30,7 @@ public partial class SceneTestingWindow : Window
     }
     public SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest)
     {
-        InitializeComponent(); GraphicsEnvironment.SetSettings(this, project.Engine.Performance.Graphics); this.project = project; this.selection = selection; sceneMode = sceneTest;
+        InitializeComponent(); GraphicsEnvironment.SetSettings(this, project.Engine.Performance.LayerGraphics); this.project = project; this.selection = selection; sceneMode = sceneTest;
         Title = (sceneMode ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + project.Title;
         InitializeTestingTriggers();
         Width = project.Engine.Window.Width; Height = project.Engine.Window.Height;
@@ -67,20 +68,29 @@ public partial class SceneTestingWindow : Window
     });
     private async void Testing_Loaded(object sender, RoutedEventArgs e)
     {
-        UpdateLayout();
-        var client = (FrameworkElement)Content;
-        double chromeWidth = ActualWidth - client.ActualWidth;
-        double chromeHeight = ActualHeight - SceneSurface.ActualHeight;
-        Rect workArea = SystemParameters.WorkArea;
-        double scale = Math.Min(1, Math.Min((workArea.Width - chromeWidth) / project.Engine.Window.Width,
-            (workArea.Height - chromeHeight) / project.Engine.Window.Height));
-        if (scale > 0)
-        {
-            Width = Math.Max(MinWidth, project.Engine.Window.Width * scale + chromeWidth);
-            Height = Math.Max(MinHeight, project.Engine.Window.Height * scale + chromeHeight);
-        }
-        await Dispatcher.Yield(DispatcherPriority.Background);
+        ApplyViewport(scene?.Window ?? frame?.Window ?? project.Engine.RuntimeDefaults(project.Title));
         await InitializeAsync();
+    }
+
+    private void ApplyViewport(RuntimeWindowSettings settings)
+    {
+        var viewport = new Size(settings.Width, settings.Height);
+        if (!IsLoaded || requestedViewport == viewport) return;
+        var client = (FrameworkElement)Content;
+        if (client.ActualWidth <= 0 || SceneSurface.ActualHeight <= 0) return;
+        // The editor footer sits outside the game's viewport. Count it with
+        // the chrome so the client part of both previews has the game aspect.
+        double chromeWidth = Math.Max(0, ActualWidth - client.ActualWidth);
+        double chromeHeight = Math.Max(0, ActualHeight - SceneSurface.ActualHeight);
+        Rect workArea = SystemParameters.WorkArea;
+        double scale = Math.Min(1, Math.Min((workArea.Width - chromeWidth) / viewport.Width,
+            (workArea.Height - chromeHeight) / viewport.Height));
+        if (scale <= 0) return;
+        requestedViewport = viewport;
+        Width = viewport.Width * scale + chromeWidth;
+        Height = viewport.Height * scale + chromeHeight;
+        MinWidth = Math.Min(640, Width);
+        MinHeight = Math.Min(480, Height);
     }
     private async void Testing_Closed(object? sender, EventArgs e)
     {
@@ -125,6 +135,7 @@ public partial class SceneTestingWindow : Window
             {
                 await SceneSurface.PrepareImagesAsync(project, scene.Visuals, lifetime.Token);
                 if (closed) return;
+                ApplyViewport(scene.Window);
                 SceneSurface.DisplayScene(project, scene.Window, scene.Visuals, scene.Story, true, true);
             }
             else SceneSurface.StopChoicePresentation();
@@ -138,6 +149,7 @@ public partial class SceneTestingWindow : Window
         {
             await SceneSurface.PrepareImagesAsync(project, frame.Visuals, lifetime.Token);
             if (closed) return;
+            ApplyViewport(frame.Window);
             SceneSurface.DisplayScene(project, frame.Window, frame.Visuals, frame.Story, false, (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady);
             TestingStatus.Text = (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
                 frame.Story.Completed ? "После выделенного сегмента нет текстового фрейма." : "Снимок фрейма · " + frame.Status + DescribeIdentity(frame.Story);

@@ -24,14 +24,19 @@ public sealed class GameScripts
     }
 
     /// <summary>Validates all declarations before any project code runs; main must be globally unique.</summary>
-    public static GameScripts Load(ProjectInfo project, EditorPreviewSource? editorSource = null, bool pluginsEnabled = true)
+    public static GameScripts Load(ProjectInfo project, EditorPreviewSource? editorSource = null, bool pluginsEnabled = true) =>
+        Load(project, editorSource, pluginsEnabled, null);
+
+    internal static GameScripts Load(ProjectInfo project, EditorPreviewSource? editorSource, bool pluginsEnabled,
+        IEnumerable<string>? loadedFiles)
     {
         pluginsEnabled = pluginsEnabled && project.Engine.Security.AllowPlugins;
         string init = project.InitScriptPath;
         var extensionSources = pluginsEnabled ? PluginHost.ManifestSourcePaths(project.Path) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var applicationSources = ApplicationPluginFiles.Normalize(project.ApplicationPlugins).ToHashSet(StringComparer.OrdinalIgnoreCase);
         extensionSources.UnionWith(applicationSources);
-        var paths = ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files
+        string? draftPath = editorSource?.RelativePath(project.Path);
+        var paths = (loadedFiles ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files)
             .Where(ScriptDocument.IsExecutablePath)
             .Where(p => pluginsEnabled || !EngineLaunch.IsPluginPath(Path.GetRelativePath(project.Path, p)) && !applicationSources.Contains(p))
             .Append(init).Append(project.MainScenePath).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -44,7 +49,7 @@ public sealed class GameScripts
             string source = "";
             try
             {
-                bool overridden = editorSource != null && path.Equals(editorSource.RelativePath(project.Path), StringComparison.OrdinalIgnoreCase);
+                bool overridden = path.Equals(draftPath, StringComparison.OrdinalIgnoreCase);
                 source = overridden ? editorSource!.Source : VisualLua.ReadProjectSource(full);
                 if (ScriptDocument.IsVisualPath(full) && !overridden)
                 {

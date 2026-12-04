@@ -192,7 +192,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     private void UpdateInterval()
     {
         int fps = project.Engine.Performance.Graphics.MaxFps;
-        var interval = TimeSpan.FromMilliseconds(fps == 0 ? 1 : 1000d / fps);
+        var interval = FramePacer.PollInterval(fps);
         if (timer.Interval != interval) timer.Interval = interval;
     }
     private void Loaded(object sender, RoutedEventArgs args) { NotifyContentChanged(); if (programs.Length > 0 && !disposed && !disabled) StartRendering(); }
@@ -248,7 +248,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         double now = clock.Elapsed.TotalSeconds;
         // WPF can suspend composition callbacks when occluded. Keep animated
         // shader output alive in that case and when VSync has been turned off.
-        if (!project.Engine.Performance.Graphics.VSync || now - lastComposition > Math.Max(.04, timer.Interval.TotalSeconds * 2))
+        if (!project.Engine.Performance.Graphics.VSync || now - lastComposition > Math.Max(.04, timer.Interval.TotalSeconds * 4))
             RenderFrame(now);
     }
     private TargetGroup[] ResolveTargetGroups()
