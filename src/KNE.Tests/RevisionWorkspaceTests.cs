@@ -6,7 +6,10 @@ using System.Reflection;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Windows.Media.Imaging;
@@ -86,10 +89,16 @@ public sealed class RevisionWorkspaceTests
             Assert.Empty(owner.OwnedWindows.Cast<Window>());
             var sections = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialSections");
             Assert.Equal("Нарратив", Assert.Single(sections.Items.OfType<BlockGroup>()).Title);
-            var guide = WorkspaceTabsTests.Find<CheckBox>(tutorials, "ShowMira");
-            Assert.Equal("Отображать Миру как гида", guide.Content);
+            Assert.Equal("Искусство нарратива", WorkspaceTabsTests.Find<TextBlock>(tutorials, "TutorialTitle").Text);
+            Assert.Contains("правилами инициализации", WorkspaceTabsTests.Find<TextBlock>(tutorials, "TutorialDescription").Text);
+            var guide = WorkspaceTabsTests.Find<ToggleButton>(tutorials, "ShowMira");
+            var peer = UIElementAutomationPeer.CreatePeerForElement(guide)!;
+            Assert.Equal("Отображать Миру как гида", peer.GetName());
             Assert.False(guide.IsChecked);
-            guide.IsChecked = true;
+            Assert.True(guide.Focusable);
+            var toggle = Assert.IsAssignableFrom<IToggleProvider>(peer.GetPattern(PatternInterface.Toggle));
+            toggle.Toggle();
+            Assert.True(guide.IsChecked);
             string? snapshotDirectory = Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER");
             if (snapshotDirectory != null)
             {
@@ -181,6 +190,10 @@ public sealed class RevisionWorkspaceTests
             foreach (var size in new[] { new Size(1080, 660), new Size(1480, 910) })
             {
                 view.Measure(size); view.Arrange(new Rect(size)); view.UpdateLayout();
+                Descendants(list).OfType<Button>().First().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                view.UpdateLayout();
+                var details = WorkspaceTabsTests.Find<StackPanel>(tutorials, "TutorialDetails");
+                Assert.InRange(details.TranslatePoint(new Point(details.ActualWidth, details.ActualHeight), view).Y, 0, size.Height);
                 var edge = list.TranslatePoint(new Point(list.ActualWidth, list.ActualHeight), view);
                 Assert.InRange(edge.X, 0, size.Width);
                 Assert.InRange(edge.Y, 0, size.Height);
@@ -196,6 +209,9 @@ public sealed class RevisionWorkspaceTests
                     Assert.InRange(tile.ActualHeight, 126, 140);
                     var topic = Assert.IsType<TutorialsPage.Topic>(tile.DataContext);
                     Assert.Contains(Descendants(tile).OfType<TextBlock>(), text => text.Text == topic.StatusText);
+                    var badge = Assert.Single(Descendants(tile).OfType<Border>(), border => border.Name == "DifficultyBadge");
+                    Assert.Equal(topic.Level, Assert.IsType<TextBlock>(badge.Child).Text);
+                    Assert.Equal(topic.FormatLabels.Count(), Descendants(tile).OfType<Viewbox>().Count(viewbox => viewbox.Width == 17));
                 });
                 if (Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER") is { } renderDirectory)
                 {

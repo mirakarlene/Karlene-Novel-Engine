@@ -90,11 +90,9 @@ public sealed partial class ProjectParametersWindow : Window
         SkiaBackendInput.ToolTip = "Для SkiaSharp на CPU выберите сглаживание «Нет». Если выбранная конфигурация недоступна, игра перейдёт на Veldrid и покажет предупреждение.";
         GraphicsInput.ApiInput.ToolTip = "API Veldrid для пользовательских шейдеров и слоёв при использовании Veldrid.";
         AsyncTasksInput.ToolTip = "Максимум одновременно активных веток, включая основную. Применяется при следующем запуске сценария.";
-        var body = new StackPanel();
         TitleInput.Text = project.Title;
         MetadataInput = new(project, BuildInput, TitleInput);
         InitializeOptions(project);
-        var columns = new Grid(); columns.ColumnDefinitions.Add(new()); columns.ColumnDefinitions.Add(new() { Width = new GridLength(16) }); columns.ColumnDefinitions.Add(new());
         var graphics = new StackPanel(); graphics.Children.Add(Heading("Графика"));
         var graphicsFields = new StackPanel();
         AddField(graphicsFields, "Графический API", GraphicsInput.ApiInput);
@@ -115,52 +113,44 @@ public sealed partial class ProjectParametersWindow : Window
         var graphicsSwitches = ParameterLayout.Columns(GraphicsInput.VSyncInput, disableAnimations);
         graphics.Children.Add(graphicsSwitches);
         var performance = new StackPanel(); performance.Children.Add(Heading("Производительность"));
-        ((TextBlock)performance.Children[0]).Margin = new(0, 0, 0, 4);
         var resourceFields = new StackPanel();
         var processingFields = new StackPanel();
-        var cache = new DockPanel { LastChildFill = true }; GraphicsInput.CacheLimitInput.MinWidth = 80; GraphicsInput.CacheLimitInput.Width = 90; DockPanel.SetDock(GraphicsInput.CacheLimitInput, Dock.Right);
-        cache.Children.Add(GraphicsInput.CacheLimitInput); cache.Children.Add(GraphicsInput.LimitCacheInput); resourceFields.Children.Add(cache);
-        cache.ToolTip = "Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.";
-        AddSwitch(resourceFields, "unload", "Выгружать ресурсы прошлой сцены", value.UnloadPreviousScene);
-        var preloadRow = new DockPanel();
-        var preloadCount = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var preloadLabel = new Label { Content = "Количество сцен", Target = PreloadInput, Padding = new(0),
-            Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-        System.Windows.Automation.AutomationProperties.SetLabeledBy(PreloadInput, preloadLabel);
-        PreloadInput.Width = 62;
-        PreloadInput.Margin = new(0);
-        preloadCount.Children.Add(preloadLabel);
-        preloadCount.Children.Add(PreloadInput);
-        DockPanel.SetDock(preloadCount, Dock.Right);
-        preloadRow.Children.Add(preloadCount);
-        AddSwitch(preloadRow, "preload", "Предзагрузка сцен", value.Preloading);
-        resourceFields.Children.Add(preloadRow);
-        AddField(processingFields, "Лимит асинхронных задач", AsyncTasksInput);
+        AddField(resourceFields, "Лимит кэша", GraphicsInput.CacheLimitInput);
+        GraphicsInput.CacheLimitInput.ToolTip = "Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.";
+        AddField(resourceFields, "Количество сцен", PreloadInput);
+        var tasksLabel = new TextBlock { Text = "Лимит асинхронных задач", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 2) };
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(AsyncTasksInput, tasksLabel);
+        var tasks = new StackPanel { Margin = new(0, 2, 0, 0), Children = { tasksLabel, AsyncTasksInput } };
+        AsyncTasksInput.Margin = new(0);
+        AsyncTasksInput.MinWidth = 0;
+        AsyncTasksInput.Padding = new(4, 2, 4, 2);
         AddField(processingFields, "Аудио буфер", AudioBufferInput);
         AddField(processingFields, "Аудиобэкенд", AudioBackendInput);
         ParameterLayout.Compact(resourceFields);
         ParameterLayout.Compact(processingFields);
-        foreach (var row in processingFields.Children.OfType<Grid>())
-        {
-            row.Margin = new(0, 2, 0, 2);
-            row.ColumnDefinitions[0].Width = new(0.50, GridUnitType.Star);
-            row.ColumnDefinitions[1].Width = new(0.50, GridUnitType.Star);
-        }
-        performance.Children.Add(ParameterLayout.Columns(resourceFields, processingFields));
-        var left = Card(graphics); var right = Card(performance); columns.Children.Add(left); columns.Children.Add(right); Grid.SetColumn(right, 2); body.Children.Add(columns);
+        var performanceFields = new Grid();
+        performanceFields.ColumnDefinitions.Add(new() { Width = new(0.30, GridUnitType.Star) });
+        performanceFields.ColumnDefinitions.Add(new() { Width = new(12) });
+        performanceFields.ColumnDefinitions.Add(new() { Width = new(0.40, GridUnitType.Star) });
+        performanceFields.ColumnDefinitions.Add(new() { Width = new(12) });
+        performanceFields.ColumnDefinitions.Add(new() { Width = new(0.30, GridUnitType.Star) });
+        Grid.SetColumn(processingFields, 2);
+        Grid.SetColumn(tasks, 4);
+        performanceFields.Children.Add(resourceFields); performanceFields.Children.Add(processingFields); performanceFields.Children.Add(tasks);
+        performance.Children.Add(performanceFields);
+        performance.Children.Add(ParameterLayout.SwitchRows(3, GraphicsInput.LimitCacheInput,
+            Switch("unload", "Выгружать ресурсы прошлой сцены", value.UnloadPreviousScene),
+            Switch("preload", "Предзагрузка сцен", value.Preloading)));
         var console = new StackPanel(); console.Children.Add(Heading("Консоль"));
         AddField(console, "Режим отображения", ConsoleModeInput);
         AddField(console, "Клавиша или сочетание", ConsoleShortcutField());
         var diagnostics = new StackPanel(); diagnostics.Children.Add(Heading("Отладка и Диагностика"));
-        var diagnosticGrid = new Grid(); diagnosticGrid.ColumnDefinitions.Add(new()); diagnosticGrid.ColumnDefinitions.Add(new());
-        for (int i = 0; i < 3; i++) diagnosticGrid.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        var fpsRow = new DockPanel(); CornerInput.MinWidth = 130; CornerInput.Width = 155; DockPanel.SetDock(CornerInput, Dock.Right); fpsRow.Children.Add(CornerInput); AddSwitch(fpsRow, "fps", "Счётчик FPS", value.FpsCounter); Place(diagnosticGrid, fpsRow, 0, 0);
-        Place(diagnosticGrid, Switch("stats", "Оверлей статистики (RAM, GPU, Draw Calls)", value.StatisticsOverlay), 0, 1);
-        Place(diagnosticGrid, Switch("loading", "Показывать уведомление о выполнении", value.LoadingIndicator), 1, 0);
-        Place(diagnosticGrid, Switch("debug", "Режим отладки (консоль при запуске)", value.DebugMode), 1, 1);
-        var dragDiagnostics = Switch("drag_diagnostics", "Передвигать панель диагностики с помощью курсора", value.DragDiagnostics);
-
-        diagnostics.Children.Add(diagnosticGrid); var diagnosticCard = Card(diagnostics); diagnosticCard.Margin = new(0, 10, 0, 0); body.Children.Add(diagnosticCard);
+        AddField(diagnostics, "Угол счётчика FPS", CornerInput);
+        AddSwitch(diagnostics, "fps", "Счётчик FPS", value.FpsCounter);
+        AddSwitch(diagnostics, "stats", "Оверлей статистики (RAM, GPU, Draw Calls)", value.StatisticsOverlay);
+        AddSwitch(diagnostics, "loading", "Показывать уведомление о выполнении", value.LoadingIndicator);
+        AddSwitch(diagnostics, "debug", "Режим отладки (консоль при запуске)", value.DebugMode);
+        AddSwitch(diagnostics, "drag_diagnostics", "Передвигать панель диагностики с помощью курсора", value.DragDiagnostics);
         var storage = new StackPanel(); storage.Children.Add(Heading("Сохранения"));
         var pathRow = new DockPanel(); var browse = new Button { Content = "Выбрать...", Margin = new(8, 0, 0, 0), Padding = new(10, 5, 10, 5) }; DockPanel.SetDock(browse, Dock.Right); pathRow.Children.Add(browse);
         SavesInput.Text = value.SavesPath; SavesInput.Padding = new(5); pathRow.Children.Add(SavesInput); storage.Children.Add(pathRow);
@@ -178,7 +168,6 @@ public sealed partial class ProjectParametersWindow : Window
         var cancel = new Button { Content = "Отмена", Background = new SolidColorBrush(Color.FromRgb(65, 62, 74)), Foreground = Brushes.WhiteSmoke, Margin = new(8, 0, 0, 0), Padding = new(16, 7, 16, 7), IsCancel = true };
         save.Click += async (_, _) => { try { await SaveAsync(); DialogResult = true; } catch (Exception error) { status.Text = error.Message; } }; cancel.Click += (_, _) => Close();
         footer.Children.Add(save); footer.Children.Add(cancel);
-        var storageCard = Card(storage); storageCard.Margin = new(0, 10, 0, 0); body.Children.Add(storageCard);
         var danger = new StackPanel { Margin = new(0, 7, 0, 0) };
         danger.Children.Add(Hint("Удаление проекта удаляет все файлы его папки и несохранённые изменения. Отмена или сворачивание этого раздела сбрасывает счётчик."));
         var dangerActions = new WrapPanel(); var reset = DangerButton("Удалить все сохранения"); reset.Margin = new(0, 0, 8, 0); dangerActions.Children.Add(reset); dangerActions.Children.Add(DeleteProjectButton); danger.Children.Add(dangerActions); danger.Children.Add(DeleteCounter);
@@ -189,40 +178,40 @@ public sealed partial class ProjectParametersWindow : Window
             else if (DeletionConfirmation.RecordClick()) { DeletionRequested = true; Close(); return; }
             DeleteCounter.Text = "Осталось нажатий: " + DeletionConfirmation.Remaining; DeleteCounter.Visibility = Visibility.Visible;
         };
-        DangerZone.Content = danger; DangerZone.Collapsed += (_, _) => ResetDeletion(); body.Children.Add(DangerZone); body.Children.Add(status);
+        DangerZone.Content = danger; DangerZone.Collapsed += (_, _) => ResetDeletion();
         var securityCard = SecurityCard(project.Engine.Security);
-        body.Children.Clear();
         ParameterLayout.Compact(graphics); ParameterLayout.Compact(console); ParameterLayout.Compact(storage);
         graphicsSwitches.Margin = new(0, 6, 0, 0);
-        foreach (var row in console.Children.OfType<Grid>())
-        {
-            row.ColumnDefinitions[0].Width = new(.50, GridUnitType.Star);
-            row.ColumnDefinitions[1].Width = new(.50, GridUnitType.Star);
-        }
-        diagnosticGrid.Children.Clear();
-        foreach (string key in new[] { "fps", "stats", "loading", "debug" })
-        {
-            var check = switches[key]; if (check.Parent is Panel parent) parent.Children.Remove(check); diagnostics.Children.Add(check);
-        }
-        diagnostics.Children.Remove(diagnosticGrid); fpsRow.Children.Remove(CornerInput); AddField(diagnostics, "Угол счётчика FPS", CornerInput); CornerInput.Width = double.NaN; CornerInput.MinWidth = 0;
         AddSwitch(diagnostics, "shader_diagnostics", "Активные пользовательские шейдеры", value.ShaderDiagnostics);
         AddSwitch(diagnostics, "render_diagnostics", "Прокси и API рендеринга", value.RenderDiagnostics);
         AddSwitch(diagnostics, "scene_diagnostics", "Файл и функция сцены", value.SceneDiagnostics);
         diagnostics.Children.Add(DeleteCrashReportsButton); diagnostics.Children.Add(ResetPersistentButton);
         diagnostics.Children.Add(DangerZone); ParameterLayout.Compact(diagnostics);
-        columns.Children.Clear();
         ParameterLayout.Compact((Panel)securityCard.Child);
-        foreach (Border card in BuildInput.Children.OfType<Border>()) { card.Padding = new(8); card.Margin = new(0, 0, 0, 4); ParameterLayout.Compact((Panel)card.Child); }
-        foreach (FrameworkElement card in new FrameworkElement[] { storageCard, diagnosticCard, securityCard }) card.Margin = new(0);
-        foreach (var panel in new[] { console, storage, diagnostics, (Panel)securityCard.Child }) ParameterLayout.SpreadFields(panel);
-        right.Padding = new(12, 5, 12, 5);
-        diagnostics.Children.Insert(1, dragDiagnostics);
-        var buildCards = BuildInput.Children.OfType<Border>().ToArray();
-        foreach (var card in buildCards) { ParameterLayout.SpreadFields((Panel)card.Child); }
-        var runtimePage = ParameterLayout.Cards(left, right, Card(console), MenuSettingsCard());
-        foreach (FrameworkElement card in runtimePage.Children) card.Margin = new(0, 0, 0, 6);
+        foreach (Border card in BuildInput.Children.OfType<Border>())
+        {
+            card.Margin = new(0, 0, 0, 8);
+            var fields = (Panel)card.Child;
+            bool needsFullWidth = fields.Children.Contains(BuildInput.ReleaseMode);
+            ParameterLayout.Compact(fields);
+            // Release profile and save location have longer option names.
+            if (!needsFullWidth) ParameterLayout.SpreadFields(fields);
+        }
+        foreach (var panel in new[] { console, storage, (Panel)securityCard.Child }) ParameterLayout.SpreadFields(panel);
+        diagnostics.Children.Remove(DeleteCrashReportsButton);
+        diagnostics.Children.Remove(ResetPersistentButton);
+        var diagnosticActions = ParameterLayout.Columns(DeleteCrashReportsButton, ResetPersistentButton);
+        diagnosticActions.Margin = new(0, 6, 0, 0);
+        diagnostics.Children.Add(diagnosticActions);
+        ParameterLayout.SpreadFields(diagnostics, diagnosticActions, DangerZone);
+        var performanceCard = Card(performance);
+        performanceCard.Padding = new(12, 5, 12, 5);
+        var consoleCard = Card(console);
+        consoleCard.Padding = performanceCard.Padding;
+        var runtimePage = ParameterLayout.Cards(Card(graphics), performanceCard, consoleCard, MenuSettingsCard());
+        foreach (FrameworkElement card in runtimePage.Children) card.Margin = new(0, 0, 0, 4);
         pages.Add(runtimePage);
-        pages.Add(ParameterLayout.Cards(storageCard, diagnosticCard));
+        pages.Add(ParameterLayout.Cards(Card(storage), Card(diagnostics)));
         pages.Add(ParameterLayout.Cards(BuildInput, securityCard));
         var metadataCard = Card(MetadataInput);
         metadataCard.Margin = new(12, 0, 12, 8);
@@ -236,12 +225,9 @@ public sealed partial class ProjectParametersWindow : Window
         pager.Children.Add(PreviousPage); pager.Children.Add(pageLabel); pager.Children.Add(NextPage);
         PreviousPage.Click += (_, _) => ShowPage(Page - 1); NextPage.Click += (_, _) => ShowPage(Page + 1);
         Closed += (_, _) => { if (!DeletionRequested) ResetDeletion(); };
-        body.Children.Remove(status);
         var bottom = new StackPanel(); bottom.Children.Add(status); bottom.Children.Add(footer); bottom.Children.Add(pager);
         var root = new DockPanel { Margin = new(12) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); root.Children.Add(pageContent); Content = root; ShowPage(0);
-        foreach (var text in Descendants(columns).OfType<TextBlock>()) text.TextWrapping = TextWrapping.Wrap;
         foreach (var check in switches.Values) if (check.Content is string label) check.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
-        CornerInput.Margin = new(0, 3, 0, 5);
     }
     internal void ShowPage(int page)
     {
@@ -253,11 +239,6 @@ public sealed partial class ProjectParametersWindow : Window
     private void ResetDeletion() { DeletionConfirmation.Cancel(); DeleteCounter.Visibility = Visibility.Collapsed; DeleteCounter.Text = ""; }
     private CheckBox Switch(string key, string label, bool value) { var input = new CheckBox { Content = label, IsChecked = value, FontWeight = FontWeights.Normal, Margin = new(0, 6, 8, 6), VerticalAlignment = VerticalAlignment.Center }; switches[key] = input; return input; }
     private void AddSwitch(Panel body, string key, string label, bool value) => body.Children.Add(Switch(key, label, value));
-    private static void Place(Grid grid, UIElement child, int row, int column)
-    {
-        if (column == 1 && child is FrameworkElement element) { var margin = element.Margin; element.Margin = new(margin.Left + 8, margin.Top, margin.Right, margin.Bottom); }
-        Grid.SetRow(child, row); Grid.SetColumn(child, column); grid.Children.Add(child);
-    }
     private static TextBlock Heading(string text) => new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new(0, 0, 0, 8) };
     private static TextBlock Hint(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = .65, FontWeight = FontWeights.Normal, FontSize = 10, Margin = new(0, 3, 0, 6) };
     private static Border Card(UIElement child) { var result = new Border { Child = child, Padding = new(12), CornerRadius = new(8), BorderThickness = new(1) }; result.SetResourceReference(Border.BackgroundProperty, "Editor.Surface"); result.SetResourceReference(Border.BorderBrushProperty, "Editor.Border"); return result; }

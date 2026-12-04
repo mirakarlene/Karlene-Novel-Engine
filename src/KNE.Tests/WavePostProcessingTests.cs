@@ -95,7 +95,8 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
                 await Until(() => backdrop.IsAnimating && backdrop.GetValue(GraphicsEnvironment.LayerProperty) is GraphicsLayer { Bitmap: not null } &&
                     WorkspaceTabsTests.Find<TextBlock>(window, "DialogueText").Text == "waves");
                 var layer = Assert.IsType<GraphicsLayer>(backdrop.GetValue(GraphicsEnvironment.LayerProperty));
-                var atlas = Assert.IsType<System.Windows.Media.Imaging.WriteableBitmap>(layer.Bitmap);
+                var atlas = Assert.IsAssignableFrom<System.Windows.Media.Imaging.BitmapSource>(layer.Bitmap);
+                Assert.True(atlas.IsFrozen);
                 var warm = await Sample();
                 long prepared = telemetry.PreparationCount;
                 long before = presenter.RenderCount;

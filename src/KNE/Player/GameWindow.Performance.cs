@@ -93,13 +93,34 @@ public partial class GameWindow
             GraphicsEnvironment.For(this).Presented();
         }
     }
+
+    private bool trackingRendering;
+
+    private void RefreshRenderingSubscription()
+    {
+        // A persistent WPF Rendering subscription keeps the compositor active even
+        // on a static scene. Only the on-screen timer or FPS measurement needs it.
+        bool showTimer = ScriptHud.Visibility == Visibility.Visible && GlobalTimerText.Visibility == Visibility.Visible;
+        var settings = project.Engine.Performance;
+        bool showFps = performanceOverlay?.Visibility == Visibility.Visible &&
+            (runtime.Visuals.FpsVisible ?? (settings.FpsCounter || settings.StatisticsOverlay));
+        bool track = IsLoaded && IsVisible && !closed && !startupFailed && WindowState != WindowState.Minimized && (showTimer || showFps);
+        if (track == trackingRendering) return;
+        trackingRendering = track;
+        if (track) CompositionTarget.Rendering += PerformanceRendering;
+        else CompositionTarget.Rendering -= PerformanceRendering;
+    }
+
     private void InitializePerformance()
     {
         var settings = project.Engine.Performance;
         GraphicsEnvironment.SetSettings(this, settings.LayerGraphics);
         UpdateAudioBackend(settings.AudioBackend);
         assets.Configure(settings.Graphics);
-        Loaded += (_, _) => { CompositionTarget.Rendering -= PerformanceRendering; CompositionTarget.Rendering += PerformanceRendering; };
+        IsVisibleChanged += (_, _) => RefreshRenderingSubscription();
+        StateChanged += (_, _) => RefreshRenderingSubscription();
+        ScriptHud.IsVisibleChanged += (_, _) => RefreshRenderingSubscription();
+        GlobalTimerText.IsVisibleChanged += (_, _) => RefreshRenderingSubscription();
         diagnosticConsole = settings.DebugMode && (StandalonePlayer.Current is not { TestBuild: false } || project.Engine.Security.ReleaseDebugConsole);
         if (diagnosticConsole) Panel.SetZIndex(DebugOverlay, 109); // Above the splash, with system prompts still on top.
         DebugOverlay.Visibility = diagnosticConsole && settings.ConsoleMode == "embedded" ? Visibility.Visible : Visibility.Collapsed;
@@ -171,6 +192,7 @@ public partial class GameWindow
         bool showFps = fpsOverride ?? (settings.FpsCounter || settings.StatisticsOverlay);
         if (lastFpsOverride != fpsOverride) { lastFpsOverride = fpsOverride; lastPerformanceReport = 0; }
         performanceOverlay.Visibility = ShowsPerformanceDiagnostics(fpsOverride) ? Visibility.Visible : Visibility.Collapsed;
+        RefreshRenderingSubscription();
         if (performanceOverlay.Visibility != Visibility.Visible) return;
         performanceOverlay.HorizontalAlignment = settings.FpsCorner.EndsWith("left", StringComparison.Ordinal) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         performanceOverlay.VerticalAlignment = settings.FpsCorner.StartsWith("top", StringComparison.Ordinal) ? VerticalAlignment.Top : VerticalAlignment.Bottom;

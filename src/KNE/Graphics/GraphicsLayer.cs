@@ -23,7 +23,7 @@ internal sealed class GraphicsLayer : IDisposable
     private int generation;
     internal bool IsDisposed { get; private set; }
     internal SharedGraphicsWorker Worker { get; }
-    internal WriteableBitmap? Bitmap { get; private set; }
+    internal BitmapSource? Bitmap { get; private set; }
     internal event Action? Released;
     internal GraphicsLayer(FrameworkElement owner, bool primary = true)
     {
@@ -75,8 +75,11 @@ internal sealed class GraphicsLayer : IDisposable
                 }
                 else if (pixels != null)
                 {
-                    Bitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Pbgra32, null);
-                    Bitmap.WritePixels(new Int32Rect(0, 0, pixels.Width, pixels.Height), pixels.Pixels, pixels.Width * 4, 0); Bitmap.Freeze();
+                    // Prepared atlases are immutable and can release their readback as
+                    // soon as WIC has copied it. They never need a writable back buffer.
+                    Bitmap = BitmapSource.Create(pixels.Width, pixels.Height, 96, 96,
+                        PixelFormats.Pbgra32, null, pixels.Pixels, pixels.Width * 4);
+                    Bitmap.Freeze();
                     var telemetry = GraphicsEnvironment.For(host); telemetry.Record(id, pixels.Backend, pixels.DrawCalls, 0, pixels.Milliseconds, false);
                     telemetry.PreparedBytes((long)pixels.Width * pixels.Height * 4);
                     if (pixels.Warning is { } warning && host is GameWindow game) game.ReportRendererFallback(warning);
@@ -161,10 +164,25 @@ internal sealed class SharedGraphicsWorker
         IGameLayerRenderer? layerRenderer = null;
         (string Proxy, string Backend, int Samples, long Budget)? layerSettings = null;
         string? unavailable = null;
+        const int surfaceIdleMilliseconds = 2000;
+        bool surfaceMayBeInUse = false;
         try
         {
-            foreach (var job in jobs.GetConsumingEnumerable())
+            while (!jobs.IsCompleted)
             {
+                if (!jobs.TryTake(out var job, surfaceMayBeInUse ? surfaceIdleMilliseconds : Timeout.Infinite))
+                {
+                    if (jobs.IsCompleted) break;
+                    // WPF can compose a frozen atlas for minutes without a new render job.
+                    // Reclaim its offscreen render targets while keeping the backend ready.
+                    surfaceMayBeInUse = false;
+                    try { layerRenderer?.ReleaseIdleSurface(); renderer?.ReleaseIdleSurface(); }
+                    catch (Exception error) when (error is not OutOfMemoryException)
+                    {
+                        EngineDiagnostics.Trace("Графические буферы", error.GetBaseException().Message);
+                    }
+                    continue;
+                }
                 if (released) { job.Complete(null, new OperationCanceledException("Графическое окно закрыто.")); break; }
                 if (job.IsCurrent?.Invoke() == false) { job.Complete(null, null); continue; }
                 GraphicsPixels? result = null; Exception? failure = null;
@@ -172,6 +190,7 @@ internal sealed class SharedGraphicsWorker
                 try
                 {
                     if (job.Settings is not { } settings) { renderer?.ReleasePreparationResources(); job.Complete(null, null); continue; }
+                    surfaceMayBeInUse = true;
                     if (job.Frame is { } frame)
                     {
                         if (GraphicsEnvironment.SoftwareOnly)

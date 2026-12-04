@@ -10,7 +10,7 @@ public partial class TutorialsPage : UserControl
 {
     internal enum TopicStatus { Unavailable, Available, Completed }
     internal sealed record Topic(string Title, string Level, string Formats, int Minutes,
-        TopicStatus Status = TopicStatus.Unavailable, IReadOnlyList<BlockGroup>? Sections = null)
+        TopicStatus Status = TopicStatus.Unavailable, IReadOnlyList<BlockGroup>? Sections = null, string Description = "")
     {
         public string EstimatedDuration => $"Около {Minutes} мин";
         public bool CanStart => Status != TopicStatus.Unavailable;
@@ -25,11 +25,20 @@ public partial class TutorialsPage : UserControl
             _ => "#8B5DC5"
         };
         public string AccessibleName => $"{Title}. {Level}. {Formats}. {EstimatedDuration}. {StatusText}";
+        public IEnumerable<FormatLabel> FormatLabels => Formats.Split(" · ").Select(name =>
+            new FormatLabel(name, ProjectFileFormats.ImportGroups.SelectMany(group => group)
+                .First(format => format.Extension.Equals("." + name, StringComparison.OrdinalIgnoreCase))));
+    }
+
+    internal sealed record FormatLabel(string Name, ProjectFileFormat Format)
+    {
+        public FrameworkElement Icon => ProjectFileFormats.Icon(Format);
     }
     private static readonly BlockGroup[] narrativeSections = BlockLibrary.BuiltInGroups.Where(group => group.Id == "narrative").ToArray();
     private static readonly Topic[] codeTopics =
     [
-        new("Искусство нарратива", "Начинающий", "KRL", 30, TopicStatus.Available, narrativeSections),
+        new("Искусство нарратива", "Начинающий", "KRL", 30, TopicStatus.Available, narrativeSections,
+            "Самая вводная без перенасыщения водой часть знакомства с KNE, его системой файлов, правилами инициализации и базовыми методами заполнения текстовым контентом, но не слишком сухо"),
         new("Первая сцена на KRL", "Базовый", "KRL", 10),
         new("Выборы и переходы в коде", "Продвинутый", "KRL", 15),
         new("Функции и модули Lua", "Опытный", "Lua", 20),
@@ -71,7 +80,9 @@ public partial class TutorialsPage : UserControl
     private void SelectTopic(Topic topic)
     {
         selected = topic;
+        TutorialTitle.Text = topic.Title;
         TutorialSections.ItemsSource = topic.Sections;
+        TutorialDescription.Text = topic.Description;
         TutorialDetails.Visibility = Visibility.Visible;
     }
 

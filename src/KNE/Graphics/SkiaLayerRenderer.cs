@@ -10,6 +10,7 @@ namespace KNE;
 internal interface IGameLayerRenderer : IDisposable
 {
     GraphicsPixels Render(GraphicsFrame frame, int samples, long budget);
+    void ReleaseIdleSurface();
 }
 
 internal sealed class SkiaLayerRenderer : IGameLayerRenderer
@@ -145,6 +146,16 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
     }
 
     private static byte Opacity(float value) => (byte)MathF.Round(Math.Clamp(value, 0, 1) * 255);
+
+    public void ReleaseIdleSurface()
+    {
+        Volatile.Write(ref readbackSize, 0);
+        Interlocked.Exchange(ref readback, null);
+        context?.Activate();
+        surface?.Dispose();
+        surface = null;
+        gpu?.PurgeResources();
+    }
 
     public void Dispose()
     {

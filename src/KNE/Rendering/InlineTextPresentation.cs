@@ -14,6 +14,10 @@ namespace KNE;
 /// <summary>Applies resolved narrative markup to WPF runs.</summary>
 internal static partial class InlineTextPresentation
 {
+    private static readonly DependencyProperty NormalProperty =
+        DependencyProperty.RegisterAttached("Normal", typeof(bool), typeof(InlineTextPresentation), new PropertyMetadata(false));
+
+    internal static bool IgnoresDialogueEffect(Run run) => (bool)run.GetValue(NormalProperty);
     private sealed class Cache
     {
         public string? Markup;
@@ -107,6 +111,7 @@ internal static partial class InlineTextPresentation
             if (begin < offset && end > offset) { Add(begin, offset, style); Add(offset, end, style); return; }
             if (begin < visibleEnd && end > visibleEnd) { Add(begin, visibleEnd, style); Add(visibleEnd, end, style); return; }
             var inline = new Run(document.Text[begin..end]);
+            if (style?.Normal == true) inline.SetValue(NormalProperty, true);
             if (end <= offset || begin >= visibleEnd) inline.Foreground = Brushes.Transparent;
             else if (!ignoreInlineColor && style?.Color is { } color) inline.Foreground = Brush(color);
             if (style?.Bold == true) inline.FontWeight = FontWeights.Bold;

@@ -90,7 +90,11 @@ internal sealed class GameAudioPlayer : IDisposable
             dispatcher.BeginInvoke(new Action(() =>
             {
                 if (version != generation || Source == null) return;
-                if (error != null) MediaFailed?.Invoke(this, new(error));
+                if (error != null)
+                {
+                    Close();
+                    MediaFailed?.Invoke(this, new(error));
+                }
                 else MediaEnded?.Invoke(this, EventArgs.Empty);
             }));
         }

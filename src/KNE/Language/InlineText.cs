@@ -15,6 +15,7 @@ public sealed record InlineTextRun(int Start, int Length, string? Color)
     public bool Italic { get; init; }
     public double? Size { get; init; }
     public string? Font { get; init; }
+    internal bool Normal { get; init; }
     internal InlineTextStyle Extra { get; init; } = new();
 }
 internal sealed record InlineTextStyle
@@ -111,6 +112,7 @@ public static class InlineText
                     "i" => style with { Italic = true },
                     "size" => style with { Size = ParseSize(argument) },
                     "font" => style with { Font = ParseFont(argument, fontIsConnected) },
+                    "normal" => style with { Normal = true },
                     _ => style with { Extra = ExtraStyle(style.Extra, name, equals < 0 ? null : argument) }
                 };
                 if (name == "quote") Append("«");
@@ -187,6 +189,7 @@ public static class InlineText
             if (run.Italic) result.Append("{i}");
             if (run.Size is double size) result.Append("{size=").Append(size.ToString(CultureInfo.InvariantCulture)).Append('}');
             if (run.Font != null) result.Append("{font=").Append(run.Font).Append('}');
+            if (run.Normal) result.Append("{normal}");
             var extended = run.Extra == PlainStyle ? [] : StyleTags(run.Extra).ToArray();
             foreach (var (tag, argument) in extended)
             {
@@ -196,6 +199,7 @@ public static class InlineText
             }
             result.Append(Escape(document.Text[start..copied]));
             for (int i = extended.Length - 1; i >= 0; i--) result.Append("{/").Append(extended[i].Tag).Append('}');
+            if (run.Normal) result.Append("{/normal}");
             if (run.Font != null) result.Append("{/font}");
             if (run.Size != null) result.Append("{/size}");
             if (run.Italic) result.Append("{/i}");
@@ -209,7 +213,7 @@ public static class InlineText
         ? name is "color" or "size" or "font" or "ls" or "lh" or "indent" or "ml" or "mr" or "opacity" or "rotate" or "scale" or
             "spoiler" or "tooltip" or "link" or "lang" or "dir" or "ruby" or "phonetic"
         : name is "b" or "i" or "s" or "sc" or "mono" or "center" or "right" or "left" or "justify" or
-            "upper" or "lower" or "title" or "shadow" or "glow" or "outline" or "quote" or "blockquote" or "spoiler";
+            "upper" or "lower" or "title" or "shadow" or "glow" or "outline" or "quote" or "blockquote" or "spoiler" or "normal";
 
     private static InlineTextStyle ExtraStyle(InlineTextStyle style, string name, string? value) => name switch
     {

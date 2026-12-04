@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Buffers;
 using System.Diagnostics;
 using System.Numerics;
 using ImGuiNET;
@@ -103,16 +102,13 @@ internal sealed unsafe class ImGuiLayerRenderer : IGameLayerRenderer
                     ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
             }
             Gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
-            var pixels = ArrayPool<byte>.Shared.Rent(checked(frame.Width * frame.Height * 4));
-            try
-            {
-                fixed (byte* output = pixels) Gl.ReadPixels(0, 0, width, height, PixelFormat.Bgra, PixelType.UnsignedByte, output);
-                var error = Gl.GetError();
-                if (error != GLEnum.NoError) throw new InvalidOperationException("Ошибка OpenGL при подготовке слоя ImGui: " + error);
-                return new(frame.Width, frame.Height, pixels, "Silk.NET + ImGui.NET · OpenGL", draws, allocated, watch.Elapsed.TotalMilliseconds,
-                    samples, static buffer => ArrayPool<byte>.Shared.Return(buffer));
-            }
-            catch { ArrayPool<byte>.Shared.Return(pixels); throw; }
+            // Atlases are prepared only on revision changes. Keep this readback
+            // exact-sized and let WPF release it after creating the frozen image.
+            var pixels = GC.AllocateUninitializedArray<byte>(checked(frame.Width * frame.Height * 4));
+            fixed (byte* output = pixels) Gl.ReadPixels(0, 0, width, height, PixelFormat.Bgra, PixelType.UnsignedByte, output);
+            var error = Gl.GetError();
+            if (error != GLEnum.NoError) throw new InvalidOperationException("Ошибка OpenGL при подготовке слоя ImGui: " + error);
+            return new(frame.Width, frame.Height, pixels, "Silk.NET + ImGui.NET · OpenGL", draws, allocated, watch.Elapsed.TotalMilliseconds, samples);
         }
         finally
         {
@@ -123,12 +119,7 @@ internal sealed unsafe class ImGuiLayerRenderer : IGameLayerRenderer
     private void EnsureSurface(uint width, uint height, int samples)
     {
         if (surfaceSize == (width, height, samples)) return;
-        Gl.DeleteTexture(target);
-        Gl.DeleteFramebuffer(framebuffer);
-        Gl.DeleteFramebuffer(multisample);
-        Gl.DeleteRenderbuffer(color);
-        multisample = color = 0;
-        surfaceSize = default;
+        DeleteSurface();
         target = Gl.GenTexture();
         framebuffer = Gl.GenFramebuffer();
         Gl.BindTexture(Texture.Texture2D, target);
@@ -147,6 +138,24 @@ internal sealed unsafe class ImGuiLayerRenderer : IGameLayerRenderer
             CheckFramebuffer();
         }
         surfaceSize = (width, height, samples);
+    }
+
+    public void ReleaseIdleSurface()
+    {
+        context.Activate();
+        DeleteSurface();
+        Gl.Finish();
+    }
+
+    private void DeleteSurface()
+    {
+        Gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+        Gl.DeleteTexture(target);
+        Gl.DeleteFramebuffer(framebuffer);
+        Gl.DeleteFramebuffer(multisample);
+        Gl.DeleteRenderbuffer(color);
+        target = framebuffer = multisample = color = 0;
+        surfaceSize = default;
     }
 
     private int RenderDrawLists(GraphicsFrame frame, Dictionary<long, uint> textures)

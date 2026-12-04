@@ -178,7 +178,13 @@ public sealed class CompactProjectParametersTests
                 var input = window.GraphicsInput.CacheLimitInput;
                 Assert.Equal(loaded, input.SelectedValue);
                 Assert.Equal(new[] { 16, 32, 64, 128, 256, 512 }, input.Items.Cast<GraphicsOption<int>>().Select(item => item.Value));
-                Assert.Same(input.Parent, window.GraphicsInput.LimitCacheInput.Parent); Assert.IsType<DockPanel>(input.Parent);
+                var enable = window.GraphicsInput.LimitCacheInput;
+                Assert.Same(Parent<Border>(input), Parent<Border>(enable));
+                enable.IsChecked = false;
+                Assert.False(input.IsEnabled);
+                enable.IsChecked = true;
+                Assert.True(input.IsEnabled);
+                Assert.Equal(loaded, input.SelectedValue);
             }
             finally { window.Close(); }
             return Task.CompletedTask;

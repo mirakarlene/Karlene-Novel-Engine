@@ -23,6 +23,39 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="GuideSwitch" TargetType="ToggleButton">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="SwitchFocus" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4"
+                                Background="Transparent" Padding="2">
+                            <DockPanel>
+                                <Border x:Name="Track" DockPanel.Dock="Left" Width="34" Height="18" Margin="0,0,8,0"
+                                        Background="{DynamicResource Editor.Surface}" BorderBrush="{DynamicResource Editor.Muted}"
+                                        BorderThickness="1" CornerRadius="9" Padding="2">
+                                    <Ellipse x:Name="Thumb" Width="12" Height="12" HorizontalAlignment="Left"
+                                             Fill="{DynamicResource Editor.Text}"/>
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource KNE.AccentBrush}"/>
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SwitchFocus" Property="Background" Value="{DynamicResource Editor.Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="SwitchFocus" Property="BorderBrush" Value="{DynamicResource Editor.Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid MaxWidth="1300" Margin="24,28">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -43,15 +76,20 @@
                 </StackPanel>
             </Border>
             <StackPanel x:Name="TutorialDetails" Visibility="Collapsed" Margin="0,18,0,0">
+                <TextBlock x:Name="TutorialTitle" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
                 <TextBlock Text="Разделы блоков" FontWeight="SemiBold" Margin="0,0,0,6"/>
                 <ItemsControl x:Name="TutorialSections">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" Margin="0,0,0,3"/>
+                            <TextBlock Text="{Binding Title}" Margin="0,0,0,3" TextWrapping="Wrap"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <CheckBox x:Name="ShowMira" Content="Отображать Миру как гида" Margin="0,12,0,10"/>
+                <TextBlock x:Name="TutorialDescription" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                <ToggleButton x:Name="ShowMira" Style="{StaticResource GuideSwitch}" Margin="0,12,0,10"
+                              AutomationProperties.Name="Отображать Миру как гида">
+                    <TextBlock Text="Отображать Миру как гида" TextWrapping="Wrap"/>
+                </ToggleButton>
                 <Button x:Name="StartTutorial" Content="Начать" Click="Start_Click"
                         Padding="14,6" HorizontalAlignment="Left"/>
             </StackPanel>
@@ -66,8 +104,23 @@
                                 AutomationProperties.Name="{Binding AccessibleName}" Click="Tutorial_Click">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Level}" Foreground="{Binding LevelColor}" Margin="0,6,0,0"/>
-                                <TextBlock Text="{Binding Formats}" Foreground="{DynamicResource Editor.Muted}" Margin="0,3,0,0"/>
+                                <Border x:Name="DifficultyBadge" BorderBrush="{Binding LevelColor}" BorderThickness="1"
+                                        CornerRadius="5" Padding="6,1" Margin="0,4,0,0" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding Level}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding FormatLabels}" Margin="0,3,0,0" Focusable="False">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                                <Viewbox Width="17" Height="17" Margin="0,0,3,0">
+                                                    <ContentPresenter Content="{Binding Icon}"/>
+                                                </Viewbox>
+                                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Editor.Muted}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                                 <TextBlock Text="{Binding EstimatedDuration}" Foreground="{DynamicResource Editor.Muted}" Margin="0,3,0,0"/>
                                 <TextBlock Text="{Binding StatusText}" Margin="0,6,0,0">
                                     <TextBlock.Style>

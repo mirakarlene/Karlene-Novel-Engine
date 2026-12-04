@@ -28,9 +28,17 @@ public partial class GameWindow
         foreach (var pair in audioPlayers)
             pair.Value.MediaEnded += (_, _) =>
             {
-                if (runtime.Visuals.AudioChannels.FirstOrDefault(item => item.Channel == pair.Key)?.Loop == true)
+                var channel = runtime.Visuals.AudioChannels.FirstOrDefault(item => item.Channel == pair.Key);
+                bool loop = channel?.Loop ?? (pair.Key == "music" && (runtime.Visuals.LoopMusic || menuMusicPlaying));
+                if (loop)
                 { pair.Value.Position = TimeSpan.Zero; pair.Value.Play(); }
-                else if (pair.Key != "music" || !runtime.Visuals.LoopMusic) activeAudioChannels.Remove(pair.Key);
+                else
+                {
+                    // A finished one-shot has no future samples. Return its decoding
+                    // stream, backend track and buffers while the scene is still open.
+                    activeAudioChannels.Remove(pair.Key);
+                    pair.Value.Close();
+                }
             };
     }
 

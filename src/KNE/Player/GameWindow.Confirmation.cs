@@ -15,7 +15,9 @@ public partial class GameWindow
     // The full-trust plugin API is synchronous. Keep the game's confirmation surface responsive.
     internal bool ConfirmPluginPermission(string title, string message)
     {
-        var answer = ConfirmInGameAsync(title, message, blockFlowLifetime.Token);
+        var answer = preparingBeforeOpen
+            ? ConfirmSystemRequestAsync(title, message, blockFlowLifetime.Token)
+            : ConfirmInGameAsync(title, message, blockFlowLifetime.Token);
         if (!answer.IsCompleted)
         {
             var frame = new DispatcherFrame();

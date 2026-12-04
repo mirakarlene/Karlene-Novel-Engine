@@ -27,6 +27,7 @@ public sealed class EffectTextPresenter : Canvas
     private readonly List<int> glyphTextIndices = [];
     private readonly List<Brush> glyphColors = [];
     private readonly List<bool> glyphExplicitColors = [];
+    private readonly List<bool> glyphNormal = [];
     private readonly List<(Typeface Typeface, double Size)> glyphFonts = [];
     private ScrollViewer? scroll;
     private int firstVisible = -1, lastVisible = -1;
@@ -59,9 +60,12 @@ public sealed class EffectTextPresenter : Canvas
         public RotateTransform Rotation { get; } = new();
         public ScaleTransform Scale { get; } = new();
         public TransformGroup Transform { get; } = new();
-        public BlurEffect Blur { get; } = new();
-        public DropShadowEffect Glitch { get; } = new() { BlurRadius = 0, ShadowDepth = 3, Color = Colors.Cyan, Opacity = .65 };
-        public SolidColorBrush Color { get; } = new();
+        private BlurEffect? blur;
+        private DropShadowEffect? glitch;
+        private SolidColorBrush? color;
+        public BlurEffect Blur => blur ??= new();
+        public DropShadowEffect Glitch => glitch ??= new() { BlurRadius = 0, ShadowDepth = 3, Color = Colors.Cyan, Opacity = .65 };
+        public SolidColorBrush Color => color ??= new();
         public GlyphAnimation()
         {
             Transform.Children.Add(Scale); Transform.Children.Add(Rotation); Transform.Children.Add(Translation);
@@ -125,7 +129,7 @@ public sealed class EffectTextPresenter : Canvas
         var key = new LayoutSignature(layoutText.Text, layoutText.FontFamily.Source, layoutText.FontSize, layoutText.FontWeight,
             layoutText.FontStyle, layoutText.FontStretch, layoutText.Foreground.ToString(), layoutText.TextAlignment,
             string.Join(";", layoutText.Inlines.OfType<Run>().Select(run =>
-                $"{run.Text.Length}:{run.Foreground}:{run.FontFamily.BaseUri}:{run.FontFamily.Source}:{run.FontSize}:{run.FontWeight}:{run.FontStyle}:{run.FontStretch}")));
+                $"{run.Text.Length}:{run.Foreground}:{run.FontFamily.BaseUri}:{run.FontFamily.Source}:{run.FontSize}:{run.FontWeight}:{run.FontStyle}:{run.FontStretch}:{InlineTextPresentation.IgnoresDialogueEffect(run)}")));
         if (layoutKey != key)
         {
             layoutKey = key; measuredWidth = double.NaN; InvalidateMeasure();
@@ -145,12 +149,18 @@ public sealed class EffectTextPresenter : Canvas
     {
         Stop(); elapsed.Reset(); phase = TimeSpan.Zero; frameKey = null; settings = null;
         if (source is not null) source.Opacity = 1;
+        // Plain dialogue has no need to retain the previous glyph visuals or markup.
+        Children.Clear(); letters.Clear(); positions.Clear(); drops.Clear(); animations.Clear();
+        layoutGlyphs.Clear(); glyphTextIndices.Clear(); glyphColors.Clear(); glyphExplicitColors.Clear(); glyphNormal.Clear(); glyphFonts.Clear();
+        layoutKey = null; layoutSource = null; elements = [];
+        measuredWidth = double.NaN; firstVisible = lastVisible = -1; IsEffectSuppressedForCapacity = false;
+        unmaskedSource = null;
         Visibility = Visibility.Collapsed;
     }
 
     private void UpdateClock()
     {
-        bool run = animate && !IsEffectSuppressedForCapacity && settings is not null && IsLoaded && IsVisible &&
+        bool run = animate && !IsEffectSuppressedForCapacity && glyphNormal.Contains(false) && settings is not null && IsLoaded && IsVisible &&
             (settings.Loop || elapsed.Elapsed.TotalSeconds * settings.Speed < 1);
         if (run) { elapsed.Start(); clock.Start(); }
         else { clock.Stop(); elapsed.Stop(); }
@@ -173,7 +183,7 @@ public sealed class EffectTextPresenter : Canvas
     private void BuildLayout(double width)
     {
         if (layoutSource is not { } text) return;
-        measuredWidth = width; layoutGlyphs.Clear(); glyphTextIndices.Clear(); glyphColors.Clear(); glyphExplicitColors.Clear(); glyphFonts.Clear(); firstVisible = lastVisible = -1;
+        measuredWidth = width; layoutGlyphs.Clear(); glyphTextIndices.Clear(); glyphColors.Clear(); glyphExplicitColors.Clear(); glyphNormal.Clear(); glyphFonts.Clear(); firstVisible = lastVisible = -1;
         elements = TextElements(text.Text);
         var ranges = text.Inlines.OfType<Run>().ToArray();
         int range = 0, rangeEnd = ranges.Length == 0 ? 0 : ranges[0].Text.Length, textOffset = 0;
@@ -186,7 +196,7 @@ public sealed class EffectTextPresenter : Canvas
         foreach (var (face, size) in fonts.Distinct())
             lineHeight = Math.Max(lineHeight, new FormattedText("Mg", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, size, text.Foreground, dpi).Height);
         var advances = new Dictionary<(string Text, Typeface Font, double Size), double>();
-        var metrics = new (double Width, Brush Color, bool Explicit, Typeface Font, double Size)[elements.Length];
+        var metrics = new (double Width, Brush Color, bool Explicit, bool Normal, Typeface Font, double Size)[elements.Length];
         for (int i = 0; i < elements.Length; i++)
         {
             while (range + 1 < ranges.Length && textOffset >= rangeEnd) rangeEnd += ranges[++range].Text.Length;
@@ -199,7 +209,8 @@ public sealed class EffectTextPresenter : Canvas
                 advances[(element, face, size)] = value;
             }
             var run = range < ranges.Length ? ranges[range] : null;
-            metrics[i] = (value, run?.Foreground ?? text.Foreground, run != null && run.ReadLocalValue(TextElement.ForegroundProperty) != DependencyProperty.UnsetValue, face, size);
+            metrics[i] = (value, run?.Foreground ?? text.Foreground, run != null && run.ReadLocalValue(TextElement.ForegroundProperty) != DependencyProperty.UnsetValue,
+                run != null && InlineTextPresentation.IgnoresDialogueEffect(run), face, size);
             textOffset += element.Length;
         }
         var lines = new List<(int Start, int Count, double Width)>(); int start = 0;
@@ -233,6 +244,7 @@ public sealed class EffectTextPresenter : Canvas
             glyphTextIndices.Add(elementIndex);
             glyphColors.Add(metric.Color);
             glyphExplicitColors.Add(metric.Explicit);
+            glyphNormal.Add(metric.Normal);
             glyphFonts.Add((metric.Font, metric.Size));
             x += advance;
         }
@@ -331,6 +343,12 @@ public sealed class EffectTextPresenter : Canvas
             {
                 glyph.Opacity = 0;
                 drops[i].Visibility = Visibility.Collapsed;
+                continue;
+            }
+            // The reveal mask applies to every glyph. A normal span keeps the authored appearance.
+            if (glyphNormal[sequence])
+            {
+                glyph.Opacity = 1;
                 continue;
             }
             animation.Translation.X = animation.Translation.Y = 0; animation.Rotation.Angle = 0;

@@ -19,7 +19,7 @@ internal static class ParameterLayout
         }
         return panel;
     }
-    internal static void SpreadFields(Panel panel)
+    internal static void SpreadFields(Panel panel, params UIElement[] footer)
     {
         var fields = new List<UIElement>();
         var children = panel.Children.Cast<UIElement>().ToArray(); panel.Children.Clear();
@@ -27,7 +27,8 @@ internal static class ParameterLayout
         if (children.FirstOrDefault() is TextBlock { FontSize: >= 15 } heading) { panel.Children.Add(heading); first = 1; }
         for (int i = first; i < children.Length; i++)
         {
-            if (children[i] is TextBlock { FontSize: 12, Opacity: 1 } && i + 1 < children.Length)
+            if (children[i] is CheckBox || footer.Contains(children[i])) continue;
+            if (children[i] is TextBlock { FontSize: 12, Opacity: 1 } && i + 1 < children.Length && children[i + 1] is not CheckBox)
             {
                 var field = new StackPanel(); field.Children.Add(children[i]); field.Children.Add(children[++i]); fields.Add(field);
             }
@@ -35,7 +36,29 @@ internal static class ParameterLayout
         }
         var left = new StackPanel(); var right = new StackPanel();
         for (int i = 0; i < fields.Count; i++) (i < (fields.Count + 1) / 2 ? left : right).Children.Add(fields[i]);
-        panel.Children.Add(Columns(left, right));
+        if (fields.Count == 1) panel.Children.Add(left);
+        else if (fields.Count > 1) panel.Children.Add(Columns(left, right));
+
+        var switches = children.OfType<CheckBox>().ToArray();
+        if (switches.Length > 0) panel.Children.Add(SwitchRows(switches));
+        foreach (var control in footer) panel.Children.Add(control);
+    }
+
+    internal static System.Windows.Controls.Primitives.UniformGrid SwitchRows(params CheckBox[] switches) =>
+        SwitchRows(2, switches);
+
+    internal static System.Windows.Controls.Primitives.UniformGrid SwitchRows(int columns, params CheckBox[] switches)
+    {
+        var row = new System.Windows.Controls.Primitives.UniformGrid { Columns = columns, Margin = new(0, 6, 0, 0) };
+        for (int i = 0; i < switches.Length; i++)
+        {
+            var toggle = switches[i];
+            // Repeat the graphics card's 12 DIP gutter while wrapping long captions.
+            toggle.Margin = new(i % columns == 0 ? 0 : 6, 0, i % columns == columns - 1 ? 0 : 6, 0);
+            CompactControls(toggle);
+            row.Children.Add(toggle);
+        }
+        return row;
     }
     internal static Grid Columns(UIElement left, UIElement right)
     {
@@ -56,6 +79,9 @@ internal static class ParameterLayout
                 }
                 var row = new Grid { Margin = new(0, 2, 0, 2) }; row.ColumnDefinitions.Add(new() { Width = new GridLength(0.43, GridUnitType.Star) }); row.ColumnDefinitions.Add(new() { Width = new GridLength(0.57, GridUnitType.Star) });
                 label.TextWrapping = TextWrapping.Wrap; label.Margin = new(0, 0, 8, 0); label.VerticalAlignment = VerticalAlignment.Center;
+                if (input is Control control && string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(control)) &&
+                    System.Windows.Automation.AutomationProperties.GetLabeledBy(control) == null)
+                    System.Windows.Automation.AutomationProperties.SetLabeledBy(control, label);
                 input.Margin = new(0); input.MinWidth = 0; input.VerticalAlignment = VerticalAlignment.Center;
                 CompactControls(input); Grid.SetColumn(input, 1); row.Children.Add(label); row.Children.Add(input); panel.Children.Add(row); i++;
             }
