@@ -182,6 +182,12 @@ public sealed partial class ProjectParametersWindow : Window
         var securityCard = SecurityCard(project.Engine.Security);
         ParameterLayout.Compact(graphics); ParameterLayout.Compact(console); ParameterLayout.Compact(storage);
         graphicsSwitches.Margin = new(0, 6, 0, 0);
+        foreach (var row in console.Children.OfType<Grid>())
+        {
+            // Keep the keyboard shortcut caption on one line at the minimum width.
+            row.ColumnDefinitions[0].Width = new(.50, GridUnitType.Star);
+            row.ColumnDefinitions[1].Width = new(.50, GridUnitType.Star);
+        }
         AddSwitch(diagnostics, "shader_diagnostics", "Активные пользовательские шейдеры", value.ShaderDiagnostics);
         AddSwitch(diagnostics, "render_diagnostics", "Прокси и API рендеринга", value.RenderDiagnostics);
         AddSwitch(diagnostics, "scene_diagnostics", "Файл и функция сцены", value.SceneDiagnostics);

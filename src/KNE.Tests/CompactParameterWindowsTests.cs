@@ -153,6 +153,9 @@ public sealed class CompactParameterWindowsTests
                     Assert.Equal(console.Width, menu.Width);
                     Assert.Equal(console.Left, menu.Left);
                     Assert.True(console.Bottom < menu.Top);
+                    var viewport = PageViewport(root);
+                    Assert.True(viewport.ActualHeight - Bounds((Border)cards.Children[3], viewport).Bottom >= 8,
+                        "Leave room under the menu card for DPI rounding at the minimum native window size.");
                     var loadingNotice = Logical(cards.Children[3]).OfType<CheckBox>().Single();
                     Assert.False(loadingNotice.IsChecked);
                     FitsPage(loadingNotice, root);
