@@ -104,7 +104,7 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
                 await Until(() => presenter.RenderCount >= before + 3);
                 var timer = (System.Windows.Threading.DispatcherTimer)typeof(SceneShaderPresenter)
                     .GetField("timer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(presenter)!;
-                Assert.Equal(TimeSpan.FromMilliseconds(1000d / 60), timer.Interval);
+                Assert.Equal(FramePacer.PollInterval(60), timer.Interval);
                 var outputImage = ((Panel)targetLayer.Parent).Children.OfType<Image>().Single(image => image.Source != null);
                 var outputBitmap = Assert.IsType<System.Windows.Media.Imaging.WriteableBitmap>(outputImage.Source);
                 long captures = presenter.Captures;

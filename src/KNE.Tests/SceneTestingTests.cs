@@ -64,6 +64,39 @@ public sealed class SceneTestingTests
     }
 
     [Fact]
+    public async Task IsolatedPreviewUsesTheScriptViewportAndKeepsSceneCoordinates()
+    {
+        using var fixture = new TempProject();
+        const string script = "function main()\n set_window_size(800, 600)\n d(nil,'Frame')\nend";
+        string path = fixture.Write("game/scenes/main.krl", script);
+        var project = await fixture.LoadAsync();
+        await Sta(async () =>
+        {
+            foreach (bool sceneTest in new[] { false, true })
+            {
+                var window = new SceneTestingWindow(project, new(path, script, 3, null, false, "main", false), sceneTest)
+                { ShowInTaskbar = false };
+                try
+                {
+                    await window.InitializeAsync();
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    window.UpdateLayout();
+                    var surface = Find<ScenePreview>(window, "SceneSurface");
+                    var stage = Find<Grid>(surface, "SceneArea");
+                    var viewport = surface.RenderSize;
+                    Assert.InRange(viewport.Width / viewport.Height, 1.32, 1.35);
+                    Assert.Equal(new Size(1280, 720), stage.RenderSize);
+                    Assert.True(Find<Border>(surface, "DefaultBackground").Margin.Top < 0);
+                    Assert.Equal(0, Find<Border>(surface, "DefaultBackground").Margin.Left);
+                    Assert.Equal("Frame", Find<TextBlock>(surface, "DialogueText").Text);
+                }
+                finally { window.Close(); }
+            }
+        });
+    }
+
+    [Fact]
     public async Task Scene_EndBackAndRestart_ReplayChoiceLocalsAndRandomWithoutWritingGameSaves()
     {
         using var fixture = new TempProject();

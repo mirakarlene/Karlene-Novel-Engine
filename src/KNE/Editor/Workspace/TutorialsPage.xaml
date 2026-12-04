@@ -25,10 +25,24 @@
         </Style>
         <Style x:Key="GuideSwitch" TargetType="ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="FocusVisualStyle">
+                <Setter.Value>
+                    <Style>
+                        <Setter Property="Control.Template">
+                            <Setter.Value>
+                                <ControlTemplate>
+                                    <Border BorderBrush="{DynamicResource Editor.Text}" BorderThickness="1" CornerRadius="4"
+                                            IsHitTestVisible="False" SnapsToDevicePixels="True"/>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="SwitchFocus" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4"
+                        <Border BorderBrush="Transparent" BorderThickness="1" CornerRadius="4"
                                 Background="Transparent" Padding="2">
                             <DockPanel>
                                 <Border x:Name="Track" DockPanel.Dock="Left" Width="34" Height="18" Margin="0,0,8,0"
@@ -44,12 +58,6 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Track" Property="Background" Value="{DynamicResource KNE.AccentBrush}"/>
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SwitchFocus" Property="Background" Value="{DynamicResource Editor.Hover}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="SwitchFocus" Property="BorderBrush" Value="{DynamicResource Editor.Text}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -77,11 +85,12 @@
             </Border>
             <StackPanel x:Name="TutorialDetails" Visibility="Collapsed" Margin="0,18,0,0">
                 <TextBlock x:Name="TutorialTitle" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                <TextBlock Text="Разделы блоков" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock Text="Разделы блоков в схемах" FontWeight="SemiBold" Margin="0,0,0,6"/>
                 <ItemsControl x:Name="TutorialSections">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Title}" Margin="0,0,0,3" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontSize="16" FontWeight="SemiBold"
+                                       Margin="0,0,0,3" TextWrapping="Wrap"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

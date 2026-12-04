@@ -94,6 +94,9 @@ public sealed class ProcessGameSession : IGameSession
     internal async Task<int> SeekPreviewAsync(PreviewSeek target, CancellationToken token) =>
         int.Parse((await ExecuteAsync("seek_preview", token, text: JsonSerializer.Serialize(target)).ConfigureAwait(false)).Text!,
             System.Globalization.CultureInfo.InvariantCulture);
+    internal async Task<int> StartPreviewAsync(PreviewSeek target, CancellationToken token) =>
+        int.Parse((await ExecuteAsync("start_preview", token, text: JsonSerializer.Serialize(target)).ConfigureAwait(false)).Text!,
+            System.Globalization.CultureInfo.InvariantCulture);
     internal Task StartPreMenuAsync(CancellationToken token) => ExecuteAsync("pre_menu", token);
     internal async Task<string?> RunProjectEventAsync(ProjectLifecycleEvent invocation, CancellationToken token) =>
         (await ExecuteAsync("project_event", token, text: JsonSerializer.Serialize(invocation)).ConfigureAwait(false)).Text;
@@ -196,7 +199,7 @@ public sealed class ProcessGameSession : IGameSession
                     message = message with { Checkpoint = saved with { DialogueJournal = dialogueJournal } };
                 recovery = message.Checkpoint;
                 canReturnAfterError = false;
-                if (command is "start" or "pre_menu" or "restore") started = true;
+                if (command is "start" or "start_preview" or "pre_menu" or "restore") started = true;
             }
             return message;
         }
@@ -251,12 +254,13 @@ public sealed class ProcessGameSession : IGameSession
             }
             process = worker!;
             safePoint = recovery;
-            if (restart && started && command is not ("start" or "pre_menu" or "restore") && safePoint == null)
+            if (restart && started && command is not ("start" or "start_preview" or "pre_menu" or "restore") && safePoint == null)
                 throw new InvalidOperationException("После остановки требуется перезапустить игру: состояние нельзя восстановить.");
         }
-        if (restart && started && command is not ("start" or "pre_menu" or "restore"))
+        if (restart && started && command is not ("start" or "start_preview" or "pre_menu" or "restore"))
             await SendAsync(process, new(++requestId, "restore", Checkpoint: safePoint, EditorSource: editorSource), token).ConfigureAwait(false);
-        return await SendAsync(process, new(++requestId, command, option, text, checkpoint, editorSource, seconds, cancel), token).ConfigureAwait(false);
+        // The worker keeps the original draft for its whole lifetime.
+        return await SendAsync(process, new(++requestId, command, option, text, checkpoint, restart ? editorSource : null, seconds, cancel), token).ConfigureAwait(false);
     }
 
     private async Task<WorkerMessage> SendAsync(Process process, WorkerRequest request, CancellationToken token)

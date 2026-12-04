@@ -62,6 +62,12 @@ internal sealed class GraphicsTelemetry
 /// <summary>A deterministic frame-cap gate; no timer or sleeping is needed to test its policy.</summary>
 internal sealed class FramePacer
 {
+    // A dispatcher timer is rounded up to the Windows timer tick. Wake ahead
+    // of the deadline and use the pacer as the cap so a 60 FPS interval does not
+    // turn into one callback every two Windows ticks on a coarse clock.
+    internal static TimeSpan PollInterval(int maxFps) =>
+        TimeSpan.FromMilliseconds(maxFps == 0 ? 1 : 500d / maxFps);
+
     private double last = double.NegativeInfinity, accepted = double.NegativeInfinity, next;
     private int rate = -1;
     internal bool ShouldRender(double seconds, int maxFps)
@@ -123,7 +129,7 @@ internal sealed class GraphicsFrameClock : IDisposable
             !SystemParameters.ClientAreaAnimation || hasMotion?.Invoke() == false) return;
         previous = time.Elapsed.TotalSeconds; pacer.Reset();
         if (GraphicsEnvironment.ResolveSettings(owner).VSync) { CompositionTarget.Rendering += Tick; subscribed = true; }
-        else { int fps = GraphicsEnvironment.ResolveSettings(owner).MaxFps; timer.Interval = TimeSpan.FromMilliseconds(fps == 0 ? 1 : 1000d / fps); timer.Start(); }
+        else { timer.Interval = FramePacer.PollInterval(GraphicsEnvironment.ResolveSettings(owner).MaxFps); timer.Start(); }
     }
     private void Tick(object? sender, EventArgs args)
     {

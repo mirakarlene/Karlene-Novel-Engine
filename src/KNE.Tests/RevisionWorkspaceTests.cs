@@ -88,7 +88,12 @@ public sealed class RevisionWorkspaceTests
             Assert.Equal(Visibility.Visible, details.Visibility);
             Assert.Empty(owner.OwnedWindows.Cast<Window>());
             var sections = WorkspaceTabsTests.Find<ItemsControl>(tutorials, "TutorialSections");
-            Assert.Equal("Нарратив", Assert.Single(sections.Items.OfType<BlockGroup>()).Title);
+            var group = Assert.Single(sections.Items.OfType<BlockGroup>());
+            Assert.Equal("Нарратив", group.Title);
+            Assert.Contains(Descendants(details).OfType<TextBlock>(), text => text.Text == "Разделы блоков в схемах");
+            var groupLabel = Assert.Single(Descendants(sections).OfType<TextBlock>(), text => text.Text == group.Title);
+            Assert.Equal((Color)ColorConverter.ConvertFromString(group.Color), Assert.IsType<SolidColorBrush>(groupLabel.Foreground).Color);
+            Assert.Equal(16, groupLabel.FontSize);
             Assert.Equal("Искусство нарратива", WorkspaceTabsTests.Find<TextBlock>(tutorials, "TutorialTitle").Text);
             Assert.Contains("правилами инициализации", WorkspaceTabsTests.Find<TextBlock>(tutorials, "TutorialDescription").Text);
             var guide = WorkspaceTabsTests.Find<ToggleButton>(tutorials, "ShowMira");
@@ -96,6 +101,7 @@ public sealed class RevisionWorkspaceTests
             Assert.Equal("Отображать Миру как гида", peer.GetName());
             Assert.False(guide.IsChecked);
             Assert.True(guide.Focusable);
+            Assert.NotNull(guide.FocusVisualStyle);
             var toggle = Assert.IsAssignableFrom<IToggleProvider>(peer.GetPattern(PatternInterface.Toggle));
             toggle.Toggle();
             Assert.True(guide.IsChecked);

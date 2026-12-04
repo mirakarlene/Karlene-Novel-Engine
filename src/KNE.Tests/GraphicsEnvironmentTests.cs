@@ -28,6 +28,18 @@ public sealed class GraphicsEnvironmentTests
     }
 
     [Fact]
+    public void FramePacer_KeepsSixtyFramesWithCoarseWindowsTimer()
+    {
+        const double tickMs = 15.625;
+        double deliveredStep = Math.Ceiling(FramePacer.PollInterval(60).TotalMilliseconds / tickMs) * tickMs;
+        var pacer = new FramePacer();
+        int frames = 0;
+        for (double ms = 0; ms < 1000; ms += deliveredStep)
+            if (pacer.ShouldRender(ms / 1000, 60)) frames++;
+        Assert.Equal(60, frames);
+    }
+
+    [Fact]
     public void FramePacer_UnlimitedRateChangesClockRollbackAndResetRenderImmediately()
     {
         var gate = new FramePacer();
@@ -125,10 +137,10 @@ public sealed class GraphicsEnvironmentTests
             Assert.Equal(animations, clock.Running); Assert.Equal(animations, Subscribed()); Assert.False(timer.IsEnabled);
             GraphicsEnvironment.SetSettings(window, new GraphicsSettings { VSync = false, MaxFps = 144 }); clock.Refresh();
             Assert.Equal(animations, clock.Running); Assert.False(Subscribed()); Assert.Equal(animations, timer.IsEnabled);
-            if (animations) Assert.Equal(TimeSpan.FromMilliseconds(1000d / 144), timer.Interval);
+            if (animations) Assert.Equal(FramePacer.PollInterval(144), timer.Interval);
             // Inherited preference changes must reconfigure an already running clock, without a manual Refresh.
             GraphicsEnvironment.SetSettings(window, new GraphicsSettings { VSync = false, MaxFps = 30 });
-            if (animations) Assert.Equal(TimeSpan.FromMilliseconds(1000d / 30), timer.Interval);
+            if (animations) Assert.Equal(FramePacer.PollInterval(30), timer.Interval);
             GraphicsEnvironment.SetSettings(window, new GraphicsSettings { VSync = false, MaxFps = 0 });
             if (animations) Assert.Equal(TimeSpan.FromMilliseconds(1), timer.Interval);
             GraphicsEnvironment.SetSettings(window, new GraphicsSettings { VSync = true, MaxFps = 60 });

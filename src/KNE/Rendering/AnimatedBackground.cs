@@ -27,6 +27,7 @@ public sealed class AnimatedBackground : FrameworkElement
     private double viewportScale = 1;
     private ImageDrawing? atlasImage;
     private DrawingGroup? atlasDrawing;
+    private TranslateTransform? atlasOffset;
     public AnimatedBackground()
     {
         IsHitTestVisible = false;
@@ -74,13 +75,19 @@ public sealed class AnimatedBackground : FrameworkElement
 
     private void UpdatePhase()
     {
-        if (atlasImage == null) InvalidateVisual();
-        else atlasImage.Rect = AtlasBounds;
+        if (atlasOffset == null) InvalidateVisual();
+        else
+        {
+            var bounds = AtlasBounds;
+            atlasOffset.X = bounds.X;
+            atlasOffset.Y = bounds.Y;
+        }
     }
     private void ForgetAtlasDrawing()
     {
         atlasImage = null;
         atlasDrawing = null;
+        atlasOffset = null;
     }
     internal bool TryGetWaveAtlas(out System.Windows.Media.Imaging.BitmapSource? atlas, out Rect bounds)
     {
@@ -109,9 +116,16 @@ public sealed class AnimatedBackground : FrameworkElement
                 {
                     clip = new RectangleGeometry(clipBounds);
                     clip.Freeze();
-                    atlasImage = new ImageDrawing(bitmap, AtlasBounds);
+                    var bounds = AtlasBounds;
+                    // Keep the atlas and its dimensions in the retained drawing.
+                    // Only the translation changes between composition frames.
+                    atlasImage = new ImageDrawing(bitmap, new Rect(bounds.Size));
+                    atlasImage.Freeze();
+                    atlasOffset = new TranslateTransform(bounds.X, bounds.Y);
+                    var translated = new DrawingGroup { Transform = atlasOffset };
+                    translated.Children.Add(atlasImage);
                     atlasDrawing = new DrawingGroup { ClipGeometry = clip };
-                    atlasDrawing.Children.Add(atlasImage);
+                    atlasDrawing.Children.Add(translated);
                 }
                 dc.DrawDrawing(atlasDrawing);
                 return;

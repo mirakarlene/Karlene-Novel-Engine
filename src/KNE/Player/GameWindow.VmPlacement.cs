@@ -25,15 +25,8 @@ public partial class GameWindow
     private void UpdateStartupBackgroundBounds(Size clientSize)
     {
         if (StartupViewportBackground == null) return;
-        double scale = Math.Min(clientSize.Width / GameStage.Width, clientSize.Height / GameStage.Height);
-        var margin = new Thickness();
-        if (StartupViewportBackground.Visibility == Visibility.Visible && scale > 0)
-        {
-            // Use the same crop in the scene and in its surrounding area until the first resize.
-            double horizontal = Math.Min(0, (GameStage.Width - clientSize.Width / scale) / 2);
-            double vertical = Math.Min(0, (GameStage.Height - clientSize.Height / scale) / 2);
-            margin = new Thickness(horizontal, vertical, horizontal, vertical);
-        }
+        var margin = StartupViewportBackground.Visibility == Visibility.Visible
+            ? EnginePresentation.BackgroundFillMargin(clientSize, new(GameStage.Width, GameStage.Height)) : default;
         DefaultBackground.Margin = DefaultBackgroundImage.Margin = BackgroundImage.Margin = margin;
     }
 

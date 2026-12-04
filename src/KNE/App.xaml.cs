@@ -54,12 +54,6 @@ namespace KNE
                 catch (Exception error) { Trace.TraceError("Game console: {0}", error); Shutdown(1); }
                 return;
             }
-            if (e.Args.Length is 2 or 3 or 4 && e.Args[0] == "--lua-worker")
-            {
-                int exitCode = Task.Run(() => LuaWorker.RunAsync(e.Args[1], e.Args.Length >= 3 ? e.Args[2] : null, e.Args.Length == 4 && e.Args[3] == "--preview")).GetAwaiter().GetResult();
-                Shutdown(exitCode);
-                return;
-            }
             if (WineCompatibility.Enabled)
                 System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 #if KNE_PLAYER

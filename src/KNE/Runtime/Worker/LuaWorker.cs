@@ -50,6 +50,7 @@ internal static class LuaWorker
                 project.Configuration.EntryPoints.MainScene = scenePath;
             }
             LuaRuntime? runtime = null;
+            EditorPreviewSource? draft = null;
             using var debug = WorkerDebugConnection.Connect(paused => Send(new(paused ? "debug_paused" : "debug_running")));
             var queue = Channel.CreateBounded<WorkerRequest>(1);
             long activeRequestId = 0;
@@ -88,18 +89,24 @@ internal static class LuaWorker
                 {
                     if (runtime == null)
                     {
+                        draft = request.EditorSource;
                         project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
                         project.PluginSandboxMode = request.PluginSandboxMode == null ? null : PluginSandbox.Normalize(request.PluginSandboxMode);
                         project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
                     }
                     activeRequestId = request.Id;
                     runtime ??= new LuaRuntime(project, line => Send(new("log", Text: line)),
-                        TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: request.EditorSource,
+                        TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: draft,
                         variablesUpdated: value =>
                         {
                             if (!publishingSeek) Send(new("variables", Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
                                 runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
-                        }, debugger: debug?.Debugger) { SystemHost = CallHostAsync };
+                        }, debugger: debug?.Debugger)
+                    {
+                        SystemHost = CallHostAsync,
+                        // LoadProjectAsync has already indexed this fresh worker's project.
+                        UseLoadedProjectFiles = true
+                    };
                     await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed,
                         confirmed: request.ConfirmedDialogueSpeed && request.Command != "restore").ConfigureAwait(false);
                     runtime.SetPresentationLanguage(request.Language);
@@ -123,13 +130,18 @@ internal static class LuaWorker
                                 ?? throw new InvalidDataException("Не указано событие проекта.")).ConfigureAwait(false);
                             break;
                         case "advance": await runtime.AdvanceAsync().ConfigureAwait(false); break;
+                        case "start_preview":
                         case "seek_preview":
-                            if (request.EditorSource == null) throw new InvalidOperationException("Поиск фрейма доступен в предпросмотре.");
+                            if (draft == null) throw new InvalidOperationException("Поиск фрейма доступен в предпросмотре.");
                             var seek = JsonSerializer.Deserialize<PreviewSeek>(request.Text!) ?? throw new InvalidDataException("Нет цели предпросмотра.");
                             // Keep source stepping within the worker. Send one snapshot at the next
                             // requested stop so the dispatcher is free to handle other editor actions.
                             publishingSeek = true;
-                            try { eventText = (await SeekPreviewAsync(runtime, seek).ConfigureAwait(false)).ToString(System.Globalization.CultureInfo.InvariantCulture); }
+                            try
+                            {
+                                if (request.Command == "start_preview") await runtime.StartAsync().ConfigureAwait(false);
+                                eventText = (await SeekPreviewAsync(runtime, seek).ConfigureAwait(false)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            }
                             finally { publishingSeek = false; }
                             break;
                         case "choose": await runtime.ChooseAsync(request.Option).ConfigureAwait(false); break;
@@ -150,7 +162,7 @@ internal static class LuaWorker
                     logicWatch.Stop();
                     debug?.Publish(new(false, runtime.Location, runtime.Variables, "Выполнение · " + runtime.Story.Kind));
                     GameCheckpoint? checkpoint = null;
-                    try { if (request.EditorSource == null && request.Command != "pre_menu" && eventText == null) checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false); }
+                    try { if (draft == null && request.Command != "pre_menu" && eventText == null) checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false); }
                     catch (Exception ex) when (request.Command is not ("checkpoint" or "capture"))
                     {
                         Send(new("log", Text: "Сохранение недоступно: " + ex.Message));
