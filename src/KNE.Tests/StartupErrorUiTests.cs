@@ -16,7 +16,7 @@ namespace KNE.Tests;
 public sealed class StartupErrorUiTests
 {
     [Fact]
-    public async Task DiagnosticWindowAppearsBeforeTheStartupWorkerIsReady()
+    public async Task DiagnosticWindowWaitsForStartupWorkerAndOpensWithDiagnostics()
     {
         using var fixture = new TempProject();
         await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath,
@@ -33,13 +33,65 @@ public sealed class StartupErrorUiTests
                     visibleDuringPreparation |= args.NewValue is true && preparation.GetValue(window) is Task { IsCompleted: false };
                 await window.ShowPreparedAsync();
                 await Dispatcher.Yield(DispatcherPriority.Background);
-                Assert.True(visibleDuringPreparation);
+                Assert.False(visibleDuringPreparation);
+                Assert.True(window.IsVisible);
                 Assert.Equal(Visibility.Visible, Find<Border>(window, "DebugOverlay").Visibility);
                 Assert.Contains("Прокси в проекте", ((TextBlock)typeof(GameWindow)
                     .GetField("performanceText", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).Text);
                 Assert.Equal(Visibility.Visible, Find<Border>(window, "MenuOverlay").Visibility);
             }
             finally { window.Close(); }
+        });
+    }
+
+    [Fact]
+    public async Task StartupPermissionUsesSeparateDialogWhileGameWindowIsHidden()
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        await Sta(async () =>
+        {
+            var editor = new Window { Width = 480, Height = 360, ShowInTaskbar = false };
+            editor.Show();
+            var game = new GameWindow(project) { Owner = editor };
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var preparation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            typeof(GameWindow).GetField("openingPreparation", privateInstance)!.SetValue(game, preparation.Task);
+            var answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
+            watch.Tick += (_, _) =>
+            {
+                if (editor.OwnedWindows.OfType<KneMessageBox>().FirstOrDefault() is not { IsVisible: true } prompt) return;
+                watch.Stop();
+                try
+                {
+                    Assert.False(game.IsVisible);
+                    Assert.Equal("Разрешение игрока", prompt.Title);
+                    var no = ((Panel)((Panel)prompt.Content).Children[^1]).Children.OfType<Button>().Single(button => button.IsDefault);
+                    Assert.Equal("Нет", no.Content);
+                    no.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    answered.TrySetResult();
+                }
+                catch (Exception ex) { prompt.Close(); answered.TrySetException(ex); }
+            };
+            watch.Start();
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                var opening = game.ShowPreparedAsync(timeout.Token);
+                var permission = (Task<bool>)typeof(GameWindow).GetMethod("ConfirmSystemRequestAsync", privateInstance)!
+                    .Invoke(game, ["Разрешение игрока", "Разрешить доступ к файлам?", timeout.Token])!;
+                Assert.False(await permission);
+                await answered.Task.WaitAsync(TimeSpan.FromSeconds(1));
+                Assert.False(game.IsVisible);
+                preparation.SetResult();
+                await opening;
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.True(game.IsVisible);
+                Assert.False(Find<Border>(game, "StartupErrorOverlay").IsVisible, Find<TextBox>(game, "StartupErrorMessage").Text);
+                Assert.Equal(Visibility.Visible, Find<Border>(game, "MenuOverlay").Visibility);
+            }
+            finally { watch.Stop(); game.Close(); editor.Close(); }
         });
     }
 

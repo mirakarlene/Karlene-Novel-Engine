@@ -412,10 +412,20 @@ internal sealed class NativeGraphicsRenderer : IDisposable
         if (bytes < cacheBudget && framebuffer != null) ReleasePreparationResources();
         cacheBudget = bytes;
     }
-    internal void ReleasePreparationResources()
+    internal void ReleaseIdleSurface()
     {
         acceptReadbacks = false; Interlocked.Exchange(ref readbackBuffer, null);
-        device.WaitForIdle(); DisposeSurface();
+        if (framebuffer != null)
+        {
+            device.WaitForIdle();
+            DisposeSurface();
+            if (device.BackendType == GraphicsBackend.OpenGL)
+                device.WaitForIdle(); // Drain deferred GL deletion even if no new frame arrives.
+        }
+    }
+    internal void ReleasePreparationResources()
+    {
+        ReleaseIdleSurface();
         foreach (var item in textures.Values) { item.Binding.Dispose(); item.Texture.Dispose(); }
         textures.Clear(); textureBytes = 0;
     }

@@ -29,7 +29,7 @@ internal sealed partial class OpenAlTrack : IGameAudioTrack
     private readonly int period;
     private uint source;
     private long playedFrames;
-    private bool deviceHeld, playing, disposed;
+    private bool deviceHeld, playing, disposed, endOfStream;
 
     internal OpenAlTrack(WaveStream reader, int milliseconds, Action<Exception?> finished)
     {
@@ -42,7 +42,9 @@ internal sealed partial class OpenAlTrack : IGameAudioTrack
             converter = resampler;
             decoded = resampler;
         }
-        pcm = new SampleToWaveProvider16(new SampleChannel(decoded, forceStereo: false));
+        // OpenAL applies gain itself and accepts 16-bit PCM directly.
+        pcm = decoded.WaveFormat is { Encoding: WaveFormatEncoding.Pcm, BitsPerSample: 16 }
+            ? decoded : new SampleToWaveProvider16(new SampleChannel(decoded, forceStereo: false));
         blockAlign = pcm.WaveFormat.BlockAlign;
         sampleRate = pcm.WaveFormat.SampleRate;
         format = pcm.WaveFormat.Channels == 1 ? 0x1101 : 0x1103; // AL_FORMAT_MONO16 / AL_FORMAT_STEREO16
@@ -104,6 +106,7 @@ internal sealed partial class OpenAlTrack : IGameAudioTrack
                 SourceInt(source, 0x1009, 0); // AL_BUFFER
                 Check();
                 queued.Clear();
+                endOfStream = false;
                 reader.CurrentTime = value < TimeSpan.Zero ? TimeSpan.Zero : value > reader.TotalTime ? reader.TotalTime : value;
                 if (converter is MediaFoundationResampler resampler) resampler.Reposition();
                 playedFrames = (long)(reader.CurrentTime.TotalSeconds * sampleRate);
@@ -168,8 +171,18 @@ internal sealed partial class OpenAlTrack : IGameAudioTrack
     {
         foreach (uint buffer in buffers)
         {
+            if (endOfStream) break;
             if (queued.ContainsKey(buffer)) continue;
-            int bytes = pcm.Read(data.AsSpan());
+            int bytes = 0;
+            // Some decoders return a partial read before EOF. Fill each buffer up to
+            // the selected profile, reusing the same scratch array for both native buffers.
+            while (bytes < data.Length)
+            {
+                int read = pcm.Read(data.AsSpan(bytes));
+                if (read == 0) { endOfStream = true; break; }
+                bytes += read;
+            }
+            bytes -= bytes % blockAlign;
             if (bytes == 0) break;
             fixed (byte* samples = data)
                 BufferData(buffer, format, (nint)samples, bytes, sampleRate);

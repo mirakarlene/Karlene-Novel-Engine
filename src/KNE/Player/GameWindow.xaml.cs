@@ -33,7 +33,7 @@ public partial class GameWindow : Window
     private readonly GameAudioPlayer music = new();
     private readonly GameAudioPlayer sound = new();
     private bool loaded;
-    private bool showWhilePreparing;
+    private volatile bool preparingBeforeOpen;
     private ProcessGameSession? preparedSession;
     private int preparedTextSpeed;
     private bool startupFailed;
@@ -69,7 +69,6 @@ public partial class GameWindow : Window
         InitializeTriggerInput();
         InitializeProjectEvents();
         ContentRendered += (_, _) => initialViewportSize ??= ((FrameworkElement)Content).RenderSize;
-        music.MediaEnded += (_, _) => { if (runtime.Visuals.AudioChannels.All(c => c.Channel != "music") && (runtime.Visuals.LoopMusic || menuMusicPlaying)) { music.Position = TimeSpan.Zero; music.Play(); } };
         music.MediaFailed += (_, e) => QueueOutput("Ошибка музыки: " + e.ErrorException.Message);
         sound.MediaFailed += (_, e) => QueueOutput("Ошибка звука: " + e.ErrorException.Message);
         renderTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background,
@@ -84,10 +83,10 @@ public partial class GameWindow : Window
         RecordProjectActivity();
         if (diagnosticConsole) SetConsoleVisible(true, focus: false);
         UpdatePerformance();
-        try { InitializePlayerPlugins(); ApplyEngineTheme(); }
+        try { PreparePresentation(); }
         catch (Exception error) { ShowStartupError(error, "Загрузка UI плагинов"); return; }
         if (project.Engine.Window.Mode == "maximized") WindowState = WindowState.Maximized;
-        if (preferences.Fullscreen ?? project.Engine.Window.Mode == "fullscreen") ToggleFullscreen();
+        if (fullscreen != (preferences.Fullscreen ?? project.Engine.Window.Mode == "fullscreen")) ToggleFullscreen();
         ApplyInitialClientSize();
         if (IsLoaded)
         {
@@ -123,18 +122,26 @@ public partial class GameWindow : Window
 
     private bool UsesMainMenu => project.Engine.Game.MainMenu && !preview && project.Engine.Screens.Find("main_menu") != null;
     private Task? openingPreparation;
+    private bool presentationPrepared;
+
+    private void PreparePresentation()
+    {
+        if (presentationPrepared) return;
+        InitializePlayerPlugins();
+        ApplyEngineTheme();
+        presentationPrepared = true;
+    }
 
     internal async Task ShowPreparedAsync(CancellationToken token = default)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, blockFlowLifetime.Token);
-        showWhilePreparing = true;
+        preparingBeforeOpen = true;
         try
         {
-            var preparation = openingPreparation ??= PrepareOpeningAsync(lifetime.Token);
-            // Diagnostics must be available while the worker is preparing. Loaded
-            // observes the same task and enables gameplay only after it finishes.
-            if ((diagnosticConsole || ShowsPerformanceDiagnostics(null)) && !IsVisible) Show();
-            await preparation;
+            // The console collects startup output before the window is shown.
+            await (openingPreparation ??= PrepareOpeningAsync(lifetime.Token));
+            lifetime.Token.ThrowIfCancellationRequested();
+            PreparePresentation();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
@@ -145,18 +152,18 @@ public partial class GameWindow : Window
         {
             if (!closed && !IsVisible)
             {
-                Show();
                 if (!startupFailed) ShowStartupError(error, "Инициализация проекта");
+                Show();
             }
             return;
         }
-        finally { showWhilePreparing = false; }
+        finally { preparingBeforeOpen = false; }
         if (!IsVisible && !closed) Show();
     }
 
     private async Task PrepareOpeningAsync(CancellationToken token)
     {
-        // Store the shared task before a system request can cause Loaded to reenter startup.
+        // Publish the shared task before running initialization callbacks on the dispatcher.
         await Dispatcher.Yield();
         await PrepareNextGameAsync(token, initializeServices: true);
     }
@@ -253,6 +260,7 @@ public partial class GameWindow : Window
         startupFailed = true;
         ready = false;
         ScriptHud.Visibility = Visibility.Collapsed;
+        RefreshRenderingSubscription();
         activeScreen = null;
         screenHistory.Clear();
         screenButtons.Clear();

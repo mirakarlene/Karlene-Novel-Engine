@@ -20,6 +20,40 @@ public sealed class NarrativeRenderingTests
     public static IEnumerable<object[]> Effects => TextEffectSettings.Kinds.Select(kind => new object[] { kind });
 
     [Fact]
+    public Task NormalSpanKeepsItsStyleAndRevealWhileNeighborsAnimate() => Sta(() =>
+    {
+        const string markup = "A{normal}{b}{color=red}Б{/color}{/b}{/normal}C";
+        var parsed = InlineText.Parse(markup);
+        Assert.Equal("AБC", parsed.Text);
+        Assert.Equal(parsed.Runs, InlineText.Parse(InlineText.ToMarkup(parsed)).Runs);
+
+        var source = new TextBlock { Foreground = Brushes.White };
+        var effect = new EffectTextPresenter();
+        var story = new StoryFrame("dialogue", "", markup, [])
+        {
+            TextEffect = new TextEffectSettings { Kind = "dissolve" }, VisiblePrefix = 1
+        };
+        NarrativePresentation.ApplyDialogueText(source, effect, story, true);
+        Arrange(effect, 300, 100);
+        var glyphs = effect.Children.OfType<TextBlock>().ToArray();
+        Assert.Equal(0d, glyphs[1].Opacity);
+
+        NarrativePresentation.ApplyDialogueText(source, effect, story with { VisiblePrefix = 3 }, true);
+        Arrange(effect, 300, 100);
+        effect.RenderAt(TimeSpan.FromSeconds(.5));
+        glyphs = effect.Children.OfType<TextBlock>().ToArray();
+        Assert.Equal(new[] { .5, 1, .5 }, glyphs.Select(glyph => glyph.Opacity));
+        Assert.Equal(FontWeights.Bold, glyphs[1].FontWeight);
+        Assert.Equal(Colors.Red, Assert.IsType<SolidColorBrush>(glyphs[1].Foreground).Color);
+        Assert.True(glyphs[1].RenderTransform.Value.IsIdentity);
+
+        NarrativePresentation.ApplyDialogueText(source, effect, story with { TextEffect = null, VisiblePrefix = null }, false);
+        Assert.Equal(Visibility.Collapsed, effect.Visibility);
+        Assert.Equal("AБC", source.Text);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task SpeakerOverrideWinsOverProfileThemeAndInlineColorAndThenFallsBack() => Sta(() =>
     {
         var speaker = new TextBlock();

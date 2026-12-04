@@ -55,6 +55,7 @@ public sealed class GameAudioPlayerTests
         player.Volume = .6; Assert.Equal(.6f, gain.Volume);
         int ended = 0, failed = 0; player.MediaEnded += (_, _) => ended++; player.MediaFailed += (_, _) => failed++;
         device.Finish(new IOException("device error")); await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }); Assert.Equal(1, failed); Assert.Equal(0, ended);
+        Assert.True(device.Disposed); Assert.Null(player.Source);
         player.Close(); Assert.True(device.Disposed); Assert.Null(player.Source); Assert.Equal(TimeSpan.Zero, player.Position);
         device.Finish(); await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }); Assert.Equal(1, failed); Assert.Equal(0, ended);
         using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None); Assert.True(exclusive.Length > 44);
@@ -117,11 +118,17 @@ public sealed class GameAudioPlayerTests
         await WorkspaceTabsTests.Sta(async () =>
         {
             var musicDevice = new RecordingOutput(); var soundDevice = new RecordingOutput();
-            var music = new GameAudioPlayer(_ => musicDevice, path => new WaveFileReader(path)); var sound = new GameAudioPlayer(_ => soundDevice, path => new WaveFileReader(path));
             var window = new GameWindow(project);
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            typeof(GameWindow).GetField("music", flags)!.SetValue(window, music); typeof(GameWindow).GetField("sound", flags)!.SetValue(window, sound);
-            var players = (Dictionary<string, GameAudioPlayer>)typeof(GameWindow).GetField("audioPlayers", flags)!.GetValue(window)!; players["music"] = music; players["sfx"] = sound;
+            var music = ConfigureOutput("music", musicDevice);
+            var sound = ConfigureOutput("sound", soundDevice);
+            GameAudioPlayer ConfigureOutput(string field, RecordingOutput device)
+            {
+                var player = (GameAudioPlayer)typeof(GameWindow).GetField(field, flags)!.GetValue(window)!;
+                typeof(GameAudioPlayer).GetField("createOutput", flags)!.SetValue(player, new Func<int, IWavePlayer>(_ => device));
+                typeof(GameAudioPlayer).GetField("openReader", flags)!.SetValue(player, new Func<string, WaveStream>(path => new WaveFileReader(path)));
+                return player;
+            }
             void Invoke(string method) => typeof(GameWindow).GetMethod(method, flags)!.Invoke(window, null);
             try
             {
@@ -135,6 +142,12 @@ public sealed class GameAudioPlayerTests
                 window.ReloadPerformanceSettings(); Invoke("RenderOutput");
                 Assert.Equal(musicStarts, musicDevice.Starts); Assert.Equal(soundStarts, soundDevice.Starts);
                 Assert.False(musicDevice.Disposed); Assert.False(soundDevice.Disposed);
+                musicDevice.Finish(); soundDevice.Finish();
+                await Dispatcher.CurrentDispatcher.InvokeAsync(() => { });
+                Assert.Equal(musicStarts + 1, musicDevice.Starts);
+                Assert.False(musicDevice.Disposed);
+                Assert.True(soundDevice.Disposed);
+                Assert.Null(sound.Source);
             }
             finally { window.Close(); }
             Assert.True(musicDevice.Disposed); Assert.True(soundDevice.Disposed);

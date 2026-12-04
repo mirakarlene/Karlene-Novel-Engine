@@ -86,6 +86,7 @@ internal sealed class GraphicsFrameClock : IDisposable
 {
     private readonly FrameworkElement owner;
     private readonly Action<double> advance;
+    private readonly Func<bool>? hasMotion;
     private readonly FramePacer pacer = new();
     private readonly Stopwatch time = Stopwatch.StartNew();
     private readonly DispatcherTimer timer;
@@ -94,9 +95,9 @@ internal sealed class GraphicsFrameClock : IDisposable
     private bool subscribed, disposed;
     private readonly bool primary;
     internal bool Running => subscribed || timer.IsEnabled;
-    internal GraphicsFrameClock(FrameworkElement owner, Action<double> advance, bool primary = false)
+    internal GraphicsFrameClock(FrameworkElement owner, Action<double> advance, bool primary = false, Func<bool>? hasMotion = null)
     {
-        this.owner = owner; this.advance = advance; this.primary = primary;
+        this.owner = owner; this.advance = advance; this.primary = primary; this.hasMotion = hasMotion;
         owner.SetValue(GraphicsEnvironment.ClockProperty, this);
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher); timer.Tick += Tick;
         owner.Loaded += Loaded; owner.Unloaded += Unloaded; owner.IsVisibleChanged += Changed;
@@ -118,7 +119,8 @@ internal sealed class GraphicsFrameClock : IDisposable
     internal void Refresh()
     {
         Stop();
-        if (disposed || !owner.IsLoaded || !owner.IsVisible || window?.WindowState == WindowState.Minimized || !SystemParameters.ClientAreaAnimation) return;
+        if (disposed || !owner.IsLoaded || !owner.IsVisible || window?.WindowState == WindowState.Minimized ||
+            !SystemParameters.ClientAreaAnimation || hasMotion?.Invoke() == false) return;
         previous = time.Elapsed.TotalSeconds; pacer.Reset();
         if (GraphicsEnvironment.ResolveSettings(owner).VSync) { CompositionTarget.Rendering += Tick; subscribed = true; }
         else { int fps = GraphicsEnvironment.ResolveSettings(owner).MaxFps; timer.Interval = TimeSpan.FromMilliseconds(fps == 0 ? 1 : 1000d / fps); timer.Start(); }

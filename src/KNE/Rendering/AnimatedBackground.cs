@@ -30,10 +30,10 @@ public sealed class AnimatedBackground : FrameworkElement
     public AnimatedBackground()
     {
         IsHitTestVisible = false;
-        clock = new(this, Step, primary: true);
+        clock = new(this, Step, primary: true, hasMotion: () => IsAnimating);
         Loaded += (_, _) => Start();
-        Unloaded += (_, _) => { graphics?.Dispose(); graphics = null; ForgetAtlasDrawing(); };
-        IsVisibleChanged += (_, args) => { if (args.NewValue is false) ForgetAtlasDrawing(); };
+        Unloaded += (_, _) => { graphics?.Dispose(); graphics = null; preparedFrame = null; ForgetAtlasDrawing(); };
+        IsVisibleChanged += (_, args) => { if (args.NewValue is false) { preparedFrame = null; ForgetAtlasDrawing(); } };
     }
     public void Configure(GameTheme value, bool animate)
     {
@@ -46,7 +46,12 @@ public sealed class AnimatedBackground : FrameworkElement
         BeginAnimation(PhaseProperty, null); Phase = 0;
         clock.Refresh();
     }
-    internal void SetQuality(string value) { if (quality == value) return; quality = value; preparedFrame = null; ForgetAtlasDrawing(); InvalidateVisual(); }
+    internal void SetQuality(string value)
+    {
+        if (quality == value) return;
+        quality = value; preparedFrame = null; ForgetAtlasDrawing(); InvalidateVisual();
+        clock.Refresh();
+    }
     internal void SetViewportScale(double scale)
     {
         if (viewportScale == scale) return;

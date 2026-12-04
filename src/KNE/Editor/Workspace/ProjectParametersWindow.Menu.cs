@@ -38,10 +38,10 @@ public sealed partial class ProjectParametersWindow
         priority.Children.Add(RightMousePriorityInput);
         var loading = Switch("project_loading_notice", "Показывать уведомление «Загрузка проекта»", project.Engine.Game.ShowProjectLoadingNotice);
         loading.Margin = new(0);
-        var options = ParameterLayout.Columns(loading, priority);
+        var options = ParameterLayout.Columns(priority, loading);
         panel.Children.Add(options);
         ParameterLayout.Compact(panel);
-        options.Margin = new(0, 4, 0, 0);
+        options.Margin = new(0, 2, 0, 0);
         var card = Card(panel);
         card.Padding = new(12, 3, 12, 3);
         return card;

@@ -109,22 +109,41 @@ public partial class GameWindow
         systemConsent!.AllowAsync(category, () => ConfirmSystemRequestAsync("Разрешение игрока", message, token), token);
 
     private async Task<bool> ConfirmSystemRequestAsync(string title, string message, CancellationToken token) =>
-        await await OnGameThreadAsync(() => ConfirmInGameAsync(title, message, token), token);
+        await await OnGameThreadAsync(() =>
+        {
+            if (!preparingBeforeOpen || IsVisible) return ConfirmInGameAsync(title, message, token);
+
+            // Startup may wait for a decision, but it does not need to expose an
+            // empty game surface. Default to No if the player closes the prompt.
+            var prompt = new KneMessageBox(Owner, message, title, MessageBoxButton.YesNo,
+                MessageBoxImage.Question, MessageBoxResult.No);
+            using var cancel = token.Register(() => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (prompt.IsVisible) prompt.Close();
+            })));
+            token.ThrowIfCancellationRequested();
+            prompt.ShowDialog();
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(prompt.Result == MessageBoxResult.Yes);
+        }, token);
 
     private Task<T> OnGameThreadAsync<T>(Func<T> operation, CancellationToken token) =>
         Dispatcher.InvokeAsync(() =>
         {
             token.ThrowIfCancellationRequested();
             if (closed) throw new OperationCanceledException(token);
-            // Permission dialogs and other window-bound APIs need a visible owner.
-            // Loaded waits for the same preparation task before enabling gameplay.
-            if (showWhilePreparing && !IsVisible) Show();
             return operation();
         }, System.Windows.Threading.DispatcherPriority.Normal, token).Task;
 
     private async Task<SystemReply> InvokeSystemAsync(SystemCall call, CancellationToken token)
     {
         if (systemServices == null) return SystemReply.Failure("Системные службы игры недоступны.");
+        // These commands consume input or pixels from the displayed scene. Running
+        // them against the hidden startup surface would wait for input indefinitely
+        // or capture an empty window.
+        if (preparingBeforeOpen && (call.Operation is "show_video" or "freeze_and_scan" or "take_screenshot" ||
+            call.Operation == "global_pause" && ReadPauseDuration(call) == -1))
+            return SystemReply.Failure($"Команда {call.Operation} требует открытого окна. Вызовите её из сцены или пролога перед меню.");
         if (SystemBlocks.UsesFileSystem(call.Operation) && !await AskForFileAccessAsync(token))
             return SystemReply.Failure("Игрок запретил доступ к файловой системе.");
         switch (call.Operation)

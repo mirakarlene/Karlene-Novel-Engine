@@ -35,6 +35,13 @@ public partial class GameWindow
             { ValueKind: JsonValueKind.False } => false,
             _ => throw new ArgumentException("Разморозка в тестовом билде: true или false.")
         };
+        if (preparingBeforeOpen)
+        {
+            // A timed pause can elapse before the first frame without a capture
+            // or a keyboard shortcut tied to the hidden window.
+            await WaitForPauseAsync(seconds, token);
+            return;
+        }
 
         var root = GameStage;
         var frame = SceneTransitionPresenter.Capture(root, SceneRasterScale);
