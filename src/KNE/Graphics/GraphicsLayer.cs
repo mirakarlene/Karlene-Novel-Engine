@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Numerics;
 using System.Windows;
@@ -77,6 +78,7 @@ internal sealed class GraphicsLayer : IDisposable
                 {
                     // Prepared atlases are immutable and can release their readback as
                     // soon as WIC has copied it. They never need a writable back buffer.
+                    using var timing = RuntimeProfile.Measure("wpf.atlas.copy", pixels.Backend, (long)pixels.Width * pixels.Height * 4);
                     Bitmap = BitmapSource.Create(pixels.Width, pixels.Height, 96, 96,
                         PixelFormats.Pbgra32, null, pixels.Pixels, pixels.Width * 4);
                     Bitmap.Freeze();
@@ -106,7 +108,10 @@ internal sealed class GraphicsLayer : IDisposable
 internal sealed class SharedGraphicsWorker
 {
     private sealed record Job(GraphicsSettings? Settings, Action<GraphicsPixels?, Exception?> Complete,
-        GraphicsFrame? Frame = null, Func<NativeGraphicsRenderer, GraphicsPixels>? RenderShaders = null, Func<bool>? IsCurrent = null);
+        GraphicsFrame? Frame = null, Func<NativeGraphicsRenderer, GraphicsPixels>? RenderShaders = null, Func<bool>? IsCurrent = null)
+    {
+        internal long QueuedAt { get; } = Stopwatch.GetTimestamp();
+    }
     private static readonly ConditionalWeakTable<Window, SharedGraphicsWorker> workers = new();
     private static readonly object workerLock = new();
     private readonly BlockingCollection<Job> jobs = new(8);
@@ -190,6 +195,9 @@ internal sealed class SharedGraphicsWorker
                 try
                 {
                     if (job.Settings is not { } settings) { renderer?.ReleasePreparationResources(); job.Complete(null, null); continue; }
+                    string jobKind = job.RenderShaders == null ? "atlas" : "shader";
+                    RuntimeProfile.RecordElapsed("graphics.queue", jobKind, job.QueuedAt);
+                    using var timing = RuntimeProfile.Measure("graphics.render", jobKind);
                     surfaceMayBeInUse = true;
                     if (job.Frame is { } frame)
                     {
@@ -232,6 +240,7 @@ internal sealed class SharedGraphicsWorker
                                 renderer.ReleasePreparationResources();
                         }
                     }
+                    RuntimeProfile.RecordResource("graphics.gpu.resources", result.Backend, result.TrackedGpuBytes);
                 }
                 catch (OperationCanceledException error) { result?.Dispose(); result = null; failure = error; }
                 catch (Exception error) when (error is not OutOfMemoryException)

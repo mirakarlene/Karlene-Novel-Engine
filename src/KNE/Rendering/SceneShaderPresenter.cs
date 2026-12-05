@@ -319,6 +319,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 }
                 else if (captureChanged || surface.Snapshot == null)
                 {
+                    using var captureTiming = RuntimeProfile.Measure("shader.wpf.capture", bytes: (long)width * height * 4);
                     if (surface.Capture is not { } capture || surface.Width != width || surface.Height != height || capture.DpiX != 96 * scale)
                         surface.Capture = capture = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
                     int byteCount = checked(width * height * 4);
@@ -368,6 +369,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
 
     private static bool PresentPixels(Image output, GraphicsPixels pixels)
     {
+        using var timing = RuntimeProfile.Measure("shader.wpf.present", pixels.Backend, (long)pixels.Width * pixels.Height * 4);
         var bitmap = output.Source as WriteableBitmap;
         bool replace = bitmap == null || bitmap.PixelWidth != pixels.Width || bitmap.PixelHeight != pixels.Height;
         if (replace) bitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Pbgra32, null);

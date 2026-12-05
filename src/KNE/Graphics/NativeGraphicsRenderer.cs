@@ -257,6 +257,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             commands.CopyTexture(final, staging!);
             commands.PopDebugGroup();
             commands.End();
+            using var readbackTiming = RuntimeProfile.Measure("gpu.readback", Backend, (long)width * height * 4);
             // Vulkan maps host memory without waiting for its producer. Direct3D 11
             // maps the staging resource synchronously, and OpenGL maps it on the command queue.
             if (device.BackendType == GraphicsBackend.Vulkan)
@@ -313,15 +314,17 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     private ResourceSet TextureBinding(GraphicsTexture source)
     {
         if (textures.TryGetValue(source.Id, out var existing)) return existing.Binding;
-        if (textures.Count >= 256 || textureBytes + (long)source.Width * source.Height * 4 > cacheBudget)
+        long bytes = (long)source.Width * source.Height * 4;
+        if (textures.Count >= 256 || textureBytes + bytes > cacheBudget)
             throw new InvalidOperationException("Подготовка графики превышает лимит кэша ресурсов.");
+        using var timing = RuntimeProfile.Measure("gpu.texture.create", Backend, bytes);
         var texture = device.ResourceFactory.CreateTexture(TextureDescription.Texture2D((uint)source.Width, (uint)source.Height, 1, 1, PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.Sampled));
         TextureCreations++;
         try
         {
             device.UpdateTexture(texture, source.Pixels, 0, 0, 0, (uint)source.Width, (uint)source.Height, 1, 0, 0);
             var binding = device.ResourceFactory.CreateResourceSet(new ResourceSetDescription(layout, texture, device.LinearSampler, shaderGlobals));
-            long bytes = (long)source.Width * source.Height * 4; textureBytes += bytes; textures.Add(source.Id, (texture, binding, bytes)); return binding;
+            textureBytes += bytes; textures.Add(source.Id, (texture, binding, bytes)); return binding;
         }
         catch { texture.Dispose(); throw; }
     }

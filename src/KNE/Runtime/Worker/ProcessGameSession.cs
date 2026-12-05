@@ -9,6 +9,8 @@ using System.Text.Json;
 
 namespace KNE;
 
+internal readonly record struct LogicMeasurement(string Command, double Milliseconds, long CompletedAt);
+
 /// <summary>Runs Lua outside the UI process and kills the entire worker tree on cancellation or timeout.</summary>
 public sealed class ProcessGameSession : IGameSession
 {
@@ -60,8 +62,9 @@ public sealed class ProcessGameSession : IGameSession
     public StoryFrame Story { get { lock (sync) return snapshot.Story; } }
     public DialogueJournalSnapshot? DialogueJournal { get { lock (sync) return dialogueJournal; } }
     public SceneVisuals Visuals { get { lock (sync) return snapshot.Visuals; } }
-    private double logicMilliseconds;
-    public double LogicMilliseconds { get { lock (sync) return logicMilliseconds; } }
+    private LogicMeasurement? lastLogicMeasurement;
+    internal LogicMeasurement? LastLogicMeasurement { get { lock (sync) return lastLogicMeasurement; } }
+    public double LogicMilliseconds => LastLogicMeasurement?.Milliseconds ?? 0;
     public PreviewLocation? Location { get { lock (sync) return snapshot.Location; } }
     public bool PreviewPaused => Story.Kind == "preview";
     public JsonElement Variables { get { lock (sync) return snapshot.Variables; } }
@@ -193,7 +196,8 @@ public sealed class ProcessGameSession : IGameSession
             lock (sync)
             {
                 if (message.Snapshot != null) snapshot = message.Snapshot;
-                if (command != "checkpoint" && message.Snapshot != null) logicMilliseconds = message.Snapshot.LogicMilliseconds;
+                if (command is not ("checkpoint" or "capture" or "prepare_opening") && message.Snapshot is { } result)
+                    lastLogicMeasurement = new(command, result.LogicMilliseconds, Stopwatch.GetTimestamp());
                 if (message.DialogueJournal != null) dialogueJournal = message.DialogueJournal;
                 if (message.Checkpoint is { } saved)
                     message = message with { Checkpoint = saved with { DialogueJournal = dialogueJournal } };
@@ -279,6 +283,7 @@ public sealed class ProcessGameSession : IGameSession
             DisabledApplicationPlugins = disabledApplicationPlugins,
             PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage };
         var reader = responses!;
+        using var timing = RuntimeProfile.Measure("player.worker.exchange", request.Command, requestId: request.Id, workerPid: process.Id);
         await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
         await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
         while (true)

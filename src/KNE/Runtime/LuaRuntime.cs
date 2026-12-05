@@ -47,11 +47,13 @@ public sealed partial class LuaRuntime : IGameSession
     private JsonElement variables = JsonSerializer.SerializeToElement(new { Globals = new { }, Frames = new { } });
     private PreviewLocation? location;
     private long nextVariablesAt;
+    private bool collectingCommandVariables;
     private bool transitionPending;
     private (string? File, int? Line, string Trace, string Problem, FrameIdentity? Frame)? scriptFailure;
     private bool pluginFailureCaptured;
     private bool pluginOperationFailed;
     public TimeSpan ExecutionLimit { get; }
+    internal bool SendCommandVariablesSeparately { get; init; } = true;
 
     public LuaRuntime(ProjectInfo project, Action<string> output, TimeSpan? executionLimit = null, bool interactive = false, bool preview = false,
         EditorPreviewSource? editorSource = null, Action<JsonElement>? variablesUpdated = null, bool? pluginsEnabled = null, RuntimeDebugger? debugger = null)
@@ -456,7 +458,10 @@ public sealed partial class LuaRuntime : IGameSession
     internal async Task<GameCheckpoint> CapturePluginCheckpointAsync(bool saving, CancellationToken cancellationToken = default)
     {
         GameCheckpoint? checkpoint = null;
-        await RunAsync(() => checkpoint = CaptureCheckpoint(saving), cancellationToken).ConfigureAwait(false);
+        // A recovery checkpoint reads the state already published by the story command.
+        // An explicit save can run plugin code and still needs a fresh variable snapshot.
+        await RunAsync(() => checkpoint = CaptureCheckpoint(saving), cancellationToken,
+            refreshVariables: saving).ConfigureAwait(false);
         return checkpoint!;
     }
     private GameCheckpoint CaptureCheckpoint(bool saving)
@@ -682,7 +687,8 @@ public sealed partial class LuaRuntime : IGameSession
         return builder.Append('"').ToString();
     }
 
-    private async Task RunAsync(Action action, CancellationToken cancellationToken, string operation = "Выполнение сценария")
+    private async Task RunAsync(Action action, CancellationToken cancellationToken, string operation = "Выполнение сценария",
+        bool refreshVariables = true)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
         await gate.WaitAsync(linked.Token).ConfigureAwait(false);
@@ -700,9 +706,15 @@ public sealed partial class LuaRuntime : IGameSession
             }
             await Task.Run(() =>
             {
-                action();
+                using (RuntimeProfile.Measure(refreshVariables ? "lua.execute" : "lua.state.read")) action();
                 if (!replaying) DrainNamedSaves(write: editorSource == null);
-                if (lua != null) lua.DoString("kne_publish_variables()", "KNE variable snapshot");
+                if (refreshVariables && lua != null)
+                {
+                    using var timing = RuntimeProfile.Measure("lua.variables");
+                    collectingCommandVariables = !SendCommandVariablesSeparately;
+                    try { lua.DoString("kne_publish_variables()", "KNE variable snapshot"); }
+                    finally { collectingCommandVariables = false; }
+                }
             }, linked.Token).ConfigureAwait(false);
             linked.Token.ThrowIfCancellationRequested();
             if (Stopwatch.GetTimestamp() >= deadline) throw new TimeoutException("Превышено время выполнения сценария.");
@@ -886,7 +898,9 @@ public sealed partial class LuaRuntime : IGameSession
         {
             var value = JsonSerializer.SerializeToElement(ReadDiagnostics(snapshot));
             lock (stateLock) variables = value;
-            if (!replaying) variablesUpdated?.Invoke(value);
+            // The final snapshot travels with the command result. Keep periodic updates
+            // while Lua runs and transition notifications for the host's recovery state.
+            if (!replaying && !collectingCommandVariables) variablesUpdated?.Invoke(value);
         }
     }
 
