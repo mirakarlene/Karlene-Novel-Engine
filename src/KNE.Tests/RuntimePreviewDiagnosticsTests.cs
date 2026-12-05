@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.Concurrent;
+using System.Diagnostics.Tracing;
 using System.IO;
 using Xunit;
 
@@ -8,6 +10,44 @@ namespace KNE.Tests;
 
 public sealed class RuntimePreviewDiagnosticsTests
 {
+    private sealed class ProfileEventListener : EventListener;
+
+    [Fact]
+    public async Task WorkerProfile_IdentifiesLastStoryCommandAndReportsItsExchange()
+    {
+        using var fixture = new TempProject();
+        fixture.Write("game/scenes/main.krl", """
+            function main()
+                state.count = 1
+                d(nil, 'first')
+                state.count = 2
+                d(nil, 'second')
+            end
+            """);
+        using var listener = new ProfileEventListener();
+        using (RuntimeProfile.Measure("initialize")) { }
+        var source = EventSource.GetSources().Single(provider => provider.Name == "KNE-Runtime");
+        var events = new ConcurrentQueue<EventWrittenEventArgs>();
+        listener.EventWritten += (_, entry) => events.Enqueue(entry);
+        listener.EnableEvents(source, EventLevel.Informational);
+
+        await using var worker = new ProcessGameSession(await fixture.LoadAsync(), _ => { });
+        await worker.StartAsync();
+        await worker.AdvanceAsync();
+        var sample = Assert.IsType<LogicMeasurement>(worker.LastLogicMeasurement);
+        Assert.Equal("advance", sample.Command);
+        Assert.Equal(2, worker.Variables.GetProperty("Globals").GetProperty("state").GetProperty("count").GetInt32());
+        var checkpoint = await worker.CaptureCheckpointAsync();
+        Assert.Equal(2, checkpoint.State.GetProperty("count").GetInt32());
+        Assert.Equal(sample, worker.LastLogicMeasurement);
+
+        var advance = Assert.Single(events, entry => entry.EventName == "Stage" &&
+            Equals(entry.Payload?[0], "player.worker.exchange") && Equals(entry.Payload?[1], "advance"));
+        Assert.True(Assert.IsType<double>(advance.Payload![2]) > 0);
+        Assert.True(Assert.IsType<long>(advance.Payload[4]) > 0);
+        Assert.Equal(worker.WorkerProcessId, Assert.IsType<int>(advance.Payload[5]));
+    }
+
     [Fact]
     public async Task Variables_IncludeUpdatedClosureUpvalues_WithoutCopyingGlobalEnvironment()
     {

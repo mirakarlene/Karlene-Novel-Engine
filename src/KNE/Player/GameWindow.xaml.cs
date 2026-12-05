@@ -768,6 +768,7 @@ public partial class GameWindow : Window
     {
         if (closed || startupFailed || systemFrozen) return;
         if ((execution != null || pumpingSceneTime) && !presentDuringOperation) { RenderConsole(); return; }
+        using var timing = RuntimeProfile.Measure("wpf.scene.apply");
         try { RenderPluginScreens(); }
         catch (Exception error) { ShowStartupError(error, "Экран плагина"); return; }
         RefreshPlayerStatus(refreshDiagnostics: false);

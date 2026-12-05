@@ -3,6 +3,7 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.IO;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -37,7 +38,14 @@ internal static class LuaWorker
         {
             if (message.Type == "log" && message.Text is { Length: > 4096 } text)
                 message = message with { Text = text[..4096] + "…" };
-            lock (outputLock) output.WriteLine(JsonSerializer.Serialize(message));
+            lock (outputLock)
+            {
+                string payload;
+                using (RuntimeProfile.Measure("worker.serialize", message.Type, requestId: message.Id))
+                    payload = JsonSerializer.Serialize(message);
+                using (RuntimeProfile.MeasureMessage(message.Type, message.Id, payload))
+                    output.WriteLine(payload);
+            }
         }
         try
         {
@@ -56,6 +64,7 @@ internal static class LuaWorker
             long activeRequestId = 0;
             async Task<SystemReply> CallHostAsync(SystemCall call, CancellationToken token)
             {
+                using var timing = RuntimeProfile.Measure("worker.host.wait", requestId: activeRequestId);
                 Send(new("system", activeRequestId, SystemCall: call));
                 var reply = await queue.Reader.ReadAsync(token).ConfigureAwait(false);
                 if (reply.Command != "system_result" || reply.Id != activeRequestId || reply.SystemReply == null)
@@ -85,6 +94,7 @@ internal static class LuaWorker
             bool publishingSeek = false;
             await foreach (var request in queue.Reader.ReadAllAsync().ConfigureAwait(false))
             {
+                using var timing = RuntimeProfile.Measure("worker.request", request.Command, requestId: request.Id);
                 try
                 {
                     if (runtime == null)
@@ -99,11 +109,12 @@ internal static class LuaWorker
                         TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: draft,
                         variablesUpdated: value =>
                         {
-                            if (!publishingSeek) Send(new("variables", Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
+                            if (!publishingSeek) Send(new("variables", activeRequestId, Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
                                 runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
                         }, debugger: debug?.Debugger)
                     {
                         SystemHost = CallHostAsync,
+                        SendCommandVariablesSeparately = false,
                         // LoadProjectAsync has already indexed this fresh worker's project.
                         UseLoadedProjectFiles = true
                     };
@@ -111,7 +122,7 @@ internal static class LuaWorker
                         confirmed: request.ConfirmedDialogueSpeed && request.Command != "restore").ConfigureAwait(false);
                     runtime.SetPresentationLanguage(request.Language);
                     runtime.PlayedSeconds = request.Checkpoint?.PlayedSeconds ?? request.PlayedSeconds;
-                    var logicWatch = System.Diagnostics.Stopwatch.StartNew();
+                    long logicStarted = Stopwatch.GetTimestamp();
                     bool inputHandled = false;
                     string? eventText = null;
                     switch (request.Command)
@@ -121,7 +132,8 @@ internal static class LuaWorker
                             continue;
                         case "prepare_opening":
                             await runtime.PrepareOpeningAsync().ConfigureAwait(false);
-                            Send(new("result", request.Id));
+                            Send(new("result", request.Id, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals,
+                                runtime.Location, runtime.Variables, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
                             continue;
                         case "start": await runtime.StartAsync().ConfigureAwait(false); break;
                         case "pre_menu": await runtime.StartPreMenuAsync().ConfigureAwait(false); break;
@@ -159,10 +171,18 @@ internal static class LuaWorker
                         case "plugin_event_input": await runtime.NotifyPluginInputAsync(JsonSerializer.Deserialize<PluginInput>(request.Text!)!).ConfigureAwait(false); break;
                         default: throw new InvalidDataException("Неизвестная команда рабочего процесса.");
                     }
-                    logicWatch.Stop();
+                    double logicMilliseconds = Stopwatch.GetElapsedTime(logicStarted).TotalMilliseconds;
+                    RuntimeProfile.RecordPosition(request.Id, runtime.Location);
                     debug?.Publish(new(false, runtime.Location, runtime.Variables, "Выполнение · " + runtime.Story.Kind));
                     GameCheckpoint? checkpoint = null;
-                    try { if (draft == null && request.Command != "pre_menu" && eventText == null) checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false); }
+                    try
+                    {
+                        if (draft == null && request.Command != "pre_menu" && eventText == null)
+                        {
+                            using var checkpointTiming = RuntimeProfile.Measure("worker.checkpoint", requestId: request.Id);
+                            checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false);
+                        }
+                    }
                     catch (Exception ex) when (request.Command is not ("checkpoint" or "capture"))
                     {
                         Send(new("log", Text: "Сохранение недоступно: " + ex.Message));
@@ -171,7 +191,7 @@ internal static class LuaWorker
                     var journalChange = ReferenceEquals(journal, lastJournal) ? null : journal;
                     lastJournal = journal;
                     if (checkpoint != null) checkpoint = checkpoint with { DialogueJournal = null };
-                    Send(new("result", request.Id, Text: eventText, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress, logicWatch.Elapsed.TotalMilliseconds, runtime.PluginScreens, runtime.CurrentDialogueSpeed), Checkpoint: checkpoint, InputHandled: inputHandled, DialogueJournal: journalChange));
+                    Send(new("result", request.Id, Text: eventText, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress, logicMilliseconds, runtime.PluginScreens, runtime.CurrentDialogueSpeed), Checkpoint: checkpoint, InputHandled: inputHandled, DialogueJournal: journalChange));
                 }
                 catch (Exception ex) { Send(new("error", request.Id,
                     Snapshot: runtime == null ? null : new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress),

@@ -28,6 +28,9 @@ public sealed class AnimatedBackground : FrameworkElement
     private ImageDrawing? atlasImage;
     private DrawingGroup? atlasDrawing;
     private TranslateTransform? atlasOffset;
+    private DrawingGroup? fallbackDrawing;
+    private TranslateTransform? fallbackOffset;
+    private Size fallbackSize;
     public AnimatedBackground()
     {
         IsHitTestVisible = false;
@@ -75,12 +78,13 @@ public sealed class AnimatedBackground : FrameworkElement
 
     private void UpdatePhase()
     {
-        if (atlasOffset == null) InvalidateVisual();
+        var offset = atlasOffset ?? fallbackOffset;
+        if (offset == null) InvalidateVisual();
         else
         {
             var bounds = AtlasBounds;
-            atlasOffset.X = bounds.X;
-            atlasOffset.Y = bounds.Y;
+            offset.X = bounds.X;
+            offset.Y = bounds.Y;
         }
     }
     private void ForgetAtlasDrawing()
@@ -88,6 +92,8 @@ public sealed class AnimatedBackground : FrameworkElement
         atlasImage = null;
         atlasDrawing = null;
         atlasOffset = null;
+        fallbackDrawing = null;
+        fallbackOffset = null;
     }
     internal bool TryGetWaveAtlas(out System.Windows.Media.Imaging.BitmapSource? atlas, out Rect bounds)
     {
@@ -108,9 +114,16 @@ public sealed class AnimatedBackground : FrameworkElement
                 graphics.Released += () => { ForgetAtlasDrawing(); InvalidateVisual(); };
             }
             var size = (Width: ActualWidth, Height: ActualHeight, RasterScale: VisualTreeHelper.GetDpi(this).DpiScaleX * viewportScale);
-            if (preparedFrame == null || preparedSize != size) { preparedFrame = CreateFrame(size.RasterScale); preparedSize = size; }
+            if (preparedFrame == null || preparedSize != size)
+            {
+                using var timing = RuntimeProfile.Measure("wpf.atlas.geometry", theme.PatternStyle);
+                preparedFrame = CreateFrame(size.RasterScale);
+                preparedSize = size;
+            }
             if (graphics.TryGetBitmap(() => preparedFrame, preparedFrame, out var bitmap))
             {
+                fallbackDrawing = null;
+                fallbackOffset = null;
                 var clipBounds = new Rect(RenderSize);
                 if (atlasImage?.ImageSource != bitmap || atlasDrawing?.ClipGeometry is not RectangleGeometry clip || clip.Rect != clipBounds)
                 {
@@ -131,26 +144,53 @@ public sealed class AnimatedBackground : FrameworkElement
                 return;
             }
         }
-        ForgetAtlasDrawing();
+        atlasImage = null;
+        atlasDrawing = null;
+        atlasOffset = null;
+        if (fallbackDrawing == null || fallbackSize != RenderSize)
+            BuildFallbackDrawing();
+        dc.DrawDrawing(fallbackDrawing);
+    }
+
+    private void BuildFallbackDrawing()
+    {
+        using var timing = RuntimeProfile.Measure("wpf.fallback.geometry", theme.PatternStyle);
+        var bounds = AtlasBounds;
+        // A phase shift translates each periodic pattern. Retain the vector drawing
+        // across frames and extend it past the clip for one full phase of motion.
+        var pattern = new DrawingGroup();
+        using (var dc = pattern.Open()) DrawFallbackPattern(dc, bounds.Width, bounds.Height);
+        pattern.Freeze();
+        var clip = new RectangleGeometry(new Rect(RenderSize));
+        clip.Freeze();
+        fallbackOffset = new TranslateTransform(bounds.X, bounds.Y);
+        var translated = new DrawingGroup { Transform = fallbackOffset };
+        translated.Children.Add(pattern);
+        fallbackDrawing = new DrawingGroup { ClipGeometry = clip, Opacity = 0.28 };
+        fallbackDrawing.Children.Add(translated);
+        fallbackSize = RenderSize;
+    }
+
+    private void DrawFallbackPattern(DrawingContext dc, double width, double height)
+    {
         var ink = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.PatternColor));
         ink.Freeze();
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight)));
-        dc.PushOpacity(0.28);
         var pen = new Pen(ink, 1.5);
+        pen.Freeze();
         if (theme.PatternStyle == "waves")
         {
-            int steps = quality == "high" ? 100 : quality == "medium" ? 60 : 30;
+            int steps = quality == "high" ? 150 : quality == "medium" ? 90 : 45;
             for (int row = 0; row < 9; row++)
             {
                 var geometry = new StreamGeometry();
                 using (var path = geometry.Open())
                 {
                     double baseline = (row - 0.5) * ActualHeight / 7;
-                    path.BeginFigure(new Point(0, WaveY(0, ActualWidth, baseline, theme.WaveAmplitude, Phase + row * 0.5)), false, false);
+                    path.BeginFigure(new Point(0, WaveY(0, ActualWidth, baseline, theme.WaveAmplitude, row * 0.5)), false, false);
                     for (int step = 1; step <= steps; step++)
                     {
-                        double x = step * ActualWidth / steps;
-                        path.LineTo(new Point(x, WaveY(x, ActualWidth, baseline, theme.WaveAmplitude, Phase + row * 0.5)), true, false);
+                        double x = step * width / steps;
+                        path.LineTo(new Point(x, WaveY(x, ActualWidth, baseline, theme.WaveAmplitude, row * 0.5)), true, false);
                     }
                 }
                 geometry.Freeze(); dc.DrawGeometry(null, pen, geometry);
@@ -158,13 +198,11 @@ public sealed class AnimatedBackground : FrameworkElement
         }
         else
         {
-            double shift = Phase / (2 * Math.PI) * 60;
-            for (double x = -60 + shift; x < ActualWidth + 60; x += 60)
-                for (double y = -60 + shift; y < ActualHeight + 60; y += 60)
+            for (double x = 0; x < width; x += 60)
+                for (double y = 0; y < height; y += 60)
                     if (theme.PatternStyle == "dots") dc.DrawEllipse(ink, null, new Point(x, y), 2.5, 2.5);
                     else { dc.DrawLine(pen, new Point(x, y), new Point(x + 60, y)); dc.DrawLine(pen, new Point(x, y), new Point(x, y + 60)); }
         }
-        dc.Pop(); dc.Pop();
     }
     private GraphicsFrame CreateFrame(double rasterScale)
     {

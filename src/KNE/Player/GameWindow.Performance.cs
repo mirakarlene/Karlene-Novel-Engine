@@ -208,7 +208,10 @@ public partial class GameWindow
         {
             using var process = Process.GetCurrentProcess();
             if (showFps) performanceText.Text += "\n";
-            performanceText.Text += $"API: {(telemetry.Backend.Length == 0 ? "WPF / ожидание кадра" : telemetry.Backend)}\nRAM: {process.WorkingSet64 / 1048576d:F1} МБ\nVRAM: н/д; ресурсы KNE: {telemetry.AllocatedBytes / 1048576d:F1} МБ\nDraw Calls слоя: {telemetry.DrawCalls?.ToString() ?? "н/д"}\nЛогика: {runtime.LogicMilliseconds:F2} мс\nОбъектов сцены: {objects}";
+            var logic = runtime is ProcessGameSession { LastLogicMeasurement: { } sample }
+                ? $"{sample.Command} · {sample.Milliseconds:F2} мс · {Stopwatch.GetElapsedTime(sample.CompletedAt).TotalSeconds:F1} с назад"
+                : "н/д";
+            performanceText.Text += $"API: {(telemetry.Backend.Length == 0 ? "WPF / ожидание кадра" : telemetry.Backend)}\nRAM: {process.WorkingSet64 / 1048576d:F1} МБ\nVRAM: н/д; ресурсы KNE: {telemetry.AllocatedBytes / 1048576d:F1} МБ\nDraw Calls слоя: {telemetry.DrawCalls?.ToString() ?? "н/д"}\nЛогика: {logic}\nОбъектов сцены: {objects}";
             if (settings.RenderProxy != "veldrid") performanceText.Text += "\nПользовательские шейдеры: Veldrid";
             if (telemetry.Error != null) performanceText.Text += "\nРезерв WPF: " + telemetry.Error;
         }
