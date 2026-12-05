@@ -70,7 +70,7 @@ public partial class GameWindow
         if (visible <= displayedCharacters) return;
         displayedCharacters = visible;
         NarrativePresentation.ApplyDialogueText(DialogueText, DialogueEffects, WithVisibleCharacters(story, reveal, visible), animateDialogue);
-        shaders?.NotifyContentChanged();
+        shaders?.NotifyDialogueChanged(DialogueText, DialogueEffects);
         if (visible == reveal.Last) dialogueRevealTimer?.Stop();
     }
 

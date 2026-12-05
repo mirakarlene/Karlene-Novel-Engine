@@ -92,16 +92,18 @@ public sealed class TextInputPresentationTests
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task InputPresenter_EscapeAndBackOnlyCancelWhenCancelPortExists(bool cancel) => Sta(async () =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task InputPresenter_BackRequiresCancelPortAndEscapeRespectsItsOwnSetting(bool cancel, bool ignoreEscape) => Sta(async () =>
     {
-        var presenter = new TextInputPresenter(); presenter.Display(new("input", "", "", []) { Input = new() { BranchOnResult = true, HasCancelOutput = cancel, AutoFocus = false } });
+        var presenter = new TextInputPresenter(); presenter.Display(new("input", "", "", []) { Input = new() { BranchOnResult = true, HasCancelOutput = cancel, IgnoreEscape = ignoreEscape, AutoFocus = false } });
         var answers = new List<TextInputSubmission>(); presenter.Submitted += (_, answer) => answers.Add(answer);
         var key = RaiseKey(presenter.Answer, Key.Escape); Assert.True(key.Handled);
+        Assert.Equal(cancel && !ignoreEscape ? 1 : 0, answers.Count);
         presenter.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal(cancel ? Visibility.Visible : Visibility.Collapsed, presenter.CancelButton.Visibility);
-        Assert.Equal(cancel ? 2 : 0, answers.Count); Assert.All(answers, answer => Assert.True(answer.Cancel));
+        Assert.Equal(cancel ? ignoreEscape ? 1 : 2 : 0, answers.Count); Assert.All(answers, answer => Assert.True(answer.Cancel));
         await Task.CompletedTask;
     });
 

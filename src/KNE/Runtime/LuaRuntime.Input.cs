@@ -13,6 +13,22 @@ public sealed partial class LuaRuntime
     {
         Register(nameof(PrepareInputForLua), "kne_prepare_input");
         lua!.DoString("""
+            local next_key, value_type = next, type
+            function kne_store_input_in_state_array(name, variable, answer)
+                local destination = state[name]
+                if destination == nil then
+                    state[name] = { [variable] = answer }
+                    return true
+                end
+                if value_type(destination) ~= "table" then return false end
+                -- A numeric array cannot accept a named key without breaking checkpoint serialization.
+                for key in next_key, destination do
+                    if value_type(key) ~= "string" then return false end
+                end
+                destination[variable] = answer
+                return true
+            end
+
             function text_input(json)
                 if not kne_interactive or not kne_scene_owned(coroutine.running()) then error("text_input() доступен только внутри интерактивной игровой сцены", 2) end
                 if type(json) ~= "string" then error("text_input() требует JSON-конфигурацию", 2) end
@@ -66,7 +82,13 @@ public sealed partial class LuaRuntime
         else if (settings.ValidateAnswer(text))
         {
             using var state = lua!["state"] as LuaTable ?? throw new InvalidOperationException("state должен оставаться таблицей.");
-            state[settings.Variable] = text;
+            if (string.IsNullOrWhiteSpace(settings.StateArray)) state[settings.Variable] = text;
+            else
+            {
+                using var store = lua.GetFunction("kne_store_input_in_state_array");
+                if (store.Call(settings.StateArray, settings.Variable, text)[0] is not true)
+                    throw new InvalidOperationException($"Для ответа нужна таблица state.{settings.StateArray} со строковыми ключами.");
+            }
             ResumeStory("success");
         }
         else if (settings.BranchOnResult && settings.HasErrorOutput) ResumeStory("error");

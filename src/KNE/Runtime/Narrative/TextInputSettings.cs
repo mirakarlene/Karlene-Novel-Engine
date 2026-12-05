@@ -16,6 +16,8 @@ public enum TextInputValidationMode { None, Exact, Regex }
 public sealed record TextInputSettings
 {
     public string Variable { get; init; } = "player_answer";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StateArray { get; init; }
     public string Prompt { get; init; } = "Введите ответ:";
     public int MaximumLength { get; init; } = 32;
     public TextInputValidationMode ValidationMode { get; init; }
@@ -30,12 +32,16 @@ public sealed record TextInputSettings
     public bool BranchOnResult { get; init; }
     public bool HasErrorOutput { get; init; }
     public bool HasCancelOutput { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IgnoreEscape { get; init; }
 
     /// <summary>Checks author-supplied settings before compiling or presenting an input frame.</summary>
     public void Validate()
     {
         if (Variable is null || Variable.Length > 80 || !LuaSource.IsIdentifier(Variable))
             throw new ArgumentException("Переменная ответа: латинские буквы, цифры и _, без цифры в начале и ключевых слов Lua.");
+        if (!string.IsNullOrWhiteSpace(StateArray) && (StateArray.Length > 80 || !LuaSource.IsIdentifier(StateArray)))
+            throw new ArgumentException("Имя массива: латинские буквы, цифры и _, без цифры в начале и ключевых слов Lua.");
         if (MaximumLength is < 1 or > 256) throw new ArgumentException("Максимальная длина ввода: от 1 до 256 символов.");
         if (!Enum.IsDefined(ValidationMode)) throw new ArgumentException("Неизвестный режим проверки ввода.");
         if (Prompt is null || ExpectedValue is null || Pattern is null || FailureMessage is null || Placeholder is null || InputMask is null)

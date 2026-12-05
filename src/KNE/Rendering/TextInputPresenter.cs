@@ -46,7 +46,7 @@ public sealed class TextInputPresenter : StackPanel
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { Submit(); e.Handled = true; }
-            else if (e.Key == Key.Escape) { Cancel(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { CancelFromEscape(); e.Handled = true; }
         };
         Loaded += (_, _) => FocusAnswer();
     }
@@ -88,6 +88,10 @@ public sealed class TextInputPresenter : StackPanel
     public void Cancel()
     {
         if (CanCancel && IsEnabled) Submitted?.Invoke(this, new("", true));
+    }
+    internal void CancelFromEscape()
+    {
+        if (settings is { IgnoreEscape: false }) Cancel();
     }
     public void FocusAnswer()
     {

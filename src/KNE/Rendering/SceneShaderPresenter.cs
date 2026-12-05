@@ -34,6 +34,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         internal int Width, Height;
         internal Point Origin, ScreenSize;
         internal int AnimationStamp;
+        internal bool DialogueChanged;
     }
     private readonly ProjectInfo project;
     private readonly FrameworkElement host;
@@ -135,6 +136,18 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         catch (Exception error) when (error is not OutOfMemoryException) { if (!disposed && version == generation) { ReleaseGpu(); fail(error); } }
     }
     internal void NotifyContentChanged() => contentRevision++;
+    internal void NotifyDialogueChanged(FrameworkElement text, FrameworkElement effects)
+    {
+        // Typewriter updates affect the WPF targets containing dialogue. Background
+        // and sprite shaders can keep their existing snapshots while text is revealed.
+        foreach (var surface in surfaces.Values)
+        {
+            var target = surface.Target;
+            if (ReferenceEquals(target, text) || ReferenceEquals(target, effects) ||
+                target.IsAncestorOf(text) || target.IsAncestorOf(effects))
+                surface.DialogueChanged = true;
+        }
+    }
     internal void SetFrame(RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story)
     {
         if (programs.Length == 0) return;
@@ -308,7 +321,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 bool needsCapture = wave?.CaptureForeground != false;
                 bool live = needsCapture && Live(target, ref animation, wave != null ? waveLayer : null);
                 int animationStamp = animation.ToHashCode();
-                bool captureChanged = surface.Revision != contentRevision || surface.Width != width || surface.Height != height ||
+                bool captureChanged = surface.DialogueChanged || surface.Revision != contentRevision || surface.Width != width || surface.Height != height ||
                     live || surface.AnimationStamp != animationStamp || (surface.Waves == null) != (wave == null);
                 bool changed = captureChanged || surface.Waves != wave;
                 if (!changed && surface.RenderedRevision == surface.Revision && surface.Origin == point && surface.ScreenSize == screenSize && !group.Animated) continue;
@@ -331,10 +344,10 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                     try
                     {
                         omitted?.SetCurrentValue(UIElement.OpacityMaskProperty, Brushes.Transparent);
-                        capture.Clear();
-                        capture.Render(target);
-                        capture.CopyPixels(pixels, width * 4, 0);
-                        surface.Snapshot = GraphicsTextures.Snapshot(width, height, pixels);
+                        using (RuntimeProfile.Measure("shader.wpf.clear")) capture.Clear();
+                        using (RuntimeProfile.Measure("shader.wpf.rasterize")) capture.Render(target);
+                        using (RuntimeProfile.Measure("shader.wpf.copy", bytes: byteCount)) capture.CopyPixels(pixels, width * 4, 0);
+                        surface.Snapshot = GraphicsTextures.Snapshot(width, height, pixels, surface.Snapshot);
                         Captures++;
                     }
                     finally
@@ -345,6 +358,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 }
                 surface.Width = width; surface.Height = height; surface.Revision = contentRevision;
                 surface.AnimationStamp = animationStamp; surface.Waves = wave;
+                surface.DialogueChanged = false;
                 gpu ??= new ShaderGpuSession(Window.GetWindow(host));
                 var currentGpu = gpu;
                 float seconds = (float)clock.Elapsed.TotalSeconds;

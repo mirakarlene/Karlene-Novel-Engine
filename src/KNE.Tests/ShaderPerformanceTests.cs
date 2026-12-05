@@ -502,6 +502,52 @@ public sealed class ShaderPerformanceTests
     }
 
     [GpuTheory]
+    [InlineData("directx")]
+    public async Task Presenter_DialogueRevealRecapturesDialogueWithoutRecapturingBackground(string api)
+    {
+        using var fixture = new TempProject();
+        const string backgroundFile = "game/shaders/background.kneshader";
+        const string dialogueFile = "game/shaders/dialogue.kneshader";
+        var graph = Effect(ScriptNodeKind.ShaderInvert);
+        var source = graph.Nodes.Single(node => node.Kind == ScriptNodeKind.ShaderTexture).Shader!;
+        source.Target = "background";
+        fixture.Write(backgroundFile, graph.Serialize());
+        source.Target = "ui";
+        fixture.Write(dialogueFile, graph.Serialize());
+        await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { Graphics = new() { Api = api } });
+        var project = await fixture.LoadAsync();
+        await WorkspaceTabsTests.Sta(async () =>
+        {
+            var background = new Border { Background = Brushes.Red };
+            var text = new TextBlock { Text = "A" };
+            var effects = new Border();
+            var dialogue = new Grid { Children = { text, effects } };
+            var panel = new Grid { Children = { background, dialogue } };
+            var window = new Window { Content = panel, Width = 200, Height = 160, Left = -2000, ShowInTaskbar = false, ShowActivated = false };
+            Exception? failure = null;
+            var presenter = new SceneShaderPresenter(project, panel,
+                shader => shader.Target == "background" ? background : dialogue, error => failure = error);
+            try
+            {
+                window.Show();
+                await presenter.SetActiveAsync([backgroundFile, dialogueFile]);
+                await Until(() => failure != null || presenter.RenderCount >= 2);
+                Assert.Null(failure);
+                long captures = presenter.Captures;
+                long renders = presenter.RenderCount;
+                text.Text = "AB";
+                presenter.NotifyDialogueChanged(text, effects);
+                await Until(() => failure != null || presenter.RenderCount > renders);
+                Assert.Null(failure);
+                await Task.Delay(150);
+                Assert.Equal(captures + 1, presenter.Captures);
+                Assert.Equal(renders + 1, presenter.RenderCount);
+            }
+            finally { await presenter.DisposeAsync(); window.Close(); }
+        });
+    }
+
+    [GpuTheory]
     [InlineData("opengl")]
     [InlineData("vulkan")]
     public async Task Presenter_AnimatedLockedChoiceRefreshesSnapshotsUntilChoicePresentationStops(string api)
@@ -685,6 +731,45 @@ public sealed class ShaderPerformanceTests
             using var image = renderer.Render(new(2, 1, [new(wider, new Rect(0, 0, 2, 1))]), 0, shader);
             Assert.Equal(new byte[] { 255, 255, 0, 255, 255, 0, 255, 255 }, image.Pixels);
             Assert.Equal(2, renderer.TextureCreations); Assert.Equal(2, renderer.SurfaceCreations); Assert.Equal(2, renderer.PipelineCreations);
+        }
+    }
+
+    [GpuTheory]
+    [InlineData("directx")]
+    [InlineData("opengl")]
+    [InlineData("vulkan")]
+    public void ShaderChains_ReuploadOnlyChangedTextureAndEvictTheLeastRecentlyUsedInput(string api)
+    {
+        using var fixture = new TempProject();
+        using var renderer = NativeGraphicsRenderer.Create(api, false);
+        var shader = ShaderGraphCompiler.Compile(Effect(ScriptNodeKind.ShaderInvert), fixture.ProjectPath);
+        renderer.SetCacheBudget(8);
+        var red = GraphicsTextures.Snapshot(1, 1, [0, 0, 255, 255]);
+        var green = GraphicsTextures.Snapshot(1, 1, [0, 255, 0, 255]);
+        for (int repeat = 0; repeat < 3; repeat++)
+        {
+            Pixel(red, [255, 255, 0, 255]);
+            Pixel(green, [255, 0, 255, 255]);
+        }
+        Assert.Equal(2, renderer.TextureUploads);
+        Assert.Equal(2, renderer.TextureCreations);
+
+        var blue = GraphicsTextures.Snapshot(1, 1, [255, 0, 0, 255], red);
+        Pixel(blue, [0, 255, 255, 255]);
+        Assert.Equal(3, renderer.TextureUploads);
+        Assert.Equal(2, renderer.TextureCreations);
+
+        var black = GraphicsTextures.Snapshot(1, 1, [0, 0, 0, 255]);
+        Pixel(black, [255, 255, 255, 255]);
+        Pixel(blue, [0, 255, 255, 255]);
+        Assert.Equal(4, renderer.TextureUploads);
+        Pixel(green, [255, 0, 255, 255]);
+        Assert.Equal(5, renderer.TextureUploads);
+
+        void Pixel(GraphicsTexture texture, byte[] expected)
+        {
+            using var image = renderer.RenderChain(new(1, 1, [new(texture, new Rect(0, 0, 1, 1))]), [shader]);
+            Assert.Equal(expected, image.Pixels);
         }
     }
 
