@@ -94,6 +94,46 @@ public sealed class TextInputSettingsTests
 
 public sealed class TextInputRuntimeTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Input_StoresAnswerInNamedStateTableAndReplaysWithoutLosingOtherKeys(bool existingTable)
+    {
+        var settings = new TextInputSettings { Variable = "name", StateArray = "answers" };
+        using var fixture = new TempProject();
+        string prefix = existingTable ? "state.answers={previous='kept'}\n" : "";
+        fixture.Write("game/scenes/main.krl", "function main()\n" + prefix + Command(settings) + "\nd(nil,state.answers.name)\nend");
+        var project = await fixture.LoadAsync();
+        await using var worker = new ProcessGameSession(project, _ => { });
+        await worker.StartAsync();
+        await worker.SubmitInputAsync("Мира");
+        Assert.Equal("Мира", worker.Story.Text);
+        var checkpoint = await worker.GetCheckpointAsync();
+        Assert.False(checkpoint.State.TryGetProperty("name", out _));
+        var answers = checkpoint.State.GetProperty("answers");
+        Assert.Equal("Мира", answers.GetProperty("name").GetString());
+        if (existingTable) Assert.Equal("kept", answers.GetProperty("previous").GetString());
+        await using var restored = Runtime(project);
+        await restored.RestoreAsync(checkpoint);
+        Assert.Equal("Мира", restored.Story.Text);
+    }
+
+    [Fact]
+    public async Task Input_PreservesNumericArrayWhenNamedDestinationCannotBeSaved()
+    {
+        var settings = new TextInputSettings { Variable = "name", StateArray = "answers" };
+        using var fixture = new TempProject();
+        fixture.Write("game/scenes/main.krl", "function main()\nstate.answers={'kept'}\n" + Command(settings) + "\nend");
+        var project = await fixture.LoadAsync();
+        await using var runtime = Runtime(project);
+        await runtime.StartAsync();
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => runtime.SubmitInputAsync("Мира"));
+        Assert.Contains("state.answers", error.Message);
+        var checkpoint = await runtime.GetCheckpointAsync();
+        Assert.Equal("kept", Assert.Single(checkpoint.State.GetProperty("answers").EnumerateArray()).GetString());
+        Assert.Empty(checkpoint.History);
+    }
+
     [Fact]
     public async Task Input_WorkerTransportsPasswordMaskAndCancelFlag_AndReplaysWithoutWritingAnswer()
     {

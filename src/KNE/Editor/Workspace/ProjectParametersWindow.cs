@@ -225,6 +225,7 @@ public sealed partial class ProjectParametersWindow : Window
         var metadataCard = Card(MetadataInput);
         metadataCard.Margin = new(12, 0, 12, 8);
         pages.Add(metadataCard);
+        foreach (var page in pages) SpaceSelectionControls(page);
         MetadataInput.OpenExternalEditor.Click += (_, _) =>
         {
             try { using var process = System.Diagnostics.Process.Start(MetadataInput.ExternalEditorStartInfo(ExternalEditorPath)); }
@@ -244,6 +245,20 @@ public sealed partial class ProjectParametersWindow : Window
         var bottom = new StackPanel(); bottom.Children.Add(status); bottom.Children.Add(footer); bottom.Children.Add(pager);
         var root = new DockPanel { Margin = new(12) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); root.Children.Add(pageContent); Content = root; ShowPage(0);
         foreach (var check in switches.Values) if (check.Content is string label) check.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
+    }
+
+    private static void SpaceSelectionControls(DependencyObject element)
+    {
+        if (element is ComboBox or CheckBox)
+        {
+            var control = (Control)element;
+            var margin = control.Margin;
+            // Each facing edge contributes one DIP, giving adjacent controls two extra DIP.
+            control.Margin = new(margin.Left, margin.Top + 1, margin.Right, margin.Bottom + 1);
+            return;
+        }
+        foreach (object child in LogicalTreeHelper.GetChildren(element))
+            if (child is DependencyObject dependency) SpaceSelectionControls(dependency);
     }
     internal void ShowPage(int page)
     {

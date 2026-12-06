@@ -14,8 +14,10 @@ internal static class GraphicsTextures
     private static long nextId;
     internal static void Clear() => cache.Clear();
     // The caller owns the buffer and may reuse it after the render that consumes this revision.
-    internal static GraphicsTexture Snapshot(int width, int height, byte[] pixels) =>
-        new(Interlocked.Increment(ref nextId), width, height, pixels);
+    internal static GraphicsTexture Snapshot(int width, int height, byte[] pixels, GraphicsTexture? previous = null) =>
+        previous is { } source && source.Width == width && source.Height == height
+            ? source with { Pixels = pixels, Revision = source.Revision + 1 }
+            : new(Interlocked.Increment(ref nextId), width, height, pixels);
     internal static GraphicsTexture Get(BitmapSource source) => cache.GetValue(source, image =>
     {
         using var timing = RuntimeProfile.Measure("texture.wpf.copy", bytes: (long)image.PixelWidth * image.PixelHeight * 4);

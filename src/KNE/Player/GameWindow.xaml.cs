@@ -702,7 +702,7 @@ public partial class GameWindow : Window
         if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; return; }
         if (await HandleStoryControlKeyAsync(e)) return;
         if (e.Key == Key.Escape && runtime.Story.Kind == "input" && MenuOverlay.Visibility != Visibility.Visible)
-        { PlayerInput.Cancel(); e.Handled = true; return; }
+        { PlayerInput.CancelFromEscape(); e.Handled = true; return; }
         if (e.Key == Key.Escape && ready && execution == null && !preMenuActive)
         {
             if (MenuOverlay.Visibility == Visibility.Visible) ShowGameplay(); else ShowMenu();

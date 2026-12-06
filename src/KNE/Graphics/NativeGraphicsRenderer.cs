@@ -14,7 +14,10 @@ using Veldrid.StartupUtilities;
 
 namespace KNE;
 
-internal sealed record GraphicsTexture(long Id, int Width, int Height, byte[] Pixels);
+internal sealed record GraphicsTexture(long Id, int Width, int Height, byte[] Pixels)
+{
+    internal long Revision { get; init; }
+}
 internal sealed record GraphicsSprite(GraphicsTexture Texture, Rect Bounds, float Opacity = 1);
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct GraphicsVertex(Vector2 Position, Vector2 Uv, Vector4 Color);
@@ -46,6 +49,15 @@ internal sealed class GraphicsPixels(int width, int height, byte[] pixels, strin
 /// <summary>Native offscreen compositor. All creation, rendering and disposal belong to its worker thread.</summary>
 internal sealed class NativeGraphicsRenderer : IDisposable
 {
+    private sealed class CachedTexture(Texture texture, ResourceSet binding, long bytes, long revision)
+    {
+        internal Texture Texture { get; } = texture;
+        internal ResourceSet Binding { get; } = binding;
+        internal long Bytes { get; } = bytes;
+        internal long Revision { get; set; } = revision;
+        internal long LastFrame { get; set; }
+    }
+
     private readonly GraphicsDevice device;
     private readonly Sdl2Window? window;
     private readonly ResourceLayout layout;
@@ -57,7 +69,8 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     private readonly CommandList commands;
     private Fence? readbackFence;
     private readonly DeviceBuffer vertexBuffer;
-    private readonly Dictionary<long, (Texture Texture, ResourceSet Binding, long Bytes)> textures = [];
+    private readonly Dictionary<long, CachedTexture> textures = [];
+    private readonly HashSet<long> frameTextures = [];
     private readonly GraphicsTexture white = new(long.MinValue, 1, 1, [255, 255, 255, 255]);
     private Texture? target, resolved, staging;
     private Framebuffer? framebuffer;
@@ -71,6 +84,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     private volatile bool acceptReadbacks;
     private byte[]? readbackBuffer;
     private long textureBytes;
+    private long frameNumber;
     private long cacheBudget = 64 * 1024 * 1024;
     private static readonly object glCreation = new();
     internal string Backend => device.BackendType switch
@@ -83,6 +97,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     internal int PipelineCreations { get; private set; }
     internal int Readbacks { get; private set; }
     internal int TextureCreations { get; private set; }
+    internal int TextureUploads { get; private set; }
     internal int ReadbackAllocations { get; private set; }
     private const int MaximumVertices = 65536;
 
@@ -191,20 +206,20 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             { SelectShader(passes[firstEffect + i].Glsl); EnsurePipeline(); passPipelines[i] = pipeline!; }
             pipeline = firstPipeline;
         }
-        var used = frame.Sprites.Select(sprite => sprite.Texture.Id).ToHashSet();
-        if (frame.Geometry is { Count: > 0 }) used.Add(white.Id);
-        if (frame.Sprites.Count == 1 && frame.Geometry is not { Count: > 0 } && textures.Count == 1 && !textures.ContainsKey(frame.Sprites[0].Texture.Id))
+        frameNumber++;
+        if (passes == null && frame.Sprites.Count == 1 && frame.Geometry is not { Count: > 0 } &&
+            textures.Count == 1 && !textures.ContainsKey(frame.Sprites[0].Texture.Id))
         {
-            var source = frame.Sprites[0].Texture; var previous = textures.Values.First();
+            var source = frame.Sprites[0].Texture;
+            var previous = textures.Values.First();
             if (previous.Texture.Width == source.Width && previous.Texture.Height == source.Height && previous.Bytes <= cacheBudget)
             {
-                device.UpdateTexture(previous.Texture, source.Pixels, 0, 0, 0, (uint)source.Width, (uint)source.Height, 1, 0, 0);
+                UploadTexture(previous.Texture, source, previous.Bytes);
+                previous.Revision = source.Revision;
                 textures.Clear(); textures.Add(source.Id, previous);
             }
         }
-        var retiredTextures = textures.Keys.Where(key => !used.Contains(key)).ToArray();
-        foreach (long key in retiredTextures)
-            { var old = textures[key]; old.Binding.Dispose(); old.Texture.Dispose(); textureBytes -= old.Bytes; textures.Remove(key); }
+        bool retiredTextures = TrimTextures(frame, retainUnused: passes != null);
         // Prepare resources before command recording, so rejected uploads cannot leave an open command list.
         foreach (var sprite in frame.Sprites) _ = TextureBinding(sprite.Texture);
         if (frame.Geometry is { Count: > 0 }) _ = TextureBinding(white);
@@ -286,7 +301,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             }
             finally { device.Unmap(staging!); }
             bool retiredShaders = TrimShaderVariants();
-            if (device.BackendType == GraphicsBackend.OpenGL && (retiredTextures.Length != 0 || retiredShaders))
+            if (device.BackendType == GraphicsBackend.OpenGL && (retiredTextures || retiredShaders))
                 device.WaitForIdle(); // Drain Veldrid's deferred GL deletes only when resources retire.
             long allocated = textureBytes + (long)width * height * 4 * ((msaaSamples > 0 ? msaaSamples + 1 : 1) + 1 + (scratch == null ? 0 : 1));
             watch.Stop();
@@ -311,9 +326,59 @@ internal sealed class NativeGraphicsRenderer : IDisposable
         if (device.IsClipSpaceYInverted) py = -py;
         return new(new(x * 2 / width - 1, py), new(u, v), color);
     }
+    private bool TrimTextures(GraphicsFrame frame, bool retainUnused)
+    {
+        frameTextures.Clear();
+        long missingBytes = 0;
+        int missingCount = 0;
+        foreach (var sprite in frame.Sprites) CountTexture(sprite.Texture);
+        if (frame.Geometry is { Count: > 0 }) CountTexture(white);
+
+        // The shader presenter alternates targets on one device. Retain their
+        // uploads until the existing VRAM budget needs space for the current pass.
+        if (retainUnused && FitsBudget()) return false;
+        var candidates = textures.Where(pair => !frameTextures.Contains(pair.Key));
+        if (retainUnused) candidates = candidates.OrderBy(pair => pair.Value.LastFrame);
+        bool removed = false;
+        foreach (var (key, entry) in candidates.ToArray())
+        {
+            entry.Binding.Dispose();
+            entry.Texture.Dispose();
+            textures.Remove(key);
+            textureBytes -= entry.Bytes;
+            removed = true;
+            if (retainUnused && FitsBudget()) break;
+        }
+        return removed;
+
+        bool FitsBudget() => textureBytes + missingBytes <= cacheBudget && textures.Count + missingCount <= 256;
+        void CountTexture(GraphicsTexture source)
+        {
+            if (!frameTextures.Add(source.Id) || textures.ContainsKey(source.Id)) return;
+            missingBytes += (long)source.Width * source.Height * 4;
+            missingCount++;
+        }
+    }
+
+    private void UploadTexture(Texture texture, GraphicsTexture source, long bytes)
+    {
+        using var timing = RuntimeProfile.Measure("gpu.texture.upload", Backend, bytes);
+        device.UpdateTexture(texture, source.Pixels, 0, 0, 0, (uint)source.Width, (uint)source.Height, 1, 0, 0);
+        TextureUploads++;
+    }
+
     private ResourceSet TextureBinding(GraphicsTexture source)
     {
-        if (textures.TryGetValue(source.Id, out var existing)) return existing.Binding;
+        if (textures.TryGetValue(source.Id, out var existing))
+        {
+            if (existing.Revision != source.Revision)
+            {
+                UploadTexture(existing.Texture, source, existing.Bytes);
+                existing.Revision = source.Revision;
+            }
+            existing.LastFrame = frameNumber;
+            return existing.Binding;
+        }
         long bytes = (long)source.Width * source.Height * 4;
         if (textures.Count >= 256 || textureBytes + bytes > cacheBudget)
             throw new InvalidOperationException("Подготовка графики превышает лимит кэша ресурсов.");
@@ -322,9 +387,11 @@ internal sealed class NativeGraphicsRenderer : IDisposable
         TextureCreations++;
         try
         {
-            device.UpdateTexture(texture, source.Pixels, 0, 0, 0, (uint)source.Width, (uint)source.Height, 1, 0, 0);
+            UploadTexture(texture, source, bytes);
             var binding = device.ResourceFactory.CreateResourceSet(new ResourceSetDescription(layout, texture, device.LinearSampler, shaderGlobals));
-            textureBytes += bytes; textures.Add(source.Id, (texture, binding, bytes)); return binding;
+            textureBytes += bytes;
+            textures.Add(source.Id, new(texture, binding, bytes, source.Revision) { LastFrame = frameNumber });
+            return binding;
         }
         catch { texture.Dispose(); throw; }
     }
@@ -412,7 +479,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     internal void SetCacheBudget(long bytes)
     {
         if (bytes <= 0) throw new ArgumentOutOfRangeException(nameof(bytes));
-        if (bytes < cacheBudget && framebuffer != null) ReleasePreparationResources();
+        if (bytes < cacheBudget && (framebuffer != null || textures.Count != 0)) ReleasePreparationResources();
         cacheBudget = bytes;
     }
     internal void ReleaseIdleSurface()
