@@ -30,7 +30,11 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
             new(new GraphicsTexture(2, 1, 1, [0, 128, 0, 128]), new Rect(-10, 0, 48, 24)),
             new(new GraphicsTexture(3, 1, 1, [200, 20, 0, 255]), new Rect(0, 0, 15, 7))
         ]);
+        Assert.Equal(0, renderer.ShaderVariantCount);
+        using var filtered = renderer.RenderChain(new(64, 32, [frame.Sprites[0]]), [program]);
+        Assert.Equal(1, renderer.ShaderVariantCount);
         using var composed = renderer.Render(frame, 0);
+        Assert.Equal(2, renderer.ShaderVariantCount);
         using var expected = renderer.RenderChain(new(64, 32, [new(new GraphicsTexture(4, 64, 32, composed.Pixels), full)]), [program]);
         int before = renderer.Readbacks;
         using var actual = renderer.RenderCompositeChain(frame, [program], 0, default, default);
@@ -168,6 +172,8 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
             var window = new GameWindow(project) { ShowInTaskbar = false, ShowActivated = false,
                 WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
             var backdrop = WorkspaceTabsTests.Find<AnimatedBackground>(window, "AnimatedBackdrop");
+            var waveLayer = WorkspaceTabsTests.Find<Grid>(window, "ShaderBackgroundLayer");
+            var backing = Assert.IsType<Border>(waveLayer.Children[0]);
             var presenter = (SceneShaderPresenter)typeof(GameWindow).GetField("shaders", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             try
             {
@@ -176,12 +182,64 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
                 Assert.Null(backdrop.GetValue(GraphicsEnvironment.LayerProperty));
                 Assert.Equal(0, GraphicsEnvironment.For(window).PreparationCount);
                 Assert.Equal(0, presenter.RenderCount);
+                // Reproduce the tiny height difference introduced by a fractional viewport scale.
+                backing.Height = waveLayer.ActualHeight - 1e-10;
+                window.UpdateLayout();
+                Assert.InRange(waveLayer.ActualHeight - backing.ActualHeight, 1e-12, 1e-8);
                 await window.ContinueDialogueAsync();
                 await Until(() => presenter.RenderCount >= 4);
                 Assert.Equal(expectedCaptures, presenter.Captures);
                 Assert.Null(backdrop.GetValue(GraphicsEnvironment.LayerProperty));
+
+                backing.Height = waveLayer.ActualHeight - 8;
+                presenter.NotifyContentChanged();
+                await Until(() => presenter.Captures > expectedCaptures);
             }
             finally { await window.CloseForProjectDeletionAsync(); }
+        });
+    }
+
+    [GpuTheory]
+    [InlineData("opengl")]
+    public async Task FractionalShaderDpi_ReusesCaptureUntilRequestedScaleChanges(string api)
+    {
+        using var fixture = new TempProject();
+        const string shader = "game/shaders/capture.kneshader";
+        fixture.Write(shader, Negative("scene").Serialize());
+        var project = await fixture.LoadAsync();
+        project.Engine.Performance.Graphics.Api = api;
+        await WorkspaceTabsTests.Sta(async () =>
+        {
+            double scale = 1.23456789;
+            var target = new Border { Background = Brushes.Blue };
+            var panel = new Grid { Width = 480, Height = 270, Children = { target } };
+            var window = new Window
+            {
+                Content = panel, Width = 520, Height = 330, ShowInTaskbar = false,
+                ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+            };
+            Exception? failure = null;
+            await using var presenter = new SceneShaderPresenter(project, panel, _ => target, error => failure = error,
+                rasterScale: () => scale);
+            try
+            {
+                window.Show();
+                await presenter.SetActiveAsync([shader]);
+                await Until(() => presenter.RenderCount >= 1 || failure != null);
+                Assert.Null(failure);
+                presenter.NotifyContentChanged();
+                await Until(() => presenter.RenderCount >= 2 || failure != null);
+                Assert.Null(failure);
+                Assert.Equal(2, presenter.Captures);
+                Assert.Equal(1, presenter.CaptureAllocations);
+
+                // A new DPI can require a new capture even when the pixel dimensions round the same way.
+                scale = 1.2346;
+                await Until(() => presenter.RenderCount >= 3 || failure != null);
+                Assert.Null(failure);
+                Assert.Equal(2, presenter.CaptureAllocations);
+            }
+            finally { window.Close(); }
         });
     }
 

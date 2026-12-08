@@ -32,6 +32,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         internal WaveInput? Waves;
         internal long Revision = -1, RenderedRevision = -1;
         internal int Width, Height;
+        internal double CaptureScale;
         internal Point Origin, ScreenSize;
         internal int AnimationStamp;
         internal bool DialogueChanged;
@@ -74,6 +75,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     internal IEnumerable<string> ActiveProgramPaths => disabled ? [] : programs.Select(program => program.Path);
     internal int SurfaceCount => surfaces.Count;
     internal long Captures { get; private set; }
+    internal long CaptureAllocations { get; private set; }
     internal long RenderCount { get; private set; }
     internal SceneShaderPresenter(ProjectInfo project, FrameworkElement host, Func<CompiledShaderGraph, FrameworkElement?> resolve,
         Action<Exception> fail, Panel? waveLayer = null, Panel? sceneLayer = null, Func<double>? rasterScale = null)
@@ -323,8 +325,12 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 bool needsCapture = wave?.CaptureForeground != false;
                 bool live = needsCapture && Live(target, ref animation, wave != null ? waveLayer : null);
                 int animationStamp = animation.ToHashCode();
+                // RenderTargetBitmap stores DPI at float precision. Use the
+                // requested scale to recognize a reusable bitmap at fractional DPI.
+                bool allocateCapture = needsCapture && (surface.Capture == null || surface.Width != width ||
+                    surface.Height != height || surface.CaptureScale != scale);
                 bool captureChanged = surface.DialogueChanged || surface.Revision != contentRevision || surface.Width != width || surface.Height != height ||
-                    live || surface.AnimationStamp != animationStamp || (surface.Waves == null) != (wave == null);
+                    allocateCapture || live || surface.AnimationStamp != animationStamp || (surface.Waves == null) != (wave == null);
                 bool changed = captureChanged || surface.Waves != wave;
                 if (!changed && surface.RenderedRevision == surface.Revision && surface.Origin == point && surface.ScreenSize == screenSize && !group.Animated) continue;
                 if (!needsCapture)
@@ -335,8 +341,14 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 else if (captureChanged || surface.Snapshot == null)
                 {
                     using var captureTiming = RuntimeProfile.Measure("shader.wpf.capture", bytes: (long)width * height * 4);
-                    if (surface.Capture is not { } capture || surface.Width != width || surface.Height != height || capture.DpiX != 96 * scale)
-                        surface.Capture = capture = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                    if (allocateCapture)
+                    {
+                        surface.Capture = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                        surface.CaptureScale = scale;
+                        CaptureAllocations++;
+                        RuntimeProfile.RecordResource("shader.wpf.capture.allocate", "", (long)width * height * 4);
+                    }
+                    var capture = surface.Capture!;
                     int byteCount = checked(width * height * 4);
                     var pixels = surface.Snapshot?.Pixels is { } previous && previous.Length == byteCount
                         ? previous : GC.AllocateUninitializedArray<byte>(byteCount);
@@ -405,7 +417,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
             waveLayer.Children.Count != 4 ||
             waveLayer.Children[0] is not Border { IsVisible: true, Opacity: 1, OpacityMask: null, Background: SolidColorBrush { Opacity: 1 } brush } backing ||
             waveLayer.Children[1] is not AnimatedBackground backdrop ||
-            backdrop.RenderSize != waveLayer.RenderSize || backing.RenderSize != waveLayer.RenderSize ||
+            !SameLayoutSize(backdrop.RenderSize, waveLayer.RenderSize) || !SameLayoutSize(backing.RenderSize, waveLayer.RenderSize) ||
             waveLayer.Children[2] is not Image defaultImage || (defaultImage.IsVisible && defaultImage.Source != null) ||
             waveLayer.Children[3] is not Image image || (image.IsVisible && image.Source != null))
             return null;
@@ -417,13 +429,21 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
             visuals.Children.Count == 0 ||
             visuals.Children[0] != waveLayer || !visuals.RenderTransform.Value.IsIdentity ||
             visuals.Opacity != 1 || visuals.OpacityMask != null || visuals.Effect != null ||
-            waveLayer.RenderSize != sceneLayer.RenderSize || waveLayer.TranslatePoint(new Point(), sceneLayer) != new Point() ||
+            !SameLayoutSize(waveLayer.RenderSize, sceneLayer.RenderSize) || waveLayer.TranslatePoint(new Point(), sceneLayer) != new Point() ||
             programs.Any(file => file.Program.Target == "background")))
             return null;
 
         long atlasBudget = budget - 4 - (captureForeground ? (long)width * height * 4 : 0);
         return backdrop.TryGetWaveAtlas(width, height, atlasBudget, out var atlas, out var bounds)
             ? new(atlas!, bounds, brush.Color, captureForeground) : null;
+    }
+    private static bool SameLayoutSize(Size first, Size second)
+    {
+        // WPF can round equivalent layout dimensions differently at fractional
+        // viewport scales. Real changes in size still require a WPF snapshot.
+        const double layoutRoundoff = 1e-8;
+        return Math.Abs(first.Width - second.Width) <= layoutRoundoff &&
+            Math.Abs(first.Height - second.Height) <= layoutRoundoff;
     }
     private static Func<GraphicsFrame> WaveFrame(Surface surface, WaveInput input)
     {
