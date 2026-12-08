@@ -16,6 +16,29 @@ namespace KNE.Tests;
 
 public sealed class NativeGraphicsIntegrationTests
 {
+    [Fact]
+    public Task DefaultWelcomeUsesPreparedWpfArtworkWithoutNativeLayers() => WorkspaceTabsTests.Sta(async () =>
+    {
+        var logo = new WatercolorLogo { Height = 125 };
+        var bubbles = new WelcomeBubbles();
+        var content = new Grid { Children = { bubbles, logo } };
+        var window = Host(content, "auto", 640, 430);
+        GraphicsEnvironment.SetSettings(window, new GraphicsSettings());
+        try
+        {
+            window.Show();
+            await Until(async () =>
+            {
+                await ForceRender(content);
+                return logo.CacheBuilds > 0 && bubbles.CacheBuilds > 0;
+            }, () => "The welcome artwork did not finish preparing.");
+            Assert.Null(logo.GetValue(GraphicsEnvironment.LayerProperty));
+            Assert.Null(bubbles.GetValue(GraphicsEnvironment.LayerProperty));
+            Assert.Equal(0, GraphicsEnvironment.For(window).PreparationCount);
+        }
+        finally { window.Close(); }
+    });
+
     [GpuTheory]
     [InlineData("vulkan")]
     [InlineData("opengl")]

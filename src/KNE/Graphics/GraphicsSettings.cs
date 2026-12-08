@@ -14,6 +14,9 @@ public sealed record GraphicsSettings
 {
     internal string RenderProxy { get; init; } = "veldrid";
     internal string SkiaBackend { get; init; } = "cpu";
+    // The automatic Veldrid setting only needs a device for native effects.
+    // Explicit API, proxy or MSAA selections still apply to decorative layers.
+    internal bool PrepareDecorations => Api != "auto" || RenderProxy != "veldrid" || MsaaSamples != 0;
     public string Api { get; set; } = "auto";
     public bool VSync { get; set; } = true;
     public int MaxFps { get; set; } = 60;

@@ -5,6 +5,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Numerics;
 using Vector = System.Windows.Vector;
 
@@ -31,6 +32,8 @@ public sealed class AnimatedBackground : FrameworkElement
     private DrawingGroup? fallbackDrawing;
     private TranslateTransform? fallbackOffset;
     private Size fallbackSize;
+    private BitmapSource? shaderAtlas;
+    private (Size Size, double Scale) shaderAtlasRevision;
     public AnimatedBackground()
     {
         IsHitTestVisible = false;
@@ -94,19 +97,56 @@ public sealed class AnimatedBackground : FrameworkElement
         atlasOffset = null;
         fallbackDrawing = null;
         fallbackOffset = null;
+        ReleaseShaderAtlas();
     }
-    internal bool TryGetWaveAtlas(out System.Windows.Media.Imaging.BitmapSource? atlas, out Rect bounds)
+    internal void ReleaseShaderAtlas() => shaderAtlas = null;
+
+    internal bool TryGetWaveAtlas(int targetWidth, int targetHeight, long budget, out BitmapSource? atlas, out Rect bounds)
     {
-        atlas = graphics?.Bitmap;
+        atlas = null;
         bounds = WaveBounds;
-        return theme.PatternStyle == "waves" && IsAnimating && atlas != null;
+        if (theme.PatternStyle != "waves" || !IsAnimating || ActualWidth < 1 || ActualHeight < 1) return false;
+        if (GraphicsEnvironment.ResolveSettings(this).PrepareDecorations)
+        {
+            atlas = graphics?.Bitmap;
+            return atlas != null && (long)atlas.PixelWidth * atlas.PixelHeight * 4 <= budget;
+        }
+
+        // A shader samples a frozen copy of one wave pattern, so moving waves
+        // remain renderable without capturing the WPF tree on every frame.
+        // Match the shader's raster scale and prepare it only on first use.
+        double scale = Math.Min(targetWidth / ActualWidth, targetHeight / ActualHeight);
+        int width = Math.Max(1, (int)Math.Ceiling(bounds.Width * scale));
+        int height = Math.Max(1, (int)Math.Ceiling(bounds.Height * scale));
+        long bytes = (long)width * height * 4;
+        if (bytes > budget) return false;
+        var revision = (RenderSize, scale);
+        if (shaderAtlas == null || shaderAtlasRevision != revision)
+        {
+            using var timing = RuntimeProfile.Measure("wpf.shader.wave-atlas", bytes: bytes);
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.PushOpacity(0.28);
+                DrawFallbackPattern(dc, bounds.Width, bounds.Height);
+                dc.Pop();
+            }
+            var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+            shaderAtlas = bitmap;
+            shaderAtlasRevision = revision;
+        }
+        atlas = shaderAtlas;
+        return true;
     }
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         if (Window.GetWindow(this)?.WindowState == WindowState.Minimized) return;
         if (!theme.Pattern || theme.PatternStyle is "none" or "ornament" || ActualWidth < 1 || ActualHeight < 1) return;
-        if (IsLoaded && IsVisible && Window.GetWindow(this)?.IsVisible == true)
+        if (IsLoaded && IsVisible && Window.GetWindow(this)?.IsVisible == true &&
+            GraphicsEnvironment.ResolveSettings(this).PrepareDecorations)
         {
             if (graphics == null || graphics.IsDisposed)
             {
@@ -143,6 +183,12 @@ public sealed class AnimatedBackground : FrameworkElement
                 dc.DrawDrawing(atlasDrawing);
                 return;
             }
+        }
+        else if (graphics != null)
+        {
+            graphics.Dispose();
+            graphics = null;
+            preparedFrame = null;
         }
         atlasImage = null;
         atlasDrawing = null;

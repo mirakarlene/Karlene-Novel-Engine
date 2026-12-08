@@ -47,11 +47,17 @@ public sealed class WatercolorLogo : WelcomeAnimation
             else { cachedLetters.Clear(); foreach (var letter in letters) cachedLetters.Add(WelcomeArtCache.Create(letter, dpi)); cachedScale = dpi; CacheBuilds++; }
         }
         IReadOnlyList<WelcomeArtCache> artwork = cachedLetters;
-        if (live)
+        if (live && GraphicsEnvironment.ResolveSettings(this).PrepareDecorations)
         {
             if (graphics == null || graphics.IsDisposed) { graphics = new(this, primary: false); graphics.Released += () => atlas = null; }
             if (atlas == null || atlasBuild != CacheBuilds) { atlas = new(cachedLetters); atlasBuild = CacheBuilds; }
             if (graphics.TryGetBitmap(() => atlas.Frame, atlas, out var bitmap)) artwork = atlas.Artwork(bitmap!);
+        }
+        else if (graphics != null)
+        {
+            graphics.Dispose();
+            graphics = null;
+            atlas = null;
         }
         dc.PushTransform(new TranslateTransform((ActualWidth - width * scale) / 2, (ActualHeight - 100 * scale) / 2));
         dc.PushTransform(new ScaleTransform(scale, scale));

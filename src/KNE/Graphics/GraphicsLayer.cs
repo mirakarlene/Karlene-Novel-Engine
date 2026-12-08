@@ -229,7 +229,14 @@ internal sealed class SharedGraphicsWorker
                     }
                     if (result == null)
                     {
-                        if (api != settings.Api) { renderer?.Dispose(); renderer = null; renderer = NativeGraphicsRenderer.Create(settings.Api, false); api = settings.Api; }
+                        if (api != settings.Api)
+                        {
+                            using var deviceTiming = RuntimeProfile.Measure("graphics.device.create", settings.Api);
+                            renderer?.Dispose();
+                            renderer = null;
+                            renderer = NativeGraphicsRenderer.Create(settings.Api, false);
+                            api = settings.Api;
+                        }
                         renderer!.SetCacheBudget(settings.CacheBudgetBytes);
                         if (job.RenderShaders is { } renderShaders) result = renderShaders(renderer);
                         else

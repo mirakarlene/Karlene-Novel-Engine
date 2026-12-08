@@ -184,6 +184,8 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     }
     private void ReleaseGpu()
     {
+        if (waveLayer?.Children.Count >= 2 && waveLayer.Children[1] is AnimatedBackground backdrop)
+            backdrop.ReleaseShaderAtlas();
         if (gpu is not { } old) return;
         gpu = null;
         shutdown = Task.WhenAll(shutdown, old.DisposeAsync().AsTask());
@@ -405,22 +407,23 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
             waveLayer.Children[1] is not AnimatedBackground backdrop ||
             backdrop.RenderSize != waveLayer.RenderSize || backing.RenderSize != waveLayer.RenderSize ||
             waveLayer.Children[2] is not Image defaultImage || (defaultImage.IsVisible && defaultImage.Source != null) ||
-            waveLayer.Children[3] is not Image image || (image.IsVisible && image.Source != null) ||
-            !backdrop.TryGetWaveAtlas(out var atlas, out Rect bounds))
+            waveLayer.Children[3] is not Image image || (image.IsVisible && image.Source != null))
             return null;
-        long bytes = (long)atlas!.PixelWidth * atlas.PixelHeight * 4 + 4;
-        if (bytes > budget) return null;
-        if (surface.Target == waveLayer) return new(atlas!, bounds, brush.Color, false);
-        if (sceneLayer == null || surface.Target != sceneLayer ||
+
+        bool captureForeground = surface.Target != waveLayer;
+        if (captureForeground && (sceneLayer == null || surface.Target != sceneLayer ||
             sceneLayer.Background is not (null or SolidColorBrush { Color.A: 0 }) ||
             sceneLayer.Children.Count == 0 || sceneLayer.Children[0] is not Panel { Background: null, Clip: null } visuals ||
             visuals.Children.Count == 0 ||
             visuals.Children[0] != waveLayer || !visuals.RenderTransform.Value.IsIdentity ||
             visuals.Opacity != 1 || visuals.OpacityMask != null || visuals.Effect != null ||
             waveLayer.RenderSize != sceneLayer.RenderSize || waveLayer.TranslatePoint(new Point(), sceneLayer) != new Point() ||
-            bytes + (long)width * height * 4 > budget || programs.Any(file => file.Program.Target == "background"))
+            programs.Any(file => file.Program.Target == "background")))
             return null;
-        return new(atlas!, bounds, brush.Color, true);
+
+        long atlasBudget = budget - 4 - (captureForeground ? (long)width * height * 4 : 0);
+        return backdrop.TryGetWaveAtlas(width, height, atlasBudget, out var atlas, out var bounds)
+            ? new(atlas!, bounds, brush.Color, captureForeground) : null;
     }
     private static Func<GraphicsFrame> WaveFrame(Surface surface, WaveInput input)
     {
