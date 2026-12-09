@@ -132,15 +132,15 @@ internal sealed class SharedGraphicsWorker
     internal bool Enqueue(GraphicsFrame frame, GraphicsSettings settings, Action<GraphicsPixels?, Exception?> complete, Func<bool>? isCurrent = null) =>
         !released && jobs.TryAdd(new(settings, complete, Frame: frame, IsCurrent: isCurrent));
     internal Task<GraphicsPixels> RenderShadersAsync(Func<GraphicsFrame> source, bool composite, CompiledShaderGraph[] programs,
-        GraphicsSettings settings, float seconds, Vector2 origin, Vector2 screenSize, CancellationToken token)
+        GraphicsSettings settings, float seconds, Vector2 origin, Vector2 screenSize, CancellationToken token, DirectXShaderOutput? output = null)
     {
         var completion = new TaskCompletionSource<GraphicsPixels>(TaskCreationOptions.RunContinuationsAsynchronously);
         GraphicsPixels Render(NativeGraphicsRenderer renderer)
         {
             token.ThrowIfCancellationRequested();
             var frame = source();
-            return composite ? renderer.RenderCompositeChain(frame, programs, seconds, origin, screenSize)
-                : renderer.RenderChain(frame, programs, seconds, origin, screenSize);
+            return composite ? renderer.RenderCompositeChain(frame, programs, seconds, origin, screenSize, output)
+                : renderer.RenderChain(frame, programs, seconds, origin, screenSize, output);
         }
         void Complete(GraphicsPixels? pixels, Exception? error)
         {
