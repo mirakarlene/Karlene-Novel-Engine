@@ -61,7 +61,6 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     private readonly GraphicsDevice device;
     private readonly Sdl2Window? window;
     private readonly ResourceLayout layout;
-    private Shader[] shaders;
     private readonly Dictionary<string, Shader[]> shaderVariants = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Pipeline> pipelines = new(StringComparer.Ordinal);
     private string fragmentSource = FragmentShader;
@@ -95,6 +94,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     };
     internal int SurfaceCreations { get; private set; }
     internal int PipelineCreations { get; private set; }
+    internal int ShaderVariantCount => shaderVariants.Count;
     internal int Readbacks { get; private set; }
     internal int TextureCreations { get; private set; }
     internal int TextureUploads { get; private set; }
@@ -155,9 +155,6 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             new ResourceLayoutElementDescription("ImageSampler", ResourceKind.Sampler, ShaderStages.Fragment),
             new ResourceLayoutElementDescription("KneGlobals", ResourceKind.UniformBuffer, ShaderStages.Fragment)));
         shaderGlobals = factory.CreateBuffer(new BufferDescription(32, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
-        shaders = factory.CreateFromSpirv(new ShaderDescription(ShaderStages.Vertex, Encoding.UTF8.GetBytes(VertexShader), "main"),
-            new ShaderDescription(ShaderStages.Fragment, Encoding.UTF8.GetBytes(FragmentShader), "main"));
-        shaderVariants.Add(FragmentShader, shaders);
         commands = factory.CreateCommandList();
         vertexBuffer = factory.CreateBuffer(new BufferDescription(MaximumVertices * 32u, BufferUsage.VertexBuffer | BufferUsage.Dynamic));
     }
@@ -411,12 +408,15 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     }
     private void SelectShader(string fragment)
     {
-        if (!shaderVariants.TryGetValue(fragment, out var compiled))
+        // A chain with a captured input starts at the effect. The base shader
+        // is only needed when drawing an unfiltered layer or composing inputs.
+        if (!shaderVariants.ContainsKey(fragment))
         {
-            compiled = device.ResourceFactory.CreateFromSpirv(new ShaderDescription(ShaderStages.Vertex, Encoding.UTF8.GetBytes(VertexShader), "main"), new ShaderDescription(ShaderStages.Fragment, Encoding.UTF8.GetBytes(fragment), "main"));
+            using var timing = RuntimeProfile.Measure("gpu.shader.compile", fragment == FragmentShader ? "base" : "effect");
+            var compiled = device.ResourceFactory.CreateFromSpirv(new ShaderDescription(ShaderStages.Vertex, Encoding.UTF8.GetBytes(VertexShader), "main"), new ShaderDescription(ShaderStages.Fragment, Encoding.UTF8.GetBytes(fragment), "main"));
             shaderVariants.Add(fragment, compiled);
         }
-        shaders = compiled; fragmentSource = fragment;
+        fragmentSource = fragment;
         pipeline = pipelines.GetValueOrDefault(fragment);
     }
     private bool TrimShaderVariants()
@@ -439,7 +439,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
         pipeline = factory.CreateGraphicsPipeline(new GraphicsPipelineDescription(blend, DepthStencilStateDescription.Disabled,
             new RasterizerStateDescription(FaceCullMode.None, PolygonFillMode.Solid, FrontFace.Clockwise, false, false), PrimitiveTopology.TriangleList,
             new ShaderSetDescription([new VertexLayoutDescription(new VertexElementDescription("Position", VertexElementSemantic.TextureCoordinate, VertexElementFormat.Float2),
-                new VertexElementDescription("Uv", VertexElementSemantic.TextureCoordinate, VertexElementFormat.Float2), new VertexElementDescription("Color", VertexElementSemantic.TextureCoordinate, VertexElementFormat.Float4))], shaders), [layout], framebuffer!.OutputDescription));
+                new VertexElementDescription("Uv", VertexElementSemantic.TextureCoordinate, VertexElementFormat.Float2), new VertexElementDescription("Color", VertexElementSemantic.TextureCoordinate, VertexElementFormat.Float4))], shaderVariants[fragmentSource]), [layout], framebuffer!.OutputDescription));
         pipelines.Add(fragmentSource, pipeline); PipelineCreations++;
     }
     private void EnsurePassSurface()
