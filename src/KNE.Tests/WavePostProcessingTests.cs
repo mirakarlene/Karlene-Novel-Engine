@@ -148,6 +148,43 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
         });
     }
 
+    [GpuTheory]
+    [InlineData("background", 0)]
+    [InlineData("scene", 1)]
+    public async Task GameWindow_AutoKeepsWavesInWpfUntilFirstShaderAndReusesTheWaveInput(string target, int expectedCaptures)
+    {
+        using var fixture = new TempProject();
+        const string shader = "game/shaders/lazy-negative.kneshader";
+        fixture.Write(shader, Negative(target).Serialize());
+        fixture.Write("game/scenes/main.krl", $"function main() set_text_speed(0); d(nil, 'before shader'); apply_shader('{shader}'); d(nil, 'after shader') end");
+        var project = await fixture.LoadAsync();
+        project.Engine.Game.MainMenu = false;
+        project.Engine.Theme.Pattern = true;
+        project.Engine.Theme.PatternStyle = "waves";
+        fixture.Write("engine/theme.json", JsonSerializer.Serialize(project.Engine.Theme, EngineSettings.JsonOptions));
+        fixture.Write("engine/game.json", JsonSerializer.Serialize(project.Engine.Game, EngineSettings.JsonOptions));
+        await WorkspaceTabsTests.Sta(async () =>
+        {
+            var window = new GameWindow(project) { ShowInTaskbar = false, ShowActivated = false,
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+            var backdrop = WorkspaceTabsTests.Find<AnimatedBackground>(window, "AnimatedBackdrop");
+            var presenter = (SceneShaderPresenter)typeof(GameWindow).GetField("shaders", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            try
+            {
+                window.Show();
+                await Until(() => backdrop.IsAnimating && WorkspaceTabsTests.Find<TextBlock>(window, "DialogueText").Text == "before shader");
+                Assert.Null(backdrop.GetValue(GraphicsEnvironment.LayerProperty));
+                Assert.Equal(0, GraphicsEnvironment.For(window).PreparationCount);
+                Assert.Equal(0, presenter.RenderCount);
+                await window.ContinueDialogueAsync();
+                await Until(() => presenter.RenderCount >= 4);
+                Assert.Equal(expectedCaptures, presenter.Captures);
+                Assert.Null(backdrop.GetValue(GraphicsEnvironment.LayerProperty));
+            }
+            finally { await window.CloseForProjectDeletionAsync(); }
+        });
+    }
+
     private static VisualScript Negative(string target)
     {
         var graph = ShaderGraphCompiler.Create();

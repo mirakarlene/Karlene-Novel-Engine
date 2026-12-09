@@ -56,11 +56,18 @@ public sealed class WelcomeBubbles : WelcomeAnimation
             else { sprites.Clear(); foreach (var bubble in field.Bubbles) sprites.Add(WelcomeArtCache.Create(Artwork(bubble.Radius, key.Item3, color, accent), key.Item4)); cachedKey = key; CacheBuilds++; }
         }
         IReadOnlyList<WelcomeArtCache> artwork = sprites;
-        if (IsLoaded && IsVisible && Window.GetWindow(this)?.IsVisible == true)
+        if (IsLoaded && IsVisible && Window.GetWindow(this)?.IsVisible == true &&
+            GraphicsEnvironment.ResolveSettings(this).PrepareDecorations)
         {
             if (graphics == null || graphics.IsDisposed) { graphics = new(this); graphics.Released += () => atlas = null; }
             if (atlas == null || atlasBuild != CacheBuilds) { atlas = new(sprites); atlasBuild = CacheBuilds; }
             if (graphics.TryGetBitmap(() => atlas.Frame, atlas, out var bitmap)) artwork = atlas.Artwork(bitmap!);
+        }
+        else if (graphics != null)
+        {
+            graphics.Dispose();
+            graphics = null;
+            atlas = null;
         }
         for (int i = 0; i < field.Bubbles.Count; i++)
         {
