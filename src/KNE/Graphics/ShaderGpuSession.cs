@@ -31,16 +31,16 @@ internal sealed class ShaderGpuSession : IAsyncDisposable
         return result;
     }
     internal Task<GraphicsPixels> RenderPixelsAsync(GraphicsTexture source, CompiledShaderGraph[] programs, GraphicsSettings settings,
-        float seconds, Vector2 origin, CancellationToken token, Vector2 screenSize)
-        => RenderPixelsAsync(() => AsFrame(source), false, programs, settings, seconds, origin, screenSize, token);
+        float seconds, Vector2 origin, CancellationToken token, Vector2 screenSize, DirectXShaderOutput? output = null)
+        => RenderPixelsAsync(() => AsFrame(source), false, programs, settings, seconds, origin, screenSize, token, output);
 
     internal Task<GraphicsPixels> RenderPixelsAsync(Func<GraphicsFrame> source, bool composite, CompiledShaderGraph[] programs, GraphicsSettings settings,
-        float seconds, Vector2 origin, Vector2 screenSize, CancellationToken token)
+        float seconds, Vector2 origin, Vector2 screenSize, CancellationToken token, DirectXShaderOutput? output = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         token.ThrowIfCancellationRequested();
         CheckQueue();
-        var result = Worker.RenderShadersAsync(source, composite, programs, settings with { }, seconds, origin, screenSize, token);
+        var result = Worker.RenderShadersAsync(source, composite, programs, settings with { }, seconds, origin, screenSize, token, output);
         pending = result;
         return result;
     }

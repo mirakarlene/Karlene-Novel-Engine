@@ -38,6 +38,7 @@ internal sealed class GraphicsPixels(int width, int height, byte[] pixels, strin
     internal long TrackedGpuBytes { get; } = bytes;
     internal double Milliseconds { get; } = milliseconds;
     internal int MsaaSamples { get; } = samples;
+    internal bool SharedOutput { get; init; }
     internal string? Warning { get; set; }
     public void Dispose()
     {
@@ -84,6 +85,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     private byte[]? readbackBuffer;
     private long textureBytes;
     private long frameNumber;
+    private long lastReadbackAt;
     private long cacheBudget = 64 * 1024 * 1024;
     private static readonly object glCreation = new();
     internal string Backend => device.BackendType switch
@@ -162,24 +164,26 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     internal GraphicsPixels Render(GraphicsFrame frame, int msaaSamples, CompiledShaderGraph? shader = null, float seconds = 0, Vector2 screenOrigin = default, Vector2 screenSize = default) =>
         RenderCore(frame, msaaSamples, shader, seconds, screenOrigin, screenSize, null);
 
-    internal GraphicsPixels RenderChain(GraphicsFrame frame, IReadOnlyList<CompiledShaderGraph> programs, float seconds = 0, Vector2 screenOrigin = default, Vector2 screenSize = default)
+    internal GraphicsPixels RenderChain(GraphicsFrame frame, IReadOnlyList<CompiledShaderGraph> programs, float seconds = 0,
+        Vector2 screenOrigin = default, Vector2 screenSize = default, DirectXShaderOutput? output = null)
     {
         if (programs.Count is < 1 or > 16 || frame.Sprites.Count != 1 || frame.Sprites[0].Bounds != new Rect(0, 0, frame.Width, frame.Height) || frame.Geometry?.Count > 0)
             throw new ArgumentException("Цепочка шейдеров требует одну полноэкранную текстуру и от 1 до 16 проходов.");
         // Fullscreen fragments cover the same pixels at every MSAA level; multisampling buys no edge quality here.
-        return RenderCore(frame, 0, programs[0], seconds, screenOrigin, screenSize, programs);
+        return RenderCore(frame, 0, programs[0], seconds, screenOrigin, screenSize, programs, output);
     }
 
     internal GraphicsPixels RenderCompositeChain(GraphicsFrame frame, IReadOnlyList<CompiledShaderGraph> programs,
-        float seconds, Vector2 screenOrigin, Vector2 screenSize)
+        float seconds, Vector2 screenOrigin, Vector2 screenSize, DirectXShaderOutput? output = null)
     {
         if (programs.Count is < 1 or > 16) throw new ArgumentException("Нужно от 1 до 16 проходов шейдера.");
         // Draw the cached background layers into a sampled render target before the
         // first effect. Only the final result crosses back to WPF.
-        return RenderCore(frame, 0, null, seconds, screenOrigin, screenSize, programs);
+        return RenderCore(frame, 0, null, seconds, screenOrigin, screenSize, programs, output);
     }
 
-    private GraphicsPixels RenderCore(GraphicsFrame frame, int msaaSamples, CompiledShaderGraph? shader, float seconds, Vector2 screenOrigin, Vector2 screenSize, IReadOnlyList<CompiledShaderGraph>? passes)
+    private GraphicsPixels RenderCore(GraphicsFrame frame, int msaaSamples, CompiledShaderGraph? shader, float seconds,
+        Vector2 screenOrigin, Vector2 screenSize, IReadOnlyList<CompiledShaderGraph>? passes, DirectXShaderOutput? output = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         acceptReadbacks = true;
@@ -192,6 +196,8 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             new Vector4(screenOrigin.X, screenOrigin.Y, screenSize.X == 0 ? frame.Width : screenSize.X, screenSize.Y == 0 ? frame.Height : screenSize.Y)));
         var watch = Stopwatch.StartNew();
         EnsureSurface(frame.Width, frame.Height, msaaSamples);
+        var directX = output != null && device.GetD3D11Info(out var info) ? info : null;
+        if (directX == null) EnsureStaging();
         Pipeline[] passPipelines = [];
         int firstEffect = shader == null ? 0 : 1;
         if (passes != null && passes.Count > firstEffect)
@@ -239,7 +245,8 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             commands.Begin();
             commands.PushDebugGroup(shader != null ? "KNE post-effect pass" :
                 passes != null ? "KNE cached layer composition" : "KNE layer preparation");
-            commands.SetFramebuffer(framebuffer); commands.ClearColorTarget(0, frame.ClearColor);
+            commands.SetFramebuffer(framebuffer);
+            commands.ClearColorTarget(0, frame.ClearColor);
             commands.SetFullViewports(); commands.SetPipeline(pipeline); commands.SetVertexBuffer(0, vertexBuffer);
             int draws = 0;
             foreach (var sprite in frame.Sprites)
@@ -265,10 +272,35 @@ internal sealed class NativeGraphicsRenderer : IDisposable
                 commands.Draw(6); draws++; final = toScratch ? scratch! : resolved!;
                 commands.PopDebugGroup();
             }
+            if (directX != null)
+            {
+                commands.End();
+                device.SubmitCommands(commands);
+                bool copied;
+                using (RuntimeProfile.Measure("gpu.d3dimage.copy", Backend, (long)width * height * 4))
+                    copied = output!.TryCopy(directX, final);
+                if (copied)
+                {
+                    if (staging != null && Stopwatch.GetElapsedTime(lastReadbackAt).TotalMilliseconds >= 500)
+                    {
+                        // Keep the fallback buffers warm during a brief transition.
+                        // Stable GPU output needs neither the staging texture nor the CPU array.
+                        staging.Dispose(); staging = null;
+                        Interlocked.Exchange(ref readbackBuffer, null);
+                    }
+                    TrimShaderVariants();
+                    return new GraphicsPixels(width, height, [], Backend, draws, FrameBytes(shared: true),
+                        watch.Elapsed.TotalMilliseconds, msaaSamples) { SharedOutput = true };
+                }
+                // If sharing fails, read the already rendered frame into the existing bitmap path.
+                EnsureStaging();
+                commands.Begin();
+            }
             commands.PushDebugGroup("KNE output readback");
             commands.CopyTexture(final, staging!);
             commands.PopDebugGroup();
             commands.End();
+            lastReadbackAt = Stopwatch.GetTimestamp();
             using var readbackTiming = RuntimeProfile.Measure("gpu.readback", Backend, (long)width * height * 4);
             // Vulkan maps host memory without waiting for its producer. Direct3D 11
             // maps the staging resource synchronously, and OpenGL maps it on the command queue.
@@ -300,12 +332,15 @@ internal sealed class NativeGraphicsRenderer : IDisposable
             bool retiredShaders = TrimShaderVariants();
             if (device.BackendType == GraphicsBackend.OpenGL && (retiredTextures || retiredShaders))
                 device.WaitForIdle(); // Drain Veldrid's deferred GL deletes only when resources retire.
-            long allocated = textureBytes + (long)width * height * 4 * ((msaaSamples > 0 ? msaaSamples + 1 : 1) + 1 + (scratch == null ? 0 : 1));
+            long allocated = FrameBytes(shared: false);
             watch.Stop();
             var result = new GraphicsPixels(width, height, pixels, Backend, draws, allocated, watch.Elapsed.TotalMilliseconds, msaaSamples, ReturnReadback);
             pixels = null; return result;
         }
         finally { if (pixels != null) ReturnReadback(pixels); ArrayPool<GraphicsVertex>.Shared.Return(vertices); }
+
+        long FrameBytes(bool shared) => textureBytes + (long)width * height * 4 *
+            ((msaaSamples > 0 ? msaaSamples + 1 : 1) + (staging == null ? 0 : 1) + (scratch == null ? 0 : 1) + (shared ? 1 : 0));
     }
 
     private void ReturnReadback(byte[] buffer)
@@ -394,7 +429,7 @@ internal sealed class NativeGraphicsRenderer : IDisposable
     }
     private void EnsureSurface(int nextWidth, int nextHeight, int nextSamples)
     {
-        if (width == nextWidth && height == nextHeight && samples == nextSamples && framebuffer != null && staging != null) { EnsurePipeline(); return; }
+        if (width == nextWidth && height == nextHeight && samples == nextSamples && framebuffer != null) { EnsurePipeline(); return; }
         device.WaitForIdle(); DisposeSurface(); width = nextWidth; height = nextHeight; samples = nextSamples;
         SurfaceCreations++;
         var count = nextSamples switch { 2 => TextureSampleCount.Count2, 4 => TextureSampleCount.Count4, _ => TextureSampleCount.Count1 };
@@ -402,10 +437,11 @@ internal sealed class NativeGraphicsRenderer : IDisposable
         var factory = device.ResourceFactory;
         target = factory.CreateTexture(TextureDescription.Texture2D((uint)width, (uint)height, 1, 1, PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.RenderTarget | (samples == 0 ? TextureUsage.Sampled : 0), count));
         resolved = samples == 0 ? target : factory.CreateTexture(TextureDescription.Texture2D((uint)width, (uint)height, 1, 1, PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.RenderTarget));
-        staging = factory.CreateTexture(TextureDescription.Texture2D((uint)width, (uint)height, 1, 1, PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.Staging));
         framebuffer = factory.CreateFramebuffer(new FramebufferDescription(null, target));
         EnsurePipeline();
     }
+    private void EnsureStaging() => staging ??= device.ResourceFactory.CreateTexture(TextureDescription.Texture2D(
+        (uint)width, (uint)height, 1, 1, PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.Staging));
     private void SelectShader(string fragment)
     {
         // A chain with a captured input starts at the effect. The base shader

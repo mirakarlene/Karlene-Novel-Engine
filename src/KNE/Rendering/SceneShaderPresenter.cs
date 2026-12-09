@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -28,8 +29,12 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         internal readonly Image Output = output;
         internal readonly Brush? OriginalMask = originalMask;
         internal RenderTargetBitmap? Capture;
+        internal WriteableBitmap? BitmapOutput;
+        internal long BitmapUsedAt;
         internal GraphicsTexture? Snapshot;
         internal WaveInput? Waves;
+        internal DirectXShaderOutput? DirectX;
+        internal bool HardwareOutput;
         internal long Revision = -1, RenderedRevision = -1;
         internal int Width, Height;
         internal double CaptureScale;
@@ -44,6 +49,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     private readonly Panel? waveLayer;
     private readonly Panel? sceneLayer;
     private readonly Func<double>? rasterScale;
+    private readonly bool preferSharedOutput;
     private readonly DispatcherTimer timer;
     private readonly FramePacer pacer = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
@@ -56,6 +62,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     private TargetGroup[] targetGroups = [];
     private string[] requested = [];
     private ShaderGpuSession? gpu;
+    private Direct3D9SurfaceDevice? direct3D9;
     private bool disposed, disabled, busy;
     private int generation;
     private long contentRevision;
@@ -78,12 +85,13 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     internal long CaptureAllocations { get; private set; }
     internal long RenderCount { get; private set; }
     internal SceneShaderPresenter(ProjectInfo project, FrameworkElement host, Func<CompiledShaderGraph, FrameworkElement?> resolve,
-        Action<Exception> fail, Panel? waveLayer = null, Panel? sceneLayer = null, Func<double>? rasterScale = null)
+        Action<Exception> fail, Panel? waveLayer = null, Panel? sceneLayer = null, Func<double>? rasterScale = null, bool preferSharedOutput = false)
     {
         this.project = project; this.host = host; this.resolve = resolve; this.fail = fail;
         this.waveLayer = waveLayer;
         this.sceneLayer = sceneLayer;
         this.rasterScale = rasterScale;
+        this.preferSharedOutput = preferSharedOutput;
         timer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher);
         timer.Tick += TimerTick;
         host.Loaded += Loaded; host.Unloaded += Unloaded;
@@ -188,6 +196,8 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     {
         if (waveLayer?.Children.Count >= 2 && waveLayer.Children[1] is AnimatedBackground backdrop)
             backdrop.ReleaseShaderAtlas();
+        direct3D9?.Dispose();
+        direct3D9 = null;
         if (gpu is not { } old) return;
         gpu = null;
         shutdown = Task.WhenAll(shutdown, old.DisposeAsync().AsTask());
@@ -257,6 +267,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     private void CompositionTick(object? sender, EventArgs args)
     {
         lastComposition = clock.Elapsed.TotalSeconds;
+        RuntimeProfile.RecordResource("shader.tick", "composition", 0);
         if (project.Engine.Performance.Graphics.VSync) RenderFrame(lastComposition);
     }
     private void TimerTick(object? sender, EventArgs args)
@@ -266,7 +277,10 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         // WPF can suspend composition callbacks when occluded. Keep animated
         // shader output alive in that case and when VSync has been turned off.
         if (!project.Engine.Performance.Graphics.VSync || now - lastComposition > Math.Max(.04, timer.Interval.TotalSeconds * 4))
+        {
+            RuntimeProfile.RecordResource("shader.tick", "timer", 0);
             RenderFrame(now);
+        }
     }
     private TargetGroup[] ResolveTargetGroups()
     {
@@ -289,8 +303,12 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     }
     private async void RenderFrame(double now)
     {
-        if (disposed || disabled || busy || programs.Length == 0 || !host.IsLoaded || !host.IsVisible || Window.GetWindow(host)?.WindowState == WindowState.Minimized) return;
-        if (!pacer.ShouldRender(now, project.Engine.Performance.Graphics.MaxFps)) return;
+        if (disposed || disabled || programs.Length == 0 || !host.IsLoaded || !host.IsVisible || Window.GetWindow(host)?.WindowState == WindowState.Minimized) return;
+        if (busy || !pacer.ShouldRender(now, project.Engine.Performance.Graphics.MaxFps))
+        {
+            RuntimeProfile.RecordResource("shader.frame.deferred", busy ? "worker_busy" : "frame_cap", 0);
+            return;
+        }
         busy = true; int version = generation;
         try
         {
@@ -312,6 +330,18 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 Panel.SetZIndex(image, Panel.GetZIndex(target)); Grid.SetRow(image, Grid.GetRow(target)); Grid.SetColumn(image, Grid.GetColumn(target));
                 Grid.SetRowSpan(image, Grid.GetRowSpan(target)); Grid.SetColumnSpan(image, Grid.GetColumnSpan(target));
                 var settings = project.Engine.Performance.Graphics;
+                nint monitor = 0;
+                bool hardwareOutput = preferSharedOutput && settings.Api == "directx" && !GraphicsEnvironment.SoftwareOnly &&
+                    RenderCapability.Tier > 0 && PresentationSource.FromVisual(host) is HwndSource
+                    { Handle: not 0, CompositionTarget.RenderMode: not RenderMode.SoftwareOnly } source &&
+                    (monitor = Direct3D9SurfaceDevice.FindMonitor(source.Handle)) != 0;
+                bool outputChanged = surface.HardwareOutput != hardwareOutput;
+                surface.HardwareOutput = hardwareOutput;
+                if (!hardwareOutput && surface.DirectX is { } disabledOutput)
+                {
+                    surface.DirectX = null;
+                    disabledOutput.Dispose();
+                }
                 double quality = settings.TextureQuality switch { "half" => .5, "quarter" => .25, _ => 1 };
                 double scale = Math.Min(quality * viewportScale, Math.Min(2048 / target.ActualWidth, 2048 / target.ActualHeight));
                 // Account for capture, upload, retained GPU surfaces and the returned bitmap together.
@@ -331,7 +361,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                     surface.Height != height || surface.CaptureScale != scale);
                 bool captureChanged = surface.DialogueChanged || surface.Revision != contentRevision || surface.Width != width || surface.Height != height ||
                     allocateCapture || live || surface.AnimationStamp != animationStamp || (surface.Waves == null) != (wave == null);
-                bool changed = captureChanged || surface.Waves != wave;
+                bool changed = captureChanged || surface.Waves != wave || outputChanged;
                 if (!changed && surface.RenderedRevision == surface.Revision && surface.Origin == point && surface.ScreenSize == screenSize && !group.Animated) continue;
                 if (!needsCapture)
                 {
@@ -378,12 +408,29 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
                 float seconds = (float)clock.Elapsed.TotalSeconds;
                 var origin = new Vector2((float)point.X, (float)point.Y);
                 var size = new Vector2((float)screenSize.X, (float)screenSize.Y);
-                using var result = wave is { } input
-                    ? await currentGpu.RenderPixelsAsync(WaveFrame(surface, input), true,
-                        group.Effects, settings, seconds, origin, size, lifetime.Token)
-                    : await currentGpu.RenderPixelsAsync(surface.Snapshot!, group.Effects, settings, seconds, origin, lifetime.Token, size);
-                if (disposed || disabled || version != generation || !ReferenceEquals(gpu, currentGpu)) return;
-                if (!PresentPixels(image, result)) continue;
+                DirectXShaderOutput? shared = null;
+                bool presented;
+                try
+                {
+                    if (hardwareOutput)
+                        shared = await AcquireSharedOutputAsync(surface, version);
+                    if (disposed || disabled || version != generation || !ReferenceEquals(gpu, currentGpu)) return;
+                    using var result = wave is { } input
+                        ? await currentGpu.RenderPixelsAsync(WaveFrame(surface, input), true,
+                            group.Effects, settings, seconds, origin, size, lifetime.Token, shared)
+                        : await currentGpu.RenderPixelsAsync(surface.Snapshot!, group.Effects, settings, seconds, origin, lifetime.Token, size, shared);
+                    if (disposed || disabled || version != generation || !ReferenceEquals(gpu, currentGpu)) return;
+                    presented = result.SharedOutput ? PresentDirectX(image, shared!, monitor) : PresentPixels(surface, result);
+                    if (result.SharedOutput && presented && surface.BitmapOutput != null &&
+                        Stopwatch.GetElapsedTime(surface.BitmapUsedAt).TotalMilliseconds >= 500)
+                        surface.BitmapOutput = null;
+                    if (shared is { Rejected: true }) shared.Dispose();
+                }
+                finally { shared?.End(); }
+                // Retry a lost front buffer via WriteableBitmap even when the effect is static.
+                if (!presented) { surface.RenderedRevision = -1; continue; }
+                RuntimeProfile.RecordResource("shader.frame.published", shared is { Rejected: false } && image.Source == shared.Image ? "d3dimage" : "bitmap",
+                    (long)width * height * 4);
                 RenderCount++; surface.RenderedRevision = surface.Revision;
                 surface.Origin = point; surface.ScreenSize = screenSize;
                 if (target.OpacityMask != Brushes.Transparent)
@@ -395,17 +442,65 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         finally { busy = false; }
     }
 
-    private static bool PresentPixels(Image output, GraphicsPixels pixels)
+    private async ValueTask<DirectXShaderOutput?> AcquireSharedOutputAsync(Surface surface, int version)
+    {
+        var candidate = surface.DirectX ??= new(NotifyContentChanged);
+        if (candidate.Rejected || !candidate.Image.IsFrontBufferAvailable)
+        {
+            RuntimeProfile.RecordResource("shader.wpf.buffer", candidate.Rejected ? "rejected" : "front_buffer_unavailable", 0);
+            return null;
+        }
+
+        try
+        {
+            if (candidate.TryBegin()) return candidate;
+            using var timing = RuntimeProfile.Measure("shader.wpf.buffer", "retry");
+            // WPF can release the back buffer just after the composition callback. Yield
+            // the dispatcher once, then use the bitmap if the compositor still owns it.
+            await Task.Delay(TimeSpan.FromMilliseconds(1), lifetime.Token);
+            if (disposed || disabled || version != generation || surface.DirectX != candidate) return null;
+            if (candidate.Image.IsFrontBufferAvailable && candidate.TryBegin()) return candidate;
+            RuntimeProfile.RecordResource("shader.wpf.buffer", "fallback", 0);
+        }
+        catch (Exception error) when (DirectXShaderOutput.CanFallback(error)) { candidate.Reject(error); candidate.Dispose(); }
+        return null;
+    }
+
+    private bool PresentDirectX(Image output, DirectXShaderOutput shared, nint monitor)
+    {
+        using var timing = RuntimeProfile.Measure("shader.wpf.present", "directx.d3dimage");
+        try
+        {
+            if (PresentationSource.FromVisual(host) is not HwndSource { Handle: not 0 } source) return false;
+            if (direct3D9?.Monitor != monitor)
+            {
+                direct3D9?.Dispose();
+                direct3D9 = null;
+            }
+            direct3D9 ??= new(source.Handle, monitor);
+            if (!shared.TryPresent(direct3D9)) return false;
+            if (!ReferenceEquals(output.Source, shared.Image)) output.Source = shared.Image;
+            return true;
+        }
+        catch (Exception error) when (DirectXShaderOutput.CanFallback(error))
+        {
+            shared.Reject(error);
+            return false;
+        }
+    }
+
+    private static bool PresentPixels(Surface surface, GraphicsPixels pixels)
     {
         using var timing = RuntimeProfile.Measure("shader.wpf.present", pixels.Backend, (long)pixels.Width * pixels.Height * 4);
-        var bitmap = output.Source as WriteableBitmap;
-        bool replace = bitmap == null || bitmap.PixelWidth != pixels.Width || bitmap.PixelHeight != pixels.Height;
-        if (replace) bitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Pbgra32, null);
+        var bitmap = surface.BitmapOutput;
+        if (bitmap == null || bitmap.PixelWidth != pixels.Width || bitmap.PixelHeight != pixels.Height)
+            surface.BitmapOutput = bitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Pbgra32, null);
         // Preserve the last completed frame if WPF still holds this surface for composition.
-        if (!bitmap!.TryLock(new Duration(TimeSpan.Zero))) return false;
+        if (!bitmap.TryLock(new Duration(TimeSpan.Zero))) return false;
         try { bitmap.WritePixels(new Int32Rect(0, 0, pixels.Width, pixels.Height), pixels.Pixels, pixels.Width * 4, 0); }
         finally { bitmap.Unlock(); }
-        if (replace) output.Source = bitmap;
+        if (!ReferenceEquals(surface.Output.Source, bitmap)) surface.Output.Source = bitmap;
+        surface.BitmapUsedAt = Stopwatch.GetTimestamp();
         return true;
     }
     private WaveInput? ReadWaves(Surface surface, int width, int height, long budget)
@@ -464,7 +559,12 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         if (!surfaces.Remove(target, out var surface)) return;
         target.SetCurrentValue(UIElement.OpacityMaskProperty, surface.OriginalMask);
         if (surface.Output.Parent is Panel parent) parent.Children.Remove(surface.Output);
-        surface.Output.Source = null; surface.Capture = null; surface.Snapshot = null;
+        surface.Output.Source = null;
+        // A dispatcher retry may still be pending for the removed surface.
+        var directX = surface.DirectX;
+        surface.DirectX = null;
+        directX?.Dispose();
+        surface.Capture = null; surface.Snapshot = null;
     }
     private void Restore() { foreach (var target in surfaces.Keys.ToArray()) Restore(target); }
     public ValueTask DisposeAsync() => new(cleanup ??= DisposeCoreAsync());

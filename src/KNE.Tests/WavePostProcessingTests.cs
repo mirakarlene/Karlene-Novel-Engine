@@ -6,7 +6,9 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -80,10 +82,12 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
         await WorkspaceTabsTests.Sta(async () =>
         {
             bool profiling = Environment.GetEnvironmentVariable("KNE_WAVE_PROFILE") == "1";
+            bool exercisePresentationModes = quality == "original" && target == "background" && vSync;
             var window = new GameWindow(project)
             {
-                ShowInTaskbar = false, ShowActivated = profiling, Topmost = profiling, WindowStartupLocation = WindowStartupLocation.Manual,
-                Left = profiling ? 0 : -10000, Top = profiling ? 0 : -10000,
+                ShowInTaskbar = false, ShowActivated = profiling, Topmost = profiling || exercisePresentationModes, WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = profiling || exercisePresentationModes ? 0 : -10000,
+                Top = profiling || exercisePresentationModes ? 0 : -10000,
                 WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize
             };
             var backdrop = WorkspaceTabsTests.Find<AnimatedBackground>(window, "AnimatedBackdrop");
@@ -105,34 +109,51 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
                 long prepared = telemetry.PreparationCount;
                 long before = presenter.RenderCount;
                 await window.ContinueDialogueAsync();
-                await Until(() => presenter.RenderCount >= before + 3);
+                var errorOverlay = WorkspaceTabsTests.Find<Border>(window, "StartupErrorOverlay");
+                await Until(() => presenter.RenderCount >= before + 3 || errorOverlay.IsVisible);
+                Assert.False(errorOverlay.IsVisible, WorkspaceTabsTests.Find<TextBox>(window, "StartupErrorMessage").Text);
                 var timer = (System.Windows.Threading.DispatcherTimer)typeof(SceneShaderPresenter)
                     .GetField("timer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(presenter)!;
                 Assert.Equal(FramePacer.PollInterval(60), timer.Interval);
                 var outputImage = ((Panel)targetLayer.Parent).Children.OfType<Image>().Single(image => image.Source != null);
-                var outputBitmap = Assert.IsType<System.Windows.Media.Imaging.WriteableBitmap>(outputImage.Source);
+                var originalOutput = outputImage.Source;
+                var originalSize = PixelSize(originalOutput);
                 long captures = presenter.Captures;
                 var filtered = await Sample();
                 Assert.True(presenter.RenderCount > before + 3);
                 Assert.Equal(captures, presenter.Captures);
                 Assert.Same(atlas, layer.Bitmap);
                 Assert.Equal(prepared, telemetry.PreparationCount);
-                Assert.Same(outputBitmap, outputImage.Source);
+                // The runtime can switch sources when composition briefly owns the shared surface.
+                Assert.Equal(originalSize, PixelSize(outputImage.Source));
                 output.WriteLine($"{api}/{quality}/{target}: target {targetLayer.ActualWidth:F0}×{targetLayer.ActualHeight:F0}, output {outputImage.Source.Width:F0}×{outputImage.Source.Height:F0}, atlas {atlas.PixelWidth}×{atlas.PixelHeight}, composition {warm.Composition:F1} -> {filtered.Composition:F1} fps, effect {filtered.Effect:F1} fps, WPF recaptures {presenter.Captures - captures}");
 
                 window.Width = 1024;
                 window.Height = 768;
-                await Until(() => outputImage.Source is System.Windows.Media.Imaging.WriteableBitmap resized && resized.PixelWidth < outputBitmap.PixelWidth);
-                var resizedOutput = Assert.IsType<System.Windows.Media.Imaging.WriteableBitmap>(outputImage.Source);
+                await Until(() => PixelSize(outputImage.Source).Width < originalSize.Width);
+                var resized = PixelSize(outputImage.Source);
                 double dpi = VisualTreeHelper.GetDpi(targetLayer).DpiScaleX;
                 double textureScale = quality == "half" ? 0.5 : 1;
                 var client = ((FrameworkElement)window.Content).RenderSize;
                 double viewportScale = Math.Min(client.Width / 1280, client.Height / 720);
                 Assert.Equal(1280, targetLayer.ActualWidth);
                 Assert.Equal(720, targetLayer.ActualHeight);
-                Assert.InRange(1280 * viewportScale * dpi * textureScale - resizedOutput.PixelWidth, 0, 1);
-                Assert.InRange(720 * viewportScale * dpi * textureScale - resizedOutput.PixelHeight, 0, 1);
+                Assert.InRange(1280 * viewportScale * dpi * textureScale - resized.Width, 0, 1);
+                Assert.InRange(720 * viewportScale * dpi * textureScale - resized.Height, 0, 1);
                 await Until(() => !ReferenceEquals(atlas, layer.Bitmap));
+
+                if (exercisePresentationModes && RenderCapability.Tier > 0)
+                {
+                    await Until(() => outputImage.Source is D3DImage);
+                    var source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
+                    // Force software composition while the effect is live, then restore hardware presentation.
+                    source.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
+                    await Until(() => outputImage.Source is WriteableBitmap);
+                    Assert.Equal(resized, PixelSize(outputImage.Source));
+                    source.CompositionTarget.RenderMode = RenderMode.Default;
+                    await Until(() => outputImage.Source is D3DImage);
+                    Assert.Equal(resized, PixelSize(outputImage.Source));
+                }
             }
             finally
             {
@@ -242,6 +263,13 @@ public sealed class WavePostProcessingTests(ITestOutputHelper output)
             finally { window.Close(); }
         });
     }
+
+    private static (int Width, int Height) PixelSize(ImageSource source) => source switch
+    {
+        D3DImage surface => (surface.PixelWidth, surface.PixelHeight),
+        BitmapSource bitmap => (bitmap.PixelWidth, bitmap.PixelHeight),
+        _ => throw new InvalidOperationException("The shader must produce a bitmap or a D3DImage.")
+    };
 
     private static VisualScript Negative(string target)
     {
