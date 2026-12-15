@@ -121,11 +121,22 @@ public sealed class ChoicePresentationTests
         var comparison = Named<ComboBox>(row, "Оператор сравнения");
         Assert.Equal(new[] { "==", "!=", ">", "<", ">=", "<=" }, comparison.Items.Cast<string>());
         comparison.SelectedIndex = (int)ScriptComparison.Less;
-        Named<ComboBox>(row, "Второй операнд").SelectedIndex = 1;
+        var operand = Named<ComboBox>(row, "Второй операнд");
+        operand.SelectedIndex = 1;
+        Assert.Equal(new[] { "==", "!=" }, comparison.Items.Cast<string>());
+        Assert.Equal("==", comparison.SelectedItem);
         Named<TextBox>(row, "Вторая переменная").Text = "price";
+        comparison.SelectedItem = "!=";
+        operand.SelectedIndex = 0;
+        Assert.Contains("!=", comparison.Items.Cast<string>());
+        Assert.Equal("!=", comparison.SelectedItem);
+        operand.SelectedIndex = 1;
+        Assert.Equal("!=", comparison.SelectedItem);
         Named<ComboBox>(row, "Тип значения").SelectedIndex = 1;
         Named<TextBox>(row, "Значение").Text = "15";
-        Press(Named<Button>(row, "Циклическое превращение"));
+        var effect = Named<ComboBox>(row, "Вид блокировки");
+        Assert.Equal("dim", effect.SelectedValue);
+        effect.SelectedValue = "scramble";
         Named<CheckBox>(row, "Показать пояснение при наведении").IsChecked = true;
         Named<TextBox>(row, "Пояснение").Text = "Недостаточно монет";
         Descendants(row).OfType<RadioButton>().Single(button => Equals(button.Content, "Поверх варианта")).IsChecked = true;
@@ -136,12 +147,78 @@ public sealed class ChoicePresentationTests
         Named<TextBox>(row, "Вариант 1").Text = "Купить";
         Named<TextBox>(ChoiceRow(editor, 1), "Вариант 2").Text = "Уйти";
         node = editor.Document.Graph.Nodes.Single(n => n.Id == id);
-        var expected = new OptionLockSettings { Variable = "coins", Operator = ScriptComparison.Less, CompareVariable = "price", ValueType = "number", Value = "15", Effect = "scramble", ShowHint = true, Hint = "Недостаточно монет", HintPlacement = "overlay" };
+        var expected = new OptionLockSettings { Variable = "coins", Operator = ScriptComparison.NotEqual, CompareVariable = "price", ValueType = "number", Value = "15", Effect = "scramble", ShowHint = true, Hint = "Недостаточно монет", HintPlacement = "overlay" };
         Assert.Equal(expected, node.Options[0].Lock); Assert.Equal(new ChoiceSettings { Seconds = 3.5, DefaultOption = 2, TimerDisplay = "numeric" }, node.ChoiceSettings);
         Assert.Equal("dialogue", node.Options[0].Target); Assert.Equal(7, node.Options[0].Weight); Assert.Equal("Купить", node.Options[0].Text);
         Assert.Equal("Купить", node.Outputs().First().Label);
         await editor.SaveAsync(); await editor.OpenAsync(fixture.ProjectPath, path); Assert.Equal(expected, editor.Document.Graph!.Nodes.Single(n => n.Id == id).Options[0].Lock);
         editor.Clear();
+    });
+
+    [Fact]
+    public Task ChoiceEditor_PreservesOlderComparisonUntilAnOperatorIsChosen() => TextInputPresentationTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        var optionLock = new OptionLockSettings { Variable = "coins", CompareVariable = "price", Operator = ScriptComparison.Greater };
+        var choice = new ScriptNode
+        {
+            Id = "choice", Kind = ScriptNodeKind.Choice,
+            Options = [new ScriptOption { Text = "Купить", Lock = optionLock }, new ScriptOption { Text = "Уйти" }]
+        };
+        graph.Nodes.Add(choice);
+        string path = fixture.Write("game/scenes/legacy-choice.knegraph", graph.Serialize());
+        var editor = new ScriptEditor();
+        await editor.OpenAsync(fixture.ProjectPath, path);
+        editor.SelectGraphBlocks([choice.Id]);
+        var row = ChoiceRow(editor, 0);
+        var comparison = Named<ComboBox>(row, "Оператор сравнения");
+        Assert.Equal(new[] { "==", "!=" }, comparison.Items.Cast<string>());
+        var effect = Named<ComboBox>(row, "Вид блокировки");
+        effect.SelectedValue = "strike";
+        await editor.SaveAsync();
+        Assert.Equal(optionLock with { Effect = "strike" }, Current());
+        Named<ComboBox>(ChoiceRow(editor, 0), "Оператор сравнения").SelectedItem = "!=";
+        Assert.Equal(ScriptComparison.NotEqual, Current()!.Operator);
+        editor.Clear();
+
+        OptionLockSettings? Current() => editor.Document!.Graph!.Nodes.Single(node => node.Id == choice.Id).Options[0].Lock;
+    });
+
+    [Fact]
+    public Task ChoiceEditor_EffectDropdownDisplaysTheRuntimeSamples() => TextInputPresentationTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var editor = new ScriptEditor();
+        var host = Host(editor);
+        EditorTheme.Apply(host, "kne");
+        host.Width = 1100;
+        host.Height = 700;
+        try
+        {
+            host.Show();
+            await editor.OpenAsync(fixture.ProjectPath, fixture.Write("game/scenes/effects.knegraph", VisualScript.Create().Serialize()));
+            editor.AddBlock(ScriptNodeKind.Choice);
+            var row = ChoiceRow(editor, 0);
+            Press(Named<Button>(row, "Раскрыть настройки. Вариант 1"));
+            var effect = Named<ComboBox>(row, "Вид блокировки");
+            effect.BringIntoView();
+            host.UpdateLayout();
+            Assert.Equal("dim", effect.SelectedValue);
+            effect.IsDropDownOpen = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            var popup = Assert.IsType<Popup>(effect.Template.FindName("PART_Popup", effect));
+            var surface = Assert.IsAssignableFrom<FrameworkElement>(popup.Child);
+            var samples = AccessibilityPresentationTests.Descendants(surface).OfType<ChoiceLockEffectPreview>().ToArray();
+            Assert.Equal(new[] { "dim", "strike", "glitch", "hide", "scramble" }, samples.Select(sample => sample.EffectKey));
+            Assert.Equal(.45, samples[0].Opacity);
+            Assert.Same(TextDecorations.Strikethrough, samples[1].TextDecorations);
+            Assert.All(samples, sample => Assert.True(sample.Animate));
+            CaptureChoiceEditor(surface, "choice-effect-dropdown.png");
+            effect.IsDropDownOpen = false;
+        }
+        finally { host.Close(); }
     });
 
     [Fact]
@@ -234,9 +311,9 @@ public sealed class ChoicePresentationTests
     });
 
     [Theory]
-    [InlineData(1500, 950)]
-    [InlineData(1100, 700)]
-    public Task ChoiceEditor_OneExpandedRowFitsAndBadgeMatchesConnectedPort(int width, int height) => TextInputPresentationTests.Sta(async () =>
+    [InlineData(1500, 950, ScriptNodeKind.Choice)]
+    [InlineData(1100, 700, ScriptNodeKind.TimedChoice)]
+    public Task ChoiceEditor_AnswerExpansionKeepsSettingsAndBadgesIndependent(int width, int height, ScriptNodeKind kind) => TextInputPresentationTests.Sta(async () =>
     {
         using var fixture = new TempProject();
         var editor = new ScriptEditor();
@@ -248,45 +325,65 @@ public sealed class ChoicePresentationTests
         {
             host.Show();
             await editor.OpenAsync(fixture.ProjectPath, fixture.Write("game/scenes/layout.knegraph", VisualScript.Create().Serialize()));
-            editor.AddBlock(ScriptNodeKind.Choice);
+            editor.AddBlock(kind);
             string id = editor.Document!.Graph!.Nodes.Last().Id;
             Assert.True(editor.ConnectGraphPorts(id, 0, "dialogue", null));
-            editor.ApplyChoicePresentation(true, true);
+            editor.ApplyChoicePresentation(true, false);
             var first = ChoiceRow(editor, 0);
             var second = ChoiceRow(editor, 1);
-            Named<TextBox>(first, "Вариант 1").Text = "Попросить проводника открыть дверь в Восточное крыло";
+            var name = Named<TextBox>(first, "Вариант 1");
+            string answer = "Попросить проводника открыть дверь в Восточное крыло";
+            name.Text = answer;
             ((TextBox)editor.FindName("SceneTextInput")).Text = "Как попасть в Восточное крыло?";
+            host.UpdateLayout();
+            var arrow = Named<Button>(first, "Развернуть текст ответа");
+            Assert.True(arrow.IsVisible);
+            Assert.False(Named<Button>(second, "Развернуть текст ответа").IsVisible);
+            Assert.Equal(1, name.LineCount);
+            var badge = Named<Border>(first, "Вариант 1, ярлык");
+            Assert.Equal(new Thickness(0), badge.BorderThickness);
+            var badgeColor = Assert.IsType<Border>(badge.Child);
+            Assert.Equal("1", Assert.IsType<TextBlock>(badgeColor.Child).Text);
+            badge.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
+            badge.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent });
+            var firstLock = Named<CheckBox>(first, "Блокировать при выполнении условия");
+            Assert.False(firstLock.IsVisible);
+            Press(arrow);
+            host.UpdateLayout();
+            Assert.Equal("Свернуть текст ответа", AutomationProperties.GetName(arrow));
+            Assert.True(name.LineCount > 1);
+            Assert.False(firstLock.IsVisible);
+            Assert.Equal(answer, editor.Document.Graph!.Nodes.Last().Options[0].Text);
+            CaptureChoiceEditor(editor, $"choice-editor-expanded-{width}.png");
+            Press(arrow);
+            host.UpdateLayout();
+            Assert.Equal(1, name.LineCount);
             Press(Named<Button>(first, "Раскрыть настройки. Вариант 1"));
             Press(Named<Button>(second, "Раскрыть настройки. Вариант 2"));
-            var firstLock = Named<CheckBox>(first, "Блокировать при выполнении условия");
             Assert.False(firstLock.IsVisible);
             Press(Named<Button>(first, "Раскрыть настройки. Вариант 1"));
             Assert.False(Named<CheckBox>(second, "Блокировать при выполнении условия").IsVisible);
             firstLock.IsChecked = true;
             host.UpdateLayout();
-            var name = Named<TextBox>(first, "Вариант 1");
             var expand = Named<Button>(first, "Свернуть настройки. Вариант 1");
-            Assert.Equal("⌃", expand.Content);
+            Assert.Equal("\uE713", Assert.IsType<TextBlock>(expand.Content).Text);
             Assert.True(firstLock.IsVisible);
-            var badge = Assert.IsType<Border>(Named<Button>(first, "Настройки варианта").Content);
-            Assert.Equal("1", Assert.IsType<TextBlock>(badge.Child).Text);
             var graph = (Canvas)editor.FindName("GraphCanvas");
             var port = Descendants(graph).OfType<GraphPort>().Single(item => item.NodeId == id && item.OutputIndex == 0);
-            Assert.Equal(((SolidColorBrush)port.Foreground).Color, ((SolidColorBrush)badge.Background).Color);
+            Assert.Equal(((SolidColorBrush)port.Foreground).Color, ((SolidColorBrush)badgeColor.Background).Color);
             Assert.InRange(name.ActualWidth, 90, width);
             Assert.True(name.TranslatePoint(new Point(name.ActualWidth, 0), editor).X <= expand.TranslatePoint(new Point(), editor).X);
             Assert.True(firstLock.ActualWidth <= ((FrameworkElement)first).ActualWidth);
 
-            if (Environment.GetEnvironmentVariable("KNE_EDITOR_RENDER") is { Length: > 0 } directory)
-            {
-                Directory.CreateDirectory(directory);
-                var bitmap = new RenderTargetBitmap((int)editor.ActualWidth, (int)editor.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(editor);
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                using var output = File.Create(Path.Combine(directory, $"choice-editor-{width}.png"));
-                encoder.Save(output);
-            }
+            CaptureChoiceEditor(editor, $"choice-editor-{width}.png");
+            Press(arrow);
+            name.Text = "Да";
+            host.UpdateLayout();
+            Assert.False(arrow.IsVisible);
+            Assert.Equal(TextWrapping.NoWrap, name.TextWrapping);
+            editor.ApplyChoicePresentation(false, true);
+            Assert.Empty(Assert.IsType<TextBlock>(badgeColor.Child).Text);
+            Assert.Equal("\uE70E", Assert.IsType<TextBlock>(expand.Content).Text);
         }
         finally { host.Close(); }
     });
@@ -412,6 +509,18 @@ public sealed class ChoicePresentationTests
         public Task<GameCheckpoint> GetCheckpointAsync(CancellationToken token = default) => throw new NotSupportedException();
         public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken token = default) => throw new NotSupportedException();
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private static void CaptureChoiceEditor(FrameworkElement element, string fileName)
+    {
+        if (Environment.GetEnvironmentVariable("KNE_EDITOR_RENDER") is not { Length: > 0 } directory) return;
+        Directory.CreateDirectory(directory);
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth), (int)Math.Ceiling(element.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = File.Create(Path.Combine(directory, fileName));
+        encoder.Save(output);
     }
 
     private static Window Host(object content) => new() { Content = content, Width = 600, Height = 400, ShowInTaskbar = false, ShowActivated = false, Left = -10000, Top = -10000 };

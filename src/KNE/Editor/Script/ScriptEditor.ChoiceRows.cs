@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -8,16 +9,27 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace KNE;
 
 public partial class ScriptEditor
 {
-    private sealed record ChoiceRow(Border View, TextBox NameInput, Button Badge, TextBlock Number,
-        Border BadgeColor, Button Expand, Button Delete, StackPanel Details, Action<Brush> PaintEffects, Action Validate);
+    private sealed record ChoiceRow(Border View, TextBox NameInput, Border Badge, TextBlock Number,
+        Border BadgeColor, Button Expand, Button Delete, StackPanel Details, Action Validate);
 
     private sealed record ChoiceDrag(ScriptEditor Editor, ChoiceRow Row);
+    private sealed record ChoiceLockEffect(string Key, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    private static readonly FontFamily ChoiceIconFont = new("Segoe MDL2 Assets");
+    private static readonly Geometry ExpandAnswerArrow = Geometry.Parse("M 4,0 V 8 M 0.5,4.5 L 4,8 7.5,4.5");
+    private static readonly Geometry CollapseAnswerArrow = Geometry.Parse("M 4,8 V 0 M 0.5,3.5 L 4,0 7.5,3.5");
+    private static readonly string[] ChoiceComparisons = ["==", "!=", ">", "<", ">=", "<="];
+    private static readonly string[] ChoiceVariableComparisons = ["==", "!="];
 
     private readonly List<ChoiceRow> choiceRows = [];
     private ChoiceRow? expandedChoice;
@@ -46,28 +58,39 @@ public partial class ScriptEditor
     {
         var option = node.Options[index];
         var details = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
-        var name = new TextBox { Text = option.Text, MaxLength = 16000, TextWrapping = TextWrapping.Wrap, IsUndoEnabled = false };
+        var name = new TextBox
+        {
+            Text = option.Text, MaxLength = 16000, MaxLines = 1, IsUndoEnabled = false,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
+        };
         var number = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
         var badgeColor = new Border { CornerRadius = new CornerRadius(10), Child = number };
-        var badge = ChoiceButton(badgeColor, "Настройки варианта", 28);
-        badge.Cursor = Cursors.SizeNS;
-        var indicator = new TextBlock { Text = "🔒", Margin = new Thickness(4, 3, 2, 0), FontSize = 12, VerticalAlignment = VerticalAlignment.Top, ToolTip = "Настроена блокировка" };
-        Visible(indicator, option.Lock != null);
-        var expand = ChoiceButton("⚙", "Настройки варианта", 24);
+        badgeColor.HorizontalAlignment = HorizontalAlignment.Center;
+        badgeColor.VerticalAlignment = VerticalAlignment.Center;
+        var badge = new Border
+        {
+            Child = badgeColor, Width = 24, Height = 20, VerticalAlignment = VerticalAlignment.Top,
+            Background = Brushes.Transparent, Cursor = Cursors.SizeNS
+        };
+        var textArrow = new Path { Data = ExpandAnswerArrow, StrokeThickness = 1.4, StrokeLineJoin = PenLineJoin.Round };
+        var expandText = ChoiceButton(textArrow, "Развернуть текст ответа", 20);
+        textArrow.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = expandText });
+        expandText.Visibility = Visibility.Collapsed;
+        var expand = ChoiceButton(new TextBlock { FontFamily = ChoiceIconFont, FontSize = 12 }, "Настройки варианта", 24);
         var delete = ChoiceButton("×", "Удалить вариант", 24);
         ToolTipService.SetShowOnDisabled(delete, true);
         var header = new DockPanel();
         DockPanel.SetDock(expand, Dock.Right);
         DockPanel.SetDock(delete, Dock.Right);
-        DockPanel.SetDock(indicator, Dock.Right);
+        DockPanel.SetDock(expandText, Dock.Right);
         header.Children.Add(badge);
         header.Children.Add(delete);
         header.Children.Add(expand);
-        header.Children.Add(indicator);
+        header.Children.Add(expandText);
         header.Children.Add(name);
         // Visual docking puts the editable name in the middle. Tab follows the reading order.
-        KeyboardNavigation.SetTabIndex(badge, 0);
-        KeyboardNavigation.SetTabIndex(name, 1);
+        KeyboardNavigation.SetTabIndex(name, 0);
+        KeyboardNavigation.SetTabIndex(expandText, 1);
         KeyboardNavigation.SetTabIndex(expand, 2);
         KeyboardNavigation.SetTabIndex(delete, 3);
         var body = new StackPanel();
@@ -81,22 +104,25 @@ public partial class ScriptEditor
             int current = choiceRows.IndexOf(row);
             return Selected?.Id == node.Id && current >= 0 ? Selected.Options.ElementAtOrDefault(current) : null;
         }
-        var handlers = PopulateChoiceDetails(details, option.Lock, ReadOption, indicator);
-        row = new ChoiceRow(view, name, badge, number, badgeColor, expand, delete, details, handlers.Paint, handlers.Validate);
+        var validate = PopulateChoiceDetails(details, option.Lock, ReadOption);
+        row = new ChoiceRow(view, name, badge, number, badgeColor, expand, delete, details, validate);
         choiceRows.Add(row);
         ChoiceRows.Children.Add(view);
 
         name.TextChanged += (_, args) =>
         {
             args.Handled = true;
+            RefreshTextExpansion();
             if (ReadOption() is not { } current || current.Text == name.Text) return;
             RememberPropertyText(name);
             current.Text = name.Text;
             RefreshCardText(Selected!);
             UpdateTitle();
         };
+        header.Loaded += (_, _) => RefreshTextExpansion();
+        header.SizeChanged += (_, args) => { if (args.WidthChanged) RefreshTextExpansion(); };
+        expandText.Click += (_, _) => SetTextExpanded(name.TextWrapping == TextWrapping.NoWrap);
         expand.Click += (_, _) => ToggleChoiceDetails(row);
-        badge.Click += (_, _) => ToggleChoiceDetails(row);
         delete.Click += (_, _) => Guard(() =>
         {
             int current = choiceRows.IndexOf(row);
@@ -118,19 +144,55 @@ public partial class ScriptEditor
         };
         HookChoiceRowDrag(row);
         return row;
+
+        void RefreshTextExpansion()
+        {
+            // Measure the space available with the arrow hidden. Including its width would make the
+            // same answer alternate between fitting and overflowing as the header lays out again.
+            double available = header.ActualWidth - badge.Width - expand.Width - expand.Margin.Left
+                - delete.Width - delete.Margin.Left - name.Padding.Left - name.Padding.Right
+                - name.BorderThickness.Left - name.BorderThickness.Right - 2;
+            if (available <= 0) return;
+            bool overflows = name.Text.AsSpan().IndexOfAny('\r', '\n') >= 0 ||
+                new FormattedText(name.Text, CultureInfo.CurrentUICulture, name.FlowDirection,
+                    new Typeface(name.FontFamily, name.FontStyle, name.FontWeight, name.FontStretch),
+                    name.FontSize, Brushes.Transparent, VisualTreeHelper.GetDpi(name).PixelsPerDip).WidthIncludingTrailingWhitespace > available;
+            if (!overflows && name.TextWrapping != TextWrapping.NoWrap) SetTextExpanded(false);
+            Visible(expandText, overflows);
+        }
+
+        void SetTextExpanded(bool expanded)
+        {
+            name.TextWrapping = expanded ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            name.MaxLines = expanded ? 8 : 1;
+            name.VerticalScrollBarVisibility = expanded ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            textArrow.Data = expanded ? CollapseAnswerArrow : ExpandAnswerArrow;
+            string label = expanded ? "Свернуть текст ответа" : "Развернуть текст ответа";
+            expandText.ToolTip = label;
+            AutomationProperties.SetName(expandText, label);
+        }
     }
 
     private void HookChoiceRowDrag(ChoiceRow row)
     {
         Point? origin = null;
-        row.Badge.PreviewMouseLeftButtonDown += (_, args) => origin = args.GetPosition(ChoiceRows);
-        row.Badge.PreviewMouseLeftButtonUp += (_, _) => origin = null;
+        row.Badge.PreviewMouseLeftButtonDown += (_, args) =>
+        {
+            if (row.Badge.CaptureMouse()) origin = args.GetPosition(ChoiceRows);
+            args.Handled = true;
+        };
+        row.Badge.PreviewMouseLeftButtonUp += (_, args) =>
+        {
+            row.Badge.ReleaseMouseCapture();
+            args.Handled = true;
+        };
+        row.Badge.LostMouseCapture += (_, _) => origin = null;
         row.Badge.PreviewMouseMove += (_, args) =>
         {
             if (origin is not { } start || args.LeftButton != MouseButtonState.Pressed) return;
             Vector delta = args.GetPosition(ChoiceRows) - start;
             if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-            origin = null;
+            row.Badge.ReleaseMouseCapture();
             DragDrop.DoDragDrop(row.Badge, new ChoiceDrag(this, row), DragDropEffects.Move);
             args.Handled = true;
         };
@@ -217,12 +279,12 @@ public partial class ScriptEditor
             string title = $"Вариант {index + 1}";
             row.NameInput.Name = "ChoiceOption" + index;
             AutomationProperties.SetName(row.NameInput, title);
+            AutomationProperties.SetName(row.Badge, $"{title}, ярлык");
             row.Badge.ToolTip = $"{title}. Перетащите для перемещения или используйте Ctrl+↑ / Ctrl+↓.";
-            row.Expand.Content = choiceChevron ? (expandedChoice == row ? "⌃" : "⌄") : "⚙";
+            ((TextBlock)row.Expand.Content).Text = choiceChevron ? (expandedChoice == row ? "\uE70E" : "\uE70D") : "\uE713";
             AutomationProperties.SetName(row.Expand, $"{(expandedChoice == row ? "Свернуть" : "Раскрыть")} настройки. {title}");
             row.Delete.IsEnabled = choiceRows.Count > MinimumChoiceOptions;
             row.Delete.ToolTip = row.Delete.IsEnabled ? "Удалить вариант" : MinimumChoiceOptionsHint;
-            row.PaintEffects(background);
         }
     }
 
@@ -248,8 +310,7 @@ public partial class ScriptEditor
         return button;
     }
 
-    private (Action<Brush> Paint, Action Validate) PopulateChoiceDetails(StackPanel panel, OptionLockSettings? saved,
-        Func<ScriptOption?> readOption, TextBlock indicator)
+    private Action PopulateChoiceDetails(StackPanel panel, OptionLockSettings? saved, Func<ScriptOption?> readOption)
     {
         var original = saved ?? new OptionLockSettings();
         var enabled = Check(panel, "Блокировать при выполнении условия", saved != null);
@@ -257,7 +318,9 @@ public partial class ScriptEditor
         panel.Children.Add(condition);
         var variable = Field(condition, "Переменная для проверки", original.Variable);
         var operand = Select(condition, "Второй операнд", ["Значение", "Переменная"], original.CompareVariable.Length > 0 ? 1 : 0);
-        var comparison = Select(condition, "Оператор сравнения", ["==", "!=", ">", "<", ">=", "<="], (int)original.Operator);
+        var comparison = Select(condition, "Оператор сравнения", ChoiceComparisons, (int)original.Operator);
+        var selectedComparison = original.Operator;
+        bool refreshingComparisons = false;
         var literalFields = new StackPanel();
         condition.Children.Add(literalFields);
         string[] types = ["boolean", "number", "string"];
@@ -268,24 +331,20 @@ public partial class ScriptEditor
         var right = Field(variableFields, "Вторая переменная", original.CompareVariable);
 
         panel.Children.Add(new Separator());
-        panel.Children.Add(new TextBlock { Text = "Вид блокировки" });
-        var effectsPanel = new WrapPanel { Margin = new Thickness(0, 3, 0, 6) };
-        panel.Children.Add(effectsPanel);
-        (string Key, string Icon, string Label)[] effects =
+        ChoiceLockEffect[] effects =
         [
-            ("dim", "◐", "Затемнение"), ("strike", "A̶", "Зачёркивание"), ("glitch", "ϟ", "Глитч"),
-            ("hide", "•••", "Скрытие букв"), ("scramble", "⟳", "Циклическое превращение")
+            new("dim", "Затемнение"), new("strike", "Зачёркивание"), new("glitch", "Глитч"),
+            new("hide", "Скрытие букв"), new("scramble", "Циклическое превращение")
         ];
-        string effect = original.Effect;
-        Brush accent = Brushes.SlateGray;
-        var effectButtons = new List<Button>();
-        foreach (var item in effects)
+        var effect = new ComboBox
         {
-            var button = ChoiceButton(item.Icon, item.Label, 31);
-            button.Height = 25;
-            effectButtons.Add(button);
-            effectsPanel.Children.Add(button);
-        }
+            ItemsSource = effects, SelectedValuePath = nameof(ChoiceLockEffect.Key), SelectedValue = original.Effect,
+            ItemTemplate = (DataTemplate)Resources["ChoiceLockEffectTemplate"], Margin = new Thickness(0, 3, 0, 6)
+        };
+        TextSearch.SetTextPath(effect, nameof(ChoiceLockEffect.Label));
+        AutomationProperties.SetName(effect, "Вид блокировки");
+        panel.Children.Add(new TextBlock { Text = "Вид блокировки" });
+        panel.Children.Add(effect);
 
         panel.Children.Add(new Separator());
         var showHint = Check(panel, "Показать пояснение при наведении", original.ShowHint);
@@ -303,20 +362,46 @@ public partial class ScriptEditor
 
         foreach (var box in new[] { variable, literal, right, hint })
             box.TextChanged += (_, args) => { args.Handled = true; Update(box); };
-        foreach (var box in new[] { operand, comparison, type }) box.SelectionChanged += (_, _) => Update(null);
+        RefreshComparisons(keepSavedComparison: true);
+        operand.SelectionChanged += (_, _) =>
+        {
+            RefreshComparisons(keepSavedComparison: false);
+            Update(null);
+        };
+        comparison.SelectionChanged += (_, _) =>
+        {
+            if (refreshingComparisons || comparison.SelectedIndex < 0) return;
+            selectedComparison = (ScriptComparison)comparison.SelectedIndex;
+            comparison.ToolTip = null;
+            Update(null);
+        };
+        type.SelectionChanged += (_, _) => Update(null);
+        effect.SelectionChanged += (_, _) => Update(null);
         foreach (var box in new[] { enabled, showHint })
         {
             box.Checked += (_, _) => Update(null);
             box.Unchecked += (_, _) => Update(null);
         }
         foreach (var placement in new[] { side, overlay }) placement.Checked += (_, _) => Update(null);
-        for (int index = 0; index < effects.Length; index++)
-        {
-            string key = effects[index].Key;
-            effectButtons[index].Click += (_, _) => { effect = key; Update(null); };
-        }
         RefreshFields();
-        return (Paint, () => _ = ReadSettings());
+        return () => _ = ReadSettings();
+
+        void RefreshComparisons(bool keepSavedComparison)
+        {
+            string[] symbols = operand.SelectedIndex == 1 ? ChoiceVariableComparisons : ChoiceComparisons;
+            // An older graph may compare two variables by order. Keep its saved condition until the
+            // author edits either selector, without offering that operator for new conditions.
+            if (!keepSavedComparison && (int)selectedComparison >= symbols.Length) selectedComparison = ScriptComparison.Equal;
+            refreshingComparisons = true;
+            try
+            {
+                comparison.ItemsSource = symbols;
+                int index = (int)selectedComparison;
+                comparison.SelectedIndex = index < symbols.Length ? index : -1;
+                comparison.ToolTip = index < symbols.Length ? null : $"Сохранённый оператор: {ChoiceComparisons[index]}";
+            }
+            finally { refreshingComparisons = false; }
+        }
 
         OptionLockSettings? ReadSettings()
         {
@@ -325,9 +410,9 @@ public partial class ScriptEditor
                 throw new ArgumentException("Укажите вторую переменную для сравнения.");
             var settings = new OptionLockSettings
             {
-                Variable = variable.Text.Trim(), Operator = (ScriptComparison)comparison.SelectedIndex,
+                Variable = variable.Text.Trim(), Operator = selectedComparison,
                 CompareVariable = operand.SelectedIndex == 1 ? right.Text.Trim() : "",
-                ValueType = types[type.SelectedIndex], Value = literal.Text, Effect = effect, ShowHint = showHint.IsChecked == true,
+                ValueType = types[type.SelectedIndex], Value = literal.Text, Effect = (string?)effect.SelectedValue ?? "dim", ShowHint = showHint.IsChecked == true,
                 Hint = hint.Text, HintPlacement = overlay.IsChecked == true ? "overlay" : "side"
             };
             settings.Validate();
@@ -346,7 +431,6 @@ public partial class ScriptEditor
                 if (source == null) Remember();
                 else RememberPropertyText(source);
                 option.Lock = settings;
-                Visible(indicator, settings != null);
                 UpdateTitle();
             }
             catch (ArgumentException error)
@@ -362,28 +446,6 @@ public partial class ScriptEditor
             Visible(variableFields, operand.SelectedIndex == 1);
             Visible(literalFields, operand.SelectedIndex != 1);
             Visible(hintFields, showHint.IsChecked == true);
-            Paint(accent);
-        }
-
-        void Paint(Brush color)
-        {
-            accent = color;
-            for (int index = 0; index < effects.Length; index++)
-            {
-                var button = effectButtons[index];
-                bool selected = effects[index].Key == effect;
-                if (selected)
-                {
-                    button.Background = color;
-                    button.Foreground = ColorOnChoiceBadge(color);
-                }
-                else
-                {
-                    button.ClearValue(Control.BackgroundProperty);
-                    button.ClearValue(Control.ForegroundProperty);
-                }
-                AutomationProperties.SetName(button, selected ? effects[index].Label + " (выбрано)" : effects[index].Label);
-            }
         }
 
         static CheckBox Check(Panel parent, string label, bool isChecked)

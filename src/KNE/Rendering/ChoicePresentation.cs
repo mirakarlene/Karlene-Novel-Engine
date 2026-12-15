@@ -40,17 +40,24 @@ public sealed class ChoiceOptionButton : Button
 
     /// <summary>Whether this answer can advance the story.</summary>
     public bool IsAvailable => option.IsEnabled;
-    internal bool Animated => !option.IsEnabled && option.Effect is "glitch" or "hide" or "scramble";
+    internal bool Animated => !option.IsEnabled && EffectUsesAnimation(option.Effect);
     internal bool IsAnimating { get; set; }
     protected override void OnClick() { if (IsAvailable && IsEnabled) base.OnClick(); }
 
     internal void ApplyEffect(double seconds, bool animate)
     {
         IsAnimating = animate && Animated;
-        InlineTextPresentation.Apply(label, option.Text); label.TextDecorations = null;
+        ApplyLabelEffect(label, option.Text, option.IsEnabled ? null : option.Effect, seconds, animate);
+    }
+
+    internal static bool EffectUsesAnimation(string effect) => effect is "glitch" or "hide" or "scramble";
+
+    // The editor previews the same label effect without creating an interactive runtime choice.
+    internal static void ApplyLabelEffect(TextBlock label, string text, string? effect, double seconds, bool animate)
+    {
+        InlineTextPresentation.Apply(label, text); label.TextDecorations = null;
         label.Opacity = 1; label.RenderTransform = Transform.Identity;
-        if (option.IsEnabled) return;
-        switch (option.Effect)
+        switch (effect)
         {
             case "dim": label.Opacity = .45; break;
             case "strike": label.TextDecorations = TextDecorations.Strikethrough; break;
@@ -59,10 +66,10 @@ public sealed class ChoiceOptionButton : Button
                 label.Opacity = animate ? .65 + .3 * Math.Abs(Math.Sin(seconds * 31)) : .7;
                 break;
             case "hide":
-                if (!(animate && Math.Sin(seconds * 2.5) > .65)) label.Text = Conceal(InlineText.Parse(option.Text).Text, false, animate ? seconds : 0, false);
+                if (!(animate && Math.Sin(seconds * 2.5) > .65)) label.Text = Conceal(InlineText.Parse(text).Text, false, animate ? seconds : 0, false);
                 break;
             case "scramble":
-                if (!(animate && Math.Sin(seconds * 2) > .4)) label.Text = Conceal(InlineText.Parse(option.Text).Text, false, animate ? seconds : 0, true);
+                if (!(animate && Math.Sin(seconds * 2) > .4)) label.Text = Conceal(InlineText.Parse(text).Text, false, animate ? seconds : 0, true);
                 break;
         }
     }
