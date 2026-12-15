@@ -60,6 +60,8 @@ internal sealed class GraphResizeThumb : Thumb
 public partial class ScriptEditor
 {
     private readonly Dictionary<(string NodeId, int? Output), GraphPort> graphPorts = [];
+    private readonly Dictionary<(string NodeId, int Output), TextBlock> graphOutputLabels = [];
+    private bool choiceColorsQueued;
     private readonly Dictionary<string, Rectangle> cardShadows = [];
     private BlockGlowMode blockGlow = BlockGlowMode.Medium;
     private bool smoothBlockGlow = true;
@@ -116,7 +118,7 @@ public partial class ScriptEditor
     private void RenderCanvasGraph()
     {
         ApplyPluginTexture();
-        GraphCanvas.Children.Clear(); cards.Clear(); links.Clear(); graphPorts.Clear(); resizeHandles.Clear(); cardShadows.Clear();
+        GraphCanvas.Children.Clear(); cards.Clear(); links.Clear(); graphPorts.Clear(); graphOutputLabels.Clear(); resizeHandles.Clear(); cardShadows.Clear();
         TextOptions.SetTextFormattingMode(GraphCanvas, TextFormattingMode.Display);
         TextOptions.SetTextRenderingMode(GraphCanvas, TextRenderingMode.ClearType);
         if (Document?.Graph is not { } graph) return;
@@ -176,6 +178,12 @@ public partial class ScriptEditor
                 };
                 Grid.SetRow(label, index); ports.Children.Add(label);
                 label.SetResourceReference(TextBlock.ForegroundProperty, "Editor.Muted");
+                graphOutputLabels.Add((node.Id, index), label);
+                if (IsChoice(node))
+                {
+                    label.ContextMenu = CreateChoicePortMenu(node.Id, index);
+                    output.ContextMenu = CreateChoicePortMenu(node.Id, index);
+                }
             }
             contents.Children.Add(ports);
             var card = new Border
@@ -208,9 +216,19 @@ public partial class ScriptEditor
                 if (category == "shaders" && !adapted) header.Background = ShaderRainbow.Create(header);
                 title.Foreground = graph.IsVisualLua ? new SolidColorBrush(presentation.Foreground) : node.Kind == ScriptNodeKind.Start ? Brushes.Black : node.Kind == ScriptNodeKind.End ? Brushes.White : adapted ? new SolidColorBrush(presentation.Foreground) : CalculationCompiler.IsCalculation(node.Kind) || graph.IsShader || category == "shaders" ? Brushes.Black : Brushes.White;
                 badge.Foreground = title.Foreground;
-                foreach (var port in ports.Children.OfType<GraphPort>()) port.Foreground = tint;
+                foreach (var port in ports.Children.OfType<GraphPort>())
+                    port.Foreground = IsChoice(node) && port.OutputIndex is { } outputIndex ? ChoicePortColor(node, outputIndex) : tint;
                 shadow.Fill = tint;
                 UpdateBlockGlow(shadow);
+                if (card.IsLoaded && !choiceColorsQueued)
+                {
+                    choiceColorsQueued = true;
+                    Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+                    {
+                        choiceColorsQueued = false;
+                        RefreshChoicePortColors();
+                    });
+                }
             });
             card.PreviewMouseLeftButtonDown += (_, args) =>
             {
@@ -226,14 +244,64 @@ public partial class ScriptEditor
             card.SizeChanged += (_, _) => RenderLinks();
         }
         RefreshCardSelection(); RenderLinks();
+        RefreshChoicePortColors();
     }
+
+    private void RefreshChoicePortColors()
+    {
+        if (Document?.Graph is not { } graph) return;
+        foreach (var node in graph.Nodes.Where(IsChoice))
+            for (int index = 0; index < node.Options.Count; index++)
+                if (graphPorts.TryGetValue((node.Id, index), out var port)) port.Foreground = ChoicePortColor(node, index);
+        RefreshChoiceRows();
+    }
+
+    private ContextMenu CreateChoicePortMenu(string id, int index)
+    {
+        var menu = new ContextMenu();
+        var rename = new MenuItem { Header = "Переименовать выход" };
+        rename.Click += (_, _) => Guard(() =>
+        {
+            if (Selected?.Id != id) SelectNode(id);
+            if (Selected?.Id == id && index < choiceRows.Count)
+            {
+                var row = choiceRows[index];
+                FocusChoiceName(row);
+                row.NameInput.SelectAll();
+            }
+        });
+        menu.Items.Add(rename);
+        return menu;
+    }
+
+    private void RefreshCardText(ScriptNode node)
+    {
+        if (cards.TryGetValue(node.Id, out var card) && card.Child is StackPanel contents &&
+            contents.Children.OfType<TextBlock>().FirstOrDefault() is { } summary)
+            summary.Text = Summary(node);
+        int index = 0;
+        foreach (var output in node.Outputs())
+        {
+            if (graphOutputLabels.TryGetValue((node.Id, index), out var label)) label.Text = output.Label;
+            if (graphPorts.TryGetValue((node.Id, index), out var port))
+            {
+                port.Content = output.Label;
+                port.ToolTip = PortTooltip(node, output.Label);
+            }
+            index++;
+        }
+    }
+
+    private static string PortTooltip(ScriptNode node, string label) =>
+        IsChoice(node) ? label + " · потяните к входу или к соседнему варианту. Правая кнопка — снять связь."
+            : label + " · потяните к входу. Правая кнопка — отсоединить.";
 
     private GraphPort CreateGraphPort(ScriptNode node, int? output, Brush color, string label)
     {
         var port = new GraphPort
         {
             NodeId = node.Id, OutputIndex = output, Foreground = color, Content = label,
-            ToolTip = output is >= 0 ? label + " · потяните к входу. Правая кнопка — отсоединить."
+            ToolTip = output is >= 0 ? PortTooltip(node, label)
                 : "Вход · потяните к выходу другого блока"
         };
         graphPorts.Add((node.Id, output), port);
@@ -275,12 +343,12 @@ public partial class ScriptEditor
         port.MouseRightButtonUp += (_, e) => Guard(() =>
         {
             if (ShaderLibrary.IsData(node)) { DisconnectShaderPort(port); e.Handled = true; return; }
-            if (output is not { } index || Document?.Graph == null) return;
-            ApplyProperties(repaint: false);
-            var graph = Document.Graph;
-            var current = graph.Nodes.Single(n => n.Id == node.Id);
-            if (current.Outputs().ElementAt(index).Target != null) { Remember(); current.SetOutput(index, null); }
-            pendingConnection = null; RenderGraph(); UpdateTitle(); e.Handled = true;
+            if (output is not (>= 0 and var index) || Document?.Graph == null) return;
+            var current = Document.Graph.Nodes.FirstOrDefault(item => item.Id == node.Id);
+            if (IsChoice(current) && current!.Options.ElementAtOrDefault(index)?.Target == null) return;
+            GraphScroll.Focus();
+            DisconnectGraphOutput(node.Id, index);
+            e.Handled = true;
         });
         return port;
     }
@@ -316,6 +384,9 @@ public partial class ScriptEditor
     internal bool ConnectGraphPorts(string firstNode, int? firstOutput, string secondNode, int? secondOutput)
     {
         if (Document?.Graph is { } model && model.Nodes.Any(node => (node.Id == firstNode || node.Id == secondNode) && ShaderLibrary.IsData(node))) return ConnectShaderPorts(firstNode, firstOutput ?? -1, secondNode, secondOutput ?? -1);
+        if (firstNode == secondNode && firstOutput is >= 0 and var fromIndex && secondOutput is >= 0 and var toIndex &&
+            Document?.Graph?.Nodes.FirstOrDefault(node => node.Id == firstNode) is { } choice)
+            return MoveChoiceOption(choice, fromIndex, toIndex);
         bool firstIsOutput = firstOutput is >= 0, secondIsOutput = secondOutput is >= 0;
         if (firstIsOutput == secondIsOutput || firstNode == secondNode || Document?.Graph is not { } graph) return false;
         string source = firstIsOutput ? firstNode : secondNode;
@@ -348,7 +419,7 @@ public partial class ScriptEditor
     private void ClearCanvasInteraction()
     {
         CancelPortDrag();
-        graphPorts.Clear(); resizeHandles.Clear();
+        graphPorts.Clear(); graphOutputLabels.Clear(); resizeHandles.Clear();
     }
 
     private Point PortAnchor(string nodeId, int? output)

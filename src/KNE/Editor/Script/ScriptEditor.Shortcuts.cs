@@ -14,6 +14,12 @@ public partial class ScriptEditor
         bool graph = Document.IsVisual && GraphMode.IsChecked == true && !IsTextEditingSource(source);
         if (action == "file.save") { await GuardAsync(SaveAsync); return true; }
         if (action == "blocks.search") { if (!graph || !IsGraphSource(source)) return false; Guard(OpenQuickSearch); return true; }
+        if (OwnsGraphUndo(source) && action is "edit.undo" or "edit.redo")
+        {
+            if (action == "edit.undo") Undo_Click(this, new RoutedEventArgs());
+            else Redo_Click(this, new RoutedEventArgs());
+            return true;
+        }
         if (graph)
         {
             var key = action switch { "blocks.delete" => Key.Delete, "blocks.duplicate" => Key.D, "edit.copy" => Key.C, "edit.paste" => Key.V, "edit.undo" => Key.Z, "edit.redo" => Key.Y, _ => Key.None };

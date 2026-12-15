@@ -4,6 +4,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -113,7 +114,8 @@ public partial class ScriptEditor : UserControl
     private bool updating;
     private bool saving;
     private bool propertyDraft;
-    private bool editingDialogueText;
+    private TextBox? editingPropertyText;
+    private TextBox? invalidPropertyText;
     private string? selectedId;
     private (string Id, int Port)? pendingConnection;
     private readonly Stack<string> undo = new();
@@ -152,10 +154,15 @@ public partial class ScriptEditor : UserControl
         ComparisonInput.ItemsSource = Enum.GetValues<ScriptComparison>().Select((value, index) =>
             new { Label = new[] { "=", "≠", ">", "<", "≥", "≤" }[index], Value = value }).ToArray();
         foreach (var input in new[]
-                     { SpeakerInput, OptionsInput, PathInput, VariableInput, ValueInput, FunctionNameInput })
+                     { SpeakerInput, OptionsInput, PathInput, VariableInput, ValueInput })
             input.TextChanged += (_, _) => TrackProperties();
         SceneTextInput.TextChanged += SceneText_Changed;
-        SceneTextInput.LostKeyboardFocus += (_, _) => editingDialogueText = false;
+        FunctionNameInput.TextChanged += (_, _) => SyncPropertyText(FunctionNameInput);
+        FunctionNameInput.LostKeyboardFocus += EndPropertyTextEdit;
+        BlockPropertiesView.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(PropertyText_Changed));
+        BlockPropertiesView.LostKeyboardFocus += EndPropertyTextEdit;
+        BlockPropertiesView.PreviewKeyDown += PropertyUndo_KeyDown;
+        FunctionNameInput.PreviewKeyDown += PropertyUndo_KeyDown;
         foreach (var input in new[] { PositionInput, ValueTypeInput, ComparisonInput })
             input.SelectionChanged += (_, _) => TrackProperties();
         SpeakerInput.TextChanged += (_, _) =>
@@ -182,21 +189,81 @@ public partial class ScriptEditor : UserControl
     private void SceneText_Changed(object sender, TextChangedEventArgs args)
     {
         if (updating || Selected is not { } node) return;
-        if (!IsDialogue(node.Kind))
-        {
-            TrackProperties();
-            return;
-        }
         if (node.Text == SceneTextInput.Text) return;
-
-        // Keep one undo step for continuous typing in the same field.
-        if (!editingDialogueText) Remember();
-        editingDialogueText = true;
+        RememberPropertyText(SceneTextInput);
         node.Text = SceneTextInput.Text;
-        if (cards.TryGetValue(node.Id, out var card) && card.Child is StackPanel contents &&
-            contents.Children.OfType<TextBlock>().FirstOrDefault() is { } summary)
-            summary.Text = Summary(node);
+        RefreshCardText(node);
         UpdateTitle();
+    }
+
+    private void PropertyText_Changed(object sender, TextChangedEventArgs args)
+    {
+        if (updating || args.OriginalSource is not TextBox field || field == SceneTextInput) return;
+        if (field.GetBindingExpression(TextBox.TextProperty) is { } binding)
+        {
+            for (DependencyObject? parent = VisualTreeHelper.GetParent(field); parent != null; parent = VisualTreeHelper.GetParent(parent))
+            {
+                if (parent is not DataGridCell) continue;
+                binding.UpdateSource();
+                TrackProperties();
+                break;
+            }
+        }
+        if (propertyDraft) SyncPropertyText(field);
+    }
+
+    private void SyncPropertyText(TextBox field)
+    {
+        if (updating) return;
+        try
+        {
+            ApplyProperties(liveField: field);
+            if (invalidPropertyText == field)
+            {
+                invalidPropertyText = null;
+                EditorStatus.Text = "";
+            }
+        }
+        catch (Exception error) when (IsInvalidPropertyDraft(error))
+        {
+            // Intermediate input such as an empty number stays in the field until it becomes valid.
+            invalidPropertyText = field;
+            EditorStatus.Text = error.Message;
+        }
+    }
+
+    private static bool IsInvalidPropertyDraft(Exception error) =>
+        error is ArgumentException or InvalidDataException or FormatException or InvalidOperationException or OverflowException;
+
+    private void EndPropertyTextEdit(object sender, KeyboardFocusChangedEventArgs args)
+    {
+        if (args.OldFocus == editingPropertyText) editingPropertyText = null;
+    }
+
+    private void RememberPropertyText(TextBox field)
+    {
+        if (editingPropertyText != field) Remember();
+        editingPropertyText = field;
+    }
+
+    private void PropertyUndo_KeyDown(object sender, KeyEventArgs args)
+    {
+        if (args.Handled || !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || args.Key is not (Key.Z or Key.Y) ||
+            !OwnsGraphUndo(args.OriginalSource as DependencyObject)) return;
+        if (args.Key == Key.Z) Undo_Click(this, new RoutedEventArgs());
+        else Redo_Click(this, new RoutedEventArgs());
+        args.Handled = true;
+    }
+
+    private bool OwnsGraphUndo(DependencyObject? source)
+    {
+        if (Document?.IsVisual != true || source is not TextBox field) return false;
+        if (field == FunctionNameInput) return true;
+        // The logical inspector tree also exists before layout and after detaching it into its own window.
+        for (DependencyObject? parent = field; parent != null; parent = LogicalTreeHelper.GetParent(parent) ??
+                 (parent is Visual visual ? VisualTreeHelper.GetParent(visual) : null))
+            if (parent == BlockPropertiesView) return true;
+        return false;
     }
 
     /// <summary>Opens a scene after the caller has resolved unsaved changes.</summary>
@@ -282,11 +349,13 @@ public partial class ScriptEditor : UserControl
         selectedIds.Clear();
         pendingConnection = null;
         propertyDraft = false;
-        editingDialogueText = false;
+        editingPropertyText = null;
+        invalidPropertyText = null;
         undo.Clear();
         redo.Clear();
         CodeEditor.Clear();
         GraphCanvas.Children.Clear();
+        UpdateChoiceRows(null);
         cards.Clear();
         links.Clear();
         CodeMode.IsEnabled = GraphMode.IsEnabled = SaveButton.IsEnabled = RunButton.IsEnabled =
@@ -427,6 +496,7 @@ public partial class ScriptEditor : UserControl
 
     private void Remember()
     {
+        editingPropertyText = null;
         if (Document?.Graph == null) return;
         undo.Push(Document.Graph.Serialize());
         TrimHistory(undo);
@@ -445,7 +515,7 @@ public partial class ScriptEditor : UserControl
 
     private void Undo_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        ApplyProperties();
+        if (!ApplyDraftForHistory()) return;
         if (Document?.Graph is { } model && undo.TryPop(out string? previous))
         {
             redo.Push(model.Serialize());
@@ -457,7 +527,7 @@ public partial class ScriptEditor : UserControl
 
     private void Redo_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        ApplyProperties();
+        if (!ApplyDraftForHistory()) return;
         if (Document?.Graph is { } model && redo.TryPop(out string? next))
         {
             undo.Push(model.Serialize());
@@ -467,6 +537,19 @@ public partial class ScriptEditor : UserControl
         }
         else if (Document?.IsVisual == false) CodeEditor.Redo();
     });
+
+    private bool ApplyDraftForHistory()
+    {
+        if (!propertyDraft && Document?.Graph?.FunctionName == FunctionNameInput.Text.Trim()) return true;
+        try { ApplyProperties(validateChoices: false); return true; }
+        catch (Exception error) when (IsInvalidPropertyDraft(error))
+        {
+            UpdateProperties();
+            UpdateTitle();
+            EditorStatus.Text = "Черновик свойств отменён.";
+            return false;
+        }
+    }
 
     private void Repaint()
     {
@@ -493,7 +576,7 @@ public partial class ScriptEditor : UserControl
     {
         updating = true;
         propertyDraft = false;
-        editingDialogueText = false;
+        editingPropertyText = null;
         try
         {
             var node = Selected;
@@ -505,6 +588,7 @@ public partial class ScriptEditor : UserControl
             SelectedTitle.Text = node?.Title ?? "";
             ApplyPropertiesButton.IsEnabled = DeleteBlockButton.IsEnabled = node != null;
             UpdateExtendedProperties(node);
+            UpdateChoiceRows(node);
             if (Document?.Graph?.IsShader == true)
             {
                 foreach (var field in new UIElement[] { SpeakerField, TextField, OptionsField, PathField, PositionField, LoopInput, VariableField, ComparisonField, TransitionHelp }) Visible(field, false);
@@ -532,7 +616,8 @@ public partial class ScriptEditor : UserControl
             ComparisonInput.SelectedValue = node.Comparison;
             Visible(SpeakerField, IsDialogue(node.Kind));
             Visible(TextField, IsDialogue(node.Kind) || node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Comment or ScriptNodeKind.Title or ScriptNodeKind.ConsoleWrite);
-            Visible(OptionsField, node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch);
+            SceneTextLabel.Text = IsChoice(node) ? "Текст вопроса" : "Текст / вопрос";
+            Visible(OptionsField, node.Kind is ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch);
             OptionsLabel.Text = node.Kind == ScriptNodeKind.RandomBranch ? "Названия случайных веток — по одному на строку" : node.Kind == ScriptNodeKind.Switch ? "Значения case — по одному на строку" : node.Kind is ScriptNodeKind.Parallel or ScriptNodeKind.Async ? "Названия веток — по одному на строку" : "Ответы — по одному на строку";
             Visible(PathField,
                 node.Kind is ScriptNodeKind.Background or ScriptNodeKind.Character or ScriptNodeKind.Music
@@ -561,31 +646,55 @@ public partial class ScriptEditor : UserControl
         }
     }
 
-    private void ApplyProperties(bool repaint = true)
+    private void ApplyProperties(bool repaint = true, TextBox? liveField = null, bool validateChoices = true)
     {
-        editingDialogueText = false;
-        if (Document?.Graph is { IsVisualLua: false } graph && FunctionNameInput.Text.Trim() != graph.FunctionName)
-        {
-            var renamed = VisualScript.Parse(graph.Serialize());
-            renamed.FunctionName = FunctionNameInput.Text.Trim();
-            _ = renamed.Serialize();
-            Remember(); Document.Graph = renamed;
-        }
+        if (liveField == null && validateChoices) ValidateChoiceRows();
         var node = Selected;
-        if (node == null || Document?.Graph is not { } model) { propertyDraft = false; UpdateTitle(); return; }
-        // Dialogue text is already in the model. Leave untouched dialogue properties as they were loaded.
-        if (IsDialogue(node.Kind) && !propertyDraft) { UpdateTitle(); return; }
+        if (Document?.Graph is not { } model) return;
+        bool rename = !model.IsVisualLua && FunctionNameInput.Text.Trim() != model.FunctionName;
+        if (liveField == FunctionNameInput && !rename) return;
+        bool applyNode = node != null && liveField != FunctionNameInput && (propertyDraft || liveField == null && !IsDialogue(node.Kind));
+        if (!rename && !applyNode) { UpdateTitle(); return; }
         // Edit a copy first so invalid draft properties cannot damage the current document.
-        var copy = VisualScript.Parse(model.Serialize());
-        var changed = copy.Nodes.Single(n => n.Id == node.Id);
+        string previous = model.Serialize();
+        var copy = VisualScript.Parse(previous);
+        if (rename && (liveField == null || liveField == FunctionNameInput)) copy.FunctionName = FunctionNameInput.Text.Trim();
+        var changed = applyNode ? copy.Nodes.Single(n => n.Id == node!.Id) : null;
+        if (node != null && changed != null) ReadBlockFields(node, changed);
+        if (copy.Serialize() == previous)
+        {
+            if (applyNode) propertyDraft = false;
+            UpdateTitle();
+            return;
+        }
+        if (liveField == null) Remember();
+        else RememberPropertyText(liveField);
+        Document.Graph = copy;
+        if (applyNode) propertyDraft = false;
+        if (repaint && changed != null)
+        {
+            // Only a port count change needs a full layout. Leave the graph and its input state alive while typing.
+            if (liveField == null || node!.Outputs().Count() != changed.Outputs().Count()) RenderGraph();
+            else RefreshCardText(changed);
+        }
+        UpdateTitle();
+    }
 
+    private void ReadBlockFields(ScriptNode node, ScriptNode changed)
+    {
         if (IsDialogue(node.Kind)) { changed.Speaker = SpeakerInput.Text; changed.SpeakerId = selectedSpeakerId; }
         if (IsDialogue(node.Kind) || node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Comment or ScriptNodeKind.Title or ScriptNodeKind.ConsoleWrite) changed.Text = SceneTextInput.Text;
-        if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch)
+        if (node.Kind is ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch)
         {
             string[] labels = OptionsInput.Text.Replace("\r", "").TrimEnd('\n').Split('\n');
             changed.Options = labels.Select((label, i) => new ScriptOption
                 { Text = label, Target = i < node.Options.Count ? node.Options[i].Target : null, Weight = i < node.Options.Count ? node.Options[i].Weight : 1, Lock = i < node.Options.Count ? node.Options[i].Lock : null }).ToList();
+            if (node.Options.Count != changed.Options.Count && node.TargetInputs is { } inputs)
+            {
+                changed.TargetInputs = inputs.Where(port => port.Key < Math.Min(node.Options.Count, changed.Options.Count)).ToDictionary();
+                if (node.Kind == ScriptNodeKind.Switch && inputs.TryGetValue(node.Options.Count, out int fallbackInput))
+                    changed.TargetInputs[changed.Options.Count] = fallbackInput;
+            }
         }
 
         ApplyExtendedProperties(changed);
@@ -604,18 +713,6 @@ public partial class ScriptEditor : UserControl
 
         if (node.Kind is ScriptNodeKind.Condition or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.While or ScriptNodeKind.WaitCondition && ComparisonInput.SelectedValue is ScriptComparison comparison)
             changed.Comparison = comparison;
-        if (copy.Serialize() == model.Serialize())
-        {
-            propertyDraft = false;
-            UpdateTitle();
-            return;
-        }
-
-        Remember();
-        Document.Graph = copy;
-        propertyDraft = false;
-        if (repaint) RenderGraph();
-        UpdateTitle();
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e) => Guard(() =>

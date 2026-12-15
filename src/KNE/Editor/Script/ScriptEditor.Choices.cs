@@ -30,40 +30,6 @@ public partial class ScriptEditor
             });
             ExtendedProperties.Children.Add(new TextBlock { Text = "Если вариант по умолчанию заблокирован, движок выберет первый доступный ответ. Таймер приостанавливается вместе с игрой.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 8) });
         }
-        ExtendedProperties.Children.Add(new TextBlock { Text = "Условия блокировки ответов. После добавления строк примените свойства, чтобы настроить новые варианты.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) });
-        for (int i = 0; i < node.Options.Count; i++)
-        {
-            int index = i; var current = node.Options[i].Lock ?? new OptionLockSettings();
-            var panel = new StackPanel();
-            var expander = new Expander { Header = $"{i + 1}. {node.Options[i].Text}", Content = panel, Margin = new Thickness(0, 0, 0, 8) };
-            ExtendedProperties.Children.Add(expander);
-            string prefix = "ChoiceLock" + i;
-            var enabled = Check(prefix + "Enabled", "Блокировать при выполнении условия", node.Options[i].Lock is not null, panel);
-            var variable = Text(prefix + "Variable", "Переменная state / флаг", current.Variable, panel);
-            var comparison = Combo(prefix + "Operator", "Сравнение", Enum.GetValues<ScriptComparison>(), (int)current.Operator, panel);
-            var compareVariable = Text(prefix + "CompareVariable", "Сравнить с переменной state (пусто — со значением ниже)", current.CompareVariable, panel);
-            var type = Combo(prefix + "ValueType", "Тип значения", new[] { "boolean", "number", "string" }, Array.IndexOf(new[] { "boolean", "number", "string" }, current.ValueType), panel);
-            var literal = Text(prefix + "Value", "Значение (true / false для флага)", current.Value, panel);
-            var effects = new[] { "dim", "strike", "glitch", "hide", "scramble" };
-            var effect = Combo(prefix + "Effect", "Вид блокировки", new[] { "Затемнение", "Зачёркивание", "Глитч", "Скрытие букв", "Циклическое превращение букв" }, Array.IndexOf(effects, current.Effect), panel);
-            var showHint = Check(prefix + "ShowHint", "Показать пояснение при наведении", current.ShowHint, panel);
-            var hint = Text(prefix + "Hint", "Пояснение", current.Hint, panel);
-            var placement = Combo(prefix + "HintPlacement", "Положение пояснения", new[] { "Поверх варианта", "Рядом с вариантом" }, current.HintPlacement == "overlay" ? 0 : 1, panel);
-            extendedEdits.Add(value =>
-            {
-                if (index >= value.Options.Count) return;
-                if (enabled.IsChecked != true) { value.Options[index].Lock = null; return; }
-                var result = new OptionLockSettings
-                {
-                    Variable = variable.Text.Trim(), Operator = (ScriptComparison)Math.Max(0, comparison.SelectedIndex),
-                    CompareVariable = compareVariable.Text.Trim(), ValueType = (string?)type.SelectedItem ?? "boolean", Value = literal.Text,
-                    Effect = effects[Math.Max(0, effect.SelectedIndex)], ShowHint = showHint.IsChecked == true,
-                    Hint = hint.Text, HintPlacement = placement.SelectedIndex == 0 ? "overlay" : "side"
-                };
-                result.Validate(); value.Options[index].Lock = result;
-            });
-        }
-
         TextBox Text(string name, string label, string value, Panel panel)
         {
             var field = new TextBox { Name = name, Text = value, Margin = new Thickness(0, 3, 0, 8) };
@@ -76,10 +42,88 @@ public partial class ScriptEditor
             panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }); panel.Children.Add(field);
             field.SelectionChanged += (_, _) => TrackProperties(); return field;
         }
-        CheckBox Check(string name, string label, bool value, Panel panel)
+    }
+    private const int MinimumChoiceOptions = 2;
+    private const int MaximumChoiceOptions = 20;
+    private const string MinimumChoiceOptionsHint = "Нужен минимум два варианта";
+
+    private static bool IsChoice(ScriptNode? node) => node?.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice;
+
+    private void AddChoiceOption_Click(object sender, RoutedEventArgs args) => Guard(() =>
+    {
+        if (Selected is not { } node || !IsChoice(node) || node.Options.Count >= MaximumChoiceOptions) return;
+        Remember();
+        pendingConnection = null;
+        node.Options.Add(new ScriptOption());
+        var row = AddChoiceRow(node, node.Options.Count - 1);
+        CompleteChoiceStructureEdit();
+        AnimateNewChoiceRow(row);
+        FocusChoiceName(row);
+    });
+
+    private void RemoveChoiceOption(ScriptNode node, int index)
+    {
+        if (node.Options.Count > MinimumChoiceOptions) EditChoiceOrder(node, index, null);
+    }
+
+    private bool MoveChoiceOption(ScriptNode node, int from, int to)
+    {
+        if (!IsChoice(node) || from == to || (uint)from >= node.Options.Count || (uint)to >= node.Options.Count) return false;
+        EditChoiceOrder(node, from, to);
+        return true;
+    }
+
+    private void EditChoiceOrder(ScriptNode node, int from, int? to)
+    {
+        Remember();
+        // Keep the destination input and the timer default attached to the answer, even when its index changes.
+        var inputs = node.Options.Select((option, index) => (option, input: node.TargetInput(index)))
+            .ToDictionary(item => item.option, item => item.input);
+        var timer = node.ChoiceSettings ?? new ChoiceSettings();
+        var defaultOption = node.Options.ElementAtOrDefault(timer.DefaultOption - 1);
+        var moving = node.Options[from];
+        node.Options.RemoveAt(from);
+        if (to is { } destination) node.Options.Insert(destination, moving);
+        node.TargetInputs = node.Options.Select((option, index) => (index, input: inputs[option]))
+            .Where(item => item.input != 0).ToDictionary(item => item.index, item => item.input);
+        if (node.TargetInputs.Count == 0) node.TargetInputs = null;
+        if (node.Kind == ScriptNodeKind.TimedChoice)
         {
-            var field = new CheckBox { Name = name, Content = label, IsChecked = value, Margin = new Thickness(0, 3, 0, 8) }; panel.Children.Add(field);
-            field.Checked += (_, _) => TrackProperties(); field.Unchecked += (_, _) => TrackProperties(); return field;
+            int currentDefault = defaultOption == null ? -1 : node.Options.IndexOf(defaultOption);
+            int fallback = currentDefault >= 0 ? currentDefault + 1 : Math.Min(from + 1, node.Options.Count);
+            if (fallback != timer.DefaultOption) node.ChoiceSettings = timer with { DefaultOption = fallback };
+            if (Selected?.Id == node.Id && ExtendedProperties.Children.OfType<TextBox>()
+                    .FirstOrDefault(input => input.Name == "ChoiceDefaultOption") is { } field &&
+                field.Text == timer.DefaultOption.ToString(CultureInfo.InvariantCulture))
+            {
+                updating = true;
+                try { field.Text = fallback.ToString(CultureInfo.InvariantCulture); }
+                finally { updating = false; }
+            }
         }
+        if (Selected?.Id == node.Id) MoveOrRemoveChoiceRow(from, to);
+        CompleteChoiceStructureEdit();
+    }
+
+    internal void DisconnectGraphOutput(string nodeId, int index)
+    {
+        pendingConnection = null;
+        if (Document?.Graph?.Nodes.FirstOrDefault(node => node.Id == nodeId) is not { } current ||
+            current.Outputs().ElementAtOrDefault(index).Target == null) return;
+        if (IsChoice(current) && current.Options.Count > MinimumChoiceOptions)
+        {
+            RemoveChoiceOption(current, index);
+            return;
+        }
+        Remember();
+        current.SetOutput(index, null);
+        CompleteChoiceStructureEdit();
+    }
+
+    private void CompleteChoiceStructureEdit()
+    {
+        pendingConnection = null;
+        RenderGraph();
+        UpdateTitle();
     }
 }

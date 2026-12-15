@@ -35,7 +35,7 @@ public partial class ScriptEditor
     private void GraphPan_Start(object sender, MouseButtonEventArgs e)
     {
         for (DependencyObject? target = e.OriginalSource as DependencyObject; target != null && target != GraphScroll; target = VisualTreeHelper.GetParent(target))
-            if (target is Button) return;
+            if (target is Button or FrameworkElement { ContextMenu: not null }) return;
         panning = true; panStart = e.GetPosition(GraphScroll); panOrigin = new Point(CanvasPan.X, CanvasPan.Y);
         GraphScroll.CaptureMouse(); GraphScroll.Cursor = Cursors.SizeAll; e.Handled = true;
     }

@@ -58,11 +58,15 @@ public sealed class AccessibilityUiTests
             Find<ComboBox>(window, "ThemeInput").SelectedValue = "aurora";
             Assert.Equal("tritanopia", BlockAccessibility.GetMode(window));
             objects.SelectedValue = "stars";
+            Find<ComboBox>(window, "ChoiceBadgeInput").SelectedIndex = 1;
+            Find<ComboBox>(window, "ChoiceExpandInput").SelectedIndex = 1;
             Assert.Equal("stars", Find<WelcomeBubbles>(window, "WelcomeBubbleField").ObjectKind);
             await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");
             var stored = await fixture.Store.LoadAsync();
             Assert.Equal("tritanopia", stored.AccessibilityMode); Assert.Equal("stars", stored.WelcomeObjects); Assert.Equal("aurora", stored.Theme);
             Assert.Equal("Карлена", stored.UserName); Assert.Equal([project], stored.RecentProjects); Assert.Equal(historyTime, stored.ProjectLastOpened[project]);
+            Assert.True(stored.NumberChoiceBadges);
+            Assert.True(stored.ChoiceChevron);
             Assert.Equal(graphics.Value, stored.Graphics); Assert.Equal("opengl", stored.Graphics.Api); Assert.Equal(32, stored.Graphics.ResourceCacheLimitMb);
             Render(window, "settings-accessibility.png");
             var restored = Create(fixture.Store);
@@ -78,6 +82,8 @@ public sealed class AccessibilityUiTests
                 var restoredRadios = AccessibilityPresentationTests.Descendants(Find<ItemsControl>(restored, "AccessibilityCards")).OfType<RadioButton>().ToArray();
                 Assert.Single(restoredRadios, radio => radio.IsChecked == true && Mode(radio) == "tritanopia");
                 Assert.Equal("stars", Find<ComboBox>(restored, "WelcomeObjectInput").SelectedValue);
+                Assert.Equal(1, Find<ComboBox>(restored, "ChoiceBadgeInput").SelectedIndex);
+                Assert.Equal(1, Find<ComboBox>(restored, "ChoiceExpandInput").SelectedIndex);
             }
             finally { restored.Close(); }
         }
@@ -113,6 +119,8 @@ public sealed class AccessibilityUiTests
                 Assert.InRange(bounds.Top, -1, size.Height + 1); Assert.InRange(bounds.Bottom, 0, size.Height + 1);
             }
             FitsInWindow(projects); FitsInWindow(design); FitsInWindow(render); FitsInWindow(graphics);
+            FitsInWindow(Find<ComboBox>(window, "ChoiceBadgeInput"));
+            FitsInWindow(Find<ComboBox>(window, "ChoiceExpandInput"));
             Assert.True(Bounds(projects, root).Right < Bounds(design, root).Left);
             Assert.Equal(Bounds(projects, root).Left, Bounds(render, root).Left, 1);
             Assert.True(Bounds(render, root).Top > Bounds(projects, root).Bottom);
