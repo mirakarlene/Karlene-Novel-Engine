@@ -3,6 +3,7 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace KNE;
 
@@ -74,6 +75,10 @@ public sealed record ChoiceOptionState(string Text, bool IsEnabled, string Effec
 /// <summary>Remaining authoritative scene time; the player UI only displays this state.</summary>
 public sealed record ChoiceTimerState(double Seconds, double RemainingSeconds, string Display);
 
+/// <summary>Placement of the answers. The question stays in the dialogue box.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ChoicePlacement>))]
+public enum ChoicePlacement { Dialogue, AboveCenter }
+
 /// <summary>Configuration accepted by kne_choice; labels and predicates are never Lua source.</summary>
 public sealed record ChoiceRequest
 {
@@ -83,13 +88,20 @@ public sealed record ChoiceRequest
     public IReadOnlyList<ChoiceRequestOption> Options { get; init; } = [];
     /// <summary>Optional countdown; null waits for explicit player selection.</summary>
     public ChoiceSettings? Timer { get; init; }
+    /// <summary>Null uses the layout of older graphs and scripted choices.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChoicePlacement? Placement { get; init; }
+
+    internal static string AnswerLabel(string text, int index) => string.IsNullOrWhiteSpace(text)
+        ? "Вариант " + (index + 1).ToString(CultureInfo.InvariantCulture) : text;
 
     /// <summary>Validates all options and the optional countdown before resolving predicates.</summary>
     public void Validate()
     {
         if (Prompt == null || Prompt.Length > 16000 || Options == null || Options.Count is < 1 or > 20 ||
-            Options.Any(o => o == null || string.IsNullOrWhiteSpace(o.Text) || o.Text.Length > 16000))
-            throw new ArgumentException("Выбор требует от 1 до 20 непустых ответов и текст до 16000 символов.");
+            Options.Any(o => o?.Text == null || o.Text.Length > 16000))
+            throw new ArgumentException("Выбор требует от 1 до 20 строк ответа и текст до 16000 символов.");
+        if (Placement is { } placement && !Enum.IsDefined(placement)) throw new ArgumentException("Неизвестное расположение ответов.");
         Timer?.Validate(Options.Count);
         foreach (var option in Options) option.Lock?.Validate();
     }

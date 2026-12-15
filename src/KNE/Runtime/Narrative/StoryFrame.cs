@@ -20,6 +20,9 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     public IReadOnlyList<ChoiceOptionState>? ChoiceOptions { get; init; }
     /// <summary>Authoritative countdown of the visible timed choice.</summary>
     public ChoiceTimerState? ChoiceTimer { get; init; }
+    /// <summary>Answer placement selected for this frame; null preserves the legacy layout.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ChoicePlacement? ChoicePlacement { get; init; }
     public CharacterProfile? Character { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SpeakerColorOverride { get; init; }

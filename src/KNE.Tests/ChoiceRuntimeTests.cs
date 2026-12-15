@@ -49,7 +49,8 @@ public sealed class ChoiceSettingsTests
     public void ChoiceRequest_RejectsEmptyNullAndOversizedLists_AndKeepsOriginalOrdering()
     {
         Assert.Throws<ArgumentException>(() => new ChoiceRequest().Validate());
-        Assert.Throws<ArgumentException>(() => new ChoiceRequest { Options = [new("")] }.Validate());
+        Assert.Throws<ArgumentException>(() => new ChoiceRequest { Options = [new(null!)] }.Validate());
+        new ChoiceRequest { Options = [new("")] }.Validate();
         Assert.Throws<ArgumentException>(() => new ChoiceRequest { Options = Enumerable.Repeat(new ChoiceRequestOption("x"), 21).ToArray() }.Validate());
         var request = new ChoiceRequest { Options = Enumerable.Range(1, 20).Select(i => new ChoiceRequestOption(i.ToString())).ToArray() };
         request.Validate();
@@ -200,7 +201,9 @@ public sealed class ChoiceRuntimeTests
     [Fact]
     public async Task Worker_TransportsLocksTimerAndSaveReplay_AndRejectsDisabledWithoutKillingSession()
     {
-        using var fixture = Scene(Request(new OptionLockSettings(), new ChoiceSettings { Seconds = 2, TimerDisplay = "numeric" }), "state.locked=true");
+        var request = Request(new OptionLockSettings(), new ChoiceSettings { Seconds = 2, TimerDisplay = "numeric" })
+            with { Placement = ChoicePlacement.AboveCenter };
+        using var fixture = Scene(request, "state.locked=true");
         var project = await fixture.LoadAsync();
         await using var worker = new ProcessGameSession(project, _ => { });
         await worker.StartAsync();
@@ -208,11 +211,13 @@ public sealed class ChoiceRuntimeTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => worker.ChooseAsync(1));
         Assert.Equal(process, worker.WorkerProcessId);
         Assert.Equal("choice", worker.Story.Kind);
+        Assert.Equal(ChoicePlacement.AboveCenter, worker.Story.ChoicePlacement);
         await worker.TickAsync(.5);
         Assert.Equal(1.5, worker.Story.ChoiceTimer!.RemainingSeconds);
         var checkpoint = await worker.GetCheckpointAsync();
         await using var restored = new ProcessGameSession(project, _ => { });
         await restored.RestoreAsync(checkpoint);
+        Assert.Equal(ChoicePlacement.AboveCenter, restored.Story.ChoicePlacement);
         Assert.Equal("numeric", restored.Story.ChoiceTimer!.Display);
         Assert.False(restored.Story.ChoiceOptions![0].IsEnabled);
         await restored.TickAsync(1.5);
@@ -289,6 +294,28 @@ public sealed class ChoiceRuntimeTests
 
 public sealed class ChoiceCompilerTests
 {
+    [Theory]
+    [InlineData(ScriptNodeKind.Choice, null)]
+    [InlineData(ScriptNodeKind.Choice, ChoicePlacement.AboveCenter)]
+    [InlineData(ScriptNodeKind.TimedChoice, ChoicePlacement.Dialogue)]
+    public async Task GraphChoice_BlankAnswerKeepsItsBranchAndPlacement(ScriptNodeKind kind, ChoicePlacement? placement)
+    {
+        using var fixture = new TempProject();
+        var graph = Graph();
+        var node = graph.Nodes.Single(node => node.Id == "choice");
+        node.Kind = kind;
+        node.ChoicePlacement = placement;
+        node.Options[1].Text = "  ";
+        var parsed = VisualScript.Parse(graph.Serialize());
+        Assert.Equal(placement, parsed.Nodes.Single(node => node.Id == "choice").ChoicePlacement);
+        await using var runtime = new LuaRuntime(await VisualScriptTests.LoadGraphAsync(fixture, parsed), _ => { }, interactive: true);
+        await runtime.StartAsync();
+        Assert.Equal(placement, runtime.Story.ChoicePlacement);
+        Assert.Equal("Вариант 2", runtime.Story.Options[1]);
+        await runtime.ChooseAsync(2);
+        Assert.Equal("second", runtime.Story.Text);
+    }
+
     [Fact]
     public async Task TimedChoice_MissingConfigurationUsesTenSecondsAndFirstAnswer()
     {

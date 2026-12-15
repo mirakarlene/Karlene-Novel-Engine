@@ -188,6 +188,11 @@ public sealed class ScriptEditorTests
             Assert.Equal(2, choices.Length);
             choices[0].Text = "Домой";
             choices[1].Text = "Конец";
+            var placement = (ComboBox)editor.FindName("ChoicePlacementInput");
+            Assert.Equal(0, placement.SelectedIndex);
+            Assert.Equal(ChoicePlacement.AboveCenter, choice.ChoicePlacement);
+            placement.SelectedIndex = 1;
+            Assert.Equal(ChoicePlacement.Dialogue, choice.ChoicePlacement);
             Assert.Contains("*", ((TextBlock)editor.FindName("DocumentTitle")).Text);
             Connect(canvas, "start", 0, choice.Id);
             Connect(canvas, choice.Id, 0, "dialogue");
@@ -205,7 +210,8 @@ public sealed class ScriptEditorTests
             ((RadioButton)editor.FindName("CodeMode")).IsChecked = true;
             var code = (KrlCodeEditor)editor.FindName("CodeEditor");
             Assert.True(code.IsReadOnly);
-            Assert.Contains("choice(\"Куда?\", {\"Домой\", \"Конец\"})", code.Text);
+            Assert.Contains("local answer = kne_choice(", code.Text);
+            Assert.Contains("Dialogue", code.Text);
             Assert.Contains("d(\"Алиса\", \"Возвращаемся домой.\")", code.Text);
             Assert.Equal(Visibility.Collapsed, ((Grid)editor.FindName("GraphPanel")).Visibility);
             ((RadioButton)editor.FindName("GraphMode")).IsChecked = true;
@@ -215,6 +221,7 @@ public sealed class ScriptEditorTests
             await editor.OpenAsync(fixture.ProjectPath, path);
             Assert.Equal("Алиса", editor.Document.Graph!.Nodes.Single(n => n.Id == "dialogue").Speaker);
             Assert.Equal(choice.Id, editor.Document.Graph.Nodes.Single(n => n.Id == "start").Next);
+            Assert.Equal(ChoicePlacement.Dialogue, editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).ChoicePlacement);
             Assert.Equal(new[] { "Домой", "Конец" },
                 editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).Options.Select(o => o.Text));
             Select(canvas, choice.Id);

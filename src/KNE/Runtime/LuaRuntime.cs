@@ -621,6 +621,7 @@ public sealed partial class LuaRuntime : IGameSession
     {
         string original = JsonSerializer.Serialize(new { frame.Kind, frame.Speaker, frame.Text, frame.Options, frame.Completed });
         if (frame.WaitForKey) original += "|inline-key";
+        if (frame.Kind == "choice" && frame.ChoicePlacement is { } placement) original += "|choice-" + placement;
         if (frame.Character is null && frame.TextEffect is null && frame.RemainingSeconds is null && frame.IsSkippable && frame.EraseProgress == 0 && frame.Input is null && frame.ChoiceOptions is null && frame.ChoiceTimer is null && frame.VisibleSuffix is null && frame.VisiblePrefix is null) return original;
         string narrative = original + JsonSerializer.Serialize(new { frame.Character, frame.TextEffect, frame.RemainingSeconds, frame.IsSkippable, frame.EraseProgress });
         if (frame.Input != null) narrative += JsonSerializer.Serialize(new { frame.Input, frame.InputFeedback });

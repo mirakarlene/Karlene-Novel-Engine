@@ -23,7 +23,7 @@ public sealed partial class LuaRuntime
                 local duration = tonumber(result[2])
                 return coroutine.yield(kne_event_location({kind = "choice", text = result[6 + #labels], options = labels,
                     choice_states = result[1], seconds = duration >= 0 and duration or nil, source_choice = json,
-                    default_option = tonumber(result[3]), timer_display = result[4]}))
+                    default_option = tonumber(result[3]), timer_display = result[4], choice_placement = result[7 + #labels]}))
             end
             """, "KNE choices");
     }
@@ -38,7 +38,7 @@ public sealed partial class LuaRuntime
             request.Validate();
             using var state = lua!["state"] as LuaTable ?? throw new ArgumentException("state должен оставаться таблицей.");
             string Text(string text) => InlineText.ToMarkup(ResolveInline(text));
-            var options = request.Options.Select(option => new ChoiceOptionState(Text(option.Text),
+            var options = request.Options.Select((option, index) => new ChoiceOptionState(Text(ChoiceRequest.AnswerLabel(option.Text, index)),
                 option.Lock == null || !IsLocked(option.Lock, state), option.Lock?.Effect ?? "dim",
                 option.Lock is { ShowHint: true } locked ? Text(locked.Hint) : "", option.Lock?.HintPlacement ?? "side")).ToArray();
             int firstEnabled = Array.FindIndex(options, option => option.IsEnabled);
@@ -48,7 +48,7 @@ public sealed partial class LuaRuntime
             return new[] { "", JsonSerializer.Serialize(options, EngineSettings.JsonOptions),
                 (request.Timer?.Seconds ?? -1).ToString("R", CultureInfo.InvariantCulture), fallback.ToString(CultureInfo.InvariantCulture),
                 request.Timer?.TimerDisplay ?? "", options.Length.ToString(CultureInfo.InvariantCulture) }
-                .Concat(options.Select(option => option.Text)).Append(Text(request.Prompt)).ToArray();
+                .Concat(options.Select(option => option.Text)).Append(Text(request.Prompt)).Append(request.Placement?.ToString() ?? "").ToArray();
         }
         catch (Exception error) when (error is ArgumentException or JsonException or System.IO.InvalidDataException)
         { return ["kne_choice: " + error.Message]; }
@@ -92,7 +92,13 @@ public sealed partial class LuaRuntime
             JsonSerializer.Deserialize<ChoiceOptionState[]>(json, NarrativeValidation.JsonOptions) : null;
         ChoiceTimerState? timer = value["seconds"] is { } seconds ?
             new(Convert.ToDouble(seconds), Convert.ToDouble(value["remaining"] ?? seconds), value["timer_display"] as string ?? "bar") : null;
-        return frame with { ChoiceOptions = options, ChoiceTimer = timer };
+        var placement = (value["choice_placement"] as string) switch
+        {
+            nameof(ChoicePlacement.Dialogue) => (ChoicePlacement?)ChoicePlacement.Dialogue,
+            nameof(ChoicePlacement.AboveCenter) => ChoicePlacement.AboveCenter,
+            _ => null
+        };
+        return frame with { ChoiceOptions = options, ChoiceTimer = timer, ChoicePlacement = placement };
     }
 
     private static bool IsChoiceEnabled(StoryFrame frame, int option) =>

@@ -11,10 +11,10 @@ public partial class ScenePreview
     private GameplayUiPresenter? gameplayUi;
     private readonly Dictionary<string, Button> previewUiButtons = [];
 
-    private void ApplyGameplayUi(SceneVisuals visuals)
+    private void ApplyGameplayUi(SceneVisuals visuals, StoryFrame story)
     {
         if (project is null) return;
-        gameplayUi ??= new(SceneArea, DialoguePanel, SpeakerText, DialogueText, ChoicePanel, previewUiButtons, project.Path, assets);
+        gameplayUi ??= new(SceneArea, DialoguePanel, SpeakerText, DialogueText, ChoicePanel, ShaderUiLayer, previewUiButtons, project.Path, assets);
         foreach (string target in GameplayUiStyle.ButtonTargets.Where(target => target is not ("choice" or "auto_save")))
         {
             bool configured = visuals.UiConfigurations.Any(entry => entry.Target == target);
@@ -32,7 +32,7 @@ public partial class ScenePreview
             if (previewUiButtons.TryGetValue(target, out var existing))
                 existing.Visibility = configured ? Visibility.Visible : Visibility.Collapsed;
         }
-        gameplayUi.Apply(visuals);
+        gameplayUi.Apply(visuals, story);
     }
 
     private void ResetGameplayUi()

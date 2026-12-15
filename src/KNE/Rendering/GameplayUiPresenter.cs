@@ -18,6 +18,7 @@ internal sealed class GameplayUiPresenter
     private readonly TextBlock speaker;
     private readonly TextBlock text;
     private readonly StackPanel choices;
+    private readonly Grid choiceLayer;
     private readonly IReadOnlyDictionary<string, Button> buttons;
     private readonly string root;
     private readonly Dictionary<DependencyObject, Dictionary<DependencyProperty, object>> originals = [];
@@ -26,30 +27,45 @@ internal sealed class GameplayUiPresenter
     private readonly bool ownsCache;
     private GameplayUiConfiguration[]? rendered;
     private Button[] renderedChoices = [];
+    private ChoicePlacement? renderedChoicePlacement;
+    private Grid? centeredChoiceArea;
 
     public GameplayUiPresenter(Grid scene, Border dialogue, TextBlock speaker, TextBlock text, StackPanel choices,
-        IReadOnlyDictionary<string, Button> buttons, string root, SceneAssetCache? assets = null)
+        Grid choiceLayer, IReadOnlyDictionary<string, Button> buttons, string root, SceneAssetCache? assets = null)
     {
         this.scene = scene; this.dialogue = dialogue; this.speaker = speaker; this.text = text;
-        this.choices = choices; this.buttons = buttons; this.root = root;
+        this.choices = choices; this.choiceLayer = choiceLayer; this.buttons = buttons; this.root = root;
         ownsCache = assets == null; this.assets = assets ?? new();
     }
 
-    public void Apply(SceneVisuals visuals)
+    public void Apply(SceneVisuals visuals, StoryFrame story)
     {
         var currentChoices = choices.Children.OfType<Button>().ToArray();
-        if ((ReferenceEquals(rendered, visuals.UiConfigurations) || rendered is not null && rendered.SequenceEqual(visuals.UiConfigurations)) && currentChoices.SequenceEqual(renderedChoices)) return;
+        var placement = story.Kind == "choice" ? story.ChoicePlacement : null;
+        if (placement == renderedChoicePlacement && currentChoices.SequenceEqual(renderedChoices) &&
+            (ReferenceEquals(rendered, visuals.UiConfigurations) || rendered is not null && rendered.SequenceEqual(visuals.UiConfigurations))) return;
         var focused = Keyboard.FocusedElement as UIElement;
         Restore();
+        if (placement == ChoicePlacement.AboveCenter)
+            MoveChoicesAboveCenter(visuals.UiConfigurations.LastOrDefault(entry => entry.Target == "choice")?.Style.Width ?? 600);
         foreach (var entry in visuals.UiConfigurations)
         {
             if (entry.Target == "dialogue") ApplyDialogue(entry.Style);
             else if (entry.Target == "choice")
             {
-                MoveToScene(choices, dialogue);
-                ApplyGeometry(choices, entry.Style, false);
-                Set(choices, FrameworkElement.WidthProperty, entry.Style.Width);
-                foreach (var button in currentChoices) ApplyButton(button, entry.Style, position: false);
+                // Older choices can still be positioned by Configure Button. An explicit placement
+                // takes precedence over that geometry while retaining its button styling.
+                if (placement == null)
+                {
+                    MoveToScene(choices, dialogue);
+                    ApplyGeometry(choices, entry.Style, false);
+                    Set(choices, FrameworkElement.WidthProperty, entry.Style.Width);
+                }
+                foreach (var button in currentChoices)
+                {
+                    ApplyButton(button, entry.Style, position: false);
+                    if (placement != null) Set(button, FrameworkElement.WidthProperty, double.NaN);
+                }
             }
             else if (buttons.TryGetValue(entry.Target, out var button))
             {
@@ -59,13 +75,14 @@ internal sealed class GameplayUiPresenter
         }
         rendered = visuals.UiConfigurations;
         renderedChoices = currentChoices;
+        renderedChoicePlacement = placement;
         if (focused is { IsVisible: true, IsEnabled: true, IsKeyboardFocused: false }) focused.Focus();
     }
 
     public void Reset()
     {
         var focused = Keyboard.FocusedElement as UIElement;
-        Restore(); rendered = null; renderedChoices = []; if (ownsCache) assets.Clear();
+        Restore(); rendered = null; renderedChoices = []; renderedChoicePlacement = null; if (ownsCache) assets.Clear();
         if (focused is { IsVisible: true, IsEnabled: true, IsKeyboardFocused: false }) focused.Focus();
     }
 
@@ -136,19 +153,50 @@ internal sealed class GameplayUiPresenter
 
     private void MoveToScene(FrameworkElement child, FrameworkElement? visibilitySource)
     {
-        if (child.Parent is not DependencyObject parent || ReferenceEquals(parent, scene)) return;
-        int index = parent is Panel panel ? panel.Children.IndexOf(child) : 0;
-        if (parent is Panel oldPanel) oldPanel.Children.Remove(child);
-        else if (parent is Decorator decorator) decorator.Child = null;
-        else throw new InvalidOperationException("Неподдерживаемый контейнер UI.");
-        moved.Add((child, parent, index));
-        scene.Children.Add(child);
+        if (!MoveToPanel(child, scene)) return;
         Set(child, Panel.ZIndexProperty, 10);
         if (visibilitySource is not null)
         {
             Remember(child, UIElement.VisibilityProperty);
             BindingOperations.SetBinding(child, UIElement.VisibilityProperty, new Binding(nameof(UIElement.Visibility)) { Source = visibilitySource });
         }
+    }
+
+    private bool MoveToPanel(FrameworkElement child, Panel destination)
+    {
+        if (child.Parent is not DependencyObject parent || ReferenceEquals(parent, destination)) return false;
+        int index = parent is Panel panel ? panel.Children.IndexOf(child) : 0;
+        if (parent is Panel oldPanel) oldPanel.Children.Remove(child);
+        else if (parent is Decorator decorator) decorator.Child = null;
+        else throw new InvalidOperationException("Неподдерживаемый контейнер UI.");
+        moved.Add((child, parent, index));
+        destination.Children.Add(child);
+        return true;
+    }
+
+    private void MoveChoicesAboveCenter(double width)
+    {
+        // The middle band centers the list at 41% of the viewport. The scroll area keeps
+        // long lists above the standard dialogue box at every supported viewport size.
+        var area = new Grid();
+        foreach (int share in new[] { 20, 42, 38 })
+            area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(share, GridUnitType.Star) });
+        Panel.SetZIndex(area, 10);
+        foreach (var property in new[] { UIElement.VisibilityProperty, UIElement.OpacityProperty, UIElement.IsHitTestVisibleProperty })
+            BindingOperations.SetBinding(area, property, new Binding(property.Name) { Source = dialogue });
+        var host = new Grid();
+        var scroll = new ScrollViewer
+        {
+            Content = host, Width = Math.Min(width, 960), Margin = new Thickness(28, 0, 28, 0),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        Grid.SetRow(scroll, 1);
+        area.Children.Add(scroll);
+        choiceLayer.Children.Add(area);
+        centeredChoiceArea = area;
+        MoveToPanel(choices, host);
+        Set(choices, FrameworkElement.MarginProperty, new Thickness(0));
     }
 
     private void Set(DependencyObject target, DependencyProperty property, object value)
@@ -167,11 +215,16 @@ internal sealed class GameplayUiPresenter
     {
         foreach (var item in moved.AsEnumerable().Reverse())
         {
-            scene.Children.Remove(item.Child);
+            if (item.Child.Parent is Panel current) current.Children.Remove(item.Child);
             if (item.Parent is Panel panel) panel.Children.Insert(Math.Min(item.Index, panel.Children.Count), item.Child);
             else if (item.Parent is Decorator decorator) decorator.Child = item.Child;
         }
         moved.Clear();
+        if (centeredChoiceArea is { } area)
+        {
+            choiceLayer.Children.Remove(area);
+            centeredChoiceArea = null;
+        }
         foreach (var (target, properties) in originals)
             foreach (var (property, value) in properties)
             {

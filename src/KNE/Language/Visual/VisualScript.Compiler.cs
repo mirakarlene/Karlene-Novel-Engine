@@ -108,11 +108,12 @@ public sealed partial class VisualScript
                     break;
                 case ScriptNodeKind.Choice:
                 case ScriptNodeKind.TimedChoice:
-                    if (node.Kind == ScriptNodeKind.Choice && node.Options.All(o => o.Lock == null))
-                        Line($"local answer = choice({Quote(node.Text)}, {{{string.Join(", ", node.Options.Select(o => Quote(o.Text)))}}})");
+                    if (node.Kind == ScriptNodeKind.Choice && node.ChoicePlacement == null && node.Options.All(o => o.Lock == null))
+                        Line($"local answer = choice({Quote(node.Text)}, {{{string.Join(", ", node.Options.Select((o, index) => Quote(ChoiceRequest.AnswerLabel(o.Text, index))))}}})");
                     else
                     {
                         var request = new ChoiceRequest { Prompt = node.Text, Options = node.Options.Select(o => new ChoiceRequestOption(o.Text, o.Lock)).ToArray(),
+                            Placement = node.ChoicePlacement,
                             Timer = node.Kind == ScriptNodeKind.TimedChoice ? node.ChoiceSettings ?? new ChoiceSettings() : null };
                         Line($"local answer = kne_choice({Quote(System.Text.Json.JsonSerializer.Serialize(request, EngineSettings.JsonOptions))})");
                     }
@@ -361,7 +362,9 @@ public sealed partial class VisualScript
                 (node.Kind == ScriptNodeKind.Script && extension is not (".lua" or ".krl" or ".cs")))
                 Fail(node, "выберите файл .lua / .cs, для скрипта также доступен .krl");
         }
-        if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch &&
+        if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice && node.Options.Count == 0)
+            Fail(node, "укажите от 1 до 20 вариантов ответа");
+        if (node.Kind is ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch &&
             (node.Options.Count == 0 || node.Options.Any(o => string.IsNullOrWhiteSpace(o.Text))))
             Fail(node, "укажите от 1 до 20 непустых вариантов выбора или ветвей");
         if (node.Kind == ScriptNodeKind.TimedChoice)
