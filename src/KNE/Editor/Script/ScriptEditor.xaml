@@ -4,6 +4,16 @@
              xmlns:local="clr-namespace:KNE"
              PreviewKeyDown="Editor_KeyDown" PreviewKeyUp="Editor_KeyUp" Background="{DynamicResource Editor.Surface}">
     <UserControl.Resources>
+        <DataTemplate x:Key="ChoiceLockEffectTemplate">
+            <StackPanel>
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                <Border ClipToBounds="True">
+                    <local:ChoiceLockEffectPreview EffectKey="{Binding Key}" Margin="3,0" FontSize="11"
+                        Foreground="{DynamicResource Editor.Muted}"
+                        Animate="{Binding IsVisible, RelativeSource={RelativeSource AncestorType=ComboBoxItem}, FallbackValue=False}"/>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
         <Style x:Key="LuaModeSegment" TargetType="RadioButton">
             <Setter Property="Padding" Value="10,4"/>
             <Setter Property="Template">
