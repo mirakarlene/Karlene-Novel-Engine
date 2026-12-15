@@ -10,13 +10,13 @@ public partial class GameWindow
 
     private void ApplyGameplayUi(SceneVisuals visuals)
     {
-        gameplayUi ??= new(SceneArea, DialoguePanel, SpeakerText, DialogueText, ChoicePanel,
+        gameplayUi ??= new(SceneArea, DialoguePanel, SpeakerText, DialogueText, ChoicePanel, ShaderUiLayer,
             new Dictionary<string, System.Windows.Controls.Button>
             {
                 ["save"] = SaveButton, ["load"] = LoadButton,
                 ["pause"] = PauseButton,
                 ["rollback"] = RollbackButton, ["history"] = HistoryButton
             }, project.Path, assets);
-        gameplayUi.Apply(visuals);
+        gameplayUi.Apply(visuals, runtime.Story);
     }
 }

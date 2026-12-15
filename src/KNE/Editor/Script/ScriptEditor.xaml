@@ -109,9 +109,17 @@
                     <StackPanel x:Name="SpeakerField"><TextBlock Text="Говорящий (пусто — спикер по умолчанию / рассказчик)" TextWrapping="Wrap"/><TextBox x:Name="SpeakerInput" Margin="0,3,0,5"/><TextBlock x:Name="SpeakerReference" Foreground="{DynamicResource Editor.Muted}" TextWrapping="Wrap" Margin="0,0,0,5"/><Button x:Name="SelectCharacterButton" Content="Выбрать персонажа…" Click="SelectCharacter_Click" Margin="0,0,0,5"/><Button x:Name="NarratorButton" Content="Рассказчик / мысль" Click="Narrator_Click" Margin="0,0,0,8"/></StackPanel>
                     <StackPanel x:Name="TextField"><TextBlock x:Name="SceneTextLabel" Text="Текст / вопрос"/><TextBox x:Name="SceneTextInput" AutomationProperties.LabeledBy="{Binding ElementName=SceneTextLabel}" AcceptsReturn="True" MaxLength="16000" TextWrapping="Wrap" MinHeight="60" Margin="0,3,0,8"/></StackPanel>
                     <StackPanel x:Name="ChoiceOptionsPanel" Visibility="Collapsed">
+                        <TextBlock x:Name="ChoicePlacementLabel" Text="Расположение ответов"/>
+                        <ComboBox x:Name="ChoicePlacementInput" Margin="0,3,0,8" SelectionChanged="ChoicePlacement_Changed"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=ChoicePlacementLabel}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <Separator Margin="0,0,0,8"/>
                         <StackPanel x:Name="ChoiceRows"/>
-                        <Button x:Name="AddChoiceOptionButton" Content="Добавить вариант" Margin="0,4,0,8" Click="AddChoiceOption_Click"/>
+                        <Button x:Name="AddChoiceOptionButton" Content="Добавить вариант" Margin="0,4,0,8"
+                                HorizontalAlignment="Stretch" Padding="8,5" Click="AddChoiceOption_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="OptionsField"><TextBlock x:Name="OptionsLabel" Text="Ответы — по одному на строку" TextWrapping="Wrap"/><TextBox x:Name="OptionsInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" Margin="0,3,0,8"/></StackPanel>
                     <StackPanel x:Name="PathField"><TextBlock x:Name="PathLabel" Text="Путь от корня проекта"/><TextBox x:Name="PathInput" Margin="0,3,0,8"/><Button x:Name="BrowsePathButton" Content="Выбрать ресурс…" Click="BrowseResource_Click" Margin="0,0,0,8"/></StackPanel>
@@ -121,7 +129,7 @@
                     <StackPanel x:Name="VariableField"><TextBlock x:Name="VariableLabel" Text="Переменная state"/><TextBox x:Name="VariableInput" Margin="0,3,0,8"/><TextBlock x:Name="ValueTypeLabel" Text="Тип значения"/><ComboBox x:Name="ValueTypeInput" Margin="0,3,0,8" DisplayMemberPath="Label" SelectedValuePath="Value"/><TextBlock x:Name="ValueLabel" Text="Значение"/><TextBox x:Name="ValueInput" Margin="0,3,0,8"/></StackPanel>
                     <StackPanel x:Name="ComparisonField"><TextBlock Text="Сравнение"/><ComboBox x:Name="ComparisonInput" Margin="0,3,0,8" DisplayMemberPath="Label" SelectedValuePath="Value"/></StackPanel>
                     <StackPanel x:Name="ExtendedProperties"/>
-                    <Button x:Name="ApplyPropertiesButton" Content="Применить свойства" Click="Apply_Click" Padding="8,5" Margin="0,0,0,6"/>
+                    <Button x:Name="ApplyPropertiesButton" Content="Применить свойства" Click="Apply_Click" HorizontalAlignment="Stretch" Padding="8,5" Margin="0,0,0,6"/>
                     <Button x:Name="DeleteBlockButton" Content="Удалить блок" Click="Delete_Click" Padding="8,5" Margin="0,0,0,8"/>
                 </StackPanel>
                 </Grid>

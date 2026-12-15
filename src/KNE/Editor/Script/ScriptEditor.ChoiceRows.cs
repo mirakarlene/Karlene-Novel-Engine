@@ -50,6 +50,8 @@ public partial class ScriptEditor
         expandedChoice = null;
         Visible(ChoiceOptionsPanel, IsChoice(node));
         if (node == null || !IsChoice(node)) return;
+        ChoicePlacementInput.ItemsSource ??= ChoicePlacementLabels;
+        ChoicePlacementInput.SelectedIndex = node.ChoicePlacement == ChoicePlacement.AboveCenter ? 0 : 1;
         for (int index = 0; index < node.Options.Count; index++) AddChoiceRow(node, index);
         RefreshChoiceRows();
     }
@@ -60,7 +62,8 @@ public partial class ScriptEditor
         var details = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
         var name = new TextBox
         {
-            Text = option.Text, MaxLength = 16000, MaxLines = 1, IsUndoEnabled = false,
+            Text = option.Text, MaxLength = 16000, MaxLines = 1, MinHeight = ChoiceRowActionSize, IsUndoEnabled = false,
+            VerticalContentAlignment = VerticalAlignment.Center,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
         };
         var number = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
@@ -69,15 +72,16 @@ public partial class ScriptEditor
         badgeColor.VerticalAlignment = VerticalAlignment.Center;
         var badge = new Border
         {
-            Child = badgeColor, Width = 24, Height = 20, VerticalAlignment = VerticalAlignment.Top,
+            Child = badgeColor, Width = 24, Height = ChoiceRowActionSize, VerticalAlignment = VerticalAlignment.Top,
             Background = Brushes.Transparent, Cursor = Cursors.SizeNS
         };
         var textArrow = new Path { Data = ExpandAnswerArrow, StrokeThickness = 1.4, StrokeLineJoin = PenLineJoin.Round };
-        var expandText = ChoiceButton(textArrow, "Развернуть текст ответа", 20);
+        var expandText = ChoiceButton(textArrow, "Развернуть текст ответа");
         textArrow.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = expandText });
-        expandText.Visibility = Visibility.Collapsed;
-        var expand = ChoiceButton(new TextBlock { FontFamily = ChoiceIconFont, FontSize = 12 }, "Настройки варианта", 24);
-        var delete = ChoiceButton("×", "Удалить вариант", 24);
+        expandText.IsEnabled = false;
+        ToolTipService.SetShowOnDisabled(expandText, true);
+        var expand = ChoiceButton(new TextBlock { FontFamily = ChoiceIconFont, FontSize = 12 }, "Настройки варианта");
+        var delete = ChoiceButton("×", "Удалить вариант");
         ToolTipService.SetShowOnDisabled(delete, true);
         var header = new DockPanel();
         DockPanel.SetDock(expand, Dock.Right);
@@ -121,7 +125,7 @@ public partial class ScriptEditor
         };
         header.Loaded += (_, _) => RefreshTextExpansion();
         header.SizeChanged += (_, args) => { if (args.WidthChanged) RefreshTextExpansion(); };
-        expandText.Click += (_, _) => SetTextExpanded(name.TextWrapping == TextWrapping.NoWrap);
+        expandText.Click += (_, _) => { if (expandText.IsEnabled) SetTextExpanded(name.TextWrapping == TextWrapping.NoWrap); };
         expand.Click += (_, _) => ToggleChoiceDetails(row);
         delete.Click += (_, _) => Guard(() =>
         {
@@ -147,9 +151,9 @@ public partial class ScriptEditor
 
         void RefreshTextExpansion()
         {
-            // Measure the space available with the arrow hidden. Including its width would make the
-            // same answer alternate between fitting and overflowing as the header lays out again.
+            // All three actions occupy space even when disabled or hidden on hover.
             double available = header.ActualWidth - badge.Width - expand.Width - expand.Margin.Left
+                - expandText.Width - expandText.Margin.Left
                 - delete.Width - delete.Margin.Left - name.Padding.Left - name.Padding.Right
                 - name.BorderThickness.Left - name.BorderThickness.Right - 2;
             if (available <= 0) return;
@@ -158,13 +162,14 @@ public partial class ScriptEditor
                     new Typeface(name.FontFamily, name.FontStyle, name.FontWeight, name.FontStretch),
                     name.FontSize, Brushes.Transparent, VisualTreeHelper.GetDpi(name).PixelsPerDip).WidthIncludingTrailingWhitespace > available;
             if (!overflows && name.TextWrapping != TextWrapping.NoWrap) SetTextExpanded(false);
-            Visible(expandText, overflows);
+            expandText.IsEnabled = overflows;
         }
 
         void SetTextExpanded(bool expanded)
         {
             name.TextWrapping = expanded ? TextWrapping.Wrap : TextWrapping.NoWrap;
             name.MaxLines = expanded ? 8 : 1;
+            name.VerticalContentAlignment = expanded ? VerticalAlignment.Top : VerticalAlignment.Center;
             name.VerticalScrollBarVisibility = expanded ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             textArrow.Data = expanded ? CollapseAnswerArrow : ExpandAnswerArrow;
             string label = expanded ? "Свернуть текст ответа" : "Развернуть текст ответа";
@@ -303,9 +308,15 @@ public partial class ScriptEditor
         static double Channel(byte channel) => channel <= 10 ? channel / 3294.6 : Math.Pow((channel / 255.0 + .055) / 1.055, 2.4);
     }
 
-    private static Button ChoiceButton(object content, string label, double width)
+    private const double ChoiceRowActionSize = 26;
+
+    private static Button ChoiceButton(object content, string label)
     {
-        var button = new Button { Content = content, Width = width, Padding = new Thickness(0), Margin = new Thickness(2, 0, 0, 0), ToolTip = label, VerticalAlignment = VerticalAlignment.Top };
+        var button = new Button
+        {
+            Content = content, Width = ChoiceRowActionSize, Height = ChoiceRowActionSize, Padding = new Thickness(0),
+            Margin = new Thickness(2, 0, 0, 0), ToolTip = label, VerticalAlignment = VerticalAlignment.Top
+        };
         AutomationProperties.SetName(button, label);
         return button;
     }

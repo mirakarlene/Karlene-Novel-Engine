@@ -46,8 +46,20 @@ public partial class ScriptEditor
     private const int MinimumChoiceOptions = 2;
     private const int MaximumChoiceOptions = 20;
     private const string MinimumChoiceOptionsHint = "Нужен минимум два варианта";
+    private static readonly string[] ChoicePlacementLabels =
+        ["Отображение чуть выше центра экрана", "Отображение в диалоговом окне"];
 
     private static bool IsChoice(ScriptNode? node) => node?.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice;
+
+    private void ChoicePlacement_Changed(object sender, SelectionChangedEventArgs args)
+    {
+        if (updating || Selected is not { } node || !IsChoice(node) || ChoicePlacementInput.SelectedIndex < 0) return;
+        var placement = ChoicePlacementInput.SelectedIndex == 0 ? ChoicePlacement.AboveCenter : ChoicePlacement.Dialogue;
+        if (node.ChoicePlacement == placement) return;
+        Remember();
+        node.ChoicePlacement = placement;
+        UpdateTitle();
+    }
 
     private void AddChoiceOption_Click(object sender, RoutedEventArgs args) => Guard(() =>
     {

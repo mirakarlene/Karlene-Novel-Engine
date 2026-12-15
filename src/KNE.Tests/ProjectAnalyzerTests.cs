@@ -8,6 +8,38 @@ namespace KNE.Tests;
 
 public sealed class ProjectAnalyzerTests
 {
+    [Theory]
+    [InlineData(ScriptNodeKind.Choice, 4)]
+    [InlineData(ScriptNodeKind.Choice, 5)]
+    [InlineData(ScriptNodeKind.TimedChoice, 4)]
+    [InlineData(ScriptNodeKind.TimedChoice, 5)]
+    public async Task Analyze_ChoiceReportsBlankLabelsAsInformation_AndWarnsAtFiveAnswers(ScriptNodeKind kind, int count)
+    {
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        graph.FunctionName = "choose";
+        var choice = graph.Nodes[1];
+        choice.Kind = kind;
+        choice.Next = null;
+        choice.Options = Enumerable.Range(0, count)
+            .Select(index => new ScriptOption { Text = index == 0 ? " " : "Ответ " + index, Target = "end" }).ToList();
+        const string scene = "game/scenes/choose.knegraph";
+        fixture.Write(scene, graph.Serialize());
+        fixture.Write("game/scenes/main.krl", "function main() call(choose) end");
+
+        var result = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Equal(0, result.ErrorCount);
+        var blank = Assert.Single(result.Findings, finding => finding.Code == "KNE309");
+        Assert.Equal((ProjectDiagnosticSeverity.Information, scene, choice.Id, "Оставлен пустой вариант ответа"),
+            (blank.Severity, blank.File, blank.BlockId, blank.Message));
+        if (count < 5) Assert.DoesNotContain(result.Findings, finding => finding.Code == "KNE310");
+        else
+        {
+            var crowded = Assert.Single(result.Findings, finding => finding.Code == "KNE310");
+            Assert.Equal((ProjectDiagnosticSeverity.Warning, scene, choice.Id), (crowded.Severity, crowded.File, crowded.BlockId));
+        }
+    }
+
     [Fact]
     public async Task Analyze_NewProject_HasNoErrors_AndDoesNotWriteRegistryOrSources()
     {

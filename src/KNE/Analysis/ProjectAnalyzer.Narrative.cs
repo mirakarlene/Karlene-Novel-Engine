@@ -30,6 +30,14 @@ public static partial class ProjectAnalyzer
 
         internal void ReadBlock(string path, ScriptNode node)
         {
+            if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice)
+            {
+                if (node.Options.Any(option => string.IsNullOrWhiteSpace(option.Text)))
+                    findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE309", path, null, "Оставлен пустой вариант ответа", node.Id));
+                if (node.Options.Count >= 5)
+                    findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE310", path, null,
+                        "Установлено 5 и более вариантов ответа. На устройствах с небольшим разрешением экрана возможны неудобства", node.Id));
+            }
             if (node.Kind is ScriptNodeKind.RegisterCharacter or ScriptNodeKind.UpdateCharacter && node.Character is { } profile)
                 AddProfile(profile.Id, profile.Name);
             if (node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue)

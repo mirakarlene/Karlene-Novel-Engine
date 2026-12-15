@@ -171,6 +171,8 @@ public sealed class ChoicePresentationTests
         var editor = new ScriptEditor();
         await editor.OpenAsync(fixture.ProjectPath, path);
         editor.SelectGraphBlocks([choice.Id]);
+        Assert.Equal(1, ((ComboBox)editor.FindName("ChoicePlacementInput")).SelectedIndex);
+        Assert.Null(editor.Document!.Graph!.Nodes.Single(node => node.Id == choice.Id).ChoicePlacement);
         var row = ChoiceRow(editor, 0);
         var comparison = Named<ComboBox>(row, "Оператор сравнения");
         Assert.Equal(new[] { "==", "!=" }, comparison.Items.Cast<string>());
@@ -338,7 +340,9 @@ public sealed class ChoicePresentationTests
             host.UpdateLayout();
             var arrow = Named<Button>(first, "Развернуть текст ответа");
             Assert.True(arrow.IsVisible);
-            Assert.False(Named<Button>(second, "Развернуть текст ответа").IsVisible);
+            var shortArrow = Named<Button>(second, "Развернуть текст ответа");
+            Assert.True(shortArrow.IsVisible);
+            Assert.False(shortArrow.IsEnabled);
             Assert.Equal(1, name.LineCount);
             var badge = Named<Border>(first, "Вариант 1, ярлык");
             Assert.Equal(new Thickness(0), badge.BorderThickness);
@@ -366,7 +370,15 @@ public sealed class ChoicePresentationTests
             firstLock.IsChecked = true;
             host.UpdateLayout();
             var expand = Named<Button>(first, "Свернуть настройки. Вариант 1");
+            var delete = Named<Button>(first, "Удалить вариант");
             Assert.Equal("\uE713", Assert.IsType<TextBlock>(expand.Content).Text);
+            Assert.Equal(name.ActualHeight, expand.ActualHeight, 1);
+            Assert.Equal(expand.ActualHeight, delete.ActualHeight);
+            Assert.Equal(expand.ActualHeight, expand.ActualWidth);
+            Assert.True(arrow.TranslatePoint(new Point(), editor).X < expand.TranslatePoint(new Point(), editor).X);
+            var add = (Button)editor.FindName("AddChoiceOptionButton");
+            var apply = (Button)editor.FindName("ApplyPropertiesButton");
+            Assert.Equal(apply.ActualWidth, add.ActualWidth, 1);
             Assert.True(firstLock.IsVisible);
             var graph = (Canvas)editor.FindName("GraphCanvas");
             var port = Descendants(graph).OfType<GraphPort>().Single(item => item.NodeId == id && item.OutputIndex == 0);
@@ -379,13 +391,58 @@ public sealed class ChoicePresentationTests
             Press(arrow);
             name.Text = "Да";
             host.UpdateLayout();
-            Assert.False(arrow.IsVisible);
+            Assert.True(arrow.IsVisible);
+            Assert.False(arrow.IsEnabled);
             Assert.Equal(TextWrapping.NoWrap, name.TextWrapping);
             editor.ApplyChoicePresentation(false, true);
             Assert.Empty(Assert.IsType<TextBlock>(badgeColor.Child).Text);
             Assert.Equal("\uE70E", Assert.IsType<TextBlock>(expand.Content).Text);
         }
         finally { host.Close(); }
+    });
+
+    [Fact]
+    public Task ScenePreview_AboveCenterChoicesScrollAndSwitchBackWithoutMovingQuestion() => TextInputPresentationTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        var preview = new ScenePreview();
+        var scene = (Grid)preview.FindName("SceneArea");
+        var dialogue = (Border)preview.FindName("DialoguePanel");
+        var question = (TextBlock)preview.FindName("DialogueText");
+        var answers = (StackPanel)preview.FindName("ChoicePanel");
+        var labels = Enumerable.Range(1, 20).Select(index => "Вариант " + index).ToArray();
+        var story = new StoryFrame("choice", "", "Выберите ответ", labels) { ChoicePlacement = ChoicePlacement.AboveCenter };
+        try
+        {
+            Display(story);
+            Assert.Equal(story.Text, question.Text);
+            Assert.True(dialogue.IsAncestorOf(question));
+            Assert.False(dialogue.IsAncestorOf(answers));
+            var scroll = Assert.IsType<ScrollViewer>(((Grid)answers.Parent).Parent);
+            Assert.True(scroll.ScrollableHeight > 0);
+            Assert.Equal(20, answers.Children.Count);
+            var areaTop = scroll.TranslatePoint(new Point(), scene).Y;
+            Assert.InRange(areaTop + scroll.ActualHeight / 2, 275, 315);
+            Assert.True(areaTop + scroll.ActualHeight <= dialogue.TranslatePoint(new Point(), scene).Y);
+            CaptureChoiceEditor(scene, "runtime-choices-above-center.png");
+            var second = answers.Children[1];
+
+            Display(story with { ChoicePlacement = ChoicePlacement.Dialogue });
+            Assert.Same(second, answers.Children[1]);
+            Assert.True(dialogue.IsAncestorOf(answers));
+            Assert.Equal(story.Text, question.Text);
+            CaptureChoiceEditor(scene, "runtime-choices-dialogue.png");
+        }
+        finally { preview.Stop(); }
+
+        void Display(StoryFrame frame)
+        {
+            preview.DisplayScene(project, project.Engine.RuntimeDefaults(project.Title), SceneVisuals.Empty, frame, false, true);
+            scene.Measure(new Size(1280, 720));
+            scene.Arrange(new Rect(0, 0, 1280, 720));
+            scene.UpdateLayout();
+        }
     });
 
     [Fact]
@@ -498,7 +555,11 @@ public sealed class ChoicePresentationTests
     private sealed class ChoiceSession(RuntimeWindowSettings settings) : IGameSession
     {
         public RuntimeWindowSettings WindowSettings => settings;
-        public StoryFrame Story { get; private set; } = new("choice", "", "Choose", ["Locked", "Open"]) { ChoiceOptions = [new("Locked", false, "glitch"), new("Open", true)], ChoiceTimer = new(10, 10, "numeric"), PresentationId = 1 };
+        public StoryFrame Story { get; private set; } = new("choice", "", "Choose", ["Locked", "Open"])
+        {
+            ChoiceOptions = [new("Locked", false, "glitch"), new("Open", true)], ChoiceTimer = new(10, 10, "numeric"),
+            ChoicePlacement = ChoicePlacement.AboveCenter, PresentationId = 1
+        };
         public SceneVisuals Visuals => SceneVisuals.Empty;
         public int Selected { get; private set; }
         public Task StartAsync(CancellationToken token = default) => Task.CompletedTask;

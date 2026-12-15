@@ -157,6 +157,7 @@ public sealed partial class VisualScript
                 if (LogicCompiler.IsLogic(node.Kind)) _ = LogicCompiler.Compile(node.Kind, node.Logic ?? new(), node.Variable);
                 if (SystemBlocks.All.ContainsKey(node.Kind)) _ = SystemBlocks.Compile(node);
                 node.ChoiceSettings?.Validate();
+                if (node.ChoicePlacement is { } placement && !Enum.IsDefined(placement)) throw new ArgumentException("Неизвестное расположение ответов.");
                 foreach (var option in node.Options) option.Lock?.Validate();
             }
             catch (ArgumentException error) { Fail(node, error.Message); }
@@ -379,6 +380,9 @@ public sealed class ScriptNode
 
     /// <summary>Countdown configuration for a timed choice.</summary>
     public ChoiceSettings? ChoiceSettings { get; set; }
+    /// <summary>Null preserves the layout of choices authored before placement was configurable.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChoicePlacement? ChoicePlacement { get; set; }
 
     /// <summary>Dialogue text or the question displayed by a choice.</summary>
     public string Text { get; set; } = "";

@@ -181,7 +181,12 @@ public static class BlockLibrary
         if (kind == ScriptNodeKind.Comment) node.Text = "Комментарий автора";
         if (kind == ScriptNodeKind.Title) node.Text = "Новый титр";
         if (kind == ScriptNodeKind.TimedChoice) node.ChoiceSettings = new ChoiceSettings();
-        if (kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice) { node.Text = "Выберите вариант"; node.Options = [new() { Text = "Да" }, new() { Text = "Нет" }]; }
+        if (kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice)
+        {
+            node.Text = "Выберите вариант";
+            node.ChoicePlacement = ChoicePlacement.AboveCenter;
+            node.Options = [new() { Text = "Да" }, new() { Text = "Нет" }];
+        }
         if (kind == ScriptNodeKind.Switch) node.Options = [new() { Text = "0" }, new() { Text = "1" }];
         if (kind is ScriptNodeKind.Parallel or ScriptNodeKind.Async) { node.Options = [new() { Text = "Ветка 1" }, new() { Text = "Ветка 2" }]; node.Variable = "task"; }
         if (kind == ScriptNodeKind.Join) node.Variable = "task";
