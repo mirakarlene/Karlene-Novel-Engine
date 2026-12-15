@@ -22,6 +22,10 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         new GraphicsOption<bool>(false, "Отключить"), new(true, "Включить")]);
     internal ComboBox ShaderGradientInput { get; } = GraphicsSettingsEditor.Choice([
         new GraphicsOption<bool>(true, "Динамичный"), new(false, "Статичный")]);
+    internal ComboBox ChoiceBadgeInput { get; } = GraphicsSettingsEditor.Choice([
+        new GraphicsOption<bool>(false, "Кружки"), new(true, "Номера")]);
+    internal ComboBox ChoiceExpandInput { get; } = GraphicsSettingsEditor.Choice([
+        new GraphicsOption<bool>(false, "Шестерня"), new(true, "Шеврон")]);
     internal ComboBox AutosaveInterval { get; } = Choice([(1, "1 минута"), (5, "5 минут"), (10, "10 минут"), (30, "30 минут"), (0, "Отключено")]);
     internal ComboBox HistoryLimit { get; } = Choice(EditorPreferences.HistoryLimits.Select(n => (n, n.ToString())));
     internal CheckBox KeepHistory { get; } = Check("Сохранять историю изменений");
@@ -102,7 +106,23 @@ public sealed class GeneralSettingsEditor : ScrollViewer
             Margin = new Thickness(0, 0, 8, 0)
         });
         graphs.Children.Add(gradient);
-        Button(graphs, "Очистить раздел «Недавнее»", () => ClearRecentBlocksRequested?.Invoke() ?? Task.CompletedTask);
+        var graphActions = new DockPanel();
+        foreach (var (input, width, label) in new[]
+        {
+            (ChoiceExpandInput, 98, "Значок настроек варианта"),
+            (ChoiceBadgeInput, 75, "Ярлыки вариантов")
+        })
+        {
+            DockPanel.SetDock(input, Dock.Right);
+            input.MinWidth = input.Width = width;
+            input.VerticalAlignment = VerticalAlignment.Center;
+            input.Margin = new Thickness(5, 6, 0, 0);
+            input.ToolTip = label;
+            System.Windows.Automation.AutomationProperties.SetName(input, label);
+            graphActions.Children.Add(input);
+        }
+        Button(graphActions, "Очистить раздел «Недавнее»", () => ClearRecentBlocksRequested?.Invoke() ?? Task.CompletedTask);
+        graphs.Children.Add(graphActions);
         var backupCard = (Border)backup.Parent;
         var backupTitle = (TextBlock)backup.Children[0];
         var graphCard = (Border)graphs.Parent;
@@ -151,6 +171,8 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         BlockGlowInput.SelectedValue = value.GlowMode;
         BlockGlowSmoothingInput.SelectedValue = value.SmoothBlockGlow;
         ShaderGradientInput.SelectedValue = value.DynamicShaderGradient;
+        ChoiceBadgeInput.SelectedValue = value.NumberChoiceBadges;
+        ChoiceExpandInput.SelectedValue = value.ChoiceChevron;
         AutosaveInterval.SelectedValue = value.AutosaveMinutes; HistoryLimit.SelectedValue = value.AutosaveVersions; KeepHistory.IsChecked = value.KeepHistory;
         Startup.SelectedValue = value.Startup; StartupProject.Text = value.StartupProject; SoundEnabled.IsChecked = value.NotificationSound; Sound.SelectedValue = value.Sound; SoundFile.Text = value.SoundFile;
         Toasts.IsChecked = value.Toasts; Aggregate.IsChecked = value.AggregateNotifications; Minimized.IsChecked = value.NotifyMinimized; Tips.IsChecked = value.NotifyTips;
@@ -164,6 +186,8 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         BlockGlow = (BlockGlowInput.SelectedValue is BlockGlowMode mode ? mode : BlockGlowMode.Medium).ToString(),
         SmoothBlockGlow = BlockGlowSmoothingInput.SelectedValue is not false,
         DynamicShaderGradient = ShaderGradientInput.SelectedValue is not false,
+        NumberChoiceBadges = ChoiceBadgeInput.SelectedValue is true,
+        ChoiceChevron = ChoiceExpandInput.SelectedValue is true,
         AutosaveMinutes = (int?)AutosaveInterval.SelectedValue ?? 5, AutosaveVersions = (int?)HistoryLimit.SelectedValue ?? 25, KeepHistory = KeepHistory.IsChecked == true,
         Startup = (string?)Startup.SelectedValue ?? "home", StartupProject = StartupProject.Text.Trim(), NotificationSound = SoundEnabled.IsChecked == true, Sound = (string?)Sound.SelectedValue ?? "standard", SoundFile = SoundFile.Text,
         Toasts = Toasts.IsChecked == true, AggregateNotifications = Aggregate.IsChecked == true, NotifyMinimized = Minimized.IsChecked == true, NotifyTips = Tips.IsChecked == true,

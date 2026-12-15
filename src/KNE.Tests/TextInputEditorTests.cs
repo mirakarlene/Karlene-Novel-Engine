@@ -18,6 +18,8 @@ public sealed class TextInputEditorTests
         string id = editor.Document!.Graph!.Nodes.Last().Id;
         Assert.Equal("narrative", BlockLibrary.Definitions.Single(block => block.Kind == ScriptNodeKind.TextInput).Group);
         Text("InputVariable", "playername"); Text("InputStateArray", "answers"); Text("InputPrompt", "Введите пароль"); Text("InputMaximumLength", "7");
+        Assert.Equal("playername", Node().Input!.Variable);
+        Assert.Equal("Введите пароль", Node().Input!.Prompt);
         Assert.Equal(Visibility.Collapsed, Extended<TextBox>("InputFailureMessage").Visibility);
         Extended<ComboBox>("InputValidationMode").SelectedIndex = 1;
         Assert.Equal(Visibility.Visible, Extended<TextBox>("InputExpectedValue").Visibility);
@@ -36,7 +38,9 @@ public sealed class TextInputEditorTests
         Click("ApplyPropertiesButton");
         var expected = new TextInputSettings { Variable = "playername", StateArray = "answers", Prompt = "Введите пароль", MaximumLength = 7, ValidationMode = TextInputValidationMode.Regex, ExpectedValue = "123-456", Pattern = "[0-9]{3}-[0-9]{3}", FailureMessage = "Неверный код", Placeholder = "000-000", AutoFocus = false, InputMask = "000-000", IsPassword = true, BranchOnResult = true, HasErrorOutput = true, HasCancelOutput = true, IgnoreEscape = true };
         Assert.Equal(expected, Node().Input); Assert.Equal(new[] { "Успех", "Ошибка", "Отмена" }, Node().Outputs().Select(output => output.Label));
-        Click("UndoButton"); Assert.Equal("player_answer", Node().Input!.Variable);
+        Click("UndoButton");
+        // Undo the controls applied together after the last live text edit.
+        Assert.Equal(expected with { IsPassword = false, BranchOnResult = false, HasErrorOutput = false, HasCancelOutput = false, IgnoreEscape = false }, Node().Input);
         Click("RedoButton"); Assert.Equal(expected, Node().Input);
         Text("InputVariable", "bad variable"); Click("ApplyPropertiesButton");
         Assert.Equal(expected, Node().Input); Assert.Contains("Переменная", ((TextBlock)editor.FindName("EditorStatus")).Text);

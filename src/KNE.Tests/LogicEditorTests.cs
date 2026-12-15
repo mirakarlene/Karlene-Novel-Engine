@@ -16,10 +16,11 @@ public sealed class LogicEditorTests
         using var fixture = new TempProject(); var graph = Graph(ScriptNodeKind.StringReplace, new() { A = new("string", "before before"), B = new("string", "before"), C = new("string", "after") });
         string path = fixture.Write("editing.knegraph", graph.Serialize()); var editor = new ScriptEditor(); await editor.OpenAsync(fixture.ProjectPath, path); editor.SelectGraphBlocks(["logic"]);
         Find<TextBox>(editor, "LogicAValueInput").Text = "Привет before"; Find<TextBox>(editor, "LogicCValueInput").Text = "мир"; Find<TextBox>(editor, "LogicResultInput").Text = "translated";
-        WorkspaceTabsTests.Find<Button>(editor, "ApplyPropertiesButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var changed = Node(editor); Assert.Equal(new LogicOperand("string", "Привет before"), changed.Logic!.A); Assert.Equal("мир", changed.Logic.C.Value); Assert.Equal("translated", changed.Variable); Assert.Equal("dialogue", changed.Next);
-        WorkspaceTabsTests.Find<Button>(editor, "UndoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.Equal("before before", Node(editor).Logic!.A.Value); Assert.Equal("result", Node(editor).Variable);
-        WorkspaceTabsTests.Find<Button>(editor, "RedoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await editor.SaveAsync();
+        WorkspaceTabsTests.Find<Button>(editor, "UndoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("Привет before", Node(editor).Logic!.A.Value); Assert.Equal("result", Node(editor).Variable);
+        WorkspaceTabsTests.Find<Button>(editor, "RedoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await editor.SaveAsync();
         var saved = VisualScript.Parse(File.ReadAllText(path)).Nodes.Single(n => n.Id == "logic"); Assert.Equal("Привет before", saved.Logic!.A.Value); Assert.Equal("мир", saved.Logic.C.Value); Assert.Equal("translated", saved.Variable); Assert.Equal("dialogue", saved.Next);
         var before = File.ReadAllBytes(path); Find<ComboBox>(editor, "LogicAKindInput").SelectedItem = "number"; Find<TextBox>(editor, "LogicAValueInput").Text = "not a number";
         await Assert.ThrowsAnyAsync<Exception>(editor.SaveAsync); Assert.Equal(before, File.ReadAllBytes(path)); Assert.Equal("Привет before", Node(editor).Logic!.A.Value); Assert.Equal("not a number", Find<TextBox>(editor, "LogicAValueInput").Text);

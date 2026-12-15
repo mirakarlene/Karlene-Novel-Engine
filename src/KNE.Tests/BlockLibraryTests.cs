@@ -128,21 +128,38 @@ public sealed class BlockLibraryTests
     }
 
     [Fact]
-    public async Task Editor_NewPropertiesApplyAtomically_KeepPortsAndSurviveSaveReopen()
+    public async Task Editor_ValidPropertiesUpdateLive_InvalidDraftKeepsLastValuesAndPorts()
     {
-        using var fixture = new TempProject(); string path = fixture.Write("game/scenes/map.knegraph", VisualScript.Create().Serialize());
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        var plugin = new PluginBlock("multi.input", "Несколько входов", "logic", Inputs: ["Первый", "Второй", "Третий"]);
+        var target = BlockLibrary.Create(new(ScriptNodeKind.Plugin, "logic", plugin.Title, "", plugin.Color, plugin));
+        target.Id = "multi";
+        graph.Nodes.Add(target);
+        string path = fixture.Write("game/scenes/map.knegraph", graph.Serialize());
         await Sta(async () =>
         {
             var editor = new ScriptEditor(); await editor.OpenAsync(fixture.ProjectPath, path);
             editor.AddBlock(ScriptNodeKind.MoveCharacter); var node = editor.Document!.Graph!.Nodes.Last(); string id = node.Id;
+            double originalDuration = node.Duration;
             Extended<TextBox>(editor, "OffsetXInput").Text = "185.5"; Extended<TextBox>(editor, "OffsetYInput").Text = "-75";
+            Assert.Equal(185.5, editor.Document.Graph.Nodes.Last().OffsetX);
+            Assert.Equal(-75, editor.Document.Graph.Nodes.Last().OffsetY);
             Extended<TextBox>(editor, "DurationInput").Text = "invalid"; Click(editor, "ApplyPropertiesButton");
-            Assert.Equal(0, editor.Document.Graph.Nodes.Last().OffsetX); Assert.Contains("конечное число", Find<TextBlock>(editor, "EditorStatus").Text);
+            Assert.Equal(originalDuration, editor.Document.Graph.Nodes.Last().Duration);
+            Assert.Equal(185.5, editor.Document.Graph.Nodes.Last().OffsetX);
+            Assert.Contains("конечное число", Find<TextBlock>(editor, "EditorStatus").Text);
             Extended<TextBox>(editor, "DurationInput").Text = "2.5"; Click(editor, "ApplyPropertiesButton");
             node = editor.Document.Graph.Nodes.Last(); Assert.Equal(185.5, node.OffsetX); Assert.Equal(-75, node.OffsetY); Assert.Equal(2.5, node.Duration);
-            editor.AddBlock(ScriptNodeKind.Parallel); Find<TextBox>(editor, "OptionsInput").Text = "Визуал\nЛогика\nМузыка"; Click(editor, "ApplyPropertiesButton");
+            editor.AddBlock(ScriptNodeKind.Parallel);
+            var parallel = editor.Document.Graph.Nodes.Last();
+            Assert.True(editor.ConnectGraphPorts(parallel.Id, parallel.Options.Count, target.Id, -3));
+            Find<TextBox>(editor, "OptionsInput").Text = "Визуал\nЛогика\nМузыка";
             Assert.Equal(new[] { "Визуал", "Логика", "Музыка" }, editor.Document.Graph.Nodes.Last().Options.Select(option => option.Text));
-            Assert.Equal(4, editor.Document.Graph.Nodes.Last().Outputs().Count());
+            parallel = editor.Document.Graph.Nodes.Last();
+            Assert.Equal(4, parallel.Outputs().Count());
+            Assert.Equal(target.Id, parallel.Outputs().Last().Target);
+            Assert.Equal(2, parallel.TargetInput(3));
             editor.AddBlock(ScriptNodeKind.End); Extended<ComboBox>(editor, "EndActionInput").SelectedIndex = 2; Extended<TextBox>(editor, "EndScreenInput").Text = "demo_end";
             await editor.SaveAsync(); await editor.OpenAsync(fixture.ProjectPath, path);
             node = editor.Document.Graph!.Nodes.Single(node => node.Id == id); Assert.Equal(185.5, node.OffsetX); Assert.Equal(2.5, node.Duration);

@@ -189,19 +189,20 @@ public sealed class NarrativeEditorTests
     }
 
     [Fact]
-    public async Task CharacterEditor_AppliesAllProfileFields_PersistsThemAndUndoesEditsAtomically()
+    public async Task CharacterEditor_UpdatesProfileFieldsLive_AndUndoesTheLastField()
     {
         using var fixture = new TempProject(); string path = fixture.Write("game/scenes/profiles.knegraph", VisualScript.Create().Serialize());
         await Sta(async () =>
         {
             var editor = new ScriptEditor(); await editor.OpenAsync(fixture.ProjectPath, path); editor.AddBlock(ScriptNodeKind.RegisterCharacter);
             string id = editor.Document!.Graph!.Nodes.Last().Id;
+            double defaultFontSize = editor.Document.Graph.Nodes.Last().Character!.FontSize;
             Extended<TextBox>(editor, "CharacterIdInput").Text = "anna_2"; Extended<TextBox>(editor, "CharacterNameInput").Text = "Анна";
             Extended<TextBox>(editor, "CharacterNameColorInput").Text = "#FFAACCEE"; Extended<ComboBox>(editor, "CharacterAlignmentInput").SelectedItem = "center";
             Extended<TextBox>(editor, "CharacterFontInput").Text = "Consolas"; Extended<TextBox>(editor, "CharacterFontSizeInput").Text = "31.5";
-            Click(editor, "ApplyPropertiesButton"); var expected = new CharacterProfile { Id = "anna_2", Name = "Анна", NameColor = "#FFAACCEE", TextAlignment = "center", FontFamily = "Consolas", FontSize = 31.5 };
+            var expected = new CharacterProfile { Id = "anna_2", Name = "Анна", NameColor = "#FFAACCEE", TextAlignment = "center", FontFamily = "Consolas", FontSize = 31.5 };
             Assert.Equal(expected, editor.Document.Graph.Nodes.Single(node => node.Id == id).Character);
-            Click(editor, "UndoButton"); Assert.Equal("character", editor.Document.Graph.Nodes.Single(node => node.Id == id).Character!.Id);
+            Click(editor, "UndoButton"); Assert.Equal(expected with { FontSize = defaultFontSize }, editor.Document.Graph.Nodes.Single(node => node.Id == id).Character);
             Click(editor, "RedoButton"); Assert.Equal(expected, editor.Document.Graph.Nodes.Single(node => node.Id == id).Character);
             Extended<TextBox>(editor, "CharacterFontSizeInput").Text = "513"; Click(editor, "ApplyPropertiesButton");
             Assert.Equal(expected, editor.Document.Graph.Nodes.Single(node => node.Id == id).Character); Assert.Contains("512", Find<TextBlock>(editor, "EditorStatus").Text);

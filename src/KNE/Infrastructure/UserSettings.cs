@@ -17,8 +17,6 @@ public sealed class UserSettings
     public string ProjectBrowserView { get; set; } = "tiles";
     public bool ScrollLongProjectTreeNames { get; set; }
     public bool ShowGraphGrid { get; set; }
-    public bool NumberChoiceBadges { get; set; }
-    public bool ChoiceChevron { get; set; }
     public GraphMinimapSettings GraphMinimap { get; set; } = new();
     public List<string> RecentProjects { get; set; } = [];
     public Dictionary<string, DateTimeOffset> ProjectLastOpened { get; set; } = new(StringComparer.OrdinalIgnoreCase);

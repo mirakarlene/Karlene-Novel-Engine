@@ -675,7 +675,12 @@ public partial class ScriptEditor : UserControl
         {
             // Only a port count change needs a full layout. Leave the graph and its input state alive while typing.
             if (liveField == null || node!.Outputs().Count() != changed.Outputs().Count()) RenderGraph();
-            else RefreshCardText(changed);
+            else
+            {
+                RefreshCardText(changed);
+                if (!node!.Outputs().Select(output => output.Target).SequenceEqual(changed.Outputs().Select(output => output.Target)))
+                    RenderLinks();
+            }
         }
         UpdateTitle();
     }
@@ -691,9 +696,11 @@ public partial class ScriptEditor : UserControl
                 { Text = label, Target = i < node.Options.Count ? node.Options[i].Target : null, Weight = i < node.Options.Count ? node.Options[i].Weight : 1, Lock = i < node.Options.Count ? node.Options[i].Lock : null }).ToList();
             if (node.Options.Count != changed.Options.Count && node.TargetInputs is { } inputs)
             {
-                changed.TargetInputs = inputs.Where(port => port.Key < Math.Min(node.Options.Count, changed.Options.Count)).ToDictionary();
-                if (node.Kind == ScriptNodeKind.Switch && inputs.TryGetValue(node.Options.Count, out int fallbackInput))
-                    changed.TargetInputs[changed.Options.Count] = fallbackInput;
+                int removedFrom = Math.Min(node.Options.Count, changed.Options.Count);
+                int delta = changed.Options.Count - node.Options.Count;
+                // Fixed exits such as «Далее» follow the variable-length branch list.
+                changed.TargetInputs = inputs.Where(port => port.Key < removedFrom || port.Key >= node.Options.Count)
+                    .ToDictionary(port => port.Key >= node.Options.Count ? port.Key + delta : port.Key, port => port.Value);
             }
         }
 

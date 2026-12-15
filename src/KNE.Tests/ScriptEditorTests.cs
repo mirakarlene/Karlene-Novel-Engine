@@ -183,9 +183,12 @@ public sealed class ScriptEditorTests
             editor.AddBlock(ScriptNodeKind.Choice);
             var choice = editor.Document!.Graph!.Nodes.Single(n => n.Kind == ScriptNodeKind.Choice);
             ((TextBox)editor.FindName("SceneTextInput")).Text = "Куда?";
-            ((TextBox)editor.FindName("OptionsInput")).Text = "Домой\nКонец\n";
+            var rows = (StackPanel)editor.FindName("ChoiceRows");
+            var choices = AccessibilityPresentationTests.Descendants(rows).OfType<TextBox>().Where(input => input.Name.StartsWith("ChoiceOption")).ToArray();
+            Assert.Equal(2, choices.Length);
+            choices[0].Text = "Домой";
+            choices[1].Text = "Конец";
             Assert.Contains("*", ((TextBlock)editor.FindName("DocumentTitle")).Text);
-            Click(editor, "ApplyPropertiesButton");
             Connect(canvas, "start", 0, choice.Id);
             Connect(canvas, choice.Id, 0, "dialogue");
             Connect(canvas, choice.Id, 1, "end");

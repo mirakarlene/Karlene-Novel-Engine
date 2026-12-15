@@ -115,7 +115,7 @@ public sealed class FlowAuthoringUiTests
     }
 
     [Fact]
-    public async Task Editor_SubsystemPropertiesApplyUndoRedoAndSave_AndOpenRequestsTheSelectedNode()
+    public async Task Editor_SubsystemPathUpdatesLive_AndPropertiesUndoRedoAndSave()
     {
         using var fixture = new FlowUiFixture();
         string path = fixture.Write("game/scenes/parent.knegraph", VisualScript.Create().Serialize());
@@ -128,15 +128,21 @@ public sealed class FlowAuthoringUiTests
                 editor.AddBlock(ScriptNodeKind.Subsystem);
                 string id = editor.Document!.Graph!.Nodes.Last().Id;
                 Extended<TextBox>(editor, "SubsystemPathInput").Text = " game/scenes/nested/child.knegraph ";
+                Assert.Equal("game/scenes/nested/child.knegraph", Node().Path);
                 Extended<CheckBox>(editor, "WaitForSubsystemInput").IsChecked = false;
                 Click(editor, "ApplyPropertiesButton");
                 Assert.Equal("game/scenes/nested/child.knegraph", Node().Path);
                 Assert.False(Node().WaitForSubsystem);
                 Click(editor, "UndoButton");
+                Assert.Equal("game/scenes/nested/child.knegraph", Node().Path);
+                Assert.True(Node().WaitForSubsystem);
+                Click(editor, "UndoButton");
                 Assert.Equal("", Node().Path);
                 Assert.True(Node().WaitForSubsystem);
                 Click(editor, "RedoButton");
                 Assert.Equal("game/scenes/nested/child.knegraph", Node().Path);
+                Assert.True(Node().WaitForSubsystem);
+                Click(editor, "RedoButton");
                 Assert.False(Node().WaitForSubsystem);
                 string? requested = null;
                 editor.SubsystemRequested += (_, node) => requested = node;

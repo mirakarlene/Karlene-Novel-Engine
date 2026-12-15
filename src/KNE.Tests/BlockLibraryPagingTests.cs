@@ -203,7 +203,8 @@ public sealed class BlockLibraryPagingTests
                     .Invoke(window, [window, new RoutedEventArgs()]);
                 var settings = Find<GeneralSettingsEditor>(window, "GeneralSettingsPage");
                 var graphSection = Assert.IsAssignableFrom<Panel>(((DockPanel)settings.ShaderGradientInput.Parent).Parent);
-                var clear = Assert.IsType<Button>(graphSection.Children[^1]);
+                var actions = Assert.IsType<DockPanel>(graphSection.Children[^1]);
+                var clear = Assert.Single(actions.Children.OfType<Button>(), button => Equals(button.Content, "Очистить раздел «Недавнее»"));
                 clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await library.FlushPendingPreferencesAsync();
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
