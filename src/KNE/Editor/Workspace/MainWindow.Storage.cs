@@ -55,8 +55,6 @@ public partial class MainWindow
         next.DisabledApplicationPlugins = settings.DisabledApplicationPlugins;
         next.PluginSandboxMode = settings.PluginSandboxMode;
         next.GraphMinimap = settings.GraphMinimap;
-        next.NumberChoiceBadges = settings.NumberChoiceBadges;
-        next.ChoiceChevron = settings.ChoiceChevron;
         next.ScrollLongProjectTreeNames = settings.ScrollLongProjectTreeNames;
         await settingsStore.SaveAsync(next); settings = next; TxtProjectsStorage.Text = storage;
         return true;

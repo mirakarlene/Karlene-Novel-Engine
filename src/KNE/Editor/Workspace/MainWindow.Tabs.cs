@@ -58,7 +58,7 @@ public partial class MainWindow
         var editor = new ScriptEditor { ShowGraphGrid = settings.ShowGraphGrid, ExtendedSceneBlockLimit = settings.Editor.ExtendedSceneBlockLimit };
         editor.ApplyBlockGlow(settings.Editor.GlowMode, settings.Editor.SmoothBlockGlow);
         editor.ApplyGraphMinimap(settings.GraphMinimap);
-        editor.ApplyChoicePresentation(settings.NumberChoiceBadges, settings.ChoiceChevron);
+        editor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
         editor.Saved += EditorSaved;
         editor.BlockLibraryRequested += SceneEditor_BlockLibraryRequested;
         editor.TestSceneRequested += SceneEditor_TestSceneRequested;

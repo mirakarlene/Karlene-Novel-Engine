@@ -316,22 +316,6 @@
                                                   AutomationProperties.Name="Угол миникарты"/>
                                     </StackPanel>
                                 </Grid>
-                                <UniformGrid Columns="2" Margin="0,8,0,0">
-                                    <StackPanel Margin="0,0,12,0">
-                                        <TextBlock Text="Ярлыки вариантов" TextWrapping="Wrap" Margin="0,0,0,3"/>
-                                        <ComboBox x:Name="ChoiceBadgeInput" AutomationProperties.Name="Ярлыки вариантов">
-                                            <ComboBoxItem Content="Цветные кружки"/>
-                                            <ComboBoxItem Content="Номера"/>
-                                        </ComboBox>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="Значок настроек варианта" TextWrapping="Wrap" Margin="0,0,0,3"/>
-                                        <ComboBox x:Name="ChoiceExpandInput" AutomationProperties.Name="Значок настроек варианта">
-                                            <ComboBoxItem Content="Шестерёнка"/>
-                                            <ComboBoxItem Content="Шеврон"/>
-                                        </ComboBox>
-                                    </StackPanel>
-                                </UniformGrid>
                             </StackPanel>
                         </Border>
                     </Grid>

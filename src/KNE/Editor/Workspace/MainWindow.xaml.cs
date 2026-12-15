@@ -119,7 +119,7 @@ public partial class MainWindow : Window
         SceneEditor.ShowGraphGrid = settings.ShowGraphGrid;
         LoadGraphMinimapInputs();
         SceneEditor.ApplyGraphMinimap(settings.GraphMinimap);
-        SceneEditor.ApplyChoicePresentation(settings.NumberChoiceBadges, settings.ChoiceChevron);
+        SceneEditor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
         ApplyBrowserView();
         ApplyProjectTreeNameMode();
         if (!prepared) ReloadApplicationPlugins();
@@ -352,8 +352,6 @@ public partial class MainWindow : Window
         next.Editor = editor; next.Hotkeys = EditorHotkeys.Validate(GeneralSettingsPage.Hotkeys);
         next.ScrollLongProjectTreeNames = ProjectTreeNamesInput.SelectedIndex == 1;
         next.ShowGraphGrid = GraphGridInput.IsChecked == true;
-        next.NumberChoiceBadges = ChoiceBadgeInput.SelectedIndex == 1;
-        next.ChoiceChevron = ChoiceExpandInput.SelectedIndex == 1;
         next.GraphMinimap = new(GraphMinimapColorsInput.IsChecked == true,
             GraphMinimapSizeInput.SelectedValue is double width ? width : 126,
             (string?)GraphMinimapCornerInput.SelectedValue ?? "bottom_right");
@@ -364,12 +362,12 @@ public partial class MainWindow : Window
         ApplyBrowserView();
         ApplyProjectTreeNameMode();
         SceneEditor.ApplyGraphMinimap(settings.GraphMinimap);
-        SceneEditor.ApplyChoicePresentation(settings.NumberChoiceBadges, settings.ChoiceChevron);
+        SceneEditor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
         foreach (var scriptEditor in EditorWorkspace.Children.OfType<ScriptEditor>())
         {
             scriptEditor.ShowGraphGrid = settings.ShowGraphGrid;
             scriptEditor.ApplyGraphMinimap(settings.GraphMinimap);
-            scriptEditor.ApplyChoicePresentation(settings.NumberChoiceBadges, settings.ChoiceChevron);
+            scriptEditor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
         }
         if (pluginsChanged) ReloadApplicationPlugins();
         UpdateWelcomeGreeting();
@@ -379,8 +377,6 @@ public partial class MainWindow : Window
 
     private void LoadGraphMinimapInputs()
     {
-        ChoiceBadgeInput.SelectedIndex = settings.NumberChoiceBadges ? 1 : 0;
-        ChoiceExpandInput.SelectedIndex = settings.ChoiceChevron ? 1 : 0;
         var minimap = GraphMinimapSettings.Normalize(settings.GraphMinimap);
         GraphMinimapColorsInput.IsChecked = minimap.ColorCategories;
         GraphMinimapSizeInput.SelectedValue = minimap.Width;

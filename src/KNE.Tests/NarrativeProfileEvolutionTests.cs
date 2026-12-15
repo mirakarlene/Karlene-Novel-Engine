@@ -188,11 +188,12 @@ public sealed class NarrativeProfileEvolutionTests
         {
             var editor = new ScriptEditor(); await editor.OpenAsync(fixture.ProjectPath, path);
             editor.AddBlock(ScriptNodeKind.UpdateCharacter); string id = editor.Document!.Graph!.Nodes.Last().Id;
+            double defaultFontSize = editor.Document.Graph.Nodes.Last().Character!.FontSize;
             Extended<TextBox>(editor, "CharacterIdInput").Text = "alice";
             Extended<TextBox>(editor, "CharacterNameInput").Text = "Changed";
             Extended<TextBox>(editor, "CharacterFontSizeInput").Text = "39";
-            Click(editor, "ApplyPropertiesButton"); Assert.Equal("alice", editor.Document.Graph.Nodes.Last().Character!.Id); Assert.Equal(39, editor.Document.Graph.Nodes.Last().Character!.FontSize);
-            Click(editor, "UndoButton"); Assert.Equal("character", editor.Document.Graph.Nodes.Last().Character!.Id);
+            Assert.Equal("alice", editor.Document.Graph.Nodes.Last().Character!.Id); Assert.Equal(39, editor.Document.Graph.Nodes.Last().Character!.FontSize);
+            Click(editor, "UndoButton"); Assert.Equal("alice", editor.Document.Graph.Nodes.Last().Character!.Id); Assert.Equal(defaultFontSize, editor.Document.Graph.Nodes.Last().Character!.FontSize);
             Click(editor, "RedoButton"); Assert.Equal("Changed", editor.Document.Graph.Nodes.Last().Character!.Name);
             editor.AddBlock(ScriptNodeKind.SetSpeaker); Extended<TextBox>(editor, "DefaultSpeakerIdInput").Text = "alice"; Click(editor, "ApplyPropertiesButton");
             Assert.Equal("alice", editor.Document.Graph.Nodes.Last().SpeakerId);

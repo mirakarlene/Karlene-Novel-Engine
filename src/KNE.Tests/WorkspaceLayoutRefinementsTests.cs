@@ -65,6 +65,8 @@ public sealed class WorkspaceLayoutRefinementsTests
             Fits(general.BlockGlowInput);
             Fits(general.BlockGlowSmoothingInput);
             Fits(general.ShaderGradientInput);
+            Fits(general.ChoiceBadgeInput);
+            Fits(general.ChoiceExpandInput);
             Assert.True(Bounds(general.ShaderGradientInput).Top >= Bounds(general.BlockGlowInput).Bottom);
             Assert.Equal("Градиент для блоков шейдеров", System.Windows.Automation.AutomationProperties.GetName(general.ShaderGradientInput));
             var gradientRow = Assert.IsType<DockPanel>(general.ShaderGradientInput.Parent);
@@ -73,9 +75,11 @@ public sealed class WorkspaceLayoutRefinementsTests
             Assert.Equal(12, gradientLabel.FontSize);
             Assert.Equal(110, general.ShaderGradientInput.ActualWidth);
             var graphSection = Assert.IsAssignableFrom<Panel>(gradientRow.Parent);
-            var clearRecent = Assert.IsType<Button>(graphSection.Children[^1]);
+            var graphActions = Assert.IsType<DockPanel>(graphSection.Children[^1]);
+            var clearRecent = Assert.Single(graphActions.Children.OfType<Button>());
             Assert.Equal("Очистить раздел «Недавнее»", clearRecent.Content);
             Fits(clearRecent);
+            Assert.True(Bounds(clearRecent).Right <= Bounds(general.ChoiceBadgeInput).Left);
             Assert.InRange(Bounds(general.ShaderGradientInput).Top - Bounds(general.BlockGlowInput).Bottom, 4, 12);
             Assert.InRange(Bounds(clearRecent).Top - Bounds(general.ShaderGradientInput).Bottom, 4, 12);
             Assert.Equal(21, graphSection.Children.OfType<TextBlock>().Single().FontSize);

@@ -260,6 +260,7 @@ public sealed class PluginSdkIntegrationTests
                 var properties = Find<StackPanel>(editor, "ExtendedProperties");
                 Assert.Equal(new[] { "Текст", "Количество", "Режим", "Активен" }, properties.Children.OfType<TextBlock>().Select(label => label.Text));
                 properties.Children.OfType<TextBox>().Single().Text = "изменённый";
+                Assert.Equal("изменённый", editor.Document.Graph.Nodes.Single(node => node.Id == id).Plugin!.Parameters["text"]!.GetValue<string>());
                 properties.Children.OfType<Slider>().Single().Value = 7.5;
                 properties.Children.OfType<ComboBox>().Single().SelectedItem = "second";
                 properties.Children.OfType<CheckBox>().Single().IsChecked = true;
@@ -269,7 +270,11 @@ public sealed class PluginSdkIntegrationTests
                 Assert.Equal("изменённый", values["text"]!.GetValue<string>()); Assert.Equal(7.5, values["amount"]!.GetValue<double>());
                 Assert.Equal("second", values["mode"]!.GetValue<string>()); Assert.True(values["active"]!.GetValue<bool>());
                 Click(Find<Button>(editor, "UndoButton"));
+                Assert.Equal("изменённый", editor.Document.Graph.Nodes.Single(node => node.Id == id).Plugin!.Parameters["text"]!.GetValue<string>());
+                Assert.False(editor.Document.Graph.Nodes.Single(node => node.Id == id).Plugin!.Parameters["active"]!.GetValue<bool>());
+                Click(Find<Button>(editor, "UndoButton"));
                 Assert.Equal("исходный", editor.Document.Graph.Nodes.Single(node => node.Id == id).Plugin!.Parameters["text"]!.GetValue<string>());
+                Click(Find<Button>(editor, "RedoButton"));
                 Click(Find<Button>(editor, "RedoButton"));
                 string beforeGeneration = editor.Document.Graph.Serialize();
                 var generated = editor.GetPluginGraph()!; generated.Nodes[1].Text = "Сгенерировано";
