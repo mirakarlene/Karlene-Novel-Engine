@@ -52,7 +52,6 @@ public partial class ScriptEditor
             RowButtons(table, () => { if (rows.Count < 100) rows.Add(new()); }, () => { if (table.SelectedItem is WeightRow row) rows.Remove(row); });
             extendedEdits.Add(value =>
             {
-                Commit(table);
                 value.Calculation = (value.Calculation ?? settings) with { Weights = rows.Select(row => new WeightedNumber(row.Value, double.TryParse(row.Weight, NumberStyles.Float, CultureInfo.InvariantCulture, out double weight) ? weight : throw new ArgumentException("Вес должен быть конечным неотрицательным числом."))).ToList() };
             });
         }
@@ -63,7 +62,7 @@ public partial class ScriptEditor
             var rows = new ObservableCollection<StepRow>(settings.Steps.Select(step => new StepRow { Name = step.Name, Expression = step.Expression }));
             var table = Table("FormulaStepsInput", rows, ("Имя", "Name"), ("Выражение", "Expression"));
             RowButtons(table, () => { if (rows.Count < 64) { string name = "step" + (rows.Count + 1); while (rows.Any(row => row.Name == name)) name += "_"; rows.Add(new() { Name = name }); } }, () => { if (table.SelectedItem is StepRow row) rows.Remove(row); });
-            extendedEdits.Add(value => { Commit(table); value.Calculation = (value.Calculation ?? settings) with { Steps = rows.Select(row => new FormulaStep(row.Name.Trim(), row.Expression)).ToList() }; });
+            extendedEdits.Add(value => value.Calculation = (value.Calculation ?? settings) with { Steps = rows.Select(row => new FormulaStep(row.Name.Trim(), row.Expression)).ToList() });
             var copy = new Button { Name = "CopyFormulaButton", Content = "Скопировать формулу", Margin = new Thickness(0, 4, 0, 4) };
             copy.Click += (_, _) => Guard(() => { ApplyProperties(); Clipboard.SetText(FormulaLibrary.Encode(Selected!.Calculation!)); EditorStatus.Text = "Формула скопирована. Выберите другой блок «Формула» и вставьте её."; });
             var paste = new Button { Name = "PasteFormulaButton", Content = "Вставить формулу", Margin = new Thickness(0, 0, 0, 8) };
