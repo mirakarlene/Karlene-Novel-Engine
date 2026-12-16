@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -19,11 +20,12 @@ public static partial class ProjectAnalyzer
         return count;
     }
 
-    private sealed class NarrativeAnalysis(List<ProjectDiagnostic> findings)
+    private sealed class NarrativeAnalysis(List<ProjectDiagnostic> findings, VariableAnalysis variables)
     {
         private readonly Dictionary<string, string> profiles = new(StringComparer.Ordinal);
         private readonly HashSet<string> speakerNames = new(StringComparer.Ordinal);
-        internal HashSet<string> InlineVariables { get; } = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> dialogueTexts = new(StringComparer.Ordinal);
+        internal bool EnglishDefault { get; set; }
         internal int Dialogues { get; private set; }
         internal int Words { get; private set; }
         internal int CharacterCount => profiles.Count + speakerNames.Except(profiles.Values, StringComparer.Ordinal).Count();
@@ -37,9 +39,14 @@ public static partial class ProjectAnalyzer
                 if (node.Options.Count >= 5)
                     findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE310", path, null,
                         "Установлено 5 и более вариантов ответа. На устройствах с небольшим разрешением экрана возможны неудобства", node.Id));
+                CheckLanguage(node.Text + " " + string.Join(" ", node.Options.Select(option => option.Text)), path, null, node.Id);
             }
+            if (node.Kind == ScriptNodeKind.Title) CheckLanguage(node.Text, path, null, node.Id);
+            if (node.Kind == ScriptNodeKind.TextInput && node.Input is { } input)
+                CheckLanguage(input.Prompt + " " + input.Placeholder + " " + input.FailureMessage, path, null, node.Id);
             if (node.Kind is ScriptNodeKind.RegisterCharacter or ScriptNodeKind.UpdateCharacter && node.Character is { } profile)
                 AddProfile(profile.Id, profile.Name);
+            if (node.Kind == ScriptNodeKind.TextPause && node.Duration > 60) LongPause(path, null, node.Id);
             if (node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue)
             {
                 if (!node.Narration) AddSpeaker(node.Speaker, node.SpeakerId);
@@ -52,6 +59,9 @@ public static partial class ProjectAnalyzer
             var tokens = source.Tokens;
             for (int i = 0; i + 1 < tokens.Count; i++)
             {
+                if (tokens[i].Text == "text_pause" && IsGlobalCall(tokens, i) &&
+                    tokens.Count > i + 3 && tokens[i + 3].Text is "," or ")" && StaticNumber(tokens[i + 2].Text) is > 60)
+                    LongPause(source.Path, generatedCode ? null : tokens[i].Line, null);
                 if (tokens[i].Text is not ("d" or "kne_say" or "register_character" or "update_character") || !IsGlobalCall(tokens, i)) continue;
                 var arguments = LiteralArguments(tokens, i + 1);
                 if (tokens[i].Text is "register_character" or "update_character")
@@ -89,17 +99,40 @@ public static partial class ProjectAnalyzer
             string plain;
             try
             {
-                plain = InlineText.Parse(text, name =>
+                var parsed = InlineText.Parse(text, name =>
                 {
-                    InlineVariables.Add(name);
+                    variables.ReadKey(name, path, line, block);
                     return "_";
-                }).Text;
+                });
+                plain = parsed.Text;
+                if (parsed.Pauses.Any(pause => pause.Seconds > 60)) LongPause(path, line, block);
             }
             catch (InvalidDataException) { plain = text; }
             Words += DialogueWord.Count(plain);
             if (string.IsNullOrWhiteSpace(plain))
                 findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE305", path, line, "Пустая реплика.", block));
+            else
+            {
+                if (plain.EnumerateRunes().Count() > 500)
+                    findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE312", path, line, "Реплика длиннее 500 символов.", block));
+                string location = block is { } id ? path + " · " + id : line is int number ? path + ":" + number : path;
+                // Include authored markup in the key: distinct interpolations can have the same analysis placeholder.
+                if (!dialogueTexts.TryAdd(text.Trim(), location))
+                    findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE703", path, line,
+                        "Дублирующийся текст реплики. Первое вхождение: " + dialogueTexts[text.Trim()] + ".", block));
+            }
+            CheckLanguage(plain, path, line, block);
         }
+
+        private void CheckLanguage(string text, string path, int? line, string? block)
+        {
+            if (EnglishDefault && text.EnumerateRunes().Any(rune => rune.Value is >= 0x0400 and <= 0x052f or >= 0xa640 and <= 0xa69f))
+                findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE706", path, line,
+                    "Текст содержит кириллицу, при этом язык проекта по умолчанию — английский.", block));
+        }
+
+        private void LongPause(string path, int? line, string? block) =>
+            findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE701", path, line, "Пауза в тексте больше 60 секунд.", block));
     }
 
     private static List<string?> LiteralArguments(IReadOnlyList<Lexeme> tokens, int opening)

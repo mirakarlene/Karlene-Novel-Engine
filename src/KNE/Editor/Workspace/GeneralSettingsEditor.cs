@@ -23,9 +23,9 @@ public sealed class GeneralSettingsEditor : ScrollViewer
     internal ComboBox ShaderGradientInput { get; } = GraphicsSettingsEditor.Choice([
         new GraphicsOption<bool>(true, "Динамичный"), new(false, "Статичный")]);
     internal ComboBox ChoiceBadgeInput { get; } = GraphicsSettingsEditor.Choice([
-        new GraphicsOption<bool>(false, "Кружки"), new(true, "Номера")]);
+        new GraphicsOption<bool>(false, "Кружки"), new(true, "Номер")]);
     internal ComboBox ChoiceExpandInput { get; } = GraphicsSettingsEditor.Choice([
-        new GraphicsOption<bool>(false, "Шестерня"), new(true, "Шеврон")]);
+        new GraphicsOption<bool>(false, "Шестерёнка"), new(true, "Шеврон")]);
     internal ComboBox AutosaveInterval { get; } = Choice([(1, "1 минута"), (5, "5 минут"), (10, "10 минут"), (30, "30 минут"), (0, "Отключено")]);
     internal ComboBox HistoryLimit { get; } = Choice(EditorPreferences.HistoryLimits.Select(n => (n, n.ToString())));
     internal CheckBox KeepHistory { get; } = Check("Сохранять историю изменений");
@@ -106,23 +106,31 @@ public sealed class GeneralSettingsEditor : ScrollViewer
             Margin = new Thickness(0, 0, 8, 0)
         });
         graphs.Children.Add(gradient);
-        var graphActions = new DockPanel();
-        foreach (var (input, width, label) in new[]
+        var choiceSettings = new Grid { Margin = new(0, 6, 0, 0) };
+        choiceSettings.ColumnDefinitions.Add(new());
+        choiceSettings.ColumnDefinitions.Add(new() { Width = new GridLength(12) });
+        choiceSettings.ColumnDefinitions.Add(new());
+        choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        foreach (var (input, column, label) in new[]
         {
-            (ChoiceExpandInput, 98, "Значок настроек варианта"),
-            (ChoiceBadgeInput, 75, "Ярлыки вариантов")
+            (ChoiceBadgeInput, 0, "Ярлыки для выборов ответа"),
+            (ChoiceExpandInput, 2, "Иконка настроек для варианта ответа")
         })
         {
-            DockPanel.SetDock(input, Dock.Right);
-            input.MinWidth = input.Width = width;
-            input.VerticalAlignment = VerticalAlignment.Center;
-            input.Margin = new Thickness(5, 6, 0, 0);
-            input.ToolTip = label;
+            // Share the label row so wrapped captions leave both controls aligned.
+            var caption = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 0, 3) };
+            Grid.SetColumn(caption, column);
+            choiceSettings.Children.Add(caption);
+            input.MinWidth = 0;
+            input.Margin = new Thickness();
+            Grid.SetColumn(input, column);
+            Grid.SetRow(input, 1);
             System.Windows.Automation.AutomationProperties.SetName(input, label);
-            graphActions.Children.Add(input);
+            choiceSettings.Children.Add(input);
         }
-        Button(graphActions, "Очистить раздел «Недавнее»", () => ClearRecentBlocksRequested?.Invoke() ?? Task.CompletedTask);
-        graphs.Children.Add(graphActions);
+        graphs.Children.Add(choiceSettings);
+        Button(graphs, "Очистить раздел «Недавнее»", () => ClearRecentBlocksRequested?.Invoke() ?? Task.CompletedTask);
         var backupCard = (Border)backup.Parent;
         var backupTitle = (TextBlock)backup.Children[0];
         var graphCard = (Border)graphs.Parent;

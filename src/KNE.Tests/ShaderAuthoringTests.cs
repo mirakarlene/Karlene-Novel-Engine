@@ -218,7 +218,8 @@ public sealed class ShaderAuthoringTests
         using var fixture = new TempProject(); fixture.Write("effect.kneshader", ShaderGraphCompiler.Create().Serialize());
         var valid = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath); Assert.DoesNotContain(valid.Findings, item => item.Code == "KNE501");
         var invalid = ShaderGraphCompiler.Create(); invalid.Nodes.RemoveAll(node => node.Kind == ScriptNodeKind.ShaderOutput); fixture.Write("effect.kneshader", invalid.Serialize());
-        var report = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath); Assert.Contains(report.Findings, item => item.Code == "KNE501" && item.File == "effect.kneshader" && item.Message.Contains("Fragment Output"));
+        var report = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Contains(report.Findings, item => item is { Code: "KNE502", File: "effect.kneshader", Severity: ProjectDiagnosticSeverity.Error });
     }
 
     private static void Capture(FrameworkElement view, string file, Size size)

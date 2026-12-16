@@ -42,11 +42,14 @@ public partial class GameWindow : Window
     private double sceneViewportScale = 1;
     private DateTime noticeUntil;
     private readonly bool preview;
+    private readonly RuntimeStartupLog? startupLog;
 
     private double SceneRasterScale => sceneViewportScale * VisualTreeHelper.GetDpi(GameStage).DpiScaleX;
 
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
     {
+        startupLog = preview ? null : new RuntimeStartupLog(project.Path);
+        using var windowStage = startupLog?.Stage("Создание окна WPF, тема и настройка шрифтов");
         InitializeComponent();
         InlineTextPresentation.SetLinkHandler(this, OpenInlineLinkAsync);
         PlayerInput.Answer.Padding = PlayerInput.Password.Padding = new Thickness(10, 4, 10, 4);
@@ -64,7 +67,7 @@ public partial class GameWindow : Window
         Deactivated += (_, _) => UpdatePlayClock();
         StateChanged += (_, _) => UpdatePlayClock();
         InitializeBlockEffects();
-        InitializeShaders();
+        using (startupLog?.Stage("Настройка вывода шейдеров")) InitializeShaders();
         InitializeStoryControls();
         InitializeTriggerInput();
         InitializeProjectEvents();
@@ -99,7 +102,8 @@ public partial class GameWindow : Window
         {
             MenuOverlay.IsEnabled = false;
             if (useMenu) ContinueButton.IsEnabled = false;
-            await Task.WhenAll(PlayStartupSplashAsync(blockFlowLifetime.Token),
+            Func<Task> splash = () => PlayStartupSplashAsync(blockFlowLifetime.Token);
+            await Task.WhenAll(startupLog?.MeasureAsync("Стартовая заставка", splash) ?? splash(),
                 openingPreparation ??= PrepareOpeningAsync(blockFlowLifetime.Token));
         }
         catch (OperationCanceledException) when (closed) { return; }
@@ -109,15 +113,19 @@ public partial class GameWindow : Window
             return;
         }
         if (closed) return;
-        RenderConsole();
-        MenuOverlay.IsEnabled = true;
-        if (hasPrelude) await StartPreMenuAsync();
-        else if (useMenu && execution == null && !ready) ShowMenu();
-        if (!useMenu)
+        using (startupLog?.Stage(hasPrelude ? "Подготовка сцены до меню" : useMenu ? "Показ главного меню" : "Запуск первой сцены"))
         {
-            await StartGameAsync();
-            if (!closed && startupStorageNotice is { } storageNotice) Notify(storageNotice);
+            RenderConsole();
+            MenuOverlay.IsEnabled = true;
+            if (hasPrelude) await StartPreMenuAsync();
+            else if (useMenu && execution == null && !ready) ShowMenu();
+            if (!useMenu)
+            {
+                await StartGameAsync();
+                if (!closed && startupStorageNotice is { } storageNotice) Notify(storageNotice);
+            }
         }
+        if (!closed && !startupFailed) startupLog?.Finish("Готово");
     }
 
     private bool UsesMainMenu => project.Engine.Game.MainMenu && !preview && project.Engine.Screens.Find("main_menu") != null;
@@ -127,6 +135,7 @@ public partial class GameWindow : Window
     private void PreparePresentation()
     {
         if (presentationPrepared) return;
+        using var stage = startupLog?.Stage("Инициализация UI плагинов и применение темы");
         InitializePlayerPlugins();
         ApplyEngineTheme();
         presentationPrepared = true;
@@ -170,19 +179,25 @@ public partial class GameWindow : Window
 
     private async Task PrepareNextGameAsync(CancellationToken token, bool initializeServices = false)
     {
-        var candidate = CreateGameSession();
+        var log = initializeServices ? startupLog : null;
+        var candidate = CreateGameSession(log);
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
-            var opening = await candidate.InspectOpeningAsync(token);
+            ProjectOpening opening;
+            using (log?.Stage("Запуск Lua-worker и чтение точек входа"))
+                opening = await candidate.InspectOpeningAsync(token);
             if (initializeServices)
-                await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token));
+                using (log?.Stage("Инициализация системных служб и разрешений"))
+                    await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token));
             int speed = preferences.TextSpeed;
             if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
             candidate.PresentationLanguage = preferences.Language;
             var menuVisuals = UsesMainMenu ? SceneVisuals.Empty with { OverlayScreen = "main_menu" } : null;
-            await Task.WhenAll(candidate.PrepareOpeningAsync(token),
-                assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token));
+            Func<Task> prepare = () => candidate.PrepareOpeningAsync(token);
+            Func<Task> preload = () => assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token);
+            await Task.WhenAll(log?.MeasureAsync("Инициализация Lua и подготовка сценариев", prepare) ?? prepare(),
+                log?.MeasureAsync("Предзагрузка стартовых ресурсов", preload) ?? preload());
             token.ThrowIfCancellationRequested();
             preparedSession = candidate;
             preparedTextSpeed = speed;
@@ -245,6 +260,7 @@ public partial class GameWindow : Window
 
     private void ShowStartupError(Exception error, string operation = "Выполнение сценария")
     {
+        startupLog?.Finish("Запуск завершился ошибкой: " + operation);
         pluginOverlay.Visibility = Visibility.Collapsed;
         startupFailed = true;
         ready = false;
@@ -481,6 +497,16 @@ public partial class GameWindow : Window
                 { operationNotice = "Откат для этого действия недоступен: " + error.Message; QueueOutput(operationNotice); }
             }
             await action();
+            if (!preview && !closed && runtime.Story is { EndAction: "menu" } menuEnd)
+            {
+                // Discard the old scene before image preparation, autosave or
+                // a scene transition can delay the terminal menu action.
+                transitionCover?.Dispose();
+                transitionCover = null;
+                NoticePanel.Visibility = Visibility.Collapsed;
+                HandleSceneEnd(menuEnd);
+                return;
+            }
             await PrepareSceneImagesAsync(previousScene, execution.Token);
             var previousImage = previousMenu == null && NeedsSceneTransition(previousScene, starting)
                 ? SceneTransitionPresenter.Capture(SceneArea, SceneRasterScale) : null;
@@ -718,6 +744,7 @@ public partial class GameWindow : Window
 
     private async void Window_Closed(object? sender, EventArgs e)
     {
+        startupLog?.Finish("Запуск прерван");
         DisposePlayerPlugins();
         CompleteConfirmation(false);
         closed = true; assets.Clear();
@@ -776,6 +803,13 @@ public partial class GameWindow : Window
         {
             UpdatePerformanceOverlay(null, null, 0);
             UpdateScreenButtons();
+            return;
+        }
+        // A terminal menu action owns presentation before this snapshot can reopen
+        // scene media or overwrite the menu with a completed dialogue frame.
+        if (!preview && runtime.Story is { EndAction: "menu" } menuEnd)
+        {
+            HandleSceneEnd(menuEnd);
             return;
         }
         var settings = runtime.WindowSettings;
@@ -866,7 +900,7 @@ public partial class GameWindow : Window
         ContinueButton.IsEnabled = execution == null && (saves.Exists("auto") || saves.Exists("quick"));
         UpdateScreenButtons();
         if (execution == null && ready)
-            StatusText.Text = frame.Kind switch { "dialogue" => "Ожидание продолжения", "choice" => "Выберите ответ", "input" => "Введите ответ", "completed" => "История завершена", _ => "Готово" };
+            StatusText.Text = frame.Kind switch { "dialogue" => "Ожидание продолжения", "choice" => "Выберите ответ", "input" => "Введите ответ", "completed" when frame.EndAction != "menu" => "История завершена", _ => "Готово" };
     }
 
     private void RenderVisuals()

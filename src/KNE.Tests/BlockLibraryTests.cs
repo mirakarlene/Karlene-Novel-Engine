@@ -202,6 +202,7 @@ public sealed class BlockLibraryTests
         {
             await test.RestartAsync(); await test.AdvanceAsync(); Assert.Equal("wait", test.Story.Kind);
             await test.TickAsync(.2); Assert.False(test.Completed); await test.TickAsync(.1); Assert.True(test.Completed);
+            Assert.Empty(test.Story.Text);
             await test.BackAsync(); Assert.Equal("before wait", test.Story.Text); Assert.False(test.Completed);
         }
         await Sta(async () =>

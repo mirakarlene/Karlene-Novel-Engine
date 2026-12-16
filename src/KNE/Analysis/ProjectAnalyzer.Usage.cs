@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using System.Text.Json;
 
 namespace KNE;
 
@@ -88,8 +89,45 @@ public static partial class ProjectAnalyzer
     private sealed class VariableAnalysis
     {
         private readonly Dictionary<string, ProjectDiagnostic> assignments = new(StringComparer.Ordinal);
-        private readonly HashSet<string> reads = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ProjectDiagnostic> reads = new(StringComparer.Ordinal);
+        private readonly HashSet<string> initial = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, object?> projectDefaults = new(StringComparer.Ordinal);
+        private readonly HashSet<string> otherWrites = new(StringComparer.Ordinal);
         private bool dynamic;
+
+        internal void Initialize(JsonElement state, bool project = false)
+        {
+            if (state.ValueKind == JsonValueKind.Object)
+                foreach (var item in state.EnumerateObject())
+                {
+                    if (item.Value.ValueKind != JsonValueKind.Null) initial.Add(item.Name);
+                    if (project) projectDefaults[item.Name] = item.Value.ValueKind switch
+                    {
+                        JsonValueKind.True => true, JsonValueKind.False => false,
+                        JsonValueKind.Number => StaticNumber(item.Value.GetRawText()) is double number ? number : Unknown,
+                        JsonValueKind.String => item.Value.GetString(), JsonValueKind.Null => null, _ => Unknown
+                    };
+                    else otherWrites.Add(item.Name);
+                }
+        }
+
+        internal void MarkDynamic() => dynamic = true;
+        internal void Initialize(string name) { initial.Add(name); otherWrites.Add(name); }
+        internal Dictionary<string, object?> ConstantDefaults() => dynamic ? new(StringComparer.Ordinal)
+            : projectDefaults.Where(pair => !otherWrites.Contains(pair.Key) && !assignments.ContainsKey(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        internal void ReadCondition(string name, string path, int? line, string? block, List<ProjectDiagnostic> findings)
+        {
+            ReadKey(name, path, line, block);
+            if (!dynamic && !initial.Contains(name) && !assignments.ContainsKey(name))
+                findings.Add(new(ProjectDiagnosticSeverity.Error, "KNE207", path, line,
+                    $"В условии используется переменная state.{name}, которой нигде не присваивается значение.", block));
+        }
+
+        internal void ReadKey(string name, string path, int? line, string? block) =>
+            reads.TryAdd(name, new(ProjectDiagnosticSeverity.Warning, "KNE316", path, line,
+                $"Переменная state.{name} читается без найденной инициализации и может содержать nil.", block));
 
         internal void Read(IReadOnlyList<Lexeme> tokens, string path, bool graph = false, bool generatedCode = false)
         {
@@ -104,7 +142,7 @@ public static partial class ProjectAnalyzer
                 {
                     var args = LiteralArguments(tokens, i + 1);
                     if (text != "save_read" && args.FirstOrDefault() is { } target) Assign(target, tokens[i].Line);
-                    if (text != "reset_variable" && args.ElementAtOrDefault(1) is { } source) reads.Add(source);
+                    if (text != "reset_variable" && args.ElementAtOrDefault(1) is { } source) ReadKey(source, path, graph || generatedCode ? null : tokens[i].Line, block);
                 }
                 if (text != "state" || i > 0 && tokens[i - 1].Text is "." or ":") continue;
                 int next = i + 3;
@@ -118,19 +156,23 @@ public static partial class ProjectAnalyzer
                 }
                 if (name == null) { dynamic = true; return; }
                 if (next < tokens.Count && tokens[next].Text == "=") Assign(name, tokens[i].Line);
-                else reads.Add(name);
+                else ReadKey(name, path, graph || generatedCode ? null : tokens[i].Line, block);
             }
 
             void Assign(string name, int line) => assignments.TryAdd(name, new(ProjectDiagnosticSeverity.Warning,
                 "KNE308", path, graph || generatedCode ? null : line, $"Значение переменной state.{name} записывается, но нигде явно не читается.", block));
         }
 
-        internal void AddFindings(HashSet<string> inlineReads, List<ProjectDiagnostic> findings)
+        internal void AddFindings(List<ProjectDiagnostic> findings)
         {
             if (dynamic) return;
-            reads.UnionWith(inlineReads);
+            var conditionalErrors = findings.Where(item => item.Code == "KNE207")
+                .Select(item => (item.File, item.Line, item.BlockId)).ToHashSet();
             foreach (var (name, finding) in assignments)
-                if (!reads.Contains(name)) findings.Add(finding);
+                if (!reads.ContainsKey(name)) findings.Add(finding);
+            foreach (var (name, finding) in reads)
+                if (!assignments.ContainsKey(name) && !initial.Contains(name) && !conditionalErrors.Contains((finding.File, finding.Line, finding.BlockId)))
+                    findings.Add(finding);
         }
     }
 }

@@ -28,12 +28,13 @@ public partial class GameWindow
     private double playedSeconds;
     private long playStartedAt;
 
-    private ProcessGameSession CreateGameSession() => new(project, QueueOutput, preview: preview)
+    private ProcessGameSession CreateGameSession(RuntimeStartupLog? log = null) => new(project, QueueOutput, preview: preview)
     {
         SystemHost = InvokeSystemAsync,
         PlayClock = ReadPlayTime,
         InitialDialogueSpeed = preferences.TextSpeed,
-        PresentationLanguage = preferences.Language
+        PresentationLanguage = preferences.Language,
+        StartupLog = log
     };
 
     private void UpdatePlayClock()

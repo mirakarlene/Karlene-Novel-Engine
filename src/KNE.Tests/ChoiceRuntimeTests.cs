@@ -305,13 +305,13 @@ public sealed class ChoiceCompilerTests
         var node = graph.Nodes.Single(node => node.Id == "choice");
         node.Kind = kind;
         node.ChoicePlacement = placement;
-        node.Options[1].Text = "  ";
+        node.Options[1].Text = "";
         var parsed = VisualScript.Parse(graph.Serialize());
         Assert.Equal(placement, parsed.Nodes.Single(node => node.Id == "choice").ChoicePlacement);
         await using var runtime = new LuaRuntime(await VisualScriptTests.LoadGraphAsync(fixture, parsed), _ => { }, interactive: true);
         await runtime.StartAsync();
         Assert.Equal(placement, runtime.Story.ChoicePlacement);
-        Assert.Equal("Вариант 2", runtime.Story.Options[1]);
+        Assert.Equal("", runtime.Story.Options[1]);
         await runtime.ChooseAsync(2);
         Assert.Equal("second", runtime.Story.Text);
     }

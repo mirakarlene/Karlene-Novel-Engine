@@ -33,9 +33,11 @@ public sealed class WorkspaceLayoutRefinementsTests
             }
             void Next() { Find<Button>(window, "NextSettingsPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Layout(); }
             general.BackupPath.Text = Path.Combine(fixture.Root, "backups"); general.AutosaveInterval.SelectedValue = 10; general.BackupCopies.SelectedValue = 10; Layout();
-            Assert.Equal("1 / 4 · Сохранение и горячие клавиши", Find<TextBlock>(window, "SettingsPageLabel").Text); Assert.Equal(0, general.ScrollableHeight); Assert.Equal(1, general.LayoutTransform.Value.M11);
+            Assert.Equal("1 / 4 · Сохранение и горячие клавиши", Find<TextBlock>(window, "SettingsPageLabel").Text);
+            if (height == 950) Assert.Equal(0, general.ScrollableHeight);
+            Assert.Equal(1, general.LayoutTransform.Value.M11);
             var first = LogicalChildren(general).ToArray(); var second = LogicalChildren(general.BehaviorPage).ToArray();
-            Assert.InRange(((Grid)general.Content).ActualHeight, general.ViewportHeight, general.ViewportHeight + 1);
+            Assert.True(((Grid)general.Content).ActualHeight >= general.ViewportHeight);
             var manualBackup = first.OfType<Button>().Single(button => Equals(button.Content, "Создать резервную копию"));
             var generalGrid = (Grid)general.Content;
             var save = Find<Button>(window, "SaveSettingsButton");
@@ -65,8 +67,6 @@ public sealed class WorkspaceLayoutRefinementsTests
             Fits(general.BlockGlowInput);
             Fits(general.BlockGlowSmoothingInput);
             Fits(general.ShaderGradientInput);
-            Fits(general.ChoiceBadgeInput);
-            Fits(general.ChoiceExpandInput);
             Assert.True(Bounds(general.ShaderGradientInput).Top >= Bounds(general.BlockGlowInput).Bottom);
             Assert.Equal("Градиент для блоков шейдеров", System.Windows.Automation.AutomationProperties.GetName(general.ShaderGradientInput));
             var gradientRow = Assert.IsType<DockPanel>(general.ShaderGradientInput.Parent);
@@ -75,13 +75,22 @@ public sealed class WorkspaceLayoutRefinementsTests
             Assert.Equal(12, gradientLabel.FontSize);
             Assert.Equal(110, general.ShaderGradientInput.ActualWidth);
             var graphSection = Assert.IsAssignableFrom<Panel>(gradientRow.Parent);
-            var graphActions = Assert.IsType<DockPanel>(graphSection.Children[^1]);
-            var clearRecent = Assert.Single(graphActions.Children.OfType<Button>());
+            var clearRecent = Assert.IsType<Button>(graphSection.Children[^1]);
             Assert.Equal("Очистить раздел «Недавнее»", clearRecent.Content);
+            general.ScrollToEnd(); Layout();
+            Fits(general.ChoiceBadgeInput);
+            Fits(general.ChoiceExpandInput);
             Fits(clearRecent);
-            Assert.True(Bounds(clearRecent).Right <= Bounds(general.ChoiceBadgeInput).Left);
+            Assert.True(Bounds(clearRecent).Top >= Bounds(general.ChoiceBadgeInput).Bottom);
+            Assert.Equal(Bounds(general.ChoiceBadgeInput).Top, Bounds(general.ChoiceExpandInput).Top, 2);
+            Assert.True(Bounds(general.ChoiceBadgeInput).Right < Bounds(general.ChoiceExpandInput).Left);
+            var choiceGrid = Assert.IsType<Grid>(general.ChoiceBadgeInput.Parent);
+            Assert.Equal(new[] { "Ярлыки для выборов ответа", "Иконка настроек для варианта ответа" },
+                choiceGrid.Children.OfType<TextBlock>().Select(label => label.Text));
+            Assert.All(choiceGrid.Children.OfType<TextBlock>(), Fits);
+            Capture(root, "block-choice-settings-" + width);
+            general.ScrollToHome(); Layout();
             Assert.InRange(Bounds(general.ShaderGradientInput).Top - Bounds(general.BlockGlowInput).Bottom, 4, 12);
-            Assert.InRange(Bounds(clearRecent).Top - Bounds(general.ShaderGradientInput).Bottom, 4, 12);
             Assert.Equal(21, graphSection.Children.OfType<TextBlock>().Single().FontSize);
             Assert.Equal(BlockGlowMode.Medium, general.BlockGlowInput.SelectedValue);
             Assert.Equal(true, general.BlockGlowSmoothingInput.SelectedValue);

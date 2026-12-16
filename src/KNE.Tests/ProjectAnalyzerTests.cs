@@ -2,12 +2,148 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using System.Text.Json.Nodes;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
 
 namespace KNE.Tests;
 
 public sealed class ProjectAnalyzerTests
 {
+    [Fact]
+    public async Task Analyze_GraphFindingsUseSourceBlocksAndProveArithmeticBeforeReportingErrors()
+    {
+        using var fixture = new TempProject();
+        const string scene = "game/scenes/main.knegraph";
+        File.Delete(Path.Combine(fixture.ProjectPath, "game/scenes/main.krl"));
+        var config = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(fixture.ProjectPath, "project.json")))!;
+        config["entry_points"]!["main_scene"] = scene;
+        config["metadata"]!["default_language"] = "en";
+        fixture.Write("project.json", config.ToJsonString());
+        fixture.Write("engine/game.json", """{"auto_save":false,"rollback_depth":501}""");
+        fixture.Write("engine/state.json", """{"locked":true}""");
+
+        var graph = new VisualScript
+        {
+            FunctionName = "main",
+            Nodes =
+            [
+                new() { Id = "start", Kind = ScriptNodeKind.Start, Next = "label" },
+                new() { Id = "label", Kind = ScriptNodeKind.SetVariable, Variable = "label", Value = "слово", ValueKind = ScriptValueKind.String, Next = "divide" },
+                new() { Id = "divide", Kind = ScriptNodeKind.Formula, Calculation = new() { Steps = [new("zero", "2 - 2"), new("result", "label + (1 / zero)")] }, Next = "create" },
+                new() { Id = "create", Kind = ScriptNodeKind.CreateList, Logic = new() { InitialValues = "[1]" }, Next = "insert" },
+                new() { Id = "insert", Kind = ScriptNodeKind.ListInsert, Logic = new() { Index = new("number", "1") }, Next = "index" },
+                new() { Id = "index", Kind = ScriptNodeKind.ListGet, Logic = new() { Index = new("number", "2") }, Next = "missing" },
+                new() { Id = "missing", Kind = ScriptNodeKind.ListLength, Logic = new() { List = "never_created" }, Next = "condition" },
+                new() { Id = "condition", Kind = ScriptNodeKind.Condition, Variable = "not_initialized", True = "random", False = "random" },
+                new() { Id = "random", Kind = ScriptNodeKind.RandomBranch, Options = [new() { Target = "input" }] },
+                new() { Id = "input", Kind = ScriptNodeKind.TextInput, Next = "pause" },
+                new() { Id = "pause", Kind = ScriptNodeKind.TextPause, Duration = 61, Next = "long" },
+                new() { Id = "long", Kind = ScriptNodeKind.Dialogue, Text = new string('я', 501), Next = "duplicate" },
+                new() { Id = "duplicate", Kind = ScriptNodeKind.Dialogue, Text = new string('я', 501), Next = "choice" },
+                new() { Id = "choice", Kind = ScriptNodeKind.Choice,
+                    Options = [new() { Text = "", Target = "title", Lock = new() }, new() { Text = "Нет", Target = "title", Lock = new() }] },
+                new() { Id = "title", Kind = ScriptNodeKind.Title, Text = "Финал", Next = "anchor" },
+                new() { Id = "anchor", Kind = ScriptNodeKind.SendFlow, Target = "missing_anchor" }
+            ]
+        };
+        fixture.Write(scene, graph.Serialize());
+
+        var report = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        AssertFinding("KNE205", "anchor", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE207", "condition", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE208", "divide", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE209", "index", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE210", "missing", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE211", "divide", ProjectDiagnosticSeverity.Error);
+        AssertFinding("KNE311", "choice", ProjectDiagnosticSeverity.Warning);
+        AssertFinding("KNE312", "long", ProjectDiagnosticSeverity.Warning);
+        AssertFinding("KNE313", "title", ProjectDiagnosticSeverity.Warning);
+        AssertFinding("KNE314", "input", ProjectDiagnosticSeverity.Warning);
+        AssertFinding("KNE315", "random", ProjectDiagnosticSeverity.Warning);
+        AssertFinding("KNE701", "pause", ProjectDiagnosticSeverity.Information);
+        AssertFinding("KNE703", "duplicate", ProjectDiagnosticSeverity.Information);
+        AssertFinding("KNE706", "long", ProjectDiagnosticSeverity.Information);
+        AssertFinding("KNE707", "input", ProjectDiagnosticSeverity.Information);
+        Assert.Contains(report.Findings, f => f is { Code: "KNE324", File: "engine/game.json", Severity: ProjectDiagnosticSeverity.Warning });
+        Assert.Contains(report.Findings, f => f is { Code: "KNE708", File: "engine/game.json", Severity: ProjectDiagnosticSeverity.Information });
+        Assert.DoesNotContain(report.Findings, f => f.Code == "KNE209" && f.BlockId == "insert");
+        Assert.DoesNotContain(report.Findings, f => f.Code == "KNE207" && f.BlockId == "choice");
+
+        void AssertFinding(string code, string block, ProjectDiagnosticSeverity severity) =>
+            Assert.Contains(report.Findings, item => item.Code == code && item.File == scene && item.BlockId == block && item.Severity == severity);
+    }
+
+    [Theory]
+    [InlineData(64, false)]
+    [InlineData(65, true)]
+    public async Task Analyze_CallDepthOnlyErrorsBeyondLimit_AndDistinguishesUnconditionalGoto(int count, bool overLimit)
+    {
+        using var fixture = new TempProject();
+        var functions = Enumerable.Range(0, count).Select(i =>
+            $"function {(i == 0 ? "main" : $"f{i}")}() {(i + 1 == count ? "d(nil, 'last')" : $"call_scene('f{i + 1}')")} end");
+        fixture.Write("game/scenes/main.krl", string.Join('\n', functions) +
+            "\nfunction tail_loop() goto_scene('tail_loop') end" +
+            "\nfunction guarded() if condition then goto_scene('guarded') end end");
+        var report = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Equal(overLimit, report.Findings.Any(item => item is { Code: "KNE206", Line: 1, Severity: ProjectDiagnosticSeverity.Error }));
+        var loop = Assert.Single(report.Findings, item => item.Code == "KNE104");
+        Assert.Equal(count + 1, loop.Line);
+    }
+
+    [Fact]
+    public async Task Analyze_InvalidProjectFormatAndShaderTopologyHaveDedicatedCodes()
+    {
+        using var fixture = new TempProject();
+        var config = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(fixture.ProjectPath, "project.json")))!;
+        config["kne_format_version"] = 999;
+        fixture.Write("project.json", config.ToJsonString());
+        fixture.Write("engine/invalid.json", "{");
+        var missingOutput = ShaderGraphCompiler.Create();
+        missingOutput.Nodes.RemoveAll(node => node.Kind == ScriptNodeKind.ShaderOutput);
+        fixture.Write("missing.kneshader", missingOutput.Serialize());
+        var cycle = ShaderGraphCompiler.Create();
+        cycle.Nodes.Add(new() { Id = "cycle", Kind = ScriptNodeKind.ShaderInvert,
+            Shader = new() { Inputs = new() { ["Color"] = new("cycle") } } });
+        fixture.Write("cycle.kneshader", cycle.Serialize());
+        var report = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Contains(report.Findings, item => item is { Code: "KNE010", File: "project.json", Severity: ProjectDiagnosticSeverity.Error });
+        Assert.Contains(report.Findings, item => item is { Code: "KNE006", File: "engine/invalid.json", Severity: ProjectDiagnosticSeverity.Error });
+        Assert.Contains(report.Findings, item => item is { Code: "KNE502", File: "missing.kneshader", Severity: ProjectDiagnosticSeverity.Error });
+        Assert.Contains(report.Findings, item => item is { Code: "KNE503", File: "cycle.kneshader", BlockId: "cycle", Severity: ProjectDiagnosticSeverity.Error });
+    }
+
+    [Fact]
+    public async Task Analyze_MediaAndPersistence_DistinguishMissingAssetsFromAdvisoryFormats()
+    {
+        using var fixture = new TempProject();
+        foreach (string path in new[] { "oversize.png", "music.wav", "voice.ogg" }) fixture.Write(path, "");
+        var bitmap = BitmapSource.Create(4097, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4097 * 4], 4097 * 4);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create(Path.Combine(fixture.ProjectPath, "oversize.png"))) png.Save(stream);
+        fixture.Write("game/scenes/main.krl", """
+            function main()
+                background('oversize.png')
+                play_music('music.wav')
+                play_sound('voice.ogg')
+                show_character('absent.png')
+                persistent_set('written_only', 1)
+                persistent_set('used', 1)
+                persistent_get('used')
+                d(nil, 'hello')
+            end
+            """);
+
+        var result = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Contains(result.Findings, item => item is { Code: "KNE325", Line: 2, Severity: ProjectDiagnosticSeverity.Warning });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE704", Line: 3, Severity: ProjectDiagnosticSeverity.Information });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE321", Line: 4, Severity: ProjectDiagnosticSeverity.Warning });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE302", Line: 5, Severity: ProjectDiagnosticSeverity.Error });
+        Assert.Equal(6, Assert.Single(result.Findings, item => item.Code == "KNE322").Line);
+    }
+
     [Theory]
     [InlineData(ScriptNodeKind.Choice, 4)]
     [InlineData(ScriptNodeKind.Choice, 5)]
@@ -375,7 +511,7 @@ public sealed class ProjectAnalyzerTests
         string report = await File.ReadAllTextAsync(first);
         Assert.Equal(report, await File.ReadAllTextAsync(second));
         Assert.Contains("Новелла с пробелами", report);
-        Assert.Contains("Ошибок: 0, предупреждений: 1, сообщений: 0", report);
+        Assert.Contains("Ошибок: 1, предупреждений: 0, сообщений: 0", report);
         Assert.Contains("game/scenes/main.krl:2", report);
         Assert.Contains("фрейм сцены", report);
         Assert.Contains("Сценарии не запускались", report);

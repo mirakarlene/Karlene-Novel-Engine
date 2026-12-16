@@ -165,8 +165,8 @@ public sealed partial class VisualScript
                 Fail(node, "ID персонажа: латинские буквы, цифры и _, без цифры в начале");
             if (!string.IsNullOrWhiteSpace(node.SpeakerColorOverride) && !InlineText.TryParseRgbColor(node.SpeakerColorOverride, out _))
                 Fail(node, "цвет имени: укажите #RRGGBB или rgb(0–255,0–255,0–255)");
-            if (node.Kind == ScriptNodeKind.RandomBranch && (node.Options.Count < 2 || !node.Options.Any(option => option.Weight > 0)))
-                Fail(node, "случайная ветка требует от 2 до 20 выходов и хотя бы один положительный вес");
+            if (node.Kind == ScriptNodeKind.RandomBranch && (node.Options.Count < 1 || !node.Options.Any(option => option.Weight > 0)))
+                Fail(node, "случайная ветка требует от 1 до 20 выходов и хотя бы один положительный вес");
             if (node.Ui != null)
             {
                 try { node.Ui.Validate(); }

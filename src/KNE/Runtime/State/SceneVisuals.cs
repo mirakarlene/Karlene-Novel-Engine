@@ -58,9 +58,11 @@ public static class ResourcePaths
     {
         string path = PathSafety.ResolveRelative(root, relative);
         string extension = Path.GetExtension(path).ToLowerInvariant();
-        bool supported = audio ? extension is ".wav" or ".mp3" or ".wma" or ".m4a" : extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif";
+        bool supported = audio ? IsAudioExtension(extension) : extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif";
         if (!supported) throw new ArgumentException(audio ? "Нужен WAV, MP3, WMA или M4A." : "Нужно изображение PNG, JPG, BMP или GIF.");
         if (!File.Exists(path)) throw new FileNotFoundException("Ресурс не найден: " + relative, path);
         return path;
     }
+
+    internal static bool IsAudioExtension(string extension) => extension is ".wav" or ".mp3" or ".wma" or ".m4a";
 }

@@ -145,6 +145,7 @@ public sealed class NarrativeEditorTests
     }
 
     [Theory]
+    [InlineData(1)]
     [InlineData(2)]
     [InlineData(20)]
     public async Task RandomBranch_AllowsBoundaryCounts_UsesWeightsAndOnlyExecutesSelectedDestination(int count)
@@ -165,7 +166,6 @@ public sealed class NarrativeEditorTests
 
     [Theory]
     [InlineData(0, 1, 1)]
-    [InlineData(1, 1, 1)]
     [InlineData(21, 1, 1)]
     [InlineData(2, 0, 0)]
     [InlineData(2, -1, 1)]

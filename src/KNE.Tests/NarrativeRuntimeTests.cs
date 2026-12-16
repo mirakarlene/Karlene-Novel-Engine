@@ -301,7 +301,7 @@ public sealed class NarrativeRuntimeTests
     [InlineData("kne_say(nil,'x',nil,'{\"speed\":0}')")]
     [InlineData("kne_random_branch({0,0})")]
     [InlineData("kne_random_branch({-1,1})")]
-    [InlineData("kne_random_branch({1})")]
+    [InlineData("kne_random_branch({})")]
     [InlineData("kne_random_branch({0/0,1})")]
     public async Task NarrativeCommands_RejectInvalidPartitionsBeforeChangingScene(string command)
     {

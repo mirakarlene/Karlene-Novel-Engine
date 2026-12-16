@@ -98,10 +98,10 @@ public sealed partial class LuaRuntime : IGameSession
         return new(entryPath, catalog.Files.Any(GameScripts.UsesFileSystem));
     }
 
-    internal Task PrepareOpeningAsync(CancellationToken token = default) =>
-        RunAsync(() => InitializeCore(prepareScenes: true), token, "Инициализация проекта");
+    internal Task PrepareOpeningAsync(CancellationToken token = default, Action<StartupTiming>? report = null) =>
+        RunAsync(() => InitializeCore(prepareScenes: true, report), token, "Инициализация проекта");
 
-    private void InitializeCore(bool prepareScenes)
+    private void InitializeCore(bool prepareScenes, Action<StartupTiming>? report = null)
     {
         if (initialized) return;
         if (!replaying) initialDialogueSpeed = playerDialogueSpeed;
@@ -109,8 +109,11 @@ public sealed partial class LuaRuntime : IGameSession
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
+        using var phases = new StartupPhases(report);
+        phases.Begin("Lua-worker: чтение сценариев и индексация фреймов");
         scripts = OpeningScripts();
         frames = FrameCatalog.Load(project, scripts, editorSource);
+        phases.Begin("Lua-worker: запуск Lua и регистрация API");
         lua?.Dispose();
         lua = new Lua();
         shaderTargets.Clear();
@@ -181,7 +184,7 @@ public sealed partial class LuaRuntime : IGameSession
                 if type(options) ~= "table" or #options < 1 or #options > 20 then error("choice() требует от 1 до 20 вариантов") end
                 local labels = {}
                 for i = 1, #options do
-                    if type(options[i]) ~= "string" or options[i] == "" then error("Варианты choice() должны быть непустыми строками") end
+                    if type(options[i]) ~= "string" then error("Варианты choice() должны быть строками") end
                     labels[i] = kne_inline_text(options[i])
                 end
                 return coroutine.yield(kne_event_location({kind = "choice", text = kne_inline_text(prompt), options = labels,
@@ -246,11 +249,13 @@ public sealed partial class LuaRuntime : IGameSession
         using (var declare = (LuaFunction)lua["kne_declare_function"])
             foreach (var function in scripts.Functions) declare.Call(function.Name, function.Path);
         string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
+        phases.Begin("Lua-worker: выполнение скриптов инициализации в порядке init");
         using (var load = (LuaFunction)lua["kne_load_script"])
             foreach (var script in scripts.Initialization)
                 if (!script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) load.Call(script.Path);
         if (prepareScenes)
         {
+            phases.Begin("Lua-worker: предварительная компиляция сцен");
             // Compile complete scene files up front. Top-level scene code still runs on first use,
             // so dormant branches keep their original side effects and error timing.
             using var prepare = (LuaFunction)lua["kne_prepare_script"];
@@ -408,8 +413,9 @@ public sealed partial class LuaRuntime : IGameSession
         if ((string)result[0] == "dead")
         {
             using var ending = result.Length > 1 ? result[1] as LuaTable : null;
-            frame = new StoryFrame("completed", "", "История завершена.", Array.Empty<string>())
-            { EndAction = ending?["action"] as string, EndScreen = ending?["screen"] as string };
+            string? endAction = ending?["action"] as string;
+            frame = new StoryFrame("completed", "", endAction == "menu" ? "" : "История завершена.", Array.Empty<string>())
+            { EndAction = endAction, EndScreen = ending?["screen"] as string };
         }
         else
         {
@@ -619,7 +625,8 @@ public sealed partial class LuaRuntime : IGameSession
     // Presentation identities may be assigned/reused after an edit; version-1 saves compare the original visible fields.
     private static string FrameSignature(StoryFrame frame)
     {
-        string original = JsonSerializer.Serialize(new { frame.Kind, frame.Speaker, frame.Text, frame.Options, frame.Completed });
+        var text = frame.EndAction == "menu" ? "История завершена." : frame.Text;
+        string original = JsonSerializer.Serialize(new { frame.Kind, frame.Speaker, Text = text, frame.Options, frame.Completed });
         if (frame.WaitForKey) original += "|inline-key";
         if (frame.Kind == "choice" && frame.ChoicePlacement is { } placement) original += "|choice-" + placement;
         if (frame.Character is null && frame.TextEffect is null && frame.RemainingSeconds is null && frame.IsSkippable && frame.EraseProgress == 0 && frame.Input is null && frame.ChoiceOptions is null && frame.ChoiceTimer is null && frame.VisibleSuffix is null && frame.VisiblePrefix is null) return original;
