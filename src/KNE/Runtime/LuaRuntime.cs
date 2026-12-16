@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
@@ -109,15 +110,13 @@ public sealed partial class LuaRuntime : IGameSession
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
-        using var phases = new StartupPhases(report);
-        phases.Begin("Lua-worker: чтение сценариев и индексация фреймов");
-        scripts = OpeningScripts();
-        frames = FrameCatalog.Load(project, scripts, editorSource);
-        phases.Begin("Lua-worker: запуск Lua и регистрация API");
+        var next = PrepareLuaAndFrames(prepareScenes && UseLoadedProjectFiles, report);
+        var program = scripts!;
         lua?.Dispose();
-        lua = new Lua();
+        lua = next;
         shaderTargets.Clear();
-        lua.State.Encoding = Encoding.UTF8;
+        using var phases = new StartupPhases(report);
+        phases.Begin("Lua-worker: привязка .NET-вызовов");
         InitializeSceneSettings();
         lock (stateLock) windowSettings = project.Engine.RuntimeDefaults(project.Title);
         Register(nameof(PrintToUI), "print_to_ui");
@@ -148,7 +147,9 @@ public sealed partial class LuaRuntime : IGameSession
         lua["kne_scene_test"] = editorSource?.SceneTest == true;
         lua["kne_seed"] = seed;
         lua["kne_max_async_tasks"] = project.Engine.Performance.MaxAsyncTasks;
-        fingerprint = ComputeFingerprint(scripts);
+        phases.Begin("Lua-worker: отпечаток проекта для сохранений");
+        fingerprint = ComputeFingerprint(program, UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
+        phases.Begin("Lua-worker: загрузка встроенного API сценариев");
         lua.DoString("""
             function print(...)
                 local values = {}
@@ -207,6 +208,7 @@ public sealed partial class LuaRuntime : IGameSession
         // Resolve all paths before executing any project code.
         lua.DoString("state = " + StateLiteral(project.Engine.InitialState), "KNE initial state");
         InitializeInlineText();
+        phases.Begin("Lua-worker: API подключения плагинов");
         InitializePlugins();
         lua.DoString("""
             function apply_shader(path, enabled)
@@ -237,6 +239,7 @@ public sealed partial class LuaRuntime : IGameSession
                 kne_editor_pause()
             end
             """, "KNE shader activation");
+        phases.Begin("Lua-worker: API реплик и ввода");
         InitializeNarrative();
         InitializeTextInput();
         InitializeChoices();
@@ -244,14 +247,14 @@ public sealed partial class LuaRuntime : IGameSession
         string scriptModules = Path.GetDirectoryName(initPath)!.Replace('\\', '/') + "/?.lua";
         string root = project.Path.Replace('\\', '/') + "/?.lua";
         lua["package.path"] = scriptModules + ";" + root + ";" + lua["package.path"];
+        phases.Begin("Lua-worker: регистрация API плагинов и точек входа");
         InitializePluginApi();
         InstallHook();
-        using (var declare = (LuaFunction)lua["kne_declare_function"])
-            foreach (var function in scripts.Functions) declare.Call(function.Name, function.Path);
+        DeclareSceneFunctions(program);
         string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
         phases.Begin("Lua-worker: выполнение скриптов инициализации в порядке init");
         using (var load = (LuaFunction)lua["kne_load_script"])
-            foreach (var script in scripts.Initialization)
+            foreach (var script in program.Initialization)
                 if (!script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) load.Call(script.Path);
         if (prepareScenes)
         {
@@ -259,13 +262,66 @@ public sealed partial class LuaRuntime : IGameSession
             // Compile complete scene files up front. Top-level scene code still runs on first use,
             // so dormant branches keep their original side effects and error timing.
             using var prepare = (LuaFunction)lua["kne_prepare_script"];
-            foreach (var path in scripts.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var path in program.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 executionToken.ThrowIfCancellationRequested();
                 if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);
             }
         }
         initialized = true;
+    }
+
+    private Lua PrepareLuaAndFrames(bool parallelStartup, Action<StartupTiming>? report)
+    {
+        void IndexFrames()
+        {
+            using var phases = new StartupPhases(report);
+            phases.Begin("Lua-worker: чтение сценариев и индексация фреймов");
+            scripts = OpeningScripts();
+            frames = FrameCatalog.Load(project, scripts, editorSource);
+        }
+
+        Lua CreateVm()
+        {
+            using var phases = new StartupPhases(report);
+            phases.Begin("Lua-worker: создание VM (NLua, KeraLua, Lua 5.4)");
+            var vm = new Lua();
+            vm.State.Encoding = Encoding.UTF8;
+            return vm;
+        }
+
+        if (!parallelStartup)
+        {
+            IndexFrames();
+            return CreateVm();
+        }
+
+        // The frame index only reads project data. The unused VM can be created
+        // independently, then all Lua calls resume under the normal session gate.
+        Lua? prepared = null;
+        try { Parallel.Invoke(IndexFrames, () => prepared = CreateVm()); }
+        catch (AggregateException error)
+        {
+            prepared?.Dispose();
+            if (error.InnerExceptions.Count == 1) ExceptionDispatchInfo.Capture(error.InnerException!).Throw();
+            throw;
+        }
+        return prepared!;
+    }
+
+    private void DeclareSceneFunctions(GameScripts program)
+    {
+        // Keep the original order while crossing the managed/Lua boundary once
+        // per batch. Bound the chunks so cancellation remains responsive.
+        var chunk = new StringBuilder();
+        foreach (var batch in program.Functions.Chunk(128))
+        {
+            executionToken.ThrowIfCancellationRequested();
+            chunk.Clear().AppendLine("local declare = kne_declare_function");
+            foreach (var function in batch)
+                chunk.Append("declare(").Append(LuaQuote(function.Name)).Append(',').Append(LuaQuote(function.Path)).AppendLine(")");
+            lua!.DoString(chunk.ToString(), "KNE scene catalog");
+        }
     }
 
     private GameScripts OpeningScripts() =>
@@ -582,7 +638,7 @@ public sealed partial class LuaRuntime : IGameSession
         DrainNamedSaves(write: false);
     }, cancellationToken, "Загрузка сохранения");
 
-    private string ComputeFingerprint(GameScripts? program = null)
+    private string ComputeFingerprint(GameScripts? program = null, IEnumerable<string>? indexedFiles = null)
     {
         program ??= GameScripts.Load(project, pluginsEnabled: pluginsEnabled);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -591,8 +647,10 @@ public sealed partial class LuaRuntime : IGameSession
         if (!pluginsEnabled) hash.AppendData(Encoding.UTF8.GetBytes("plugins-disabled"));
         // Include the resolved scene identity: previewing another scene must not accept its sibling's saves.
         hash.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(project.Path, project.MainScenePath)));
-        byte[] hashBuffer = new byte[65536];
-        foreach (string relative in program.Files.Select(f => f.Path).Concat(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files
+        // Initial worker load already indexed these paths. Restore still rescans
+        // the project and reads current bytes to detect edits since the save.
+        var files = indexedFiles ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files;
+        foreach (string relative in program.Files.Select(f => f.Path).Concat(files
                      .Where(path => Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase)).Select(path => Path.GetRelativePath(project.Path, path).Replace('\\', '/')))
                      .Append("project.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
@@ -607,10 +665,13 @@ public sealed partial class LuaRuntime : IGameSession
             if (!settings.InitialState.EnumerateObject().Any() && settings.MaxCallDepth == null && settings.AllowTriggers) continue;
             hash.AppendData(Encoding.UTF8.GetBytes("scene-execution:" + function.Path + "::" + function.Name + ":" + settings.InitialState.GetRawText() + ":" + settings.MaxCallDepth + ":" + settings.AllowTriggers));
         }
+        byte[]? hashBuffer = null;
         foreach (string path in pluginsEnabled ? project.ApplicationPlugins : [])
         {
             hash.AppendData(Encoding.UTF8.GetBytes("application-plugin:" + path));
-            using var source = File.OpenRead(path); int read;
+            hashBuffer ??= new byte[65536];
+            using var source = File.OpenRead(path);
+            int read;
             while ((read = source.Read(hashBuffer)) != 0) hash.AppendData(hashBuffer.AsSpan(0, read));
         }
         string statePath = PathSafety.ResolveRelative(project.Path, "engine/state.json");

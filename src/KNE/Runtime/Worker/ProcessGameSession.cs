@@ -305,7 +305,7 @@ public sealed class ProcessGameSession : IGameSession
             if (message.Id != request.Id) throw new InvalidDataException("Нарушен порядок ответов Lua.");
             if (message.Type == "startup_timing" && message.StartupTiming is { } stage)
             {
-                StartupLog?.Record(stage);
+                StartupLog?.RecordWorker(stage);
                 continue;
             }
             if (message.Type == "system" && message.SystemCall is { } call)

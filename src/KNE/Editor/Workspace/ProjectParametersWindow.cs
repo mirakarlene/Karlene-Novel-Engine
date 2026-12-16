@@ -49,7 +49,7 @@ public sealed partial class ProjectParametersWindow : Window
     private readonly TextBlock pageLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0), Width = 48, TextAlignment = TextAlignment.Center };
     public ProjectParametersWindow(ProjectInfo project, string? projectsStoragePath = null)
     {
-        this.project = project; Title = "Параметры проекта · " + project.Title;
+        this.project = project; Title = "Параметры проекта";
         BuildInput = new(project, projectsStoragePath) { Visibility = Visibility.Collapsed };
         Width = 780; Height = 840; MinWidth = 740; MinHeight = 680; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
@@ -194,6 +194,7 @@ public sealed partial class ProjectParametersWindow : Window
         AddSwitch(diagnostics, "shader_diagnostics", "Активные пользовательские шейдеры", value.ShaderDiagnostics);
         AddSwitch(diagnostics, "render_diagnostics", "Прокси и API рендеринга", value.RenderDiagnostics);
         AddSwitch(diagnostics, "scene_diagnostics", "Файл и функция сцены", value.SceneDiagnostics);
+        AddSwitch(diagnostics, "disable_release_startup_log", "Не создавать log.txt в релизе", value.DisableReleaseStartupLog);
         diagnostics.Children.Add(DeleteCrashReportsButton); diagnostics.Children.Add(ResetPersistentButton);
         diagnostics.Children.Add(DangerZone); ParameterLayout.Compact(diagnostics);
         ParameterLayout.Compact((Panel)securityCard.Child);

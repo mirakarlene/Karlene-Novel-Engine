@@ -18,7 +18,7 @@ public partial class GameWindow
     private void InitializePlayerPlugins()
     {
         if (!EngineLaunch.PluginsEnabled || !project.Engine.Security.AllowPlugins) return;
-        var host = new PluginHost(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins);
+        var host = new PluginHost(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security);
         try
         {
             host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: project.ApplicationPlugins); playerPlugins = host;

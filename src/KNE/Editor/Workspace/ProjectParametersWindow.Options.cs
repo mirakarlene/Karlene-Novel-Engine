@@ -100,6 +100,7 @@ public sealed partial class ProjectParametersWindow
         value.ShaderDiagnostics = Flag("shader_diagnostics");
         value.RenderDiagnostics = Flag("render_diagnostics");
         value.SceneDiagnostics = Flag("scene_diagnostics");
+        value.DisableReleaseStartupLog = Flag("disable_release_startup_log");
         value.DisableDefaultAnimations = Flag("default_animations_off");
         value.RenderProxy = (string?)RenderProxyInput.SelectedValue ?? "veldrid";
         value.SkiaBackend = (string?)SkiaBackendInput.SelectedValue ?? "cpu";

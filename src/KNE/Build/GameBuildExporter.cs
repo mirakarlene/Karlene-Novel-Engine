@@ -178,7 +178,8 @@ public sealed class GameBuildExporter
             string relative = Path.GetRelativePath(project.Path, file).Replace('\\', '/');
             bool privateFolder = relative.Split('/').Any(part => new[] { ".git", ".hg", ".svn", ".vs", ".idea", ".agents", ".codex" }.Contains(part, StringComparer.OrdinalIgnoreCase));
             bool localCache = relative.StartsWith(".kne/", StringComparison.OrdinalIgnoreCase) && !relative.StartsWith(".kne/plugin-assets/", StringComparison.OrdinalIgnoreCase);
-            if (privateFolder || localCache || relative.Equals("engine/build.json", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)) continue;
+            if (privateFolder || localCache || relative.Equals("engine/build.json", StringComparison.OrdinalIgnoreCase) ||
+                relative.Equals(RuntimeStartupLog.FileName, StringComparison.OrdinalIgnoreCase) || relative.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)) continue;
             string destination = PathSafety.ResolveRelative(target, relative); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             using var input = File.OpenRead(file); using var output = File.Create(destination); await input.CopyToAsync(output, token).ConfigureAwait(false);
         }

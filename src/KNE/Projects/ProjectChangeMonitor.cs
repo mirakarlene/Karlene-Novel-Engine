@@ -14,11 +14,15 @@ public sealed class ProjectChangeMonitor : IDisposable
     private bool disposed;
     private string savesPrefix;
     private readonly string defaultSavesPrefix;
+    private readonly string startupLogPath;
     public event EventHandler? Changed;
+    internal event EventHandler? StartupLogChanged;
 
     public ProjectChangeMonitor(string path)
     {
-        defaultSavesPrefix = Path.Combine(PathSafety.NormalizeDirectory(path), "saves") + Path.DirectorySeparatorChar;
+        string root = PathSafety.NormalizeDirectory(path);
+        defaultSavesPrefix = Path.Combine(root, "saves") + Path.DirectorySeparatorChar;
+        startupLogPath = Path.Combine(root, RuntimeStartupLog.FileName);
         savesPrefix = PerformanceSettingsStore.LoadProject(path).ResolveSavesPath(path) + Path.DirectorySeparatorChar;
         watcher = new FileSystemWatcher(path)
         {
@@ -39,6 +43,18 @@ public sealed class ProjectChangeMonitor : IDisposable
     {
         bool IsSavePath(string value) => value.StartsWith(savesPrefix, StringComparison.OrdinalIgnoreCase) || value.StartsWith(defaultSavesPrefix, StringComparison.OrdinalIgnoreCase) ||
             value.Equals(Path.TrimEndingDirectorySeparator(savesPrefix), StringComparison.OrdinalIgnoreCase) || value.Equals(Path.TrimEndingDirectorySeparator(defaultSavesPrefix), StringComparison.OrdinalIgnoreCase);
+        if (e != null)
+        {
+            bool isLog = e.FullPath.Equals(startupLogPath, StringComparison.OrdinalIgnoreCase);
+            bool wasLog = e is RenamedEventArgs previous && previous.OldFullPath.Equals(startupLogPath, StringComparison.OrdinalIgnoreCase);
+            if (isLog || wasLog)
+            {
+                // Refresh the log entry even while the editor is waiting for
+                // the runtime. Appends leave the tree and its selection alone.
+                if (e.ChangeType != WatcherChangeTypes.Changed) StartupLogChanged?.Invoke(this, EventArgs.Empty);
+                if (e is not RenamedEventArgs) return;
+            }
+        }
         if (e != null && IsSavePath(e.FullPath) && (e is not RenamedEventArgs renamed || IsSavePath(renamed.OldFullPath))) return;
         lock (sync) { if (!disposed) timer.Change(400, Timeout.Infinite); }
     }

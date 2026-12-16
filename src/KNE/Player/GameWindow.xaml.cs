@@ -48,7 +48,7 @@ public partial class GameWindow : Window
 
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
     {
-        startupLog = preview ? null : new RuntimeStartupLog(project.Path);
+        startupLog = RuntimeStartupLog.Start(project, StandalonePlayer.RuntimeManifest, preview);
         using var windowStage = startupLog?.Stage("Создание окна WPF, тема и настройка шрифтов");
         InitializeComponent();
         InlineTextPresentation.SetLinkHandler(this, OpenInlineLinkAsync);
@@ -125,7 +125,12 @@ public partial class GameWindow : Window
                 if (!closed && startupStorageNotice is { } storageNotice) Notify(storageNotice);
             }
         }
-        if (!closed && !startupFailed) startupLog?.Finish("Готово");
+        if (!closed && !startupFailed && startupLog is { } log)
+        {
+            log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, audioPlayers.Values.Any(player => player.Source != null),
+                shaders?.ActiveProgramPaths.Any() == true);
+            log.Finish("Готово");
+        }
     }
 
     private bool UsesMainMenu => project.Engine.Game.MainMenu && !preview && project.Engine.Screens.Find("main_menu") != null;

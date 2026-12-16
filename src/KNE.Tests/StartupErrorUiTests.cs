@@ -213,7 +213,12 @@ public sealed class StartupErrorUiTests
                 Assert.Contains(startup, line => line.Contains("выполнение скриптов инициализации в порядке init", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("предварительная компиляция сцен", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("Предзагрузка стартовых ресурсов", StringComparison.Ordinal));
-                Assert.DoesNotContain(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files,
+                Assert.Contains(startup, line => line.Contains("WPF/WIC", StringComparison.Ordinal) && line.Contains("NLua/KeraLua", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("Veldrid/SPIR-V", StringComparison.Ordinal) && line.Contains("NAudio", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("Использовано к показу первого экрана", StringComparison.Ordinal));
+                Assert.All(startup.Where(line => line.Contains('–')), line =>
+                    Assert.Matches(@"RAM (плеера|Lua-worker) \d+\.\d → \d+\.\d МиБ \([+-]?\d+\.\d МиБ\)$", line));
+                Assert.Contains(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files,
                     file => Path.GetFileName(file) == RuntimeStartupLog.FileName);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
                 Assert.Empty(Find<TextBlock>(window, "DialogueText").Text);
@@ -233,6 +238,23 @@ public sealed class StartupErrorUiTests
             }
             finally { window.Close(); }
         });
+    }
+
+    [Theory]
+    [InlineData(null, true, false, true)]
+    [InlineData(true, true, false, true)]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, true, false, false)]
+    [InlineData(null, false, true, false)]
+    public async Task StartupLog_RespectsReleaseOptOutAndPreservesAuthoringLogs(bool? testBuild, bool optOut, bool preview, bool expected)
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        project.Engine.Performance.DisableReleaseStartupLog = optOut;
+        PlayerManifest? player = testBuild is bool test ? new("game", "Title", "local", "portable", "", "", "1.0.0", TestBuild: test) : null;
+        var log = RuntimeStartupLog.Start(project, player, preview);
+        Assert.Equal(expected, log != null);
+        Assert.Equal(expected, File.Exists(Path.Combine(project.Path, RuntimeStartupLog.FileName)));
     }
 
     [Fact]

@@ -9,14 +9,14 @@ using NLua;
 namespace KNE;
 
 /// <summary>The JSON registration surface shared by Lua manifests and ordinary include_lua modules.</summary>
-internal sealed class LuaPluginModule(PluginApi api, Lua lua, LuaPluginSandbox? sandbox = null)
+internal sealed class LuaPluginModule(PluginApi api, Lua lua, bool restricted, LuaPluginSandbox? sandbox = null)
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     internal void Install()
     {
         void Bind(string method, string name)
         {
-            if (sandbox != null || ProjectSecuritySettings.Load(api.ProjectDirectory).Restricted) LuaExecutionPolicy.Register(lua, this, GetType().GetMethod(method)!, name);
+            if (sandbox != null || restricted) LuaExecutionPolicy.Register(lua, this, GetType().GetMethod(method)!, name);
             else { using var callback = lua.RegisterFunction(name, this, GetType().GetMethod(method)!); }
         }
         Bind(nameof(Register), "kne_sdk_register"); Bind(nameof(Event), "kne_sdk_event"); Bind(nameof(TextHook), "kne_sdk_text_hook");

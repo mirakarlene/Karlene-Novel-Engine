@@ -7,22 +7,33 @@ using System.Diagnostics;
 namespace KNE;
 
 // Windows exposes the same performance counter to the worker and player processes.
-internal sealed record StartupTiming(string Name, long Start, long End);
+internal readonly record struct StartupSample(long Timestamp, long WorkingSet)
+{
+    internal static StartupSample Capture() => new(Stopwatch.GetTimestamp(), Environment.WorkingSet);
+}
+
+internal sealed record StartupTiming(string Name, long Start, long End, long StartWorkingSet, long EndWorkingSet)
+{
+    internal StartupTiming(string name, StartupSample from, StartupSample to)
+        : this(name, from.Timestamp, to.Timestamp, from.WorkingSet, to.WorkingSet) { }
+}
 
 internal sealed class StartupPhases(Action<StartupTiming>? report) : IDisposable
 {
-    private StartupTiming? current;
+    private string? current;
+    private StartupSample start;
 
     internal void Begin(string name)
     {
         if (report == null) return;
-        long now = Stopwatch.GetTimestamp();
-        if (current != null) report(current with { End = now });
-        current = new(name, now, 0);
+        var now = StartupSample.Capture();
+        if (current != null) report(new(current, start, now));
+        current = name;
+        start = now;
     }
 
     public void Dispose()
     {
-        if (current != null) report!(current with { End = Stopwatch.GetTimestamp() });
+        if (current != null) report!(new(current, start, StartupSample.Capture()));
     }
 }

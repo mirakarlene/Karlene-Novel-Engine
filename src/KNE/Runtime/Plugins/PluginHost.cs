@@ -21,11 +21,12 @@ internal sealed class PluginHost : IDisposable
     private readonly HashSet<string> disabledApplicationPlugins;
     internal PluginApi Api { get; }
     internal PluginHost(string directory, bool editor, object engine, string? sandboxMode = null,
-        IEnumerable<string>? disabledApplicationPlugins = null)
+        IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null)
     {
         this.sandboxMode = sandboxMode;
         this.disabledApplicationPlugins = new(ApplicationPluginFiles.Normalize(disabledApplicationPlugins), StringComparer.OrdinalIgnoreCase);
-        policy = ProjectSecuritySettings.Load(directory);
+        // Use the same validated policy for plugin loading and all Lua callbacks of this session.
+        policy = loadedPolicy ?? ProjectSecuritySettings.Load(directory);
         Api = new(directory, editor) { Engine = engine };
     }
     internal bool Manages(string source) => managedSources.Contains(source);
@@ -140,7 +141,7 @@ internal sealed class PluginHost : IDisposable
             else
             {
                 editorLua ??= new NLua.Lua(); editorLua.State.Encoding = System.Text.Encoding.UTF8;
-                new LuaPluginModule(Api, editorLua).Install(); LuaExecutionPolicy.Apply(editorLua, policy); editorLua.DoString(code, "@" + diagnosticPath);
+                new LuaPluginModule(Api, editorLua, policy.Restricted).Install(); LuaExecutionPolicy.Apply(editorLua, policy); editorLua.DoString(code, "@" + diagnosticPath);
             }
             return;
         }
