@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using static KNE.ProjectDiagnosticSeverity;
+
+namespace KNE;
+
+public static partial class ProjectAnalyzer
+{
+    private sealed record SceneEdge(string Destination, bool PushesFrame, int? Line, string? Block);
+
+    private static void AnalyzeNavigationRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
+        List<Function> functions, List<ProjectDiagnostic> findings, CancellationToken token)
+    {
+        var unique = functions.GroupBy(f => f.Name, StringComparer.Ordinal).Where(group => group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
+        var edges = new Dictionary<string, SceneEdge>(StringComparer.Ordinal);
+        foreach (var function in unique.Values)
+        {
+            token.ThrowIfCancellationRequested();
+            var edge = graphs.TryGetValue(function.Path, out var scene) ? FirstGraphTransfer(scene.Graph) : FirstScriptTransfer(function);
+            if (edge == null) continue;
+            if (!edge.PushesFrame && edge.Destination == function.Name)
+                findings.Add(new(Error, "KNE104", function.Path, edge.Line, $"Безусловный переход в ту же сцену {function.Name}() образует цикл без выхода.", edge.Block));
+            if (unique.ContainsKey(edge.Destination)) edges.Add(function.Name, edge);
+        }
+
+        foreach (string start in edges.Keys)
+        {
+            token.ThrowIfCancellationRequested();
+            int depth = 1;
+            string current = start;
+            var firstVisits = new Dictionary<string, int>(StringComparer.Ordinal);
+            while (edges.TryGetValue(current, out var edge))
+            {
+                if (firstVisits.TryGetValue(current, out int earlierDepth))
+                {
+                    // Repeating a tail jump does not grow the stack. A cycle with
+                    // an outstanding call will eventually hit the same VM limit.
+                    if (depth > earlierDepth) depth = 65;
+                    break;
+                }
+                firstVisits.Add(current, depth);
+                if (edge.PushesFrame && ++depth > 64) break;
+                current = edge.Destination;
+            }
+            if (depth <= 64) continue;
+            var site = edges[start];
+            findings.Add(new(Error, "KNE206", unique[start].Path, site.Line,
+                $"Глубина вызовов сцен из {start}() превышает лимит 64.", site.Block));
+        }
+    }
+
+    private static SceneEdge? FirstGraphTransfer(VisualScript graph)
+    {
+        var map = graph.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        for (var node = graph.Nodes.FirstOrDefault(node => node.Kind == ScriptNodeKind.Start);
+             node != null && visited.Add(node.Id);)
+        {
+            if (node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene)
+                return new(node.Path, node.Kind == ScriptNodeKind.CallScene, null, node.Id);
+            if (OpaqueBlock(node.Kind) || node.Kind is ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice
+                or ScriptNodeKind.Parallel or ScriptNodeKind.Async || node.IsTrigger) break;
+            var targets = node.Outputs().Select(port => port.Target).Distinct().Take(2).ToArray();
+            string? next = node.Kind == ScriptNodeKind.SendFlow ? node.Target : targets.Length == 1 ? targets[0] : null;
+            node = next is { } id ? map.GetValueOrDefault(id) : null;
+        }
+        return null;
+    }
+
+    private static SceneEdge? FirstScriptTransfer(Function function)
+    {
+        var body = function.Body;
+        var shadowed = ParameterNames(body);
+        for (int i = 0; i + 1 < body.Count; i++)
+        {
+            string name = body[i].Text;
+            // Stop at a guard, a local jump or an opaque invocation. A transfer
+            // inside a conditional is insufficient to prove overflow.
+            if (name is "if" or "function" or "return" or "while" or "repeat" or "do" or "for" or "break" or "goto") break;
+            if (body[i + 1].Text == "=") shadowed.Add(name);
+            if (!IsGlobalCall(body, i)) continue;
+            if (!shadowed.Contains(name) && name is "call" or "call_scene" or "goto_scene" or "jump" &&
+                LiteralArguments(body, i + 1).FirstOrDefault() is { } destination)
+                return new(destination, name is "call" or "call_scene", body[i].Line, null);
+            if (name is not ("d" or "kne_say" or "text_pause" or "print" or "console_write" or "background" or "show_character" or "play_music" or "stop_music")) break;
+            if (body[i + 1].Token.Partner is int closing)
+                while (i + 1 < body.Count && body[i + 1].Token.Start <= closing) i++;
+        }
+        return null;
+    }
+
+    private static void AnalyzeScriptConditions(Source source, VariableAnalysis variables, List<ProjectDiagnostic> findings)
+    {
+        var tokens = source.Tokens;
+        int? Line(int i) => ScriptDocument.IsVisualLuaPath(source.Path) ? null : tokens[i].Line;
+        var labels = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < tokens.Count; i++)
+        {
+            string command = tokens[i].Text;
+            if (command is "end" or "else" or "elseif" or "then" or "do" or "repeat" or "function" or "return" or "until" or "break") labels.Clear();
+            if (command == "::" && i + 2 < tokens.Count && tokens[i + 2].Text == "::")
+            {
+                labels[tokens[i + 1].Text] = i;
+                i += 2;
+                continue;
+            }
+            if (command == "goto" && !IsGlobalCall(tokens, i) && i + 1 < tokens.Count && labels.ContainsKey(tokens[i + 1].Text))
+            {
+                findings.Add(new(Error, "KNE104", source.Path, Line(i), "Безусловный goto возвращается к тому же якорю без выхода."));
+                labels.Clear();
+            }
+            if (command is not ("if" or "elseif" or "while")) continue;
+            int end = i + 1;
+            while (end < tokens.Count && tokens[end].Text is not ("then" or "do" or "end" or "function")) end++;
+            if (end == tokens.Count || tokens[end].Text is not ("then" or "do")) continue;
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            for (int j = i + 1; j < end; j++)
+                if (StateKey(tokens, j) is { } key) keys.Add(key);
+            foreach (string key in keys) variables.ReadCondition(key, source.Path, Line(i), null, findings);
+
+            bool? constant = (end - i) switch
+            {
+                2 when tokens[i + 1].Text is "true" or "false" or "nil" => tokens[i + 1].Text == "true",
+                4 => Compare(ScriptValue(tokens[i + 1]), ScriptValue(tokens[i + 3]), tokens[i + 2].Text),
+                _ => null
+            };
+            if (constant is bool value)
+                findings.Add(new(Warning, "KNE317", source.Path, Line(i), value ? "Условие всегда истинно." : "Условие всегда ложно."));
+            if (command != "while" || constant == false || keys.Count == 0) continue;
+            int bodyEnd = BlockEnd(tokens, end + 1);
+            if (bodyEnd < 0) continue;
+            var body = tokens.GetRange(end + 1, bodyEnd - end - 1);
+            bool change = body.Select((item, index) => (item, index)).Any(p =>
+                p.item.Text is "break" or "return" or "goto" ||
+                IsGlobalCall(body, p.index) && p.item.Text is not ("d" or "kne_say" or "text_pause" or "print" or "console_write") ||
+                StateKey(body, p.index) is { } key && keys.Contains(key) && body.Skip(p.index + 1).Take(4).Any(t => t.Text == "="));
+            if (!change) findings.Add(new(Warning, "KNE318", source.Path, Line(i), "Тело While не изменяет переменные условия. Возможен бесконечный цикл."));
+        }
+    }
+
+    private static string? StateKey(IReadOnlyList<Lexeme> tokens, int i)
+    {
+        if (tokens[i].Text != "state" || i > 0 && tokens[i - 1].Text is "." or ":" || i + 2 >= tokens.Count) return null;
+        if (tokens[i + 1].Text == "." && LuaSource.IsIdentifier(tokens[i + 2].Text)) return tokens[i + 2].Text;
+        return i + 3 < tokens.Count && tokens[i + 1].Text == "[" && tokens[i + 3].Text == "]" ? Literal(tokens[i + 2]) : null;
+    }
+
+    private static object? ScriptValue(Lexeme token)
+    {
+        if (Literal(token) is { } text) return text;
+        if (StaticNumber(token.Text) is double value) return value;
+        return token.Text switch { "true" => true, "false" => false, "nil" => null, _ => Unknown };
+    }
+}

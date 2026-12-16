@@ -128,7 +128,8 @@ public static class ProjectLoader
                     entry.Equals(luaLayouts, StringComparison.OrdinalIgnoreCase)) continue;
                 if (directory.Equals(root, StringComparison.OrdinalIgnoreCase) &&
                     (Path.GetFileName(entry).Equals("saves", StringComparison.OrdinalIgnoreCase) ||
-                     Path.GetFileName(entry).Equals(".kne-backups", StringComparison.OrdinalIgnoreCase))) continue;
+                     Path.GetFileName(entry).Equals(".kne-backups", StringComparison.OrdinalIgnoreCase) ||
+                     (attributes & FileAttributes.Directory) == 0 && Path.GetFileName(entry).Equals(RuntimeStartupLog.FileName, StringComparison.OrdinalIgnoreCase))) continue;
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                 {
                     warnings.Add("Пропущена символическая ссылка: " + entry);

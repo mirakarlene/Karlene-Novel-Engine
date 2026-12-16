@@ -62,7 +62,7 @@ public partial class GameWindow
 
     private async Task RunIdleEventAsync()
     {
-        if (idleEventSent || !loaded || closed || startupFailed || preMenuActive || systemFrozen || !IsActive || execution != null ||
+        if (idleEventSent || !loaded || closed || startupFailed || preMenuActive || returningToMenu || systemFrozen || !IsActive || execution != null ||
             exitRequested || !HasProjectEvent("idle") || !ready && MenuOverlay.Visibility != Visibility.Visible) return;
         double delay;
         try { delay = ProjectLifecycle.Duration(project.Configuration.EntryPoints?.IdleSeconds, ProjectLifecycle.DefaultIdleSeconds, 86400); }
@@ -90,6 +90,23 @@ public partial class GameWindow
         if (frame.Kind == "completed" && !preMenuFinishing)
         {
             preMenuFinishing = true;
+            if (frame.EndAction == "menu")
+            {
+                var prelude = runtime;
+                ready = preMenuActive = false;
+                CloseAudio();
+                runtime = CreateGameSession();
+                RecordProjectActivity();
+                ShowMenu();
+                _ = DisposePreludeAsync();
+                return true;
+
+                async Task DisposePreludeAsync()
+                {
+                    try { await prelude.DisposeAsync(); }
+                    catch (Exception error) { if (!closed) QueueOutput("Завершение сцены до главного меню: " + error.Message); }
+                }
+            }
             _ = Dispatcher.BeginInvoke(new Action(async () =>
             {
                 if (closed || startupFailed) return;

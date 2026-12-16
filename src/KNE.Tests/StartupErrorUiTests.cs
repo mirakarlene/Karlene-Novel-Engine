@@ -207,6 +207,14 @@ public sealed class StartupErrorUiTests
                 await window.ShowPreparedAsync();
                 Assert.NotNull(preparedPidAtShow);
                 Assert.Equal(Visibility.Visible, Find<Border>(window, "MenuOverlay").Visibility);
+                var startup = await File.ReadAllLinesAsync(Path.Combine(project.Path, RuntimeStartupLog.FileName));
+                Assert.Collection(startup.Where(line => line.Contains("Готово", StringComparison.Ordinal)),
+                    line => Assert.Matches(@"\d\d:\d\d\.\d{3} Готово$", line));
+                Assert.Contains(startup, line => line.Contains("выполнение скриптов инициализации в порядке init", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("предварительная компиляция сцен", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("Предзагрузка стартовых ресурсов", StringComparison.Ordinal));
+                Assert.DoesNotContain(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files,
+                    file => Path.GetFileName(file) == RuntimeStartupLog.FileName);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
                 Assert.Empty(Find<TextBlock>(window, "DialogueText").Text);
                 var notice = Find<Border>(window, "NoticePanel");

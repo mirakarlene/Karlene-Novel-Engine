@@ -170,8 +170,8 @@ public sealed class BlockEffectsTests
             {
                 ready.SetValue(window, true);
                 handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "menu" }]);
-                // Natural completion queues the menu transition on the WPF dispatcher.
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("main_menu", activeScreen.GetValue(window));
+                Assert.Equal(Visibility.Collapsed, Find<FrameworkElement>(window, "DialoguePanel").Visibility);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 while ((bool)returningToMenu.GetValue(window)!)
                     await Task.Delay(10, timeout.Token);

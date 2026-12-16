@@ -46,19 +46,27 @@ public partial class GameWindow
         transition.IsEnabled && !preview && preferences.Animate && project.Engine.Theme.AnimationEnabled &&
         IsVisible && WindowState != WindowState.Minimized ? SceneTransitionPresenter.Capture(GameStage, SceneRasterScale) : null;
 
-    private async Task ReturnToMainMenuAsync(bool restartWithoutMenu = false)
+    private async Task ReturnToMainMenuAsync(bool restartWithoutMenu = false, bool immediate = false)
     {
         if (closed || returningToMenu) return;
         returningToMenu = true;
         try
         {
             var transition = project.Engine.Game.MainMenuReturnTransition;
-            var previous = CaptureMenuTransition(transition);
+            var previous = immediate ? null : CaptureMenuTransition(transition);
             var root = GameStage;
             using var cover = previous == null ? null : SceneTransitionPresenter.Hold(root, previous);
             ready = false;
             CloseAudio();
-            SuspendScenePresentation();
+            if (immediate)
+            {
+                // Render the menu in this dispatch before waiting for a fresh VM.
+                StopDialogueReveal();
+                MenuOverlay.IsEnabled = false;
+                if (project.Engine.Screens.Find("main_menu") == null) SuspendScenePresentation();
+                ShowMenu();
+            }
+            else SuspendScenePresentation();
             await runtime.DisposeAsync();
             if (closed) return;
             runtime = CreateGameSession();
@@ -82,7 +90,7 @@ public partial class GameWindow
             }
             else
             {
-                ShowMenu();
+                if (!immediate) ShowMenu();
                 cover?.Dispose();
                 if (previous != null)
                     await SceneTransitionPresenter.PlayMenuAsync(root, previous, transition, blockFlowLifetime.Token, SceneRasterScale);
@@ -90,6 +98,11 @@ public partial class GameWindow
         }
         catch (OperationCanceledException) when (closed) { }
         catch (Exception error) { if (!closed) ShowStartupError(error, "Возврат в главное меню"); }
-        finally { returningToMenu = false; RunMainMenuEvent(); }
+        finally
+        {
+            if (immediate && !closed && !startupFailed) MenuOverlay.IsEnabled = true;
+            returningToMenu = false;
+            RunMainMenuEvent();
+        }
     }
 }

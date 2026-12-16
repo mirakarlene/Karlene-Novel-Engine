@@ -35,6 +35,7 @@ public sealed class ProcessGameSession : IGameSession
     private GameSystemServices? localSystem;
     internal Func<SystemCall, CancellationToken, Task<SystemReply>>? SystemHost { get; init; }
     internal Func<double>? PlayClock { get; init; }
+    internal RuntimeStartupLog? StartupLog { get; init; }
     private int? playerDialogueSpeed;
     internal string? PresentationLanguage { get; set; }
     internal bool ReportPluginFailuresToEditor { get; init; } = true;
@@ -281,7 +282,8 @@ public sealed class ProcessGameSession : IGameSession
         }
         request = request with { ApplicationPlugins = applicationPlugins, PluginSandboxMode = pluginSandboxMode,
             DisabledApplicationPlugins = disabledApplicationPlugins,
-            PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage };
+            PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage,
+            TraceStartup = StartupLog != null && request.Command is "inspect_opening" or "prepare_opening" };
         var reader = responses!;
         using var timing = RuntimeProfile.Measure("player.worker.exchange", request.Command, requestId: request.Id, workerPid: process.Id);
         await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
@@ -301,6 +303,11 @@ public sealed class ProcessGameSession : IGameSession
             }
             if (message.Type == "fatal") throw new IOException(message.Error);
             if (message.Id != request.Id) throw new InvalidDataException("Нарушен порядок ответов Lua.");
+            if (message.Type == "startup_timing" && message.StartupTiming is { } stage)
+            {
+                StartupLog?.Record(stage);
+                continue;
+            }
             if (message.Type == "system" && message.SystemCall is { } call)
             {
                 SystemReply reply;

@@ -115,7 +115,7 @@ public partial class GameWindow
         switch (frame.EndAction)
         {
             case "menu":
-                _ = Dispatcher.BeginInvoke(new Action(async () => await ReturnToMainMenuAsync()));
+                _ = ReturnToMainMenuAsync(immediate: true);
                 break;
             case "screen": ready = false; ShowLayout(project.Engine.Screens.ResolveReference(frame.EndScreen!).Id); break;
             case "exit": Close(); break;

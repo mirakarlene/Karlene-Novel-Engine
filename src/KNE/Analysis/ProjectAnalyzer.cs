@@ -81,7 +81,9 @@ public static partial class ProjectAnalyzer
         var sources = new List<Source>();
         var graphSources = new Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)>(StringComparer.OrdinalIgnoreCase);
         var variables = new VariableAnalysis();
-        var narrative = new NarrativeAnalysis(findings);
+        var narrative = new NarrativeAnalysis(findings, variables);
+        var assets = new AssetAnalysis(root, findings);
+        var shaderLayers = new Dictionary<string, (string Target, string Screen)>(StringComparer.OrdinalIgnoreCase);
         int scenarioBlocks = 0, krlLines = 0, luaLines = 0, visualLuaBlocks = 0;
         string projectName = Path.GetFileName(root);
         ProjectConfiguration? configuration = null;
@@ -97,6 +99,10 @@ public static partial class ProjectAnalyzer
             configuration = JsonSerializer.Deserialize<ProjectConfiguration>(config, ProjectConfiguration.JsonOptions)
                 ?? throw new InvalidDataException("project.json не должен содержать null.");
             projectName = configuration.DisplayName(projectName);
+            narrative.EnglishDefault = configuration.Metadata?.DefaultLanguage is { } language &&
+                (language.Equals("en", StringComparison.OrdinalIgnoreCase) || language.StartsWith("en-", StringComparison.OrdinalIgnoreCase));
+            try { ProjectCompatibility.CheckEngineVersion(configuration); }
+            catch (InvalidDataException error) { Add("KNE010", "project.json", null, error.Message); }
             var project = new ProjectInfo { Path = root, Configuration = configuration };
             foreach (string? entry in new[] { configuration.EntryPoints?.InitScript, configuration.EntryPoints?.MainScene }
                          .OfType<string>().Concat(ProjectLifecycle.Paths(configuration.EntryPoints)))
@@ -139,10 +145,12 @@ public static partial class ProjectAnalyzer
                 {
                     var visual = VisualScript.Parse(text);
                     scenarioBlocks += visual.Nodes.Count;
+                    if (!CheckShaderTopology(visual, path, findings, token)) continue;
                     try
                     {
                         var compiled = ShaderGraphCompiler.Compile(visual, root, file);
                         _ = compiled.ToHlsl();
+                        shaderLayers.Add(path, (compiled.Target, compiled.Screen));
                         AnalyzeShaderReachability(visual, path, findings);
                     }
                     catch (Exception error) when (error is InvalidDataException or IOException or ArgumentException or Veldrid.SPIRV.SpirvCompilationException) { Add("KNE501", path, null, error.Message); }
@@ -151,6 +159,13 @@ public static partial class ProjectAnalyzer
                 {
                     using var json = JsonDocument.Parse(text);
                     if (json.RootElement.ValueKind is not JsonValueKind.Object) Add("KNE005", path, 1, "Конфигурация должна содержать JSON-объект.");
+                    else if (path.Equals("engine/state.json", StringComparison.OrdinalIgnoreCase)) variables.Initialize(json.RootElement, project: true);
+                    else if (path.Equals("engine/game.json", StringComparison.OrdinalIgnoreCase)) AnalyzeGameOptions(json.RootElement, path, findings);
+                    else if (path.Equals("engine/scene-performance.json", StringComparison.OrdinalIgnoreCase) &&
+                        json.RootElement.TryGetProperty("scenes", out var sceneSettings) && sceneSettings.ValueKind == JsonValueKind.Object)
+                        foreach (var scene in sceneSettings.EnumerateObject())
+                            if (scene.Value.ValueKind == JsonValueKind.Object && scene.Value.TryGetProperty("initial_state", out var state))
+                                variables.Initialize(state);
                 }
                 else if (graph)
                 {
@@ -161,9 +176,15 @@ public static partial class ProjectAnalyzer
                     {
                         narrative.ReadBlock(path, node);
                         AnalyzeSystemUse(SystemBlocks.All.GetValueOrDefault(node.Kind), path, null, node.Id, findings);
-                        if (node.Kind is ScriptNodeKind.Background or ScriptNodeKind.Character or ScriptNodeKind.Music or ScriptNodeKind.Sound or ScriptNodeKind.Voice or ScriptNodeKind.IncludeLua or ScriptNodeKind.IncludeCs or ScriptNodeKind.Script or ScriptNodeKind.Subsystem && !string.IsNullOrWhiteSpace(node.Path))
-                            CheckResource(root, path, null, node.Path, findings, node.Id);
-                        if (node.Ui?.Texture is { Length: > 0 } texture) CheckResource(root, path, null, texture, findings, node.Id);
+                        var assetKind = node.Kind switch
+                        {
+                            ScriptNodeKind.Background or ScriptNodeKind.Character => AssetKind.Image,
+                            ScriptNodeKind.Music or ScriptNodeKind.Sound or ScriptNodeKind.Voice => AssetKind.Audio,
+                            ScriptNodeKind.IncludeLua or ScriptNodeKind.IncludeCs or ScriptNodeKind.Script or ScriptNodeKind.Subsystem => AssetKind.Script,
+                            _ => (AssetKind?)null
+                        };
+                        if (assetKind is { } kind && !string.IsNullOrWhiteSpace(node.Path)) assets.Check(kind, path, null, node.Path, node.Id);
+                        if (node.Ui?.Texture is { Length: > 0 } texture) assets.Check(AssetKind.Image, path, null, texture, node.Id);
                         if (node.Kind is ScriptNodeKind.CallScene or ScriptNodeKind.GotoScene or ScriptNodeKind.ConditionalGoto)
                             references.Add(new(node.Path, path, 1, node.Id));
                     }
@@ -196,7 +217,7 @@ public static partial class ProjectAnalyzer
                         functions.Add(new(declaration.Name, path, declaration.Line, body));
                         if (body.Count == 0) Add("KNE301", path, declaration.Line, "Пустая функция " + declaration.Name + "().", ProjectDiagnosticSeverity.Warning);
                     }
-                    AnalyzeCalls(root, source, references, findings);
+                    AnalyzeCalls(assets, source, references, findings);
                     AnalyzeLoops(source, findings);
                 }
             }
@@ -233,7 +254,8 @@ public static partial class ProjectAnalyzer
                 Add("KNE203", reference.Path, reference.Line, "Не найдена глобальная функция перехода: " + reference.Name + "().", block: reference.Block);
         if (configuration != null && mains.Length == 1)
             AnalyzeSceneReachability(configuration.EntryPoints, functions, sources, graphSources, findings, token);
-        variables.AddFindings(narrative.InlineVariables, findings);
+        AnalyzeProjectRules(graphSources, functions, sources, shaderLayers, variables, findings, token);
+        variables.AddFindings(findings);
         AnalyzeRecursion(functions, findings);
         try
         {
@@ -301,7 +323,7 @@ public static partial class ProjectAnalyzer
     private static bool IsGlobalCall(IReadOnlyList<Lexeme> tokens, int index) => index + 1 < tokens.Count && tokens[index + 1].Text == "(" &&
         (index == 0 || tokens[index - 1].Text is not ("function" or "." or ":"));
 
-    private static void AnalyzeCalls(string root, Source source, List<Reference> references, List<ProjectDiagnostic> findings)
+    private static void AnalyzeCalls(AssetAnalysis assets, Source source, List<Reference> references, List<ProjectDiagnostic> findings)
     {
         var tokens = source.Tokens;
         var shadowed = ParameterNames(tokens);
@@ -321,7 +343,7 @@ public static partial class ProjectAnalyzer
             if (name == "play_audio" && tokens[argument + 1].Text == "," && argument + 3 < tokens.Count && tokens[argument + 3].Text is "," or ")")
             {
                 string? audio = Literal(tokens[argument + 2]);
-                if (!string.IsNullOrEmpty(audio)) CheckResource(root, source.Path, tokens[i].Line, audio, findings);
+                if (!string.IsNullOrEmpty(audio)) assets.Check(AssetKind.Audio, source.Path, tokens[i].Line, audio);
             }
             if (name is "call" or "call_scene" or "goto" or "goto_scene" or "jump")
             {
@@ -329,11 +351,15 @@ public static partial class ProjectAnalyzer
                 if (target == null && LuaSource.IsIdentifier(tokens[argument].Text)) target = tokens[argument].Text;
                 if (target != null) references.Add(new(target, source.Path, tokens[i].Line, Identifier: tokens[argument].Token.Kind != LuaTokenKind.String));
             }
-            if (name is "background" or "show_character" or "play_music" or "play_sound" or "include_lua" or "include_cs" or "run_script" or "kne_subsystem")
+            var kind = name switch
             {
-                string? resource = Literal(tokens[argument]);
-                if (resource != null && resource.Length > 0) CheckResource(root, source.Path, tokens[i].Line, resource, findings);
-            }
+                "background" or "show_character" => AssetKind.Image,
+                "play_music" or "play_sound" => AssetKind.Audio,
+                "include_lua" or "include_cs" or "run_script" or "kne_subsystem" => AssetKind.Script,
+                _ => (AssetKind?)null
+            };
+            if (kind is { } assetKind && Literal(tokens[argument]) is { Length: > 0 } resource)
+                assets.Check(assetKind, source.Path, tokens[i].Line, resource);
         }
     }
 
@@ -384,17 +410,6 @@ public static partial class ProjectAnalyzer
                 if (LuaSource.IsIdentifier(tokens[p].Text)) names.Add(tokens[p].Text);
         }
         return names;
-    }
-
-    private static void CheckResource(string root, string path, int? line, string resource, List<ProjectDiagnostic> findings, string? block = null)
-    {
-        try
-        {
-            string full = PathSafety.EnsureInside(root, VisualLua.ResolveTwin(PathSafety.ResolveRelative(root, resource)));
-            if (!File.Exists(full)) findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE302", path, line, "Не найден ресурс с буквальным путём: " + resource, block));
-        }
-        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
-        { findings.Add(new(ProjectDiagnosticSeverity.Error, "KNE204", path, line, "Недопустимый путь ресурса «" + resource + "»: " + error.Message, block)); }
     }
 
     private static HashSet<string> AnalyzeGraph(VisualScript graph, string path, List<ProjectDiagnostic> findings)

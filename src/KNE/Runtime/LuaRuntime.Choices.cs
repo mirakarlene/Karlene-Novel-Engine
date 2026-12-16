@@ -38,7 +38,7 @@ public sealed partial class LuaRuntime
             request.Validate();
             using var state = lua!["state"] as LuaTable ?? throw new ArgumentException("state должен оставаться таблицей.");
             string Text(string text) => InlineText.ToMarkup(ResolveInline(text));
-            var options = request.Options.Select((option, index) => new ChoiceOptionState(Text(ChoiceRequest.AnswerLabel(option.Text, index)),
+            var options = request.Options.Select(option => new ChoiceOptionState(Text(option.Text),
                 option.Lock == null || !IsLocked(option.Lock, state), option.Lock?.Effect ?? "dim",
                 option.Lock is { ShowHint: true } locked ? Text(locked.Hint) : "", option.Lock?.HintPlacement ?? "side")).ToArray();
             int firstEnabled = Array.FindIndex(options, option => option.IsEnabled);

@@ -92,9 +92,6 @@ public sealed record ChoiceRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ChoicePlacement? Placement { get; init; }
 
-    internal static string AnswerLabel(string text, int index) => string.IsNullOrWhiteSpace(text)
-        ? "Вариант " + (index + 1).ToString(CultureInfo.InvariantCulture) : text;
-
     /// <summary>Validates all options and the optional countdown before resolving predicates.</summary>
     public void Validate()
     {

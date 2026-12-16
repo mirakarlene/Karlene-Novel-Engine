@@ -13,7 +13,7 @@ namespace KNE;
 internal sealed record WorkerRequest(long Id, string Command, int Option = 0, string? Text = null, GameCheckpoint? Checkpoint = null,
     EditorPreviewSource? EditorSource = null, double Seconds = 0, bool Cancel = false, string[]? ApplicationPlugins = null,
     SystemReply? SystemReply = null, double PlayedSeconds = 0, int? DialogueSpeed = null, bool ConfirmedDialogueSpeed = false, string? Language = null,
-    string? PluginSandboxMode = null, string[]? DisabledApplicationPlugins = null);
+    string? PluginSandboxMode = null, string[]? DisabledApplicationPlugins = null, bool TraceStartup = false);
 internal sealed record SessionSnapshot(RuntimeWindowSettings Window, StoryFrame Story, SceneVisuals Visuals,
     PreviewLocation? Location = null, JsonElement Variables = default, bool TransitionInProgress = false, double LogicMilliseconds = 0,
     IReadOnlyList<string>? PluginScreens = null, int? DialogueSpeed = null);
@@ -24,7 +24,9 @@ internal sealed record WorkerMessage(string Type, long Id = 0, string? Text = nu
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     DialogueJournalSnapshot? DialogueJournal = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    ProjectOpening? Opening = null);
+    ProjectOpening? Opening = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    StartupTiming? StartupTiming = null);
 
 internal static class LuaWorker
 {
@@ -49,7 +51,9 @@ internal static class LuaWorker
         }
         try
         {
+            long configurationStarted = Stopwatch.GetTimestamp();
             var project = await ProjectLoader.LoadProjectAsync(projectPath).ConfigureAwait(false);
+            var configurationTiming = new StartupTiming("Lua-worker: чтение настроек и индексация файлов проекта", configurationStarted, Stopwatch.GetTimestamp());
             if (scenePath != null)
             {
                 // The UI may preview a scene without changing the project's persisted entry point.
@@ -128,10 +132,13 @@ internal static class LuaWorker
                     switch (request.Command)
                     {
                         case "inspect_opening":
+                            if (request.TraceStartup) Send(new("startup_timing", request.Id, StartupTiming: configurationTiming));
                             Send(new("result", request.Id, Opening: runtime.InspectOpening()));
                             continue;
                         case "prepare_opening":
-                            await runtime.PrepareOpeningAsync().ConfigureAwait(false);
+                            await runtime.PrepareOpeningAsync(report: request.TraceStartup
+                                ? stage => Send(new("startup_timing", request.Id, StartupTiming: stage))
+                                : null).ConfigureAwait(false);
                             Send(new("result", request.Id, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals,
                                 runtime.Location, runtime.Variables, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
                             continue;

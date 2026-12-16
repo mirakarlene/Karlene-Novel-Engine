@@ -171,7 +171,7 @@ internal static class NarrativeRuntimeLua
             end
             function console_write(text) print(kne_inline_plain(kne_inline_text(text))); kne_editor_pause() end
             function kne_random_branch(weights)
-                if type(weights) ~= "table" or #weights < 2 or #weights > 20 then error("Случайная ветка требует от 2 до 20 весов", 2) end
+                if type(weights) ~= "table" or #weights < 1 or #weights > 20 then error("Случайная ветка требует от 1 до 20 весов", 2) end
                 local total = 0
                 for index = 1, #weights do
                     local weight = weights[index]
