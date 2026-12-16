@@ -87,13 +87,14 @@ public sealed class ProjectBuildTests
     public async Task ContentCopy_ExcludesProgressAndPrivateConfiguration_PreservesPluginAssetsAndOriginalFiles()
     {
         using var fixture = new TempProject();
-        var performance = PerformanceSettingsStore.LoadProject(fixture.ProjectPath); performance.SavesPath = "custom-progress"; await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, performance);
+        var performance = PerformanceSettingsStore.LoadProject(fixture.ProjectPath); performance.SavesPath = "custom-progress"; performance.DisableReleaseStartupLog = true; await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, performance);
         string before = File.ReadAllText(Path.Combine(fixture.ProjectPath, "engine", "performance.json"));
-        foreach (string file in new[] { "custom-progress/slot.json", "saves/slot.json", ".GIT/config", ".kne/private.txt", ".agents/private.txt" }) fixture.Write(file, "private");
+        foreach (string file in new[] { "custom-progress/slot.json", "saves/slot.json", ".GIT/config", ".kne/private.txt", ".agents/private.txt", "log.txt" }) fixture.Write(file, "private");
         await ProjectBuildSettingsStore.SaveAsync(fixture.ProjectPath, new()); fixture.Write(".kne/plugin-assets/image.png", "asset"); fixture.Write("game/assets/obj/model.obj", "model");
         string target = Path.Combine(fixture.Root, "content"); Directory.CreateDirectory(target);
         await GameBuildExporter.CopyProjectAsync(await fixture.LoadAsync(), target, default);
-        foreach (string file in new[] { "custom-progress/slot.json", "saves/slot.json", ".GIT/config", ".kne/private.txt", ".agents/private.txt", "engine/build.json" }) Assert.False(File.Exists(Path.Combine(target, file)), file);
+        foreach (string file in new[] { "custom-progress/slot.json", "saves/slot.json", ".GIT/config", ".kne/private.txt", ".agents/private.txt", "engine/build.json", "log.txt" }) Assert.False(File.Exists(Path.Combine(target, file)), file);
+        Assert.True(PerformanceSettingsStore.LoadProject(target).DisableReleaseStartupLog);
         Assert.Equal("asset", File.ReadAllText(Path.Combine(target, ".kne", "plugin-assets", "image.png"))); Assert.Equal("model", File.ReadAllText(Path.Combine(target, "game", "assets", "obj", "model.obj")));
         Assert.Equal("saves", PerformanceSettingsStore.LoadProject(target).SavesPath); Assert.Equal(before, File.ReadAllText(Path.Combine(fixture.ProjectPath, "engine", "performance.json"))); Assert.Equal("private", File.ReadAllText(Path.Combine(fixture.ProjectPath, "custom-progress", "slot.json")));
     }

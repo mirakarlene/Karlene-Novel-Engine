@@ -75,4 +75,25 @@ public sealed class ProjectBrowserTests
         Assert.Contains(project.Files, f => f.FileName == "external.txt");
         monitor.Dispose();
     }
+
+    [Fact]
+    public async Task Monitor_StartupLogRefreshesTheBrowserOnCreationAndDeletionWithoutReloadingOnAppend()
+    {
+        using var fixture = new TempProject();
+        using var monitor = new ProjectChangeMonitor(fixture.ProjectPath);
+        string path = Path.Combine(fixture.ProjectPath, RuntimeStartupLog.FileName);
+        var appeared = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var removed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        monitor.StartupLogChanged += (_, _) => { if (File.Exists(path)) appeared.TrySetResult(); else removed.TrySetResult(); };
+        monitor.Changed += (_, _) => reload.TrySetResult();
+        await File.WriteAllTextAsync(path, "startup");
+        await appeared.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await File.AppendAllTextAsync(path, "finished");
+        Assert.NotSame(reload.Task, await Task.WhenAny(reload.Task, Task.Delay(650)));
+        var project = await fixture.LoadAsync();
+        Assert.Contains(ProjectTree.Build(project.Path, project.Files, "", project.Directories), file => file.Name == RuntimeStartupLog.FileName);
+        File.Delete(path);
+        await removed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
 }

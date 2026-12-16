@@ -517,6 +517,7 @@ public partial class MainWindow : Window
         monitor?.Dispose();
         monitor = new ProjectChangeMonitor(path);
         monitoredPath = path;
+        monitor.StartupLogChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => _ = RefreshStartupLogAsync(path)));
         monitor.Changed += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!closed && currentProject?.Path == path)
@@ -525,6 +526,21 @@ public partial class MainWindow : Window
                 else _ = RefreshChangedProjectAsync();
             }
         }));
+    }
+
+    private async Task RefreshStartupLogAsync(string root)
+    {
+        if (closed || currentProject is not { } project || !project.Path.Equals(root, StringComparison.OrdinalIgnoreCase)) return;
+        string path = Path.Combine(root, RuntimeStartupLog.FileName);
+        bool exists;
+        try { exists = File.Exists(PathSafety.ResolveRelative(root, RuntimeStartupLog.FileName)); }
+        catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException) { exists = false; }
+        var existing = project.Files.FirstOrDefault(file => file.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase));
+        if (exists == (existing != null)) return;
+        if (exists) project.Files.Add(new ProjectFile { FilePath = path });
+        else project.Files.Remove(existing!);
+        try { await UpdateFileViewAsync(); }
+        catch (OperationCanceledException) when (closed) { }
     }
 
     private async Task RefreshChangedProjectAsync()

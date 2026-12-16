@@ -34,7 +34,7 @@ public sealed partial class LuaRuntime
     }
     private void InitializePluginApi()
     {
-        if (pluginsEnabled) new LuaPluginModule(pluginHost!.Api, lua!).Install();
+        if (pluginsEnabled) new LuaPluginModule(pluginHost!.Api, lua!, project.Engine.Security.Restricted).Install();
         Register(nameof(PluginBlockForLua), "kne_plugin_block_bridge");
         Register(nameof(PluginDialogueForLua), "kne_plugin_dialogue");
         Register(nameof(PluginNodeForLua), "kne_plugin_node_bridge");

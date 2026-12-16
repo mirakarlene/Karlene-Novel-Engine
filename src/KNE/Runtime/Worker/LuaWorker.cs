@@ -51,9 +51,9 @@ internal static class LuaWorker
         }
         try
         {
-            long configurationStarted = Stopwatch.GetTimestamp();
+            var configurationStarted = StartupSample.Capture();
             var project = await ProjectLoader.LoadProjectAsync(projectPath).ConfigureAwait(false);
-            var configurationTiming = new StartupTiming("Lua-worker: чтение настроек и индексация файлов проекта", configurationStarted, Stopwatch.GetTimestamp());
+            var configurationTiming = new StartupTiming("Lua-worker: чтение настроек и индексация файлов проекта", configurationStarted, StartupSample.Capture());
             if (scenePath != null)
             {
                 // The UI may preview a scene without changing the project's persisted entry point.

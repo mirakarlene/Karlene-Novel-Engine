@@ -16,7 +16,7 @@ public sealed partial class LuaRuntime
     private void InitializePlugins()
     {
         DisposePlugins();
-        pluginHost = new(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins);
+        pluginHost = new(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security);
         lua!["kne_plugins_enabled"] = pluginsEnabled;
         Register(nameof(ReadPluginForLua), "kne_plugin_source");
         Register(nameof(ExecuteCSharpPlugin), "kne_plugin_csharp");

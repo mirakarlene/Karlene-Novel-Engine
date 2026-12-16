@@ -3,6 +3,7 @@
 
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace KNE;
 
@@ -75,6 +76,8 @@ public sealed class ProjectPerformanceSettings
     public bool LoadingIndicator { get; set; } = true;
     public bool DebugMode { get; set; }
     public bool DragDiagnostics { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DisableReleaseStartupLog { get; set; }
     public bool Preloading { get; set; } = true;
     public int PreloadScenes { get; set; } = 3;
     /// <summary>Release optional resources when execution enters a different scene file.</summary>

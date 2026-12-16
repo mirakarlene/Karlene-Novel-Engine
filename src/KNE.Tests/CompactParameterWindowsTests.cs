@@ -31,12 +31,15 @@ public sealed class CompactParameterWindowsTests
             window.ShowPage(1);
             Logical((FrameworkElement)window.Content).OfType<CheckBox>()
                 .Single(check => check.Content is TextBlock { Text: "Передвигать панель диагностики с помощью курсора" }).IsChecked = true;
+            Logical((FrameworkElement)window.Content).OfType<CheckBox>()
+                .Single(check => check.Content is TextBlock { Text: "Не создавать log.txt в релизе" }).IsChecked = true;
             await window.SaveAsync();
             var engine = (await fixture.LoadAsync()).Engine;
             var game = engine.Game;
             Assert.Equal(new MenuTransitionSettings { Kind = "wipe", Direction = "up", Duration = .5 }, game.StoryStartTransition);
             Assert.Equal(new MenuTransitionSettings { Kind = "iris", Direction = "out", Duration = 1.5 }, game.MainMenuReturnTransition);
             Assert.True(engine.Performance.DragDiagnostics);
+            Assert.True(engine.Performance.DisableReleaseStartupLog);
         }
         finally { window.Close(); }
     });
@@ -48,6 +51,7 @@ public sealed class CompactParameterWindowsTests
         var project = await fixture.LoadAsync(); SceneMetrics.Record(project.Path, "chapter.krl", 12.5, 7, 101); var window = new SceneParametersWindow(project);
         try
         {
+            Assert.Equal("Параметры сцены", window.Title);
             Assert.Equal((780d, 640d, 740d, 600d), (window.Width, window.Height, window.MinWidth, window.MinHeight));
             Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
             window.SceneInput.SelectedValue = "chapter.krl::chapter";
@@ -95,6 +99,7 @@ public sealed class CompactParameterWindowsTests
         using var fixture = new TempProject(); var project = await fixture.LoadAsync(); var window = new ProjectParametersWindow(project);
         try
         {
+            Assert.Equal("Параметры проекта", window.Title);
             Assert.Equal((780d, 840d, 740d, 680d), (window.Width, window.Height, window.MinWidth, window.MinHeight));
             Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
             window.ResolutionInput.SelectedValue = "custom"; window.AutosaveInput.SelectedValue = "actions";
@@ -183,6 +188,10 @@ public sealed class CompactParameterWindowsTests
                 Fits(window.PreviousPage, root); Fits(window.NextPage, root);
                 if (page == 1)
                 {
+                    var releaseLog = Logical(root).OfType<CheckBox>()
+                        .Single(check => check.Content is TextBlock { Text: "Не создавать log.txt в релизе" });
+                    Assert.False(releaseLog.IsChecked);
+                    FitsPage(releaseLog, root);
                     window.DangerZone.IsExpanded = true; Layout(window); Capture(root, $"project-compact-{width}-{page + 1}-danger"); FitsPage(window.DeleteProjectButton, root);
                     foreach (var button in Logical(window.DangerZone).OfType<Button>()) FitsPage(button, root);
                     window.ConfirmProjectDeletion = () => true; Click(window.DeleteProjectButton); Layout(window); Capture(root, $"project-compact-{width}-{page + 1}-armed"); Assert.True(window.DeletionConfirmation.IsArmed); Assert.Contains("72", window.DeleteCounter.Text); FitsPage(window.DeleteCounter, root); AssertPageLabelsFit(root);
