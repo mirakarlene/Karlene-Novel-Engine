@@ -104,6 +104,10 @@ public sealed class WorkspaceLayoutRefinementsTests
             foreach (var control in new FrameworkElement[] { general.Startup, general.StartupProject, general.Toasts, general.Breaks, general.WorkTime }) { Assert.DoesNotContain(control, first); Assert.Contains(control, second); }
             Fits(Find<TextBlock>(window, "SettingsPageLabel")); Capture(root, "saving-" + width);
             Next(); Assert.Equal("2 / 4 · Поведение и уведомления", Find<TextBlock>(window, "SettingsPageLabel").Text);
+            Fits(general.AllowMultipleInstances);
+            Assert.False(general.AllowMultipleInstances.IsChecked);
+            Assert.Same(general.AllowMultipleInstances, Assert.IsAssignableFrom<Panel>(general.AllowMultipleInstances.Parent).Children[^1]);
+            general.AllowMultipleInstances.IsChecked = true;
             AlignedEdges(Bounds((Grid)general.BehaviorPage.Content));
             StationaryButtons();
             general.Startup.SelectedValue = "project"; general.StartupProject.Text = fixture.ProjectPath; general.Tips.IsChecked = true; general.Breaks.IsChecked = true; general.BreakType.SelectedValue = "strict"; general.BreakInterval.SelectedValue = 90; general.WorkTime.IsChecked = true;

@@ -8,6 +8,23 @@ namespace KNE.Tests;
 
 public sealed class GameScriptsTests
 {
+    [Fact]
+    public async Task OpeningScenePaths_PrefersReachableScenesAndRespectsPreloading()
+    {
+        using var fixture = new TempProject();
+        fixture.Write("game/scenes/main.krl", "function main() call_scene('chapter_a') end");
+        fixture.Write("chapter-a.krl", "function chapter_a() goto_scene('chapter_b') end");
+        fixture.Write("chapter-b.krl", "function chapter_b() call_scene('chapter_c') end");
+        fixture.Write("chapter-c.krl", "function chapter_c() end");
+        fixture.Write("other.krl", "function other() end");
+        var project = await fixture.LoadAsync();
+        var program = GameScripts.Load(project);
+        project.Engine.Performance.PreloadScenes = 2;
+        Assert.Equal(new[] { "game/scenes/main.krl", "chapter-a.krl", "chapter-b.krl" }, program.OpeningScenePaths(project, preview: false));
+        project.Engine.Performance.Preloading = false;
+        Assert.Equal("game/scenes/main.krl", Assert.Single(program.OpeningScenePaths(project, preview: false)));
+    }
+
     [Theory]
     [InlineData("function main() end\nfunction main() end", "game/scenes/main.krl:2")]
     [InlineData("function main() end\nmain = function() end", "game/scenes/main.krl:2")]

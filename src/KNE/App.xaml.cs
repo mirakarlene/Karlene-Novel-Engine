@@ -13,6 +13,9 @@ namespace KNE
         private EngineDiagnostics? diagnostics;
         private int recovering;
         private int pluginRecoveryQueued;
+#if !KNE_PLAYER
+        private FileStream? editorInstance;
+#endif
 
         protected override async void OnStartup(StartupEventArgs e)
         {
@@ -111,10 +114,22 @@ namespace KNE
                 MainWindow = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject))
                 { CountSystemLaunch = !e.Args.Contains("--system-restart", StringComparer.Ordinal) };
 #else
+                var store = new UserSettingsStore();
+                var preferences = store.LoadAsync();
+                UserSettings? profile = null;
+                try { profile = await preferences; }
+                catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+                { /* The editor reports settings errors through its normal loading screen. */ }
+                editorInstance = EditorInstance.Enter(store.SettingsPath, profile?.Editor.AllowMultipleInstances == true);
+                if (editorInstance == null)
+                {
+                    ShowDuplicateEditor(profile?.Theme ?? "kne");
+                    return;
+                }
                 var editor = new MainWindow();
                 MainWindow = editor;
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
-                await editor.PrepareStartupAsync();
+                editor.PrepareStartup(preferences);
 #endif
                 if (!EngineLaunch.PluginsEnabled) MainWindow.Title += " · Без плагинов";
 #if KNE_PLAYER
@@ -126,6 +141,27 @@ namespace KNE
             }
             catch (Exception error) { PresentFailure(error, "Ошибка запуска движка"); }
         }
+
+#if !KNE_PLAYER
+        private void ShowDuplicateEditor(string theme)
+        {
+            var message = new System.Windows.Controls.TextBlock
+            {
+                Text = "Ой, кажется KNE уже запущен. Пожалуйста закройте это окно",
+                TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24), FontSize = 16
+            };
+            message.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Editor.Text");
+            MainWindow = new Window
+            {
+                Title = "Karlene Novel Engine", Width = 480, Height = 180, ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen, Content = message
+            };
+            EditorTheme.Apply(MainWindow, theme);
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            MainWindow.Show();
+        }
+#endif
 
         private static async Task ShowStartupErrorAsync(string message, string title)
         {
@@ -169,7 +205,12 @@ namespace KNE
             var recovery = new EngineRecoveryWindow(report, reportPath, action =>
             {
                 if (action != EngineRecoveryAction.Close)
+                {
+#if !KNE_PLAYER
+                    editorInstance?.Dispose();
+#endif
                     using (Process.Start(EngineLaunch.RestartInfo(action == EngineRecoveryAction.RestartWithoutPlugins))) { }
+                }
                 Shutdown();
             });
             MainWindow = recovery;
@@ -178,6 +219,9 @@ namespace KNE
 
         protected override void OnExit(ExitEventArgs e)
         {
+#if !KNE_PLAYER
+            editorInstance?.Dispose();
+#endif
             PluginFailure.Detected -= PresentPluginFailure;
             diagnostics?.Complete();
             EngineDiagnostics.Current = null;

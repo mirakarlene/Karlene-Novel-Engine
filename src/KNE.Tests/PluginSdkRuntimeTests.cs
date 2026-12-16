@@ -9,6 +9,36 @@ namespace KNE.Tests;
 
 public sealed class PluginSdkRuntimeTests
 {
+    [Theory]
+    [InlineData("lua")]
+    [InlineData("cs")]
+    public async Task ManifestLoadOnDemand_DefersRegistrationUntilFirstInclude(string language)
+    {
+        using var fixture = new TempProject();
+        string module = "game/plugins/deferred." + language;
+        fixture.Write("plugins/deferred.kneplugin.json", JsonSerializer.Serialize(new PluginManifest("deferred", module) { LoadOnDemand = true }));
+        fixture.Write(module, language == "lua" ? "state.plugin_calls = (state.plugin_calls or 0) + 1; print('DEFERRED LOADED')" :
+            """using KNE; public sealed class DeferredProbe : IKnePlugin { public void Execute(IPluginContext context) { context.Set("plugin_calls", 1); context.Log("DEFERRED LOADED"); } }""");
+        fixture.Write("game/scenes/main.krl", $$"""
+            function main()
+                d(nil, tostring(state.plugin_calls))
+                include_{{language}}('{{module}}')
+                include_{{language}}('{{module}}')
+                d(nil, tostring(state.plugin_calls))
+            end
+            """);
+        var output = new List<string>();
+        await using var runtime = new ProcessGameSession(await fixture.LoadAsync(), output.Add);
+        await runtime.InspectOpeningAsync(CancellationToken.None);
+        await runtime.PrepareOpeningAsync(CancellationToken.None);
+        Assert.DoesNotContain("DEFERRED LOADED", output);
+        await runtime.StartAsync();
+        Assert.Equal("nil", runtime.Story.Text);
+        await runtime.AdvanceAsync();
+        Assert.Equal(1d, double.Parse(runtime.Story.Text, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Single(output, line => line == "DEFERRED LOADED");
+    }
+
     [Fact]
     public async Task ManifestStartup_RegistersCSharpBlock_AndGeneratedGraphFollowsReturnedPortInWorker()
     {

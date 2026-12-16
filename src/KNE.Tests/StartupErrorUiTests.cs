@@ -16,6 +16,54 @@ namespace KNE.Tests;
 public sealed class StartupErrorUiTests
 {
     [Fact]
+    public async Task SlowOpeningShowsTheLoadingScreenBeforeEnablingTheMenu()
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        await Sta(async () =>
+        {
+            var window = new GameWindow(project);
+            var preparation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            typeof(GameWindow).GetField("openingPreparation", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, preparation.Task);
+            var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.IsVisibleChanged += (_, e) => { if (e.NewValue is true) shown.TrySetResult(); };
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            try
+            {
+                var opening = window.ShowPreparedAsync(limit.Token);
+                await shown.Task.WaitAsync(limit.Token);
+                Assert.False(preparation.Task.IsCompleted);
+                Assert.True(Find<Border>(window, "StartupSplash").IsVisible);
+                Assert.False(Find<Border>(window, "MenuOverlay").IsVisible);
+                preparation.SetResult();
+                await opening;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.False(Find<Border>(window, "StartupSplash").IsVisible);
+                Assert.True(Find<Border>(window, "MenuOverlay").IsVisible);
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
+    public async Task StartupLog_ReplacesPreviousRunAndIgnoresItsLateEntries()
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        string path = fixture.Write(RuntimeStartupLog.FileName, "old output");
+        var first = RuntimeStartupLog.Start(project, null, false)!;
+        var unfinished = first.Stage("old stage");
+        var second = RuntimeStartupLog.Start(project, null, false)!;
+        unfinished.Dispose();
+        second.Finish("finished newest run");
+        string content = await File.ReadAllTextAsync(path);
+        Assert.DoesNotContain("old output", content);
+        Assert.DoesNotContain("old stage", content);
+        Assert.Contains("finished newest run", content);
+        Assert.Single(content.Split('\n'), line => line.Contains("Старт рантайма", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task DiagnosticWindowWaitsForStartupWorkerAndOpensWithDiagnostics()
     {
         using var fixture = new TempProject();

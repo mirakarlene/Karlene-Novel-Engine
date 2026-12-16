@@ -85,15 +85,9 @@ public partial class MainWindow : Window
         finally { checkingClose = false; }
     }
 
-    internal async Task PrepareStartupAsync()
+    internal void PrepareStartup(Task<UserSettings> preferences)
     {
-        openingSettings = settingsStore.LoadAsync();
-        try { settings = await openingSettings; }
-        catch (Exception)
-        {
-            // Window_Loaded reports the failure through the existing profile-loading UI.
-        }
-        if (openingSettings.IsCompletedSuccessfully) ReloadApplicationPlugins();
+        openingSettings = preferences;
         StartupLoading.Visibility = Visibility.Visible;
     }
 
@@ -106,11 +100,11 @@ public partial class MainWindow : Window
             // Allow the themed loading surface to render before the workspace is initialized.
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
-        try { await RunOperationAsync(() => InitializeWorkspaceAsync(prepared), "Загрузка настроек…"); }
+        try { await RunOperationAsync(InitializeWorkspaceAsync, "Загрузка настроек…"); }
         finally { StartupLoading.Visibility = Visibility.Collapsed; }
     }
 
-    private async Task InitializeWorkspaceAsync(bool prepared)
+    private async Task InitializeWorkspaceAsync()
     {
         settings = await (openingSettings ?? settingsStore.LoadAsync());
         LoadGeneralSettings(); ApplyEditorPreferences();
@@ -122,7 +116,7 @@ public partial class MainWindow : Window
         SceneEditor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
         ApplyBrowserView();
         ApplyProjectTreeNameMode();
-        if (!prepared) ReloadApplicationPlugins();
+        ReloadApplicationPlugins();
         ResetApplicationPluginDraft();
         AppGraphicsInput.Value = settings.Graphics; GraphicsEnvironment.SetSettings(this, settings.Graphics);
         TxtEditorPath.Text = settings.EditorPath;

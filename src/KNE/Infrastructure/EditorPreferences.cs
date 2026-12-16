@@ -24,6 +24,7 @@ public sealed record EditorPreferences
     public bool KeepHistory { get; set; } = true;
     public string Startup { get; set; } = "home";
     public string StartupProject { get; set; } = "";
+    public bool AllowMultipleInstances { get; set; }
     public bool NotificationSound { get; set; }
     public string Sound { get; set; } = "standard";
     public string SoundFile { get; set; } = "";

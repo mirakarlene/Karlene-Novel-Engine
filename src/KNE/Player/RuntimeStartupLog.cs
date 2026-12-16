@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace KNE;
 
@@ -36,7 +37,7 @@ internal sealed class RuntimeStartupLog
         string mode = player == null ? "запуск из KNE" : player.TestBuild ? "тестовая сборка" : "релиз";
         Write(FormattableString.Invariant($"00:00.000 Старт рантайма ({DateTimeOffset.UtcNow:O}) · RAM плеера {ToMib(Environment.WorkingSet):F1} МиБ") + Environment.NewLine +
             $"Стек запуска · {mode} · {RuntimeInformation.FrameworkDescription} {RuntimeInformation.ProcessArchitecture} · WPF/WIC · Lua-worker через каналы IPC, NLua/KeraLua и Lua 5.4" + Environment.NewLine +
-            $"Настроено · слои {proxy}, API {api} · шейдеры Veldrid/SPIR-V, для DirectX D3DImage с резервом WriteableBitmap · звук {audio} ({settings.AudioBuffer}) по мере воспроизведения");
+            $"Настроено · слои {proxy}, API {api} · шейдеры Veldrid/SPIR-V, для DirectX D3DImage с резервом WriteableBitmap · звук {audio} ({settings.AudioBuffer}) по мере воспроизведения", replace: true);
     }
 
     internal IDisposable Stage(string name) => new Measurement(this, name, StartupSample.Capture());
@@ -68,7 +69,7 @@ internal sealed class RuntimeStartupLog
     private static string Format(TimeSpan value) =>
         FormattableString.Invariant($"{(long)value.TotalMinutes:00}:{value.Seconds:00}.{value.Milliseconds:000}");
 
-    private void Write(string entry)
+    private void Write(string entry, bool replace = false)
     {
         lock (FileLock)
         {
@@ -77,7 +78,18 @@ internal sealed class RuntimeStartupLog
             {
                 string path = PathSafety.ResolveRelative(root, FileName);
                 string prefix = $"[{session}] ";
-                File.AppendAllText(path, prefix + entry.Replace(Environment.NewLine, Environment.NewLine + prefix) + Environment.NewLine);
+                using var output = File.Open(path, replace ? FileMode.Create : FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+                if (!replace)
+                {
+                    // Another window of the same project may have started since
+                    // this phase began. Only the newest launch owns log.txt.
+                    byte[] identity = Encoding.UTF8.GetBytes(prefix);
+                    Span<byte> current = stackalloc byte[identity.Length];
+                    output.ReadExactly(current);
+                    if (!current.SequenceEqual(identity)) { unavailable = true; return; }
+                    output.Seek(0, SeekOrigin.End);
+                }
+                output.Write(Encoding.UTF8.GetBytes(prefix + entry.Replace(Environment.NewLine, Environment.NewLine + prefix) + Environment.NewLine));
             }
             // A read-only installation or a path rejected by PathSafety must not prevent startup.
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)

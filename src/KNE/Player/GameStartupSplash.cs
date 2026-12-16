@@ -36,7 +36,6 @@ public partial class GameWindow
         }
         finally
         {
-            StartupSplash.Visibility = Visibility.Collapsed;
             StartupSplashImage.Source = null;
         }
     }

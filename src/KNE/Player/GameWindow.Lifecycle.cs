@@ -51,9 +51,15 @@ public partial class GameWindow
     {
         if (!loaded || ready || returningToMenu || !HasProjectEvent("menu")) return;
         var session = runtime;
+        var preparation = openingPreparation;
         _ = Dispatcher.BeginInvoke(new Action(async () =>
         {
-            try { await systemInitialization.WaitAsync(blockFlowLifetime.Token); }
+            try
+            {
+                await systemInitialization.WaitAsync(blockFlowLifetime.Token);
+                // Leave menu buttons available while a new story is being prepared.
+                if (preparation != null) await preparation.WaitAsync(blockFlowLifetime.Token);
+            }
             catch (Exception error) { if (!closed) QueueOutput("Подготовка главного меню: " + error.Message); return; }
             if (closed || startupFailed || !ReferenceEquals(session, runtime) || ready || MenuOverlay.Visibility != Visibility.Visible) return;
             await ExecuteAsync(() => InvokeProjectEventAsync("menu", null, execution!.Token), operation: "Скрипт главного меню");

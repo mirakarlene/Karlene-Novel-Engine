@@ -31,6 +31,7 @@ public sealed class GeneralSettingsEditor : ScrollViewer
     internal CheckBox KeepHistory { get; } = Check("Сохранять историю изменений");
     internal ComboBox Startup { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("home", "Открыть главный экран"), new("last", "Открыть последний проект"), new("project", "Открыть назначенный проект"), new("new_scene", "Создать новую пустую сцену в назначенном проекте"), new("settings", "Открыть экран настроек")]);
     internal TextBox StartupProject { get; } = new() { IsReadOnly = true };
+    internal CheckBox AllowMultipleInstances { get; } = Check("Разрешить открытие нескольких KNE одновременно");
     internal CheckBox SoundEnabled { get; } = Check("Звуковые сигналы");
     internal ComboBox Sound { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("quiet", "Тихий"), new("standard", "Стандартный"), new("loud", "Громкий"), new("custom", "Свой файл")]);
     internal TextBox SoundFile { get; } = new() { IsReadOnly = true };
@@ -157,6 +158,7 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         var startup = Section(behaviorLeft, "Поведение при запуске"); Field(startup, "При запуске KNE…", Startup);
         projectRow = PathRow(StartupProject, "Выбрать проект…", () => BrowseFolder(StartupProject)); startup.Children.Add(projectRow);
         startup.Children.Add(Hint("Если выбран проект, но он был удалён или перемещён, KNE откроет главный экран и покажет предупреждение"));
+        startup.Children.Add(AllowMultipleInstances);
         var notifications = Section(behaviorRight, "Уведомления"); notifications.Children.Add(SoundEnabled); Field(notifications, "Звук уведомления", Sound);
         soundRow = PathRow(SoundFile, "Выбрать WAV…", () => { var dialog = new OpenFileDialog { Filter = "Звук WAV (*.wav)|*.wav" }; if (dialog.ShowDialog(Window.GetWindow(this)) == true) SoundFile.Text = dialog.FileName; }); notifications.Children.Add(soundRow);
         notifications.Children.Add(Toasts); notifications.Children.Add(Aggregate); notifications.Children.Add(new TextBlock { Text = "Когда показывать уведомления", FontWeight = FontWeights.SemiBold, Margin = new(0, 10, 0, 3) }); notifications.Children.Add(Minimized); notifications.Children.Add(Tips);
@@ -183,6 +185,7 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         ChoiceExpandInput.SelectedValue = value.ChoiceChevron;
         AutosaveInterval.SelectedValue = value.AutosaveMinutes; HistoryLimit.SelectedValue = value.AutosaveVersions; KeepHistory.IsChecked = value.KeepHistory;
         Startup.SelectedValue = value.Startup; StartupProject.Text = value.StartupProject; SoundEnabled.IsChecked = value.NotificationSound; Sound.SelectedValue = value.Sound; SoundFile.Text = value.SoundFile;
+        AllowMultipleInstances.IsChecked = value.AllowMultipleInstances;
         Toasts.IsChecked = value.Toasts; Aggregate.IsChecked = value.AggregateNotifications; Minimized.IsChecked = value.NotifyMinimized; Tips.IsChecked = value.NotifyTips;
         Breaks.IsChecked = value.BreakReminders; BreakInterval.SelectedValue = value.BreakMinutes; BreakType.SelectedValue = value.StrictBreak ? "strict" : "soft"; BreakDuration.SelectedValue = value.BreakDuration; WorkTime.IsChecked = value.ShowWorkTime;
         Hotkeys = new(keys); Status.Text = ""; Refresh();
@@ -198,6 +201,7 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         ChoiceChevron = ChoiceExpandInput.SelectedValue is true,
         AutosaveMinutes = (int?)AutosaveInterval.SelectedValue ?? 5, AutosaveVersions = (int?)HistoryLimit.SelectedValue ?? 25, KeepHistory = KeepHistory.IsChecked == true,
         Startup = (string?)Startup.SelectedValue ?? "home", StartupProject = StartupProject.Text.Trim(), NotificationSound = SoundEnabled.IsChecked == true, Sound = (string?)Sound.SelectedValue ?? "standard", SoundFile = SoundFile.Text,
+        AllowMultipleInstances = AllowMultipleInstances.IsChecked == true,
         Toasts = Toasts.IsChecked == true, AggregateNotifications = Aggregate.IsChecked == true, NotifyMinimized = Minimized.IsChecked == true, NotifyTips = Tips.IsChecked == true,
         BreakReminders = Breaks.IsChecked == true, BreakMinutes = (int?)BreakInterval.SelectedValue ?? 60, StrictBreak = (string?)BreakType.SelectedValue == "strict", BreakDuration = (int?)BreakDuration.SelectedValue ?? 5, ShowWorkTime = WorkTime.IsChecked == true
     };

@@ -3,6 +3,7 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.IO;
+using System.Runtime.ExceptionServices;
 
 namespace KNE;
 
@@ -11,10 +12,11 @@ internal sealed record ApplicationPluginLoad(bool Loaded, bool Blocked = false, 
 /// <summary>Owns source assemblies and their registrations for exactly one project session.</summary>
 internal sealed class PluginHost : IDisposable
 {
-    private readonly CSharpPluginCompiler compiler = new();
+    private CSharpPluginCompiler? compiler;
     private NLua.Lua? editorLua;
     private readonly List<LuaPluginSandbox> sandboxes = [];
     private readonly HashSet<string> managedSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DeferredPlugin> deferred = new(StringComparer.OrdinalIgnoreCase);
     internal Dictionary<string, ApplicationPluginLoad> ApplicationLoads { get; } = new(StringComparer.OrdinalIgnoreCase);
     private readonly ProjectSecuritySettings policy;
     private readonly string? sandboxMode;
@@ -48,14 +50,14 @@ internal sealed class PluginHost : IDisposable
         return paths;
     }
     internal void Load(Func<IPluginContext> context, CancellationToken token = default,
-        IEnumerable<string>? applicationPlugins = null, bool includeProjectPlugins = true)
+        IEnumerable<string>? applicationPlugins = null, bool includeProjectPlugins = true, bool deferOptIn = false)
         => PluginFailure.Invoke(Api.ProjectDirectory, "Загрузка плагинов", () =>
         {
-            LoadCore(context, token, applicationPlugins, includeProjectPlugins);
+            LoadCore(context, token, applicationPlugins, includeProjectPlugins, deferOptIn);
             return true;
         });
     private void LoadCore(Func<IPluginContext> context, CancellationToken token,
-        IEnumerable<string>? applicationPlugins, bool includeProjectPlugins)
+        IEnumerable<string>? applicationPlugins, bool includeProjectPlugins, bool deferOptIn)
     {
         if (!EngineLaunch.PluginsEnabled || !policy.AllowPlugins)
         {
@@ -111,10 +113,33 @@ internal sealed class PluginHost : IDisposable
                 if (!ScriptDocument.IsLuaPath(source) && !Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Расширение требует исходный .cs, .lua или .vlua до 8 МБ.");
                 if (managedSources.Add(source) && !IsDisabled(source) && !BlockedBySandbox(source))
-                    LoadSource(source, manifest.Source, context, PluginMetadata.ReadDeclarations(source, manifest));
+                {
+                    if (deferOptIn && manifest.LoadOnDemand) deferred.Add(source, new(manifest));
+                    else LoadSource(source, manifest.Source, context, PluginMetadata.ReadDeclarations(source, manifest));
+                }
                 return true;
             });
         }
+    }
+
+    internal bool LoadDeferred(string source, Func<IPluginContext> context)
+    {
+        if (!deferred.TryGetValue(source, out var item)) return false;
+        item.Failure?.Throw();
+        if (item.Started) return true;
+        // Mark before executing to prevent a recursive include from attempting
+        // registration twice. Faults keep the original plugin diagnostic.
+        item.Started = true;
+        try { LoadSource(source, item.Manifest.Source, context, PluginMetadata.ReadDeclarations(source, item.Manifest)); }
+        catch (Exception error) { item.Failure = ExceptionDispatchInfo.Capture(error); throw; }
+        return true;
+    }
+
+    private sealed class DeferredPlugin(PluginManifest manifest)
+    {
+        internal PluginManifest Manifest { get; } = manifest;
+        internal bool Started { get; set; }
+        internal ExceptionDispatchInfo? Failure { get; set; }
     }
     private bool BlockedBySandbox(string source) =>
         PluginSandbox.IsRestricted(sandboxMode) && Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase);
@@ -147,7 +172,7 @@ internal sealed class PluginHost : IDisposable
         }
         policy.DemandCSharp();
         var invocation = context();
-        try { compiler.Execute(diagnosticPath, ScriptProtection.ReadText(source), invocation); }
+        try { (compiler ??= new()).Execute(diagnosticPath, ScriptProtection.ReadText(source), invocation); }
         finally { (invocation as IDisposable)?.Dispose(); }
     }
     internal void Execute(string path, string source, IPluginContext context) => PluginFailure.Invoke(path, "Выполнение C#", () =>
@@ -155,12 +180,12 @@ internal sealed class PluginHost : IDisposable
         if (PluginSandbox.IsRestricted(sandboxMode)) throw new InvalidOperationException("Для C# нужен доверенный режим.");
         policy.DemandCSharp();
         string previous = Api.SourcePath; Api.SourcePath = path;
-        try { compiler.Execute(path, source, context); return true; }
+        try { (compiler ??= new()).Execute(path, source, context); return true; }
         finally { Api.SourcePath = previous; }
     });
     public void Dispose()
     {
-        Api.Dispose(); compiler.Dispose(); editorLua?.Dispose(); editorLua = null;
+        Api.Dispose(); compiler?.Dispose(); editorLua?.Dispose(); editorLua = null;
         foreach (var sandbox in sandboxes) sandbox.Dispose();
         sandboxes.Clear();
     }

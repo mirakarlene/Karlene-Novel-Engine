@@ -22,7 +22,10 @@ internal static class ScriptProtection
     internal static byte[] ReadBytes(string path, byte[]? key = null)
     {
         if (new FileInfo(path).Length > 8 * 1024 * 1024 + 36) throw new InvalidDataException("Сценарий больше 8 МБ.");
-        byte[] data = File.ReadAllBytes(path);
+        return Decode(File.ReadAllBytes(path), key);
+    }
+    internal static byte[] Decode(byte[] data, byte[]? key = null)
+    {
         if (!data.AsSpan().StartsWith(Magic))
         {
             if (data.Length > 8 * 1024 * 1024) throw new InvalidDataException("Сценарий больше 8 МБ.");

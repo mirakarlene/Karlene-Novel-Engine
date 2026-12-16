@@ -171,6 +171,9 @@ public sealed class BlockEffectsTests
                 ready.SetValue(window, true);
                 handle.Invoke(window, [new StoryFrame("completed", "", "", []) { EndAction = "menu" }]);
                 Assert.Equal("main_menu", activeScreen.GetValue(window));
+                Assert.True(Find<FrameworkElement>(window, "MenuOverlay").IsEnabled);
+                Assert.False((bool)returningToMenu.GetValue(window)!);
+                Assert.False(((Task)typeof(GameWindow).GetField("openingPreparation", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!).IsCompleted);
                 Assert.Equal(Visibility.Collapsed, Find<FrameworkElement>(window, "DialoguePanel").Visibility);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 while ((bool)returningToMenu.GetValue(window)!)
