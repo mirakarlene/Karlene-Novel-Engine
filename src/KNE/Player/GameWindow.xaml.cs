@@ -33,6 +33,7 @@ public partial class GameWindow : Window
     private readonly GameAudioPlayer music = new();
     private readonly GameAudioPlayer sound = new();
     private bool loaded;
+    private readonly TaskCompletionSource presented = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool preparingBeforeOpen;
     private ProcessGameSession? preparedSession;
     private int preparedTextSpeed;
@@ -82,12 +83,22 @@ public partial class GameWindow : Window
     {
         if (loaded) return;
         loaded = true;
+        try { await FinishOpeningAsync(); }
+        finally { presented.TrySetResult(); }
+    }
+
+    private async Task FinishOpeningAsync()
+    {
         if (startupFailed) return;
         RecordProjectActivity();
         if (diagnosticConsole) SetConsoleVisible(true, focus: false);
         UpdatePerformance();
-        try { PreparePresentation(); }
-        catch (Exception error) { ShowStartupError(error, "Загрузка UI плагинов"); return; }
+        bool openedWhilePreparing = StartupSplash.Visibility == Visibility.Visible;
+        if (!openedWhilePreparing)
+        {
+            try { PreparePresentation(); }
+            catch (Exception error) { ShowStartupError(error, "Загрузка UI плагинов"); return; }
+        }
         if (project.Engine.Window.Mode == "maximized") WindowState = WindowState.Maximized;
         if (fullscreen != (preferences.Fullscreen ?? project.Engine.Window.Mode == "fullscreen")) ToggleFullscreen();
         ApplyInitialClientSize();
@@ -105,6 +116,7 @@ public partial class GameWindow : Window
             Func<Task> splash = () => PlayStartupSplashAsync(blockFlowLifetime.Token);
             await Task.WhenAll(startupLog?.MeasureAsync("Стартовая заставка", splash) ?? splash(),
                 openingPreparation ??= PrepareOpeningAsync(blockFlowLifetime.Token));
+            if (!closed) PreparePresentation();
         }
         catch (OperationCanceledException) when (closed) { return; }
         catch (Exception ex)
@@ -112,6 +124,7 @@ public partial class GameWindow : Window
             if (!startupFailed) ShowStartupError(ex, "Инициализация проекта");
             return;
         }
+        finally { StartupSplash.Visibility = Visibility.Collapsed; }
         if (closed) return;
         using (startupLog?.Stage(hasPrelude ? "Подготовка сцены до меню" : useMenu ? "Показ главного меню" : "Запуск первой сцены"))
         {
@@ -152,10 +165,20 @@ public partial class GameWindow : Window
         preparingBeforeOpen = true;
         try
         {
-            // The console collects startup output before the window is shown.
-            await (openingPreparation ??= PrepareOpeningAsync(lifetime.Token));
+            var preparation = openingPreparation ??= PrepareOpeningAsync(lifetime.Token);
+            if (!preview && !IsVisible)
+            {
+                await Task.WhenAny(preparation, Task.Delay(TimeSpan.FromSeconds(2), lifetime.Token));
+                lifetime.Token.ThrowIfCancellationRequested();
+                if (!preparation.IsCompleted && !closed)
+                {
+                    MenuOverlay.Visibility = Visibility.Collapsed;
+                    StartupSplash.Visibility = Visibility.Visible;
+                    Show();
+                }
+            }
+            await preparation;
             lifetime.Token.ThrowIfCancellationRequested();
-            PreparePresentation();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
@@ -173,13 +196,14 @@ public partial class GameWindow : Window
         }
         finally { preparingBeforeOpen = false; }
         if (!IsVisible && !closed) Show();
+        if (!closed) await presented.Task;
     }
 
-    private async Task PrepareOpeningAsync(CancellationToken token)
+    private async Task PrepareOpeningAsync(CancellationToken token, bool initializeServices = true)
     {
         // Publish the shared task before running initialization callbacks on the dispatcher.
         await Dispatcher.Yield();
-        await PrepareNextGameAsync(token, initializeServices: true);
+        await PrepareNextGameAsync(token, initializeServices);
     }
 
     private async Task PrepareNextGameAsync(CancellationToken token, bool initializeServices = false)
@@ -347,7 +371,7 @@ public partial class GameWindow : Window
                 throw;
             }
             await ReplaceSessionAsync(candidate);
-        }, starting: true, operation: "Запуск игры",
+        }, starting: true, operation: "Запуск игры", showProgress: openingPreparation is { IsCompleted: false },
             startTransition: MenuOverlay.Visibility == Visibility.Visible ? project.Engine.Game.StoryStartTransition : null);
     }
 
@@ -749,6 +773,7 @@ public partial class GameWindow : Window
 
     private async void Window_Closed(object? sender, EventArgs e)
     {
+        presented.TrySetResult();
         startupLog?.Finish("Запуск прерван");
         DisposePlayerPlugins();
         CompleteConfirmation(false);

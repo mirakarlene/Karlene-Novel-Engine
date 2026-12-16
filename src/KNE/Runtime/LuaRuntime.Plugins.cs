@@ -44,6 +44,7 @@ public sealed partial class LuaRuntime
                     if result[2] ~= "" then kne_mark_plugin_failure(); error(result[2], 0) end
                     local source, canonical = result[0], result[1]
                     local key = canonical:lower()
+                    if result[3] == "loaded" then loaded[key] = true; return end
                     if once and loaded[key] then return end
                     if loading[key] then kne_mark_plugin_failure(); error("Циклическое подключение плагина: " .. canonical, 0) end
                     loading[key] = true
@@ -85,12 +86,12 @@ public sealed partial class LuaRuntime
     /// <summary>Reads bounded project-owned plugin source; errors cross the Lua coroutine boundary as data.</summary>
     /// <param name="relative">Project-relative source path.</param>
     /// <param name="kind">lua, cs, or script.</param>
-    /// <returns>Source, canonical relative path, and error text.</returns>
+    /// <returns>Source, canonical relative path, error text and optional managed-load status.</returns>
     public string[] ReadPluginForLua(string relative, string kind)
     {
         try
         {
-            if (!pluginsEnabled) return ["", "", "Сторонние плагины отключены в этом запуске движка."];
+            if (!pluginsEnabled) return ["", "", "Сторонние плагины отключены в этом запуске движка.", ""];
             PluginPrivileges.EnsureUserProcess();
             EngineDiagnostics.Trace("Чтение плагина", relative);
             string requested = PathSafety.ResolveRelative(project.Path, relative);
@@ -99,13 +100,17 @@ public sealed partial class LuaRuntime
             bool allowed = kind switch { "vlua" => extension == ".vlua", "lua" => ScriptDocument.IsLuaPath(full), "cs" => extension == ".cs", "script" => ScriptDocument.IsLuaPath(full) || extension is ".krl" or ".cs", _ => false };
             if (!allowed) throw new ArgumentException("Поддерживаются .lua, .vlua, .krl и .cs. Расширение должно соответствовать блоку.");
             if (pluginHost?.IsDisabled(full) == true) throw new ArgumentException("Плагин отключён в настройках KNE.");
+            string canonical = Path.GetRelativePath(project.Path, full).Replace('\\', '/');
+            if (pluginHost?.LoadDeferred(full, () => new PluginContext(this)) == true) return ["", canonical, "", "loaded"];
             if (PluginSandbox.IsRestricted(project.PluginSandboxMode) && pluginHost?.Manages(full) == true)
                 throw new ArgumentException("Этот модуль загружается менеджером плагинов в отдельной песочнице.");
             string source = VisualLua.ReadProjectSource(full);
-            return [extension == ".krl" ? LuaSource.Prepare(source) : source, Path.GetRelativePath(project.Path, full).Replace('\\', '/'), ""];
+            return [extension == ".krl" ? LuaSource.Prepare(source) : source, canonical, "", ""];
         }
         catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or DecoderFallbackException)
-        { return ["", "", error.Message]; }
+        { return ["", "", error.Message, ""]; }
+        catch (PluginFailureException error)
+        { CapturePluginError(error); return ["", "", error.Message, ""]; }
     }
 
     /// <summary>Compiles and invokes one C# plugin inside the existing serialized game operation.</summary>

@@ -31,6 +31,8 @@ public sealed record PluginManifest(string Id, string Source, int ApiVersion = 1
     public string? MaximumKneVersion { get; init; }
     public PluginPermission? Permissions { get; init; }
     public Dictionary<string, int>? Contributions { get; init; }
+    /// <summary>Skip automatic runtime execution and initialize through an explicit include.</summary>
+    public bool LoadOnDemand { get; init; }
 }
 
 /// <summary>A configurable value in a plugin block.</summary>

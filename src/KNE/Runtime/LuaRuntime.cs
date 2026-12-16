@@ -247,8 +247,9 @@ public sealed partial class LuaRuntime : IGameSession
         string scriptModules = Path.GetDirectoryName(initPath)!.Replace('\\', '/') + "/?.lua";
         string root = project.Path.Replace('\\', '/') + "/?.lua";
         lua["package.path"] = scriptModules + ";" + root + ";" + lua["package.path"];
-        phases.Begin("Lua-worker: регистрация API плагинов и точек входа");
-        InitializePluginApi();
+        phases.Begin("Lua-worker: регистрация API плагинов");
+        InitializePluginApi(phases);
+        phases.Begin("Lua-worker: регистрация точек входа сцен");
         InstallHook();
         DeclareSceneFunctions(program);
         string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
@@ -259,10 +260,10 @@ public sealed partial class LuaRuntime : IGameSession
         if (prepareScenes)
         {
             phases.Begin("Lua-worker: предварительная компиляция сцен");
-            // Compile complete scene files up front. Top-level scene code still runs on first use,
-            // so dormant branches keep their original side effects and error timing.
+            // Compile only the first scene and its predicted neighbors. The
+            // scheduler compiles other files on demand without executing them here.
             using var prepare = (LuaFunction)lua["kne_prepare_script"];
-            foreach (var path in program.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var path in program.OpeningScenePaths(project, preview))
             {
                 executionToken.ThrowIfCancellationRequested();
                 if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);

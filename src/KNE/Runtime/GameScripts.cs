@@ -102,8 +102,43 @@ public sealed class GameScripts
     {
         var key = (script.Path, stepCommands);
         if (!graphSources.TryGetValue(key, out string? source))
-            graphSources[key] = source = script.Graph!.Compile(editorPreview: stepCommands);
+            graphSources[key] = source = (!stepCommands ? SceneCompilationCache.Read(script) : null) ??
+                script.Graph!.Compile(editorPreview: stepCommands);
         return source;
+    }
+
+    internal IEnumerable<string> OpeningScenePaths(ProjectInfo project, bool preview)
+    {
+        string entry = preview ? Path.GetRelativePath(project.Path, project.MainScenePath).Replace('\\', '/') : Main.Path;
+        yield return entry;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entry };
+        if (!preview && project.Configuration.EntryPoints?.PreMenuScene is { Length: > 0 } preMenu)
+        {
+            string path = preMenu.Replace('\\', '/');
+            if (filesByPath.ContainsKey(path) && seen.Add(path)) yield return path;
+        }
+        if (!project.Engine.Performance.Preloading) yield break;
+
+        var byName = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var function in Functions) byName.TryAdd(function.Name, function.Path);
+        var pending = new Queue<string>(seen);
+        int remaining = project.Engine.Performance.PreloadScenes;
+        while (remaining > 0 && pending.TryDequeue(out var current))
+        {
+            var script = FindFile(current);
+            IEnumerable<string?> targets = script.Graph is { } graph
+                ? graph.Nodes.Where(node => node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Subsystem)
+                    .Select(node => node.Kind == ScriptNodeKind.Subsystem ? node.Path.Replace('\\', '/') : byName.GetValueOrDefault(node.Path))
+                : SceneNavigationSource.Read(script.Source, LuaSource.Functions(script.Source)).References
+                    .Select(reference => reference.Path ? reference.Target.Replace('\\', '/') : byName.GetValueOrDefault(reference.Target));
+            foreach (string? target in targets)
+            {
+                if (target == null || !filesByPath.ContainsKey(target) || !seen.Add(target)) continue;
+                yield return target;
+                pending.Enqueue(target);
+                if (--remaining == 0) break;
+            }
+        }
     }
 
     public string PreviewFunction(string path)

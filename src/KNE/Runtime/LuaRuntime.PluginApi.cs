@@ -32,7 +32,7 @@ public sealed partial class LuaRuntime
         }, cancellationToken, "Ввод плагина").ConfigureAwait(false);
         return handled;
     }
-    private void InitializePluginApi()
+    private void InitializePluginApi(StartupPhases phases)
     {
         if (pluginsEnabled) new LuaPluginModule(pluginHost!.Api, lua!, project.Engine.Security.Restricted).Install();
         Register(nameof(PluginBlockForLua), "kne_plugin_block_bridge");
@@ -64,7 +64,11 @@ public sealed partial class LuaRuntime
         };
         pluginHost.Api.BindingsChanged();
         ApplyExecutionPolicy(); InstallHook();
-        if (pluginsEnabled) pluginHost!.Load(() => new PluginContext(this), executionToken, project.ApplicationPlugins);
+        if (pluginsEnabled)
+        {
+            phases.Begin("Lua-worker: автозагрузка плагинов");
+            pluginHost.Load(() => new PluginContext(this), executionToken, project.ApplicationPlugins, deferOptIn: true);
+        }
         if (pluginHost!.Api.GameTexture is { } texture) lua.DoString("background(" + LuaQuote(texture) + ")", "KNE plugin texture");
         Register(nameof(PluginSceneForLua), "kne_plugin_scene");
     }

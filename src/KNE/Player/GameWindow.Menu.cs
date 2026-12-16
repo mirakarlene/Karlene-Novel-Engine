@@ -60,28 +60,24 @@ public partial class GameWindow
             CloseAudio();
             if (immediate)
             {
-                // Render the menu in this dispatch before waiting for a fresh VM.
-                StopDialogueReveal();
-                MenuOverlay.IsEnabled = false;
+                var previousSession = runtime;
+                runtime = CreateGameSession();
+                ResetReturnedSession();
+                openingPreparation = PrepareOpeningAsync(blockFlowLifetime.Token, initializeServices: false);
+                // Menu navigation uses the new idle session. Only starting or
+                // loading a game waits for preparation of the next story.
+                returningToMenu = false;
                 if (project.Engine.Screens.Find("main_menu") == null) SuspendScenePresentation();
                 ShowMenu();
+                await Task.WhenAll(openingPreparation, previousSession.DisposeAsync().AsTask());
+                return;
             }
             else SuspendScenePresentation();
             await runtime.DisposeAsync();
             if (closed) return;
             runtime = CreateGameSession();
-            ResetPlayTime();
             await PrepareNextGameAsync(blockFlowLifetime.Token);
-            rollback.Clear();
-            ResetStoryControls();
-            autosave.Reset();
-            sceneSaves.Reset();
-            ResetTriggerInput();
-            DialogueEffects.Reset();
-            StopDialogueReveal();
-            choicePresentation?.Reset();
-            renderedStory = null;
-            renderedVisuals = null;
+            ResetReturnedSession();
             if (project.Engine.Screens.Find("main_menu") == null && restartWithoutMenu)
             {
                 cover?.Dispose();
@@ -90,19 +86,36 @@ public partial class GameWindow
             }
             else
             {
-                if (!immediate) ShowMenu();
+                ShowMenu();
                 cover?.Dispose();
                 if (previous != null)
                     await SceneTransitionPresenter.PlayMenuAsync(root, previous, transition, blockFlowLifetime.Token, SceneRasterScale);
             }
         }
         catch (OperationCanceledException) when (closed) { }
-        catch (Exception error) { if (!closed) ShowStartupError(error, "Возврат в главное меню"); }
+        catch (Exception error) { if (!closed && !startupFailed) ShowStartupError(error, "Возврат в главное меню"); }
         finally
         {
-            if (immediate && !closed && !startupFailed) MenuOverlay.IsEnabled = true;
-            returningToMenu = false;
-            RunMainMenuEvent();
+            if (!immediate || startupFailed)
+            {
+                returningToMenu = false;
+                if (!startupFailed) RunMainMenuEvent();
+            }
         }
+    }
+
+    private void ResetReturnedSession()
+    {
+        ResetPlayTime();
+        rollback.Clear();
+        ResetStoryControls();
+        autosave.Reset();
+        sceneSaves.Reset();
+        ResetTriggerInput();
+        DialogueEffects.Reset();
+        StopDialogueReveal();
+        choicePresentation?.Reset();
+        renderedStory = null;
+        renderedVisuals = null;
     }
 }

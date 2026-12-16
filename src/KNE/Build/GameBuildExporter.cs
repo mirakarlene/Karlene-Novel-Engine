@@ -56,9 +56,10 @@ public sealed class GameBuildExporter
             string game = Path.Combine(source, "PlayerContent"); Directory.CreateDirectory(game);
             await CopyProjectAsync(project, game, token).ConfigureAwait(false);
             bool encrypt = !test && project.Engine.Security.EncryptScripts;
-            if (encrypt)
+            byte[]? key = encrypt ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) : null;
+            bool cache = SceneCompilationCache.Write(game, Path.Combine(source, "kne-scenes.bin"), key, token);
+            if (key != null)
             {
-                byte[] key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
                 await ScriptProtection.EncryptProjectAsync(game, key, token).ConfigureAwait(false);
                 await File.WriteAllBytesAsync(Path.Combine(source, "kne-script-key.bin"), key, token).ConfigureAwait(false);
             }
@@ -73,6 +74,7 @@ public sealed class GameBuildExporter
             }
             var properties = CreatePlayerProperties(project.Title, settings);
             if (encrypt) properties.Root!.Add(new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-script-key.bin"), new XAttribute("LogicalName", "KNE.ScriptKey"))));
+            if (cache) properties.Root!.Add(new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-scenes.bin"), new XAttribute("LogicalName", SceneCompilationCache.ResourceName))));
             if (icon) properties.Root!.Add(new XElement("PropertyGroup", new XElement("ApplicationIcon", "game.ico")));
             if (!string.IsNullOrWhiteSpace(project.Configuration.GameInfo?.Description))
             {

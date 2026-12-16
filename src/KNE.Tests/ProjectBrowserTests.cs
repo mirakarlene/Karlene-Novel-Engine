@@ -9,6 +9,24 @@ namespace KNE.Tests;
 public sealed class ProjectBrowserTests
 {
     [Fact]
+    public void EditorAdmission_RejectsAdditionalWindowsByDefaultAndTracksAllAllowedWindows()
+    {
+        using var fixture = new TempProject();
+        string profile = Path.Combine(fixture.Root, "settings.json");
+        Assert.False(new EditorPreferences().AllowMultipleInstances);
+        using var first = EditorInstance.Enter(profile, allowMultiple: false);
+        Assert.NotNull(first);
+        Assert.Null(EditorInstance.Enter(profile, allowMultiple: false));
+        using var second = EditorInstance.Enter(profile, allowMultiple: true);
+        Assert.NotNull(second);
+        first.Dispose();
+        Assert.Null(EditorInstance.Enter(profile, allowMultiple: false));
+        second.Dispose();
+        using var last = EditorInstance.Enter(profile, allowMultiple: false);
+        Assert.NotNull(last);
+    }
+
+    [Fact]
     public async Task SnapshotAndTree_IncludeEmptyDirectoriesAndOnlyDirectChildren_WithoutMovingFiles()
     {
         using var fixture = new TempProject();

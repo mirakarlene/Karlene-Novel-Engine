@@ -4,6 +4,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
@@ -13,6 +15,30 @@ namespace KNE.Tests;
 
 public sealed class ProjectBuildTests
 {
+    [Fact]
+    public void GraphCache_ProtectsTheArtifactAndRejectsChangedSourceOrPayload()
+    {
+        using var fixture = new TempProject();
+        var graph = VisualScript.Create();
+        string source = graph.Serialize();
+        fixture.Write("scene.knegraph", source);
+        string destination = Path.Combine(fixture.Root, "scene-cache.bin");
+        byte[] key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        Assert.True(SceneCompilationCache.Write(fixture.ProjectPath, destination, key, CancellationToken.None));
+        byte[] payload = File.ReadAllBytes(destination);
+        Assert.True(payload.AsSpan().IndexOf("KNESRC01"u8) >= 0);
+        Assert.Equal(graph.Compile(), Read(source, payload));
+        Assert.Null(Read(source + " ", payload));
+        payload[^1] ^= 0x80;
+        Assert.Null(Read(source, payload));
+
+        string? Read(string content, byte[] cache)
+        {
+            using var stream = new MemoryStream(cache);
+            return SceneCompilationCache.Read(stream, "scene.knegraph", content, key);
+        }
+    }
+
     [Fact]
     public void OriginalProjectNameIsUsedForExeEvenWithoutNamedOutputFolder()
     {
@@ -154,14 +180,19 @@ public sealed class ProjectBuildTests
         if (mode == "single_file") Assert.Single(Directory.GetFiles(Path.GetDirectoryName(built.Executable)!));
         else
         {
+            using var playerAssembly = File.OpenRead(Path.Combine(Path.GetDirectoryName(built.Executable)!, "Game.dll"));
+            using var playerMetadata = new PEReader(playerAssembly);
+            var manifest = playerMetadata.GetMetadataReader();
+            Assert.Contains(manifest.ManifestResources, entry =>
+                manifest.GetString(manifest.GetManifestResource(entry).Name) == SceneCompilationCache.ResourceName);
             Assert.NotNull(built.Package);
             using var zip = ZipFile.OpenRead(built.Package!);
             string executable = Path.GetFileName(built.Executable);
             if (mode == "msix")
             {
-                using var manifest = zip.GetEntry("AppxManifest.xml")!.Open();
+                using var packageManifest = zip.GetEntry("AppxManifest.xml")!.Open();
                 XNamespace appx = "http://schemas.microsoft.com/appx/manifest/foundation/windows10";
-                Assert.Equal(executable, (string?)XDocument.Load(manifest).Descendants(appx + "Application").Single().Attribute("Executable"));
+                Assert.Equal(executable, (string?)XDocument.Load(packageManifest).Descendants(appx + "Application").Single().Attribute("Executable"));
                 Assert.Contains(executable, zip.Entries.Where(entry => entry.FullName.EndsWith(".exe")).Select(entry => Uri.UnescapeDataString(entry.FullName)));
             }
             else Assert.Contains(zip.Entries, entry => entry.FullName == executable);

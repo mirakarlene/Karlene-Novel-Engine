@@ -205,7 +205,11 @@
             </Border>
         </Grid>
         <Border x:Name="StartupSplash" Panel.ZIndex="109" Visibility="Collapsed" Background="Black">
-            <Image x:Name="StartupSplashImage" Stretch="Uniform"/>
+            <Grid>
+                <TextBlock Text="Подождите, идёт загрузка" Foreground="White" FontSize="22"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Image x:Name="StartupSplashImage" Stretch="Uniform"/>
+            </Grid>
         </Border>
         <Grid x:Name="ScriptHud" Panel.ZIndex="100" IsHitTestVisible="False" Visibility="Collapsed">
             <TextBlock x:Name="WatermarkText" Foreground="White" Margin="16" TextWrapping="Wrap"/>
