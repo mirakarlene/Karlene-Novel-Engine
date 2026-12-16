@@ -3,6 +3,8 @@
 
 using System.IO;
 using System.Text.Json.Nodes;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
 
 namespace KNE.Tests;
@@ -110,6 +112,36 @@ public sealed class ProjectAnalyzerTests
         Assert.Contains(report.Findings, item => item is { Code: "KNE006", File: "engine/invalid.json", Severity: ProjectDiagnosticSeverity.Error });
         Assert.Contains(report.Findings, item => item is { Code: "KNE502", File: "missing.kneshader", Severity: ProjectDiagnosticSeverity.Error });
         Assert.Contains(report.Findings, item => item is { Code: "KNE503", File: "cycle.kneshader", BlockId: "cycle", Severity: ProjectDiagnosticSeverity.Error });
+    }
+
+    [Fact]
+    public async Task Analyze_MediaAndPersistence_DistinguishMissingAssetsFromAdvisoryFormats()
+    {
+        using var fixture = new TempProject();
+        foreach (string path in new[] { "oversize.png", "music.wav", "voice.ogg" }) fixture.Write(path, "");
+        var bitmap = BitmapSource.Create(4097, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4097 * 4], 4097 * 4);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create(Path.Combine(fixture.ProjectPath, "oversize.png"))) png.Save(stream);
+        fixture.Write("game/scenes/main.krl", """
+            function main()
+                background('oversize.png')
+                play_music('music.wav')
+                play_sound('voice.ogg')
+                show_character('absent.png')
+                persistent_set('written_only', 1)
+                persistent_set('used', 1)
+                persistent_get('used')
+                d(nil, 'hello')
+            end
+            """);
+
+        var result = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Contains(result.Findings, item => item is { Code: "KNE325", Line: 2, Severity: ProjectDiagnosticSeverity.Warning });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE704", Line: 3, Severity: ProjectDiagnosticSeverity.Information });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE321", Line: 4, Severity: ProjectDiagnosticSeverity.Warning });
+        Assert.Contains(result.Findings, item => item is { Code: "KNE302", Line: 5, Severity: ProjectDiagnosticSeverity.Error });
+        Assert.Equal(6, Assert.Single(result.Findings, item => item.Code == "KNE322").Line);
     }
 
     [Theory]

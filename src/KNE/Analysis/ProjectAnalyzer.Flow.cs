@@ -10,48 +10,49 @@ public static partial class ProjectAnalyzer
     private sealed record SceneEdge(string Destination, bool PushesFrame, int? Line, string? Block);
 
     private static void AnalyzeNavigationRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
-        List<Function> functions, List<ProjectDiagnostic> findings, CancellationToken token)
+        List<Function> functions, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
     {
         var unique = functions.GroupBy(f => f.Name, StringComparer.Ordinal).Where(group => group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
-        var edges = new Dictionary<string, SceneEdge>(StringComparer.Ordinal);
+        var calls = new List<(string Source, SceneEdge Edge)>();
+        var jumps = new List<(string Source, SceneEdge Edge)>();
         foreach (var function in unique.Values)
         {
             token.ThrowIfCancellationRequested();
-            var edge = graphs.TryGetValue(function.Path, out var scene) ? FirstGraphTransfer(scene.Graph) : FirstScriptTransfer(function);
-            if (edge == null) continue;
-            if (!edge.PushesFrame && edge.Destination == function.Name)
-                findings.Add(new(Error, "KNE104", function.Path, edge.Line, $"Безусловный переход в ту же сцену {function.Name}() образует цикл без выхода.", edge.Block));
-            if (unique.ContainsKey(edge.Destination)) edges.Add(function.Name, edge);
+            var edges = graphs.TryGetValue(function.Path, out var scene) ? GraphTransfers(scene.Graph) : ScriptTransfers(function, assigned);
+            foreach (var edge in edges)
+            {
+                if (!edge.PushesFrame && edge.Destination == function.Name)
+                    findings.Add(new(Error, "KNE104", function.Path, edge.Line, $"Безусловный переход в ту же сцену {function.Name}() образует цикл без выхода.", edge.Block));
+                if (unique.ContainsKey(edge.Destination)) (edge.PushesFrame ? calls : jumps).Add((function.Name, edge));
+            }
         }
 
-        foreach (string start in edges.Keys)
+        // Walk backwards from one occupied frame. Each pass adds a pending call;
+        // tail jumps only propagate that depth. This handles recursion and long
+        // chains without recursively walking every route or counting jumps as calls.
+        var incomingJumps = jumps.ToLookup(jump => jump.Edge.Destination, StringComparer.Ordinal);
+        var deep = unique.ToDictionary(pair => pair.Key, _ => (SceneEdge?)null, StringComparer.Ordinal);
+        for (int pushes = 0; pushes < 64 && deep.Count > 0; pushes++)
         {
             token.ThrowIfCancellationRequested();
-            int depth = 1;
-            string current = start;
-            var firstVisits = new Dictionary<string, int>(StringComparer.Ordinal);
-            while (edges.TryGetValue(current, out var edge))
+            var next = new Dictionary<string, SceneEdge?>(StringComparer.Ordinal);
+            foreach (var call in calls)
+                if (deep.ContainsKey(call.Edge.Destination)) next.TryAdd(call.Source, call.Edge);
+            var pending = new Queue<string>(next.Keys);
+            while (pending.TryDequeue(out var target))
             {
-                if (firstVisits.TryGetValue(current, out int earlierDepth))
-                {
-                    // Repeating a tail jump does not grow the stack. A cycle with
-                    // an outstanding call will eventually hit the same VM limit.
-                    if (depth > earlierDepth) depth = 65;
-                    break;
-                }
-                firstVisits.Add(current, depth);
-                if (edge.PushesFrame && ++depth > 64) break;
-                current = edge.Destination;
+                foreach (var jump in incomingJumps[target])
+                    if (next.TryAdd(jump.Source, jump.Edge)) pending.Enqueue(jump.Source);
             }
-            if (depth <= 64) continue;
-            var site = edges[start];
-            findings.Add(new(Error, "KNE206", unique[start].Path, site.Line,
-                $"Глубина вызовов сцен из {start}() превышает лимит 64.", site.Block));
+            deep = next;
         }
+        foreach (var (start, site) in deep)
+            findings.Add(new(Error, "KNE206", unique[start].Path, site!.Line,
+                $"Глубина вызовов сцен из {start}() превышает лимит 64.", site.Block));
     }
 
-    private static SceneEdge? FirstGraphTransfer(VisualScript graph)
+    private static IEnumerable<SceneEdge> GraphTransfers(VisualScript graph)
     {
         var map = graph.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -59,36 +60,40 @@ public static partial class ProjectAnalyzer
              node != null && visited.Add(node.Id);)
         {
             if (node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene)
-                return new(node.Path, node.Kind == ScriptNodeKind.CallScene, null, node.Id);
+                yield return new(node.Path, node.Kind == ScriptNodeKind.CallScene, null, node.Id);
             if (OpaqueBlock(node.Kind) || node.Kind is ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice
                 or ScriptNodeKind.Parallel or ScriptNodeKind.Async || node.IsTrigger) break;
             var targets = node.Outputs().Select(port => port.Target).Distinct().Take(2).ToArray();
             string? next = node.Kind == ScriptNodeKind.SendFlow ? node.Target : targets.Length == 1 ? targets[0] : null;
             node = next is { } id ? map.GetValueOrDefault(id) : null;
         }
-        return null;
     }
 
-    private static SceneEdge? FirstScriptTransfer(Function function)
+    private static IEnumerable<SceneEdge> ScriptTransfers(Function function, HashSet<string> assigned)
     {
         var body = function.Body;
-        var shadowed = ParameterNames(body);
         for (int i = 0; i + 1 < body.Count; i++)
         {
             string name = body[i].Text;
             // Stop at a guard, a local jump or an opaque invocation. A transfer
             // inside a conditional is insufficient to prove overflow.
             if (name is "if" or "function" or "return" or "while" or "repeat" or "do" or "for" or "break" or "goto") break;
-            if (body[i + 1].Text == "=") shadowed.Add(name);
             if (!IsGlobalCall(body, i)) continue;
-            if (!shadowed.Contains(name) && name is "call" or "call_scene" or "goto_scene" or "jump" &&
-                LiteralArguments(body, i + 1).FirstOrDefault() is { } destination)
-                return new(destination, name is "call" or "call_scene", body[i].Line, null);
-            if (name is not ("d" or "kne_say" or "text_pause" or "print" or "console_write" or "background" or "show_character" or "play_music" or "stop_music")) break;
+            if (name is "call" or "call_scene" or "goto_scene" or "jump")
+            {
+                if (assigned.Contains(name) || i + 3 >= body.Count || body[i + 3].Text is not (")" or ",")) yield break;
+                var argument = body[i + 2];
+                string? destination = Literal(argument) ?? (LuaSource.IsIdentifier(argument.Text) && !assigned.Contains(argument.Text) ? argument.Text : null);
+                if (destination == null) yield break;
+                bool call = name is "call" or "call_scene";
+                yield return new(destination, call, body[i].Line, null);
+                if (!call) yield break;
+            }
+            else if (name is not ("d" or "kne_say" or "text_pause" or "print" or "console_write" or "background" or "show_character" or "play_music" or "stop_music"))
+                yield break;
             if (body[i + 1].Token.Partner is int closing)
                 while (i + 1 < body.Count && body[i + 1].Token.Start <= closing) i++;
         }
-        return null;
     }
 
     private static void AnalyzeScriptConditions(Source source, VariableAnalysis variables, List<ProjectDiagnostic> findings)
@@ -113,7 +118,7 @@ public static partial class ProjectAnalyzer
             }
             if (command is not ("if" or "elseif" or "while")) continue;
             int end = i + 1;
-            while (end < tokens.Count && tokens[end].Text is not ("then" or "do" or "end" or "function")) end++;
+            while (end < tokens.Count && tokens[end].Text is not ("then" or "do" or "end" or "function" or "while" or "if" or "elseif" or "return")) end++;
             if (end == tokens.Count || tokens[end].Text is not ("then" or "do")) continue;
             var keys = new HashSet<string>(StringComparer.Ordinal);
             for (int j = i + 1; j < end; j++)

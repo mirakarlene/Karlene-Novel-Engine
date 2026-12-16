@@ -47,7 +47,7 @@ public static partial class ProjectAnalyzer
 
     private static void AnalyzeProjectRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
         List<Function> functions, List<Source> sources, Dictionary<string, (string Target, string Screen)> shaderLayers,
-        VariableAnalysis variables, List<ProjectDiagnostic> findings, CancellationToken token)
+        VariableAnalysis variables, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
     {
         var lists = new HashSet<string>(StringComparer.Ordinal);
         var persistentReads = new HashSet<string>(StringComparer.Ordinal);
@@ -120,7 +120,7 @@ public static partial class ProjectAnalyzer
             var analysis = new GraphRules(path, scene.Graph, shaderLayers, variables, unknownLists ? null : lists, findings, token);
             analysis.Run();
         }
-        AnalyzeNavigationRules(graphs, functions, findings, token);
+        AnalyzeNavigationRules(graphs, functions, assigned, findings, token);
         foreach (var source in sources)
         {
             token.ThrowIfCancellationRequested();

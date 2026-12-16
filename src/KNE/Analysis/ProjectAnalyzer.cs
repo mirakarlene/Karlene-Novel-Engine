@@ -254,7 +254,7 @@ public static partial class ProjectAnalyzer
                 Add("KNE203", reference.Path, reference.Line, "Не найдена глобальная функция перехода: " + reference.Name + "().", block: reference.Block);
         if (configuration != null && mains.Length == 1)
             AnalyzeSceneReachability(configuration.EntryPoints, functions, sources, graphSources, findings, token);
-        AnalyzeProjectRules(graphSources, functions, sources, shaderLayers, variables, findings, token);
+        AnalyzeProjectRules(graphSources, functions, sources, shaderLayers, variables, assigned, findings, token);
         variables.AddFindings(findings);
         AnalyzeRecursion(functions, findings);
         try
