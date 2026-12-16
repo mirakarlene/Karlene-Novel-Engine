@@ -235,6 +235,10 @@ public partial class MainWindow : Window
         await UpdateFileViewAsync();
         if (closed) return false;
         WatchProject(loaded.Path);
+        // A log created after the filesystem snapshot and before the watcher
+        // was installed has no event to replay.
+        if (SynchronizeStartupLog(loaded)) await UpdateFileViewAsync();
+        if (closed) return false;
         ShowPanel(ProjectPanel);
         FileCountStatus.Text = "Файлов: " + loaded.Files.Count;
         OperationStatus.Text = string.Join(Environment.NewLine, loaded.Warnings.Take(5));
@@ -531,16 +535,23 @@ public partial class MainWindow : Window
     private async Task RefreshStartupLogAsync(string root)
     {
         if (closed || currentProject is not { } project || !project.Path.Equals(root, StringComparison.OrdinalIgnoreCase)) return;
-        string path = Path.Combine(root, RuntimeStartupLog.FileName);
+        if (!SynchronizeStartupLog(project)) return;
+        try { await UpdateFileViewAsync(); }
+        catch (OperationCanceledException) when (closed) { return; }
+        if (!closed && currentProject == project) FileCountStatus.Text = "Файлов: " + project.Files.Count;
+    }
+
+    private static bool SynchronizeStartupLog(ProjectInfo project)
+    {
+        string path = Path.Combine(project.Path, RuntimeStartupLog.FileName);
         bool exists;
-        try { exists = File.Exists(PathSafety.ResolveRelative(root, RuntimeStartupLog.FileName)); }
+        try { exists = File.Exists(PathSafety.ResolveRelative(project.Path, RuntimeStartupLog.FileName)); }
         catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException) { exists = false; }
         var existing = project.Files.FirstOrDefault(file => file.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase));
-        if (exists == (existing != null)) return;
+        if (exists == (existing != null)) return false;
         if (exists) project.Files.Add(new ProjectFile { FilePath = path });
         else project.Files.Remove(existing!);
-        try { await UpdateFileViewAsync(); }
-        catch (OperationCanceledException) when (closed) { }
+        return true;
     }
 
     private async Task RefreshChangedProjectAsync()

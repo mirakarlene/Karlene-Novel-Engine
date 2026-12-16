@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
@@ -109,15 +110,12 @@ public sealed partial class LuaRuntime : IGameSession
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
-        using var phases = new StartupPhases(report);
-        phases.Begin("Lua-worker: чтение сценариев и индексация фреймов");
-        scripts = OpeningScripts();
-        frames = FrameCatalog.Load(project, scripts, editorSource);
-        phases.Begin("Lua-worker: создание VM (NLua, KeraLua, Lua 5.4)");
+        var next = PrepareLuaAndFrames(prepareScenes && UseLoadedProjectFiles, report);
+        var program = scripts!;
         lua?.Dispose();
-        lua = new Lua();
+        lua = next;
         shaderTargets.Clear();
-        lua.State.Encoding = Encoding.UTF8;
+        using var phases = new StartupPhases(report);
         phases.Begin("Lua-worker: привязка .NET-вызовов");
         InitializeSceneSettings();
         lock (stateLock) windowSettings = project.Engine.RuntimeDefaults(project.Title);
@@ -150,7 +148,7 @@ public sealed partial class LuaRuntime : IGameSession
         lua["kne_seed"] = seed;
         lua["kne_max_async_tasks"] = project.Engine.Performance.MaxAsyncTasks;
         phases.Begin("Lua-worker: отпечаток проекта для сохранений");
-        fingerprint = ComputeFingerprint(scripts, UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
+        fingerprint = ComputeFingerprint(program, UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
         phases.Begin("Lua-worker: загрузка встроенного API сценариев");
         lua.DoString("""
             function print(...)
@@ -252,11 +250,11 @@ public sealed partial class LuaRuntime : IGameSession
         phases.Begin("Lua-worker: регистрация API плагинов и точек входа");
         InitializePluginApi();
         InstallHook();
-        DeclareSceneFunctions(scripts);
+        DeclareSceneFunctions(program);
         string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
         phases.Begin("Lua-worker: выполнение скриптов инициализации в порядке init");
         using (var load = (LuaFunction)lua["kne_load_script"])
-            foreach (var script in scripts.Initialization)
+            foreach (var script in program.Initialization)
                 if (!script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) load.Call(script.Path);
         if (prepareScenes)
         {
@@ -264,13 +262,51 @@ public sealed partial class LuaRuntime : IGameSession
             // Compile complete scene files up front. Top-level scene code still runs on first use,
             // so dormant branches keep their original side effects and error timing.
             using var prepare = (LuaFunction)lua["kne_prepare_script"];
-            foreach (var path in scripts.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var path in program.Functions.Select(function => function.Path).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 executionToken.ThrowIfCancellationRequested();
                 if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);
             }
         }
         initialized = true;
+    }
+
+    private Lua PrepareLuaAndFrames(bool parallelStartup, Action<StartupTiming>? report)
+    {
+        void IndexFrames()
+        {
+            using var phases = new StartupPhases(report);
+            phases.Begin("Lua-worker: чтение сценариев и индексация фреймов");
+            scripts = OpeningScripts();
+            frames = FrameCatalog.Load(project, scripts, editorSource);
+        }
+
+        Lua CreateVm()
+        {
+            using var phases = new StartupPhases(report);
+            phases.Begin("Lua-worker: создание VM (NLua, KeraLua, Lua 5.4)");
+            var vm = new Lua();
+            vm.State.Encoding = Encoding.UTF8;
+            return vm;
+        }
+
+        if (!parallelStartup)
+        {
+            IndexFrames();
+            return CreateVm();
+        }
+
+        // The frame index only reads project data. The unused VM can be created
+        // independently, then all Lua calls resume under the normal session gate.
+        Lua? prepared = null;
+        try { Parallel.Invoke(IndexFrames, () => prepared = CreateVm()); }
+        catch (AggregateException error)
+        {
+            prepared?.Dispose();
+            if (error.InnerExceptions.Count == 1) ExceptionDispatchInfo.Capture(error.InnerException!).Throw();
+            throw;
+        }
+        return prepared!;
     }
 
     private void DeclareSceneFunctions(GameScripts program)
