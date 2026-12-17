@@ -152,19 +152,17 @@ internal static class LuaWorker
                     switch (request.Command)
                     {
                         case "inspect_opening":
-                            ProjectOpening opening;
-                            using (activeStartup?.Stage("Диск · чтение сценариев и точек входа"))
-                                opening = runtime.InspectOpening();
+                            var opening = runtime.InspectOpening(warmVm: !preview, activeStartup);
                             FlushStartup(request.Id);
                             Send(new("result", request.Id, Opening: opening));
                             continue;
                         case "prepare_opening":
                             using (var preparation = activeStartup?.Stage("Подготовка Lua и сценариев"))
                                 await runtime.PrepareOpeningAsync(trace: preparation?.Children).ConfigureAwait(false);
-                            if (!preview) StartupTrace.CollectYoungGeneration(activeStartup);
                             FlushStartup(request.Id);
-                            Send(new("result", request.Id, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals,
-                                runtime.Location, runtime.Variables, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
+                            // The warmed VM owns its state. The first playable
+                            // frame sends the snapshot when presentation needs it.
+                            Send(new("result", request.Id));
                             continue;
                         case "start":
                             using (activeStartup?.Stage("Lua · запуск первой сцены"))

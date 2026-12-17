@@ -49,11 +49,13 @@ public static class StartupScripts
             if (char.IsWhiteSpace(source[position]) || source[position] == '\uFEFF') { position++; continue; }
             if (!source.AsSpan(position).StartsWith("--")) break;
             position += 2;
-            var block = Regex.Match(source[position..], @"^\[(=*)\[");
-            if (block.Success)
+            int delimiter = position + 1;
+            if (position < source.Length && source[position] == '[')
+                while (delimiter < source.Length && source[delimiter] == '=') delimiter++;
+            if (delimiter < source.Length && source[position] == '[' && source[delimiter] == '[')
             {
-                string close = "]" + block.Groups[1].Value + "]";
-                int end = source.IndexOf(close, position + block.Length, StringComparison.Ordinal);
+                string close = "]" + new string('=', delimiter - position - 1) + "]";
+                int end = source.IndexOf(close, delimiter + 1, StringComparison.Ordinal);
                 if (end < 0) return (null, source); // Lua reports the unclosed comment if this file is executed.
                 position = end + close.Length;
             }

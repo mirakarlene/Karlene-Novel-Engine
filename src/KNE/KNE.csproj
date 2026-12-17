@@ -8,6 +8,12 @@
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(KnePlayerBuild)' != 'true'">
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix>indev</VersionSuffix>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">Alpha-1.0.0 InDev</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion Condition="'$(IncludeSourceRevisionInInformationalVersion)' == ''">false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Speech" />
     <PackageReference Include="PDFsharp-MigraDoc-WPF" />

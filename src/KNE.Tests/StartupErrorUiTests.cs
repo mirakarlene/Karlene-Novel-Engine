@@ -16,6 +16,37 @@ namespace KNE.Tests;
 public sealed class StartupErrorUiTests
 {
     [Fact]
+    public async Task EditorPlaytest_UsesItsOwnPlayerAndClosesWhenEditorPipeCloses()
+    {
+        using var fixture = new TempProject();
+        var fixtureProject = await fixture.LoadAsync();
+        var start = ProjectPlaytest.CreateStartInfo(fixtureProject.Path, new Rect(0, 0, 1024, 768));
+        start.WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden;
+        start.Environment[EngineLaunch.PluginsEnvironment] = "1";
+        using var player = System.Diagnostics.Process.Start(start)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        string path = Path.Combine(fixtureProject.Path, RuntimeStartupLog.FileName);
+        try
+        {
+            string log = "";
+            while (!log.Contains(" Готово", StringComparison.Ordinal))
+            {
+                Assert.False(player.HasExited);
+                await Task.Delay(30, timeout.Token);
+                if (!File.Exists(path)) continue;
+                try { log = await File.ReadAllTextAsync(path, timeout.Token); }
+                catch (IOException) { }
+            }
+            Assert.Contains($"Плеер PID {player.Id} ", log);
+            Assert.Contains("суммарный рабочий набор", log);
+            player.StandardInput.Close();
+            await player.WaitForExitAsync(timeout.Token);
+            Assert.Equal(0, player.ExitCode);
+        }
+        finally { if (!player.HasExited) player.Kill(entireProcessTree: true); }
+    }
+
+    [Fact]
     public async Task SlowOpeningShowsTheLoadingScreenBeforeEnablingTheMenu()
     {
         using var fixture = new TempProject();
@@ -262,11 +293,12 @@ public sealed class StartupErrorUiTests
                 Assert.Contains(startup, line => line.Contains("предварительная компиляция сцен", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("предзагрузка стартовых ресурсов", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("WPF · создание окна", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("NLua / KeraLua", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("GC · сборка поколения 0", StringComparison.Ordinal));
+                Assert.Single(startup, line => line.Contains("NLua / KeraLua", StringComparison.Ordinal));
+                Assert.DoesNotContain(startup, line => line.Contains("GC · сборка", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("IPC · inspect_opening", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("Диск · чтение project.json", StringComparison.Ordinal));
                 Assert.Contains("Первый экран", startup);
+                Assert.Contains(startup, line => line.Contains("суммарный рабочий набор", StringComparison.Ordinal));
                 Assert.All(startup, line => Assert.InRange(line.Length, 0, 110));
                 Assert.Contains(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files,
                     file => Path.GetFileName(file) == RuntimeStartupLog.FileName);

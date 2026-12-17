@@ -8,6 +8,17 @@ namespace KNE.Tests;
 
 public sealed class GameScriptsTests
 {
+    [Theory]
+    [InlineData("d(nil, 'read_text_file') -- freeze_and_scan", false)]
+    [InlineData("local read = read_text_file; d(nil, read('script.txt'))", true)]
+    public async Task OpeningCatalog_UsesCodeTokensToDetectFilePermissions(string body, bool usesFiles)
+    {
+        using var fixture = new TempProject();
+        fixture.Write("game/scenes/main.krl", "function main()\n" + body + "\nend");
+        var scripts = GameScripts.Load(await fixture.LoadAsync());
+        Assert.Equal(usesFiles, scripts.UsesFileSystem);
+    }
+
     [Fact]
     public async Task OpeningScenePaths_PrefersReachableScenesAndRespectsPreloading()
     {

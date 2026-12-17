@@ -346,9 +346,10 @@ public partial class GameWindow
             loadedProject.ApplicationPlugins = project.ApplicationPlugins;
             loadedProject.PluginSandboxMode = project.PluginSandboxMode;
             loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
-            var replacement = new GameWindow(loadedProject, preview: preview) { CountSystemLaunch = false };
+            var replacement = new GameWindow(loadedProject, saves: null, preview, deferOpeningBackground) { CountSystemLaunch = false };
             if (Application.Current?.MainWindow == this) Application.Current.MainWindow = replacement;
-            await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
+            if (vmInitialArea is { } area) await replacement.ShowVmTestAsync(area, blockFlowLifetime.Token);
+            else await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
             exitApproved = true;
             Close();
         }

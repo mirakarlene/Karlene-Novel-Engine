@@ -101,6 +101,21 @@ internal sealed class SceneAssetCache
 
     private ResourceIndex? resourceIndex;
 
+    internal Task<BitmapImage?> PreloadOpeningAsync(ProjectInfo project, bool showMenu, CancellationToken token)
+    {
+        string? theme = project.Engine.Theme.BackgroundImage is { } path ? PathSafety.ResolveRelative(project.Path, path) : null;
+        if (theme == null && (!showMenu || !project.Engine.Performance.Preloading)) return Task.FromResult<BitmapImage?>(null);
+        return Task.Run(() =>
+        {
+            // Only first-screen assets are needed before opening. Scene and
+            // neighbor images use the existing asynchronous scene preloader.
+            if (showMenu && project.Engine.Performance.Preloading)
+                foreach (string image in VisibleImages(project, SceneVisuals.Empty with { OverlayScreen = "main_menu" }).Take(24))
+                    if (!image.Equals(theme, StringComparison.OrdinalIgnoreCase)) _ = TryPreload(image, token);
+            return theme == null ? null : TryPreload(theme, token);
+        }, token);
+    }
+
     internal Task PreloadAsync(ProjectInfo project, string? scenePath, CancellationToken token) =>
         PreloadAsync(project, scenePath, null, false, token);
 
@@ -126,13 +141,17 @@ internal sealed class SceneAssetCache
             // The current scene has first claim on the traversal budget. Decode visible images
             // last so speculative neighbors cannot evict images needed for the first frame.
             foreach (string path in current.Concat(next).Distinct(StringComparer.OrdinalIgnoreCase).Take(24).Reverse())
-            {
-                token.ThrowIfCancellationRequested();
-                try { _ = Load(path, token); }
-                catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
-                    InvalidDataException or UnauthorizedAccessException or System.IO.FileFormatException or System.Runtime.InteropServices.COMException) { }
-            }
+                _ = TryPreload(path, token);
         }, token);
+    }
+
+    private BitmapImage? TryPreload(string path, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        try { return Load(path, token); }
+        catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
+            InvalidDataException or UnauthorizedAccessException or System.IO.FileFormatException or System.Runtime.InteropServices.COMException)
+        { return null; }
     }
 
     private static ResourceIndex IndexResources(ProjectInfo project, CancellationToken token)

@@ -59,6 +59,18 @@ public sealed class ProcessGameSession : IGameSession
     private readonly string? debuggerPipe;
     public TimeSpan ExecutionLimit { get; }
     public int? WorkerProcessId { get { lock (sync) return worker?.Id; } }
+    internal long? WorkerWorkingSet
+    {
+        get
+        {
+            lock (sync)
+            {
+                if (worker == null) return null;
+                try { worker.Refresh(); return worker.WorkingSet64; }
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
+            }
+        }
+    }
     public RuntimeWindowSettings WindowSettings { get { lock (sync) return snapshot.Window; } }
     public StoryFrame Story { get { lock (sync) return snapshot.Story; } }
     public DialogueJournalSnapshot? DialogueJournal { get { lock (sync) return dialogueJournal; } }

@@ -15,12 +15,14 @@ public sealed class GameScripts
     public IReadOnlyList<GameFunction> Functions { get; }
     public GameFunction Main { get; }
     public IReadOnlyList<GameScript> Initialization { get; }
+    internal bool UsesFileSystem { get; }
 
-    private GameScripts(List<GameScript> files, List<GameFunction> functions, GameFunction main)
+    private GameScripts(List<GameScript> files, List<GameFunction> functions, GameFunction main, bool usesFileSystem)
     {
         Files = files; Functions = functions; Main = main;
         filesByPath = files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         Initialization = files.Where(f => f.Priority != null).OrderBy(f => f.Priority).ThenBy(f => f.Path, StringComparer.Ordinal).ToArray();
+        UsesFileSystem = usesFileSystem;
     }
 
     /// <summary>Validates all declarations before any project code runs; main must be globally unique.</summary>
@@ -42,6 +44,7 @@ public sealed class GameScripts
             .Append(init).Append(project.MainScenePath).Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(p => Path.GetRelativePath(project.Path, p), StringComparer.Ordinal);
         var files = new List<GameScript>(); var functions = new List<GameFunction>();
+        bool usesFileSystem = false;
         foreach (string candidate in paths)
         {
             string full = PathSafety.EnsureInside(project.Path, candidate);
@@ -56,13 +59,21 @@ public sealed class GameScripts
                     var graph = VisualScript.Parse(source);
                     files.Add(new(path, source, graph.InitPriority, graph));
                     functions.Add(new(graph.FunctionName, path, 1));
+                    usesFileSystem |= graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
                 }
                 else
                 {
-                    if (extensionSources.Contains(full)) { files.Add(new(path, source, null, null)); continue; }
+                    if (extensionSources.Contains(full))
+                    {
+                        files.Add(new(path, source, null, null));
+                        usesFileSystem |= LuaSource.UsesFileSystem(source);
+                        continue;
+                    }
                     var declaration = StartupScripts.Declaration(source);
-                    files.Add(new(path, LuaSource.Prepare(declaration.Source), declaration.Priority ?? (full.Equals(init, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
-                    functions.AddRange(LuaSource.Functions(source).Select(f => new GameFunction(f.Name, path, f.Line)));
+                    var opening = LuaSource.InspectOpening(declaration.Source);
+                    files.Add(new(path, opening.Executable, declaration.Priority ?? (full.Equals(init, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
+                    functions.AddRange(opening.Functions.Select(f => new GameFunction(f.Name, path, f.Line)));
+                    usesFileSystem |= opening.UsesFiles;
                 }
             }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
@@ -78,7 +89,7 @@ public sealed class GameScripts
             throw new InvalidDataException(mains.Length == 0 ? "Ошибка запуска: в проекте нужна одна функция main(). Ни одного объявления не найдено." :
                 "Ошибка запуска: функция main() должна быть одна. Найдено: " + mains.Length + ".\n" +
                 string.Join("\n", mains.Select(f => f.Path + ":" + f.Line)));
-        return new(files, functions, mains[0]);
+        return new(files, functions, mains[0], usesFileSystem);
     }
 
     public GameScript FindFile(string path)
@@ -88,14 +99,6 @@ public sealed class GameScripts
         if (ScriptDocument.IsLuaPath(normalized) && filesByPath.TryGetValue(Path.ChangeExtension(normalized,
             ScriptDocument.IsVisualLuaPath(normalized) ? ".lua" : ".vlua"), out var twin)) return twin;
         throw new FileNotFoundException("Сценарий не найден в проекте: " + path);
-    }
-
-    internal static bool UsesFileSystem(GameScript script)
-    {
-        if (script.Graph is { } graph)
-            return graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
-        return LuaSyntax.Parse(script.Source).Any(token => token.Kind is LuaTokenKind.Function or LuaTokenKind.Identifier &&
-            SystemBlocks.UsesFileSystem(script.Source[token.Start..token.End]));
     }
 
     internal string GraphSource(GameScript script, bool stepCommands)

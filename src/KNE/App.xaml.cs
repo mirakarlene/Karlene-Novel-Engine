@@ -22,13 +22,6 @@ namespace KNE
             WineCompatibility.ApplyOverride(e.Args);
             if (e.Args.Contains("--disable-plugins", StringComparer.Ordinal))
                 Environment.SetEnvironmentVariable(EngineLaunch.PluginsEnvironment, "1");
-            if (e.Args.Length == 4 && e.Args[0] == "--engine-watchdog")
-            {
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try { EngineLaunch.WatchAsync(int.Parse(e.Args[1], CultureInfo.InvariantCulture), long.Parse(e.Args[2], CultureInfo.InvariantCulture), e.Args[3]).GetAwaiter().GetResult(); }
-                catch (Exception error) { System.Diagnostics.Trace.TraceError("Engine watchdog: {0}", error); }
-                Shutdown(); return;
-            }
             if (e.Args.Length == 2 && e.Args[0] == "--engine-recovery")
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -111,9 +104,14 @@ namespace KNE
                 catch (Exception helperError) { diagnostics.Record("Наблюдатель недоступен", helperError.Message); }
                 base.OnStartup(e);
 #if KNE_PLAYER
-                MainWindow = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject))
+                MainWindow = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject), preview: false, deferOpeningBackground: true)
                 { CountSystemLaunch = !e.Args.Contains("--system-restart", StringComparer.Ordinal) };
 #else
+                if (e.Args is [ProjectPlaytest.Switch, var projectPath, var workArea])
+                {
+                    await RunProjectPlaytestAsync(projectPath, Rect.Parse(workArea));
+                    return;
+                }
                 var store = new UserSettingsStore();
                 var preferences = store.LoadAsync();
                 UserSettings? profile = null;
@@ -143,6 +141,39 @@ namespace KNE
         }
 
 #if !KNE_PLAYER
+        private async Task RunProjectPlaytestAsync(string path, Rect workArea)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            using var closed = new CancellationTokenSource();
+            var load = ProjectLoader.LoadProjectAsync(path, closed.Token);
+            var settingsTask = new UserSettingsStore().LoadAsync();
+            await Task.WhenAll(load, settingsTask);
+            var project = await load;
+            var settings = await settingsTask;
+            project.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
+            project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
+            project.PluginSandboxMode = settings.PluginSandboxMode;
+
+            var player = new GameWindow(project, saves: null, preview: false, deferOpeningBackground: true);
+            MainWindow = player;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            if (!EngineLaunch.PluginsEnabled) player.Title += " · Без плагинов";
+            // Restart can replace MainWindow while the editor still owns this process.
+            void StopControls(object sender, ExitEventArgs args) => closed.Cancel();
+            Exit += StopControls;
+            try
+            {
+                var controls = ProjectPlaytest.ReceiveAsync(() => MainWindow as GameWindow, closed.Token);
+                if (!closed.IsCancellationRequested)
+                {
+                    await player.ShowVmTestAsync(workArea, closed.Token);
+                    if (!closed.IsCancellationRequested) diagnostics?.Record("Интерфейс готов");
+                }
+                await controls;
+            }
+            finally { Exit -= StopControls; }
+        }
+
         private void ShowDuplicateEditor(string theme)
         {
             var message = new System.Windows.Controls.TextBlock

@@ -38,12 +38,23 @@ public partial class MainWindow
     }
 
     private sealed class RemoteDebugTab;
+    private readonly List<ProjectPlaytest> projectPlaytests = [];
+    private void RemoveExitedPlaytests()
+    {
+        foreach (var playtest in projectPlaytests.Where(test => test.HasExited).ToArray())
+        {
+            projectPlaytests.Remove(playtest);
+            playtest.Dispose();
+        }
+    }
+
     private async Task RunConfiguredProjectAsync(ProjectInfo project)
     {
         var options = ProjectBuildSettingsStore.Load(project.Path);
         if (options.TestMode == "vm")
         {
-            await new GameWindow(project).ShowVmTestAsync(this, lifetime.Token);
+            RemoveExitedPlaytests();
+            projectPlaytests.Add(ProjectPlaytest.Start(project.Path, GameWindow.WorkAreaFor(this)));
             return;
         }
         RemoteDebugView? debug = null;

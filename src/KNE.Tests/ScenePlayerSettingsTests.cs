@@ -84,7 +84,7 @@ public sealed class ScenePlayerSettingsTests
         await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { Preloading = false });
         await PerformanceSettingsStore.SaveScenesAsync(fixture.ProjectPath, new() { Functions = new() { ["game/scenes/main.krl"] = new() { ["main"] = new() { Music = "theme.wav", MusicVolume = 25, LoopMusic = true }, ["muted"] = new() { MusicVolume = 0, StopMusicOnExit = true } } } });
         var project = await fixture.LoadAsync(); var window = new GameWindow(project, new GameSaveStore(project.Path).WithInstantDialogue()); var output = new AudioOutput(); var music = new GameAudioPlayer(_ => output, source => new WaveFileReader(source));
-        Field<GameAudioPlayer>(window, "music").Dispose(); typeof(GameWindow).GetField("music", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, music); Field<Dictionary<string, GameAudioPlayer>>(window, "audioPlayers")["music"] = music;
+        Field<Dictionary<string, GameAudioPlayer>>(window, "audioPlayers")["music"] = music;
         var preferences = Field<object>(window, "preferences"); preferences.GetType().GetProperty("MusicVolume")!.SetValue(preferences, .4);
         try
         {

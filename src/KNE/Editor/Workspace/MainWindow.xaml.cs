@@ -135,6 +135,8 @@ public partial class MainWindow : Window
     private void Window_Closed(object? sender, EventArgs e)
     {
         foreach (var debug in EditorWorkspace.Children.OfType<RemoteDebugView>().ToArray()) _ = debug.DisposeAsync();
+        foreach (var playtest in projectPlaytests) playtest.Dispose();
+        projectPlaytests.Clear();
         closed = true;
         UnloadEditorPlugins();
         storageTimer.Stop();
@@ -143,11 +145,20 @@ public partial class MainWindow : Window
         monitor?.Dispose();
     }
 
-    private async Task RunOperationAsync(Func<Task> operation, string status)
+    private async Task RunOperationAsync(Func<Task> operation, string status, bool keepSettingsPalette = false)
     {
         if (busy || closed) return;
         busy = true;
-        WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = SettingsPanel.IsEnabled = false;
+        WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = false;
+        System.Windows.Input.KeyEventHandler blockSettingsInput = (_, e) => e.Handled = true;
+        if (keepSettingsPalette)
+        {
+            // Disabled templates repaint the entire settings page while disk
+            // writes are in flight. Block input without changing its visual state.
+            SettingsPanel.IsHitTestVisible = false;
+            SettingsPanel.PreviewKeyDown += blockSettingsInput;
+        }
+        else SettingsPanel.IsEnabled = false;
         OperationStatus.Text = status;
         EngineDiagnostics.Trace("Операция редактора", status);
         try
@@ -168,7 +179,13 @@ public partial class MainWindow : Window
         finally
         {
             busy = false;
-            if (!closed) WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = SettingsPanel.IsEnabled = true;
+            if (keepSettingsPalette) SettingsPanel.PreviewKeyDown -= blockSettingsInput;
+            if (!closed)
+            {
+                WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = true;
+                if (keepSettingsPalette) SettingsPanel.IsHitTestVisible = true;
+                else SettingsPanel.IsEnabled = true;
+            }
             if (pendingRefresh && !closed) { pendingRefresh = false; _ = RefreshChangedProjectAsync(); }
         }
     }
@@ -382,7 +399,7 @@ public partial class MainWindow : Window
     }
 
     private async void BtnSaveSettings_Click(object sender, RoutedEventArgs e) =>
-        await RunOperationAsync(SaveSettingsAsync, "Сохранение настроек…");
+        await RunOperationAsync(SaveSettingsAsync, "Сохранение настроек…", keepSettingsPalette: settingsPage == 3);
 
     private void BtnSettingsBack_Click(object sender, RoutedEventArgs e)
     {

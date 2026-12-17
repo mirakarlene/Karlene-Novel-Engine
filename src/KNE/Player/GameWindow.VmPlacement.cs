@@ -30,16 +30,15 @@ public partial class GameWindow
         DefaultBackground.Margin = DefaultBackgroundImage.Margin = BackgroundImage.Margin = margin;
     }
 
-    internal Task ShowVmTestAsync(Window editor, CancellationToken token)
+    internal Task ShowVmTestAsync(Rect area, CancellationToken token)
     {
-        var area = WorkAreaFor(editor);
         vmInitialArea = area;
         WindowStartupLocation = WindowStartupLocation.Manual;
         ApplyVmBounds(area, Width, Height);
         return ShowPreparedAsync(token);
     }
 
-    private static Rect WorkAreaFor(Window editor)
+    internal static Rect WorkAreaFor(Window editor)
     {
         var source = PresentationSource.FromVisual(editor);
         nint monitor = MonitorFromWindow(new WindowInteropHelper(editor).Handle, 2); // MONITOR_DEFAULTTONEAREST

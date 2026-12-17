@@ -178,12 +178,13 @@ public partial class GameWindow
     {
         if (ready || string.IsNullOrWhiteSpace(project.Engine.Game.MenuMusic)) return;
         using var audio = OpeningTrace?.Stage("Аудио · музыка главного меню");
+        var music = GetAudioPlayer("music");
         music.Close(); music.BufferProfile = project.Engine.Performance.AudioBuffer;
         music.Open(new Uri(ResourcePaths.Resolve(project.Path, project.Engine.Game.MenuMusic, audio: true)), audio?.Children);
         music.Volume = preferences.MusicVolume; menuMusicPlaying = true; music.Play();
     }
     private void StopMenuMusic()
     {
-        if (!menuMusicPlaying) return; menuMusicPlaying = false; music.Close();
+        if (!menuMusicPlaying) return; menuMusicPlaying = false; audioPlayers["music"].Close();
     }
 }

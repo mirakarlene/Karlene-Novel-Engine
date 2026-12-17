@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Media;
@@ -155,7 +156,8 @@ public sealed class EngineSettings
             Theme.ButtonColor, Theme.Dialogue.BackgroundColor, Theme.Dialogue.BorderColor,
             Theme.Dialogue.TextColor, Theme.Dialogue.SpeakerColor, Theme.Menu.OverlayColor })
         {
-            try { if (ColorConverter.ConvertFromString(color ?? "") is not Color) throw new FormatException("Пустой цвет."); }
+            if (IsHexColor(color.AsSpan().Trim())) continue;
+            try { ValidateWpfColor(color); }
             catch (Exception ex) when (ex is FormatException or ArgumentException or NotSupportedException)
             { throw new InvalidDataException("engine/theme.json: некорректный цвет «" + color + "».", ex); }
         }
@@ -168,6 +170,21 @@ public sealed class EngineSettings
         if (Theme.BackgroundImage != null) _ = ResourcePaths.Resolve(root, Theme.BackgroundImage);
         ValidateState(InitialState, 0);
         if (InitialState.ValueKind != JsonValueKind.Object) throw new InvalidDataException("engine/state.json должен содержать объект.");
+    }
+
+    private static bool IsHexColor(ReadOnlySpan<char> value)
+    {
+        if (value.Length is not (4 or 5 or 7 or 9) || value[0] != '#') return false;
+        foreach (char digit in value[1..]) if (!Uri.IsHexDigit(digit)) return false;
+        return true;
+    }
+
+    // The usual hex palette does not need WPF's color converter in the Lua-worker.
+    // Named and scRGB colors still use the full WPF parser for compatibility.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ValidateWpfColor(string? color)
+    {
+        if (ColorConverter.ConvertFromString(color ?? "") is not Color) throw new FormatException("Пустой цвет.");
     }
 
     internal static void ValidateState(JsonElement value, int depth, bool allowNull = false)

@@ -22,14 +22,6 @@ internal sealed class StartupTrace(Action<StartupTiming> report, int parentId = 
     internal StartupScope Stage(string name) =>
         new(name, StartupSample.Capture(), Interlocked.Increment(ref nextId), parentId, report);
 
-    internal static void CollectYoungGeneration(StartupTrace? trace)
-    {
-        using var stage = trace?.Stage("GC · сборка поколения 0");
-        int before = GC.CollectionCount(0);
-        // Avoid a blocking full collection or compaction before the first screen.
-        GC.Collect(0, GCCollectionMode.Optimized, blocking: false, compacting: false);
-        if (stage != null) stage.Detail = $"Сборок Gen 0 за этап · {GC.CollectionCount(0) - before}";
-    }
 }
 
 internal sealed class StartupScope(string name, StartupSample start, int id, int parentId, Action<StartupTiming> report)
