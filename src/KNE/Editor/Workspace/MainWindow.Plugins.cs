@@ -19,10 +19,11 @@ public partial class MainWindow
         lastApplicationPluginLoads.Clear();
         if (!EngineLaunch.PluginsEnabled)
         {
+            RefreshThemeChoices();
             if (projectDirectory != null) { AddTranslationsButton(); AddSceneNavigatorButton(); }
             return;
         }
-        if (projectDirectory == null && !settings.ActiveApplicationPlugins.Any()) { EditorTheme.Apply(this, settings.Theme); return; }
+        if (projectDirectory == null && !settings.ActiveApplicationPlugins.Any()) { RefreshThemeChoices(); return; }
         string directory = projectDirectory ?? System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(settingsStore.SettingsPath))!;
         System.IO.Directory.CreateDirectory(directory);
         var host = new PluginHost(directory, true, this, settings.PluginSandboxMode, settings.DisabledApplicationPlugins);
@@ -30,8 +31,7 @@ public partial class MainWindow
         {
             host.Load(() => new EditorPluginContext(host.Api, lifetime.Token), lifetime.Token, settings.ActiveApplicationPlugins, includeProjectPlugins: projectDirectory != null);
             editorPlugins = host; pluginProject = projectDirectory ?? ""; PluginCatalog.Current = host.Api;
-            ThemeInput.ItemsSource = EditorTheme.Themes; ThemeInput.SelectedValue = settings.Theme;
-            EditorTheme.Apply(this, settings.Theme);
+            RefreshThemeChoices();
             applicationPluginLoadError = null;
             if (projectDirectory == null) return;
             AddTranslationsButton();
@@ -91,6 +91,5 @@ public partial class MainWindow
         if (ReferenceEquals(PluginCatalog.Current, editorPlugins?.Api)) PluginCatalog.Current = null;
         foreach (var editor in EditorWorkspace.Children.OfType<ScriptEditor>()) editor.ApplyPluginTexture();
         editorPlugins?.Dispose(); editorPlugins = null; pluginProject = null;
-        ThemeInput.ItemsSource = EditorTheme.Themes;
     }
 }

@@ -43,7 +43,8 @@ internal sealed class RuntimeStartupLog
         string mode = player == null ? "запуск из KNE" : player.TestBuild ? "тестовая сборка" : "релиз";
         header = new StringBuilder().AppendLine($"[{session}] {DateTimeOffset.UtcNow:O}")
             .AppendLine("00:00.000 Старт рантайма")
-            .AppendLine(FormattableString.Invariant($"  {mode} · {RuntimeInformation.FrameworkDescription} {RuntimeInformation.ProcessArchitecture} · RAM {ToMib(Environment.WorkingSet):F1} МиБ"))
+            .AppendLine($"  {mode} · {RuntimeInformation.FrameworkDescription} {RuntimeInformation.ProcessArchitecture}")
+            .AppendLine(FormattableString.Invariant($"  Плеер PID {Environment.ProcessId} · рабочий набор {ToMib(Environment.WorkingSet):F1} МиБ"))
             .AppendLine($"  Слои · {proxy}").AppendLine($"  Графический API · {api}")
             .AppendLine($"  Звук · {audio} ({settings.AudioBuffer})")
             .AppendLine("  RAM — рабочий набор процесса. Длительности параллельных этапов пересекаются.").ToString();
@@ -69,12 +70,16 @@ internal sealed class RuntimeStartupLog
         }
     }
 
-    internal void RecordUsedStack(string renderer, bool hasAudio, bool hasShaders)
+    internal void RecordUsedStack(string renderer, bool hasAudio, bool hasShaders, long? workerBytes)
     {
+        long playerBytes = Environment.WorkingSet;
         lock (FileLock)
             usedStack = $"Первый экран{Environment.NewLine}  Рендер · {(renderer.Length == 0 ? "WPF" : renderer)}{Environment.NewLine}" +
                 $"  Шейдеры · {(hasShaders ? "активны" : "ожидают первого эффекта")}{Environment.NewLine}" +
-                $"  Аудио · {(hasAudio ? "открыто" : "ожидает первого звука")}";
+                $"  Аудио · {(hasAudio ? "открыто" : "ожидает первого звука")}{Environment.NewLine}" +
+                FormattableString.Invariant($"  Плеер · {ToMib(playerBytes):F1} МиБ") +
+                (workerBytes is long bytes ? Environment.NewLine +
+                    FormattableString.Invariant($"  Lua-worker · {ToMib(bytes):F1} МиБ · суммарный рабочий набор {ToMib(playerBytes + bytes):F1} МиБ") : "");
     }
 
     internal void RecordWorker(StartupTiming timing) => Record(true, timing);

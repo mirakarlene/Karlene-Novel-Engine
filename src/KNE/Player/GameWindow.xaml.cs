@@ -30,8 +30,6 @@ public partial class GameWindow : Window
     private StoryFrame? renderedStory;
     private ChoicePresentation? choicePresentation;
     private SceneVisuals? renderedVisuals;
-    private readonly GameAudioPlayer music = new();
-    private readonly GameAudioPlayer sound = new();
     private bool loaded;
     private readonly TaskCompletionSource presented = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool preparingBeforeOpen;
@@ -43,12 +41,15 @@ public partial class GameWindow : Window
     private double sceneViewportScale = 1;
     private DateTime noticeUntil;
     private readonly bool preview;
+    private readonly bool deferOpeningBackground;
     private readonly RuntimeStartupLog? startupLog;
     internal StartupTrace? OpeningTrace => startupLog?.Trace;
 
     private double SceneRasterScale => sceneViewportScale * VisualTreeHelper.GetDpi(GameStage).DpiScaleX;
 
-    public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
+    public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false) : this(project, saves, preview, false) { }
+
+    internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground)
     {
         startupLog = RuntimeStartupLog.Start(project, StandalonePlayer.RuntimeManifest, preview);
         using var windowStage = startupLog?.Stage("WPF · создание окна");
@@ -60,6 +61,7 @@ public partial class GameWindow : Window
         PlayerInput.CancelButton.Margin = new Thickness(0, 8, 0, 0);
         this.project = project;
         this.preview = preview;
+        this.deferOpeningBackground = deferOpeningBackground;
         rollback = new(project.Engine.Game.RollbackDepth);
         this.saves = saves ?? new GameSaveStore(project.Path);
         using (windowStage?.Children.Stage("Диск · локальные настройки игрока"))
@@ -69,19 +71,17 @@ public partial class GameWindow : Window
             Icon = ProjectIcon.Load(project.Path, project.Configuration.Metadata?.Icon);
         InitializePerformance();
         using (var theme = windowStage?.Children.Stage("Применение темы проекта"))
-            ApplyEngineTheme(theme?.Children);
+            ApplyEngineTheme(theme?.Children, loadBackground: !deferOpeningBackground);
         runtime = CreateGameSession();
         Activated += (_, _) => UpdatePlayClock();
         Deactivated += (_, _) => UpdatePlayClock();
         StateChanged += (_, _) => UpdatePlayClock();
-        InitializeBlockEffects();
+        sceneEffects = new(VisualLayer, BackgroundImage, CharacterImage, SceneFlash, SceneTitle);
         using (windowStage?.Children.Stage("Подключение вывода шейдеров")) InitializeShaders();
         InitializeStoryControls();
         InitializeTriggerInput();
         InitializeProjectEvents();
         ContentRendered += (_, _) => initialViewportSize ??= ((FrameworkElement)Content).RenderSize;
-        music.MediaFailed += (_, e) => QueueOutput("Ошибка музыки: " + e.ErrorException.Message);
-        sound.MediaFailed += (_, e) => QueueOutput("Ошибка звука: " + e.ErrorException.Message);
         renderTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background,
             PlayerClock_Tick, Dispatcher);
     }
@@ -133,7 +133,6 @@ public partial class GameWindow : Window
         }
         finally { StartupSplash.Visibility = Visibility.Collapsed; }
         if (closed) return;
-        if (!preview) StartupTrace.CollectYoungGeneration(startupLog?.Trace);
         using (startupLog?.Stage(hasPrelude ? "Подготовка сцены до меню" : useMenu ? "Показ главного меню" : "Запуск первой сцены"))
         {
             RenderConsole();
@@ -148,8 +147,8 @@ public partial class GameWindow : Window
         }
         if (!closed && !startupFailed && startupLog is { } log)
         {
-            log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, music.Source != null || sound.Source != null || audioPlayers.Values.Any(player => player.Source != null),
-                shaders?.ActiveProgramPaths.Any() == true);
+            log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, audioPlayers.Values.Any(player => player.Source != null),
+                shaders?.ActiveProgramPaths.Any() == true, (preparedSession ?? runtime as ProcessGameSession)?.WorkerWorkingSet);
             log.Finish("Готово");
         }
     }
@@ -238,11 +237,14 @@ public partial class GameWindow : Window
             int speed = preferences.TextSpeed;
             if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
             candidate.PresentationLanguage = preferences.Language;
-            var menuVisuals = UsesMainMenu ? SceneVisuals.Empty with { OverlayScreen = "main_menu" } : null;
             Func<Task> prepare = () => candidate.PrepareOpeningAsync(token);
-            Func<Task> preload = () => assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token);
+            async Task Preload()
+            {
+                var background = await assets.PreloadOpeningAsync(project, UsesMainMenu, token);
+                if (!closed && initializeServices && deferOpeningBackground) DefaultBackgroundImage.Source = background;
+            }
             await Task.WhenAll(log?.MeasureAsync("Инициализация Lua и подготовка сценариев", prepare) ?? prepare(),
-                log?.MeasureAsync("Диск / WIC · предзагрузка стартовых ресурсов", preload) ?? preload());
+                log?.MeasureAsync("Диск / WIC · предзагрузка стартовых ресурсов", Preload) ?? Preload());
             log?.Checkpoint();
             token.ThrowIfCancellationRequested();
             preparedSession = candidate;
@@ -253,7 +255,7 @@ public partial class GameWindow : Window
         catch { await candidate.DisposeAsync(); throw; }
     }
 
-    private void ApplyEngineTheme(StartupTrace? trace = null)
+    private void ApplyEngineTheme(StartupTrace? trace = null, bool loadBackground = true)
     {
         var settings = project.Engine;
         var theme = settings.Theme;
@@ -280,7 +282,7 @@ public partial class GameWindow : Window
         DefaultBackground.Background = EnginePresentation.CreateBackground(theme);
         ConfigureDefaultBackdrop();
         if (theme.BackgroundImage == null) DefaultBackgroundImage.Source = null;
-        else
+        else if (loadBackground)
         {
             using var background = trace?.Stage("Диск / WIC · фоновое изображение темы");
             DefaultBackgroundImage.Source = LoadImage(ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
@@ -974,9 +976,16 @@ public partial class GameWindow : Window
         {
             if (!scene.AudioChannels.Any(c => c.Channel == "music") && scene.MusicVersion != renderedVisuals?.MusicVersion)
             {
-                music.Close();
+                if (audioPlayers.TryGetValue("music", out var current)) current.Close();
                 activeAudioChannels.Remove("music");
-                if (scene.Music != null) { music.BufferProfile = project.Engine.Performance.AudioBuffer; music.Open(new Uri(scene.Music), OpeningTrace); music.Play(); if (music.Source != null) activeAudioChannels.Add("music"); }
+                if (scene.Music != null)
+                {
+                    var music = GetAudioPlayer("music");
+                    music.BufferProfile = project.Engine.Performance.AudioBuffer;
+                    music.Open(new Uri(scene.Music), OpeningTrace);
+                    music.Play();
+                    if (music.Source != null) activeAudioChannels.Add("music");
+                }
             }
         }
         catch (Exception ex) { QueueOutput("Ошибка музыки: " + ex.Message); }
@@ -984,6 +993,7 @@ public partial class GameWindow : Window
         {
             if (!scene.AudioChannels.Any(c => c.Channel == "sfx") && scene.Sound != null && scene.SoundVersion != renderedVisuals?.SoundVersion)
             {
+                var sound = GetAudioPlayer("sfx");
                 sound.BufferProfile = project.Engine.Performance.AudioBuffer; sound.Open(new Uri(scene.Sound), OpeningTrace); sound.Play(); if (sound.Source != null) activeAudioChannels.Add("sfx");
             }
         }

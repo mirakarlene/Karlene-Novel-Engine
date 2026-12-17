@@ -17,6 +17,8 @@ public partial class MainWindow
         await Task.Run(() => ClearEditorCacheFiles(profile, help), lifetime.Token);
         WindowsFileIcons.Clear();
         GraphicsTextures.Clear();
+        RemoveExitedPlaytests();
+        foreach (var test in projectPlaytests) test.Send("clear-cache");
         if (Application.Current is { } app)
             foreach (var game in app.Windows.OfType<GameWindow>()) game.ClearResourceCache();
         OperationStatus.Text = "Кэш редактора очищен.";

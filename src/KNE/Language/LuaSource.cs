@@ -16,9 +16,21 @@ public static class LuaSource
 
     /// <summary>Finds named global functions, including name = function(...) assignments.</summary>
     public static IReadOnlyList<LuaFunctionDeclaration> Functions(string source) => FunctionPositions(source).Select(item => item.Function).ToArray();
-    internal static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(string source)
+    internal static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(string source) => FunctionPositions(Tokens(source));
+
+    internal static (string Executable, IReadOnlyList<LuaFunctionDeclaration> Functions, bool UsesFiles) InspectOpening(string source)
     {
         var tokens = Tokens(source);
+        // The permission scan and the legacy goto rewrite can reuse the same
+        // tokens as global-function discovery. String contents are masked.
+        return (Prepare(source, tokens), FunctionPositions(tokens).Select(item => item.Function).ToArray(),
+            tokens.Any(token => SystemBlocks.UsesFileSystem(token.Text)));
+    }
+
+    internal static bool UsesFileSystem(string source) => Tokens(source).Any(token => SystemBlocks.UsesFileSystem(token.Text));
+
+    private static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(List<Token> tokens)
+    {
         var functions = new List<(LuaFunctionDeclaration Function, int Offset)>();
         var scopes = new List<Scope> { new("root", 0) };
         int tableDepth = 0;
@@ -94,17 +106,21 @@ public static class LuaSource
     {
         // Most files never use the gameplay goto alias. They need no tokenization here.
         if (!source.Contains("goto", StringComparison.Ordinal)) return source;
-        var tokens = Tokens(source);
-        var result = new StringBuilder(source.Length);
+        return Prepare(source, Tokens(source));
+    }
+
+    private static string Prepare(string source, List<Token> tokens)
+    {
+        StringBuilder? result = null;
         int copied = 0;
         for (int i = 0; i + 1 < tokens.Count; i++)
         {
             var token = tokens[i];
             if (token.Text != "goto" || tokens[i + 1].Text != "(") continue;
-            result.Append(source, copied, token.Offset - copied).Append("goto_scene");
+            (result ??= new StringBuilder(source.Length)).Append(source, copied, token.Offset - copied).Append("goto_scene");
             copied = token.Offset + token.Text.Length;
         }
-        return copied == 0 ? source : result.Append(source, copied, source.Length - copied).ToString();
+        return result == null ? source : result.Append(source, copied, source.Length - copied).ToString();
     }
 
     private sealed record Token(string Text, int Offset, int Line);

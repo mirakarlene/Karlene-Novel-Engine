@@ -146,11 +146,18 @@ public sealed class BlockEffectsTests
         {
             var window = new GameWindow(project);
             var state = SceneVisuals.Empty with { MasterVolume = .5, AudioChannels = [new("music", Volume: .25), new("voice", Volume: .4), new("ambient", Volume: .5)] };
-            typeof(GameWindow).GetMethod("RefreshAudioVolumes", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, [state]);
-            var players = (Dictionary<string, GameAudioPlayer>)typeof(GameWindow).GetField("audioPlayers", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var refresh = typeof(GameWindow).GetMethod("RefreshAudioVolumes", flags)!;
+            var players = (Dictionary<string, GameAudioPlayer>)typeof(GameWindow).GetField("audioPlayers", flags)!.GetValue(window)!;
+            // Applying volume to a silent scene must not construct any audio players.
+            refresh.Invoke(window, [state]);
+            Assert.Empty(players);
+            var getPlayer = typeof(GameWindow).GetMethod("GetAudioPlayer", flags)!;
+            foreach (string channel in new[] { "music", "voice", "ambient", "sfx" }) getPlayer.Invoke(window, [channel]);
+            refresh.Invoke(window, [state]);
             Assert.Equal(new[] { "ambient", "music", "sfx", "voice" }, players.Keys.Order().ToArray());
             Assert.Equal(.1, players["music"].Volume, 6); Assert.Equal(.16, players["voice"].Volume, 6); Assert.Equal(.2, players["ambient"].Volume, 6); Assert.Equal(.4, players["sfx"].Volume, 6);
-            typeof(GameWindow).GetMethod("CloseAudio", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, null);
+            typeof(GameWindow).GetMethod("CloseAudio", flags)!.Invoke(window, null);
             Assert.All(players.Values, player => Assert.Null(player.Source)); window.Close();
         });
     }

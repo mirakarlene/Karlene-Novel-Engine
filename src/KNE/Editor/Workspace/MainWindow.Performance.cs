@@ -33,14 +33,20 @@ public partial class MainWindow
             if (window.ShowDialog() == true) { RefreshOpenGamePerformance(project.Path); await OpenProjectAsync(project.Path); QueueProjectBackup(); }
         }, "Параметры сцены…");
     }
-    private static void RefreshOpenGamePerformance(string path)
+    private void RefreshOpenGamePerformance(string path)
     {
+        RemoveExitedPlaytests();
+        foreach (var test in projectPlaytests.Where(test => test.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            test.Send("performance");
         if (Application.Current == null) return;
         foreach (var game in Application.Current.Windows.OfType<GameWindow>().Where(game => game.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase)).ToArray()) game.ReloadPerformanceSettings();
     }
     private async Task DeleteCurrentProjectAsync(ProjectInfo project)
     {
         // The modal dialog already required explicit confirmation and 72 further clicks.
+        foreach (var test in projectPlaytests.Where(test => test.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray())
+            await test.CloseAsync(lifetime.Token);
+        RemoveExitedPlaytests();
         if (Application.Current != null)
         {
             foreach (var game in Application.Current.Windows.OfType<GameWindow>().Where(game => game.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await game.CloseForProjectDeletionAsync();

@@ -141,7 +141,6 @@ public partial class GameWindow
 
     private void UpdateAudioBackend(string backend)
     {
-        music.Backend = sound.Backend = backend;
         foreach (var player in audioPlayers.Values) player.Backend = backend;
     }
 

@@ -1,7 +1,7 @@
 <Window x:Class="KNE.HelpChoicesWindow" x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Помощь" Width="400" SizeToContent="Height" ResizeMode="NoResize"
+        Title="Помощь" Width="528" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid>
         <WrapPanel x:Name="HelpTiles" Margin="14" HorizontalAlignment="Center">
@@ -12,14 +12,14 @@
                     <TextBlock Text="Документация" Margin="0,5,0,0" TextAlignment="Center"/>
                 </StackPanel>
             </Button>
-            <Button Width="148" Height="78" Margin="8,6,0,6" Click="Tutorials_Click" AutomationProperties.Name="Туториалы">
+            <Button Width="148" Height="78" Margin="8,6" Click="Tutorials_Click" AutomationProperties.Name="Туториалы">
                 <StackPanel>
                     <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
                           Data="M 2,3 H 26 V 21 H 2 Z M 11,7 L 19,12 L 11,17 Z"/>
                     <TextBlock Text="Туториалы" Margin="0,5,0,0" TextAlignment="Center"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="AboutTile" Width="148" Height="78" Margin="8,6" Click="About_Click" AutomationProperties.Name="О программе">
+            <Button x:Name="AboutTile" Width="148" Height="78" Margin="8,6,0,6" Click="About_Click" AutomationProperties.Name="О программе">
                 <StackPanel>
                     <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
                           Data="M 24,12 A 10,10 0 1 1 4,12 A 10,10 0 1 1 24,12 M 14,10 V 18 M 14,6 V 8"/>

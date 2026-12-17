@@ -56,7 +56,7 @@ public partial class GameWindow
         systemFrozen = true;
         UpdatePlayClock();
         PauseAudio();
-        if (menuMusicPlaying) music.Pause();
+        if (menuMusicPlaying) audioPlayers["music"].Pause();
         using var delayLifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
         try
         {
@@ -79,7 +79,7 @@ public partial class GameWindow
             UpdatePlayClock();
             if (!closed)
             {
-                if (menuMusicPlaying) music.Play();
+                if (menuMusicPlaying) audioPlayers["music"].Play();
                 if (MenuOverlay.Visibility != Visibility.Visible) ResumeAudio();
             }
         }

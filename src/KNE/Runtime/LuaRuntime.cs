@@ -23,6 +23,7 @@ public sealed partial class LuaRuntime : IGameSession
     private readonly CancellationTokenSource lifetime = new();
     private readonly object stateLock = new();
     private Lua? lua;
+    private Lua? openingVm;
     private CancellationToken executionToken;
     private long deadline;
     private bool initialized;
@@ -92,11 +93,29 @@ public sealed partial class LuaRuntime : IGameSession
 
     private bool entryStarted;
 
-    internal ProjectOpening InspectOpening()
+    internal ProjectOpening InspectOpening(bool warmVm, StartupTrace? trace)
     {
-        var catalog = OpeningScripts();
-        string entryPath = preview ? Path.GetRelativePath(project.Path, project.MainScenePath) : catalog.Main.Path;
-        return new(entryPath, catalog.Files.Any(GameScripts.UsesFileSystem));
+        ProjectOpening Describe()
+        {
+            using var disk = trace?.Stage("Диск · чтение сценариев и точек входа");
+            var catalog = OpeningScripts();
+            string entryPath = preview ? Path.GetRelativePath(project.Path, project.MainScenePath) : catalog.Main.Path;
+            return new(entryPath, catalog.UsesFileSystem);
+        }
+
+        if (!warmVm || initialized || openingVm != null) return Describe();
+        ProjectOpening? opening = null;
+        try
+        {
+            // A clean native state can be created while the disk catalog loads.
+            // Keep it in this worker until preparation, after the permission check.
+            Parallel.Invoke(() => opening = Describe(), () => openingVm = CreateVm(trace));
+        }
+        catch (AggregateException error) when (error.InnerExceptions.Count == 1)
+        {
+            ExceptionDispatchInfo.Capture(error.InnerException!).Throw();
+        }
+        return opening!;
     }
 
     internal Task PrepareOpeningAsync(CancellationToken token = default, StartupTrace? trace = null) =>
@@ -289,27 +308,23 @@ public sealed partial class LuaRuntime : IGameSession
             frames = FrameCatalog.Load(project, scripts, editorSource);
         }
 
-        Lua CreateVm()
+        if (openingVm is { } inspected)
         {
-            using var library = trace?.Stage("NLua / KeraLua · Lua 5.4");
-            Lua vm;
-            using (library?.Children.Stage("Создание VM и открытие стандартных библиотек"))
-                vm = new Lua();
-            using (library?.Children.Stage("Настройка UTF-8"))
-                vm.State.Encoding = Encoding.UTF8;
-            return vm;
+            IndexFrames();
+            openingVm = null;
+            return inspected;
         }
 
         if (!parallelStartup)
         {
             IndexFrames();
-            return CreateVm();
+            return CreateVm(trace);
         }
 
         // The frame index only reads project data. The unused VM can be created
         // independently, then all Lua calls resume under the normal session gate.
         Lua? prepared = null;
-        try { Parallel.Invoke(IndexFrames, () => prepared = CreateVm()); }
+        try { Parallel.Invoke(IndexFrames, () => prepared = CreateVm(trace)); }
         catch (AggregateException error)
         {
             prepared?.Dispose();
@@ -317,6 +332,17 @@ public sealed partial class LuaRuntime : IGameSession
             throw;
         }
         return prepared!;
+    }
+
+    private static Lua CreateVm(StartupTrace? trace)
+    {
+        using var library = trace?.Stage("NLua / KeraLua · Lua 5.4");
+        Lua vm;
+        using (library?.Children.Stage("Создание VM и открытие стандартных библиотек"))
+            vm = new Lua();
+        using (library?.Children.Stage("Настройка UTF-8"))
+            vm.State.Encoding = Encoding.UTF8;
+        return vm;
     }
 
     private void DeclareSceneFunctions(GameScripts program)
@@ -1075,6 +1101,8 @@ public sealed partial class LuaRuntime : IGameSession
             DisposePlugins();
             lua?.Dispose();
             lua = null;
+            openingVm?.Dispose();
+            openingVm = null;
             lifetime.Dispose();
         }
         finally { gate.Release(); }

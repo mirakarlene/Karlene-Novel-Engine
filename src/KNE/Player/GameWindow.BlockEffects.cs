@@ -16,30 +16,30 @@ public partial class GameWindow
     private StoryFrame? handledEnd;
     private bool refreshScreenResources;
 
-    private void InitializeBlockEffects()
+    private GameAudioPlayer GetAudioPlayer(string channel)
     {
-        sceneEffects = new(VisualLayer, BackgroundImage, CharacterImage, SceneFlash, SceneTitle);
-        audioPlayers["music"] = music; audioPlayers["sfx"] = sound;
-        foreach (string channel in new[] { "voice", "ambient" })
+        if (audioPlayers.TryGetValue(channel, out var existing)) return existing;
+        // A silent startup needs no playback wrappers, .NET audio bindings or devices.
+        var player = new GameAudioPlayer
         {
-            var player = new GameAudioPlayer { Backend = project.Engine.Performance.AudioBackend }; audioPlayers[channel] = player;
-            player.MediaFailed += (_, error) => QueueOutput("Ошибка аудио «" + channel + "»: " + error.ErrorException.Message);
-        }
-        foreach (var pair in audioPlayers)
-            pair.Value.MediaEnded += (_, _) =>
+            Backend = project.Engine.Performance.AudioBackend,
+            Volume = channel is "music" or "ambient" ? preferences.MusicVolume : preferences.SoundVolume
+        };
+        player.MediaFailed += (_, error) => QueueOutput("Ошибка аудио «" + channel + "»: " + error.ErrorException.Message);
+        player.MediaEnded += (_, _) =>
+        {
+            var state = runtime.Visuals.AudioChannels.FirstOrDefault(item => item.Channel == channel);
+            bool loop = state?.Loop ?? (channel == "music" && (runtime.Visuals.LoopMusic || menuMusicPlaying));
+            if (loop) { player.Position = TimeSpan.Zero; player.Play(); }
+            else
             {
-                var channel = runtime.Visuals.AudioChannels.FirstOrDefault(item => item.Channel == pair.Key);
-                bool loop = channel?.Loop ?? (pair.Key == "music" && (runtime.Visuals.LoopMusic || menuMusicPlaying));
-                if (loop)
-                { pair.Value.Position = TimeSpan.Zero; pair.Value.Play(); }
-                else
-                {
-                    // A finished one-shot has no future samples. Return its decoding
-                    // stream, backend track and buffers while the scene is still open.
-                    activeAudioChannels.Remove(pair.Key);
-                    pair.Value.Close();
-                }
-            };
+                // Return the decoder and buffers when a one-shot has finished.
+                activeAudioChannels.Remove(channel);
+                player.Close();
+            }
+        };
+        audioPlayers.Add(channel, player);
+        return player;
     }
 
     private void RenderBlockEffects(SceneVisuals scene)
@@ -76,13 +76,19 @@ public partial class GameWindow
         refreshScreenResources = false;
         foreach (var channel in scene.AudioChannels)
         {
-            var player = audioPlayers[channel.Channel];
             var previous = renderedVisuals?.AudioChannels.FirstOrDefault(item => item.Channel == channel.Channel);
             if (channel.Version != previous?.Version || channel.Path != previous?.Path)
             {
-                player.Close();
+                if (audioPlayers.TryGetValue(channel.Channel, out var current)) current.Close();
                 activeAudioChannels.Remove(channel.Channel);
-                if (channel.Path != null) { player.BufferProfile = project.Engine.Performance.AudioBuffer; player.Open(new Uri(channel.Path)); player.Play(); if (player.Source != null) activeAudioChannels.Add(channel.Channel); }
+                if (channel.Path != null)
+                {
+                    var player = GetAudioPlayer(channel.Channel);
+                    player.BufferProfile = project.Engine.Performance.AudioBuffer;
+                    player.Open(new Uri(channel.Path), OpeningTrace);
+                    player.Play();
+                    if (player.Source != null) activeAudioChannels.Add(channel.Channel);
+                }
             }
         }
         RefreshAudioVolumes(scene);

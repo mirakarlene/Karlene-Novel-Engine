@@ -10,6 +10,20 @@ namespace KNE;
 
 public partial class MainWindow
 {
+    private bool updatingThemeChoices;
+
+    private void RefreshThemeChoices()
+    {
+        updatingThemeChoices = true;
+        try
+        {
+            ThemeInput.ItemsSource = EditorTheme.Themes;
+            ThemeInput.SelectedValue = EditorTheme.Normalize(settings.Theme);
+        }
+        finally { updatingThemeChoices = false; }
+        EditorTheme.Apply(this, settings.Theme);
+    }
+
     private void UpdateDesignPreferences()
     {
         BlockAccessibility.Apply(this, settings.AccessibilityMode);
@@ -25,6 +39,6 @@ public partial class MainWindow
     private void WelcomePointer_Leave(object sender, MouseEventArgs e) => WelcomeBubbleField.SetPointer(null);
     private void ThemeInput_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ThemeInput?.SelectedValue is string theme) EditorTheme.Apply(this, theme);
+        if (!updatingThemeChoices && ThemeInput?.SelectedValue is string theme) EditorTheme.Apply(this, theme);
     }
 }

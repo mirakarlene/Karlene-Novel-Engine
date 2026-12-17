@@ -40,7 +40,7 @@ public partial class GameWindow
         try { translations = ProjectTranslations.Load(project, preferences.Language); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
         { translations = ProjectTranslations.Empty; QueueOutput("Перевод не загружен: " + ex.Message); }
-        music.Volume = preferences.MusicVolume; sound.Volume = preferences.SoundVolume;
+        RefreshAudioVolumes();
     }
 
     private void FlushPreferences()

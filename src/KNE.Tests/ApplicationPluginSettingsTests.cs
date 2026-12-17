@@ -203,7 +203,16 @@ public sealed class ApplicationPluginSettingsTests : IDisposable
             Invoke(window, "AddApplicationPluginFiles", (object)new[] { cs, lua, cs.ToUpperInvariant() });
             Assert.Equal(2, list.Items.Count); Assert.Empty((await store.LoadAsync()).ApplicationPlugins); Assert.Null(PluginCatalog.Current);
             Assert.Contains("несохранённые", Find<TextBlock>(window, "ApplicationPluginsStatus").Text);
-            await WorkspaceTabsTests.Invoke(window, "SaveSettingsAsync");
+            Invoke(window, "SetSettingsPage", 3);
+            var settingsPage = Find<FrameworkElement>(window, "SettingsPanel");
+            bool disabled = false;
+            settingsPage.IsEnabledChanged += (_, e) => disabled |= e.NewValue is false;
+            Find<Button>(window, "SaveSettingsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+                while (Find<TextBlock>(window, "OperationStatus").Text == "Сохранение настроек…")
+                    await Task.Delay(10, limit.Token);
+            Assert.False(disabled);
+            Assert.True(settingsPage.IsEnabled && settingsPage.IsHitTestVisible);
             Assert.Equal(new[] { cs, lua }, (await store.LoadAsync()).ApplicationPlugins);
             Assert.Equal("global.counter", Assert.Single(PluginCatalog.Current!.Blocks).Id);
             Assert.Equal("global-lua", Assert.Single(PluginCatalog.Current.Groups).Id);

@@ -245,6 +245,9 @@ public sealed class RevisionWorkspaceTests
                         var tiles = panel.Children.OfType<Button>().ToArray();
                         labels = tiles.Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
                         Assert.All(tiles, tile => { Assert.Equal(148, tile.ActualWidth); Assert.Equal(78, tile.ActualHeight); });
+                        var positions = tiles.Select(tile => tile.TranslatePoint(new Point(), panel)).ToArray();
+                        Assert.True(positions[0].X < positions[1].X && positions[1].X < positions[2].X);
+                        Assert.All(positions, position => Assert.Equal(positions[0].Y, position.Y));
                         if (index == 0)
                         {
                             Capture("help-choices");
@@ -254,7 +257,8 @@ public sealed class RevisionWorkspaceTests
                             var page = (StackPanel)dialog.FindName("AboutPage");
                             Assert.True(page.IsVisible);
                             var version = (TextBlock)dialog.FindName("AboutVersion");
-                            Assert.StartsWith("Версия ", version.Text);
+                            var assemblyVersion = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+                            Assert.Equal("Версия " + assemblyVersion, version.Text);
                             Assert.True(Assert.IsAssignableFrom<BitmapSource>(((Image)dialog.FindName("AboutLogo")).Source).PixelWidth > 0);
                             var repository = (System.Windows.Documents.Hyperlink)dialog.FindName("RepositoryLink");
                             Assert.Equal("https://github.com/mirakarlene/Karlene-Novel-Engine", repository.NavigateUri.AbsoluteUri);

@@ -290,8 +290,6 @@ public sealed class PlayerProgressOptionsTests
         await PerformanceSettingsStore.SaveProjectAsync(fixture.ProjectPath, new() { Preloading = false });
         var window = new GameWindow(await fixture.LoadAsync()); var device = new MenuOutput();
         var music = new GameAudioPlayer(_ => device, source => new WaveFileReader(source));
-        Field<GameAudioPlayer>(window, "music").Dispose();
-        typeof(GameWindow).GetField("music", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, music);
         Field<Dictionary<string, GameAudioPlayer>>(window, "audioPlayers")["music"] = music;
         try
         {

@@ -237,7 +237,8 @@ public partial class MainWindow
     private bool ConfirmApplicationPluginReload()
     {
         bool pluginTabsOpen = DocumentTabs.Items.OfType<TabItem>().Any(tab => tab.Tag is PluginEditorTab);
-        bool gameRunning = Application.Current?.Windows.OfType<GameWindow>().Any(window => window.IsVisible) == true;
+        RemoveExitedPlaytests();
+        bool gameRunning = projectPlaytests.Count != 0 || Application.Current?.Windows.OfType<GameWindow>().Any(window => window.IsVisible) == true;
         return (!pluginTabsOpen && !gameRunning) || KneMessageBox.Show(this,
             "KNE пересоберёт общий реестр плагинов. Открытые вкладки плагинов закроются. Уже запущенная игра получит изменения после перезапуска.",
             "Перезагрузка плагинов", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
@@ -264,8 +265,9 @@ public partial class MainWindow
         UnloadEditorPlugins();
         try { LoadEditorPlugins(Project?.Path); }
         catch (Exception error) { applicationPluginLoadError = error.Message; OperationStatus.Text = "Не удалось загрузить плагины: " + error.Message; }
-        ThemeInput.ItemsSource = EditorTheme.Themes; ThemeInput.SelectedValue = EditorTheme.Normalize(settings.Theme);
-        EditorTheme.Apply(this, settings.Theme);
+        // A failed load removes the old catalog. Publish a fallback only after
+        // that failure, so an ordinary reload keeps the current palette.
+        if (editorPlugins == null && applicationPluginLoadError != null) RefreshThemeChoices();
         RefreshApplicationPluginList();
     }
 }
