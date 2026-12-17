@@ -7,7 +7,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Media;
+using System.Windows.Threading;
 using System.Xml.Linq;
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 
 namespace KNE;
 
@@ -33,6 +36,8 @@ internal sealed class WindowsEditorNotifications : IDisposable
 {
     internal const string ApplicationId = "KarleneNovelEngine.Editor";
     private MediaPlayer? sound;
+    private WaveOut? presetOutput;
+    private WaveFileReader? presetReader;
     private bool disposed;
     // A fixed helper program, never interpolated with file paths or notification text. All data travels over UTF-8 stdin.
     private const string Bridge = """
@@ -86,8 +91,53 @@ internal sealed class WindowsEditorNotifications : IDisposable
             return;
         }
         if (!File.Exists(file)) throw new FileNotFoundException("Звук уведомления не найден.", file);
-        sound?.Close(); var player = new MediaPlayer { Volume = preferences.Sound switch { "quiet" => .2, "loud" => 1, _ => .5 } }; sound = player;
+        StopSound();
+        if (preferences.Sound != "custom" && new FileInfo(file).Length <= 2 * 1024 * 1024)
+        {
+            PlayPreset(file, preferences.Sound);
+            return;
+        }
+        var player = new MediaPlayer { Volume = preferences.Sound switch { "quiet" => .2, "loud" => 1, _ => .5 } }; sound = player;
         player.MediaEnded += (_, _) => { player.Close(); if (ReferenceEquals(sound, player)) sound = null; }; player.Open(new Uri(file)); player.Play();
     }
-    public void Dispose() { disposed = true; sound?.Close(); sound = null; }
+
+    private void PlayPreset(string file, string level)
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        try
+        {
+            presetReader = new WaveFileReader(file);
+            var samples = presetReader.ToSampleProvider();
+            var buffer = new float[4096];
+            float peak = 0;
+            int count;
+            // The Windows wave itself can be quiet at 100% in MediaPlayer.
+            // Scale the preset to a target peak and keep headroom below clipping.
+            while ((count = samples.Read(buffer)) != 0)
+                for (int i = 0; i < count; i++) peak = Math.Max(peak, Math.Abs(buffer[i]));
+            presetReader.Position = 0;
+            var output = new WaveOut();
+            presetOutput = output;
+            output.PlaybackStopped += (_, _) => dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ReferenceEquals(presetOutput, output)) StopSound();
+            }));
+            output.Init(new VolumeSampleProvider(presetReader.ToSampleProvider()) { Volume = PresetGain(level, peak) }.ToWaveProvider());
+            output.Play();
+        }
+        catch { StopSound(); throw; }
+    }
+
+    internal static float PresetGain(string level, float peak) =>
+        peak <= 0 ? 1f : Math.Min(16f, (level switch { "quiet" => .25f, "loud" => .95f, _ => .60f }) / peak);
+
+    private void StopSound()
+    {
+        sound?.Close(); sound = null;
+        var output = presetOutput; presetOutput = null;
+        output?.Dispose();
+        presetReader?.Dispose(); presetReader = null;
+    }
+
+    public void Dispose() { disposed = true; StopSound(); }
 }

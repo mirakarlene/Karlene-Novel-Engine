@@ -7,6 +7,17 @@ namespace KNE.Tests;
 
 public sealed class WindowsEditorNotificationsTests
 {
+    [Theory]
+    [InlineData("quiet", .25f)]
+    [InlineData("normal", .60f)]
+    [InlineData("loud", .95f)]
+    public void PresetVolumeRaisesQuietSamplesToTheSelectedPeak(string level, float expected)
+    {
+        const float inputPeak = .10f;
+        Assert.Equal(expected, WindowsEditorNotifications.PresetGain(level, inputPeak) * inputPeak, 3);
+        Assert.InRange(WindowsEditorNotifications.PresetGain(level, 1f), 0, 1f);
+    }
+
     private sealed class WindowsToastFactAttribute : FactAttribute
     {
         public WindowsToastFactAttribute() { if (Environment.GetEnvironmentVariable("KNE_TOAST_TEST") != "1") Skip = "Opt-in real Windows Action Center test (KNE_TOAST_TEST=1)."; }

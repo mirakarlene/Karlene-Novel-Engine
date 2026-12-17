@@ -30,6 +30,7 @@
   <ItemGroup>
     <!-- Standard license texts are bundled from SPDX license-list-data v3.27.0. -->
     <EmbeddedResource Include="Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
+    <Resource Include="Resources/KneLogo.png" />
   </ItemGroup>
   <Target Name="ExcludeSkiaNativeDebugSymbols" AfterTargets="ResolvePackageAssets">
     <ItemGroup>

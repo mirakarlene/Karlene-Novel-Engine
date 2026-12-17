@@ -26,7 +26,7 @@ internal sealed record WorkerMessage(string Type, long Id = 0, string? Text = nu
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     ProjectOpening? Opening = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    StartupTiming? StartupTiming = null);
+    StartupTiming[]? StartupTimings = null);
 
 internal static class LuaWorker
 {
@@ -51,9 +51,25 @@ internal static class LuaWorker
         }
         try
         {
-            var configurationStarted = StartupSample.Capture();
-            var project = await ProjectLoader.LoadProjectAsync(projectPath).ConfigureAwait(false);
-            var configurationTiming = new StartupTiming("Lua-worker: чтение настроек и индексация файлов проекта", configurationStarted, StartupSample.Capture());
+            if (await requests.ReadLineAsync().ConfigureAwait(false) is not { } firstLine) return 0;
+            var first = JsonSerializer.Deserialize<WorkerRequest>(firstLine)
+                ?? throw new InvalidDataException("Пустой запрос рабочего процесса.");
+            var stages = new List<StartupTiming>();
+            StartupTrace? CreateTrace(bool enabled) => enabled ? new StartupTrace(stage =>
+            {
+                lock (stages) if (stages.Count < 1536) stages.Add(stage);
+            }) : null;
+            void FlushStartup(long requestId)
+            {
+                if (stages.Count == 0) return;
+                // Send batches after measurement so diagnostics do not write
+                // through the pipe in the middle of plugin or library work.
+                foreach (var batch in stages.Chunk(64)) Send(new("startup_timings", requestId, StartupTimings: batch));
+                stages.Clear();
+            }
+            ProjectInfo project;
+            using (var read = CreateTrace(first.TraceStartup)?.Stage("Загрузка настроек и файлов проекта"))
+                project = await ProjectLoader.LoadProjectAsync(projectPath, CancellationToken.None, read?.Children).ConfigureAwait(false);
             if (scenePath != null)
             {
                 // The UI may preview a scene without changing the project's persisted entry point.
@@ -65,10 +81,13 @@ internal static class LuaWorker
             EditorPreviewSource? draft = null;
             using var debug = WorkerDebugConnection.Connect(paused => Send(new(paused ? "debug_paused" : "debug_running")));
             var queue = Channel.CreateBounded<WorkerRequest>(1);
+            queue.Writer.TryWrite(first);
             long activeRequestId = 0;
+            StartupTrace? activeStartup = null;
             async Task<SystemReply> CallHostAsync(SystemCall call, CancellationToken token)
             {
                 using var timing = RuntimeProfile.Measure("worker.host.wait", requestId: activeRequestId);
+                using var exchange = activeStartup?.Stage("IPC · вызов API плеера " + call.Operation);
                 Send(new("system", activeRequestId, SystemCall: call));
                 var reply = await queue.Reader.ReadAsync(token).ConfigureAwait(false);
                 if (reply.Command != "system_result" || reply.Id != activeRequestId || reply.SystemReply == null)
@@ -109,6 +128,7 @@ internal static class LuaWorker
                         project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
                     }
                     activeRequestId = request.Id;
+                    activeStartup = CreateTrace(request.TraceStartup);
                     runtime ??= new LuaRuntime(project, line => Send(new("log", Text: line)),
                         TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: draft,
                         variablesUpdated: value =>
@@ -132,18 +152,28 @@ internal static class LuaWorker
                     switch (request.Command)
                     {
                         case "inspect_opening":
-                            if (request.TraceStartup) Send(new("startup_timing", request.Id, StartupTiming: configurationTiming));
-                            Send(new("result", request.Id, Opening: runtime.InspectOpening()));
+                            ProjectOpening opening;
+                            using (activeStartup?.Stage("Диск · чтение сценариев и точек входа"))
+                                opening = runtime.InspectOpening();
+                            FlushStartup(request.Id);
+                            Send(new("result", request.Id, Opening: opening));
                             continue;
                         case "prepare_opening":
-                            await runtime.PrepareOpeningAsync(report: request.TraceStartup
-                                ? stage => Send(new("startup_timing", request.Id, StartupTiming: stage))
-                                : null).ConfigureAwait(false);
+                            using (var preparation = activeStartup?.Stage("Подготовка Lua и сценариев"))
+                                await runtime.PrepareOpeningAsync(trace: preparation?.Children).ConfigureAwait(false);
+                            if (!preview) StartupTrace.CollectYoungGeneration(activeStartup);
+                            FlushStartup(request.Id);
                             Send(new("result", request.Id, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals,
                                 runtime.Location, runtime.Variables, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
                             continue;
-                        case "start": await runtime.StartAsync().ConfigureAwait(false); break;
-                        case "pre_menu": await runtime.StartPreMenuAsync().ConfigureAwait(false); break;
+                        case "start":
+                            using (activeStartup?.Stage("Lua · запуск первой сцены"))
+                                await runtime.StartAsync().ConfigureAwait(false);
+                            break;
+                        case "pre_menu":
+                            using (activeStartup?.Stage("Lua · запуск пролога"))
+                                await runtime.StartPreMenuAsync().ConfigureAwait(false);
+                            break;
                         case "project_event":
                             eventText = await runtime.RunProjectEventAsync(JsonSerializer.Deserialize<ProjectLifecycleEvent>(request.Text!)
                                 ?? throw new InvalidDataException("Не указано событие проекта.")).ConfigureAwait(false);
@@ -198,11 +228,16 @@ internal static class LuaWorker
                     var journalChange = ReferenceEquals(journal, lastJournal) ? null : journal;
                     lastJournal = journal;
                     if (checkpoint != null) checkpoint = checkpoint with { DialogueJournal = null };
+                    FlushStartup(request.Id);
                     Send(new("result", request.Id, Text: eventText, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress, logicMilliseconds, runtime.PluginScreens, runtime.CurrentDialogueSpeed), Checkpoint: checkpoint, InputHandled: inputHandled, DialogueJournal: journalChange));
                 }
-                catch (Exception ex) { Send(new("error", request.Id,
+                catch (Exception ex)
+                {
+                    FlushStartup(request.Id);
+                    Send(new("error", request.Id,
                     Snapshot: runtime == null ? null : new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress),
-                    Error: ex.Message, ErrorType: ex.GetType().Name, Report: GameErrorReport.TryGet(ex))); }
+                    Error: ex.Message, ErrorType: ex.GetType().Name, Report: GameErrorReport.TryGet(ex)));
+                }
             }
             if (runtime != null) await runtime.DisposeAsync().ConfigureAwait(false);
             return 0;

@@ -69,7 +69,16 @@ public sealed class PluginSdkRuntimeTests
             new() { Id = "end", Kind = ScriptNodeKind.End }
         ] };
         fixture.Write("game/scenes/main.krl", graph.Compile());
-        await using var runtime = new ProcessGameSession(await fixture.LoadAsync(), _ => { }, TimeSpan.FromSeconds(30));
+        var project = await fixture.LoadAsync();
+        var startup = RuntimeStartupLog.Start(project, null, false)!;
+        await using var runtime = new ProcessGameSession(project, _ => { }, TimeSpan.FromSeconds(30)) { StartupLog = startup };
+        await runtime.InspectOpeningAsync(CancellationToken.None);
+        await runtime.PrepareOpeningAsync(CancellationToken.None);
+        startup.Finish("Готово");
+        string log = await File.ReadAllTextAsync(Path.Combine(project.Path, RuntimeStartupLog.FileName));
+        Assert.Contains("Roslyn · подготовка ссылок на .NET", log);
+        Assert.Contains(".NET · загрузка DLL плагина", log);
+        Assert.Contains("Регистрация блока demo.branch", log);
         await runtime.StartAsync();
         Assert.Equal("вторая ветка", runtime.Story.Text);
         var state = (await runtime.GetCheckpointAsync()).State;

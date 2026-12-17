@@ -26,12 +26,14 @@ internal sealed class SkiaLayerRenderer : IGameLayerRenderer
     private SKSurface? surface;
     private (int Width, int Height, int Samples) surfaceSize;
 
-    internal SkiaLayerRenderer(bool openGl)
+    internal SkiaLayerRenderer(bool openGl, StartupTrace? trace = null)
     {
         if (!openGl) return;
-        context = new SilkLayerContext();
+        using (trace?.Stage("Silk.NET · создание контекста OpenGL"))
+            context = new SilkLayerContext();
         try
         {
+            using var interop = trace?.Stage("SkiaSharp · привязка к OpenGL");
             using var api = GRGlInterface.Create(context.GetProcAddress)
                 ?? throw new InvalidOperationException("SkiaSharp не смог загрузить интерфейс OpenGL.");
             gpu = GRContext.CreateGl(api) ?? throw new InvalidOperationException("SkiaSharp не смог создать контекст OpenGL.");

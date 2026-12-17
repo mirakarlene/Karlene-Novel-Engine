@@ -52,7 +52,7 @@ public sealed class StartupErrorUiTests
         var project = await fixture.LoadAsync();
         string path = fixture.Write(RuntimeStartupLog.FileName, "old output");
         var first = RuntimeStartupLog.Start(project, null, false)!;
-        var unfinished = first.Stage("old stage");
+        var unfinished = first.Stage("old stage")!;
         var second = RuntimeStartupLog.Start(project, null, false)!;
         unfinished.Dispose();
         second.Finish("finished newest run");
@@ -258,14 +258,16 @@ public sealed class StartupErrorUiTests
                 var startup = await File.ReadAllLinesAsync(Path.Combine(project.Path, RuntimeStartupLog.FileName));
                 Assert.Collection(startup.Where(line => line.Contains("Готово", StringComparison.Ordinal)),
                     line => Assert.Matches(@"\d\d:\d\d\.\d{3} Готово$", line));
-                Assert.Contains(startup, line => line.Contains("выполнение скриптов инициализации в порядке init", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("выполнение скриптов в порядке init", StringComparison.Ordinal));
                 Assert.Contains(startup, line => line.Contains("предварительная компиляция сцен", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("Предзагрузка стартовых ресурсов", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("WPF/WIC", StringComparison.Ordinal) && line.Contains("NLua/KeraLua", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("Veldrid/SPIR-V", StringComparison.Ordinal) && line.Contains("NAudio", StringComparison.Ordinal));
-                Assert.Contains(startup, line => line.Contains("Использовано к показу первого экрана", StringComparison.Ordinal));
-                Assert.All(startup.Where(line => line.Contains('–')), line =>
-                    Assert.Matches(@"RAM (плеера|Lua-worker) \d+\.\d → \d+\.\d МиБ \([+-]?\d+\.\d МиБ\)$", line));
+                Assert.Contains(startup, line => line.Contains("предзагрузка стартовых ресурсов", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("WPF · создание окна", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("NLua / KeraLua", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("GC · сборка поколения 0", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("IPC · inspect_opening", StringComparison.Ordinal));
+                Assert.Contains(startup, line => line.Contains("Диск · чтение project.json", StringComparison.Ordinal));
+                Assert.Contains("Первый экран", startup);
+                Assert.All(startup, line => Assert.InRange(line.Length, 0, 110));
                 Assert.Contains(ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files,
                     file => Path.GetFileName(file) == RuntimeStartupLog.FileName);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "StartupErrorOverlay").Visibility);
@@ -286,6 +288,24 @@ public sealed class StartupErrorUiTests
             }
             finally { window.Close(); }
         });
+    }
+
+    [Fact]
+    public async Task StartupLog_SortsEachTreeAndKeepsChildStagesUnderTheirParent()
+    {
+        using var fixture = new TempProject();
+        var log = RuntimeStartupLog.Start(await fixture.LoadAsync(), null, false)!;
+        using (var after = log.Stage("Долгая операция")!)
+        {
+            using (log.Stage("Завершилась первой")) { }
+            using (after.Children.Stage("Дочерняя операция")) { }
+        }
+        log.Finish("Готово");
+        var lines = await File.ReadAllLinesAsync(Path.Combine(fixture.ProjectPath, RuntimeStartupLog.FileName));
+        int parent = Array.FindIndex(lines, line => line.Contains("Долгая операция"));
+        Assert.StartsWith("└─ ", lines[parent + 1]);
+        Assert.Contains("Дочерняя операция", lines[parent + 1]);
+        Assert.Contains("Завершилась первой", lines[parent + 2]);
     }
 
     [Theory]

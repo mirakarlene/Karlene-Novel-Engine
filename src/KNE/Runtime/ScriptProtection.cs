@@ -46,6 +46,31 @@ internal static class ScriptProtection
     {
         using var reader = new StreamReader(new MemoryStream(ReadBytes(path)), new UTF8Encoding(false, true), true); return reader.ReadToEnd();
     }
+
+    internal static void AppendHash(string path, IncrementalHash hash, byte[] buffer)
+    {
+        using var source = File.OpenRead(path);
+        if (IsScript(path))
+        {
+            const int limit = 8 * 1024 * 1024;
+            Span<byte> header = stackalloc byte[8];
+            int read = source.ReadAtLeast(header, header.Length, false);
+            bool encrypted = read == header.Length && header.SequenceEqual(Magic);
+            if (source.Length > limit + (encrypted ? 36 : 0)) throw new InvalidDataException("Сценарий больше 8 МБ.");
+            source.Position = 0;
+            if (encrypted)
+            {
+                // AES-GCM must authenticate the complete encrypted script.
+                // Ordinary sources can be hashed directly from the file.
+                byte[] encryptedScript = new byte[(int)source.Length];
+                source.ReadExactly(encryptedScript);
+                hash.AppendData(Decode(encryptedScript));
+                return;
+            }
+        }
+        int count;
+        while ((count = source.Read(buffer)) != 0) hash.AppendData(buffer.AsSpan(0, count));
+    }
     internal static async Task EncryptProjectAsync(string root, byte[] key, CancellationToken token)
     {
         foreach (string path in ProjectLoader.EnumerateFiles(root, token).Files.Where(IsScript))

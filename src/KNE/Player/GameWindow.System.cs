@@ -68,8 +68,10 @@ public partial class GameWindow
         UpdatePlayClock();
     }
 
-    private async Task InitializeSystemServicesAsync(bool usesFiles, CancellationToken token)
+    private async Task InitializeSystemServicesAsync(bool usesFiles, CancellationToken token, StartupTrace? trace)
     {
+        using var stages = new StartupPhases(trace);
+        stages.Begin("Диск · выбор и проверка папки сохранений");
         var storage = await Task.Run(() => GameStartupDiagnostics.SelectStorage(project, saves.DirectoryPath), token);
         saveStorage = storage.Effective;
         if (storage.Effective.Directory != storage.Requested.Directory)
@@ -86,17 +88,23 @@ public partial class GameWindow
             if (!closed) Notify(startupStorageNotice);
         }
         if (saves.LegacyImportError is { } importError) QueueOutput("Старые сохранения не перенесены. " + importError);
+        stages.Begin("Создание системных служб");
         systemServices = new(project, saves);
         systemConsent = new(systemServices.ConsentDirectory);
         if (CountSystemLaunch && !preview)
         {
+            stages.Begin("Диск · запись счётчика запусков в persistent");
             try { await Task.Run(systemServices.RecordLaunch, token); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 QueueOutput("Не удалось обновить счётчик запусков в persistent. " + error.Message);
             }
         }
-        if (usesFiles) await AskForFileAccessAsync(token);
+        if (usesFiles)
+        {
+            stages.Begin("Проверка разрешения на доступ к файлам");
+            await AskForFileAccessAsync(token);
+        }
     }
 
     private Task<bool> AskForFileAccessAsync(CancellationToken token)

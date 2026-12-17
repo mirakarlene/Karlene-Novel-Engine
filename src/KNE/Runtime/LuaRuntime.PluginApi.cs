@@ -66,8 +66,8 @@ public sealed partial class LuaRuntime
         ApplyExecutionPolicy(); InstallHook();
         if (pluginsEnabled)
         {
-            phases.Begin("Lua-worker: автозагрузка плагинов");
-            pluginHost.Load(() => new PluginContext(this), executionToken, project.ApplicationPlugins, deferOptIn: true);
+            phases.Begin("Автозагрузка плагинов");
+            pluginHost.Load(() => new PluginContext(this), executionToken, project.ApplicationPlugins, deferOptIn: true, trace: phases.Children);
         }
         if (pluginHost!.Api.GameTexture is { } texture) lua.DoString("background(" + LuaQuote(texture) + ")", "KNE plugin texture");
         Register(nameof(PluginSceneForLua), "kne_plugin_scene");

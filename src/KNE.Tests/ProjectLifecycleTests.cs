@@ -44,6 +44,7 @@ public sealed class ProjectLifecycleTests
     {
         using var fixture = new TempProject();
         fixture.Write("game/scenes/intro.krl", "function intro() d(nil, 'opening scene') end");
+        fixture.Write("game/scripts/gamelogic.lua", "print('PRELUDE_INIT')");
         fixture.Write("game/scripts/menu.lua", "kne.write_file('menu-event.txt', 'menu')");
         fixture.Write("game/scripts/exit.lua", "kne.write_file('exit-event.txt', 'exit')");
         var project = await Configure(fixture, entries =>
@@ -62,6 +63,7 @@ public sealed class ProjectLifecycleTests
             Assert.Equal(Visibility.Collapsed, menu.Visibility);
             game.Show();
             await WaitUntil(() => dialogue.Text == "opening scene" && game.CanContinueDialogue);
+            Assert.Single(((TextBlock)game.FindName("ConsoleOutput")).Text.Split('\n'), line => line.Trim() == "PRELUDE_INIT");
             Assert.Equal(Visibility.Collapsed, menu.Visibility);
             Assert.False(File.Exists(menuFile));
             await game.ContinueDialogueAsync();
