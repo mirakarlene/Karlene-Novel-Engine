@@ -356,7 +356,7 @@ public sealed class ProjectFolderBrowserUiTests : IDisposable
                 Assert.Equal(WelcomeOptionsTests.BrushColor(window.FindResource("Editor.Surface")), Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]));
             }
             CheckSurface(); var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var operation = WorkspaceTabsTests.Invoke(window, "RunOperationAsync", (Func<Task>)(() => { entered.SetResult(); return release.Task; }), "Проверка обновления…");
+            var operation = WorkspaceTabsTests.Invoke(window, "RunOperationAsync", (Func<Task>)(() => { entered.SetResult(); return release.Task; }), "Проверка обновления…", false);
             await entered.Task;
             try { Assert.False(tiles.IsEnabled); CheckSurface(); FileBrowserDesignTests.Capture((FrameworkElement)window.Content, "tiles-disabled-" + theme + ".png", new(1100, 700)); }
             finally { release.TrySetResult(); await operation; }
