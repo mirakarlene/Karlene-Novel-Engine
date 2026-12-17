@@ -34,6 +34,19 @@ public sealed class PluginApi : IDisposable
     private IReadOnlyList<BlockDefinition>? libraryDefinitions;
     private IReadOnlyList<BlockGroup>? libraryGroups;
     private PluginPalette? activePalette;
+    private PluginAssets? assets;
+    private PluginMedia? media;
+    private readonly ProjectSecuritySettings? loadedPolicy;
+    internal StartupTrace? StartupTrace
+    {
+        get;
+        set
+        {
+            field = value;
+            if (assets != null) assets.StartupTrace = value;
+            if (media != null) media.StartupTrace = value;
+        }
+    }
     internal readonly List<BlockGroup> groups = [];
     internal readonly List<PluginBlock> blocks = [];
     internal readonly List<PluginPalette> palettes = [];
@@ -49,9 +62,9 @@ public sealed class PluginApi : IDisposable
     /// <summary>Gets project extension palettes.</summary>
     public IReadOnlyList<PluginPalette> Palettes => palettes.AsReadOnly();
     /// <summary>Gets resource and HTTP services owned by this session.</summary>
-    public PluginAssets Assets { get; }
+    public PluginAssets Assets { get { Guard(); return LazyInitializer.EnsureInitialized(ref assets, () => new PluginAssets(ProjectDirectory, loadedPolicy) { StartupTrace = StartupTrace }); } }
     /// <summary>Gets independent plugin audio channels and Windows speech synthesis.</summary>
-    public PluginMedia Media { get; }
+    public PluginMedia Media { get { Guard(); return LazyInitializer.EnsureInitialized(ref media, () => new PluginMedia { StartupTrace = StartupTrace }); } }
     /// <summary>Gets the canonical project directory.</summary>
     public string ProjectDirectory { get; }
     /// <summary>Whether registrations are being collected for the editor.</summary>
@@ -81,10 +94,12 @@ public sealed class PluginApi : IDisposable
 
     /// <summary>Creates a registry and its owned services.</summary>
     /// <param name="projectDirectory">Existing project root.</param><param name="isEditor">Whether this registry is for editor extensions.</param>
-    public PluginApi(string projectDirectory, bool isEditor = false)
+    public PluginApi(string projectDirectory, bool isEditor = false) : this(projectDirectory, isEditor, null) { }
+
+    internal PluginApi(string projectDirectory, bool isEditor, ProjectSecuritySettings? policy)
     {
         ProjectDirectory = PathSafety.NormalizeDirectory(projectDirectory); IsEditor = isEditor;
-        Assets = new(ProjectDirectory); Media = new();
+        loadedPolicy = policy;
     }
 
     /// <summary>Adds an additional group before the built-in Plugins group.</summary>
@@ -105,6 +120,7 @@ public sealed class PluginApi : IDisposable
     public void RegisterBlock(PluginBlock block, Func<IPluginContext, JsonObject, int> execute)
     {
         ArgumentNullException.ThrowIfNull(block);
+        using var stage = StartupTrace?.Stage("Регистрация блока " + block.Id);
         Guard(); ArgumentNullException.ThrowIfNull(execute); Id(block.Id); Color(block.Color);
         if (string.IsNullOrWhiteSpace(block.Title) || block.Title.Length > 200) throw new ArgumentException("Название блока: от 1 до 200 символов.");
         if (!BlockLibrary.BuiltInGroups.Concat(groups).Any(g => g.Id == block.Group)) throw new ArgumentException("Неизвестная группа: " + block.Group);
@@ -162,6 +178,7 @@ public sealed class PluginApi : IDisposable
     /// <param name="palette">Unique ID, display title and hexadecimal colors.</param>
     public void RegisterPalette(PluginPalette palette)
     {
+        using var stage = StartupTrace?.Stage("Регистрация палитры");
         ArgumentNullException.ThrowIfNull(palette);
         Guard(); Id(palette.Id); foreach (string color in new[] { palette.Background, palette.Surface, palette.Text, palette.Accent, palette.Muted }.Concat(palette.Groups?.Values.AsEnumerable() ?? [])) Color(color);
         if (EditorTheme.BuiltInThemes.Any(p => p.Id == palette.Id) || palettes.Any(p => p.Id == palette.Id)) throw new ArgumentException("Палитра уже существует: " + palette.Id);
@@ -171,6 +188,7 @@ public sealed class PluginApi : IDisposable
     /// <param name="id">Palette ID.</param><param name="theme">Game settings to modify; saving remains the caller's choice.</param>
     public void ApplyGamePalette(string id, GameTheme theme)
     {
+        using var stage = StartupTrace?.Stage("Применение палитры " + id);
         Guard(); ArgumentNullException.ThrowIfNull(theme);
         var palette = palettes.SingleOrDefault(p => p.Id == id) ?? throw new ArgumentException("Неизвестная палитра: " + id);
         theme.Palette = "custom"; theme.BackgroundColor = palette.Background; theme.PatternColor = palette.Muted;
@@ -195,7 +213,12 @@ public sealed class PluginApi : IDisposable
         commands.Add(command with { Execute = Protect("Команда " + command.Id, command.Execute) });
     }
     /// <summary>Registers a game overlay factory; use ShowScreen to activate it.</summary><param name="screen">Unique screen and WPF factory.</param>
-    public void RegisterScreen(PluginGameScreen screen) { Guard(); Unique(screens.Select(s => s.Id), screen.Id); screens.Add(screen with { Create = Protect("Экран " + screen.Id, screen.Create) }); }
+    public void RegisterScreen(PluginGameScreen screen)
+    {
+        using var stage = StartupTrace?.Stage("Регистрация экрана " + screen.Id);
+        Guard(); Unique(screens.Select(s => s.Id), screen.Id);
+        screens.Add(screen with { Create = Protect("Экран " + screen.Id, screen.Create) });
+    }
     /// <summary>Changes overlay visibility in persistent runtime state.</summary>
     /// <param name="context">Current runtime callback context.</param><param name="id">Screen ID.</param><param name="visible">Whether to display it.</param>
     public void ShowScreen(IPluginContext context, string id, bool visible = true)
@@ -307,7 +330,7 @@ public sealed class PluginApi : IDisposable
         foreach (var resource in resources.AsEnumerable().Reverse()) try { resource.Dispose(); } catch (Exception e) { EngineDiagnostics.Trace("Освобождение ресурса плагина", e.Message); }
         resources.Clear(); hooks.Clear(); events.Clear(); input.Clear(); executors.Clear(); structures.Clear();
         groups.Clear(); blocks.Clear(); palettes.Clear(); tabs.Clear(); commands.Clear(); screens.Clear(); validators.Clear(); formats.Clear();
-        Assets.Dispose(); Media.Dispose(); Engine = null;
+        assets?.Dispose(); media?.Dispose(); Engine = null;
         libraryGroups = null; libraryDefinitions = null; activePalette = null; ActiveScreens = [];
         BindingsChanged = null;
         WorkspaceImage = null; WorkspaceTexture = GameTexture = null;

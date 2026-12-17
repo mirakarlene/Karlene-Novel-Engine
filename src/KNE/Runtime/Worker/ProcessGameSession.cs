@@ -253,7 +253,8 @@ public sealed class ProcessGameSession : IGameSession
                 info.ArgumentList.Add(project.Path);
                 info.ArgumentList.Add(Path.GetRelativePath(project.Path, project.MainScenePath));
                 if (preview) info.ArgumentList.Add("--preview");
-                worker = Process.Start(info) ?? throw new IOException("Не удалось запустить Lua.");
+                using (StartupLog?.Stage("Windows API · запуск Lua-worker и создание каналов"))
+                    worker = Process.Start(info) ?? throw new IOException("Не удалось запустить Lua.");
                 responses = new(worker.StandardOutput);
                 _ = DrainErrorsAsync(worker.StandardError);
             }
@@ -283,11 +284,16 @@ public sealed class ProcessGameSession : IGameSession
         request = request with { ApplicationPlugins = applicationPlugins, PluginSandboxMode = pluginSandboxMode,
             DisabledApplicationPlugins = disabledApplicationPlugins,
             PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage,
-            TraceStartup = StartupLog != null && request.Command is "inspect_opening" or "prepare_opening" };
+            TraceStartup = StartupLog?.Trace != null && request.Command is "inspect_opening" or "prepare_opening" or "start" or "pre_menu" };
         var reader = responses!;
         using var timing = RuntimeProfile.Measure("player.worker.exchange", request.Command, requestId: request.Id, workerPid: process.Id);
-        await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
-        await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+        using var exchange = request.TraceStartup ? StartupLog?.Stage("IPC · " + request.Command) : null;
+        using (exchange?.Children.Stage("Сериализация и отправка запроса"))
+        {
+            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
+            await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+        }
+        using var incoming = exchange?.Children.Stage("Ожидание и чтение ответа Lua-worker");
         while (true)
         {
             string? line = await reader.ReadLineAsync(token).ConfigureAwait(false);
@@ -303,13 +309,14 @@ public sealed class ProcessGameSession : IGameSession
             }
             if (message.Type == "fatal") throw new IOException(message.Error);
             if (message.Id != request.Id) throw new InvalidDataException("Нарушен порядок ответов Lua.");
-            if (message.Type == "startup_timing" && message.StartupTiming is { } stage)
+            if (message.Type == "startup_timings" && message.StartupTimings is { } startupTimings)
             {
-                StartupLog?.RecordWorker(stage);
+                foreach (var stage in startupTimings) StartupLog?.RecordWorker(stage);
                 continue;
             }
             if (message.Type == "system" && message.SystemCall is { } call)
             {
+                using var callback = incoming?.Children.Stage("Вызов API плеера · " + call.Operation);
                 SystemReply reply;
                 systemHostWaiting = true;
                 try

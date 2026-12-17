@@ -3,20 +3,40 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Помощь" Width="400" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-    <WrapPanel Margin="14" HorizontalAlignment="Center">
-        <Button Width="148" Height="78" Margin="0,6,8,6" Click="Guide_Click" AutomationProperties.Name="Документация">
-            <StackPanel>
-                <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
-                      Data="M 14,5 C 10,2 6,2 2,3 L 2,20 C 7,19 11,20 14,22 C 17,20 21,19 26,20 L 26,3 C 22,2 18,2 14,5 M 14,5 L 14,22"/>
-                <TextBlock Text="Документация" Margin="0,5,0,0" TextAlignment="Center"/>
-            </StackPanel>
-        </Button>
-        <Button Width="148" Height="78" Margin="8,6,0,6" Click="Tutorials_Click" AutomationProperties.Name="Туториалы">
-            <StackPanel>
-                <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
-                      Data="M 2,3 H 26 V 21 H 2 Z M 11,7 L 19,12 L 11,17 Z"/>
-                <TextBlock Text="Туториалы" Margin="0,5,0,0" TextAlignment="Center"/>
-            </StackPanel>
-        </Button>
-    </WrapPanel>
+    <Grid>
+        <WrapPanel x:Name="HelpTiles" Margin="14" HorizontalAlignment="Center">
+            <Button Width="148" Height="78" Margin="0,6,8,6" Click="Guide_Click" AutomationProperties.Name="Документация">
+                <StackPanel>
+                    <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
+                          Data="M 14,5 C 10,2 6,2 2,3 L 2,20 C 7,19 11,20 14,22 C 17,20 21,19 26,20 L 26,3 C 22,2 18,2 14,5 M 14,5 L 14,22"/>
+                    <TextBlock Text="Документация" Margin="0,5,0,0" TextAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Width="148" Height="78" Margin="8,6,0,6" Click="Tutorials_Click" AutomationProperties.Name="Туториалы">
+                <StackPanel>
+                    <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
+                          Data="M 2,3 H 26 V 21 H 2 Z M 11,7 L 19,12 L 11,17 Z"/>
+                    <TextBlock Text="Туториалы" Margin="0,5,0,0" TextAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="AboutTile" Width="148" Height="78" Margin="8,6" Click="About_Click" AutomationProperties.Name="О программе">
+                <StackPanel>
+                    <Path Width="28" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Stroke="{DynamicResource Editor.Text}" StrokeThickness="1.5"
+                          Data="M 24,12 A 10,10 0 1 1 4,12 A 10,10 0 1 1 24,12 M 14,10 V 18 M 14,6 V 8"/>
+                    <TextBlock Text="О программе" Margin="0,5,0,0" TextAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+        <StackPanel x:Name="AboutPage" Margin="14" Visibility="Collapsed">
+            <Image x:Name="AboutLogo" Width="72" Height="72" Stretch="Uniform" AutomationProperties.Name="Логотип Karlene Novel Engine"/>
+            <TextBlock Text="Karlene Novel Engine" FontSize="20" FontWeight="SemiBold" TextAlignment="Center" Margin="0,10,0,0"/>
+            <TextBlock x:Name="AboutVersion" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock Text="Творческая группа Lidara InDev" TextAlignment="Center" Margin="0,10,0,0"/>
+            <TextBlock Text="GNU GPL v3 с Runtime Library Exception" TextAlignment="Center" Margin="0,4,0,0"/>
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0">
+                <Hyperlink x:Name="RepositoryLink" Foreground="{DynamicResource Editor.Text}" NavigateUri="https://github.com/mirakarlene/Karlene-Novel-Engine" RequestNavigate="Repository_RequestNavigate">github.com/mirakarlene/Karlene-Novel-Engine</Hyperlink>
+            </TextBlock>
+            <Button x:Name="AboutBack" Content="Назад" HorizontalAlignment="Center" MinWidth="100" Margin="0,14,0,0" Click="Back_Click"/>
+        </StackPanel>
+    </Grid>
 </Window>

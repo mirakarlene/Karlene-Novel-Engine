@@ -13,13 +13,22 @@ namespace KNE;
 /// <summary>Bounded HTTP and uncached, disposable-friendly resource loading for trusted extensions.</summary>
 public sealed class PluginAssets : IDisposable
 {
-    private readonly HttpClient http;
+    private readonly Lazy<HttpClient> http;
+    private readonly HttpMessageHandler? suppliedHandler;
     private readonly string projectDirectory;
     private readonly ProjectSecuritySettings policy;
     private bool disposed;
-    public PluginAssets(string projectDirectory) : this(projectDirectory, new HttpClientHandler()) { }
-    public PluginAssets(string projectDirectory, HttpMessageHandler handler)
-    { this.projectDirectory = PathSafety.NormalizeDirectory(projectDirectory); policy = ProjectSecuritySettings.Load(projectDirectory); http = new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(30) }; }
+    internal StartupTrace? StartupTrace { get; set; }
+    public PluginAssets(string projectDirectory) : this(projectDirectory, null, null) { }
+    public PluginAssets(string projectDirectory, HttpMessageHandler handler) : this(projectDirectory, null, handler) { }
+    internal PluginAssets(string projectDirectory, ProjectSecuritySettings? loadedPolicy) : this(projectDirectory, loadedPolicy, null) { }
+    private PluginAssets(string projectDirectory, ProjectSecuritySettings? loadedPolicy, HttpMessageHandler? handler)
+    {
+        this.projectDirectory = PathSafety.NormalizeDirectory(projectDirectory);
+        policy = loadedPolicy ?? ProjectSecuritySettings.Load(projectDirectory);
+        suppliedHandler = handler;
+        http = new(() => new HttpClient(handler ?? new HttpClientHandler(), disposeHandler: true) { Timeout = TimeSpan.FromSeconds(30) });
+    }
     private const int Limit = 32 * 1024 * 1024;
     public string Local(string path, params string[] extensions)
     {
@@ -33,6 +42,7 @@ public sealed class PluginAssets : IDisposable
     }
     public BitmapSource LoadImage(string path)
     {
+        using var stage = StartupTrace?.Stage("WIC · чтение и декодирование изображения плагина");
         using var stream = File.OpenRead(Local(path, ".png", ".jpg", ".jpeg", ".bmp", ".webp"));
         var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
         if (frame.PixelWidth > 16384 || frame.PixelHeight > 16384 || (long)frame.PixelWidth * frame.PixelHeight > 64_000_000) throw new InvalidDataException("Изображение плагина слишком велико.");
@@ -41,7 +51,11 @@ public sealed class PluginAssets : IDisposable
         if (width > 4096 || height > 4096) image.DecodePixelWidth = Math.Max(1, (int)(width * (4096d / Math.Max(width, height))));
         image.StreamSource = stream; image.EndInit(); image.Freeze(); return image;
     }
-    public IReadOnlyList<FontFamily> LoadFonts(string path) => Fonts.GetFontFamilies(new Uri(Path.GetDirectoryName(Local(path, ".ttf", ".otf"))! + Path.DirectorySeparatorChar)).ToArray();
+    public IReadOnlyList<FontFamily> LoadFonts(string path)
+    {
+        using var stage = StartupTrace?.Stage("WPF · загрузка шрифтов плагина");
+        return Fonts.GetFontFamilies(new Uri(Path.GetDirectoryName(Local(path, ".ttf", ".otf"))! + Path.DirectorySeparatorChar)).ToArray();
+    }
     /// <summary>Copies an external resource into the project's content-addressed cache and returns a portable relative path.</summary>
     public string ImportLocal(string path)
     {
@@ -58,7 +72,9 @@ public sealed class PluginAssets : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
         if (!policy.AllowNetwork) throw new InvalidOperationException("Внешние запросы запрещены политикой проекта.");
         if (request.RequestUri is not { IsAbsoluteUri: true } uri || uri.Scheme is not ("https" or "http")) throw new ArgumentException("Требуется абсолютный HTTP(S) URL.");
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        // Record the operation only. URLs and headers may contain credentials.
+        using var stage = StartupTrace?.Stage("Внешний API · HTTP");
+        using var response = await http.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > Limit) throw new InvalidDataException("Ответ больше 32 МБ.");
         await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
@@ -80,5 +96,11 @@ public sealed class PluginAssets : IDisposable
         if (!File.Exists(path)) await File.WriteAllBytesAsync(path, data, token).ConfigureAwait(false);
         return path;
     }
-    public void Dispose() { if (disposed) return; disposed = true; http.Dispose(); }
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        if (http.IsValueCreated) http.Value.Dispose();
+        else suppliedHandler?.Dispose();
+    }
 }

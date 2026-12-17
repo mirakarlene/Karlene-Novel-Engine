@@ -83,7 +83,10 @@ public partial class GameWindow
         preMenuActive = true;
         await ExecuteAsync(async () =>
         {
-            var candidate = CreateGameSession();
+            // Opening already warmed a worker. Keep just that VM alive through
+            // the prologue; the main story gets a fresh state after it ends.
+            var candidate = preparedSession ?? CreateGameSession();
+            preparedSession = null;
             try { await candidate.StartPreMenuAsync(execution!.Token); }
             catch { await candidate.DisposeAsync(); throw; }
             await ReplaceSessionAsync(candidate);

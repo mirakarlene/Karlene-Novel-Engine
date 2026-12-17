@@ -55,7 +55,7 @@ internal sealed class GameAudioPlayer : IDisposable
             else if (reader != null) reader.CurrentTime = value < TimeSpan.Zero ? TimeSpan.Zero : value > reader.TotalTime ? reader.TotalTime : value;
         }
     }
-    internal void Open(Uri source)
+    internal void Open(Uri source, StartupTrace? trace = null)
     {
         Close(); int version = generation;
         try
@@ -64,18 +64,23 @@ internal sealed class GameAudioPlayer : IDisposable
             switch (Backend)
             {
                 case "sdl_mixer":
-                    track = new SdlMixerTrack(source.LocalPath, Complete);
+                    using (trace?.Stage("SDL3_mixer · открытие файла и аудиотрека"))
+                        track = new SdlMixerTrack(source.LocalPath, Complete);
                     break;
                 case "openal":
-                    reader = openReader(source.LocalPath);
-                    track = new OpenAlTrack(reader, BufferMilliseconds(BufferProfile), Complete);
+                    using (trace?.Stage("Media Foundation · открытие декодера")) reader = openReader(source.LocalPath);
+                    using (trace?.Stage("OpenAL · устройство и буферы"))
+                        track = new OpenAlTrack(reader, BufferMilliseconds(BufferProfile), Complete);
                     break;
                 default:
-                    reader = openReader(source.LocalPath);
+                    using (trace?.Stage("Media Foundation · открытие декодера")) reader = openReader(source.LocalPath);
                     gain = new SampleChannel(reader, forceStereo: false) { Volume = (float)volume };
-                    output = createOutput(BufferMilliseconds(BufferProfile));
-                    output.PlaybackStopped += (_, args) => Complete(args.Exception);
-                    output.Init(gain.ToWaveProvider());
+                    using (trace?.Stage("NAudio / WinMM · устройство и буферы"))
+                    {
+                        output = createOutput(BufferMilliseconds(BufferProfile));
+                        output.PlaybackStopped += (_, args) => Complete(args.Exception);
+                        output.Init(gain.ToWaveProvider());
+                    }
                     break;
             }
             if (track != null) track.Volume = volume;

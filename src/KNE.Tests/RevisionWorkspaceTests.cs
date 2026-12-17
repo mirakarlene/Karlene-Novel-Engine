@@ -166,7 +166,7 @@ public sealed class RevisionWorkspaceTests
             string opened = await launched.Task.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(Path.Combine(directory, "blocks.html"), opened);
             Assert.Contains("<article id=\"Subsystem\">", await File.ReadAllTextAsync(opened));
-            Assert.Equal(new[] { "Документация", "Туториалы" }, labels);
+            Assert.Equal(new[] { "Документация", "Туториалы", "О программе" }, labels);
             await Idle(window);
             Assert.Equal(Visibility.Visible, welcome.Visibility);
 
@@ -235,14 +235,52 @@ public sealed class RevisionWorkspaceTests
 
             void ChooseHelpTile(int index)
             {
+                Exception? failure = null;
                 _ = window.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     var dialog = window.OwnedWindows.OfType<HelpChoicesWindow>().Single();
-                    var tiles = ((WrapPanel)dialog.Content).Children.OfType<Button>().ToArray();
-                    labels = tiles.Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
-                    tiles[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    try
+                    {
+                        var panel = (WrapPanel)dialog.FindName("HelpTiles");
+                        var tiles = panel.Children.OfType<Button>().ToArray();
+                        labels = tiles.Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
+                        Assert.All(tiles, tile => { Assert.Equal(148, tile.ActualWidth); Assert.Equal(78, tile.ActualHeight); });
+                        if (index == 0)
+                        {
+                            Capture("help-choices");
+                            tiles[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            dialog.UpdateLayout();
+                            Assert.False(panel.IsVisible);
+                            var page = (StackPanel)dialog.FindName("AboutPage");
+                            Assert.True(page.IsVisible);
+                            var version = (TextBlock)dialog.FindName("AboutVersion");
+                            Assert.StartsWith("Версия ", version.Text);
+                            Assert.True(Assert.IsAssignableFrom<BitmapSource>(((Image)dialog.FindName("AboutLogo")).Source).PixelWidth > 0);
+                            var repository = (System.Windows.Documents.Hyperlink)dialog.FindName("RepositoryLink");
+                            Assert.Equal("https://github.com/mirakarlene/Karlene-Novel-Engine", repository.NavigateUri.AbsoluteUri);
+                            Capture("help-about");
+                            ((Button)dialog.FindName("AboutBack")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            Assert.True(panel.IsVisible);
+                            Assert.False(page.IsVisible);
+                        }
+                        tiles[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    catch (Exception error) { failure = error; dialog.Close(); }
+
+                    void Capture(string name)
+                    {
+                        if (Environment.GetEnvironmentVariable("KNE_COMPACT_RENDER") is not { } target) return;
+                        var content = (FrameworkElement)dialog.Content;
+                        var image = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                        image.Render(content);
+                        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+                        Directory.CreateDirectory(target);
+                        using var file = File.Create(Path.Combine(target, name + ".png"));
+                        encoder.Save(file);
+                    }
                 }));
                 Invoke(window, "BtnHelp_Click", new Button(), new RoutedEventArgs());
+                if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
         }
         finally { window.Close(); }

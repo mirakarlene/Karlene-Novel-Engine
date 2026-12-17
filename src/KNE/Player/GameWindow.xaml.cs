@@ -44,14 +44,16 @@ public partial class GameWindow : Window
     private DateTime noticeUntil;
     private readonly bool preview;
     private readonly RuntimeStartupLog? startupLog;
+    internal StartupTrace? OpeningTrace => startupLog?.Trace;
 
     private double SceneRasterScale => sceneViewportScale * VisualTreeHelper.GetDpi(GameStage).DpiScaleX;
 
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false)
     {
         startupLog = RuntimeStartupLog.Start(project, StandalonePlayer.RuntimeManifest, preview);
-        using var windowStage = startupLog?.Stage("Создание окна WPF, тема и настройка шрифтов");
-        InitializeComponent();
+        using var windowStage = startupLog?.Stage("WPF · создание окна");
+        using (windowStage?.Children.Stage("Чтение XAML и построение элементов"))
+            InitializeComponent();
         InlineTextPresentation.SetLinkHandler(this, OpenInlineLinkAsync);
         PlayerInput.Answer.Padding = PlayerInput.Password.Padding = new Thickness(10, 4, 10, 4);
         PlayerInput.SubmitButton.Margin = new Thickness(0, 8, 8, 0);
@@ -60,15 +62,20 @@ public partial class GameWindow : Window
         this.preview = preview;
         rollback = new(project.Engine.Game.RollbackDepth);
         this.saves = saves ?? new GameSaveStore(project.Path);
-        LoadPreferences();
-        Title = translations.Translate(GameTextCategory.MainMenu, project.Title); Icon = ProjectIcon.Load(project.Path, project.Configuration.Metadata?.Icon); InitializePerformance();
-        ApplyEngineTheme();
+        using (windowStage?.Children.Stage("Диск · локальные настройки игрока"))
+            LoadPreferences();
+        Title = translations.Translate(GameTextCategory.MainMenu, project.Title);
+        using (windowStage?.Children.Stage("WIC · иконка проекта"))
+            Icon = ProjectIcon.Load(project.Path, project.Configuration.Metadata?.Icon);
+        InitializePerformance();
+        using (var theme = windowStage?.Children.Stage("Применение темы проекта"))
+            ApplyEngineTheme(theme?.Children);
         runtime = CreateGameSession();
         Activated += (_, _) => UpdatePlayClock();
         Deactivated += (_, _) => UpdatePlayClock();
         StateChanged += (_, _) => UpdatePlayClock();
         InitializeBlockEffects();
-        using (startupLog?.Stage("Настройка вывода шейдеров")) InitializeShaders();
+        using (windowStage?.Children.Stage("Подключение вывода шейдеров")) InitializeShaders();
         InitializeStoryControls();
         InitializeTriggerInput();
         InitializeProjectEvents();
@@ -126,6 +133,7 @@ public partial class GameWindow : Window
         }
         finally { StartupSplash.Visibility = Visibility.Collapsed; }
         if (closed) return;
+        if (!preview) StartupTrace.CollectYoungGeneration(startupLog?.Trace);
         using (startupLog?.Stage(hasPrelude ? "Подготовка сцены до меню" : useMenu ? "Показ главного меню" : "Запуск первой сцены"))
         {
             RenderConsole();
@@ -140,7 +148,7 @@ public partial class GameWindow : Window
         }
         if (!closed && !startupFailed && startupLog is { } log)
         {
-            log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, audioPlayers.Values.Any(player => player.Source != null),
+            log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, music.Source != null || sound.Source != null || audioPlayers.Values.Any(player => player.Source != null),
                 shaders?.ActiveProgramPaths.Any() == true);
             log.Finish("Готово");
         }
@@ -153,9 +161,16 @@ public partial class GameWindow : Window
     private void PreparePresentation()
     {
         if (presentationPrepared) return;
-        using var stage = startupLog?.Stage("Инициализация UI плагинов и применение темы");
-        InitializePlayerPlugins();
-        ApplyEngineTheme();
+        using var stage = startupLog?.Stage("Подготовка интерфейса");
+        using (var plugins = stage?.Children.Stage("Загрузка UI-плагинов"))
+            InitializePlayerPlugins(plugins?.Children);
+        if (playerPlugins?.InitializedPlugin == true)
+        {
+            // The constructor already applied the theme. Only a plugin can
+            // have changed it before the first screen.
+            using var theme = stage?.Children.Stage("Применение темы после загрузки плагинов");
+            ApplyEngineTheme(theme?.Children);
+        }
         presentationPrepared = true;
     }
 
@@ -216,9 +231,10 @@ public partial class GameWindow : Window
             ProjectOpening opening;
             using (log?.Stage("Запуск Lua-worker и чтение точек входа"))
                 opening = await candidate.InspectOpeningAsync(token);
+            log?.Checkpoint();
             if (initializeServices)
-                using (log?.Stage("Инициализация системных служб и разрешений"))
-                    await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token));
+                using (var services = log?.Stage("Инициализация системных служб и разрешений"))
+                    await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token, services?.Children));
             int speed = preferences.TextSpeed;
             if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
             candidate.PresentationLanguage = preferences.Language;
@@ -226,7 +242,8 @@ public partial class GameWindow : Window
             Func<Task> prepare = () => candidate.PrepareOpeningAsync(token);
             Func<Task> preload = () => assets.PreloadAsync(project, opening.EntryPath, menuVisuals, unload: false, token);
             await Task.WhenAll(log?.MeasureAsync("Инициализация Lua и подготовка сценариев", prepare) ?? prepare(),
-                log?.MeasureAsync("Предзагрузка стартовых ресурсов", preload) ?? preload());
+                log?.MeasureAsync("Диск / WIC · предзагрузка стартовых ресурсов", preload) ?? preload());
+            log?.Checkpoint();
             token.ThrowIfCancellationRequested();
             preparedSession = candidate;
             preparedTextSpeed = speed;
@@ -236,7 +253,7 @@ public partial class GameWindow : Window
         catch { await candidate.DisposeAsync(); throw; }
     }
 
-    private void ApplyEngineTheme()
+    private void ApplyEngineTheme(StartupTrace? trace = null)
     {
         var settings = project.Engine;
         var theme = settings.Theme;
@@ -253,7 +270,8 @@ public partial class GameWindow : Window
             Top = Math.Clamp(settings.Window.Top, SystemParameters.VirtualScreenTop,
                 Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - Height));
         }
-        FontFamily = new FontFamily(theme.FontFamily);
+        using (trace?.Stage("WPF · настройка шрифтов"))
+            FontFamily = new FontFamily(theme.FontFamily);
         Resources["GameTextBrush"] = Brush(theme.TextColor);
         Resources["GameAccentBrush"] = Brush(theme.AccentColor);
         Resources["GameBackgroundBrush"] = Brush(theme.BackgroundColor);
@@ -261,7 +279,12 @@ public partial class GameWindow : Window
         Background = Brush(theme.BackgroundColor);
         DefaultBackground.Background = EnginePresentation.CreateBackground(theme);
         ConfigureDefaultBackdrop();
-        DefaultBackgroundImage.Source = theme.BackgroundImage == null ? null : LoadImage(ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
+        if (theme.BackgroundImage == null) DefaultBackgroundImage.Source = null;
+        else
+        {
+            using var background = trace?.Stage("Диск / WIC · фоновое изображение темы");
+            DefaultBackgroundImage.Source = LoadImage(ResourcePaths.Resolve(project.Path, theme.BackgroundImage));
+        }
         UpdateDefaultBackdropVisibility(true);
         EnginePresentation.ApplyDialogueTheme(theme, new(GameStage.Width, GameStage.Height), DialoguePanel, SpeakerText, DialogueText);
         CharacterImage.Width = theme.CharacterWidth;
@@ -953,7 +976,7 @@ public partial class GameWindow : Window
             {
                 music.Close();
                 activeAudioChannels.Remove("music");
-                if (scene.Music != null) { music.BufferProfile = project.Engine.Performance.AudioBuffer; music.Open(new Uri(scene.Music)); music.Play(); if (music.Source != null) activeAudioChannels.Add("music"); }
+                if (scene.Music != null) { music.BufferProfile = project.Engine.Performance.AudioBuffer; music.Open(new Uri(scene.Music), OpeningTrace); music.Play(); if (music.Source != null) activeAudioChannels.Add("music"); }
             }
         }
         catch (Exception ex) { QueueOutput("Ошибка музыки: " + ex.Message); }
@@ -961,7 +984,7 @@ public partial class GameWindow : Window
         {
             if (!scene.AudioChannels.Any(c => c.Channel == "sfx") && scene.Sound != null && scene.SoundVersion != renderedVisuals?.SoundVersion)
             {
-                sound.BufferProfile = project.Engine.Performance.AudioBuffer; sound.Open(new Uri(scene.Sound)); sound.Play(); if (sound.Source != null) activeAudioChannels.Add("sfx");
+                sound.BufferProfile = project.Engine.Performance.AudioBuffer; sound.Open(new Uri(scene.Sound), OpeningTrace); sound.Play(); if (sound.Source != null) activeAudioChannels.Add("sfx");
             }
         }
         catch (Exception ex) { QueueOutput("Ошибка звука: " + ex.Message); }

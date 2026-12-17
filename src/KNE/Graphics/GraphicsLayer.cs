@@ -119,12 +119,22 @@ internal sealed class SharedGraphicsWorker
     private volatile bool released;
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal Thread WorkerThread { get; }
-    private SharedGraphicsWorker() { WorkerThread = new Thread(Work) { IsBackground = true, Name = "KNE shared graphics preparation" }; WorkerThread.Start(); }
+    private readonly Func<StartupTrace?>? startup;
+    private SharedGraphicsWorker(Func<StartupTrace?>? startup = null)
+    {
+        this.startup = startup;
+        WorkerThread = new Thread(Work) { IsBackground = true, Name = "KNE shared graphics preparation" }; WorkerThread.Start();
+    }
     internal static SharedGraphicsWorker Acquire(Window window)
     {
         lock (workerLock)
         {
-            if (!workers.TryGetValue(window, out var worker) || worker.released) { workers.Remove(window); worker = new(); workers.Add(window, worker); }
+            if (!workers.TryGetValue(window, out var worker) || worker.released)
+            {
+                workers.Remove(window);
+                worker = new(window is GameWindow game ? () => game.OpeningTrace : null);
+                workers.Add(window, worker);
+            }
             worker.references++; return worker;
         }
     }
@@ -169,6 +179,7 @@ internal sealed class SharedGraphicsWorker
         IGameLayerRenderer? layerRenderer = null;
         (string Proxy, string Backend, int Samples, long Budget)? layerSettings = null;
         string? unavailable = null;
+        bool renderedShaders = false;
         const int surfaceIdleMilliseconds = 2000;
         bool surfaceMayBeInUse = false;
         try
@@ -215,8 +226,15 @@ internal sealed class SharedGraphicsWorker
                         {
                             try
                             {
-                                layerRenderer ??= settings.RenderProxy == "imgui" ? new ImGuiLayerRenderer() : new SkiaLayerRenderer(settings.SkiaBackend == "opengl");
-                                result = layerRenderer.Render(frame, settings.MsaaSamples, settings.CacheBudgetBytes);
+                                bool firstRender = layerRenderer == null;
+                                using var backend = firstRender ? startup?.Invoke()?.Stage(settings.RenderProxy == "imgui" ? "ImGui.NET · первый слой" : "SkiaSharp · первый слой") : null;
+                                if (firstRender)
+                                {
+                                    using var creation = backend?.Children.Stage("Создание рендера и нативных ресурсов");
+                                    layerRenderer = settings.RenderProxy == "imgui" ? new ImGuiLayerRenderer() : new SkiaLayerRenderer(settings.SkiaBackend == "opengl", creation?.Children);
+                                }
+                                using var raster = backend?.Children.Stage("Растеризация и вывод первого кадра слоя");
+                                result = layerRenderer!.Render(frame, settings.MsaaSamples, settings.CacheBudgetBytes);
                             }
                             catch (Exception error) when (error is not OutOfMemoryException)
                             {
@@ -232,13 +250,21 @@ internal sealed class SharedGraphicsWorker
                         if (api != settings.Api)
                         {
                             using var deviceTiming = RuntimeProfile.Measure("graphics.device.create", settings.Api);
+                            using var backend = startup?.Invoke()?.Stage("Veldrid · создание графического устройства");
                             renderer?.Dispose();
                             renderer = null;
                             renderer = NativeGraphicsRenderer.Create(settings.Api, false);
+                            if (backend != null) backend.Detail = renderer.Backend;
                             api = settings.Api;
+                            renderedShaders = false;
                         }
                         renderer!.SetCacheBudget(settings.CacheBudgetBytes);
-                        if (job.RenderShaders is { } renderShaders) result = renderShaders(renderer);
+                        if (job.RenderShaders is { } renderShaders)
+                        {
+                            using var shaders = renderedShaders ? null : startup?.Invoke()?.Stage("Veldrid / SPIR-V · первый проход шейдеров");
+                            result = renderShaders(renderer);
+                            renderedShaders = true;
+                        }
                         else
                         {
                             result = renderer.Render(job.Frame!, settings.MsaaSamples);

@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
@@ -21,34 +23,48 @@ internal sealed class CSharpPluginCompiler : IDisposable
     private readonly Dictionary<string, CompiledPlugin> cache = new(StringComparer.Ordinal);
     private static readonly Lazy<MetadataReference[]> References = new(CreateReferences);
 
-    public void Execute(string relativePath, string source, IPluginContext context)
+    public void Execute(string relativePath, string source, IPluginContext context, StartupTrace? trace = null)
     {
         string key = relativePath + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
         if (!cache.TryGetValue(key, out var plugin))
         {
-            plugin = Compile(relativePath, source, context.CancellationToken);
+            plugin = Compile(relativePath, source, context.CancellationToken, trace);
             cache.Add(key, plugin);
         }
+        using var execute = trace?.Stage("Вызов IKnePlugin.Execute");
+        var api = trace == null ? null : context.Api;
+        var priorTrace = api?.StartupTrace;
+        if (api != null) api.StartupTrace = execute?.Children;
         try { plugin.Instance.Execute(context); }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             throw new PluginSourceException(relativePath, FindLine(error, relativePath),
                 "Ошибка C#-плагина: " + error.Message, error);
         }
+        finally { if (api != null) api.StartupTrace = priorTrace; }
     }
 
-    private static CompiledPlugin Compile(string path, string source, CancellationToken cancellationToken)
+    private static CompiledPlugin Compile(string path, string source, CancellationToken cancellationToken, StartupTrace? trace)
     {
-        var tree = CSharpSyntaxTree.ParseText(SourceText.From(source, Encoding.UTF8),
-            new CSharpParseOptions(LanguageVersion.CSharp12), path, cancellationToken: cancellationToken);
+        SyntaxTree tree;
+        using (trace?.Stage("Roslyn · разбор исходника"))
+            tree = CSharpSyntaxTree.ParseText(SourceText.From(source, Encoding.UTF8),
+                new CSharpParseOptions(LanguageVersion.CSharp12), path, cancellationToken: cancellationToken);
         string name = "KnePlugin_" + Guid.NewGuid().ToString("N");
-        var compilation = CSharpCompilation.Create(name, [tree], References.Value,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug,
-                deterministic: true, nullableContextOptions: NullableContextOptions.Enable));
+        MetadataReference[] references;
+        using (trace?.Stage("Roslyn · подготовка ссылок на .NET"))
+            references = References.Value;
         using var assemblyStream = new MemoryStream();
         using var symbolsStream = new MemoryStream();
-        var emitted = compilation.Emit(assemblyStream, symbolsStream,
-            options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb), cancellationToken: cancellationToken);
+        EmitResult emitted;
+        using (trace?.Stage("Roslyn · компиляция DLL и PDB"))
+        {
+            var compilation = CSharpCompilation.Create(name, [tree], references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug,
+                    deterministic: true, nullableContextOptions: NullableContextOptions.Enable));
+            emitted = compilation.Emit(assemblyStream, symbolsStream,
+                options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb), cancellationToken: cancellationToken);
+        }
         if (!emitted.Success)
         {
             var errors = emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Take(30).ToArray();
@@ -61,7 +77,10 @@ internal sealed class CSharpPluginCompiler : IDisposable
         {
             assemblyStream.Position = 0;
             symbolsStream.Position = 0;
-            var assembly = loadContext.LoadFromStream(assemblyStream, symbolsStream);
+            Assembly assembly;
+            using (trace?.Stage(".NET · загрузка DLL плагина"))
+                assembly = loadContext.LoadFromStream(assemblyStream, symbolsStream);
+            using var initialization = trace?.Stage("Создание экземпляра IKnePlugin");
             var implementations = assembly.GetTypes().Where(t => t.IsPublic && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                 typeof(IKnePlugin).IsAssignableFrom(t)).ToArray();
             if (implementations.Length != 1)
@@ -93,7 +112,26 @@ internal sealed class CSharpPluginCompiler : IDisposable
     {
         var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Append(typeof(IKnePlugin).Assembly.Location).Distinct(StringComparer.OrdinalIgnoreCase);
-        return paths.Select(path => MetadataReference.CreateFromFile(path)).ToArray();
+        return paths.Select(ReadReference).ToArray();
+
+        static MetadataReference ReadReference(string path)
+        {
+            // Roslyn's default reference API copies every complete DLL into
+            // native memory. A plugin needs their metadata for compilation;
+            // keep those smaller snapshots and close each file immediately.
+            using var input = File.OpenRead(path);
+            var metadata = AssemblyMetadata.CreateFromStream(input, PEStreamOptions.PrefetchMetadata | PEStreamOptions.LeaveOpen);
+            try
+            {
+                var reader = metadata.GetModules()[0].GetMetadataReader();
+                if (!reader.AssemblyFiles.Any(handle => reader.GetAssemblyFile(handle).ContainsMetadata))
+                    return metadata.GetReference(filePath: path);
+            }
+            catch { metadata.Dispose(); throw; }
+            // Preserve netmodule resolution for multi-module references.
+            metadata.Dispose();
+            return AssemblyMetadata.CreateFromFile(path).GetReference(filePath: path);
+        }
     }
 
     public void Dispose()

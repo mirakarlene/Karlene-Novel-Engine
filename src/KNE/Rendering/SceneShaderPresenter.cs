@@ -99,7 +99,7 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
         host.AddHandler(TextBoxBase.TextChangedEvent, contentChanged, true);
         host.PreviewMouseDown += InputChanged; host.MouseMove += HoverChanged;
     }
-    internal static ShaderProgramFile[] LoadPrograms(ProjectInfo project, IEnumerable<string>? paths = null)
+    internal static ShaderProgramFile[] LoadPrograms(ProjectInfo project, IEnumerable<string>? paths = null, StartupTrace? trace = null)
     {
         var result = new List<ShaderProgramFile>();
         string[] selected = (paths ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -112,7 +112,12 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
             if (new FileInfo(full).Length > 2 * 1024 * 1024) throw new InvalidDataException("Шейдер больше 2 МБ.");
             try
             {
-                var compiled = ShaderGraphCompiler.Compile(VisualScript.Parse(File.ReadAllText(full)), project.Path, full);
+                using var shader = trace?.Stage("Шейдер «" + Path.GetFileName(full) + "»");
+                string text;
+                using (shader?.Children.Stage("Диск · чтение графа"))
+                    text = File.ReadAllText(full);
+                using var compiler = shader?.Children.Stage("Компиляция графа шейдера");
+                var compiled = ShaderGraphCompiler.Compile(VisualScript.Parse(text), project.Path, full);
                 // An unmodified texture needs no capture, native context, pipeline or framebuffer.
                 if (!compiled.IsIdentity) result.Add(new(full, compiled));
             }
@@ -136,7 +141,8 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     {
         try
         {
-            var loaded = paths.Length == 0 ? [] : await Task.Run(() => LoadPrograms(project, paths), lifetime.Token);
+            var trace = (Window.GetWindow(host) as GameWindow)?.OpeningTrace;
+            var loaded = paths.Length == 0 ? [] : await Task.Run(() => LoadPrograms(project, paths, trace), lifetime.Token);
             if (disposed || version != generation) return;
             programs = loaded; resolvedTargets = new FrameworkElement?[loaded.Length]; NotifyContentChanged();
             if (programs.Length == 0) ReleaseGpu();

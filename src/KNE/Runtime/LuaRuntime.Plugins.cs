@@ -12,6 +12,7 @@ namespace KNE;
 public sealed partial class LuaRuntime
 {
     private PluginHost? pluginHost;
+    private StartupTrace? initScriptTrace;
 
     private void InitializePlugins()
     {
@@ -101,9 +102,10 @@ public sealed partial class LuaRuntime
             if (!allowed) throw new ArgumentException("Поддерживаются .lua, .vlua, .krl и .cs. Расширение должно соответствовать блоку.");
             if (pluginHost?.IsDisabled(full) == true) throw new ArgumentException("Плагин отключён в настройках KNE.");
             string canonical = Path.GetRelativePath(project.Path, full).Replace('\\', '/');
-            if (pluginHost?.LoadDeferred(full, () => new PluginContext(this)) == true) return ["", canonical, "", "loaded"];
+            if (pluginHost?.LoadDeferred(full, () => new PluginContext(this), initScriptTrace) == true) return ["", canonical, "", "loaded"];
             if (PluginSandbox.IsRestricted(project.PluginSandboxMode) && pluginHost?.Manages(full) == true)
                 throw new ArgumentException("Этот модуль загружается менеджером плагинов в отдельной песочнице.");
+            using var read = initScriptTrace?.Stage("Диск · подключение " + Path.GetFileName(full));
             string source = VisualLua.ReadProjectSource(full);
             return [extension == ".krl" ? LuaSource.Prepare(source) : source, canonical, "", ""];
         }
@@ -128,7 +130,7 @@ public sealed partial class LuaRuntime
         {
             PluginPrivileges.EnsureUserProcess();
             if (pluginHost == null) throw new InvalidOperationException("Плагины ещё не инициализированы.");
-            pluginHost.Execute(relative, source, context);
+            pluginHost.Execute(relative, source, context, initScriptTrace);
             return "";
         }
         catch (Exception error) when (error is not OperationCanceledException)

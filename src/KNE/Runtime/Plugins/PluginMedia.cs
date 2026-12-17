@@ -14,18 +14,20 @@ public sealed class PluginMedia : IDisposable
     private readonly List<PluginAudio> playing = [];
     private SpeechSynthesizer? speech;
     private bool disposed;
+    internal StartupTrace? StartupTrace { get; set; }
     public PluginAudio Play(string path)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         playing.RemoveAll(audio => { if (!audio.IsStopped) return false; audio.Dispose(); return true; });
         if (playing.Count >= 32) throw new InvalidOperationException("Не более 32 звуков плагинов одновременно.");
-        var value = new PluginAudio(path); playing.Add(value); value.Play(); return value;
+        var value = new PluginAudio(path, StartupTrace); playing.Add(value); value.Play(); return value;
     }
     public void Speak(string text, string? voice = null, int rate = 0, int volume = 100)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         if (text.Length > 16000 || rate is < -10 or > 10 || volume is < 0 or > 100) throw new ArgumentException("Текст до 16000 символов, скорость −10…10, громкость 0…100.");
+        using var stage = StartupTrace?.Stage("Внешний API · Windows Speech");
         speech ??= new SpeechSynthesizer(); if (voice != null) speech.SelectVoice(voice);
         speech.Rate = rate; speech.Volume = volume; speech.SpeakAsyncCancelAll(); speech.SpeakAsync(text);
     }
@@ -42,14 +44,20 @@ public sealed class PluginAudio : IDisposable
     private readonly PluginAudioEffects effects;
     private bool disposed;
     internal bool IsStopped => disposed || output.PlaybackState == PlaybackState.Stopped;
-    internal PluginAudio(string path)
+    internal PluginAudio(string path, StartupTrace? trace = null)
     {
-        reader = new MediaFoundationReader(path);
+        using (trace?.Stage("Media Foundation · открытие декодера"))
+            reader = new MediaFoundationReader(path);
         try
         {
             pitch = new SmbPitchShiftingSampleProvider(new SampleChannel(reader)); effects = new(pitch);
             output = new WaveOut { BufferMilliseconds = 75, NumberOfBuffers = 2 };
-            try { output.Init(effects.ToWaveProvider()); } catch { output.Dispose(); throw; }
+            try
+            {
+                using var driver = trace?.Stage("NAudio / WinMM · открытие аудиоустройства");
+                output.Init(effects.ToWaveProvider());
+            }
+            catch { output.Dispose(); throw; }
         }
         catch { reader.Dispose(); throw; }
     }

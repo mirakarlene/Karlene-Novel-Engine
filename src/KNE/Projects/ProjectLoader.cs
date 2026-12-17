@@ -67,12 +67,17 @@ public static class ProjectLoader
         AttributesToSkip = 0,
         IgnoreInaccessible = false
     };
-    public static async Task<ProjectInfo> LoadProjectAsync(string projectPath, CancellationToken cancellationToken = default)
+    public static Task<ProjectInfo> LoadProjectAsync(string projectPath, CancellationToken cancellationToken = default) =>
+        LoadProjectAsync(projectPath, cancellationToken, null);
+
+    internal static async Task<ProjectInfo> LoadProjectAsync(string projectPath, CancellationToken cancellationToken, StartupTrace? trace)
     {
         string root = PathSafety.NormalizeDirectory(projectPath);
         PathSafety.RejectLinks(root);
         string configPath = PathSafety.ResolveRelative(root, "project.json");
-        string json = await File.ReadAllTextAsync(configPath, cancellationToken);
+        string json;
+        using (trace?.Stage("Диск · чтение project.json"))
+            json = await File.ReadAllTextAsync(configPath, cancellationToken);
         ProjectConfiguration configuration;
         try
         {
@@ -90,28 +95,33 @@ public static class ProjectLoader
             File.Exists(PathSafety.ResolveRelative(root, "engine/theme.json")) ||
             File.Exists(PathSafety.ResolveRelative(root, "engine/game.json")) ||
             File.Exists(PathSafety.ResolveRelative(root, "engine/state.json"));
-        var engine = hasEngine ? EngineSettings.Load(root) : new EngineSettings
-        {
-            Window = new WindowDefaults { Width = 800, Height = 600 },
-            Theme = new GameTheme { BackgroundColor = "#FF2D2D30", Pattern = false },
-            Game = new GameDefaults { MainMenu = false }, Security = ProjectSecuritySettings.Load(root),
-            Performance = PerformanceSettingsStore.LoadProject(root), ScenePerformance = PerformanceSettingsStore.LoadScenes(root)
-        };
+        EngineSettings engine;
+        using (trace?.Stage("Диск · загрузка engine/*.json"))
+            engine = hasEngine ? EngineSettings.Load(root) : new EngineSettings
+            {
+                Window = new WindowDefaults { Width = 800, Height = 600 },
+                Theme = new GameTheme { BackgroundColor = "#FF2D2D30", Pattern = false },
+                Game = new GameDefaults { MainMenu = false }, Security = ProjectSecuritySettings.Load(root),
+                Performance = PerformanceSettingsStore.LoadProject(root), ScenePerformance = PerformanceSettingsStore.LoadScenes(root)
+            };
         var result = new ProjectInfo { Path = root, Configuration = configuration, Engine = engine };
-        var snapshot = await Task.Run(() => EnumerateFiles(root, cancellationToken), cancellationToken);
+        (List<string> Files, List<string> Directories, List<string> Warnings) snapshot;
+        using (trace?.Stage("Диск · обход каталогов проекта"))
+            snapshot = await Task.Run(() => EnumerateFiles(root, cancellationToken, engine.Performance), cancellationToken);
         foreach (string file in snapshot.Files) result.Files.Add(new ProjectFile { FilePath = file });
         result.Directories = snapshot.Directories;
         result.Warnings.AddRange(snapshot.Warnings);
         return result;
     }
 
-    internal static (List<string> Files, List<string> Directories, List<string> Warnings) EnumerateFiles(string root, CancellationToken cancellationToken)
+    internal static (List<string> Files, List<string> Directories, List<string> Warnings) EnumerateFiles(string root, CancellationToken cancellationToken,
+        ProjectPerformanceSettings? performance = null)
     {
         var files = new List<string>();
         var directories = new List<string>();
         var warnings = new List<string>();
         var pending = new Stack<string>();
-        string savesDirectory = PerformanceSettingsStore.LoadProject(root).ResolveSavesPath(root);
+        string savesDirectory = (performance ?? PerformanceSettingsStore.LoadProject(root)).ResolveSavesPath(root);
         string luaLayouts = Path.Combine(root, VisualLua.LayoutDirectory);
         pending.Push(root);
         while (pending.TryPop(out string? directory))

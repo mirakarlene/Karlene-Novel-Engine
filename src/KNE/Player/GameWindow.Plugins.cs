@@ -15,13 +15,13 @@ public partial class GameWindow
     private PluginHost? playerPlugins;
     private readonly Grid pluginOverlay = new() { IsHitTestVisible = true };
     private readonly Dictionary<string, FrameworkElement> pluginViews = new(StringComparer.Ordinal);
-    private void InitializePlayerPlugins()
+    private void InitializePlayerPlugins(StartupTrace? trace = null)
     {
         if (!EngineLaunch.PluginsEnabled || !project.Engine.Security.AllowPlugins) return;
         var host = new PluginHost(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security);
         try
         {
-            host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: project.ApplicationPlugins, deferOptIn: true); playerPlugins = host;
+            host.Load(() => new EditorPluginContext(host.Api), applicationPlugins: project.ApplicationPlugins, deferOptIn: true, trace: trace); playerPlugins = host;
             GameStage.Children.Add(pluginOverlay); Panel.SetZIndex(pluginOverlay, 500);
             PreviewMouseDown += PluginMouseDown;
         }
