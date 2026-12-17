@@ -121,10 +121,11 @@ public sealed class GameAudioPlayerTests
             var window = new GameWindow(project);
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var music = ConfigureOutput("music", musicDevice);
-            var sound = ConfigureOutput("sound", soundDevice);
-            GameAudioPlayer ConfigureOutput(string field, RecordingOutput device)
+            var sound = ConfigureOutput("sfx", soundDevice);
+            GameAudioPlayer ConfigureOutput(string channel, RecordingOutput device)
             {
-                var player = (GameAudioPlayer)typeof(GameWindow).GetField(field, flags)!.GetValue(window)!;
+                // Use the lazy channel factory so the window attaches its normal completion handlers.
+                var player = (GameAudioPlayer)typeof(GameWindow).GetMethod("GetAudioPlayer", flags)!.Invoke(window, [channel])!;
                 typeof(GameAudioPlayer).GetField("createOutput", flags)!.SetValue(player, new Func<int, IWavePlayer>(_ => device));
                 typeof(GameAudioPlayer).GetField("openReader", flags)!.SetValue(player, new Func<string, WaveStream>(path => new WaveFileReader(path)));
                 return player;
