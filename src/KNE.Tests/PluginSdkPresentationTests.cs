@@ -162,7 +162,7 @@ public sealed class PluginSdkPresentationTests
             var original = (IGameSession)GetField(window, "runtime")!; await original.DisposeAsync(); SetField(window, "runtime", session);
             try
             {
-                Invoke(window, "InitializePlayerPlugins"); session.SetState(7, ["quest"]); Invoke(window, "RenderPluginScreens");
+                Invoke(window, "PreparePresentation"); session.SetState(7, ["quest"]); Invoke(window, "RenderPluginScreens");
                 var overlay = (Grid)GetField(window, "pluginOverlay")!;
                 var view = Assert.IsAssignableFrom<Border>(Assert.Single(overlay.Children.Cast<UIElement>()));
                 Assert.Equal(500, Panel.GetZIndex(overlay)); Assert.Equal(Visibility.Visible, overlay.Visibility);
