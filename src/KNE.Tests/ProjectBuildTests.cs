@@ -16,6 +16,25 @@ namespace KNE.Tests;
 public sealed class ProjectBuildTests
 {
     [Fact]
+    public void EmbeddedPlayer_UsesTheSameStableSdkAndTargetAsTheEditor()
+    {
+        // Export runs dotnet in a temporary directory, outside the checkout.
+        // Inspect the actual payload shipped in the editor, including its SDK selector.
+        using var stream = typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip");
+        Assert.NotNull(stream);
+        using var archive = new ZipArchive(stream);
+        using var selector = archive.GetEntry("global.json")!.Open();
+        using var sdk = JsonDocument.Parse(selector);
+        var options = sdk.RootElement.GetProperty("sdk");
+        Assert.Equal("11.0.100", options.GetProperty("version").GetString());
+        Assert.Equal("latestFeature", options.GetProperty("rollForward").GetString());
+        Assert.False(options.GetProperty("allowPrerelease").GetBoolean());
+        using var source = archive.GetEntry("KNE.csproj")!.Open();
+        Assert.Equal("net11.0-windows", XDocument.Load(source).Descendants("TargetFramework").Single().Value);
+        Assert.Equal(11, Environment.Version.Major);
+    }
+
+    [Fact]
     public void GraphCache_ProtectsTheArtifactAndRejectsChangedSourceOrPayload()
     {
         using var fixture = new TempProject();
@@ -210,6 +229,18 @@ public sealed class ProjectBuildTests
         }
         var info = new ProcessStartInfo(built.Executable) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, RedirectStandardOutput = true, RedirectStandardError = true }; info.ArgumentList.Add("--verify-player"); info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         string binaries = Path.GetDirectoryName(built.Executable)!;
+        if (mode != "single_file")
+        {
+            // Bundles embed the runtime config. Other profiles list either required
+            // or included frameworks depending on the selected deployment mode.
+            string config = Assert.Single(Directory.GetFiles(binaries, "*.runtimeconfig.json"));
+            using var runtime = JsonDocument.Parse(File.ReadAllText(config));
+            var options = runtime.RootElement.GetProperty("runtimeOptions");
+            Assert.Equal("net11.0", options.GetProperty("tfm").GetString());
+            var frameworks = options.GetProperty(mode == "framework_dependent" ? "frameworks" : "includedFrameworks");
+            var desktop = frameworks.EnumerateArray().Single(f => f.GetProperty("name").GetString() == "Microsoft.WindowsDesktop.App");
+            Assert.StartsWith("11.0.", desktop.GetProperty("version").GetString());
+        }
         if (mode == "single_file")
         {
             binaries = Path.Combine(fixture.Root, "bundle");

@@ -13,7 +13,7 @@ namespace KNE;
 /// <summary>A completed, owned output folder and its launchable Windows x64 executable.</summary>
 public sealed record GameBuildResult(string Directory, string Executable, string? Package);
 
-/// <summary>Publishes the shared player using the installed .NET 10 SDK; stages outputs without replacing user files.</summary>
+/// <summary>Publishes the shared player using the installed .NET 11 SDK; stages outputs without replacing user files.</summary>
 public sealed class GameBuildExporter
 {
     public Task<GameBuildResult> BuildAsync(ProjectInfo project, ProjectBuildSettings settings, string outputRoot,
@@ -222,6 +222,6 @@ public sealed class GameBuildExporter
         async Task Drain(StreamReader reader) { while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line) { if (line.Length > 2000) line = line[..2000]; lock (sync) { if (tail.Count == 12) tail.Dequeue(); tail.Enqueue(line); } log?.Invoke(line); } }
         try { await Task.WhenAll(Drain(process.StandardOutput), Drain(process.StandardError), process.WaitForExitAsync(token)).ConfigureAwait(false); }
         catch { if (!process.HasExited) process.Kill(true); await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false); throw; }
-        if (process.ExitCode != 0) throw new IOException($"{Path.GetFileName(executable)} завершился с кодом {process.ExitCode}. Для экспорта нужен .NET 10 SDK, для MSIX — Windows SDK (MakeAppx.exe).\n" + string.Join("\n", tail));
+        if (process.ExitCode != 0) throw new IOException($"{Path.GetFileName(executable)} завершился с кодом {process.ExitCode}. Для экспорта нужен .NET 11 SDK, для MSIX — Windows SDK (MakeAppx.exe).\n" + string.Join("\n", tail));
     }
 }

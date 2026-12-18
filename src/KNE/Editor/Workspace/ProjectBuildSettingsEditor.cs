@@ -39,7 +39,7 @@ internal sealed class ProjectBuildSettingsEditor : StackPanel
         UseProjectNameForBuild.IsChecked = value.UseProjectNameForBuild;
         var test = Section("Тестовый билд"); Field(test, "Режим запуска", TestMode); test.Children.Add(testHint); Field(test, "Папка тестового билда", PathRow(TestPath)); Children.Add(Card(test));
         var release = Section("Релизный билд · Windows x64"); Field(release, "Формат", ReleaseMode); release.Children.Add(releaseHint); Field(release, "Папка выходных файлов", PathRow(ReleasePath)); Field(release, "Сохранения и настройки игрока", Saves); Children.Add(Card(release));
-        Children.Add(Hint("Для сборки нужен .NET 10 SDK и доступ к пакетам NuGet. Тестовый EXE использует выбранный релизный профиль; MSIX тестируется как EXE до упаковки. Сценарии и ресурсы входят в билд, сохранения разработчика — нет."));
+        Children.Add(Hint("Для сборки нужен .NET 11 SDK и доступ к пакетам NuGet. Тестовый EXE использует выбранный релизный профиль; MSIX тестируется как EXE до упаковки. Сценарии и ресурсы входят в билд, сохранения разработчика — нет."));
         TestMode.SelectionChanged += (_, _) => Refresh(); ReleaseMode.SelectionChanged += (_, _) => Refresh(); Refresh();
     }
     internal void Saved(ProjectBuildSettings settings) { gameId = settings.GameId; InitialMetadata = ProjectExeMetadata.From(settings); }
@@ -48,7 +48,7 @@ internal sealed class ProjectBuildSettingsEditor : StackPanel
         TestPath.IsEnabled = (string?)TestMode.SelectedValue != "vm";
         testHint.Text = (string?)TestMode.SelectedValue switch { "standalone" => "Компиляция и запуск отдельного EXE тем же профилем, что и релиз.", "remote_debug" => "Standalone + JSON-соединение с вкладкой отладки: переменные, пауза, шаги и точки останова.", _ => "Быстрый запуск через Lua worker, обновление ресурсов и GPU через Veldrid-прокси. Режим по умолчанию." };
         string? mode = (string?)ReleaseMode.SelectedValue;
-        releaseHint.Text = mode switch { "framework_dependent" => "ZIP с EXE и зависимостями; игроку нужен .NET 10 Desktop Runtime x64.", "single_file" => "Один сжатый EXE с .NET. WPF не поддерживает trimming: код рантайма не обрезается. При запуске ресурсы распаковываются в кэш.", "msix" => "Пакет без цифровой подписи для последующего подписания / Microsoft Store. Нужен Windows SDK (MakeAppx). Сохранения — AppData.", "portable" => "ZIP с полным рантаймом. Данные KNE остаются в папке игры, AppData и реестр не используются.", _ => "ZIP с EXE, зависимостями и .NET Desktop Runtime; игроку не нужна установка .NET." };
+        releaseHint.Text = mode switch { "framework_dependent" => "ZIP с EXE и зависимостями; игроку нужен .NET Desktop Runtime 11 x64.", "single_file" => "Один сжатый EXE с .NET. WPF не поддерживает trimming: код рантайма не обрезается. При запуске ресурсы распаковываются в кэш.", "msix" => "Пакет без цифровой подписи для последующего подписания / Microsoft Store. Нужен Windows SDK (MakeAppx). Сохранения — AppData.", "portable" => "ZIP с полным рантаймом. Данные KNE остаются в папке игры, AppData и реестр не используются.", _ => "ZIP с EXE, зависимостями и .NET Desktop Runtime; игроку не нужна установка .NET." };
         Saves.IsEnabled = mode is not ("portable" or "msix");
         if (mode == "portable") Saves.SelectedValue = "local";
         if (mode == "msix") Saves.SelectedValue = "appdata";

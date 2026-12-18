@@ -2,7 +2,7 @@
 
 [План миграции](README.md) · [Критерии этапа 0](phase-0.md) · [Проекты и тесты](../../src/KNE.Tests/Compatibility) · [Сценарий запуска](../../src/tools/Invoke-KneCompatibility.ps1)
 
-Эти проекты фиксируют поведение KNE на ревизии `aee0101` до выделения библиотек. Три профиля можно выполнить одной командой из `src` в обычном сеансе Windows с .NET 10 SDK и PowerShell 7. Для профиля GPU нужны рабочие графические драйверы. Для экспорта нужны зависимости публикации Windows x64 в кеше NuGet или доступ к ним.
+Эти проекты фиксируют поведение KNE на ревизии `aee0101` до выделения библиотек. Три профиля можно выполнить одной командой из `src` в обычном сеансе Windows с .NET 11 SDK и PowerShell 7. Для профиля GPU нужны рабочие графические драйверы. Для экспорта нужны зависимости публикации Windows x64 в кеше NuGet или доступ к ним.
 
 ```powershell
 pwsh -NoProfile -File ./tools/Invoke-KneCompatibility.ps1 -Profile All
@@ -51,7 +51,7 @@ pwsh -NoProfile -File ./tools/Invoke-KneCompatibility.ps1 -Profile All
 
 [Контрольная DLL](../../src/KNE.Tests/Compatibility/Baseline/Contract.dll.b64) получена из [Contract.cs](../../src/KNE.Tests/Compatibility/Fixtures/E/game/plugins/Contract.cs) на `aee0101` компилятором Roslyn SDK 10.0.405 с `-target:library -nostdlib -optimize+ -deterministic`, ссылками на Release `KNE.dll` и эталонную `System.Runtime.dll` .NET 10.0.16. SHA-256 декодированной DLL равен `9DC98B4412733A05644E085523FEAD7DCB9372B8310F7678C6519081122AF4F4`. Только тест загружает эту сборку в выгружаемый `AssemblyLoadContext`, вызывает `IKnePlugin.Execute` с текущим API и проверяет освобождение контекста. В продукте по-прежнему используются исходники плагинов.
 
-[ExportTests](../../src/KNE.Tests/Compatibility/ExportTests.cs) собирает проект в отдельный временный каталог. Плеер без редактора создаёт окно, запускает worker, восстанавливает контрольную точку и возвращает `player-v1`, стабильный идентификатор игры и локальную папку сохранений. На стенде для этого режима нужен .NET Desktop Runtime 10.
+[ExportTests](../../src/KNE.Tests/Compatibility/ExportTests.cs) собирает проект в отдельный временный каталог. Плеер без редактора создаёт окно, запускает worker, восстанавливает контрольную точку и возвращает `player-v1`, стабильный идентификатор игры и локальную папку сохранений. На стенде для текущей сборки в этом режиме нужен .NET Desktop Runtime 11 x64.
 
 ## При расхождении
 

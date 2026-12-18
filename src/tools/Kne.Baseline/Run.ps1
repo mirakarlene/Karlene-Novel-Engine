@@ -37,7 +37,7 @@ try {
     }
     $machine | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$root/machine.json" -Encoding utf8
     & "$PSScriptRoot/Build.ps1"
-    $driver = Join-Path $PSScriptRoot 'bin/Release/net10.0-windows/Kne.Baseline.exe'
+    $driver = Join-Path $PSScriptRoot 'bin/Release/net11.0-windows/Kne.Baseline.exe'
     function Invoke-BaselineSeries([string] $Name, [string] $Inputs, [string] $Hosts, [int] $Pairs, [int] $Seconds) {
         & $driver (Join-Path $root $Name) $Inputs $Hosts $Pairs $Seconds
         if ($LASTEXITCODE) { throw "Failed series $Name" }

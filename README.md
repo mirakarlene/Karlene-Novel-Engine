@@ -16,13 +16,13 @@ Karlene Novel Engine (KNE) — конструктор визуальных но�
 
 ## Запуск
 
-Скачайте архив Windows x64, распакуйте его целиком и запускайте `KNE.exe` из распакованной папки. Day-сборка включает .NET Desktop Runtime. Для экспорта игры из редактора установите .NET 10 SDK. [Релизы KNE](https://github.com/mirakarlene/Karlene-Novel-Engine/releases)
+Скачайте архив Windows x64, распакуйте его целиком и запускайте `KNE.exe` из распакованной папки. Day-сборка включает .NET Desktop Runtime 11. Для игры в режиме Framework-Dependent игроку нужен .NET Desktop Runtime 11 x64. Для экспорта игры из редактора установите .NET 11 SDK. [Релизы KNE](https://github.com/mirakarlene/Karlene-Novel-Engine/releases)
 
 - **Windows x64.** Запустите `KNE.exe`.
 - **Wine на Linux или macOS.** Откройте распакованную папку в терминале и выполните `WINEPREFIX="$HOME/.wine-kne" wine ./KNE.exe`. При сбое из-за отсутствия Arial установите его командой `WINEPREFIX="$HOME/.wine-kne" winetricks arial`.
 - **Proton на Linux и Steam Deck.** Добавьте `KNE.exe` в Steam как стороннюю игру, укажите папку с EXE в качестве рабочей и выберите Proton в свойствах ярлыка на вкладке «Совместимость».
 
-Для запуска из исходников выполните `dotnet run --project KNE/KNE.csproj` из каталога `src` в Windows с .NET 10 SDK.
+Для запуска из исходников выполните `dotnet run --project KNE/KNE.csproj` из каталога `src` в Windows с .NET 11 SDK.
 
 ## Документация
 

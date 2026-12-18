@@ -18,7 +18,7 @@ string fixtures = Path.GetFullPath("KNE.Tests/Compatibility");
 string root = Path.GetFullPath(args[0]);
 if (Directory.Exists(root)) throw new IOException("Choose a new series directory: " + root);
 string tools = AppContext.BaseDirectory;
-string editor = Path.GetFullPath("KNE/bin/Release/net10.0-windows/KNE.exe");
+string editor = Path.GetFullPath("KNE/bin/Release/net11.0-windows/KNE.exe");
 string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 var manifest = File.ReadAllLines(Path.Combine(fixtures, "SHA256SUMS")).Select(s => s.Split("  "))
     .ToDictionary(p => p[0], p => p[1]);
