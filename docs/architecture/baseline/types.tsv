@@ -44,6 +44,7 @@ Editor+Player	Build	KNE.ProjectBuildSettings	Public	-	Build/ProjectBuildSettings
 Editor+Player	Build	KNE.ProjectBuildSettingsStore	Public	-	Build/ProjectBuildSettings.cs
 Editor+Player	Build	KNE.ProjectBuildWrite	Internal	-	Build/ProjectBuildMetadata.cs
 Editor+Player	Build	KNE.ProjectExeMetadata	Internal	-	Build/ProjectBuildMetadata.cs
+Core	Core	KNE.PathSafety	Public	-	PathSafety.cs
 Editor+Player	Editor	KNE.AccessibilityOption	Public	-	Editor/Accessibility/BlockAccessibility.cs
 Editor+Player	Editor	KNE.AccessibilityPreview	Public	-	Editor/Accessibility/AccessibilityPreview.cs
 Editor+Player	Editor	KNE.AccessibilitySelectedConverter	Public	-	Editor/Accessibility/AccessibilitySelectedConverter.cs
@@ -267,7 +268,6 @@ Editor+Player	Infrastructure	KNE.EngineRecoveryWindow	Internal	-	Infrastructure/
 Editor+Player	Infrastructure	KNE.EngineTraceEntry	Internal	-	Infrastructure/Diagnostics/EngineDiagnostics.cs
 Editor+Player	Infrastructure	KNE.GraphMinimapSettings	Public	-	Infrastructure/GraphMinimapSettings.cs
 Editor+Player	Infrastructure	KNE.LogBuffer	Public	-	Infrastructure/LogBuffer.cs
-Editor+Player	Infrastructure	KNE.PathSafety	Public	-	Infrastructure/PathSafety.cs
 Editor+Player	Infrastructure	KNE.ProjectSnapshot	Internal	-	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure	KNE.ProjectSnapshots	Internal	-	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure	KNE.RuntimeProfile	Internal	-	Infrastructure/Diagnostics/RuntimeProfile.cs
@@ -773,6 +773,7 @@ Tests	Tests	KNE.Tests.ProcessSessionTests	Public	-	ProcessSessionTests.cs
 Tests	Tests	KNE.Tests.ProjectAnalyzerTests	Public	-	ProjectAnalyzerTests.cs
 Tests	Tests	KNE.Tests.ProjectBrowserTests	Public	-	ProjectBrowserTests.cs
 Tests	Tests	KNE.Tests.ProjectBuildMetadataTests	Public	-	ProjectBuildMetadataTests.cs
+Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.Core.cs
 Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.Sources.cs
 Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.cs
 Tests	Tests	KNE.Tests.ProjectBuildUiTests	Public	-	ProjectBuildUiTests.cs

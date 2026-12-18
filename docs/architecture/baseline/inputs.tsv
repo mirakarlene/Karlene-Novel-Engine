@@ -217,7 +217,6 @@ Editor+Player	Infrastructure/EditorSaveSchedule.cs
 Editor+Player	Infrastructure/EditorSessionClock.cs
 Editor+Player	Infrastructure/GraphMinimapSettings.cs
 Editor+Player	Infrastructure/LogBuffer.cs
-Editor+Player	Infrastructure/PathSafety.cs
 Editor+Player	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure/StaTask.cs
 Editor+Player	Infrastructure/UserSettings.cs
@@ -266,6 +265,7 @@ Tests	NarrativeRenderingTests.cs
 Tests	NarrativeRuntimeTests.cs
 Tests	NativeGraphicsIntegrationTests.cs
 Tests	NativeGraphicsRendererTests.cs
+Core	PathSafety.cs
 Tests	PathSafetyTests.cs
 Tests	PerformanceSettingsTests.cs
 Tests	PerformanceWindowsTests.cs
@@ -317,6 +317,7 @@ Tests	ProcessSessionTests.cs
 Tests	ProjectAnalyzerTests.cs
 Tests	ProjectBrowserTests.cs
 Tests	ProjectBuildMetadataTests.cs
+Tests	ProjectBuildTests.Core.cs
 Tests	ProjectBuildTests.Sources.cs
 Tests	ProjectBuildTests.cs
 Tests	ProjectBuildUiTests.cs

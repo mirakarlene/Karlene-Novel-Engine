@@ -1,0 +1,6 @@
+Build	Assembly	Type	Destination
+Player	Game	KNE.PathSafety	KNE.Core
+Player	Game	System.Runtime.CompilerServices.IsExternalInit	System.Runtime
+Editor	KNE	KNE.PathSafety	KNE.Core
+Editor	KNE	System.Runtime.CompilerServices.IsExternalInit	System.Runtime
+Tests	KNE.Tests	System.Runtime.CompilerServices.IsExternalInit	System.Runtime

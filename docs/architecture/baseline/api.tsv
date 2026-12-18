@@ -2097,11 +2097,11 @@ Editor+Player	KNE.OptionLockSettings	Public	Property	System.String KNE.OptionLoc
 Editor+Player	KNE.OptionLockSettings	Public	Property	System.String KNE.OptionLockSettings.Value
 Editor+Player	KNE.OptionLockSettings	Public	Property	System.String KNE.OptionLockSettings.ValueType
 Editor+Player	KNE.OptionLockSettings	Public	Property	System.String KNE.OptionLockSettings.Variable
-Editor+Player	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.EnsureInside(System.String, System.String)
-Editor+Player	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.NormalizeDirectory(System.String)
-Editor+Player	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.ResolveRelative(System.String, System.String)
-Editor+Player	KNE.PathSafety	Public	Method	static void KNE.PathSafety.RejectLinks(System.String)
-Editor+Player	KNE.PathSafety	Public	Method	static void KNE.PathSafety.ValidateFileName(System.String)
+Core	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.EnsureInside(System.String, System.String)
+Core	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.NormalizeDirectory(System.String)
+Core	KNE.PathSafety	Public	Method	static System.String KNE.PathSafety.ResolveRelative(System.String, System.String)
+Core	KNE.PathSafety	Public	Method	static void KNE.PathSafety.RejectLinks(System.String)
+Core	KNE.PathSafety	Public	Method	static void KNE.PathSafety.ValidateFileName(System.String)
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static KNE.ProjectPerformanceSettings KNE.PerformanceSettingsStore.LoadProject(System.String)
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static KNE.ScenePerformanceDocument KNE.PerformanceSettingsStore.LoadScenes(System.String)
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static System.Threading.Tasks.Task KNE.PerformanceSettingsStore.SaveProjectAsync(System.String, KNE.ProjectPerformanceSettings, System.Threading.CancellationToken)

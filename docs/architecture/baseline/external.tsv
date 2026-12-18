@@ -261,6 +261,7 @@ Tests	Compatibility/PlayerTests.cs	xunit.assert
 Tests	Compatibility/PlayerTests.cs	xunit.core
 Tests	Compatibility/PluginTests.cs	PresentationFramework
 Tests	Compatibility/PluginTests.cs	System.Collections
+Tests	Compatibility/PluginTests.cs	System.Linq
 Tests	Compatibility/PluginTests.cs	System.Runtime
 Tests	Compatibility/PluginTests.cs	System.Runtime.Loader
 Tests	Compatibility/PluginTests.cs	System.Text.Json
@@ -1184,7 +1185,6 @@ Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Linq
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Runtime
 Editor+Player	Infrastructure/LogBuffer.cs	System.Collections
 Editor+Player	Infrastructure/LogBuffer.cs	System.Runtime
-Editor+Player	Infrastructure/PathSafety.cs	System.Runtime
 Editor+Player	Infrastructure/ProjectSnapshots.cs	System.Collections
 Editor+Player	Infrastructure/ProjectSnapshots.cs	System.IO.Compression
 Editor+Player	Infrastructure/ProjectSnapshots.cs	System.IO.Compression.ZipFile
@@ -1438,6 +1438,7 @@ Tests	NativeGraphicsRendererTests.cs	System.Runtime
 Tests	NativeGraphicsRendererTests.cs	WindowsBase
 Tests	NativeGraphicsRendererTests.cs	xunit.assert
 Tests	NativeGraphicsRendererTests.cs	xunit.core
+Core	PathSafety.cs	System.Runtime
 Tests	PathSafetyTests.cs	System.Diagnostics.Process
 Tests	PathSafetyTests.cs	System.Runtime
 Tests	PathSafetyTests.cs	xunit.assert
@@ -1725,11 +1726,18 @@ Tests	ProjectBuildMetadataTests.cs	System.Text.Encoding.Extensions
 Tests	ProjectBuildMetadataTests.cs	System.Text.Json
 Tests	ProjectBuildMetadataTests.cs	xunit.assert
 Tests	ProjectBuildMetadataTests.cs	xunit.core
+Tests	ProjectBuildTests.Core.cs	System.Collections
+Tests	ProjectBuildTests.Core.cs	System.IO.Compression
+Tests	ProjectBuildTests.Core.cs	System.Runtime
+Tests	ProjectBuildTests.Core.cs	System.Xml.XDocument
+Tests	ProjectBuildTests.Core.cs	xunit.assert
+Tests	ProjectBuildTests.Core.cs	xunit.core
 Tests	ProjectBuildTests.Sources.cs	System.Collections
 Tests	ProjectBuildTests.Sources.cs	System.IO.Compression
 Tests	ProjectBuildTests.Sources.cs	System.IO.Compression.ZipFile
 Tests	ProjectBuildTests.Sources.cs	System.Linq
 Tests	ProjectBuildTests.Sources.cs	System.Runtime
+Tests	ProjectBuildTests.Sources.cs	System.Runtime.Loader
 Tests	ProjectBuildTests.Sources.cs	System.Text.Json
 Tests	ProjectBuildTests.Sources.cs	System.Xml.XDocument
 Tests	ProjectBuildTests.Sources.cs	xunit.assert

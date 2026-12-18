@@ -4,6 +4,8 @@ Player	LICENSE-EXCEPTION
 Player	kne-source.files
 Player	src/Directory.Build.props
 Player	src/Directory.Packages.props
+Player	src/KNE.Core/KNE.Core.csproj
+Player	src/KNE.Core/PathSafety.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Assets.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Flow.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.GameText.cs
@@ -184,7 +186,6 @@ Player	src/KNE/Infrastructure/EditorSaveSchedule.cs
 Player	src/KNE/Infrastructure/EditorSessionClock.cs
 Player	src/KNE/Infrastructure/GraphMinimapSettings.cs
 Player	src/KNE/Infrastructure/LogBuffer.cs
-Player	src/KNE/Infrastructure/PathSafety.cs
 Player	src/KNE/Infrastructure/ProjectSnapshots.cs
 Player	src/KNE/Infrastructure/StaTask.cs
 Player	src/KNE/Infrastructure/UserSettings.cs

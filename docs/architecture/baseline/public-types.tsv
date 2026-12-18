@@ -71,7 +71,6 @@ Player	Game	Infrastructure	KNE.EditorLauncher
 Player	Game	Infrastructure	KNE.EditorPreferences
 Player	Game	Infrastructure	KNE.GraphMinimapSettings
 Player	Game	Infrastructure	KNE.LogBuffer
-Player	Game	Infrastructure	KNE.PathSafety
 Player	Game	Infrastructure	KNE.UserSettings
 Player	Game	Infrastructure	KNE.UserSettingsStore
 Player	Game	Language	KNE.CalculationCompiler
@@ -313,7 +312,6 @@ Editor	KNE	Infrastructure	KNE.EditorLauncher
 Editor	KNE	Infrastructure	KNE.EditorPreferences
 Editor	KNE	Infrastructure	KNE.GraphMinimapSettings
 Editor	KNE	Infrastructure	KNE.LogBuffer
-Editor	KNE	Infrastructure	KNE.PathSafety
 Editor	KNE	Infrastructure	KNE.UserSettings
 Editor	KNE	Infrastructure	KNE.UserSettingsStore
 Editor	KNE	Language	KNE.CalculationCompiler
@@ -483,3 +481,4 @@ Editor	KNE	Runtime	KNE.TriggerSettings
 Editor	KNE	Runtime	KNE.TriggerSignal
 Editor	KNE	Runtime	KNE.VisualAnimation
 Editor	KNE	Runtime	KNE.VisualMotion
+Core	KNE.Core	Core	KNE.PathSafety
