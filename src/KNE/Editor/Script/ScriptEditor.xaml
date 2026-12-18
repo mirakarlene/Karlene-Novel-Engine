@@ -116,6 +116,9 @@
                                 <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock x:Name="ChoiceAlignmentLabel" Text="Центрирование текста"/>
+                        <ComboBox x:Name="ChoiceAlignmentInput" Margin="0,3,0,8" SelectionChanged="ChoiceAlignment_Changed"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=ChoiceAlignmentLabel}"/>
                         <Separator Margin="0,0,0,8"/>
                         <StackPanel x:Name="ChoiceRows"/>
                         <Button x:Name="AddChoiceOptionButton" Content="Добавить вариант" Margin="0,4,0,8"

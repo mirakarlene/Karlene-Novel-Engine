@@ -28,6 +28,7 @@ internal sealed class GameplayUiPresenter
     private GameplayUiConfiguration[]? rendered;
     private Button[] renderedChoices = [];
     private ChoicePlacement? renderedChoicePlacement;
+    private ChoiceTextAlignment? renderedChoiceAlignment;
     private Grid? centeredChoiceArea;
 
     public GameplayUiPresenter(Grid scene, Border dialogue, TextBlock speaker, TextBlock text, StackPanel choices,
@@ -42,7 +43,8 @@ internal sealed class GameplayUiPresenter
     {
         var currentChoices = choices.Children.OfType<Button>().ToArray();
         var placement = story.Kind == "choice" ? story.ChoicePlacement : null;
-        if (placement == renderedChoicePlacement && currentChoices.SequenceEqual(renderedChoices) &&
+        var alignment = story.Kind == "choice" ? story.ChoiceTextAlignment : null;
+        if (placement == renderedChoicePlacement && alignment == renderedChoiceAlignment && currentChoices.SequenceEqual(renderedChoices) &&
             (ReferenceEquals(rendered, visuals.UiConfigurations) || rendered is not null && rendered.SequenceEqual(visuals.UiConfigurations))) return;
         var focused = Keyboard.FocusedElement as UIElement;
         Restore();
@@ -73,16 +75,33 @@ internal sealed class GameplayUiPresenter
                 ApplyButton(button, entry.Style, position: true);
             }
         }
+        // The block's setting takes precedence over Configure Button for text only. Stretch
+        // the label so wrapped lines can align against the button's full content width.
+        if (alignment is { } choiceAlignment)
+            foreach (var button in currentChoices)
+            {
+                Set(button, Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch);
+                if (button.Content is TextBlock label)
+                    Set(label, TextBlock.TextAlignmentProperty, choiceAlignment switch
+                    {
+                        ChoiceTextAlignment.Right => TextAlignment.Right,
+                        ChoiceTextAlignment.Center => TextAlignment.Center,
+                        ChoiceTextAlignment.Justify => TextAlignment.Justify,
+                        _ => TextAlignment.Left
+                    });
+            }
         rendered = visuals.UiConfigurations;
         renderedChoices = currentChoices;
         renderedChoicePlacement = placement;
+        renderedChoiceAlignment = alignment;
         if (focused is { IsVisible: true, IsEnabled: true, IsKeyboardFocused: false }) focused.Focus();
     }
 
     public void Reset()
     {
         var focused = Keyboard.FocusedElement as UIElement;
-        Restore(); rendered = null; renderedChoices = []; renderedChoicePlacement = null; if (ownsCache) assets.Clear();
+        Restore(); rendered = null; renderedChoices = []; renderedChoicePlacement = null; renderedChoiceAlignment = null;
+        if (ownsCache) assets.Clear();
         if (focused is { IsVisible: true, IsEnabled: true, IsKeyboardFocused: false }) focused.Focus();
     }
 

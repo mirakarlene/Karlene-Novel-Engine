@@ -193,6 +193,14 @@ public sealed class ScriptEditorTests
             Assert.Equal(ChoicePlacement.AboveCenter, choice.ChoicePlacement);
             placement.SelectedIndex = 1;
             Assert.Equal(ChoicePlacement.Dialogue, choice.ChoicePlacement);
+            var alignment = (ComboBox)editor.FindName("ChoiceAlignmentInput");
+            Assert.Equal(0, alignment.SelectedIndex);
+            alignment.SelectedIndex = 1;
+            Assert.Equal(ChoiceTextAlignment.Right, choice.ChoiceTextAlignment);
+            Click(editor, "UndoButton");
+            Assert.Null(editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).ChoiceTextAlignment);
+            Click(editor, "RedoButton");
+            Assert.Equal(ChoiceTextAlignment.Right, editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).ChoiceTextAlignment);
             Assert.Contains("*", ((TextBlock)editor.FindName("DocumentTitle")).Text);
             Connect(canvas, "start", 0, choice.Id);
             Connect(canvas, choice.Id, 0, "dialogue");
@@ -222,6 +230,7 @@ public sealed class ScriptEditorTests
             Assert.Equal("Алиса", editor.Document.Graph!.Nodes.Single(n => n.Id == "dialogue").Speaker);
             Assert.Equal(choice.Id, editor.Document.Graph.Nodes.Single(n => n.Id == "start").Next);
             Assert.Equal(ChoicePlacement.Dialogue, editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).ChoicePlacement);
+            Assert.Equal(ChoiceTextAlignment.Right, editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).ChoiceTextAlignment);
             Assert.Equal(new[] { "Домой", "Конец" },
                 editor.Document.Graph.Nodes.Single(n => n.Id == choice.Id).Options.Select(o => o.Text));
             Select(canvas, choice.Id);

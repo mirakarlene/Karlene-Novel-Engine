@@ -202,7 +202,7 @@ public sealed class ChoiceRuntimeTests
     public async Task Worker_TransportsLocksTimerAndSaveReplay_AndRejectsDisabledWithoutKillingSession()
     {
         var request = Request(new OptionLockSettings(), new ChoiceSettings { Seconds = 2, TimerDisplay = "numeric" })
-            with { Placement = ChoicePlacement.AboveCenter };
+            with { Placement = ChoicePlacement.AboveCenter, TextAlignment = ChoiceTextAlignment.Center };
         using var fixture = Scene(request, "state.locked=true");
         var project = await fixture.LoadAsync();
         await using var worker = new ProcessGameSession(project, _ => { });
@@ -212,12 +212,14 @@ public sealed class ChoiceRuntimeTests
         Assert.Equal(process, worker.WorkerProcessId);
         Assert.Equal("choice", worker.Story.Kind);
         Assert.Equal(ChoicePlacement.AboveCenter, worker.Story.ChoicePlacement);
+        Assert.Equal(ChoiceTextAlignment.Center, worker.Story.ChoiceTextAlignment);
         await worker.TickAsync(.5);
         Assert.Equal(1.5, worker.Story.ChoiceTimer!.RemainingSeconds);
         var checkpoint = await worker.GetCheckpointAsync();
         await using var restored = new ProcessGameSession(project, _ => { });
         await restored.RestoreAsync(checkpoint);
         Assert.Equal(ChoicePlacement.AboveCenter, restored.Story.ChoicePlacement);
+        Assert.Equal(ChoiceTextAlignment.Center, restored.Story.ChoiceTextAlignment);
         Assert.Equal("numeric", restored.Story.ChoiceTimer!.Display);
         Assert.False(restored.Story.ChoiceOptions![0].IsEnabled);
         await restored.TickAsync(1.5);
@@ -295,22 +297,26 @@ public sealed class ChoiceRuntimeTests
 public sealed class ChoiceCompilerTests
 {
     [Theory]
-    [InlineData(ScriptNodeKind.Choice, null)]
-    [InlineData(ScriptNodeKind.Choice, ChoicePlacement.AboveCenter)]
-    [InlineData(ScriptNodeKind.TimedChoice, ChoicePlacement.Dialogue)]
-    public async Task GraphChoice_BlankAnswerKeepsItsBranchAndPlacement(ScriptNodeKind kind, ChoicePlacement? placement)
+    [InlineData(ScriptNodeKind.Choice, null, null)]
+    [InlineData(ScriptNodeKind.Choice, null, ChoiceTextAlignment.Left)]
+    [InlineData(ScriptNodeKind.Choice, ChoicePlacement.AboveCenter, ChoiceTextAlignment.Right)]
+    [InlineData(ScriptNodeKind.TimedChoice, ChoicePlacement.Dialogue, ChoiceTextAlignment.Justify)]
+    public async Task GraphChoice_BlankAnswerKeepsItsBranchPlacementAndAlignment(ScriptNodeKind kind, ChoicePlacement? placement, ChoiceTextAlignment? alignment)
     {
         using var fixture = new TempProject();
         var graph = Graph();
         var node = graph.Nodes.Single(node => node.Id == "choice");
         node.Kind = kind;
         node.ChoicePlacement = placement;
+        node.ChoiceTextAlignment = alignment;
         node.Options[1].Text = "";
         var parsed = VisualScript.Parse(graph.Serialize());
         Assert.Equal(placement, parsed.Nodes.Single(node => node.Id == "choice").ChoicePlacement);
+        Assert.Equal(alignment, parsed.Nodes.Single(node => node.Id == "choice").ChoiceTextAlignment);
         await using var runtime = new LuaRuntime(await VisualScriptTests.LoadGraphAsync(fixture, parsed), _ => { }, interactive: true);
         await runtime.StartAsync();
         Assert.Equal(placement, runtime.Story.ChoicePlacement);
+        Assert.Equal(alignment, runtime.Story.ChoiceTextAlignment);
         Assert.Equal("", runtime.Story.Options[1]);
         await runtime.ChooseAsync(2);
         Assert.Equal("second", runtime.Story.Text);

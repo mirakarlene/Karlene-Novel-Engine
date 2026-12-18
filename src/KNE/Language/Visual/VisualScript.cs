@@ -158,6 +158,7 @@ public sealed partial class VisualScript
                 if (SystemBlocks.All.ContainsKey(node.Kind)) _ = SystemBlocks.Compile(node);
                 node.ChoiceSettings?.Validate();
                 if (node.ChoicePlacement is { } placement && !Enum.IsDefined(placement)) throw new ArgumentException("Неизвестное расположение ответов.");
+                if (node.ChoiceTextAlignment is { } alignment && !Enum.IsDefined(alignment)) throw new ArgumentException("Неизвестное центрирование текста ответа.");
                 foreach (var option in node.Options) option.Lock?.Validate();
             }
             catch (ArgumentException error) { Fail(node, error.Message); }
@@ -383,6 +384,9 @@ public sealed class ScriptNode
     /// <summary>Null preserves the layout of choices authored before placement was configurable.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ChoicePlacement? ChoicePlacement { get; set; }
+    /// <summary>Null preserves the alignment of choices authored before this setting.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChoiceTextAlignment? ChoiceTextAlignment { get; set; }
 
     /// <summary>Dialogue text or the question displayed by a choice.</summary>
     public string Text { get; set; } = "";
