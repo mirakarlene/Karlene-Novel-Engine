@@ -118,7 +118,14 @@ public sealed class PlayerTests
             for (int i = 0; i < 3; i++)
                 Assert.InRange(before[i] + after[i], 249, 261);
             await window.ContinueDialogueAsync();
-            await Until(() => Find<Border>(window, "MenuOverlay").IsVisible);
+            // Visibility changes before WPF has replaced the retained visuals and finished
+            // the menu fade. Capturing at that point can still include the previous sprite.
+            var overlay = Find<Border>(window, "MenuOverlay");
+            var start = Find<Button>(window, "StartButton");
+            await Field<Task>(window, "openingPreparation").WaitAsync(TimeSpan.FromSeconds(20));
+            await Until(() => overlay.IsVisible && overlay.Opacity == 1 && start.IsVisible && start.IsEnabled && start.ActualWidth > 0);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            window.UpdateLayout();
             Assert.Empty(presenter.ActiveProgramPaths);
             Assert.Null(actor.Source);
             Assert.Null(Find<Image>(window, "BackgroundImage").Source);
