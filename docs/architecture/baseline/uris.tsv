@@ -1,0 +1,16 @@
+Build	File	Literal
+Editor+Player	Build/GameBuildExporter.cs	PlayerContent/**/*.xaml
+Editor+Player	Editor/Dialogs/ProjectTemplateDialog.cs	/KNE;component/Editor/Dialogs/ProjectCreationCards.xaml
+Editor+Player	Editor/Themes/EditorTheme.cs	/KNE;component/Editor/Themes/
+Editor+Player	Editor/Themes/EditorTheme.cs	EditorStyles.xaml
+Editor+Player	Editor/Themes/EditorTheme.cs	Theme.xaml
+Editor+Player	Editor/Workspace/WindowsFileIcons.cs	shell32.dll
+Editor+Player	Editor/Workspace/WindowsFileIcons.cs	user32.dll
+Editor+Player	Graphics/Direct3D9Surface.cs	d3d9.dll
+Editor+Player	Graphics/Direct3D9Surface.cs	user32.dll
+Editor+Player	Infrastructure/WineCompatibility.cs	ntdll.dll
+Editor+Player	Player/GameTerminal.cs	kernel32.dll
+Editor+Player	Player/GameWindow.VmPlacement.cs	user32.dll
+Editor+Player	Player/TestPauseShortcut.cs	kernel32.dll
+Editor+Player	Player/TestPauseShortcut.cs	user32.dll
+Editor+Player	Runtime/Diagnostics/GameStartupDiagnostics.cs	ntdll.dll

@@ -1,0 +1,73 @@
+# Циклы и ограничения разделения
+
+[Карта зависимостей](dependencies.md) · [Области](baseline/areas.tsv) · [Компоненты типов](baseline/cycles.tsv) · [Состав каждой компоненты](baseline/members.tsv) · [Места использования](baseline/edges.tsv)
+
+## Как читать результаты
+
+На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
+
+В редакторе и плеере все 11 областей образуют одну компоненту. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure. В обеих сборках 34 из 82 направлений между областями идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 34 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
+
+## Обратные направления
+
+В первом столбце указана область, которой предстоит изменить зависимость. В `areas.tsv` есть конкретная пара типов и файл со строкой для каждого направления. При переносе сверьте все пары в `edges.tsv` и повторите анализ. В таблице приведён первый шаг для каждого направления.
+
+| Владелец → цель | Зависимость | Первый шаг |
+| --- | --- | --- |
+| Analysis → Editor | ScriptDocument | Передавать анализатору исходный текст, путь и представление графа без открытия документа |
+| Analysis → Host | SyntaxCheckSession → App | Передавать фабрику запуска процесса проверки синтаксиса |
+| Build → Host | GameBuildExporter → App | Источник потока с архивом сборки предоставить из хоста |
+| Graphics → Editor | GraphicsAtlas → WelcomeArtCache | Оставить подбор графики приветствия в редакторе, передавать слою уже подготовленные данные |
+| Graphics → Player | GraphicsFrameClock → GameWindow | Передать политику учёта показанного кадра и убрать распознавание конкретного окна |
+| Graphics → Rendering | SceneAssetCache → GameplayUiConfiguration | Собирать список ресурсов интерфейса в представлении. Кеш получает ключи и их версии |
+| Infrastructure → Editor | RuntimeProfile → PreviewLocation | Преобразовывать координаты исходника на стороне потребителя. Настройки тем и горячих клавиш перенести к редактору |
+| Infrastructure → Graphics | GraphMinimapSettings → GraphicsOption | Отделить данные настроек и допустимые значения от вспомогательного типа графического UI |
+| Infrastructure → Host | EngineLaunch → App | Передавать путь и способ запуска из точки входа с учётом переименованного плеера |
+| Infrastructure → Projects | UserSettingsStore → ProjectConfiguration | Отделить параметры JSON локальных настроек от данных проекта |
+| Infrastructure → Runtime | EngineDiagnostics → GameErrorReport | Вынести общие поля отчёта. Детали ошибок игры и плагинов формировать у источника |
+| Language → Editor | ShaderGraphCompiler → BlockLibrary | Вынести фабрику узлов, описания и категории из визуальной библиотеки. Файлы получать по контракту чтения исходника |
+| Language → Graphics | CompiledShaderGraph → NativeGraphicsRenderer | Перенести генерацию HLSL и пару вершинного и фрагментного кода в адаптер компиляции шейдера |
+| Language → Player | SystemBlocks → VideoSkipShortcut | Формат сочетания клавиш перенести в контракт сценария, обработчик оставить в плеере |
+| Language → Rendering | ScriptNode → GameplayUiStyle | Разделить сериализуемые параметры оформления и применение стиля |
+| Language → Runtime | ScriptNode → CharacterProfile, ChoiceSettings | Перенести данные узлов в контракты графа. Сохранить значения перечислений. Исполнение и дешифрование предоставлять отдельно |
+| Player → Build | StandalonePlayer → GameBuildExporter | Выделить безопасную распаковку контента. Проверять обход путей и повторяющиеся записи |
+| Player → Editor | GameConsoleShortcut → EditorHotkeys | Отделить разбор сочетаний. Позиции, метрики и запросы игроку передавать через контракты плеера |
+| Player → Host | StandalonePlayer → App | Источник манифеста и контента задавать при запуске |
+| Projects → Analysis | SceneRenaming → SceneNavigationSource | Перенести поиск ссылок в общий разбор сценария. Проверки текста оставить анализатору |
+| Projects → Build | ProjectSettingsTransaction → ProjectBuildMetadata | Формат метаданных отдать модели проекта, операции публикации оставить экспортёру |
+| Projects → Editor | GameTextCatalog → ScriptDocument | Читать снимки исходников. Запросы значков Windows оставить браузеру файлов |
+| Projects → Graphics | EngineSettings → PerformanceSettingsStore | Выделить сериализуемые настройки производительности и адаптер загрузки |
+| Projects → Language | ProjectInfo → VisualLua | Контракт project.json вынести первым. Выбор парного файла и чтение графов оставить в службе загрузки |
+| Projects → Player | ProjectChangeMonitor → RuntimeStartupLog | Передавать правило обработки служебных файлов, сохранить видимость log.txt |
+| Projects → Rendering | EngineSettings → ThemePalettes | Отделить значения палитры проекта от построения визуальных ресурсов |
+| Projects → Runtime | AppearanceDocument → ResourcePaths | Начать с проверки путей ресурсов над Core. Состояние сессии отделить от настроек проекта |
+| Rendering → Editor | SceneShaderPresenter → ScriptDocument | Передавать подготовленную программу шейдера. Поставщика темы задавать на уровне приложения |
+| Rendering → Player | SceneShaderPresenter → GameWindow | Заменить зависимость от окна параметрами области вывода и событиями жизненного цикла |
+| Runtime → Analysis | GameScripts → SceneNavigationSource | Передать общий индекс переходов и сведений о системных вызовах. Сохранить порядок предзагрузки |
+| Runtime → Editor | ProcessGameSession → EditorPreviewSource | Отделить DTO предпросмотра, позиции и поиска от UI. Затем выделить общие правила чтения скриптов и адаптеры блоков плагинов |
+| Runtime → Graphics | GameSaveStore → PerformanceSettingsStore | Передавать согласованную политику сохранений и снимок настроек сцены |
+| Runtime → Player | GameSystemServices → StandalonePlayer | Передать данные запуска, интерфейс запросов и приёмник диагностики. Исключить прямой доступ к GameWindow |
+| Runtime → Rendering | LuaRuntime → GameplayUiConfiguration | Возвращать данные игровых экранов. Их измерение и применение оставить представлению |
+
+## Компоненты внутри областей
+
+Крупнейшая компонента `KNE.AnimatedBackground` охватывает 208 типов редактора и 151 тип плеера. Начальная связь для проверки в обеих сборках — `EngineLaunch → App`. После её отделения нужно повторно проверить пути через `GameBuildExporter`, `StandalonePlayer` и `SyntaxCheckSession`. Начинать выделение библиотек можно с групп, не требующих полного разрыва этой компоненты.
+
+Остальные компоненты локальны для одной области. Их можно переносить вместе до появления реального требования разделять типы. В первых семи строках ниже компоненты совпадают в обеих сборках. Последние пять выделяются отдельно в плеере, в редакторе их типы входят в большую компоненту.
+
+| Владелец | Пример пары или группы | Граница переноса |
+| --- | --- | --- |
+| Runtime | DialogueJournal ↔ DialogueJournalSnapshot | Отделять данные от методов построения журнала перед выделением хранения |
+| Player | OpenAlTrack ↔ CurrentDevice | Сохранить одного владельца устройства и потока |
+| Infrastructure | RuntimeProfile ↔ Timing | Оставить событие и замер в Diagnostics |
+| Editor | ScriptImportConverter ↔ RenPyParser | Переносить парсер со службой импорта |
+| Runtime | StartupScope ↔ StartupTrace | Переносить вместе в Diagnostics, сохранить родительские ID |
+| Runtime | TriggerSettings ↔ TriggerSignal | Отделить данные триггера от WPF-ввода |
+| Editor | WindowsFileIcons ↔ IconHandle | Оставить владение нативным дескриптором в платформенном адаптере |
+| Editor | BlockLibraryPreferenceStore → BlockLibraryPreferences | Передавать снимок предпочтений без вызовов UI из хранилища |
+| Language | KrlCodeEditor → BracketRenderer | Оставить интеграцию AvalonEdit и визуальные части в редакторе |
+| Editor | ProjectLifecycleEditor ↔ ProjectMetadataEditor | Общие проверки и привязки полей отделить от контролов |
+| Editor | ProjectTranslationsWindow ↔ Row | Оставить модель строки с редактором переводов |
+| Editor | ScriptEditor ↔ ChoiceDrag | Сохранить состояние перетаскивания в UI, в граф передавать операцию смены порядка |
+
+Результат разделения проверять одновременно на двух уровнях. У нового проекта нет цикла ссылок MSBuild. У перенесённой группы типов нет обратного пути в приложении через конкретные классы, строки имён, XAML и загрузку ресурсов.
