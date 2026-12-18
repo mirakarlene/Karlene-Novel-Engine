@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyPaths : IKnePlugin
+{
+    public static string Check(string root)
+    {
+        string directory = PathSafety.NormalizeDirectory(path: root);
+        PathSafety.ValidateFileName(name: "scene.krl");
+        string file = PathSafety.ResolveRelative(root: directory, relativePath: "scene.krl");
+        PathSafety.RejectLinks(path: file);
+        return PathSafety.EnsureInside(root: directory, path: file);
+    }
+
+    public void Execute(IPluginContext context) => context.Set("legacy", Check(context.ProjectDirectory));
+}

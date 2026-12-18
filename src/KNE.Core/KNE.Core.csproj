@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>KNE</RootNamespace>
+    <!-- A single-file player must not require a separate Core symbols file. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- The first foundation module is a leaf. Check declared dependencies even
+       if they supply no compile assets, then check the resolved references
+       so an indirect assembly or a local HintPath cannot bypass the rule. -->
+  <Target Name="CheckKneCoreDependencies" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
+      <_UnexpectedAssembly Include="@(ReferencePathWithRefAssemblies)"
+                           Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <Error Code="KNE1201" Condition="'$(TargetFramework)' != 'net11.0' or '$(UseWPF)' == 'true' or '$(UseWindowsForms)' == 'true'"
+           Text="KNE.Core requires net11.0 without a desktop UI framework." />
+    <Error Code="KNE1202" Condition="'@(ProjectReference)@(PackageReference)@(_UnexpectedFramework)@(_UnexpectedAssembly)' != ''"
+           Text="KNE.Core permits only Microsoft.NETCore.App. Unexpected dependencies: @(ProjectReference) @(PackageReference) @(_UnexpectedFramework) @(_UnexpectedAssembly)" />
+  </Target>
+</Project>

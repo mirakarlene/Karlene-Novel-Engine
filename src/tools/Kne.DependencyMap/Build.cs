@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Text.Json;
 using System.Xml.Linq;
 
@@ -45,6 +46,8 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
         Run(repo, "git", "archive", "--format=zip", "-o", archive, "HEAD", "src", "LICENSE", "LICENSE-EXCEPTION");
         ZipFile.ExtractToDirectory(archive, checkout);
         string src = Path.Combine(checkout, "src");
+        var core = Compile(stage, Path.Combine(src, "KNE.Core", "KNE.Core.csproj"), "Core");
+        report.Analyze(core);
         var editor = Compile(stage, Path.Combine(src, "KNE", "KNE.csproj"), "Editor");
         report.Analyze(editor);
         var tests = Compile(stage, Path.Combine(src, "KNE.Tests", "KNE.Tests.csproj"), "Tests");
@@ -52,7 +55,10 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
 
         // Use the actual embedded sources and exporter, not a second hand-written set of player flags.
         // Prepare the minimal framework-dependent compile fixture. No user project or scripts are executed.
-        // Loading by path locks KNE.dll on Windows until the analyzer process exits.
+        // The exporter now calls into Core. Load the snapshot's dependency in
+        // memory so Windows can still delete the checkout after this analysis.
+        using (var stream = File.OpenRead(core.Property("TargetPath")))
+            AssemblyLoadContext.Default.LoadFromStream(stream);
         var assembly = Assembly.Load(File.ReadAllBytes(editor.Property("TargetPath")));
         string player;
         using (var stream = assembly.GetManifestResourceStream("KNE.BuildSource.zip")!)

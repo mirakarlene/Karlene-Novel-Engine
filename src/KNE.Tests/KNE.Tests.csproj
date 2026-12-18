@@ -18,5 +18,6 @@
     <Compile Remove="Compatibility/Fixtures/**/*.cs" />
     <ProjectReference Include="../KNE/KNE.csproj" />
     <EmbeddedResource Include="../examples/plugins/*" LogicalName="SdkExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="PathSafetyContract/*" WithCulture="false" LogicalName="PathSafetyContract.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

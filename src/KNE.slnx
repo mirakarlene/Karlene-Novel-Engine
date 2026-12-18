@@ -8,4 +8,5 @@
     <Project Path="KNE.Tests/KNE.Tests.csproj" />
   </Folder>
   <Project Path="KNE/KNE.csproj" />
+  <Project Path="KNE.Core/KNE.Core.csproj" />
 </Solution>

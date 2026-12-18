@@ -8,7 +8,7 @@ internal sealed partial class Report
     // Provisional order for extracting modules. A dependency pointing backwards needs a contract,
     // a moved type or a higher-level adapter. This is not a proposed chain of project references.
     private static readonly string[] Order =
-        ["Host", "Editor", "Build", "Player", "Analysis", "Rendering", "Graphics", "Runtime", "Language", "Projects", "Infrastructure"];
+        ["Host", "Editor", "Build", "Player", "Analysis", "Rendering", "Graphics", "Runtime", "Language", "Projects", "Infrastructure", "Core"];
 
     private void MapCycles(string role, Dictionary<string, string> owners, Dictionary<(string From, string To), string> edges)
     {

@@ -3,6 +3,7 @@
 
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.Loader;
 using System.Xml.Linq;
 using Xunit;
 
@@ -10,6 +11,25 @@ namespace KNE.Tests;
 
 public sealed partial class ProjectBuildTests
 {
+    private static void AssertLegacyGameBinding(string game)
+    {
+        // Bind against the shipped files, not KNE.Tests' own copy of KNE.Core.
+        // Streams leave the temporary export deletable before the next GC.
+        var loader = new AssemblyLoadContext("Game-ba7240a", isCollectible: true);
+        try
+        {
+            using var library = File.OpenRead(Path.Combine(game, "KNE.Core.dll"));
+            var core = loader.LoadFromStream(library);
+            using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
+            var host = loader.LoadFromStream(app);
+            Assert.Same(core.GetType("KNE.PathSafety", true), host.GetType("KNE.PathSafety", true));
+            var old = Compatibility.PluginTests.LoadLegacyPaths(loader, "Game");
+            var check = old.GetType("LegacyPaths", true)!.GetMethod("Check")!;
+            Assert.Equal(Path.Combine(game, "scene.krl"), check.Invoke(null, [game]));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static Stream OpenEditorSources() =>
         typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
         ?? throw new InvalidDataException("Missing KNE.BuildSource.zip");
@@ -19,9 +39,11 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
             Assert.Contains(required, paths);
+        Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
 
         // These files can exist during publication but never belong in the engine's source distribution.
         string[] excluded = ["bin", "obj", ".kne", "examples", "KNE.Tests", "PlayerContent", "saves", "game.ico",
@@ -106,7 +128,7 @@ public sealed partial class ProjectBuildTests
         string entry = GameBuildExporter.ExtractPlayerSource(zip, root, default);
         string targets = Path.Combine(entry, "BuildSource.targets");
         var build = XDocument.Load(targets);
-        var projects = build.Descendants("KnePlayerProject").Single().Parent!;
+        var projects = build.Descendants("KnePlayerProject").First().Parent!;
         foreach (string name in registerC ? new[] { "B", "C" } : ["B"])
             projects.Add(new XElement("KnePlayerProject", new XAttribute("Include", $"$(MSBuildThisFileDirectory)../{name}/{name}.csproj")));
         build.Save(targets);

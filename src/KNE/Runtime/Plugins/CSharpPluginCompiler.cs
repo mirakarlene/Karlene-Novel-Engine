@@ -111,7 +111,10 @@ internal sealed class CSharpPluginCompiler : IDisposable
     private static MetadataReference[] CreateReferences()
     {
         var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Append(typeof(IKnePlugin).Assembly.Location).Distinct(StringComparer.OrdinalIgnoreCase);
+            // Roslyn needs the defining assembly as well as the host's type forwarder.
+            .Append(typeof(IKnePlugin).Assembly.Location)
+            .Append(typeof(PathSafety).Assembly.Location)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
         return paths.Select(ReadReference).ToArray();
 
         static MetadataReference ReadReference(string path)

@@ -165,7 +165,17 @@ public sealed partial class ProjectBuildTests
             var png = new System.Windows.Media.Imaging.PngBitmapEncoder(); png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
             using var file = File.Create(Path.Combine(fixture.ProjectPath, "icon.png")); png.Save(file);
         });
-        fixture.Write("game/plugins/smoke.cs", "using KNE; public sealed class ExportPlugin : IKnePlugin { public void Execute(IPluginContext context) { context.Set(\"exported\", \"exported game\"); } }");
+        fixture.Write("game/plugins/smoke.cs", """
+            using KNE;
+            public sealed class ExportPlugin : IKnePlugin
+            {
+                public void Execute(IPluginContext context)
+                {
+                    PathSafety.ValidateFileName("scene.krl");
+                    context.Set("exported", "exported game");
+                }
+            }
+            """);
         fixture.Write("saves/private.json", "developer-progress"); fixture.Write(".kne/private.txt", "private"); fixture.Write(".git/config", "private"); fixture.Write(".kne/plugin-assets/resource.txt", "asset");
         var settings = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N"), ReleaseMode = mode, Author = "Автор $(UNDEFINED); 100%", Team = "Команда", Version = "2.3.4", ReleasePath = Path.Combine(fixture.Root, "Сборка проекта"), UseProjectNameForBuild = mode != "portable" };
         await ProjectBuildSettingsStore.SaveAsync(fixture.ProjectPath, settings);
@@ -204,6 +214,7 @@ public sealed partial class ProjectBuildTests
             using var playerMetadata = new PEReader(playerAssembly);
             var manifest = playerMetadata.GetMetadataReader();
             Assert.Equal("Game", manifest.GetString(manifest.GetAssemblyDefinition().Name));
+            AssertLegacyGameBinding(Path.GetDirectoryName(built.Executable)!);
             Assert.DoesNotContain(manifest.ManifestResources, entry =>
                 manifest.GetString(manifest.GetManifestResource(entry).Name) == "KNE.BuildSource.zip");
             Assert.Contains(manifest.ManifestResources, entry =>

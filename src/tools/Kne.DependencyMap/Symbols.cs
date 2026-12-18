@@ -43,6 +43,7 @@ internal sealed partial class Report
         var authored = trees.Where(t => !t.FilePath.StartsWith("obj/", StringComparison.OrdinalIgnoreCase) &&
             !t.FilePath.StartsWith("../", StringComparison.Ordinal) && !Path.IsPathRooted(t.FilePath)).ToArray();
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+        var modules = new Dictionary<string, string>(StringComparer.Ordinal);
         var edges = new Dictionary<(string From, string To), string>();
         var restricted = new Dictionary<(string From, string To), string>();
         foreach (var tree in authored)
@@ -55,7 +56,7 @@ internal sealed partial class Report
                 if (node is not (BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)) continue;
                 if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type) continue;
                 string name = Name(type);
-                string owner = role == "Tests" ? role : Area(file);
+                string owner = role is "Tests" or "Core" ? role : Area(file);
                 if (Candidate(file, name) is string candidate)
                     Add("candidates", "Module Type File", role, candidate, name, file);
                 if (!owners.TryAdd(name, owner) && owners[name] != owner)
@@ -114,6 +115,14 @@ internal sealed partial class Report
                     Add("dynamic", "At Symbol Expression", role, at, target.Name + "." + symbol.Name, anchor.ToString());
                 }
 
+                // Preserve witnesses for moved types separately from intra-assembly
+                // cycles. A reference to Core is not a generated declaration.
+                if (assembly == "KNE.Core" && role != "Core")
+                {
+                    modules[to] = "Core";
+                    if (edges.TryAdd((from, to), at)) Add("module-uses", "Source Assembly Target At", role, from, assembly, to, at);
+                    continue;
+                }
                 if (assembly != compilation.AssemblyName && !(role == "Tests" && assembly == "KNE"))
                 {
                     Add("external", "File Assembly", role, file, assembly);
@@ -141,13 +150,15 @@ internal sealed partial class Report
         foreach (var (pair, at) in edges)
             Add("edges", "Source Target At InternalAt", role, pair.From, pair.To, at, restricted.GetValueOrDefault(pair, "-"));
         Console.WriteLine($"{role}: {authored.Length} files, {owners.Count} types, {edges.Count} pairs");
+        // Include sibling targets in the area graph without counting them
+        // again as declarations of the consuming project.
+        foreach (var (name, area) in modules) owners.Add(name, area);
         if (role != "Tests") MapCycles(role, owners, edges);
     }
 
     // Phase 1 moves individual declarations, not entire folders. ResourcePaths shares a file with runtime state.
     private static string? Candidate(string file, string name) => file switch
     {
-        "Infrastructure/PathSafety.cs" => "Core",
         "Language/LuaSource.cs" or "Language/LuaIndentation.cs" or "Language/LuaSyntax.cs" or
             "Language/InlineText.cs" => "Scripting.Syntax",
         "Runtime/Worker/StartupTiming.cs" or "Infrastructure/Diagnostics/RuntimeProfile.cs" => "Diagnostics",

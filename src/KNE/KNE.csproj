@@ -23,6 +23,9 @@
     <IncludeSourceRevisionInInformationalVersion Condition="'$(IncludeSourceRevisionInInformationalVersion)' == ''">false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="System.Speech" />
     <PackageReference Include="PDFsharp-MigraDoc-WPF" />
     <PackageReference Include="AvalonEdit" />

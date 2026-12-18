@@ -4,3 +4,7 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("KNE.Tests")]
+
+// Both KNE.dll and the standalone Game.dll used to define this public type.
+// Keep their metadata references valid for callers built before the split.
+[assembly: TypeForwardedTo(typeof(KNE.PathSafety))]

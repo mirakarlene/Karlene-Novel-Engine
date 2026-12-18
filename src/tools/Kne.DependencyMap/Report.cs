@@ -47,6 +47,10 @@ internal sealed partial class Report
         var direct = build.Items("PackageReference").Select(i => i.GetProperty("Identity").GetString()!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         using var assets = JsonDocument.Parse(File.ReadAllText(build.Property("ProjectAssetsFile")));
+        // Include transitive and build-only dependencies, even when they
+        // produce no reference in the emitted assembly.
+        if (role == "Core" && assets.RootElement.GetProperty("libraries").EnumerateObject().Any())
+            throw new InvalidDataException("KNE.Core must have no package or project dependencies.");
         var target = assets.RootElement.GetProperty("targets").GetProperty(
             build.Property("TargetFramework") + (build.Property("RuntimeIdentifier") == "" ? "" : "/" + build.Property("RuntimeIdentifier")));
         foreach (var library in target.EnumerateObject())
@@ -87,6 +91,14 @@ internal sealed partial class Report
         // Check the emitted PE too. Generated WPF resources and assembly references need not match source item names.
         using var pe = new PEReader(File.OpenRead(build.Property("TargetPath")));
         var metadata = pe.GetMetadataReader();
+        foreach (var handle in metadata.ExportedTypes)
+        {
+            var type = metadata.GetExportedType(handle);
+            if (!type.IsForwarder) continue;
+            var destination = metadata.GetAssemblyReference((AssemblyReferenceHandle)type.Implementation);
+            Add("forwarders", "Assembly Type Destination", role, build.Property("AssemblyName"),
+                metadata.GetString(type.Namespace) + "." + metadata.GetString(type.Name), metadata.GetString(destination.Name));
+        }
         foreach (var resource in metadata.ManifestResources)
             Add("resources", "Kind Path Identity", role, "Manifest", build.Property("AssemblyName"),
                 metadata.GetString(metadata.GetManifestResource(resource).Name));

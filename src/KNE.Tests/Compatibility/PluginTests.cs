@@ -54,6 +54,48 @@ public sealed class PluginTests
     }
 
     [Fact]
+    public void PathSafety_PluginCompiledBeforeMoveAndRecompiledSourceUseSameApi()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-ba7240a", isCollectible: true);
+        try
+        {
+            Assert.Equal("KNE.Core", typeof(PathSafety).Assembly.GetName().Name);
+            Assert.Contains(typeof(PathSafety), typeof(IKnePlugin).Assembly.GetForwardedTypes());
+            var old = LoadLegacyPaths(loader, "KNE");
+            var plugin = Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyPaths"));
+            plugin.Execute(context);
+            Assert.Equal(Path.Combine(copy.Root, "scene.krl"), context.Get("legacy"));
+
+            // A compiled reference needs the forwarder. Compiling the same source
+            // again also requires metadata from the assembly defining PathSafety.
+            context.Set("legacy", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyPaths.cs", ReadContract("LegacyPaths.cs.txt"), context);
+            Assert.Equal(Path.Combine(copy.Root, "scene.krl"), context.Get("legacy"));
+        }
+        finally { loader.Unload(); }
+    }
+
+    private static string ReadContract(string name)
+    {
+        using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream("PathSafetyContract." + name)!);
+        return reader.ReadToEnd();
+    }
+
+    internal static System.Reflection.Assembly LoadLegacyPaths(AssemblyLoadContext loader, string host)
+    {
+        using var stream = new MemoryStream(Convert.FromBase64String(ReadContract($"Legacy{host}.dll.b64")));
+        var assembly = loader.LoadFromStream(stream);
+        var names = assembly.GetReferencedAssemblies().Select(a => a.Name).ToArray();
+        Assert.Contains(host, names);
+        Assert.DoesNotContain("KNE.Core", names);
+        return assembly;
+    }
+
+    [Fact]
     public void E_OldBinaryLoadsAgainstCurrentHostAndUnloads()
     {
         using var copy = new CompatibilityProject("E");
