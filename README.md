@@ -28,6 +28,8 @@ Karlene Novel Engine (KNE) — конструктор визуальных но�
 
 Справка по блокам открывается в редакторе через «Помощь» и доступна без интернета. Day-архив также содержит папку `docs` с [руководством пользователя](docs/user-guide.md) и [документацией Plugin API](docs/plugin-api.md).
 
+Для разработчиков — [план миграции на модульную архитектуру и общий рендерер](docs/architecture/README.md).
+
 ## Лицензия / License
 
 Copyright (C) 2026 Mira Karlene, YotPhiligan, Anily Karlene
