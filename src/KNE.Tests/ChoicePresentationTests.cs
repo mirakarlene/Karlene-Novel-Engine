@@ -338,6 +338,15 @@ public sealed class ChoicePresentationTests
             name.Text = answer;
             ((TextBox)editor.FindName("SceneTextInput")).Text = "Как попасть в Восточное крыло?";
             host.UpdateLayout();
+            var placement = (ComboBox)editor.FindName("ChoicePlacementInput");
+            var alignment = (ComboBox)editor.FindName("ChoiceAlignmentInput");
+            double Top(FrameworkElement element) => element.TranslatePoint(new Point(), editor).Y;
+            Assert.True(alignment.IsVisible);
+            Assert.True(Top(placement) + placement.ActualHeight <= Top(alignment));
+            Assert.True(Top(alignment) + alignment.ActualHeight <= Top(name));
+            Assert.Equal(new[] { "По левому краю", "По правому краю", "По центру", "По ширине" }, alignment.Items.Cast<string>());
+            alignment.SelectedIndex = 2;
+            Assert.Equal(ChoiceTextAlignment.Center, editor.Document.Graph.Nodes.Last().ChoiceTextAlignment);
             var arrow = Named<Button>(first, "Развернуть текст ответа");
             Assert.True(arrow.IsVisible);
             var shortArrow = Named<Button>(second, "Развернуть текст ответа");
@@ -445,6 +454,57 @@ public sealed class ChoicePresentationTests
         }
     });
 
+    [Theory]
+    [InlineData(ChoicePlacement.AboveCenter)]
+    [InlineData(ChoicePlacement.Dialogue)]
+    public Task ScenePreview_AlignmentOverridesOnlyAnswerTextAndResetsBetweenChoices(ChoicePlacement placement) => TextInputPresentationTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        var preview = new ScenePreview();
+        var scene = (Grid)preview.FindName("SceneArea");
+        var panel = (StackPanel)preview.FindName("ChoicePanel");
+        var question = (TextBlock)preview.FindName("DialogueText");
+        var style = GameplayUiStyle.ForTarget("choice") with { Width = 440, Height = 96, TextAlignment = "right" };
+        var visuals = SceneVisuals.Empty with { UiConfigurations = [new("choice", style)] };
+        const string answer = "Открыть дверь в Восточное крыло и внимательно осмотреть коридор, прежде чем сделать следующий шаг";
+        var story = new StoryFrame("choice", "", "Ваш выбор", [answer]) { ChoicePlacement = placement };
+        try
+        {
+            Display(story);
+            var button = Assert.IsType<ChoiceOptionButton>(Assert.Single(panel.Children));
+            var label = Assert.IsType<TextBlock>(button.Content);
+            var questionAlignment = question.TextAlignment;
+            Assert.Equal(TextAlignment.Right, label.TextAlignment);
+            foreach (var (alignment, expected) in new[]
+            {
+                (ChoiceTextAlignment.Left, TextAlignment.Left), (ChoiceTextAlignment.Right, TextAlignment.Right),
+                (ChoiceTextAlignment.Center, TextAlignment.Center), (ChoiceTextAlignment.Justify, TextAlignment.Justify)
+            })
+            {
+                Display(story with { ChoiceTextAlignment = alignment });
+                Assert.Same(button, panel.Children[0]);
+                Assert.Equal(expected, label.TextAlignment);
+                Assert.Equal(HorizontalAlignment.Stretch, button.HorizontalContentAlignment);
+                Assert.InRange(label.ActualWidth, button.ActualWidth - button.Padding.Left - button.Padding.Right - 4, button.ActualWidth);
+                Assert.Equal(questionAlignment, question.TextAlignment);
+                CaptureChoiceEditor(scene, $"choice-alignment-{placement}-{alignment}.png");
+            }
+            Display(story);
+            Assert.Equal(TextAlignment.Right, label.TextAlignment);
+            Assert.Equal(HorizontalAlignment.Right, button.HorizontalContentAlignment);
+        }
+        finally { preview.Stop(); }
+
+        void Display(StoryFrame frame)
+        {
+            preview.DisplayScene(project, project.Engine.RuntimeDefaults(project.Title), visuals, frame, false, true);
+            scene.Measure(new Size(1280, 720));
+            scene.Arrange(new Rect(0, 0, 1280, 720));
+            scene.UpdateLayout();
+        }
+    });
+
     [Fact]
     public Task ScenePreview_LockedOptionsAndTimerPreserveControlsAndConfiguredStyle_AndFrozenPreviewCannotChoose() => TextInputPresentationTests.Sta(async () =>
     {
@@ -508,9 +568,11 @@ public sealed class ChoicePresentationTests
         {
             window.Show(); Invoke("ShowGameplay"); Invoke("RenderOutput");
             var panel = (StackPanel)window.FindName("ChoicePanel"); var locked = Assert.IsType<ChoiceOptionButton>(panel.Children[0]); var open = Assert.IsType<ChoiceOptionButton>(panel.Children[1]);
+            Assert.Equal(TextAlignment.Right, Assert.IsType<TextBlock>(locked.Content).TextAlignment);
             Assert.False(locked.IsEnabled); locked.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.Equal(0, session.Selected);
             await (Task)Invoke("PumpSceneTimeAsync", 2d)!;
             Assert.Equal("8.0 с", ((ChoiceTimerPresenter)window.FindName("ChoiceTimer")).Number.Text); Assert.Same(open, panel.Children[1]);
+            Assert.Equal(TextAlignment.Right, Assert.IsType<TextBlock>(open.Content).TextAlignment);
             var scene = (Grid)window.FindName("SceneArea"); var timer = (ChoiceTimerPresenter)window.FindName("ChoiceTimer"); scene.UpdateLayout();
             Assert.InRange(timer.TranslatePoint(new Point(), scene).Y, 0, 40);
             open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.Equal(2, session.Selected); Assert.Equal("Accepted", session.Story.Text);
@@ -558,7 +620,7 @@ public sealed class ChoicePresentationTests
         public StoryFrame Story { get; private set; } = new("choice", "", "Choose", ["Locked", "Open"])
         {
             ChoiceOptions = [new("Locked", false, "glitch"), new("Open", true)], ChoiceTimer = new(10, 10, "numeric"),
-            ChoicePlacement = ChoicePlacement.AboveCenter, PresentationId = 1
+            ChoicePlacement = ChoicePlacement.AboveCenter, ChoiceTextAlignment = ChoiceTextAlignment.Right, PresentationId = 1
         };
         public SceneVisuals Visuals => SceneVisuals.Empty;
         public int Selected { get; private set; }

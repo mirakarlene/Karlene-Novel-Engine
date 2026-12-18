@@ -108,12 +108,12 @@ public sealed partial class VisualScript
                     break;
                 case ScriptNodeKind.Choice:
                 case ScriptNodeKind.TimedChoice:
-                    if (node.Kind == ScriptNodeKind.Choice && node.ChoicePlacement == null && node.Options.All(o => o.Lock == null))
+                    if (node.Kind == ScriptNodeKind.Choice && node.ChoicePlacement == null && node.ChoiceTextAlignment == null && node.Options.All(o => o.Lock == null))
                         Line($"local answer = choice({Quote(node.Text)}, {{{string.Join(", ", node.Options.Select(o => Quote(o.Text)))}}})");
                     else
                     {
                         var request = new ChoiceRequest { Prompt = node.Text, Options = node.Options.Select(o => new ChoiceRequestOption(o.Text, o.Lock)).ToArray(),
-                            Placement = node.ChoicePlacement,
+                            Placement = node.ChoicePlacement, TextAlignment = node.ChoiceTextAlignment,
                             Timer = node.Kind == ScriptNodeKind.TimedChoice ? node.ChoiceSettings ?? new ChoiceSettings() : null };
                         Line($"local answer = kne_choice({Quote(System.Text.Json.JsonSerializer.Serialize(request, EngineSettings.JsonOptions))})");
                     }

@@ -23,6 +23,9 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     /// <summary>Answer placement selected for this frame; null preserves the legacy layout.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ChoicePlacement? ChoicePlacement { get; init; }
+    /// <summary>Explicit answer text alignment for this frame; null preserves the existing style.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ChoiceTextAlignment? ChoiceTextAlignment { get; init; }
     public CharacterProfile? Character { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SpeakerColorOverride { get; init; }

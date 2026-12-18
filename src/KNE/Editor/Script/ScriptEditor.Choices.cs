@@ -48,6 +48,8 @@ public partial class ScriptEditor
     private const string MinimumChoiceOptionsHint = "Нужен минимум два варианта";
     private static readonly string[] ChoicePlacementLabels =
         ["Отображение чуть выше центра экрана", "Отображение в диалоговом окне"];
+    private static readonly string[] ChoiceAlignmentLabels =
+        ["По левому краю", "По правому краю", "По центру", "По ширине"];
 
     private static bool IsChoice(ScriptNode? node) => node?.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice;
 
@@ -58,6 +60,16 @@ public partial class ScriptEditor
         if (node.ChoicePlacement == placement) return;
         Remember();
         node.ChoicePlacement = placement;
+        UpdateTitle();
+    }
+
+    private void ChoiceAlignment_Changed(object sender, SelectionChangedEventArgs args)
+    {
+        if (updating || Selected is not { } node || !IsChoice(node) || ChoiceAlignmentInput.SelectedIndex < 0) return;
+        var alignment = (ChoiceTextAlignment)ChoiceAlignmentInput.SelectedIndex;
+        if (node.ChoiceTextAlignment == alignment) return;
+        Remember();
+        node.ChoiceTextAlignment = alignment;
         UpdateTitle();
     }
 

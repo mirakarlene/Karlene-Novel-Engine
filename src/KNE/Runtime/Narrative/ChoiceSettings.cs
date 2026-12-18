@@ -79,6 +79,10 @@ public sealed record ChoiceTimerState(double Seconds, double RemainingSeconds, s
 [JsonConverter(typeof(JsonStringEnumConverter<ChoicePlacement>))]
 public enum ChoicePlacement { Dialogue, AboveCenter }
 
+/// <summary>Horizontal alignment within each answer button, in editor dropdown order.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ChoiceTextAlignment>))]
+public enum ChoiceTextAlignment { Left, Right, Center, Justify }
+
 /// <summary>Configuration accepted by kne_choice; labels and predicates are never Lua source.</summary>
 public sealed record ChoiceRequest
 {
@@ -91,6 +95,9 @@ public sealed record ChoiceRequest
     /// <summary>Null uses the layout of older graphs and scripted choices.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ChoicePlacement? Placement { get; init; }
+    /// <summary>Null keeps the alignment from the existing button style.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChoiceTextAlignment? TextAlignment { get; init; }
 
     /// <summary>Validates all options and the optional countdown before resolving predicates.</summary>
     public void Validate()
@@ -99,6 +106,7 @@ public sealed record ChoiceRequest
             Options.Any(o => o?.Text == null || o.Text.Length > 16000))
             throw new ArgumentException("Выбор требует от 1 до 20 строк ответа и текст до 16000 символов.");
         if (Placement is { } placement && !Enum.IsDefined(placement)) throw new ArgumentException("Неизвестное расположение ответов.");
+        if (TextAlignment is { } alignment && !Enum.IsDefined(alignment)) throw new ArgumentException("Неизвестное центрирование текста ответа.");
         Timer?.Validate(Options.Count);
         foreach (var option in Options) option.Lock?.Validate();
     }

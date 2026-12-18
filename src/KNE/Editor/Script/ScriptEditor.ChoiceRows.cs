@@ -52,6 +52,8 @@ public partial class ScriptEditor
         if (node == null || !IsChoice(node)) return;
         ChoicePlacementInput.ItemsSource ??= ChoicePlacementLabels;
         ChoicePlacementInput.SelectedIndex = node.ChoicePlacement == ChoicePlacement.AboveCenter ? 0 : 1;
+        ChoiceAlignmentInput.ItemsSource ??= ChoiceAlignmentLabels;
+        ChoiceAlignmentInput.SelectedIndex = (int)(node.ChoiceTextAlignment ?? ChoiceTextAlignment.Left);
         for (int index = 0; index < node.Options.Count; index++) AddChoiceRow(node, index);
         RefreshChoiceRows();
     }
