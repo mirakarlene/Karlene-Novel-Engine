@@ -1,0 +1,15 @@
+{
+  "commit": "798a539e50441cf058575e593e5fc078b35b033a",
+  "sdk": "11.0.101",
+  "profiles": [
+    "CI",
+    "GPU",
+    "Export"
+  ],
+  "manifestSha256": "669CEF7E9850A88E4F0D989346386E45BB99CC24B846D58EFFC533EE0ED23145",
+  "passed": {
+    "CI": 64,
+    "Export": 1,
+    "GPU": 2
+  }
+}

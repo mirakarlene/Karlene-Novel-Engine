@@ -81,8 +81,8 @@ Editor+Player	Projects	Projects	130	-	-	KNE.AppearanceDocument	KNE.EngineSetting
 Editor+Player	Projects	Rendering	3	yes	cut	KNE.EngineSettings	KNE.ThemePalettes	Projects/EngineSettings.cs:144
 Editor+Player	Projects	Runtime	11	yes	cut	KNE.AppearanceDocument	KNE.ResourcePaths	Projects/ScreenLayouts.cs:251
 Editor+Player	Rendering	Editor	3	yes	cut	KNE.SceneShaderPresenter	KNE.ScriptDocument	Rendering/SceneShaderPresenter.cs:110
-Editor+Player	Rendering	Graphics	25	yes	-	KNE.AnimatedBackground	KNE.GraphicsEnvironment	Rendering/AnimatedBackground.cs:109
-Editor+Player	Rendering	Infrastructure	7	yes	-	KNE.AnimatedBackground	KNE.RuntimeProfile	Rendering/AnimatedBackground.cs:126
+Editor+Player	Rendering	Graphics	25	yes	-	KNE.AnimatedBackground	KNE.GraphicsEnvironment	Rendering/AnimatedBackground.cs:46
+Editor+Player	Rendering	Infrastructure	7	yes	-	KNE.AnimatedBackground	KNE.RuntimeProfile	Rendering/AnimatedBackground.cs:133
 Editor+Player	Rendering	Language	15	yes	-	KNE.ChoiceOptionButton	KNE.InlineText	Rendering/ChoicePresentation.cs:69
 Editor+Player	Rendering	Player	1	yes	cut	KNE.SceneShaderPresenter	KNE.GameWindow	Rendering/SceneShaderPresenter.cs:144
 Editor+Player	Rendering	Projects	21	yes	-	KNE.AnimatedBackground	KNE.GameTheme	Rendering/AnimatedBackground.cs:20

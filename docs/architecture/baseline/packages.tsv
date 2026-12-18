@@ -10,9 +10,7 @@ Tests	Microsoft.CodeAnalysis.CSharp/5.9.0	transitive	Microsoft.CodeAnalysis.Anal
 Editor+Player+Tests	Microsoft.CodeAnalysis.Common/5.9.0	transitive	Microsoft.CodeAnalysis.Analyzers
 Tests	Microsoft.CodeCoverage/18.11.0	transitive	-
 Editor+Player+Tests	Microsoft.DotNet.PlatformAbstractions/3.1.6	transitive	-
-Editor+Player+Tests	Microsoft.Extensions.DependencyInjection.Abstractions/8.0.2	transitive	-
 Editor+Player+Tests	Microsoft.Extensions.DependencyModel/9.0.9	transitive	-
-Editor+Player+Tests	Microsoft.Extensions.Logging.Abstractions/8.0.3	transitive	Microsoft.Extensions.DependencyInjection.Abstractions
 Tests	Microsoft.NET.Test.Sdk/18.11.0	direct	Microsoft.CodeCoverage,Microsoft.TestPlatform.TestHost
 Tests	Microsoft.TestPlatform.ObjectModel/18.11.0	transitive	-
 Tests	Microsoft.TestPlatform.TestHost/18.11.0	transitive	Microsoft.TestPlatform.ObjectModel
@@ -27,9 +25,9 @@ Tests	NLua/1.7.9	transitive	KeraLua
 Editor+Player+Tests	NativeLibraryLoader/1.0.13	transitive	Microsoft.Extensions.DependencyModel
 Editor+Player	Newtonsoft.Json/13.0.4	direct	-
 Tests	Newtonsoft.Json/13.0.4	transitive	-
-Editor+Player	PDFsharp-MigraDoc-WPF/6.2.4	direct	Microsoft.Extensions.Logging.Abstractions,PDFsharp-WPF
-Tests	PDFsharp-MigraDoc-WPF/6.2.4	transitive	Microsoft.Extensions.Logging.Abstractions,PDFsharp-WPF
-Editor+Player+Tests	PDFsharp-WPF/6.2.4	transitive	Microsoft.Extensions.Logging.Abstractions
+Editor+Player	PDFsharp-MigraDoc-WPF/6.2.4	direct	PDFsharp-WPF
+Tests	PDFsharp-MigraDoc-WPF/6.2.4	transitive	PDFsharp-WPF
+Editor+Player+Tests	PDFsharp-WPF/6.2.4	transitive	-
 Editor+Player+Tests	PolySharp/1.10.0	transitive	-
 Editor+Player+Tests	SharpGen.Runtime.COM/2.0.0-beta.13	transitive	PolySharp,SharpGen.Runtime
 Editor+Player+Tests	SharpGen.Runtime/2.0.0-beta.13	transitive	PolySharp

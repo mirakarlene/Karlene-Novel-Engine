@@ -14,9 +14,9 @@ Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MPL-2.0.txt	KNE.Project
 Editor+Player	EmbeddedResource	Resources/Strings.resx	-
 Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
 Player	EmbeddedResource	kne-player.json	KNE.Player.json
-Editor	EmbeddedResource	obj/Release/net10.0-windows/KNE.g.resources	-
-Editor	EmbeddedResource	obj/Release/net10.0-windows/kne-build-source.zip	KNE.BuildSource.zip
-Player	EmbeddedResource	obj/Release/net10.0-windows/win-x64/Game.g.resources	-
+Editor	EmbeddedResource	obj/Release/net11.0-windows/KNE.g.resources	-
+Editor	EmbeddedResource	obj/Release/net11.0-windows/kne-build-source.zip	KNE.BuildSource.zip
+Player	EmbeddedResource	obj/Release/net11.0-windows/win-x64/Game.g.resources	-
 Player	Manifest	Game	Game.g.resources
 Player	Manifest	Game	KNE.Player.json
 Player	Manifest	Game	KNE.ProjectLicenses.AGPL-3.0-only.txt

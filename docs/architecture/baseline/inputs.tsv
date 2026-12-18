@@ -34,6 +34,12 @@ Tests	ChoicePresentationTests.cs
 Tests	ChoiceRuntimeTests.cs
 Tests	CompactParameterWindowsTests.cs
 Tests	CompactProjectParametersTests.cs
+Tests	Compatibility/CompatibilityProject.cs
+Tests	Compatibility/EditorTests.cs
+Tests	Compatibility/ExportTests.cs
+Tests	Compatibility/PlayerTests.cs
+Tests	Compatibility/PluginTests.cs
+Tests	Compatibility/ReplayTests.cs
 Tests	ConnectedTriggerTests.cs
 Tests	DesignNavigationTests.cs
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs

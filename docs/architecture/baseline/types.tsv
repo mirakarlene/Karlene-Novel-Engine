@@ -669,6 +669,13 @@ Tests	Tests	KNE.Tests.ChoiceRuntimeTests	Public	-	ChoiceRuntimeTests.cs
 Tests	Tests	KNE.Tests.ChoiceSettingsTests	Public	-	ChoiceRuntimeTests.cs
 Tests	Tests	KNE.Tests.CompactParameterWindowsTests	Public	-	CompactParameterWindowsTests.cs
 Tests	Tests	KNE.Tests.CompactProjectParametersTests	Public	-	CompactProjectParametersTests.cs
+Tests	Tests	KNE.Tests.Compatibility.CompatibilityProject	Internal	-	Compatibility/CompatibilityProject.cs
+Tests	Tests	KNE.Tests.Compatibility.EditorTests	Public	-	Compatibility/EditorTests.cs
+Tests	Tests	KNE.Tests.Compatibility.ExportTests	Public	-	Compatibility/ExportTests.cs
+Tests	Tests	KNE.Tests.Compatibility.PlayerTests	Public	-	Compatibility/PlayerTests.cs
+Tests	Tests	KNE.Tests.Compatibility.PluginTests	Public	-	Compatibility/PluginTests.cs
+Tests	Tests	KNE.Tests.Compatibility.PluginTests.ContractContext	Private	-	Compatibility/PluginTests.cs
+Tests	Tests	KNE.Tests.Compatibility.ReplayTests	Public	-	Compatibility/ReplayTests.cs
 Tests	Tests	KNE.Tests.ConnectedTriggerTests	Public	-	ConnectedTriggerTests.cs
 Tests	Tests	KNE.Tests.ConnectedTriggerTests.Fixture	Private	-	ConnectedTriggerTests.cs
 Tests	Tests	KNE.Tests.DesignNavigationTests	Public	-	DesignNavigationTests.cs

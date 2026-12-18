@@ -1,0 +1,15 @@
+{
+  "mode": "single_file",
+  "files": [
+    ".kne-build.json",
+    "game/\u041D\u043E\u0432\u0435\u043B\u043B\u0430 \u0441 \u043F\u0440\u043E\u0431\u0435\u043B\u0430\u043C\u0438.exe",
+    "runtime-source/KNE-Runtime-Source.zip"
+  ],
+  "FileVersion": "3.4.5.0",
+  "ProductName": "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u043D\u0438\u044F",
+  "CompanyName": "JSON team",
+  "LegalCopyright": "\u0418\u0437 project.json $(UNDEFINED); 100%",
+  "ExitCode": 0,
+  "story": "exported game:7:shield:2:3.4.5:false",
+  "saveLocation": "appdata"
+}

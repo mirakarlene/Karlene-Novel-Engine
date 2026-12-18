@@ -1,0 +1,45 @@
+﻿{
+    "CI":  {
+               "NotExecuted":  48,
+               "Passed":  2896
+           },
+    "GPU":  {
+                "NotExecuted":  7,
+                "Passed":  3003
+            },
+    "compatibility-CI":  {
+                             "Passed":  64
+                         },
+    "compatibility-GPU":  {
+                              "Passed":  2
+                          },
+    "compatibility-Export":  {
+                                 "Passed":  1
+                             },
+    "final-published":  {
+                            "Passed":  6
+                        },
+    "before-fix":  {
+                       "Failed":  3,
+                       "NotExecuted":  7,
+                       "Passed":  3000
+                   },
+    "input-10-1":  {
+                       "Passed":  3
+                   },
+    "input-11-1":  {
+                       "Passed":  3
+                   },
+    "input-10-2":  {
+                       "Passed":  3
+                   },
+    "input-11-2":  {
+                       "Passed":  3
+                   },
+    "input-10-3":  {
+                       "Passed":  3
+                   },
+    "input-11-3":  {
+                       "Passed":  3
+                   }
+}
