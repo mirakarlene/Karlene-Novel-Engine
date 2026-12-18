@@ -773,7 +773,8 @@ Tests	Tests	KNE.Tests.ProcessSessionTests	Public	-	ProcessSessionTests.cs
 Tests	Tests	KNE.Tests.ProjectAnalyzerTests	Public	-	ProjectAnalyzerTests.cs
 Tests	Tests	KNE.Tests.ProjectBrowserTests	Public	-	ProjectBrowserTests.cs
 Tests	Tests	KNE.Tests.ProjectBuildMetadataTests	Public	-	ProjectBuildMetadataTests.cs
-Tests	Tests	KNE.Tests.ProjectBuildTests	Public	-	ProjectBuildTests.cs
+Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.Sources.cs
+Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.cs
 Tests	Tests	KNE.Tests.ProjectBuildUiTests	Public	-	ProjectBuildUiTests.cs
 Tests	Tests	KNE.Tests.ProjectCompatibilityTests	Public	-	ProjectCompatibilityTests.cs
 Tests	Tests	KNE.Tests.ProjectCreationDialogTests	Public	-	ProjectCreationDialogTests.cs

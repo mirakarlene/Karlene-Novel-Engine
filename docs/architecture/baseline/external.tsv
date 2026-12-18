@@ -1725,6 +1725,15 @@ Tests	ProjectBuildMetadataTests.cs	System.Text.Encoding.Extensions
 Tests	ProjectBuildMetadataTests.cs	System.Text.Json
 Tests	ProjectBuildMetadataTests.cs	xunit.assert
 Tests	ProjectBuildMetadataTests.cs	xunit.core
+Tests	ProjectBuildTests.Sources.cs	System.Collections
+Tests	ProjectBuildTests.Sources.cs	System.IO.Compression
+Tests	ProjectBuildTests.Sources.cs	System.IO.Compression.ZipFile
+Tests	ProjectBuildTests.Sources.cs	System.Linq
+Tests	ProjectBuildTests.Sources.cs	System.Runtime
+Tests	ProjectBuildTests.Sources.cs	System.Text.Json
+Tests	ProjectBuildTests.Sources.cs	System.Xml.XDocument
+Tests	ProjectBuildTests.Sources.cs	xunit.assert
+Tests	ProjectBuildTests.Sources.cs	xunit.core
 Tests	ProjectBuildTests.cs	PresentationCore
 Tests	ProjectBuildTests.cs	System.Collections
 Tests	ProjectBuildTests.cs	System.Diagnostics.FileVersionInfo

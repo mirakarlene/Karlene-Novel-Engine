@@ -317,6 +317,7 @@ Tests	ProcessSessionTests.cs
 Tests	ProjectAnalyzerTests.cs
 Tests	ProjectBrowserTests.cs
 Tests	ProjectBuildMetadataTests.cs
+Tests	ProjectBuildTests.Sources.cs
 Tests	ProjectBuildTests.cs
 Tests	ProjectBuildUiTests.cs
 Tests	ProjectCompatibilityTests.cs
