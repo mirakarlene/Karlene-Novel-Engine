@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The report is a separate file-based application that also runs on archived data. -->
-    <Compile Remove="Report.cs" />
+    <Compile Remove="Report.cs;Compare.cs" />
     <ProjectReference Include="../../KNE/KNE.csproj" />
   </ItemGroup>
 </Project>

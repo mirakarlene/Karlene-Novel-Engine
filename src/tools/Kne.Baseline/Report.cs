@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// These file-based tools run under the SDK and need no Native AOT toolchain.
+#:property PublishAot=false
 // dotnet run --file tools/Kne.Baseline/Report.cs -- <source commit> <destination> <series> ...
 using System.Globalization;
 using System.IO.Compression;

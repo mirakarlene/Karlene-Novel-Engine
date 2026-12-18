@@ -229,6 +229,11 @@ public sealed class ProjectBuildTests
         }
         var info = new ProcessStartInfo(built.Executable) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, RedirectStandardOutput = true, RedirectStandardError = true }; info.ArgumentList.Add("--verify-player"); info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         string binaries = Path.GetDirectoryName(built.Executable)!;
+        // Snapshot the distribution before the first run creates logs and saves.
+        // Keep only relative names and synthetic fixture results in the report.
+        string? report = Environment.GetEnvironmentVariable("KNE_EXPORT_REPORT");
+        var files = string.IsNullOrWhiteSpace(report) ? null : Directory.EnumerateFiles(built.Directory, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(built.Directory, path).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
         if (mode != "single_file")
         {
             // Bundles embed the runtime config. Other profiles list either required
@@ -258,6 +263,17 @@ public sealed class ProjectBuildTests
         string saves = result.RootElement.GetProperty("Saves").GetString()!;
         if (mode == "portable") Assert.Equal(Path.Combine(Path.GetDirectoryName(built.Executable)!, "saves"), saves);
         else Assert.Equal(new PlayerManifest(settings.GameId, "", "appdata", mode, "", "", "").SavesDirectory("unused"), saves);
+        if (files != null)
+        {
+            Directory.CreateDirectory(report!);
+            await using var target = File.Open(Path.Combine(report!, mode + ".json"), FileMode.CreateNew);
+            await JsonSerializer.SerializeAsync(target, new
+            {
+                mode, files, metadata.FileVersion, metadata.ProductName, metadata.CompanyName, metadata.LegalCopyright,
+                process.ExitCode, story = result.RootElement.GetProperty("Story").GetProperty("Text").GetString(),
+                saveLocation = settings.EffectiveSaveLocation
+            }, new JsonSerializerOptions { WriteIndented = true });
+        }
     }
 }
 
