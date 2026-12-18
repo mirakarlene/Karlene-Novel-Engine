@@ -1,0 +1,4 @@
+Fixtures/** text eol=lf
+Fixtures/**/*.png binary -eol
+Baseline/** text eol=lf
+SHA256SUMS text eol=lf

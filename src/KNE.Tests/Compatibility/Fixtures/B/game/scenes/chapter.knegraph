@@ -1,0 +1,5 @@
+{"Version":1,"FunctionName":"chapter","Nodes":[
+  {"Id":"start","Kind":"Start","Next":"line"},
+  {"Id":"line","Kind":"Dialogue","Text":"Граф","Next":"end","X":320},
+  {"Id":"end","Kind":"End","X":640}
+]}

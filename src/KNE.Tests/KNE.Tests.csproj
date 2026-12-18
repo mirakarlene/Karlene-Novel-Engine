@@ -14,6 +14,8 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <!-- Compile the fixture through KNE's plugin loader only. -->
+    <Compile Remove="Compatibility/Fixtures/**/*.cs" />
     <ProjectReference Include="../KNE/KNE.csproj" />
     <EmbeddedResource Include="../examples/plugins/*" LogicalName="SdkExamples.%(Filename)%(Extension)" />
   </ItemGroup>

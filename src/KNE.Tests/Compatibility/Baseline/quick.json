@@ -1,0 +1,166 @@
+{
+  "Version": 1,
+  "ProjectPath": "$PROJECT",
+  "Fingerprint": "4682B0C785D2BE1EE3A92CE149FE65345905B9108F8471D442DB66BECDE59C1F",
+  "Seed": 1729,
+  "History": [
+    {
+      "Kind": "tick",
+      "ExpectedFrame": "{\u0022Kind\u0022:\u0022choice\u0022,\u0022Speaker\u0022:\u0022\u0022,\u0022Text\u0022:\u0022\\u0412\\u044B\\u0445\\u043E\\u0434\u0022,\u0022Options\u0022:[\u0022\u0022,\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022],\u0022Completed\u0022:false}{\u0022Character\u0022:null,\u0022TextEffect\u0022:null,\u0022RemainingSeconds\u0022:2,\u0022IsSkippable\u0022:true,\u0022EraseProgress\u0022:0}{\u0022ChoiceOptions\u0022:[{\u0022Text\u0022:\u0022\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022},{\u0022Text\u0022:\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022}],\u0022ChoiceTimer\u0022:{\u0022Seconds\u0022:2,\u0022RemainingSeconds\u0022:2,\u0022Display\u0022:\u0022bar\u0022}}",
+      "Option": 0,
+      "Command": "1.75",
+      "Cancel": false
+    },
+    {
+      "Kind": "tick",
+      "ExpectedFrame": "{\u0022Kind\u0022:\u0022choice\u0022,\u0022Speaker\u0022:\u0022\u0022,\u0022Text\u0022:\u0022\\u0412\\u044B\\u0445\\u043E\\u0434\u0022,\u0022Options\u0022:[\u0022\u0022,\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022],\u0022Completed\u0022:false}{\u0022Character\u0022:null,\u0022TextEffect\u0022:null,\u0022RemainingSeconds\u0022:0.25,\u0022IsSkippable\u0022:true,\u0022EraseProgress\u0022:0}{\u0022ChoiceOptions\u0022:[{\u0022Text\u0022:\u0022\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022},{\u0022Text\u0022:\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022}],\u0022ChoiceTimer\u0022:{\u0022Seconds\u0022:2,\u0022RemainingSeconds\u0022:0.25,\u0022Display\u0022:\u0022bar\u0022}}",
+      "Option": 0,
+      "Command": "0.25",
+      "Cancel": false
+    },
+    {
+      "Kind": "input",
+      "ExpectedFrame": "{\u0022Kind\u0022:\u0022input\u0022,\u0022Speaker\u0022:\u0022\u0022,\u0022Text\u0022:\u0022\\u0418\\u043C\\u044F\u0022,\u0022Options\u0022:[],\u0022Completed\u0022:false}{\u0022Character\u0022:null,\u0022TextEffect\u0022:null,\u0022RemainingSeconds\u0022:null,\u0022IsSkippable\u0022:false,\u0022EraseProgress\u0022:0}{\u0022Input\u0022:{\u0022Variable\u0022:\u0022answer\u0022,\u0022Prompt\u0022:\u0022\\u0418\\u043C\\u044F\u0022,\u0022MaximumLength\u0022:32,\u0022ValidationMode\u0022:\u0022None\u0022,\u0022ExpectedValue\u0022:\u0022\u0022,\u0022IgnoreCase\u0022:false,\u0022Pattern\u0022:\u0022\u0022,\u0022FailureMessage\u0022:\u0022\\u041F\\u043E\\u043F\\u0440\\u043E\\u0431\\u0443\\u0439\\u0442\\u0435 \\u0441\\u043D\\u043E\\u0432\\u0430\u0022,\u0022Placeholder\u0022:\u0022\u0022,\u0022AutoFocus\u0022:true,\u0022InputMask\u0022:\u0022\u0022,\u0022IsPassword\u0022:false,\u0022BranchOnResult\u0022:false,\u0022HasErrorOutput\u0022:false,\u0022HasCancelOutput\u0022:false},\u0022InputFeedback\u0022:\u0022\u0022}",
+      "Option": 0,
+      "Command": "\u041C\u0438\u0440\u0430",
+      "Cancel": false
+    }
+  ],
+  "Frame": {
+    "Kind": "dialogue",
+    "Speaker": "",
+    "Text": "Lua:2:\u041C\u0438\u0440\u0430",
+    "Options": [],
+    "Identity": {
+      "Scene": "GAME/SCENES/MAIN.KRL::main",
+      "SceneFrameId": 10,
+      "GlobalFrameId": 13,
+      "BlockId": "code-5F1945060C675172CFBB"
+    },
+    "Triggers": [],
+    "PresentationId": 3,
+    "HasBackgroundTasks": false,
+    "NeedsTick": false,
+    "InputFeedback": "",
+    "IsSkippable": true,
+    "EraseProgress": 0,
+    "CanAdvance": true,
+    "Completed": false
+  },
+  "State": {
+    "answer": "\u041C\u0438\u0440\u0430",
+    "route": 2,
+    "origin": "Lua",
+    "roll": 842
+  },
+  "Rollback": [
+    {
+      "Version": 1,
+      "ProjectPath": "$PROJECT",
+      "Fingerprint": "4682B0C785D2BE1EE3A92CE149FE65345905B9108F8471D442DB66BECDE59C1F",
+      "Seed": 1729,
+      "History": [
+        {
+          "Kind": "tick",
+          "ExpectedFrame": "{\u0022Kind\u0022:\u0022choice\u0022,\u0022Speaker\u0022:\u0022\u0022,\u0022Text\u0022:\u0022\\u0412\\u044B\\u0445\\u043E\\u0434\u0022,\u0022Options\u0022:[\u0022\u0022,\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022],\u0022Completed\u0022:false}{\u0022Character\u0022:null,\u0022TextEffect\u0022:null,\u0022RemainingSeconds\u0022:2,\u0022IsSkippable\u0022:true,\u0022EraseProgress\u0022:0}{\u0022ChoiceOptions\u0022:[{\u0022Text\u0022:\u0022\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022},{\u0022Text\u0022:\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022}],\u0022ChoiceTimer\u0022:{\u0022Seconds\u0022:2,\u0022RemainingSeconds\u0022:2,\u0022Display\u0022:\u0022bar\u0022}}",
+          "Option": 0,
+          "Command": "1.75",
+          "Cancel": false
+        },
+        {
+          "Kind": "tick",
+          "ExpectedFrame": "{\u0022Kind\u0022:\u0022choice\u0022,\u0022Speaker\u0022:\u0022\u0022,\u0022Text\u0022:\u0022\\u0412\\u044B\\u0445\\u043E\\u0434\u0022,\u0022Options\u0022:[\u0022\u0022,\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022],\u0022Completed\u0022:false}{\u0022Character\u0022:null,\u0022TextEffect\u0022:null,\u0022RemainingSeconds\u0022:0.25,\u0022IsSkippable\u0022:true,\u0022EraseProgress\u0022:0}{\u0022ChoiceOptions\u0022:[{\u0022Text\u0022:\u0022\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022},{\u0022Text\u0022:\u0022\\u0414\\u0430\\u043B\\u044C\\u0448\\u0435\u0022,\u0022IsEnabled\u0022:true,\u0022Effect\u0022:\u0022dim\u0022,\u0022Hint\u0022:\u0022\u0022,\u0022HintPlacement\u0022:\u0022side\u0022}],\u0022ChoiceTimer\u0022:{\u0022Seconds\u0022:2,\u0022RemainingSeconds\u0022:0.25,\u0022Display\u0022:\u0022bar\u0022}}",
+          "Option": 0,
+          "Command": "0.25",
+          "Cancel": false
+        }
+      ],
+      "Frame": {
+        "Kind": "input",
+        "Speaker": "",
+        "Text": "\u0418\u043C\u044F",
+        "Options": [],
+        "Identity": {
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 9,
+          "GlobalFrameId": 12,
+          "BlockId": "code-04909108EEB213201D0A"
+        },
+        "Triggers": [],
+        "PresentationId": 2,
+        "HasBackgroundTasks": false,
+        "NeedsTick": false,
+        "Input": {
+          "Variable": "answer",
+          "Prompt": "\u0418\u043C\u044F",
+          "MaximumLength": 32,
+          "ValidationMode": "None",
+          "ExpectedValue": "",
+          "IgnoreCase": false,
+          "Pattern": "",
+          "FailureMessage": "\u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0441\u043D\u043E\u0432\u0430",
+          "Placeholder": "",
+          "AutoFocus": true,
+          "InputMask": "",
+          "IsPassword": false,
+          "BranchOnResult": false,
+          "HasErrorOutput": false,
+          "HasCancelOutput": false
+        },
+        "InputFeedback": "",
+        "IsSkippable": false,
+        "EraseProgress": 0,
+        "CanAdvance": false,
+        "Completed": false
+      },
+      "State": {
+        "route": 2,
+        "origin": "Lua",
+        "roll": 842
+      },
+      "Lists": {},
+      "DialoguePosition": {
+        "Id": 1,
+        "Limit": 100
+      }
+    }
+  ],
+  "Lists": {},
+  "SystemResults": [
+    {
+      "Operation": "persistent_set",
+      "Arguments": [
+        "last",
+        "\u041C\u0438\u0440\u0430"
+      ],
+      "Value": null
+    }
+  ],
+  "DialogueJournal": {
+    "Position": {
+      "Id": 2,
+      "Limit": 100
+    },
+    "LastId": 2,
+    "Entries": [
+      {
+        "Id": 1,
+        "Speaker": "",
+        "Text": "\u0414\u0430\u043B\u044C\u0448\u0435",
+        "Choice": true,
+        "RolledBack": false
+      },
+      {
+        "Id": 2,
+        "Speaker": "",
+        "Text": "Lua:2:\u041C\u0438\u0440\u0430",
+        "Choice": false,
+        "RolledBack": false
+      }
+    ]
+  },
+  "DialoguePosition": {
+    "Id": 2,
+    "Limit": 100
+  }
+}

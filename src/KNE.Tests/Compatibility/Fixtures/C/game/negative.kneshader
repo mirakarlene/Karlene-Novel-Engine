@@ -1,0 +1,5 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"texture","Kind":"ShaderTexture","Shader":{"Target":"scene"}},
+  {"Id":"negative","Kind":"ShaderInvert","Shader":{"Inputs":{"Color":{"Node":"texture"}}},"X":320},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"negative"}}},"X":640}
+]}

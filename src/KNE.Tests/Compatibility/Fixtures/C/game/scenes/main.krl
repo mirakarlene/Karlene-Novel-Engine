@@ -1,0 +1,10 @@
+function main()
+    set_text_speed(0)
+    background('game/bg.png')
+    show_character('game/actor.png', 'right')
+    d('Мира', '{b}Первый{/b}{br}Второй')
+    apply_shader('game/negative.kneshader')
+    d('Мира', 'Инверсия')
+    clear_shaders(false)
+    kne_end('menu', '')
+end
