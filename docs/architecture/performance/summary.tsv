@@ -1,0 +1,1758 @@
+fixture	role	cache	phase	metric	unit	n	min	median	max	spanPct	minRun	maxRun
+A	export	first	hook	player_private	MiB	5	7.9375	8.4727	8.4961	6.59	A-export-4-first	A-export-2-first
+A	export	first	hook	player_ws	MiB	5	26.9883	27.4609	28.0312	3.80	A-export-4-first	A-export-1-first
+A	export	first	hook	worker_private	MiB	5	8.3125	8.3633	8.4727	1.91	A-export-1-first	A-export-2-first
+A	export	first	hook	worker_ws	MiB	5	27.3750	27.4258	27.4922	0.43	A-export-1-first	A-export-2-first
+A	export	first	ipc	advance_exchange	ms	5	4.5183	5.0422	5.5020	19.51	A-export-5-first	A-export-2-first
+A	export	first	ipc	advance_worker	ms	5	3.4806	3.8604	4.2290	19.39	A-export-5-first	A-export-2-first
+A	export	first	ipc	inspect_opening_exchange	ms	5	199.4352	243.0951	321.8504	50.36	A-export-5-first	A-export-2-first
+A	export	first	ipc	inspect_opening_worker	ms	5	40.6539	50.6696	56.2532	30.79	A-export-5-first	A-export-1-first
+A	export	first	ipc	prepare_opening_exchange	ms	5	46.5330	52.3390	65.3227	35.90	A-export-5-first	A-export-1-first
+A	export	first	ipc	prepare_opening_worker	ms	5	45.7053	51.3650	64.4255	36.45	A-export-5-first	A-export-1-first
+A	export	first	ipc	start_exchange	ms	5	41.8132	45.1657	63.0848	47.10	A-export-5-first	A-export-2-first
+A	export	first	ipc	start_worker	ms	5	25.5490	29.3039	40.2393	50.13	A-export-5-first	A-export-2-first
+A	export	first	latency	process_menu	ms	5	885.5676	1029.6268	1165.8744	27.22	A-export-5-first	A-export-2-first
+A	export	first	latency	process_visible	ms	5	885.3815	1029.3681	1165.6714	27.23	A-export-5-first	A-export-2-first
+A	export	first	latency	start_line	ms	5	80.4142	88.1647	112.4930	36.39	A-export-5-first	A-export-2-first
+A	export	first	line	player_dedicated	MiB	5	60.8281	61.4023	61.4102	0.95	A-export-3-first	A-export-4-first
+A	export	first	line	player_private	MiB	5	167.2500	170.5430	178.5859	6.65	A-export-4-first	A-export-1-first
+A	export	first	line	player_shared	MiB	5	6.3750	7.0703	10.1953	54.03	A-export-3-first	A-export-1-first
+A	export	first	line	player_ws	MiB	5	144.8633	146.8594	152.0078	4.86	A-export-5-first	A-export-1-first
+A	export	first	line	worker_private	MiB	5	19.5000	19.6797	19.7461	1.25	A-export-4-first	A-export-3-first
+A	export	first	line	worker_ws	MiB	5	55.5000	55.6484	55.7109	0.38	A-export-4-first	A-export-5-first
+A	export	first	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3320	0.01	A-export-2-first	A-export-4-first
+A	export	first	menu	player_private	MiB	5	154.5586	157.7695	160.7227	3.91	A-export-4-first	A-export-5-first
+A	export	first	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	A-export-2-first	A-export-4-first
+A	export	first	menu	player_worker_ws_sum	MiB	5	185.5352	185.8086	186.3906	0.46	A-export-4-first	A-export-1-first
+A	export	first	menu	player_ws	MiB	5	130.9766	131.1055	131.7305	0.58	A-export-4-first	A-export-1-first
+A	export	first	menu	worker_private	MiB	5	19.3438	19.4766	19.5352	0.98	A-export-4-first	A-export-3-first
+A	export	first	menu	worker_ws	MiB	5	54.5586	54.6602	54.7031	0.26	A-export-4-first	A-export-3-first
+A	export	first	ten	player_dedicated	MiB	5	46.3555	46.8633	61.8438	33.05	A-export-5-first	A-export-2-first
+A	export	first	ten	player_private	MiB	5	168.8789	183.9727	190.4062	11.70	A-export-3-first	A-export-5-first
+A	export	first	ten	player_shared	MiB	5	7.0078	16.1211	20.5508	84.01	A-export-1-first	A-export-3-first
+A	export	first	ten	player_worker_ws_sum	MiB	5	228.9375	239.7578	242.7266	5.75	A-export-2-first	A-export-5-first
+A	export	first	ten	player_ws	MiB	5	175.0469	186.1055	188.7578	7.37	A-export-2-first	A-export-5-first
+A	export	first	ten	worker_private	MiB	5	18.6523	18.7852	18.9336	1.50	A-export-3-first	A-export-4-first
+A	export	first	ten	worker_ws	MiB	5	53.6523	53.8789	53.9688	0.59	A-export-3-first	A-export-5-first
+A	export	first	workerThroughLastRequest	worker_allocated	MiB	5	4.5547	4.6738	4.7311	3.77	A-export-2-first	A-export-1-first
+A	export	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		A-export-1-first	A-export-5-first
+A	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		A-export-1-first	A-export-5-first
+A	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		A-export-1-first	A-export-5-first
+A	export	repeat	hook	player_private	MiB	5	8.3008	8.3711	8.5000	2.38	A-export-3-repeat	A-export-2-repeat
+A	export	repeat	hook	player_ws	MiB	5	27.3398	27.4141	27.4688	0.47	A-export-3-repeat	A-export-2-repeat
+A	export	repeat	hook	worker_private	MiB	5	7.9570	8.3281	8.3516	4.74	A-export-3-repeat	A-export-2-repeat
+A	export	repeat	hook	worker_ws	MiB	5	27.0078	27.3789	27.3945	1.41	A-export-3-repeat	A-export-5-repeat
+A	export	repeat	ipc	advance_exchange	ms	5	4.3269	4.8277	5.1014	16.04	A-export-2-repeat	A-export-1-repeat
+A	export	repeat	ipc	advance_worker	ms	5	3.1416	3.6222	3.6767	14.77	A-export-2-repeat	A-export-4-repeat
+A	export	repeat	ipc	inspect_opening_exchange	ms	5	197.6732	237.0818	272.3444	31.50	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	ipc	inspect_opening_worker	ms	5	39.1627	46.4157	55.7086	35.65	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	ipc	prepare_opening_exchange	ms	5	48.8324	56.9635	64.6684	27.80	A-export-5-repeat	A-export-2-repeat
+A	export	repeat	ipc	prepare_opening_worker	ms	5	48.1280	55.9120	63.7387	27.92	A-export-5-repeat	A-export-2-repeat
+A	export	repeat	ipc	start_exchange	ms	5	43.7193	46.1173	51.2698	16.37	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	ipc	start_worker	ms	5	26.5937	28.7795	32.1553	19.32	A-export-1-repeat	A-export-2-repeat
+A	export	repeat	latency	process_menu	ms	5	879.1088	1030.8940	1123.3340	23.69	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	latency	process_visible	ms	5	878.8571	1030.6711	1123.0908	23.70	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	latency	start_line	ms	5	80.1124	89.4391	96.0915	17.87	A-export-5-repeat	A-export-2-repeat
+A	export	repeat	line	player_dedicated	MiB	5	60.8945	60.9062	61.3984	0.83	A-export-2-repeat	A-export-1-repeat
+A	export	repeat	line	player_private	MiB	5	166.1641	170.9219	175.3984	5.40	A-export-4-repeat	A-export-5-repeat
+A	export	repeat	line	player_shared	MiB	5	6.4453	6.4453	11.2109	73.94	A-export-1-repeat	A-export-5-repeat
+A	export	repeat	line	player_ws	MiB	5	144.1289	146.5430	149.3398	3.56	A-export-4-repeat	A-export-5-repeat
+A	export	repeat	line	worker_private	MiB	5	18.8711	19.4766	19.6992	4.25	A-export-4-repeat	A-export-2-repeat
+A	export	repeat	line	worker_ws	MiB	5	54.9414	55.4180	55.6523	1.28	A-export-4-repeat	A-export-2-repeat
+A	export	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	A-export-1-repeat	A-export-5-repeat
+A	export	repeat	menu	player_private	MiB	5	155.6289	158.0547	160.1953	2.89	A-export-4-repeat	A-export-5-repeat
+A	export	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.1250	2.08	A-export-1-repeat	A-export-3-repeat
+A	export	repeat	menu	player_worker_ws_sum	MiB	5	185.1328	185.6133	185.9648	0.45	A-export-4-repeat	A-export-2-repeat
+A	export	repeat	menu	player_ws	MiB	5	131.1875	131.2656	131.2969	0.08	A-export-5-repeat	A-export-4-repeat
+A	export	repeat	menu	worker_private	MiB	5	18.6055	19.2695	19.5508	4.91	A-export-4-repeat	A-export-2-repeat
+A	export	repeat	menu	worker_ws	MiB	5	53.8359	54.4258	54.6680	1.53	A-export-4-repeat	A-export-2-repeat
+A	export	repeat	ten	player_dedicated	MiB	5	46.3594	61.9023	61.9141	25.13	A-export-5-repeat	A-export-3-repeat
+A	export	repeat	ten	player_private	MiB	5	180.5977	185.0977	190.1445	5.16	A-export-1-repeat	A-export-5-repeat
+A	export	repeat	ten	player_shared	MiB	5	6.4453	11.0703	15.7461	84.02	A-export-1-repeat	A-export-4-repeat
+A	export	repeat	ten	player_worker_ws_sum	MiB	5	227.8125	231.2344	242.5625	6.38	A-export-2-repeat	A-export-4-repeat
+A	export	repeat	ten	player_ws	MiB	5	173.8516	177.4922	188.5781	8.30	A-export-2-repeat	A-export-4-repeat
+A	export	repeat	ten	worker_private	MiB	5	18.6328	18.9648	19.0625	2.27	A-export-3-repeat	A-export-1-repeat
+A	export	repeat	ten	worker_ws	MiB	5	53.7422	53.9609	54.0391	0.55	A-export-3-repeat	A-export-1-repeat
+A	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	4.5591	4.5816	4.7082	3.25	A-export-4-repeat	A-export-3-repeat
+A	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		A-export-1-repeat	A-export-5-repeat
+A	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		A-export-1-repeat	A-export-5-repeat
+A	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		A-export-1-repeat	A-export-5-repeat
+A	vm	first	hook	editor_private	MiB	5	8.3242	8.3477	8.4609	1.64	A-vm-5-first	A-vm-3-first
+A	vm	first	hook	editor_ws	MiB	5	27.2969	27.3125	27.3594	0.23	A-vm-5-first	A-vm-3-first
+A	vm	first	hook	player_private	MiB	5	8.0977	8.3320	8.4727	4.50	A-vm-4-first	A-vm-3-first
+A	vm	first	hook	player_ws	MiB	5	27.0312	27.3281	27.3945	1.33	A-vm-4-first	A-vm-3-first
+A	vm	first	hook	worker_private	MiB	5	8.0859	8.3242	8.4844	4.79	A-vm-2-first	A-vm-4-first
+A	vm	first	hook	worker_ws	MiB	5	27.0117	27.3242	27.4414	1.57	A-vm-2-first	A-vm-4-first
+A	vm	first	ipc	advance_exchange	ms	5	4.2674	5.1032	5.7445	28.94	A-vm-1-first	A-vm-2-first
+A	vm	first	ipc	advance_worker	ms	5	3.1462	3.8576	4.6433	38.81	A-vm-1-first	A-vm-2-first
+A	vm	first	ipc	inspect_opening_exchange	ms	5	200.3107	268.9452	283.9942	31.12	A-vm-5-first	A-vm-1-first
+A	vm	first	ipc	inspect_opening_worker	ms	5	41.3520	54.2641	58.0622	30.79	A-vm-5-first	A-vm-1-first
+A	vm	first	ipc	prepare_opening_exchange	ms	5	54.2321	58.9116	83.9324	50.42	A-vm-5-first	A-vm-3-first
+A	vm	first	ipc	prepare_opening_worker	ms	5	53.4239	57.9050	82.7358	50.62	A-vm-5-first	A-vm-3-first
+A	vm	first	ipc	start_exchange	ms	5	39.2266	45.9140	52.4850	28.88	A-vm-5-first	A-vm-2-first
+A	vm	first	ipc	start_worker	ms	5	24.5220	27.4416	30.8762	23.16	A-vm-5-first	A-vm-2-first
+A	vm	first	latency	editor_launch_menu	ms	5	916.8470	1161.7354	1258.2209	29.38	A-vm-5-first	A-vm-3-first
+A	vm	first	latency	editor_ready	ms	5	879.6359	1037.2544	1117.1633	22.90	A-vm-5-first	A-vm-1-first
+A	vm	first	latency	open_project	ms	5	63.8395	82.4842	90.9415	32.86	A-vm-5-first	A-vm-2-first
+A	vm	first	latency	process_menu	ms	5	912.3757	1154.2366	1250.6100	29.30	A-vm-5-first	A-vm-3-first
+A	vm	first	latency	process_visible	ms	5	912.1611	1153.9798	1250.3367	29.31	A-vm-5-first	A-vm-3-first
+A	vm	first	latency	start_line	ms	5	78.4645	85.6625	103.3081	29.00	A-vm-5-first	A-vm-2-first
+A	vm	first	line	editor_dedicated	MiB	5	43.9180	52.2500	52.2656	15.98	A-vm-2-first	A-vm-3-first
+A	vm	first	line	editor_private	MiB	5	154.9766	155.7344	158.8867	2.51	A-vm-5-first	A-vm-3-first
+A	vm	first	line	editor_shared	MiB	5	2.5078	5.3125	6.5078	75.29	A-vm-2-first	A-vm-3-first
+A	vm	first	line	editor_ws	MiB	5	176.4805	180.9180	183.1367	3.68	A-vm-5-first	A-vm-2-first
+A	vm	first	line	player_dedicated	MiB	5	60.8945	61.3945	61.4102	0.84	A-vm-1-first	A-vm-4-first
+A	vm	first	line	player_private	MiB	5	171.0703	173.1914	178.0742	4.04	A-vm-3-first	A-vm-4-first
+A	vm	first	line	player_shared	MiB	5	6.3750	6.4453	11.2109	75.03	A-vm-2-first	A-vm-4-first
+A	vm	first	line	player_ws	MiB	5	145.7852	147.0625	153.4805	5.23	A-vm-3-first	A-vm-4-first
+A	vm	first	line	worker_private	MiB	5	18.9180	19.4492	19.5703	3.35	A-vm-2-first	A-vm-3-first
+A	vm	first	line	worker_ws	MiB	5	54.9453	55.4375	55.5273	1.05	A-vm-2-first	A-vm-4-first
+A	vm	first	menu	editor_dedicated	MiB	5	43.9180	52.2500	52.2656	15.98	A-vm-2-first	A-vm-3-first
+A	vm	first	menu	editor_private	MiB	5	154.9805	155.1914	158.8594	2.50	A-vm-5-first	A-vm-3-first
+A	vm	first	menu	editor_shared	MiB	5	2.5078	5.3125	6.5078	75.29	A-vm-2-first	A-vm-3-first
+A	vm	first	menu	editor_ws	MiB	5	176.4531	179.6094	180.8359	2.44	A-vm-5-first	A-vm-2-first
+A	vm	first	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3359	0.01	A-vm-1-first	A-vm-4-first
+A	vm	first	menu	player_private	MiB	5	160.4961	161.1211	161.5977	0.68	A-vm-1-first	A-vm-2-first
+A	vm	first	menu	player_shared	MiB	5	6.0000	6.0000	6.3906	6.51	A-vm-1-first	A-vm-4-first
+A	vm	first	menu	player_worker_ws_sum	MiB	5	187.3242	187.7656	188.0898	0.41	A-vm-2-first	A-vm-4-first
+A	vm	first	menu	player_ws	MiB	5	133.0703	133.2500	133.4453	0.28	A-vm-3-first	A-vm-4-first
+A	vm	first	menu	worker_private	MiB	5	18.7734	19.3086	19.4219	3.36	A-vm-2-first	A-vm-4-first
+A	vm	first	menu	worker_ws	MiB	5	54.0703	54.5391	54.6445	1.05	A-vm-2-first	A-vm-4-first
+A	vm	first	project	editor_private	MiB	5	151.3125	151.3555	152.8789	1.03	A-vm-4-first	A-vm-3-first
+A	vm	first	project	editor_ws	MiB	5	169.0938	169.6758	169.9141	0.48	A-vm-2-first	A-vm-3-first
+A	vm	first	ten	editor_dedicated	MiB	5	42.5469	52.2500	52.2656	18.60	A-vm-2-first	A-vm-3-first
+A	vm	first	ten	editor_private	MiB	5	128.4688	154.6211	158.5430	19.45	A-vm-2-first	A-vm-3-first
+A	vm	first	ten	editor_shared	MiB	5	3.1328	5.3125	6.5078	63.53	A-vm-2-first	A-vm-3-first
+A	vm	first	ten	editor_ws	MiB	5	177.1797	181.2461	184.5039	4.04	A-vm-5-first	A-vm-2-first
+A	vm	first	ten	player_dedicated	MiB	5	46.3555	61.9023	61.9141	25.13	A-vm-5-first	A-vm-3-first
+A	vm	first	ten	player_private	MiB	5	172.7852	182.5703	188.4297	8.57	A-vm-4-first	A-vm-3-first
+A	vm	first	ten	player_shared	MiB	5	6.4453	11.0703	16.1758	87.90	A-vm-1-first	A-vm-4-first
+A	vm	first	ten	player_worker_ws_sum	MiB	5	228.0625	233.5586	244.7031	7.12	A-vm-1-first	A-vm-5-first
+A	vm	first	ten	player_ws	MiB	5	174.2422	179.6484	190.6406	9.13	A-vm-1-first	A-vm-5-first
+A	vm	first	ten	worker_private	MiB	5	18.6094	18.8516	19.1250	2.74	A-vm-1-first	A-vm-5-first
+A	vm	first	ten	worker_ws	MiB	5	53.8203	53.8789	54.0625	0.45	A-vm-1-first	A-vm-5-first
+A	vm	first	workerThroughLastRequest	worker_allocated	MiB	5	4.3994	4.5243	4.5544	3.43	A-vm-2-first	A-vm-5-first
+A	vm	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		A-vm-1-first	A-vm-5-first
+A	vm	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		A-vm-1-first	A-vm-5-first
+A	vm	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		A-vm-1-first	A-vm-5-first
+A	vm	repeat	hook	editor_private	MiB	5	8.3281	8.3516	8.5156	2.25	A-vm-5-repeat	A-vm-3-repeat
+A	vm	repeat	hook	editor_ws	MiB	5	27.2891	27.3164	27.3906	0.37	A-vm-5-repeat	A-vm-3-repeat
+A	vm	repeat	hook	player_private	MiB	5	7.9688	8.3242	8.4805	6.15	A-vm-2-repeat	A-vm-5-repeat
+A	vm	repeat	hook	player_ws	MiB	5	26.9570	27.3398	27.4570	1.83	A-vm-2-repeat	A-vm-5-repeat
+A	vm	repeat	hook	worker_private	MiB	5	7.9727	8.3203	8.5117	6.48	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	hook	worker_ws	MiB	5	26.9805	27.3242	27.4219	1.62	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	advance_exchange	ms	5	4.3175	4.9062	6.7704	50.00	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	advance_worker	ms	5	2.9302	3.6650	4.9405	54.85	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	inspect_opening_exchange	ms	5	202.0573	216.6256	271.4944	32.05	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	inspect_opening_worker	ms	5	40.3672	43.1244	55.7451	35.66	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	prepare_opening_exchange	ms	5	52.2608	59.4168	81.9934	50.04	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	prepare_opening_worker	ms	5	51.4601	58.5129	80.8566	50.24	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	start_exchange	ms	5	37.8662	44.4539	57.3764	43.89	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	ipc	start_worker	ms	5	24.5569	27.8347	36.5851	43.21	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	latency	editor_launch_menu	ms	5	904.3101	989.9739	1185.9024	28.44	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	latency	editor_ready	ms	5	839.9077	945.1181	1117.7404	29.40	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	latency	open_project	ms	5	67.4057	69.6603	86.1590	26.92	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	latency	process_menu	ms	5	899.7438	985.0520	1178.5670	28.31	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	latency	process_visible	ms	5	899.5181	984.7563	1178.3526	28.32	A-vm-5-repeat	A-vm-1-repeat
+A	vm	repeat	latency	start_line	ms	5	77.8978	86.3088	112.4866	40.08	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	line	editor_dedicated	MiB	5	52.0000	52.2578	52.5508	1.05	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	editor_private	MiB	5	154.2930	154.9727	157.8633	2.30	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	editor_shared	MiB	5	0.8477	5.4531	5.5078	85.46	A-vm-5-repeat	A-vm-2-repeat
+A	vm	repeat	line	editor_ws	MiB	5	176.0469	176.3086	176.8047	0.43	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	player_dedicated	MiB	5	61.3320	61.4062	61.4102	0.13	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	player_private	MiB	5	168.8477	171.9961	182.5977	7.99	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	player_shared	MiB	5	6.2500	8.2930	11.0156	57.47	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	player_ws	MiB	5	146.7773	148.1289	155.7891	6.08	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	line	worker_private	MiB	5	18.6406	19.4219	19.6367	5.13	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	line	worker_ws	MiB	5	54.7852	55.3672	55.5156	1.32	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	menu	editor_dedicated	MiB	5	52.0000	52.2578	52.5508	1.05	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	menu	editor_private	MiB	5	154.2930	154.9727	157.8633	2.30	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	menu	editor_shared	MiB	5	0.8477	5.4531	5.5078	85.46	A-vm-5-repeat	A-vm-2-repeat
+A	vm	repeat	menu	editor_ws	MiB	5	175.9570	176.1641	176.8164	0.49	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3359	0.01	A-vm-1-repeat	A-vm-3-repeat
+A	vm	repeat	menu	player_private	MiB	5	158.0742	159.8516	163.1992	3.21	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.3906	6.51	A-vm-1-repeat	A-vm-3-repeat
+A	vm	repeat	menu	player_worker_ws_sum	MiB	5	187.1875	187.8828	188.2383	0.56	A-vm-3-repeat	A-vm-4-repeat
+A	vm	repeat	menu	player_ws	MiB	5	133.1445	133.3828	133.7422	0.45	A-vm-1-repeat	A-vm-4-repeat
+A	vm	repeat	menu	worker_private	MiB	5	18.5547	19.3008	19.5547	5.18	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	menu	worker_ws	MiB	5	53.9492	54.4961	54.7188	1.41	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	project	editor_private	MiB	5	150.4570	151.5781	152.3359	1.24	A-vm-5-repeat	A-vm-2-repeat
+A	vm	repeat	project	editor_ws	MiB	5	169.5039	169.7070	170.1953	0.41	A-vm-1-repeat	A-vm-4-repeat
+A	vm	repeat	ten	editor_dedicated	MiB	5	52.0000	52.2578	52.5508	1.05	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	ten	editor_private	MiB	5	151.9180	154.5820	157.8086	3.81	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	ten	editor_shared	MiB	5	0.8477	5.4531	5.5078	85.46	A-vm-5-repeat	A-vm-2-repeat
+A	vm	repeat	ten	editor_ws	MiB	5	175.4336	177.0781	177.5195	1.18	A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	ten	player_dedicated	MiB	5	46.3711	46.8594	61.8438	33.02	A-vm-4-repeat	A-vm-2-repeat
+A	vm	repeat	ten	player_private	MiB	5	174.6992	182.0703	194.6758	10.97	A-vm-4-repeat	A-vm-3-repeat
+A	vm	repeat	ten	player_shared	MiB	5	6.4453	13.8984	20.7461	102.89	A-vm-1-repeat	A-vm-4-repeat
+A	vm	repeat	ten	player_worker_ws_sum	MiB	5	229.1328	242.8047	247.5117	7.57	A-vm-2-repeat	A-vm-5-repeat
+A	vm	repeat	ten	player_ws	MiB	5	175.3242	188.9570	193.5898	9.67	A-vm-2-repeat	A-vm-5-repeat
+A	vm	repeat	ten	worker_private	MiB	5	18.6055	18.6328	19.1523	2.94	A-vm-3-repeat	A-vm-1-repeat
+A	vm	repeat	ten	worker_ws	MiB	5	53.7891	53.8477	54.1406	0.65	A-vm-4-repeat	A-vm-1-repeat
+A	vm	repeat	workerThroughLastRequest	worker_allocated	MiB	5	4.4214	4.4302	4.5735	3.43	A-vm-4-repeat	A-vm-5-repeat
+A	vm	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		A-vm-1-repeat	A-vm-5-repeat
+A	vm	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		A-vm-1-repeat	A-vm-5-repeat
+B	export	first	hook	player_private	MiB	5	8.3516	8.3828	8.4297	0.93	B-export-5-first	B-export-1-first
+B	export	first	hook	player_ws	MiB	5	27.4023	27.4297	28.1211	2.62	B-export-5-first	B-export-1-first
+B	export	first	hook	worker_private	MiB	5	8.0195	8.3945	8.4023	4.56	B-export-2-first	B-export-5-first
+B	export	first	hook	worker_ws	MiB	5	27.1172	27.4648	27.4805	1.32	B-export-2-first	B-export-5-first
+B	export	first	ipc	inspect_opening_exchange	ms	5	226.6313	243.8413	275.1776	19.91	B-export-3-first	B-export-4-first
+B	export	first	ipc	inspect_opening_worker	ms	5	65.2531	68.8871	84.8272	28.41	B-export-3-first	B-export-4-first
+B	export	first	ipc	prepare_opening_exchange	ms	5	51.3219	53.3703	57.0130	10.66	B-export-5-first	B-export-2-first
+B	export	first	ipc	prepare_opening_worker	ms	5	50.4310	52.5551	56.0049	10.61	B-export-5-first	B-export-2-first
+B	export	first	ipc	start_exchange	ms	5	43.1734	44.6747	47.3359	9.32	B-export-5-first	B-export-2-first
+B	export	first	ipc	start_worker	ms	5	28.5018	30.4098	31.8370	10.97	B-export-5-first	B-export-2-first
+B	export	first	latency	process_line	ms	5	907.4768	999.2349	1066.9884	15.96	B-export-3-first	B-export-4-first
+B	export	first	latency	process_visible	ms	5	856.7562	924.4202	995.6050	15.02	B-export-5-first	B-export-4-first
+B	export	first	line	player_dedicated	MiB	5	60.3281	60.3906	60.4023	0.12	B-export-3-first	B-export-5-first
+B	export	first	line	player_private	MiB	5	146.9844	156.9961	164.8789	11.40	B-export-4-first	B-export-2-first
+B	export	first	line	player_shared	MiB	5	6.1953	6.1953	10.5703	70.62	B-export-1-first	B-export-5-first
+B	export	first	line	player_ws	MiB	5	126.6758	133.7305	136.8633	7.62	B-export-3-first	B-export-1-first
+B	export	first	line	worker_private	MiB	5	20.8477	21.1211	21.4766	2.98	B-export-4-first	B-export-2-first
+B	export	first	line	worker_ws	MiB	5	57.5977	57.7734	58.4570	1.49	B-export-4-first	B-export-2-first
+B	export	first	workerThroughLastRequest	worker_allocated	MiB	5	6.2925	6.3782	6.5450	3.96	B-export-4-first	B-export-2-first
+B	export	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		B-export-1-first	B-export-5-first
+B	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		B-export-1-first	B-export-5-first
+B	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		B-export-1-first	B-export-5-first
+B	export	repeat	hook	player_private	MiB	5	8.3672	8.4023	8.5000	1.58	B-export-5-repeat	B-export-3-repeat
+B	export	repeat	hook	player_ws	MiB	5	27.4297	27.4609	27.5000	0.26	B-export-5-repeat	B-export-3-repeat
+B	export	repeat	hook	worker_private	MiB	5	8.3516	8.3906	8.4180	0.79	B-export-1-repeat	B-export-5-repeat
+B	export	repeat	hook	worker_ws	MiB	5	27.4414	27.4805	27.5039	0.23	B-export-1-repeat	B-export-5-repeat
+B	export	repeat	ipc	inspect_opening_exchange	ms	5	225.8203	230.8665	259.9302	14.77	B-export-5-repeat	B-export-2-repeat
+B	export	repeat	ipc	inspect_opening_worker	ms	5	65.2790	67.1886	80.6799	22.92	B-export-1-repeat	B-export-2-repeat
+B	export	repeat	ipc	prepare_opening_exchange	ms	5	49.9482	50.5149	66.1224	32.02	B-export-1-repeat	B-export-2-repeat
+B	export	repeat	ipc	prepare_opening_worker	ms	5	49.1819	49.7938	65.2903	32.35	B-export-1-repeat	B-export-2-repeat
+B	export	repeat	ipc	start_exchange	ms	5	42.8597	45.6523	51.8807	19.76	B-export-4-repeat	B-export-2-repeat
+B	export	repeat	ipc	start_worker	ms	5	27.5772	31.3944	33.6847	19.45	B-export-4-repeat	B-export-2-repeat
+B	export	repeat	latency	process_line	ms	5	912.2069	960.8762	1085.2544	18.01	B-export-4-repeat	B-export-2-repeat
+B	export	repeat	latency	process_visible	ms	5	871.7692	887.2200	1034.6015	18.35	B-export-4-repeat	B-export-2-repeat
+B	export	repeat	line	player_dedicated	MiB	5	60.3281	60.3320	60.3906	0.10	B-export-1-repeat	B-export-5-repeat
+B	export	repeat	line	player_private	MiB	5	139.4570	145.9961	157.3906	12.28	B-export-4-repeat	B-export-1-repeat
+B	export	repeat	line	player_shared	MiB	5	6.0000	6.1953	6.1953	3.15	B-export-1-repeat	B-export-5-repeat
+B	export	repeat	line	player_ws	MiB	5	119.7109	126.7227	128.9648	7.30	B-export-4-repeat	B-export-3-repeat
+B	export	repeat	line	worker_private	MiB	5	21.0586	21.3203	21.9492	4.18	B-export-4-repeat	B-export-3-repeat
+B	export	repeat	line	worker_ws	MiB	5	57.8047	58.3203	58.8711	1.83	B-export-2-repeat	B-export-3-repeat
+B	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.2994	6.3854	6.5232	3.50	B-export-5-repeat	B-export-4-repeat
+B	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		B-export-1-repeat	B-export-5-repeat
+B	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		B-export-1-repeat	B-export-5-repeat
+B	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		B-export-1-repeat	B-export-5-repeat
+B	vm	first	hook	editor_private	MiB	5	8.3555	8.4023	8.4883	1.58	B-vm-3-first	B-vm-4-first
+B	vm	first	hook	editor_ws	MiB	5	27.3359	27.3789	27.4102	0.27	B-vm-3-first	B-vm-2-first
+B	vm	first	hook	player_private	MiB	5	8.3711	8.3711	8.3945	0.28	B-vm-2-first	B-vm-4-first
+B	vm	first	hook	player_ws	MiB	5	27.3750	27.3867	27.4180	0.16	B-vm-5-first	B-vm-4-first
+B	vm	first	hook	worker_private	MiB	5	8.3711	8.4805	8.4961	1.47	B-vm-2-first	B-vm-1-first
+B	vm	first	hook	worker_ws	MiB	5	27.3945	27.4336	27.4609	0.24	B-vm-2-first	B-vm-4-first
+B	vm	first	ipc	inspect_opening_exchange	ms	5	235.1627	261.8770	307.6239	27.67	B-vm-3-first	B-vm-5-first
+B	vm	first	ipc	inspect_opening_worker	ms	5	65.8289	79.9467	96.4997	38.36	B-vm-3-first	B-vm-5-first
+B	vm	first	ipc	prepare_opening_exchange	ms	5	66.9723	69.0642	97.8374	44.69	B-vm-4-first	B-vm-5-first
+B	vm	first	ipc	prepare_opening_worker	ms	5	66.1721	68.1430	96.9039	45.10	B-vm-4-first	B-vm-5-first
+B	vm	first	ipc	start_exchange	ms	5	41.2756	46.1225	55.2630	30.33	B-vm-4-first	B-vm-5-first
+B	vm	first	ipc	start_worker	ms	5	27.5321	29.7966	36.5460	30.25	B-vm-4-first	B-vm-5-first
+B	vm	first	latency	editor_ready	ms	5	835.9181	849.8254	870.2852	4.04	B-vm-5-first	B-vm-2-first
+B	vm	first	latency	open_project	ms	5	110.3497	112.5324	134.6168	21.56	B-vm-3-first	B-vm-1-first
+B	vm	first	latency	process_line	ms	5	938.3668	1042.3186	1147.0376	20.02	B-vm-3-first	B-vm-5-first
+B	vm	first	latency	process_visible	ms	5	897.7001	971.9093	1094.7954	20.28	B-vm-3-first	B-vm-5-first
+B	vm	first	line	editor_dedicated	MiB	5	52.0000	52.0039	52.0078	0.02	B-vm-1-first	B-vm-4-first
+B	vm	first	line	editor_private	MiB	5	153.9727	155.6172	157.5703	2.31	B-vm-3-first	B-vm-5-first
+B	vm	first	line	editor_shared	MiB	5	3.1953	3.5156	3.5859	11.11	B-vm-3-first	B-vm-4-first
+B	vm	first	line	editor_ws	MiB	5	173.9883	177.4805	181.7461	4.37	B-vm-3-first	B-vm-1-first
+B	vm	first	line	player_dedicated	MiB	5	60.3281	60.3281	60.3906	0.10	B-vm-1-first	B-vm-4-first
+B	vm	first	line	player_private	MiB	5	139.0977	146.1289	161.5039	15.33	B-vm-5-first	B-vm-1-first
+B	vm	first	line	player_shared	MiB	5	6.1250	6.1953	6.3906	4.29	B-vm-2-first	B-vm-5-first
+B	vm	first	line	player_ws	MiB	5	121.4883	129.7148	137.0117	11.97	B-vm-3-first	B-vm-1-first
+B	vm	first	line	worker_private	MiB	5	21.4805	21.6680	22.1016	2.87	B-vm-1-first	B-vm-5-first
+B	vm	first	line	worker_ws	MiB	5	59.2695	59.4297	60.0781	1.36	B-vm-1-first	B-vm-5-first
+B	vm	first	project	editor_private	MiB	5	150.7969	152.5039	154.3789	2.35	B-vm-3-first	B-vm-5-first
+B	vm	first	project	editor_ws	MiB	5	167.4883	168.0039	171.8906	2.62	B-vm-5-first	B-vm-1-first
+B	vm	first	workerThroughLastRequest	worker_allocated	MiB	5	6.2600	6.5265	6.5500	4.44	B-vm-5-first	B-vm-3-first
+B	vm	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		B-vm-1-first	B-vm-5-first
+B	vm	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		B-vm-1-first	B-vm-5-first
+B	vm	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		B-vm-1-first	B-vm-5-first
+B	vm	repeat	hook	editor_private	MiB	5	8.3594	8.4727	8.5430	2.17	B-vm-5-repeat	B-vm-1-repeat
+B	vm	repeat	hook	editor_ws	MiB	5	27.3516	27.3984	27.4453	0.34	B-vm-5-repeat	B-vm-1-repeat
+B	vm	repeat	hook	player_private	MiB	5	8.0312	8.3633	8.4570	5.09	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	hook	player_ws	MiB	5	27.0469	27.3789	27.4414	1.44	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	hook	worker_private	MiB	5	8.0195	8.3711	8.6289	7.28	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	hook	worker_ws	MiB	5	27.0195	27.3906	27.5469	1.93	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	ipc	inspect_opening_exchange	ms	5	226.8030	229.6037	239.3297	5.46	B-vm-2-repeat	B-vm-4-repeat
+B	vm	repeat	ipc	inspect_opening_worker	ms	5	65.0325	66.0335	66.7722	2.63	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	ipc	prepare_opening_exchange	ms	5	66.4147	68.3463	78.7131	17.99	B-vm-3-repeat	B-vm-4-repeat
+B	vm	repeat	ipc	prepare_opening_worker	ms	5	65.6311	67.5785	77.9026	18.16	B-vm-3-repeat	B-vm-4-repeat
+B	vm	repeat	ipc	start_exchange	ms	5	44.5435	46.8604	56.0792	24.62	B-vm-2-repeat	B-vm-4-repeat
+B	vm	repeat	ipc	start_worker	ms	5	29.0063	30.7131	35.7220	21.87	B-vm-3-repeat	B-vm-4-repeat
+B	vm	repeat	latency	editor_ready	ms	5	822.8944	826.2800	1120.7918	36.05	B-vm-4-repeat	B-vm-1-repeat
+B	vm	repeat	latency	open_project	ms	5	112.6384	115.5574	149.7147	32.08	B-vm-4-repeat	B-vm-1-repeat
+B	vm	repeat	latency	process_line	ms	5	975.4824	993.3211	1031.0343	5.59	B-vm-3-repeat	B-vm-1-repeat
+B	vm	repeat	latency	process_visible	ms	5	896.5449	918.9543	958.3857	6.73	B-vm-3-repeat	B-vm-1-repeat
+B	vm	repeat	line	editor_dedicated	MiB	5	51.9414	52.0039	52.0117	0.14	B-vm-3-repeat	B-vm-5-repeat
+B	vm	repeat	line	editor_private	MiB	5	154.3789	154.7266	155.6992	0.85	B-vm-2-repeat	B-vm-5-repeat
+B	vm	repeat	line	editor_shared	MiB	5	3.1328	4.5078	5.8984	61.35	B-vm-1-repeat	B-vm-5-repeat
+B	vm	repeat	line	editor_ws	MiB	5	174.4453	174.6250	178.3555	2.24	B-vm-4-repeat	B-vm-2-repeat
+B	vm	repeat	line	player_dedicated	MiB	5	60.3320	60.3398	60.3906	0.10	B-vm-5-repeat	B-vm-3-repeat
+B	vm	repeat	line	player_private	MiB	5	145.9453	149.2422	165.9766	13.42	B-vm-3-repeat	B-vm-2-repeat
+B	vm	repeat	line	player_shared	MiB	5	6.1953	6.1953	9.9453	60.53	B-vm-1-repeat	B-vm-2-repeat
+B	vm	repeat	line	player_ws	MiB	5	129.8438	132.3477	140.5664	8.10	B-vm-5-repeat	B-vm-2-repeat
+B	vm	repeat	line	worker_private	MiB	5	21.3828	21.7422	22.2227	3.86	B-vm-3-repeat	B-vm-2-repeat
+B	vm	repeat	line	worker_ws	MiB	5	59.1406	59.8398	60.1758	1.73	B-vm-5-repeat	B-vm-2-repeat
+B	vm	repeat	project	editor_private	MiB	5	151.2109	151.4141	152.2734	0.70	B-vm-2-repeat	B-vm-5-repeat
+B	vm	repeat	project	editor_ws	MiB	5	167.6641	168.0547	171.9727	2.56	B-vm-4-repeat	B-vm-2-repeat
+B	vm	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.3779	6.3913	6.3995	0.34	B-vm-4-repeat	B-vm-3-repeat
+B	vm	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		B-vm-1-repeat	B-vm-5-repeat
+B	vm	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		B-vm-1-repeat	B-vm-5-repeat
+B	vm	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		B-vm-1-repeat	B-vm-5-repeat
+C	export	first	effect	player_dedicated	MiB	5	87.3672	104.4492	122.1445	33.30	C-export-1-first	C-export-2-first
+C	export	first	effect	player_private	MiB	5	329.3398	348.7656	387.4414	16.66	C-export-5-first	C-export-1-first
+C	export	first	effect	player_shared	MiB	5	37.4297	39.9492	40.6719	8.12	C-export-5-first	C-export-4-first
+C	export	first	effect	player_ws	MiB	5	294.6016	296.0000	355.9023	20.71	C-export-3-first	C-export-1-first
+C	export	first	effect	worker_private	MiB	5	22.5078	22.6289	22.7305	0.98	C-export-2-first	C-export-3-first
+C	export	first	effect	worker_ws	MiB	5	62.8047	62.9727	63.0508	0.39	C-export-2-first	C-export-3-first
+C	export	first	hook	player_private	MiB	5	7.9336	8.3320	8.3984	5.58	C-export-5-first	C-export-1-first
+C	export	first	hook	player_ws	MiB	5	26.9922	27.3711	28.0625	3.91	C-export-5-first	C-export-1-first
+C	export	first	hook	worker_private	MiB	5	8.3398	8.3633	8.4336	1.12	C-export-2-first	C-export-5-first
+C	export	first	hook	worker_ws	MiB	5	27.4062	27.4258	27.4531	0.17	C-export-2-first	C-export-5-first
+C	export	first	ipc	advance_exchange	ms	5	48.6166	55.2484	58.3156	17.56	C-export-5-first	C-export-2-first
+C	export	first	ipc	advance_worker	ms	5	47.6266	53.8811	56.7057	16.85	C-export-5-first	C-export-2-first
+C	export	first	ipc	inspect_opening_exchange	ms	5	205.5186	213.4654	241.2547	16.74	C-export-5-first	C-export-1-first
+C	export	first	ipc	inspect_opening_worker	ms	5	39.5932	41.9730	45.6341	14.39	C-export-2-first	C-export-4-first
+C	export	first	ipc	prepare_opening_exchange	ms	5	49.0277	50.5475	58.6195	18.98	C-export-5-first	C-export-1-first
+C	export	first	ipc	prepare_opening_worker	ms	5	48.3145	49.8039	57.7214	18.89	C-export-5-first	C-export-1-first
+C	export	first	ipc	start_exchange	ms	5	45.5286	48.4511	55.2479	20.06	C-export-3-first	C-export-1-first
+C	export	first	ipc	start_worker	ms	5	30.9301	33.7605	35.8817	14.67	C-export-3-first	C-export-1-first
+C	export	first	latency	advance_reply_publish	ms	5	540.6793	576.9232	623.5476	14.36	C-export-3-first	C-export-1-first
+C	export	first	latency	gpu_compile	ms	5	123.7171	141.4391	152.9512	20.67	C-export-1-first	C-export-4-first
+C	export	first	latency	process_menu	ms	5	895.0453	944.7356	1342.3749	47.35	C-export-5-first	C-export-2-first
+C	export	first	latency	process_visible	ms	5	894.8423	944.5016	1342.1468	47.36	C-export-5-first	C-export-2-first
+C	export	first	latency	publish_visible	ms	5	79.3704	92.4872	119.2629	43.13	C-export-2-first	C-export-4-first
+C	export	first	latency	shader_publish	ms	5	599.0778	636.3095	677.6874	12.35	C-export-3-first	C-export-1-first
+C	export	first	latency	shader_visible	ms	5	684.4414	720.4784	770.1746	11.90	C-export-3-first	C-export-1-first
+C	export	first	latency	start_line	ms	5	356.0232	364.5522	401.4374	12.46	C-export-4-first	C-export-1-first
+C	export	first	line	player_dedicated	MiB	5	63.5430	63.5508	63.5586	0.02	C-export-3-first	C-export-4-first
+C	export	first	line	player_private	MiB	5	213.9258	218.1484	219.9648	2.77	C-export-4-first	C-export-3-first
+C	export	first	line	player_shared	MiB	5	12.8828	18.4531	20.8984	43.44	C-export-3-first	C-export-4-first
+C	export	first	line	player_ws	MiB	5	188.3906	191.7266	196.6484	4.31	C-export-2-first	C-export-4-first
+C	export	first	line	worker_private	MiB	5	20.0508	20.1680	20.4102	1.78	C-export-2-first	C-export-5-first
+C	export	first	line	worker_ws	MiB	5	57.4141	57.6602	57.8984	0.84	C-export-2-first	C-export-5-first
+C	export	first	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	C-export-1-first	C-export-5-first
+C	export	first	menu	player_private	MiB	5	155.7344	159.6953	160.2227	2.81	C-export-4-first	C-export-2-first
+C	export	first	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	C-export-2-first	C-export-1-first
+C	export	first	menu	player_worker_ws_sum	MiB	5	186.3516	186.6289	187.5352	0.63	C-export-4-first	C-export-2-first
+C	export	first	menu	player_ws	MiB	5	131.4336	131.6250	132.7969	1.04	C-export-4-first	C-export-2-first
+C	export	first	menu	worker_private	MiB	5	19.5352	19.5820	19.8398	1.56	C-export-2-first	C-export-5-first
+C	export	first	menu	worker_ws	MiB	5	54.7383	54.8438	55.0039	0.48	C-export-2-first	C-export-5-first
+C	export	first	workerThroughLastRequest	worker_allocated	MiB	5	6.4184	6.5418	6.5589	2.15	C-export-2-first	C-export-1-first
+C	export	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-export-1-first	C-export-5-first
+C	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-export-1-first	C-export-5-first
+C	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-export-1-first	C-export-5-first
+C	export	repeat	effect	player_dedicated	MiB	5	87.3594	96.5625	105.0820	18.35	C-export-4-repeat	C-export-3-repeat
+C	export	repeat	effect	player_private	MiB	5	322.3242	329.2148	336.7148	4.37	C-export-4-repeat	C-export-3-repeat
+C	export	repeat	effect	player_shared	MiB	5	36.4023	38.5273	40.2617	10.02	C-export-5-repeat	C-export-3-repeat
+C	export	repeat	effect	player_ws	MiB	5	294.9570	295.1602	298.4375	1.18	C-export-5-repeat	C-export-1-repeat
+C	export	repeat	effect	worker_private	MiB	5	22.1602	22.4258	22.4883	1.46	C-export-2-repeat	C-export-5-repeat
+C	export	repeat	effect	worker_ws	MiB	5	62.4219	62.7422	62.8086	0.62	C-export-2-repeat	C-export-3-repeat
+C	export	repeat	hook	player_private	MiB	5	7.9492	8.3281	8.3750	5.11	C-export-4-repeat	C-export-5-repeat
+C	export	repeat	hook	player_ws	MiB	5	26.9961	27.3672	27.4141	1.53	C-export-4-repeat	C-export-5-repeat
+C	export	repeat	hook	worker_private	MiB	5	8.1055	8.3516	8.4570	4.21	C-export-2-repeat	C-export-4-repeat
+C	export	repeat	hook	worker_ws	MiB	5	27.1211	27.4102	27.4609	1.24	C-export-2-repeat	C-export-4-repeat
+C	export	repeat	ipc	advance_exchange	ms	5	47.6005	49.9852	64.4632	33.74	C-export-3-repeat	C-export-1-repeat
+C	export	repeat	ipc	advance_worker	ms	5	46.6478	49.0001	63.2784	33.94	C-export-3-repeat	C-export-1-repeat
+C	export	repeat	ipc	inspect_opening_exchange	ms	5	207.8675	216.1940	243.8639	16.65	C-export-4-repeat	C-export-2-repeat
+C	export	repeat	ipc	inspect_opening_worker	ms	5	40.4388	45.0428	47.9875	16.76	C-export-4-repeat	C-export-5-repeat
+C	export	repeat	ipc	prepare_opening_exchange	ms	5	48.6173	49.0743	64.5964	32.56	C-export-3-repeat	C-export-2-repeat
+C	export	repeat	ipc	prepare_opening_worker	ms	5	47.7827	48.3100	63.6988	32.95	C-export-3-repeat	C-export-2-repeat
+C	export	repeat	ipc	start_exchange	ms	5	46.7590	48.0025	49.5080	5.73	C-export-1-repeat	C-export-4-repeat
+C	export	repeat	ipc	start_worker	ms	5	30.7120	31.7561	34.6376	12.36	C-export-5-repeat	C-export-4-repeat
+C	export	repeat	latency	advance_reply_publish	ms	5	514.8407	543.1083	593.7587	14.53	C-export-3-repeat	C-export-1-repeat
+C	export	repeat	latency	gpu_compile	ms	5	123.6288	139.8305	149.3974	18.43	C-export-5-repeat	C-export-1-repeat
+C	export	repeat	latency	process_menu	ms	5	889.5829	904.4510	1104.0782	23.72	C-export-5-repeat	C-export-2-repeat
+C	export	repeat	latency	process_visible	ms	5	889.3510	904.1676	1103.8684	23.73	C-export-5-repeat	C-export-2-repeat
+C	export	repeat	latency	publish_visible	ms	5	100.5465	108.9752	135.2586	31.85	C-export-2-repeat	C-export-5-repeat
+C	export	repeat	latency	shader_publish	ms	5	565.6496	595.3891	661.2183	16.05	C-export-3-repeat	C-export-1-repeat
+C	export	repeat	latency	shader_visible	ms	5	678.0306	729.4122	766.6218	12.15	C-export-3-repeat	C-export-1-repeat
+C	export	repeat	latency	start_line	ms	5	350.4737	368.9194	389.2861	10.52	C-export-5-repeat	C-export-2-repeat
+C	export	repeat	line	player_dedicated	MiB	5	63.5469	63.5469	63.5586	0.02	C-export-1-repeat	C-export-5-repeat
+C	export	repeat	line	player_private	MiB	5	214.8203	219.4336	224.0195	4.19	C-export-4-repeat	C-export-5-repeat
+C	export	repeat	line	player_shared	MiB	5	13.8828	14.8984	19.6484	38.70	C-export-2-repeat	C-export-5-repeat
+C	export	repeat	line	player_ws	MiB	5	188.6445	190.8242	198.4805	5.15	C-export-2-repeat	C-export-5-repeat
+C	export	repeat	line	worker_private	MiB	5	19.8203	19.9336	20.2383	2.10	C-export-2-repeat	C-export-4-repeat
+C	export	repeat	line	worker_ws	MiB	5	57.2891	57.4492	57.6562	0.64	C-export-2-repeat	C-export-4-repeat
+C	export	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	C-export-1-repeat	C-export-5-repeat
+C	export	repeat	menu	player_private	MiB	5	156.1250	159.2969	161.2305	3.21	C-export-4-repeat	C-export-5-repeat
+C	export	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.0000	0.00	C-export-1-repeat	C-export-5-repeat
+C	export	repeat	menu	player_worker_ws_sum	MiB	5	186.2031	186.4023	186.6523	0.24	C-export-2-repeat	C-export-4-repeat
+C	export	repeat	menu	player_ws	MiB	5	131.6445	131.7422	131.8711	0.17	C-export-1-repeat	C-export-4-repeat
+C	export	repeat	menu	worker_private	MiB	5	19.2852	19.4492	19.6523	1.89	C-export-1-repeat	C-export-4-repeat
+C	export	repeat	menu	worker_ws	MiB	5	54.5234	54.6602	54.7891	0.49	C-export-2-repeat	C-export-3-repeat
+C	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.4349	6.5120	6.5402	1.62	C-export-5-repeat	C-export-2-repeat
+C	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-export-1-repeat	C-export-5-repeat
+C	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-export-1-repeat	C-export-5-repeat
+C	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-export-1-repeat	C-export-5-repeat
+C	frame	first	hook	editor_private	MiB	5	8.3516	8.3516	8.4805	1.54	C-frame-2-first	C-frame-5-first
+C	frame	first	hook	editor_ws	MiB	5	27.3008	27.3203	27.4219	0.44	C-frame-2-first	C-frame-5-first
+C	frame	first	hook	worker_private	MiB	5	7.9648	8.4648	8.4922	6.23	C-frame-5-first	C-frame-3-first
+C	frame	first	hook	worker_ws	MiB	5	26.9570	27.4023	27.4375	1.75	C-frame-5-first	C-frame-3-first
+C	frame	first	ipc	seek_preview_exchange	ms	5	13.9075	14.9393	15.5782	11.18	C-frame-5-first	C-frame-3-first
+C	frame	first	ipc	seek_preview_worker	ms	5	12.5861	13.6112	14.0922	11.07	C-frame-5-first	C-frame-3-first
+C	frame	first	ipc	start_preview_exchange	ms	5	289.0320	318.8181	358.0631	21.65	C-frame-5-first	C-frame-3-first
+C	frame	first	ipc	start_preview_worker	ms	5	104.7551	116.0529	137.7941	28.47	C-frame-5-first	C-frame-3-first
+C	frame	first	latency	editor_ready	ms	5	835.8175	1031.1178	1068.8126	22.60	C-frame-5-first	C-frame-3-first
+C	frame	first	latency	open_project	ms	5	66.5054	73.2570	77.2436	14.66	C-frame-5-first	C-frame-4-first
+C	frame	first	latency	open_script	ms	5	62.3572	70.2002	75.8041	19.16	C-frame-5-first	C-frame-3-first
+C	frame	first	latency	preview_line	ms	5	433.3857	531.5915	551.1849	22.16	C-frame-5-first	C-frame-3-first
+C	frame	first	latency	preview_visible	ms	5	84.2737	115.6907	147.8329	54.94	C-frame-5-first	C-frame-1-first
+C	frame	first	latency	process_line	ms	5	1408.8136	1731.6242	1787.0339	21.84	C-frame-5-first	C-frame-3-first
+C	frame	first	latency	process_visible	ms	5	1059.7016	1325.4135	1364.7859	23.02	C-frame-5-first	C-frame-1-first
+C	frame	first	latency	visible_line	ms	5	349.1120	383.7586	435.4942	22.51	C-frame-5-first	C-frame-3-first
+C	frame	first	line	editor_dedicated	MiB	5	78.7773	78.7930	113.8320	44.49	C-frame-2-first	C-frame-3-first
+C	frame	first	line	editor_private	MiB	5	256.5625	258.6875	268.0195	4.43	C-frame-4-first	C-frame-5-first
+C	frame	first	line	editor_shared	MiB	5	7.0781	11.6484	16.4258	80.25	C-frame-4-first	C-frame-3-first
+C	frame	first	line	editor_ws	MiB	5	186.7227	190.7344	197.3320	5.56	C-frame-4-first	C-frame-3-first
+C	frame	first	line	worker_private	MiB	5	18.8438	19.3281	19.5156	3.48	C-frame-5-first	C-frame-1-first
+C	frame	first	line	worker_ws	MiB	5	54.1719	54.5625	54.7656	1.09	C-frame-5-first	C-frame-1-first
+C	frame	first	preview	editor_allocated	MiB	5	4.8017	4.8382	4.9565	3.20	C-frame-2-first	C-frame-5-first
+C	frame	first	preview	editor_cpu_time	ms	5	218.7500	343.7500	406.2500	54.55	C-frame-5-first	C-frame-1-first
+C	frame	first	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	first	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	first	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	first	project	editor_private	MiB	5	151.5312	151.9805	152.5938	0.70	C-frame-1-first	C-frame-5-first
+C	frame	first	project	editor_ws	MiB	5	169.6641	169.8789	169.9453	0.17	C-frame-5-first	C-frame-3-first
+C	frame	first	script	editor_private	MiB	5	154.1953	154.8477	158.7266	2.93	C-frame-1-first	C-frame-5-first
+C	frame	first	script	editor_ws	MiB	5	174.7812	174.9492	175.1367	0.20	C-frame-3-first	C-frame-2-first
+C	frame	first	workerThroughLastRequest	worker_allocated	MiB	5	4.6414	4.6502	4.7616	2.59	C-frame-2-first	C-frame-1-first
+C	frame	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-frame-1-first	C-frame-5-first
+C	frame	repeat	hook	editor_private	MiB	5	8.3281	8.3359	8.3984	0.84	C-frame-2-repeat	C-frame-4-repeat
+C	frame	repeat	hook	editor_ws	MiB	5	27.3008	27.3086	27.3516	0.19	C-frame-2-repeat	C-frame-4-repeat
+C	frame	repeat	hook	worker_private	MiB	5	7.9648	8.4570	8.4688	5.96	C-frame-3-repeat	C-frame-2-repeat
+C	frame	repeat	hook	worker_ws	MiB	5	26.9727	27.3945	27.4297	1.67	C-frame-3-repeat	C-frame-2-repeat
+C	frame	repeat	ipc	seek_preview_exchange	ms	5	12.4219	13.9859	16.2756	27.55	C-frame-5-repeat	C-frame-1-repeat
+C	frame	repeat	ipc	seek_preview_worker	ms	5	11.2926	12.4997	14.8272	28.28	C-frame-5-repeat	C-frame-1-repeat
+C	frame	repeat	ipc	start_preview_exchange	ms	5	301.0751	348.0965	388.4107	25.09	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	ipc	start_preview_worker	ms	5	111.4912	129.3686	153.7194	32.64	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	latency	editor_ready	ms	5	900.6590	938.1320	1045.9352	15.49	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	latency	open_project	ms	5	72.7034	74.9798	94.9116	29.62	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	latency	open_script	ms	5	62.1955	65.1898	87.8613	39.37	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	latency	preview_line	ms	5	490.4240	553.7732	584.1950	16.93	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	latency	preview_visible	ms	5	103.7847	123.8616	136.9110	26.74	C-frame-1-repeat	C-frame-4-repeat
+C	frame	repeat	latency	process_line	ms	5	1555.3811	1639.3734	1827.5825	16.60	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	latency	process_visible	ms	5	1189.3849	1195.3818	1367.2491	14.88	C-frame-1-repeat	C-frame-3-repeat
+C	frame	repeat	latency	visible_line	ms	5	362.0090	417.2353	460.3334	23.57	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	line	editor_dedicated	MiB	5	78.7773	78.7969	113.7930	44.44	C-frame-5-repeat	C-frame-1-repeat
+C	frame	repeat	line	editor_private	MiB	5	257.7812	259.0430	265.8789	3.13	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	line	editor_shared	MiB	5	6.8828	11.4531	11.6484	41.61	C-frame-1-repeat	C-frame-3-repeat
+C	frame	repeat	line	editor_ws	MiB	5	186.4609	190.8203	193.7695	3.83	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	line	worker_private	MiB	5	18.5273	19.4336	19.5078	5.05	C-frame-3-repeat	C-frame-4-repeat
+C	frame	repeat	line	worker_ws	MiB	5	54.0508	54.6992	54.7852	1.34	C-frame-3-repeat	C-frame-4-repeat
+C	frame	repeat	preview	editor_allocated	MiB	5	4.8039	4.8557	5.1265	6.65	C-frame-1-repeat	C-frame-3-repeat
+C	frame	repeat	preview	editor_cpu_time	ms	5	265.6250	359.3750	437.5000	47.83	C-frame-5-repeat	C-frame-3-repeat
+C	frame	repeat	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	project	editor_private	MiB	5	151.3359	151.9766	152.6562	0.87	C-frame-4-repeat	C-frame-2-repeat
+C	frame	repeat	project	editor_ws	MiB	5	169.4727	169.9414	170.2070	0.43	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	script	editor_private	MiB	5	154.1250	154.5820	158.7227	2.97	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	script	editor_ws	MiB	5	174.5469	175.0430	175.4062	0.49	C-frame-4-repeat	C-frame-3-repeat
+C	frame	repeat	workerThroughLastRequest	worker_allocated	MiB	5	4.7207	4.7367	4.7655	0.95	C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	frame	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-frame-1-repeat	C-frame-5-repeat
+C	scene	first	effect	editor_dedicated	MiB	5	120.7188	120.7422	121.2812	0.47	C-scene-4-first	C-scene-3-first
+C	scene	first	effect	editor_private	MiB	5	399.2305	407.7930	413.8477	3.58	C-scene-3-first	C-scene-2-first
+C	scene	first	effect	editor_shared	MiB	5	23.6992	33.6523	35.5273	35.15	C-scene-4-first	C-scene-5-first
+C	scene	first	effect	editor_ws	MiB	5	322.8828	329.4727	332.5234	2.93	C-scene-3-first	C-scene-4-first
+C	scene	first	effect	worker_private	MiB	5	21.4414	21.7109	22.1914	3.45	C-scene-1-first	C-scene-3-first
+C	scene	first	effect	worker_ws	MiB	5	61.0664	61.3906	61.6992	1.03	C-scene-1-first	C-scene-3-first
+C	scene	first	hook	editor_private	MiB	5	8.3203	8.3320	8.3555	0.42	C-scene-3-first	C-scene-2-first
+C	scene	first	hook	editor_ws	MiB	5	27.2969	27.3125	27.3164	0.07	C-scene-1-first	C-scene-5-first
+C	scene	first	hook	worker_private	MiB	5	8.3477	8.4297	8.4805	1.58	C-scene-1-first	C-scene-3-first
+C	scene	first	hook	worker_ws	MiB	5	27.3398	27.3789	27.4258	0.31	C-scene-1-first	C-scene-3-first
+C	scene	first	ipc	advance_exchange	ms	5	45.1423	49.6061	67.0342	44.13	C-scene-5-first	C-scene-4-first
+C	scene	first	ipc	advance_worker	ms	5	44.0942	48.4063	65.7953	44.83	C-scene-5-first	C-scene-4-first
+C	scene	first	ipc	start_exchange	ms	5	283.7110	299.1718	355.1133	23.87	C-scene-5-first	C-scene-4-first
+C	scene	first	ipc	start_worker	ms	5	111.1106	117.8612	131.5335	17.33	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	advance_reply_publish	ms	5	512.4682	574.9990	601.1876	15.43	C-scene-1-first	C-scene-4-first
+C	scene	first	latency	editor_ready	ms	5	893.1554	904.4026	1016.8914	13.68	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	gpu_compile	ms	5	107.4358	112.1517	132.4520	22.31	C-scene-2-first	C-scene-4-first
+C	scene	first	latency	open_project	ms	5	64.5106	69.0846	72.2411	11.19	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	open_script	ms	5	62.9197	66.1606	71.4174	12.84	C-scene-2-first	C-scene-5-first
+C	scene	first	latency	preview_line	ms	5	416.5626	475.4900	502.7875	18.13	C-scene-5-first	C-scene-1-first
+C	scene	first	latency	preview_visible	ms	5	87.1927	95.5457	153.6258	69.53	C-scene-5-first	C-scene-1-first
+C	scene	first	latency	process_line	ms	5	1456.3807	1540.4090	1670.6933	13.91	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	process_visible	ms	5	1127.0108	1197.2244	1263.5659	11.41	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	publish_visible	ms	5	47.5813	54.2318	89.3221	76.97	C-scene-5-first	C-scene-4-first
+C	scene	first	latency	shader_publish	ms	5	563.2553	628.0988	671.9619	17.31	C-scene-1-first	C-scene-4-first
+C	scene	first	latency	shader_visible	ms	5	614.5056	682.3306	761.2840	21.51	C-scene-1-first	C-scene-4-first
+C	scene	first	latency	visible_line	ms	5	329.3699	349.1617	407.1274	22.27	C-scene-5-first	C-scene-4-first
+C	scene	first	line	editor_dedicated	MiB	5	79.7031	79.7266	79.7422	0.05	C-scene-3-first	C-scene-5-first
+C	scene	first	line	editor_private	MiB	5	256.9180	258.8008	263.3398	2.48	C-scene-1-first	C-scene-2-first
+C	scene	first	line	editor_shared	MiB	5	6.8828	11.6484	13.5234	57.01	C-scene-3-first	C-scene-5-first
+C	scene	first	line	editor_ws	MiB	5	186.5156	191.3672	193.6250	3.72	C-scene-3-first	C-scene-4-first
+C	scene	first	line	worker_private	MiB	5	18.4961	18.9531	19.2852	4.16	C-scene-1-first	C-scene-3-first
+C	scene	first	line	worker_ws	MiB	5	53.8359	54.2109	54.3984	1.04	C-scene-1-first	C-scene-3-first
+C	scene	first	preview	editor_allocated	MiB	5	4.7827	4.9100	4.9778	3.98	C-scene-5-first	C-scene-3-first
+C	scene	first	preview	editor_cpu_time	ms	5	250.0000	281.2500	390.6250	50.00	C-scene-2-first	C-scene-4-first
+C	scene	first	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	first	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	first	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	first	project	editor_private	MiB	5	151.8320	152.7891	153.5117	1.10	C-scene-3-first	C-scene-2-first
+C	scene	first	project	editor_ws	MiB	5	169.7578	169.7734	169.9922	0.14	C-scene-3-first	C-scene-5-first
+C	scene	first	script	editor_private	MiB	5	154.8750	155.1289	156.1289	0.81	C-scene-3-first	C-scene-2-first
+C	scene	first	script	editor_ws	MiB	5	174.7852	175.0469	175.2422	0.26	C-scene-4-first	C-scene-5-first
+C	scene	first	workerThroughLastRequest	worker_allocated	MiB	5	6.0998	6.2980	6.3269	3.61	C-scene-1-first	C-scene-5-first
+C	scene	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-scene-1-first	C-scene-5-first
+C	scene	repeat	effect	editor_dedicated	MiB	5	120.7266	121.2969	155.6992	28.83	C-scene-1-repeat	C-scene-2-repeat
+C	scene	repeat	effect	editor_private	MiB	5	400.9688	406.4805	415.7891	3.65	C-scene-5-repeat	C-scene-2-repeat
+C	scene	repeat	effect	editor_shared	MiB	5	29.0820	33.2617	33.6523	13.74	C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	effect	editor_ws	MiB	5	323.3789	329.4023	330.6289	2.20	C-scene-3-repeat	C-scene-4-repeat
+C	scene	repeat	effect	worker_private	MiB	5	21.5430	21.9414	22.0859	2.47	C-scene-3-repeat	C-scene-4-repeat
+C	scene	repeat	effect	worker_ws	MiB	5	61.1094	61.5703	61.6172	0.82	C-scene-3-repeat	C-scene-2-repeat
+C	scene	repeat	hook	editor_private	MiB	5	8.3398	8.3477	8.4531	1.36	C-scene-4-repeat	C-scene-1-repeat
+C	scene	repeat	hook	editor_ws	MiB	5	27.2969	27.3164	27.3672	0.26	C-scene-4-repeat	C-scene-1-repeat
+C	scene	repeat	hook	worker_private	MiB	5	8.0000	8.3047	8.4844	5.83	C-scene-3-repeat	C-scene-5-repeat
+C	scene	repeat	hook	worker_ws	MiB	5	26.9883	27.3047	27.4297	1.62	C-scene-3-repeat	C-scene-5-repeat
+C	scene	repeat	ipc	advance_exchange	ms	5	43.4895	49.3988	60.3983	34.23	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	ipc	advance_worker	ms	5	42.3999	48.1211	59.2682	35.05	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	ipc	start_exchange	ms	5	276.3349	300.7008	345.3528	22.95	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	ipc	start_worker	ms	5	108.1509	119.8184	146.9015	32.34	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	latency	advance_reply_publish	ms	5	514.5609	554.3932	653.0946	24.99	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	editor_ready	ms	5	841.5563	874.4343	1018.4650	20.23	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	latency	gpu_compile	ms	5	104.5172	129.0592	139.6143	27.19	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	open_project	ms	5	66.6170	69.9023	83.5135	24.17	C-scene-4-repeat	C-scene-3-repeat
+C	scene	repeat	latency	open_script	ms	5	56.4872	64.4711	74.3660	27.73	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	preview_line	ms	5	430.3415	453.0350	497.5319	14.83	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	preview_visible	ms	5	86.2881	100.2423	139.6073	53.19	C-scene-2-repeat	C-scene-1-repeat
+C	scene	repeat	latency	process_line	ms	5	1417.2764	1512.1298	1686.5540	17.81	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	process_visible	ms	5	1073.2230	1159.8536	1289.2644	18.63	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	publish_visible	ms	5	48.2174	53.3536	72.4659	45.45	C-scene-4-repeat	C-scene-3-repeat
+C	scene	repeat	latency	shader_publish	ms	5	563.2200	608.6707	717.4319	25.34	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	shader_visible	ms	5	615.3428	656.8881	789.8978	26.57	C-scene-2-repeat	C-scene-3-repeat
+C	scene	repeat	latency	visible_line	ms	5	319.7533	352.2762	397.2896	22.01	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	line	editor_dedicated	MiB	5	79.7148	79.7266	114.1797	43.23	C-scene-1-repeat	C-scene-4-repeat
+C	scene	repeat	line	editor_private	MiB	5	256.9297	259.1328	266.6133	3.74	C-scene-4-repeat	C-scene-2-repeat
+C	scene	repeat	line	editor_shared	MiB	5	7.0781	11.2578	11.6484	40.60	C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	line	editor_ws	MiB	5	187.3672	190.8008	193.2617	3.09	C-scene-3-repeat	C-scene-2-repeat
+C	scene	repeat	line	worker_private	MiB	5	18.5977	19.0820	19.1289	2.78	C-scene-3-repeat	C-scene-4-repeat
+C	scene	repeat	line	worker_ws	MiB	5	53.9023	54.2734	54.3320	0.79	C-scene-3-repeat	C-scene-4-repeat
+C	scene	repeat	preview	editor_allocated	MiB	5	4.7750	4.9204	5.0529	5.65	C-scene-5-repeat	C-scene-3-repeat
+C	scene	repeat	preview	editor_cpu_time	ms	5	250.0000	265.6250	312.5000	23.53	C-scene-5-repeat	C-scene-4-repeat
+C	scene	repeat	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	project	editor_private	MiB	5	150.8320	151.3867	152.2188	0.92	C-scene-4-repeat	C-scene-1-repeat
+C	scene	repeat	project	editor_ws	MiB	5	169.4375	169.9180	170.1094	0.40	C-scene-5-repeat	C-scene-1-repeat
+C	scene	repeat	script	editor_private	MiB	5	153.4883	154.5508	157.3008	2.47	C-scene-4-repeat	C-scene-3-repeat
+C	scene	repeat	script	editor_ws	MiB	5	174.5273	174.8359	175.2695	0.42	C-scene-5-repeat	C-scene-1-repeat
+C	scene	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.1698	6.3025	6.3103	2.23	C-scene-5-repeat	C-scene-4-repeat
+C	scene	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	scene	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-scene-1-repeat	C-scene-5-repeat
+C	vm	first	effect	editor_dedicated	MiB	5	39.0156	52.0039	52.2578	25.46	C-vm-4-first	C-vm-1-first
+C	vm	first	effect	editor_private	MiB	5	154.8828	156.2383	158.7188	2.46	C-vm-1-first	C-vm-5-first
+C	vm	first	effect	editor_shared	MiB	5	0.8477	5.5078	6.7578	107.30	C-vm-2-first	C-vm-5-first
+C	vm	first	effect	editor_ws	MiB	5	181.4062	181.4297	181.7422	0.19	C-vm-3-first	C-vm-4-first
+C	vm	first	effect	player_dedicated	MiB	5	87.3711	104.5000	105.0625	16.93	C-vm-1-first	C-vm-3-first
+C	vm	first	effect	player_private	MiB	5	320.0430	329.9531	377.3359	17.36	C-vm-4-first	C-vm-1-first
+C	vm	first	effect	player_shared	MiB	5	33.8867	36.8047	41.4922	20.66	C-vm-2-first	C-vm-5-first
+C	vm	first	effect	player_ws	MiB	5	293.4102	298.1797	355.1523	20.71	C-vm-3-first	C-vm-1-first
+C	vm	first	effect	worker_private	MiB	5	22.0117	22.1055	22.1953	0.83	C-vm-4-first	C-vm-5-first
+C	vm	first	effect	worker_ws	MiB	5	62.1914	62.4023	62.5234	0.53	C-vm-4-first	C-vm-1-first
+C	vm	first	hook	editor_private	MiB	5	7.9648	8.3242	8.4922	6.34	C-vm-5-first	C-vm-2-first
+C	vm	first	hook	editor_ws	MiB	5	26.9375	27.3008	27.3945	1.67	C-vm-5-first	C-vm-2-first
+C	vm	first	hook	player_private	MiB	5	7.9805	8.3164	8.4492	5.64	C-vm-4-first	C-vm-1-first
+C	vm	first	hook	player_ws	MiB	5	26.9922	27.3203	27.3906	1.46	C-vm-4-first	C-vm-1-first
+C	vm	first	hook	worker_private	MiB	5	8.0664	8.4141	8.4492	4.55	C-vm-4-first	C-vm-3-first
+C	vm	first	hook	worker_ws	MiB	5	27.0195	27.3633	27.4062	1.41	C-vm-4-first	C-vm-3-first
+C	vm	first	ipc	advance_exchange	ms	5	48.0405	48.9738	64.4046	33.41	C-vm-5-first	C-vm-1-first
+C	vm	first	ipc	advance_worker	ms	5	47.0155	47.9867	63.2533	33.84	C-vm-5-first	C-vm-1-first
+C	vm	first	ipc	inspect_opening_exchange	ms	5	256.7908	260.9466	283.0223	10.05	C-vm-1-first	C-vm-2-first
+C	vm	first	ipc	inspect_opening_worker	ms	5	50.8556	54.0492	56.8836	11.15	C-vm-4-first	C-vm-2-first
+C	vm	first	ipc	prepare_opening_exchange	ms	5	57.3083	59.0578	67.1461	16.66	C-vm-4-first	C-vm-2-first
+C	vm	first	ipc	prepare_opening_worker	ms	5	56.4865	58.2294	66.2028	16.69	C-vm-4-first	C-vm-2-first
+C	vm	first	ipc	start_exchange	ms	5	43.8344	47.1013	53.3814	20.27	C-vm-4-first	C-vm-2-first
+C	vm	first	ipc	start_worker	ms	5	28.8721	31.5782	36.2047	23.22	C-vm-4-first	C-vm-2-first
+C	vm	first	latency	advance_reply_publish	ms	5	558.5874	586.6526	649.2034	15.45	C-vm-2-first	C-vm-1-first
+C	vm	first	latency	editor_launch_menu	ms	5	986.9632	1040.5388	1099.6930	10.83	C-vm-5-first	C-vm-2-first
+C	vm	first	latency	editor_ready	ms	5	847.6869	874.5353	923.4671	8.67	C-vm-5-first	C-vm-1-first
+C	vm	first	latency	gpu_compile	ms	5	123.4738	134.3992	157.7289	25.49	C-vm-4-first	C-vm-1-first
+C	vm	first	latency	open_project	ms	5	63.8440	66.0116	72.7276	13.46	C-vm-5-first	C-vm-3-first
+C	vm	first	latency	process_menu	ms	5	982.2920	1035.8305	1094.9509	10.88	C-vm-5-first	C-vm-2-first
+C	vm	first	latency	process_visible	ms	5	981.9602	1035.5937	1094.7311	10.89	C-vm-5-first	C-vm-2-first
+C	vm	first	latency	publish_visible	ms	5	88.6057	91.8529	112.0068	25.48	C-vm-5-first	C-vm-3-first
+C	vm	first	latency	shader_publish	ms	5	611.2391	639.7838	717.2472	16.57	C-vm-2-first	C-vm-1-first
+C	vm	first	latency	shader_visible	ms	5	701.3085	731.6367	821.6742	16.45	C-vm-2-first	C-vm-1-first
+C	vm	first	latency	start_line	ms	5	367.3912	373.2617	402.5392	9.42	C-vm-1-first	C-vm-5-first
+C	vm	first	line	editor_dedicated	MiB	5	52.0039	52.2578	52.5781	1.10	C-vm-3-first	C-vm-5-first
+C	vm	first	line	editor_private	MiB	5	155.1602	156.6055	158.7539	2.29	C-vm-1-first	C-vm-5-first
+C	vm	first	line	editor_shared	MiB	5	0.8477	5.5078	6.7578	107.30	C-vm-2-first	C-vm-5-first
+C	vm	first	line	editor_ws	MiB	5	181.0977	181.2930	181.5977	0.28	C-vm-3-first	C-vm-4-first
+C	vm	first	line	player_dedicated	MiB	5	63.5469	63.5547	63.5625	0.02	C-vm-2-first	C-vm-1-first
+C	vm	first	line	player_private	MiB	5	213.9766	218.6211	224.5977	4.86	C-vm-2-first	C-vm-1-first
+C	vm	first	line	player_shared	MiB	5	12.8828	16.7188	20.8711	47.78	C-vm-2-first	C-vm-1-first
+C	vm	first	line	player_ws	MiB	5	190.5430	192.7539	199.6797	4.74	C-vm-2-first	C-vm-1-first
+C	vm	first	line	worker_private	MiB	5	19.5898	19.7383	19.8984	1.56	C-vm-2-first	C-vm-1-first
+C	vm	first	line	worker_ws	MiB	5	56.9727	57.1914	57.3438	0.65	C-vm-4-first	C-vm-1-first
+C	vm	first	menu	editor_dedicated	MiB	5	52.0039	52.2578	52.5781	1.10	C-vm-3-first	C-vm-5-first
+C	vm	first	menu	editor_private	MiB	5	154.4102	155.9844	158.0391	2.33	C-vm-1-first	C-vm-5-first
+C	vm	first	menu	editor_shared	MiB	5	0.8477	5.5078	6.7578	107.30	C-vm-2-first	C-vm-5-first
+C	vm	first	menu	editor_ws	MiB	5	178.4414	179.0508	179.0938	0.36	C-vm-1-first	C-vm-4-first
+C	vm	first	menu	player_dedicated	MiB	5	60.3125	60.3281	60.3320	0.03	C-vm-2-first	C-vm-4-first
+C	vm	first	menu	player_private	MiB	5	156.7148	159.7383	162.1133	3.38	C-vm-2-first	C-vm-1-first
+C	vm	first	menu	player_shared	MiB	5	0.8477	6.0000	6.1953	89.13	C-vm-2-first	C-vm-4-first
+C	vm	first	menu	player_worker_ws_sum	MiB	5	187.9414	188.1914	189.4258	0.79	C-vm-4-first	C-vm-1-first
+C	vm	first	menu	player_ws	MiB	5	133.4922	133.6016	134.7070	0.91	C-vm-2-first	C-vm-1-first
+C	vm	first	menu	worker_private	MiB	5	19.1797	19.2695	19.4258	1.28	C-vm-2-first	C-vm-5-first
+C	vm	first	menu	worker_ws	MiB	5	54.3398	54.6172	54.7188	0.69	C-vm-4-first	C-vm-1-first
+C	vm	first	project	editor_private	MiB	5	150.6172	152.2734	152.9023	1.50	C-vm-1-first	C-vm-4-first
+C	vm	first	project	editor_ws	MiB	5	169.7578	170.0000	170.2148	0.27	C-vm-1-first	C-vm-4-first
+C	vm	first	workerThroughLastRequest	worker_allocated	MiB	5	6.2910	6.3911	6.3992	1.69	C-vm-2-first	C-vm-1-first
+C	vm	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-vm-1-first	C-vm-5-first
+C	vm	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-vm-1-first	C-vm-5-first
+C	vm	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-vm-1-first	C-vm-5-first
+C	vm	repeat	effect	editor_dedicated	MiB	5	52.0039	52.0156	52.2578	0.49	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	effect	editor_private	MiB	5	153.4023	153.9805	154.9570	1.01	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	effect	editor_shared	MiB	5	3.7578	5.2578	6.0625	43.83	C-vm-4-repeat	C-vm-3-repeat
+C	vm	repeat	effect	editor_ws	MiB	5	177.0547	177.1211	177.6289	0.32	C-vm-3-repeat	C-vm-1-repeat
+C	vm	repeat	effect	player_dedicated	MiB	5	87.3750	104.4531	139.0234	49.45	C-vm-4-repeat	C-vm-3-repeat
+C	vm	repeat	effect	player_private	MiB	5	319.7422	327.3789	349.6328	9.13	C-vm-5-repeat	C-vm-3-repeat
+C	vm	repeat	effect	player_shared	MiB	5	35.8867	39.9492	44.7500	22.19	C-vm-2-repeat	C-vm-4-repeat
+C	vm	repeat	effect	player_ws	MiB	5	294.0586	297.3320	304.8281	3.62	C-vm-2-repeat	C-vm-4-repeat
+C	vm	repeat	effect	worker_private	MiB	5	22.0078	22.1484	22.3906	1.73	C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	effect	worker_ws	MiB	5	62.3242	62.4414	62.6172	0.47	C-vm-1-repeat	C-vm-4-repeat
+C	vm	repeat	hook	editor_private	MiB	5	8.2930	8.3125	8.3750	0.99	C-vm-2-repeat	C-vm-3-repeat
+C	vm	repeat	hook	editor_ws	MiB	5	27.2695	27.2773	27.3203	0.19	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	hook	player_private	MiB	5	7.9375	8.4102	8.4492	6.08	C-vm-3-repeat	C-vm-4-repeat
+C	vm	repeat	hook	player_ws	MiB	5	26.9414	27.3828	27.3984	1.67	C-vm-3-repeat	C-vm-4-repeat
+C	vm	repeat	hook	worker_private	MiB	5	8.3164	8.4453	8.4805	1.94	C-vm-2-repeat	C-vm-3-repeat
+C	vm	repeat	hook	worker_ws	MiB	5	27.3281	27.3750	27.4531	0.46	C-vm-2-repeat	C-vm-3-repeat
+C	vm	repeat	ipc	advance_exchange	ms	5	47.7558	48.8812	56.7964	18.50	C-vm-5-repeat	C-vm-3-repeat
+C	vm	repeat	ipc	advance_worker	ms	5	46.7242	47.5451	55.2891	18.01	C-vm-5-repeat	C-vm-3-repeat
+C	vm	repeat	ipc	inspect_opening_exchange	ms	5	200.4187	213.0563	242.5403	19.77	C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	ipc	inspect_opening_worker	ms	5	39.7689	41.3533	50.0673	24.90	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	ipc	prepare_opening_exchange	ms	5	53.3255	54.2700	60.0537	12.40	C-vm-5-repeat	C-vm-3-repeat
+C	vm	repeat	ipc	prepare_opening_worker	ms	5	52.5057	53.3557	59.2423	12.63	C-vm-5-repeat	C-vm-3-repeat
+C	vm	repeat	ipc	start_exchange	ms	5	45.2414	48.9840	56.1156	22.20	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	ipc	start_worker	ms	5	30.0335	33.2824	37.0735	21.15	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	latency	advance_reply_publish	ms	5	545.7340	554.2329	616.0802	12.69	C-vm-4-repeat	C-vm-2-repeat
+C	vm	repeat	latency	editor_launch_menu	ms	5	932.2208	951.6747	1060.3835	13.47	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	latency	editor_ready	ms	5	869.2251	886.3627	1101.1743	26.17	C-vm-4-repeat	C-vm-1-repeat
+C	vm	repeat	latency	gpu_compile	ms	5	109.1027	120.9112	158.2523	40.65	C-vm-3-repeat	C-vm-2-repeat
+C	vm	repeat	latency	open_project	ms	5	68.2795	71.2996	88.4940	28.35	C-vm-4-repeat	C-vm-3-repeat
+C	vm	repeat	latency	process_menu	ms	5	927.4075	946.8789	1055.7926	13.56	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	latency	process_visible	ms	5	927.1750	946.6213	1055.5556	13.56	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	latency	publish_visible	ms	5	64.2076	76.3045	110.7907	61.05	C-vm-3-repeat	C-vm-1-repeat
+C	vm	repeat	latency	shader_publish	ms	5	597.9039	614.8411	673.3013	12.26	C-vm-4-repeat	C-vm-2-repeat
+C	vm	repeat	latency	shader_visible	ms	5	674.2084	705.8979	748.7732	10.56	C-vm-4-repeat	C-vm-2-repeat
+C	vm	repeat	latency	start_line	ms	5	346.2409	383.6351	395.5107	12.84	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	line	editor_dedicated	MiB	5	52.0039	52.0156	52.2578	0.49	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	line	editor_private	MiB	5	153.7070	154.7148	155.5703	1.20	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	line	editor_shared	MiB	5	3.7578	5.2578	6.0625	43.83	C-vm-4-repeat	C-vm-3-repeat
+C	vm	repeat	line	editor_ws	MiB	5	176.4688	176.7930	177.1133	0.36	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	line	player_dedicated	MiB	5	63.5469	63.5547	63.5664	0.03	C-vm-2-repeat	C-vm-4-repeat
+C	vm	repeat	line	player_private	MiB	5	216.8750	219.1797	228.9531	5.51	C-vm-3-repeat	C-vm-4-repeat
+C	vm	repeat	line	player_shared	MiB	5	14.8828	19.2188	26.7461	61.73	C-vm-2-repeat	C-vm-4-repeat
+C	vm	repeat	line	player_ws	MiB	5	189.6289	194.2930	201.4609	6.09	C-vm-3-repeat	C-vm-4-repeat
+C	vm	repeat	line	worker_private	MiB	5	19.5859	19.8555	20.1953	3.07	C-vm-2-repeat	C-vm-5-repeat
+C	vm	repeat	line	worker_ws	MiB	5	57.1523	57.3398	57.5664	0.72	C-vm-2-repeat	C-vm-5-repeat
+C	vm	repeat	menu	editor_dedicated	MiB	5	52.0039	52.0156	52.2578	0.49	C-vm-4-repeat	C-vm-5-repeat
+C	vm	repeat	menu	editor_private	MiB	5	153.7070	154.7148	155.5703	1.20	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	menu	editor_shared	MiB	5	3.7578	5.2578	6.0625	43.83	C-vm-4-repeat	C-vm-3-repeat
+C	vm	repeat	menu	editor_ws	MiB	5	176.2930	176.4180	177.0898	0.45	C-vm-3-repeat	C-vm-1-repeat
+C	vm	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	menu	player_private	MiB	5	159.3711	159.5898	160.0039	0.40	C-vm-3-repeat	C-vm-5-repeat
+C	vm	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	menu	player_worker_ws_sum	MiB	5	188.0469	188.2891	188.5469	0.27	C-vm-2-repeat	C-vm-5-repeat
+C	vm	repeat	menu	player_ws	MiB	5	133.4609	133.5859	133.6719	0.16	C-vm-2-repeat	C-vm-3-repeat
+C	vm	repeat	menu	worker_private	MiB	5	19.2734	19.4258	19.7617	2.51	C-vm-2-repeat	C-vm-5-repeat
+C	vm	repeat	menu	worker_ws	MiB	5	54.5859	54.7031	54.9492	0.66	C-vm-2-repeat	C-vm-5-repeat
+C	vm	repeat	project	editor_private	MiB	5	150.5781	151.4375	152.2305	1.09	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	project	editor_ws	MiB	5	169.4805	169.9062	170.2930	0.48	C-vm-5-repeat	C-vm-1-repeat
+C	vm	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.2831	6.3880	6.4089	1.97	C-vm-2-repeat	C-vm-1-repeat
+C	vm	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		C-vm-1-repeat	C-vm-5-repeat
+C	vm	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		C-vm-1-repeat	C-vm-5-repeat
+Cblind	vm	probe	effect	editor_dedicated	MiB	5	52.0000	52.0039	52.0078	0.02	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	effect	editor_private	MiB	5	154.7266	155.2383	155.7891	0.68	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	effect	editor_shared	MiB	5	3.1953	4.7578	4.7578	32.84	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	effect	editor_ws	MiB	5	181.5469	181.6328	181.6836	0.08	Cblind-vm-5-probe	Cblind-vm-4-probe
+Cblind	vm	probe	effect	player_dedicated	MiB	5	87.3555	104.4922	130.5234	41.31	Cblind-vm-5-probe	Cblind-vm-3-probe
+Cblind	vm	probe	effect	player_private	MiB	5	322.4062	331.7031	352.7461	9.15	Cblind-vm-5-probe	Cblind-vm-3-probe
+Cblind	vm	probe	effect	player_shared	MiB	5	35.7773	37.2773	39.7422	10.64	Cblind-vm-1-probe	Cblind-vm-3-probe
+Cblind	vm	probe	effect	player_ws	MiB	5	296.0742	296.8398	301.5273	1.84	Cblind-vm-2-probe	Cblind-vm-4-probe
+Cblind	vm	probe	effect	worker_private	MiB	5	22.1328	22.5586	22.5742	1.96	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	effect	worker_ws	MiB	5	62.3320	62.7305	62.8359	0.80	Cblind-vm-2-probe	Cblind-vm-3-probe
+Cblind	vm	probe	hook	editor_private	MiB	5	8.3398	8.4219	8.5117	2.04	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	hook	editor_ws	MiB	5	27.3203	27.3867	27.4219	0.37	Cblind-vm-3-probe	Cblind-vm-1-probe
+Cblind	vm	probe	hook	player_private	MiB	5	7.9961	8.3867	8.5156	6.19	Cblind-vm-4-probe	Cblind-vm-3-probe
+Cblind	vm	probe	hook	player_ws	MiB	5	27.0078	27.3945	27.4883	1.75	Cblind-vm-4-probe	Cblind-vm-3-probe
+Cblind	vm	probe	hook	worker_private	MiB	5	8.0117	8.3750	8.4219	4.90	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	hook	worker_ws	MiB	5	27.0039	27.3984	27.4180	1.51	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	ipc	advance_exchange	ms	5	47.7200	49.6838	63.1841	31.13	Cblind-vm-1-probe	Cblind-vm-2-probe
+Cblind	vm	probe	ipc	advance_worker	ms	5	46.6546	48.6868	62.0956	31.71	Cblind-vm-1-probe	Cblind-vm-2-probe
+Cblind	vm	probe	ipc	inspect_opening_exchange	ms	5	221.1062	242.1743	260.1487	16.12	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	ipc	inspect_opening_worker	ms	5	40.4828	48.6268	53.1441	26.04	Cblind-vm-5-probe	Cblind-vm-3-probe
+Cblind	vm	probe	ipc	prepare_opening_exchange	ms	5	55.9471	60.0402	70.6697	24.52	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	ipc	prepare_opening_worker	ms	5	55.0162	59.2094	69.3526	24.21	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	ipc	start_exchange	ms	5	47.2338	51.6193	58.1715	21.19	Cblind-vm-4-probe	Cblind-vm-2-probe
+Cblind	vm	probe	ipc	start_worker	ms	5	31.6022	35.7484	37.7585	17.22	Cblind-vm-4-probe	Cblind-vm-2-probe
+Cblind	vm	probe	latency	advance_reply_publish	ms	5	556.9710	600.6071	624.4713	11.24	Cblind-vm-5-probe	Cblind-vm-3-probe
+Cblind	vm	probe	latency	editor_launch_menu	ms	5	947.7981	988.7691	1131.4396	18.57	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	latency	editor_ready	ms	5	849.4590	986.0442	1043.9966	19.73	Cblind-vm-3-probe	Cblind-vm-1-probe
+Cblind	vm	probe	latency	gpu_compile	ms	5	119.5944	130.9750	134.3993	11.30	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	latency	open_project	ms	5	64.8732	65.5787	81.6803	25.63	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	latency	process_menu	ms	5	942.9782	983.6497	1124.4665	18.45	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	latency	process_visible	ms	5	942.7698	983.4274	1124.2103	18.45	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	latency	shader_publish	ms	5	609.4170	655.0718	677.8816	10.45	Cblind-vm-5-probe	Cblind-vm-3-probe
+Cblind	vm	probe	latency	start_line	ms	5	355.7176	397.8661	410.9645	13.89	Cblind-vm-5-probe	Cblind-vm-1-probe
+Cblind	vm	probe	line	editor_dedicated	MiB	5	52.0000	52.0039	52.0078	0.02	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	line	editor_private	MiB	5	154.9609	155.5469	156.7188	1.13	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	line	editor_shared	MiB	5	3.1953	4.7578	4.7578	32.84	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	line	editor_ws	MiB	5	181.3281	181.5234	181.5625	0.13	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	line	player_dedicated	MiB	5	63.5508	63.5625	63.5703	0.03	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	line	player_private	MiB	5	219.4492	223.9414	230.3125	4.85	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	line	player_shared	MiB	5	14.8828	22.1484	26.3008	51.55	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	line	player_ws	MiB	5	193.7227	200.6953	202.5352	4.39	Cblind-vm-3-probe	Cblind-vm-1-probe
+Cblind	vm	probe	line	worker_private	MiB	5	19.6133	20.0391	20.0742	2.30	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	line	worker_ws	MiB	5	57.0117	57.3750	57.4922	0.84	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	menu	editor_dedicated	MiB	5	52.0000	52.0039	52.0078	0.02	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	menu	editor_private	MiB	5	154.3320	154.9492	156.1328	1.16	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	menu	editor_shared	MiB	5	3.1953	4.7578	4.7578	32.84	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	menu	editor_ws	MiB	5	178.4961	179.1406	180.0430	0.86	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3359	0.01	Cblind-vm-2-probe	Cblind-vm-1-probe
+Cblind	vm	probe	menu	player_private	MiB	5	160.9219	161.2227	161.7070	0.49	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	menu	player_shared	MiB	5	6.0000	6.0000	6.3906	6.51	Cblind-vm-2-probe	Cblind-vm-1-probe
+Cblind	vm	probe	menu	player_worker_ws_sum	MiB	5	188.2461	188.4414	189.6328	0.74	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	menu	player_ws	MiB	5	133.4258	133.7734	134.8516	1.07	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	menu	worker_private	MiB	5	19.1602	19.5430	19.6562	2.54	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	menu	worker_ws	MiB	5	54.3945	54.8008	54.8516	0.83	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	editor_cpu	cores	5	0.0062	0.0093	0.0155	99.72	Cblind-vm-1-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	engine_time	ms	5	147.0262	160.6192	171.7279	15.38	Cblind-vm-2-probe	Cblind-vm-3-probe
+Cblind	vm	probe	motion	engine_window	ms	5	5035.0572	5036.6362	5045.8961	0.22	Cblind-vm-5-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	event_publications	frames	5	86.0000	92.0000	96.0000	10.87	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	frame_cap	deferrals	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	gpu.readback_calls	per_publication	5	1.0104	1.0114	1.0217	1.12	Cblind-vm-2-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	gpu.readback_ms	ms_per_publication	5	5.4863	12.8023	14.3341	69.11	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	gpu.readback_size	MiB_per_publication	5	7.9810	7.9885	8.0704	1.12	Cblind-vm-2-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	gpu.texture.upload_calls	per_publication	5	1.0000	1.0104	1.0109	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	gpu.texture.upload_ms	ms_per_publication	5	0.6866	0.8250	0.8639	21.49	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	gpu.texture.upload_size	MiB_per_publication	5	7.8987	7.9810	7.9846	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	interval	s	5	5.0083	5.0162	5.0208	0.25	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	player_allocated	MiB	5	3.1635	3.3714	3.4933	9.78	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	player_cpu	cores	5	1.3028	1.3560	1.4190	8.58	Cblind-vm-3-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	player_gen0	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	player_gen1	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	player_gen2	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	publish_fps	fps	5	17.1443	18.3244	19.1204	10.78	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	publish_max	ms	5	77.7042	82.2680	96.0145	22.26	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	publish_over_16.67	%	5	100.0000	100.0000	100.0000	0.00	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	publish_over_33.33	%	5	100.0000	100.0000	100.0000	0.00	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	publish_p50	ms	5	50.8782	54.0123	57.4275	12.13	Cblind-vm-2-probe	Cblind-vm-3-probe
+Cblind	vm	probe	motion	publish_p95	ms	5	60.8299	68.7103	83.6278	33.18	Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	publish_p99	ms	5	77.7042	82.2680	96.0145	22.26	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	published	frames	5	86.0000	92.0000	96.0000	10.87	Cblind-vm-5-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motion	shader.wpf.capture_calls	per_publication	5	1.0000	1.0104	1.0109	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.capture_ms	ms_per_publication	5	40.3838	42.3760	46.8490	15.26	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	shader.wpf.capture_size	MiB_per_publication	5	7.8987	7.9810	7.9846	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.copy_calls	per_publication	5	1.0000	1.0104	1.0109	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.copy_ms	ms_per_publication	5	0.3206	0.3740	0.4995	47.83	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	shader.wpf.copy_size	MiB_per_publication	5	7.8987	7.9810	7.9846	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.present_calls	per_publication	5	1.0000	1.0104	1.0109	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.present_ms	ms_per_publication	5	0.4663	0.5209	0.6129	28.15	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	shader.wpf.present_size	MiB_per_publication	5	7.8987	7.9810	7.9846	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.rasterize_calls	per_publication	5	1.0000	1.0104	1.0109	1.08	Cblind-vm-3-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	shader.wpf.rasterize_ms	ms_per_publication	5	39.7063	41.6736	46.0017	15.11	Cblind-vm-4-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motion	worker_busy	deferrals	5	139.0000	185.0000	204.0000	35.14	Cblind-vm-1-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionEnd	editor_dedicated	MiB	5	51.9805	51.9883	52.0078	0.05	Cblind-vm-4-probe	Cblind-vm-3-probe
+Cblind	vm	probe	motionEnd	editor_private	MiB	5	152.0820	153.0859	153.6992	1.06	Cblind-vm-1-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motionEnd	editor_shared	MiB	5	0.8477	0.8477	4.7578	461.29	Cblind-vm-1-probe	Cblind-vm-3-probe
+Cblind	vm	probe	motionEnd	editor_ws	MiB	5	179.1055	180.3398	180.6562	0.86	Cblind-vm-1-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motionEnd	player_dedicated	MiB	5	200.4805	222.4883	225.8438	11.40	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motionEnd	player_private	MiB	5	483.0625	661.4141	683.6719	30.33	Cblind-vm-1-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motionEnd	player_shared	MiB	5	48.8477	53.6250	58.0000	17.07	Cblind-vm-2-probe	Cblind-vm-1-probe
+Cblind	vm	probe	motionEnd	player_worker_ws_sum	MiB	5	390.3828	398.5117	405.0820	3.69	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionEnd	player_ws	MiB	5	328.0898	335.7617	342.3906	4.26	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionEnd	worker_private	MiB	5	22.0547	22.4805	22.4961	1.96	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionEnd	worker_ws	MiB	5	62.2930	62.6914	62.7969	0.80	Cblind-vm-2-probe	Cblind-vm-3-probe
+Cblind	vm	probe	motionStart	editor_private	MiB	5	154.4844	154.7422	155.7891	0.84	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	motionStart	editor_ws	MiB	5	181.6602	181.7305	181.9414	0.15	Cblind-vm-5-probe	Cblind-vm-4-probe
+Cblind	vm	probe	motionStart	player_private	MiB	5	464.1406	586.1016	676.9258	36.31	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionStart	player_ws	MiB	5	316.8320	325.7734	326.3984	2.94	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionStart	worker_private	MiB	5	22.1328	22.5586	22.5742	1.96	Cblind-vm-2-probe	Cblind-vm-5-probe
+Cblind	vm	probe	motionStart	worker_ws	MiB	5	62.3320	62.7305	62.8359	0.80	Cblind-vm-2-probe	Cblind-vm-3-probe
+Cblind	vm	probe	project	editor_private	MiB	5	150.9648	151.5234	152.5391	1.04	Cblind-vm-3-probe	Cblind-vm-2-probe
+Cblind	vm	probe	project	editor_ws	MiB	5	169.6250	170.0000	170.1289	0.30	Cblind-vm-1-probe	Cblind-vm-4-probe
+Cblind	vm	probe	workerThroughLastRequest	worker_allocated	MiB	5	6.2774	6.4069	6.4565	2.80	Cblind-vm-4-probe	Cblind-vm-3-probe
+Cblind	vm	probe	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cblind	vm	probe	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cblind-vm-1-probe	Cblind-vm-5-probe
+Cflat	vm	probe	effect	editor_dedicated	MiB	5	51.8711	52.0078	52.3320	0.89	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	editor_private	MiB	5	136.9492	155.3906	158.5859	13.92	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	editor_shared	MiB	5	3.1953	4.0078	6.6484	86.16	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	editor_ws	MiB	5	181.5430	181.6133	182.0273	0.27	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	player_dedicated	MiB	5	104.1758	146.5703	147.1211	29.30	Cflat-vm-1-probe	Cflat-vm-2-probe
+Cflat	vm	probe	effect	player_private	MiB	5	320.9297	333.6562	340.6328	5.91	Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	player_shared	MiB	5	32.1289	32.9922	33.5898	4.43	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	effect	player_ws	MiB	5	288.7617	290.5117	291.1562	0.82	Cflat-vm-2-probe	Cflat-vm-4-probe
+Cflat	vm	probe	effect	worker_private	MiB	5	22.0664	22.3594	22.5898	2.34	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	effect	worker_ws	MiB	5	62.3320	62.6250	62.9180	0.94	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	hook	editor_private	MiB	5	8.1016	8.4609	8.5586	5.40	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	hook	editor_ws	MiB	5	27.0156	27.3867	27.4648	1.64	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	hook	player_private	MiB	5	8.0312	8.4336	8.6172	6.95	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	hook	player_ws	MiB	5	27.0508	27.4414	27.5625	1.86	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	hook	worker_private	MiB	5	8.0156	8.3867	8.4062	4.66	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	hook	worker_ws	MiB	5	27.0156	27.4023	27.4102	1.44	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	ipc	advance_exchange	ms	5	48.8266	51.0238	60.9465	23.75	Cflat-vm-2-probe	Cflat-vm-1-probe
+Cflat	vm	probe	ipc	advance_worker	ms	5	47.7605	49.9662	59.5850	23.66	Cflat-vm-2-probe	Cflat-vm-1-probe
+Cflat	vm	probe	ipc	inspect_opening_exchange	ms	5	226.1792	244.8804	267.4384	16.85	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	ipc	inspect_opening_worker	ms	5	38.6568	46.5539	51.4045	27.38	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	ipc	prepare_opening_exchange	ms	5	55.6021	56.1805	72.6074	30.27	Cflat-vm-5-probe	Cflat-vm-3-probe
+Cflat	vm	probe	ipc	prepare_opening_worker	ms	5	54.7992	55.4273	71.6544	30.41	Cflat-vm-5-probe	Cflat-vm-3-probe
+Cflat	vm	probe	ipc	start_exchange	ms	5	46.2090	50.2741	56.9359	21.34	Cflat-vm-1-probe	Cflat-vm-2-probe
+Cflat	vm	probe	ipc	start_worker	ms	5	32.2727	33.7093	36.3904	12.22	Cflat-vm-1-probe	Cflat-vm-2-probe
+Cflat	vm	probe	latency	advance_reply_publish	ms	5	546.3185	558.6663	641.8653	17.10	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	latency	editor_launch_menu	ms	5	944.8215	994.9411	1109.5592	16.56	Cflat-vm-1-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	editor_ready	ms	5	863.0831	935.3221	1069.4852	22.07	Cflat-vm-4-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	gpu_compile	ms	5	121.6465	140.0008	144.0269	15.99	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	latency	open_project	ms	5	65.6742	70.6185	75.7137	14.22	Cflat-vm-1-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	process_menu	ms	5	939.9606	990.0298	1102.8525	16.45	Cflat-vm-1-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	process_visible	ms	5	938.6232	988.6052	1101.3068	16.46	Cflat-vm-1-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	publish_visible	ms	5	29.4610	39.9926	86.9843	143.83	Cflat-vm-4-probe	Cflat-vm-3-probe
+Cflat	vm	probe	latency	shader_publish	ms	5	600.6120	613.2944	706.8445	17.32	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	latency	shader_visible	ms	5	630.0730	653.2870	780.3424	23.00	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	latency	start_line	ms	5	355.2491	374.6451	378.9969	6.34	Cflat-vm-5-probe	Cflat-vm-2-probe
+Cflat	vm	probe	line	editor_dedicated	MiB	5	51.8711	52.0078	52.3320	0.89	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	editor_private	MiB	5	154.9336	156.0430	158.9258	2.56	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	editor_shared	MiB	5	3.1953	4.0078	6.6484	86.16	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	editor_ws	MiB	5	181.3359	181.5312	181.8555	0.29	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	player_dedicated	MiB	5	62.9688	62.9766	62.9805	0.02	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	line	player_private	MiB	5	195.7070	196.8828	198.5977	1.47	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	player_shared	MiB	5	9.0625	11.5234	11.9258	24.85	Cflat-vm-2-probe	Cflat-vm-4-probe
+Cflat	vm	probe	line	player_ws	MiB	5	183.8320	186.8516	187.0430	1.72	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	line	worker_private	MiB	5	19.5234	19.9531	20.0195	2.49	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	line	worker_ws	MiB	5	56.9531	57.3516	57.5117	0.97	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	menu	editor_dedicated	MiB	5	51.8711	52.0078	52.3320	0.89	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	editor_private	MiB	5	154.2266	155.3438	158.2266	2.57	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	editor_shared	MiB	5	3.1953	4.0078	6.6484	86.16	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	editor_ws	MiB	5	178.6367	179.0156	179.3086	0.38	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	player_dedicated	MiB	5	44.7383	44.7383	44.7422	0.01	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	player_private	MiB	5	136.6133	137.0703	138.1250	1.10	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	player_shared	MiB	5	1.6172	1.6172	1.8125	12.08	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	player_worker_ws_sum	MiB	5	182.6875	183.1328	183.2344	0.30	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	menu	player_ws	MiB	5	128.0742	128.3320	128.4805	0.32	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	menu	worker_private	MiB	5	19.1133	19.5195	19.6055	2.52	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	menu	worker_ws	MiB	5	54.4219	54.8008	54.8242	0.73	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motion	changed	frames	5	148.0000	157.0000	165.0000	10.83	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	composed	frames	5	160.0000	168.0000	175.0000	8.93	Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	editor_cpu	cores	5	0.0062	0.0093	0.0187	133.74	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	engine_time	ms	5	211.7142	251.5519	268.5514	22.59	Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	engine_window	ms	5	5027.0361	5032.8430	5041.6771	0.29	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	event_publications	frames	5	290.0000	293.0000	301.0000	3.75	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	frame_cap	deferrals	5	207.0000	233.0000	298.0000	39.06	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motion	gpu.readback_calls	per_publication	5	1.0000	1.0033	1.0102	1.02	Cflat-vm-2-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	gpu.readback_ms	ms_per_publication	5	3.1647	6.1033	7.4316	69.91	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	gpu.readback_size	MiB_per_publication	5	7.8987	7.9250	7.9796	1.02	Cflat-vm-2-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	gpu.texture.upload_calls	per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	gpu.texture.upload_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	gpu.texture.upload_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	interval	s	5	5.0013	5.0092	5.0124	0.22	Cflat-vm-5-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	player_allocated	MiB	5	3.9473	3.9989	4.0014	1.35	Cflat-vm-3-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motion	player_cpu	cores	5	0.3824	0.5190	0.7786	76.34	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	player_gen0	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	player_gen1	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	player_gen2	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	publish_fps	fps	5	57.8939	58.4670	60.1839	3.92	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	publish_max	ms	5	49.7216	58.3464	61.9559	20.97	Cflat-vm-2-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	publish_over_16.67	%	5	43.0000	46.9178	47.8261	10.29	Cflat-vm-5-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	publish_over_33.33	%	5	8.0268	9.0000	10.9589	32.58	Cflat-vm-4-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	publish_p50	ms	5	15.6918	16.1380	16.4168	4.49	Cflat-vm-5-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motion	publish_p95	ms	5	36.6225	37.8065	41.2996	12.37	Cflat-vm-3-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motion	publish_p99	ms	5	41.8153	47.2071	53.7002	25.18	Cflat-vm-4-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motion	published	frames	5	290.0000	293.0000	301.0000	3.75	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.capture_calls	per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.capture_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.capture_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.copy_calls	per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.copy_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.copy_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.present_calls	per_publication	5	1.0000	1.0034	1.0102	1.02	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	shader.wpf.present_ms	ms_per_publication	5	0.4009	0.4720	0.4764	16.00	Cflat-vm-5-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motion	shader.wpf.present_size	MiB_per_publication	5	7.8987	7.9258	7.9796	1.02	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motion	shader.wpf.rasterize_calls	per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.rasterize_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	visible_fps	fps	5	29.5266	31.3425	32.9912	11.05	Cflat-vm-4-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motion	visible_max	ms	5	66.6696	75.0032	83.3378	22.22	Cflat-vm-5-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motion	visible_over_16.67	%	5	60.8974	66.6667	80.9524	30.08	Cflat-vm-3-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	visible_over_33.33	%	5	56.4103	62.8931	79.5918	36.86	Cflat-vm-3-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	visible_p50	ms	5	33.3343	33.3346	33.3347	0.00	Cflat-vm-2-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	visible_p95	ms	5	50.0024	58.3344	66.6687	28.57	Cflat-vm-5-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motion	visible_p99	ms	5	58.3354	66.6695	75.0032	25.00	Cflat-vm-4-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motion	worker_busy	deferrals	5	60.0000	99.0000	123.0000	63.64	Cflat-vm-2-probe	Cflat-vm-4-probe
+Cflat	vm	probe	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	editor_dedicated	MiB	5	38.6211	52.0078	52.3320	26.36	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	editor_private	MiB	5	134.4492	153.1758	155.2031	13.55	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	editor_shared	MiB	5	3.1953	4.0078	6.6484	86.16	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	editor_ws	MiB	5	178.8594	179.3008	180.8555	1.11	Cflat-vm-5-probe	Cflat-vm-1-probe
+Cflat	vm	probe	motionEnd	player_dedicated	MiB	5	189.3125	197.2500	197.7773	4.29	Cflat-vm-3-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motionEnd	player_private	MiB	5	421.9258	431.8125	435.5312	3.15	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	player_shared	MiB	5	34.1992	42.7852	42.9805	20.52	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionEnd	player_worker_ws_sum	MiB	5	371.5117	380.0898	404.8125	8.76	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motionEnd	player_ws	MiB	5	308.6328	317.5469	342.1836	10.57	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motionEnd	worker_private	MiB	5	21.9883	22.2812	22.5117	2.35	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motionEnd	worker_ws	MiB	5	62.2930	62.5859	62.8789	0.94	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motionStart	editor_private	MiB	5	136.9844	155.3906	158.5859	13.90	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionStart	editor_ws	MiB	5	181.5781	181.7070	182.1172	0.30	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionStart	player_private	MiB	5	419.1445	424.7500	430.8945	2.77	Cflat-vm-2-probe	Cflat-vm-5-probe
+Cflat	vm	probe	motionStart	player_ws	MiB	5	304.6133	308.6992	331.8750	8.83	Cflat-vm-2-probe	Cflat-vm-3-probe
+Cflat	vm	probe	motionStart	worker_private	MiB	5	22.0664	22.3594	22.5898	2.34	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	motionStart	worker_ws	MiB	5	62.3320	62.6250	62.9180	0.94	Cflat-vm-4-probe	Cflat-vm-2-probe
+Cflat	vm	probe	project	editor_private	MiB	5	150.7266	151.5156	152.5781	1.22	Cflat-vm-2-probe	Cflat-vm-4-probe
+Cflat	vm	probe	project	editor_ws	MiB	5	169.8789	169.9648	170.2617	0.23	Cflat-vm-3-probe	Cflat-vm-5-probe
+Cflat	vm	probe	workerThroughLastRequest	worker_allocated	MiB	5	6.3124	6.3951	6.4266	1.79	Cflat-vm-1-probe	Cflat-vm-4-probe
+Cflat	vm	probe	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Cflat	vm	probe	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cflat-vm-1-probe	Cflat-vm-5-probe
+Clive	vm	probe	effect	editor_dedicated	MiB	5	38.7500	52.0078	52.2578	25.97	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	effect	editor_private	MiB	5	154.4570	155.7812	156.0312	1.01	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	effect	editor_shared	MiB	5	3.1953	4.0078	5.5078	57.70	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	effect	editor_ws	MiB	5	181.3359	181.5430	181.6328	0.16	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	effect	player_dedicated	MiB	5	80.2344	105.0000	105.0703	23.65	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	effect	player_private	MiB	5	323.5703	330.1406	332.4727	2.70	Clive-vm-1-probe	Clive-vm-2-probe
+Clive	vm	probe	effect	player_shared	MiB	5	35.2617	36.8047	38.4297	8.61	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	effect	player_ws	MiB	5	293.5312	297.9023	309.9727	5.52	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	effect	worker_private	MiB	5	22.0391	22.2617	22.4766	1.97	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	effect	worker_ws	MiB	5	62.2617	62.5938	62.7344	0.76	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	hook	editor_private	MiB	5	8.3867	8.4961	8.5195	1.56	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	hook	editor_ws	MiB	5	27.3828	27.4180	27.4336	0.19	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	hook	player_private	MiB	5	8.0312	8.4180	8.4297	4.73	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	hook	player_ws	MiB	5	27.0508	27.4258	27.4375	1.41	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	hook	worker_private	MiB	5	8.0234	8.3984	8.4062	4.56	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	hook	worker_ws	MiB	5	27.0352	27.4180	27.4258	1.42	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	ipc	advance_exchange	ms	5	48.9489	60.7877	63.4610	23.87	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	ipc	advance_worker	ms	5	47.9758	59.1089	62.0753	23.85	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	ipc	inspect_opening_exchange	ms	5	208.7680	254.1539	323.2302	45.04	Clive-vm-4-probe	Clive-vm-3-probe
+Clive	vm	probe	ipc	inspect_opening_worker	ms	5	40.7097	50.7731	61.9520	41.84	Clive-vm-4-probe	Clive-vm-3-probe
+Clive	vm	probe	ipc	prepare_opening_exchange	ms	5	54.2291	59.2322	79.0321	41.87	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	ipc	prepare_opening_worker	ms	5	53.3488	58.3341	78.0798	42.40	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	ipc	start_exchange	ms	5	49.5461	51.8282	56.5516	13.52	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	ipc	start_worker	ms	5	30.2049	33.5960	36.9527	20.09	Clive-vm-3-probe	Clive-vm-1-probe
+Clive	vm	probe	latency	advance_reply_publish	ms	5	551.9501	589.3499	640.4294	15.01	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	latency	editor_launch_menu	ms	5	950.0656	1064.3165	1328.8095	35.59	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	latency	editor_ready	ms	5	861.8789	927.5071	1077.6171	23.26	Clive-vm-4-probe	Clive-vm-3-probe
+Clive	vm	probe	latency	gpu_compile	ms	5	121.7355	130.4218	137.7535	12.28	Clive-vm-3-probe	Clive-vm-2-probe
+Clive	vm	probe	latency	open_project	ms	5	65.4060	83.1338	96.4911	37.39	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	latency	process_menu	ms	5	945.3641	1057.7475	1321.9877	35.61	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	latency	process_visible	ms	5	945.1512	1057.4779	1321.7272	35.61	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	latency	publish_visible	ms	5	93.8991	116.6654	124.8784	26.55	Clive-vm-4-probe	Clive-vm-1-probe
+Clive	vm	probe	latency	shader_publish	ms	5	605.6396	654.8190	708.1691	15.66	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	latency	shader_visible	ms	5	716.8292	779.6974	806.9034	11.55	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	latency	start_line	ms	5	379.1148	408.9251	441.4894	15.25	Clive-vm-4-probe	Clive-vm-1-probe
+Clive	vm	probe	line	editor_dedicated	MiB	5	52.0000	52.0078	52.2578	0.50	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	line	editor_private	MiB	5	154.7344	156.4961	156.6641	1.23	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	line	editor_shared	MiB	5	3.1953	4.0078	5.5078	57.70	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	line	editor_ws	MiB	5	181.2266	181.3633	181.5234	0.16	Clive-vm-4-probe	Clive-vm-1-probe
+Clive	vm	probe	line	player_dedicated	MiB	5	63.5469	63.5547	63.5586	0.02	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	line	player_private	MiB	5	215.6953	222.0391	223.7383	3.62	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	line	player_shared	MiB	5	13.8828	15.5078	22.5508	55.89	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	line	player_ws	MiB	5	192.3516	194.0352	198.5312	3.18	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	line	worker_private	MiB	5	19.5430	19.7461	19.9844	2.24	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	line	worker_ws	MiB	5	56.9922	57.3320	57.4062	0.72	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	menu	editor_dedicated	MiB	5	52.0000	52.0078	52.2578	0.50	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	menu	editor_private	MiB	5	154.1016	155.7695	156.0859	1.27	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	menu	editor_shared	MiB	5	3.1953	4.0078	5.5078	57.70	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	menu	editor_ws	MiB	5	178.4805	179.2188	179.8398	0.76	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	menu	player_private	MiB	5	157.1328	160.7891	161.7422	2.87	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	menu	player_worker_ws_sum	MiB	5	187.9805	188.3828	190.0703	1.11	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	menu	player_ws	MiB	5	133.5898	133.6367	135.2812	1.27	Clive-vm-4-probe	Clive-vm-3-probe
+Clive	vm	probe	menu	worker_private	MiB	5	19.1797	19.3828	19.5430	1.87	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	menu	worker_ws	MiB	5	54.3750	54.7461	54.8359	0.84	Clive-vm-5-probe	Clive-vm-4-probe
+Clive	vm	probe	motion	changed	frames	5	80.0000	93.0000	94.0000	15.05	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	motion	composed	frames	5	116.0000	125.0000	148.0000	25.60	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	editor_cpu	cores	5	0.0062	0.0123	0.0124	50.28	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	engine_time	ms	5	169.4713	176.0641	182.0733	7.16	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	engine_window	ms	5	5034.7746	5041.8136	5065.1702	0.60	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	motion	event_publications	frames	5	85.0000	95.0000	99.0000	14.74	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	frame_cap	deferrals	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	gpu.readback_calls	per_publication	5	1.0101	1.0118	1.0211	1.08	Clive-vm-3-probe	Clive-vm-4-probe
+Clive	vm	probe	motion	gpu.readback_ms	ms_per_publication	5	7.7480	9.6590	9.9451	22.75	Clive-vm-3-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	gpu.readback_size	MiB_per_publication	5	7.9785	7.9916	8.0650	1.08	Clive-vm-3-probe	Clive-vm-4-probe
+Clive	vm	probe	motion	gpu.texture.upload_calls	per_publication	5	1.0000	1.0101	1.0110	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	gpu.texture.upload_ms	ms_per_publication	5	0.6719	0.7844	0.9746	38.59	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	gpu.texture.upload_size	MiB_per_publication	5	7.8987	7.9785	7.9855	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	interval	s	5	5.0096	5.0164	5.0394	0.59	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	motion	player_allocated	MiB	5	3.2282	3.3624	3.4885	7.74	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	player_cpu	cores	5	1.2546	1.3153	1.4307	13.39	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	player_gen0	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	player_gen1	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	player_gen2	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	publish_fps	fps	5	16.9676	18.9213	19.7355	14.63	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	publish_max	ms	5	78.4564	88.0493	113.5134	39.82	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	publish_over_16.67	%	5	100.0000	100.0000	100.0000	0.00	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	publish_over_33.33	%	5	100.0000	100.0000	100.0000	0.00	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	publish_p50	ms	5	46.8759	47.2316	58.4411	24.49	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	publish_p95	ms	5	68.2272	69.1913	75.5099	10.53	Clive-vm-5-probe	Clive-vm-4-probe
+Clive	vm	probe	motion	publish_p99	ms	5	78.4564	88.0493	113.5134	39.82	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	published	frames	5	85.0000	95.0000	99.0000	14.74	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	shader.wpf.capture_calls	per_publication	5	1.0000	1.0101	1.0110	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.capture_ms	ms_per_publication	5	41.0000	41.7890	47.3175	15.12	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	shader.wpf.capture_size	MiB_per_publication	5	7.8987	7.9785	7.9855	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.copy_calls	per_publication	5	1.0000	1.0101	1.0110	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.copy_ms	ms_per_publication	5	0.3243	0.3464	0.5858	75.49	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	shader.wpf.copy_size	MiB_per_publication	5	7.8987	7.9785	7.9855	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.present_calls	per_publication	5	1.0000	1.0101	1.0110	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.present_ms	ms_per_publication	5	0.4613	0.5152	0.6990	46.13	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	shader.wpf.present_size	MiB_per_publication	5	7.8987	7.9785	7.9855	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.rasterize_calls	per_publication	5	1.0000	1.0101	1.0110	1.09	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	shader.wpf.rasterize_ms	ms_per_publication	5	40.2566	41.1302	46.2980	14.69	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motion	visible_fps	fps	5	15.9695	18.5230	18.6531	14.49	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	motion	visible_max	ms	5	108.3370	116.6724	158.3401	42.86	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	visible_over_16.67	%	5	94.5652	96.5909	97.8261	3.38	Clive-vm-5-probe	Clive-vm-4-probe
+Clive	vm	probe	motion	visible_over_33.33	%	5	93.4783	96.5909	96.7742	3.41	Clive-vm-5-probe	Clive-vm-3-probe
+Clive	vm	probe	motion	visible_p50	ms	5	50.0022	50.0024	58.3358	16.67	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	visible_p95	ms	5	83.3366	91.6702	108.3401	27.28	Clive-vm-3-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	visible_p99	ms	5	108.3370	116.6724	158.3401	42.86	Clive-vm-4-probe	Clive-vm-2-probe
+Clive	vm	probe	motion	worker_busy	deferrals	5	152.0000	166.0000	178.0000	15.66	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	editor_dedicated	MiB	5	38.7500	52.0078	52.2578	25.97	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	editor_private	MiB	5	152.3320	153.8633	155.1523	1.83	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	editor_shared	MiB	5	3.1953	4.0078	5.5078	57.70	Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	editor_ws	MiB	5	179.1562	179.6211	180.7188	0.87	Clive-vm-1-probe	Clive-vm-4-probe
+Clive	vm	probe	motionEnd	player_dedicated	MiB	5	203.3555	222.9883	225.8242	10.08	Clive-vm-3-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	player_private	MiB	5	469.4141	552.9102	663.7539	35.15	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	motionEnd	player_shared	MiB	5	48.8477	53.6250	57.3750	15.90	Clive-vm-2-probe	Clive-vm-5-probe
+Clive	vm	probe	motionEnd	player_worker_ws_sum	MiB	5	388.7227	397.4727	414.0781	6.38	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motionEnd	player_ws	MiB	5	326.1211	334.8750	351.8555	7.68	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motionEnd	worker_private	MiB	5	21.9609	22.1836	22.3984	1.97	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	motionEnd	worker_ws	MiB	5	62.2227	62.5547	62.6953	0.76	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	motionStart	editor_private	MiB	5	154.5273	155.3633	155.8008	0.82	Clive-vm-2-probe	Clive-vm-1-probe
+Clive	vm	probe	motionStart	editor_ws	MiB	5	180.4570	181.4844	181.7266	0.70	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	motionStart	player_private	MiB	5	512.0547	542.2383	664.7695	28.16	Clive-vm-3-probe	Clive-vm-5-probe
+Clive	vm	probe	motionStart	player_ws	MiB	5	313.6367	325.7617	338.8828	7.75	Clive-vm-3-probe	Clive-vm-1-probe
+Clive	vm	probe	motionStart	worker_private	MiB	5	22.0391	22.2617	22.4766	1.97	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	motionStart	worker_ws	MiB	5	62.2617	62.5938	62.7344	0.76	Clive-vm-1-probe	Clive-vm-3-probe
+Clive	vm	probe	project	editor_private	MiB	5	151.6094	152.1992	152.9727	0.90	Clive-vm-2-probe	Clive-vm-3-probe
+Clive	vm	probe	project	editor_ws	MiB	5	169.4805	169.8047	170.0352	0.33	Clive-vm-5-probe	Clive-vm-2-probe
+Clive	vm	probe	workerThroughLastRequest	worker_allocated	MiB	5	6.3069	6.3992	6.4206	1.78	Clive-vm-5-probe	Clive-vm-1-probe
+Clive	vm	probe	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Clive	vm	probe	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Clive-vm-1-probe	Clive-vm-5-probe
+Cmotion	export	first	effect	player_dedicated	MiB	5	105.0625	105.0664	122.1562	16.27	Cmotion-export-1-first	Cmotion-export-4-first
+Cmotion	export	first	effect	player_private	MiB	5	327.3945	330.5352	369.3086	12.68	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	effect	player_shared	MiB	5	35.8867	36.2617	40.3242	12.24	Cmotion-export-1-first	Cmotion-export-4-first
+Cmotion	export	first	effect	player_ws	MiB	5	289.1133	292.7305	312.5781	8.02	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	effect	worker_private	MiB	5	22.4922	22.6406	22.8047	1.38	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	effect	worker_ws	MiB	5	62.7500	62.9570	63.1367	0.61	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	hook	player_private	MiB	5	7.9766	8.3398	8.4922	6.18	Cmotion-export-3-first	Cmotion-export-4-first
+Cmotion	export	first	hook	player_ws	MiB	5	27.0195	27.3867	28.0273	3.68	Cmotion-export-3-first	Cmotion-export-1-first
+Cmotion	export	first	hook	worker_private	MiB	5	8.3320	8.3516	8.4648	1.59	Cmotion-export-5-first	Cmotion-export-2-first
+Cmotion	export	first	hook	worker_ws	MiB	5	27.4062	27.4258	27.4844	0.28	Cmotion-export-5-first	Cmotion-export-2-first
+Cmotion	export	first	ipc	advance_exchange	ms	5	47.4018	49.6514	65.7926	37.04	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	ipc	advance_worker	ms	5	46.1804	48.2744	64.6898	38.34	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	ipc	inspect_opening_exchange	ms	5	199.9553	208.4823	251.1681	24.56	Cmotion-export-1-first	Cmotion-export-4-first
+Cmotion	export	first	ipc	inspect_opening_worker	ms	5	40.4239	41.0936	52.1784	28.60	Cmotion-export-2-first	Cmotion-export-4-first
+Cmotion	export	first	ipc	prepare_opening_exchange	ms	5	48.2531	50.0327	70.7309	44.93	Cmotion-export-1-first	Cmotion-export-4-first
+Cmotion	export	first	ipc	prepare_opening_worker	ms	5	47.5728	49.2937	69.8805	45.25	Cmotion-export-1-first	Cmotion-export-4-first
+Cmotion	export	first	ipc	start_exchange	ms	5	38.4534	47.2031	51.2827	27.18	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	ipc	start_worker	ms	5	24.6648	32.2071	33.5328	27.53	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	latency	advance_reply_publish	ms	5	463.9152	510.0036	555.2533	17.91	Cmotion-export-5-first	Cmotion-export-3-first
+Cmotion	export	first	latency	gpu_compile	ms	5	98.1060	126.0137	135.2631	29.49	Cmotion-export-5-first	Cmotion-export-2-first
+Cmotion	export	first	latency	process_menu	ms	5	867.2020	892.4831	1021.1207	17.25	Cmotion-export-2-first	Cmotion-export-3-first
+Cmotion	export	first	latency	process_visible	ms	5	866.9635	892.2842	1020.8802	17.25	Cmotion-export-2-first	Cmotion-export-3-first
+Cmotion	export	first	latency	publish_visible	ms	5	62.4918	89.7211	135.9070	81.83	Cmotion-export-4-first	Cmotion-export-1-first
+Cmotion	export	first	latency	shader_publish	ms	5	515.1200	565.4356	624.2784	19.31	Cmotion-export-5-first	Cmotion-export-3-first
+Cmotion	export	first	latency	shader_visible	ms	5	606.3257	673.9112	713.0493	15.84	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	latency	start_line	ms	5	324.9829	347.2730	380.3161	15.93	Cmotion-export-4-first	Cmotion-export-3-first
+Cmotion	export	first	line	player_dedicated	MiB	5	63.5430	63.5508	63.5547	0.02	Cmotion-export-2-first	Cmotion-export-4-first
+Cmotion	export	first	line	player_private	MiB	5	215.4141	218.2695	219.9688	2.09	Cmotion-export-1-first	Cmotion-export-3-first
+Cmotion	export	first	line	player_shared	MiB	5	14.8828	14.8828	15.5078	4.20	Cmotion-export-1-first	Cmotion-export-3-first
+Cmotion	export	first	line	player_ws	MiB	5	187.8789	190.2148	192.8242	2.60	Cmotion-export-5-first	Cmotion-export-1-first
+Cmotion	export	first	line	worker_private	MiB	5	20.0000	20.1445	20.1602	0.80	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	line	worker_ws	MiB	5	57.4297	57.5273	57.5391	0.19	Cmotion-export-1-first	Cmotion-export-2-first
+Cmotion	export	first	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	Cmotion-export-1-first	Cmotion-export-5-first
+Cmotion	export	first	menu	player_private	MiB	5	156.9258	159.3281	160.1523	2.03	Cmotion-export-1-first	Cmotion-export-3-first
+Cmotion	export	first	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	Cmotion-export-1-first	Cmotion-export-2-first
+Cmotion	export	first	menu	player_worker_ws_sum	MiB	5	185.9961	186.4141	187.6719	0.90	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	menu	player_ws	MiB	5	131.2227	131.6602	133.3086	1.58	Cmotion-export-5-first	Cmotion-export-4-first
+Cmotion	export	first	menu	worker_private	MiB	5	19.2773	19.4805	19.7109	2.23	Cmotion-export-1-first	Cmotion-export-2-first
+Cmotion	export	first	menu	worker_ws	MiB	5	54.2500	54.7734	54.8633	1.12	Cmotion-export-1-first	Cmotion-export-2-first
+Cmotion	export	first	workerThroughLastRequest	worker_allocated	MiB	5	6.5004	6.5307	6.5472	0.72	Cmotion-export-3-first	Cmotion-export-4-first
+Cmotion	export	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-first	Cmotion-export-5-first
+Cmotion	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-first	Cmotion-export-5-first
+Cmotion	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-first	Cmotion-export-5-first
+Cmotion	export	repeat	effect	player_dedicated	MiB	5	105.0547	105.0664	105.1328	0.07	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	effect	player_private	MiB	5	326.1641	328.3164	339.6797	4.12	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	effect	player_shared	MiB	5	35.1523	37.7617	41.7617	17.50	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	effect	player_ws	MiB	5	296.2578	298.0938	304.7930	2.86	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	effect	worker_private	MiB	5	21.6367	22.2305	22.4180	3.51	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	effect	worker_ws	MiB	5	62.0078	62.7305	62.7930	1.25	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	hook	player_private	MiB	5	8.3320	8.3320	8.3594	0.33	Cmotion-export-1-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	hook	player_ws	MiB	5	27.3516	27.3828	27.4023	0.19	Cmotion-export-5-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	hook	worker_private	MiB	5	7.9453	8.2773	8.4922	6.61	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	hook	worker_ws	MiB	5	27.0117	27.3750	27.5078	1.81	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idle	changed	frames	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idle	composed	frames	5	1175.0000	1195.0000	1241.0000	5.52	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	idle	interval	s	5	30.0008	30.0017	30.0085	0.03	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	idle	player_allocated	MiB	5	4.1751	4.2052	4.2317	1.34	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	idle	player_cpu	cores	5	0.1994	0.2077	0.2244	12.03	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	idle	player_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idle	player_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idle	player_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idle	published	frames	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idle	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	idleEnd	player_private	MiB	5	175.9805	182.0273	187.5664	6.36	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idleEnd	player_ws	MiB	5	193.7227	197.1484	204.2109	5.32	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	idleEnd	worker_private	MiB	5	18.9922	19.3906	19.8906	4.63	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idleEnd	worker_ws	MiB	5	56.7734	57.2344	57.5312	1.32	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idleStart	player_private	MiB	5	216.4414	219.0586	221.6289	2.37	Cmotion-export-4-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idleStart	player_ws	MiB	5	192.3047	193.9922	198.7031	3.30	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	idleStart	worker_private	MiB	5	19.4219	19.8203	20.3203	4.53	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	idleStart	worker_ws	MiB	5	57.0312	57.4922	57.7891	1.32	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	ipc	advance_exchange	ms	5	49.0611	52.0486	70.8759	41.91	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	ipc	advance_worker	ms	5	47.6985	50.7474	69.5656	43.09	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	ipc	inspect_opening_exchange	ms	5	199.8713	220.5982	237.8984	17.24	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	ipc	inspect_opening_worker	ms	5	38.8668	40.6868	46.0792	17.73	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	ipc	prepare_opening_exchange	ms	5	47.7244	48.9186	72.5619	50.77	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	ipc	prepare_opening_worker	ms	5	46.9564	48.0514	71.6315	51.35	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	ipc	start_exchange	ms	5	43.6392	44.1129	49.8825	14.15	Cmotion-export-1-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	ipc	start_worker	ms	5	28.5338	30.0600	34.3821	19.46	Cmotion-export-1-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	latency	advance_reply_publish	ms	5	490.6999	521.7443	568.0564	14.83	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	latency	gpu_compile	ms	5	119.7930	127.0137	139.6220	15.61	Cmotion-export-2-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	latency	process_menu	ms	5	858.0657	937.3739	1038.0102	19.20	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	latency	process_visible	ms	5	857.8681	937.1427	1037.7556	19.20	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	latency	publish_visible	ms	5	86.6465	95.0084	96.2703	10.13	Cmotion-export-4-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	latency	shader_publish	ms	5	542.3787	576.8806	642.4028	17.34	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	latency	shader_visible	ms	5	637.8163	673.1509	729.0493	13.55	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	latency	start_line	ms	5	326.1089	340.0468	383.7135	16.94	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	line	player_dedicated	MiB	5	63.5469	63.5469	63.6094	0.10	Cmotion-export-2-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	line	player_private	MiB	5	216.3594	217.2031	221.5547	2.39	Cmotion-export-4-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	line	player_shared	MiB	5	14.8828	14.8828	15.5078	4.20	Cmotion-export-1-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	line	player_ws	MiB	5	188.0352	189.2227	190.8867	1.51	Cmotion-export-5-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	line	worker_private	MiB	5	19.3086	19.8203	20.3203	5.10	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	line	worker_ws	MiB	5	56.7227	57.2109	57.6797	1.67	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	menu	player_private	MiB	5	158.1250	159.1680	160.4961	1.49	Cmotion-export-4-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.0000	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	menu	player_worker_ws_sum	MiB	5	185.2891	185.8633	186.3750	0.58	Cmotion-export-5-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	menu	player_ws	MiB	5	131.5234	131.6328	131.7695	0.19	Cmotion-export-1-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	menu	worker_private	MiB	5	18.4375	19.0664	19.4766	5.45	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	menu	worker_ws	MiB	5	53.5859	54.2305	54.6055	1.88	Cmotion-export-5-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	changed	frames	5	583.0000	657.0000	689.0000	16.13	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	composed	frames	5	770.0000	798.0000	885.0000	14.41	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	event_publications	frames	5	603.0000	663.0000	700.0000	14.63	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	frame_cap	deferrals	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	gpu.readback_calls	per_publication	5	1.0015	1.0029	1.0030	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	gpu.readback_ms	ms_per_publication	5	4.0858	4.1462	4.5123	10.29	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	gpu.readback_size	MiB_per_publication	5	7.9106	7.9213	7.9225	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	gpu.texture.upload_calls	per_publication	5	1.0015	1.0029	1.0030	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	gpu.texture.upload_ms	ms_per_publication	5	0.6558	0.7026	0.7099	7.69	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	gpu.texture.upload_size	MiB_per_publication	5	7.9106	7.9213	7.9225	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	interval	s	5	30.0027	30.0302	30.0348	0.11	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	player_allocated	MiB	5	16.7050	18.3710	19.3976	14.66	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	player_cpu	cores	5	1.1383	1.1468	1.1601	1.90	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	player_gen0	collections	5	1.0000	1.0000	1.0000	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	player_gen1	collections	5	1.0000	1.0000	1.0000	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	player_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	publish_fps	fps	5	20.0798	22.0752	23.3249	14.70	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	publish_max	ms	5	58.7918	61.1650	88.1075	47.93	Cmotion-export-5-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	publish_over_16.67	%	5	100.0000	100.0000	100.0000	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	publish_over_33.33	%	5	100.0000	100.0000	100.0000	0.00	Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	publish_p50	ms	5	41.2355	43.2435	49.8694	19.97	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	publish_p95	ms	5	51.6126	55.0654	57.2652	10.27	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	publish_p99	ms	5	55.7955	58.8571	61.9374	10.44	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	published	frames	5	603.0000	663.0000	700.0000	14.63	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	shader.wpf.capture_calls	per_publication	5	1.0000	1.0014	1.0015	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	shader.wpf.capture_ms	ms_per_publication	5	37.4141	39.6782	43.7187	15.89	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	shader.wpf.capture_size	MiB_per_publication	5	7.8987	7.9100	7.9106	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	shader.wpf.copy_calls	per_publication	5	1.0000	1.0014	1.0015	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	shader.wpf.copy_ms	ms_per_publication	5	0.3131	0.3342	0.3941	24.24	Cmotion-export-1-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	shader.wpf.copy_size	MiB_per_publication	5	7.8987	7.9100	7.9106	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	shader.wpf.present_calls	per_publication	5	1.0000	1.0015	1.0015	0.15	Cmotion-export-2-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motion	shader.wpf.present_ms	ms_per_publication	5	0.4288	0.4582	0.5190	19.70	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	shader.wpf.present_size	MiB_per_publication	5	7.8987	7.9102	7.9106	0.15	Cmotion-export-2-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motion	shader.wpf.rasterize_calls	per_publication	5	1.0000	1.0014	1.0015	0.15	Cmotion-export-1-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motion	shader.wpf.rasterize_ms	ms_per_publication	5	36.8078	38.9181	43.0319	15.99	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	visible_fps	fps	5	19.4138	21.8754	22.9583	16.20	Cmotion-export-2-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motion	visible_max	ms	5	100.0050	116.6710	133.3372	28.57	Cmotion-export-3-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	visible_over_16.67	%	5	94.0407	96.6767	99.2260	5.36	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motion	visible_over_33.33	%	5	93.6047	96.3746	99.0712	5.67	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motion	visible_p50	ms	5	41.6684	50.0016	50.0019	16.67	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	visible_p95	ms	5	66.6690	66.6695	83.3372	25.00	Cmotion-export-4-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	visible_p99	ms	5	83.3371	100.0032	108.3370	25.00	Cmotion-export-3-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	motion	worker_busy	deferrals	5	828.0000	914.0000	975.0000	16.08	Cmotion-export-2-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motionEnd	player_dedicated	MiB	5	225.8398	234.7109	234.7734	3.81	Cmotion-export-3-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	motionEnd	player_private	MiB	5	469.5391	475.1914	482.5547	2.74	Cmotion-export-3-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motionEnd	player_shared	MiB	5	44.2773	45.9492	46.5742	5.00	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motionEnd	player_worker_ws_sum	MiB	5	376.8711	378.4531	381.0664	1.11	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motionEnd	player_ws	MiB	5	314.2656	315.9609	318.4141	1.31	Cmotion-export-3-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motionEnd	worker_private	MiB	5	21.3867	22.0195	22.1680	3.55	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motionEnd	worker_ws	MiB	5	61.9297	62.5703	62.6523	1.15	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	motionStart	player_private	MiB	5	469.6406	472.1680	477.4492	1.65	Cmotion-export-4-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motionStart	player_ws	MiB	5	315.6211	315.9102	320.3281	1.49	Cmotion-export-1-repeat	Cmotion-export-3-repeat
+Cmotion	export	repeat	motionStart	worker_private	MiB	5	21.6406	22.2305	22.4180	3.50	Cmotion-export-5-repeat	Cmotion-export-1-repeat
+Cmotion	export	repeat	motionStart	worker_ws	MiB	5	62.0898	62.7305	62.7930	1.12	Cmotion-export-5-repeat	Cmotion-export-4-repeat
+Cmotion	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.4193	6.5370	6.7695	5.36	Cmotion-export-5-repeat	Cmotion-export-2-repeat
+Cmotion	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-export-1-repeat	Cmotion-export-5-repeat
+Cmotion	scene	first	effect	editor_dedicated	MiB	5	121.2188	121.2852	155.7422	28.46	Cmotion-scene-5-first	Cmotion-scene-3-first
+Cmotion	scene	first	effect	editor_private	MiB	5	400.5352	409.4609	413.8945	3.26	Cmotion-scene-4-first	Cmotion-scene-3-first
+Cmotion	scene	first	effect	editor_shared	MiB	5	28.8867	28.8867	28.8867	0.00	Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	effect	editor_ws	MiB	5	322.1016	323.2891	324.8008	0.83	Cmotion-scene-2-first	Cmotion-scene-5-first
+Cmotion	scene	first	effect	worker_private	MiB	5	21.5000	22.0156	22.3438	3.83	Cmotion-scene-2-first	Cmotion-scene-3-first
+Cmotion	scene	first	effect	worker_ws	MiB	5	61.1641	61.6211	61.8789	1.16	Cmotion-scene-2-first	Cmotion-scene-3-first
+Cmotion	scene	first	hook	editor_private	MiB	5	8.3359	8.3516	8.5156	2.15	Cmotion-scene-2-first	Cmotion-scene-4-first
+Cmotion	scene	first	hook	editor_ws	MiB	5	27.2852	27.3086	27.4062	0.44	Cmotion-scene-2-first	Cmotion-scene-4-first
+Cmotion	scene	first	hook	worker_private	MiB	5	7.9375	8.3242	8.3672	5.16	Cmotion-scene-2-first	Cmotion-scene-4-first
+Cmotion	scene	first	hook	worker_ws	MiB	5	26.9180	27.3203	27.3711	1.66	Cmotion-scene-2-first	Cmotion-scene-4-first
+Cmotion	scene	first	ipc	advance_exchange	ms	5	43.1587	45.5446	46.8934	8.20	Cmotion-scene-3-first	Cmotion-scene-1-first
+Cmotion	scene	first	ipc	advance_worker	ms	5	41.8886	44.4713	45.6560	8.47	Cmotion-scene-3-first	Cmotion-scene-1-first
+Cmotion	scene	first	ipc	start_exchange	ms	5	273.4593	291.9101	342.6594	23.71	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	ipc	start_worker	ms	5	115.7075	118.6649	132.4135	14.08	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	latency	advance_reply_publish	ms	5	467.9360	511.3561	537.1778	13.54	Cmotion-scene-4-first	Cmotion-scene-5-first
+Cmotion	scene	first	latency	editor_ready	ms	5	814.5955	865.9294	993.3519	20.64	Cmotion-scene-1-first	Cmotion-scene-4-first
+Cmotion	scene	first	latency	gpu_compile	ms	5	91.7629	133.5750	136.8990	33.79	Cmotion-scene-4-first	Cmotion-scene-3-first
+Cmotion	scene	first	latency	open_project	ms	5	62.7988	65.3288	70.6271	11.98	Cmotion-scene-1-first	Cmotion-scene-2-first
+Cmotion	scene	first	latency	open_script	ms	5	57.5056	60.6033	73.8017	26.89	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	latency	preview_line	ms	5	405.9244	439.9697	492.9902	19.79	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	latency	preview_visible	ms	5	81.8374	90.2683	134.8010	58.67	Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	latency	process_line	ms	5	1350.8308	1472.3852	1570.0642	14.89	Cmotion-scene-1-first	Cmotion-scene-4-first
+Cmotion	scene	first	latency	process_visible	ms	5	1026.7438	1146.5322	1220.3628	16.89	Cmotion-scene-1-first	Cmotion-scene-4-first
+Cmotion	scene	first	latency	publish_visible	ms	5	38.3176	44.6307	53.3430	33.67	Cmotion-scene-3-first	Cmotion-scene-4-first
+Cmotion	scene	first	latency	shader_publish	ms	5	516.6703	557.7116	586.9168	12.60	Cmotion-scene-4-first	Cmotion-scene-5-first
+Cmotion	scene	first	latency	shader_visible	ms	5	570.0133	598.6900	634.4503	10.76	Cmotion-scene-4-first	Cmotion-scene-5-first
+Cmotion	scene	first	latency	visible_line	ms	5	324.0870	345.7035	398.4028	21.50	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	line	editor_dedicated	MiB	5	79.7031	79.7070	114.1680	43.24	Cmotion-scene-4-first	Cmotion-scene-2-first
+Cmotion	scene	first	line	editor_private	MiB	5	258.5977	262.2852	263.2617	1.78	Cmotion-scene-5-first	Cmotion-scene-3-first
+Cmotion	scene	first	line	editor_shared	MiB	5	6.8828	6.8828	6.8828	0.00	Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	line	editor_ws	MiB	5	186.3711	186.5430	186.6680	0.16	Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	line	worker_private	MiB	5	18.3984	19.0273	19.0938	3.65	Cmotion-scene-2-first	Cmotion-scene-5-first
+Cmotion	scene	first	line	worker_ws	MiB	5	53.7188	54.2344	54.3438	1.15	Cmotion-scene-2-first	Cmotion-scene-3-first
+Cmotion	scene	first	preview	editor_allocated	MiB	5	4.8044	4.9826	5.0243	4.41	Cmotion-scene-5-first	Cmotion-scene-3-first
+Cmotion	scene	first	preview	editor_cpu_time	ms	5	250.0000	281.2500	312.5000	22.22	Cmotion-scene-1-first	Cmotion-scene-3-first
+Cmotion	scene	first	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	project	editor_private	MiB	5	150.4883	150.9961	151.8672	0.91	Cmotion-scene-3-first	Cmotion-scene-4-first
+Cmotion	scene	first	project	editor_ws	MiB	5	169.1172	169.5938	169.9688	0.50	Cmotion-scene-1-first	Cmotion-scene-4-first
+Cmotion	scene	first	script	editor_private	MiB	5	153.4922	153.6055	155.0508	1.01	Cmotion-scene-5-first	Cmotion-scene-4-first
+Cmotion	scene	first	script	editor_ws	MiB	5	174.6523	174.8125	174.9492	0.17	Cmotion-scene-1-first	Cmotion-scene-4-first
+Cmotion	scene	first	workerThroughLastRequest	worker_allocated	MiB	5	6.2710	6.2945	6.3175	0.74	Cmotion-scene-4-first	Cmotion-scene-3-first
+Cmotion	scene	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-first	Cmotion-scene-5-first
+Cmotion	scene	repeat	effect	editor_dedicated	MiB	5	155.7344	155.7500	198.4766	27.44	Cmotion-scene-4-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	effect	editor_private	MiB	5	390.1836	396.0781	420.0000	7.53	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	effect	editor_shared	MiB	5	28.8867	28.8867	35.8867	24.23	Cmotion-scene-1-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	effect	editor_ws	MiB	5	320.7305	321.6797	324.9023	1.30	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	effect	worker_private	MiB	5	21.6797	21.7617	21.8555	0.81	Cmotion-scene-4-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	effect	worker_ws	MiB	5	61.4492	61.4688	61.5508	0.17	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	hook	editor_private	MiB	5	8.3203	8.3398	8.3633	0.52	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	hook	editor_ws	MiB	5	27.3008	27.3047	27.3164	0.06	Cmotion-scene-5-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	hook	worker_private	MiB	5	8.3281	8.3516	8.4570	1.54	Cmotion-scene-5-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	hook	worker_ws	MiB	5	27.3281	27.3438	27.3945	0.24	Cmotion-scene-5-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	idle	changed	frames	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	composed	frames	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	editor_allocated	MiB	5	0.1905	0.1940	0.2031	6.52	Cmotion-scene-4-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	idle	editor_cpu	cores	5	0.0052	0.0068	0.0099	69.22	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	idle	editor_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	editor_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	editor_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	interval	s	5	30.0109	30.0144	30.0213	0.03	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	idle	published	frames	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idle	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idleEnd	editor_private	MiB	5	185.2070	213.5078	216.2305	14.53	Cmotion-scene-5-repeat	Cmotion-scene-4-repeat
+Cmotion	scene	repeat	idleEnd	editor_ws	MiB	5	190.2930	190.8125	197.9453	4.01	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	idleEnd	worker_private	MiB	5	18.7695	18.8594	19.1797	2.17	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	idleEnd	worker_ws	MiB	5	54.3945	54.5039	54.7461	0.65	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	idleStart	editor_private	MiB	5	267.7031	272.2109	284.4688	6.16	Cmotion-scene-3-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	idleStart	editor_ws	MiB	5	200.4609	201.3555	206.7852	3.14	Cmotion-scene-3-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	idleStart	worker_private	MiB	5	19.1367	19.2617	19.5820	2.31	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	idleStart	worker_ws	MiB	5	54.5977	54.7383	54.9805	0.70	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	ipc	advance_exchange	ms	5	44.8057	49.5318	80.5005	72.06	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	ipc	advance_worker	ms	5	43.4386	48.0810	78.6487	73.23	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	ipc	start_exchange	ms	5	270.6310	330.1941	360.9751	27.36	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	ipc	start_worker	ms	5	109.7739	144.5542	156.6449	32.42	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	advance_reply_publish	ms	5	483.7163	534.6359	587.8932	19.49	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	latency	editor_ready	ms	5	808.3217	849.6112	966.0518	18.56	Cmotion-scene-3-repeat	Cmotion-scene-4-repeat
+Cmotion	scene	repeat	latency	gpu_compile	ms	5	102.1344	126.2148	135.5292	26.46	Cmotion-scene-3-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	latency	open_project	ms	5	63.4470	65.2801	81.3152	27.37	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	open_script	ms	5	60.0983	63.1838	73.8785	21.81	Cmotion-scene-2-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	preview_line	ms	5	403.0924	456.1698	575.1955	37.73	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	preview_visible	ms	5	77.5785	83.6438	149.9807	86.56	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	process_line	ms	5	1353.8139	1433.9981	1680.3601	22.77	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	process_visible	ms	5	1029.3260	1077.0467	1255.1453	20.97	Cmotion-scene-3-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	latency	publish_visible	ms	5	35.1316	48.5628	73.1689	78.33	Cmotion-scene-3-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	latency	shader_publish	ms	5	531.5410	587.7327	672.2804	23.95	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	latency	shader_visible	ms	5	566.6726	660.9016	723.9388	23.80	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	latency	visible_line	ms	5	323.4730	378.5913	425.2148	26.87	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	line	editor_dedicated	MiB	5	79.7070	114.1641	114.1719	30.19	Cmotion-scene-5-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	line	editor_private	MiB	5	256.9414	262.2617	267.6406	4.08	Cmotion-scene-2-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	line	editor_shared	MiB	5	6.8828	6.8828	6.8828	0.00	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	line	editor_ws	MiB	5	186.2500	186.6953	188.9375	1.44	Cmotion-scene-2-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	line	worker_private	MiB	5	18.7500	18.8359	19.1719	2.24	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	line	worker_ws	MiB	5	54.0820	54.1758	54.4570	0.69	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	changed	frames	5	929.0000	997.0000	1057.0000	12.84	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	composed	frames	5	960.0000	1074.0000	1093.0000	12.38	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	editor_allocated	MiB	5	20.3494	20.6204	20.9167	2.75	Cmotion-scene-5-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	editor_cpu	cores	5	0.2779	0.2900	0.7869	175.53	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	editor_gen0	collections	5	1.0000	1.0000	1.0000	0.00	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	editor_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	editor_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	event_publications	frames	5	1753.0000	1771.0000	1784.0000	1.75	Cmotion-scene-3-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	frame_cap	deferrals	5	746.0000	1883.0000	1924.0000	62.56	Cmotion-scene-5-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	motion	gpu.readback_calls	per_publication	5	1.0034	1.0063	1.0102	0.67	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	gpu.readback_ms	ms_per_publication	5	2.4502	2.5261	11.2692	349.12	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	gpu.readback_size	MiB_per_publication	5	7.9257	7.9483	7.9790	0.67	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	gpu.texture.upload_calls	per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	gpu.texture.upload_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	gpu.texture.upload_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	interval	s	5	30.0041	30.0085	30.0121	0.03	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	publish_fps	fps	5	58.4241	59.0167	59.4427	1.73	Cmotion-scene-3-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	publish_max	ms	5	54.0177	59.1881	60.3227	10.65	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	publish_over_16.67	%	5	35.7824	44.7205	46.6667	24.34	Cmotion-scene-5-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	publish_over_33.33	%	5	6.3937	8.1310	11.9292	68.08	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	publish_p50	ms	5	14.2139	15.9050	16.3439	13.39	Cmotion-scene-5-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	publish_p95	ms	5	34.9421	41.0919	43.1726	20.03	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	publish_p99	ms	5	43.2084	44.5598	46.6713	7.77	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	published	frames	5	1753.0000	1771.0000	1784.0000	1.75	Cmotion-scene-3-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.capture_calls	per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.capture_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.capture_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.copy_calls	per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.copy_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.copy_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.present_calls	per_publication	5	1.0034	1.0062	1.0102	0.67	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	shader.wpf.present_ms	ms_per_publication	5	0.3310	0.3427	0.4932	47.35	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.present_size	MiB_per_publication	5	7.9257	7.9474	7.9790	0.67	Cmotion-scene-4-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	shader.wpf.rasterize_calls	per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.rasterize_ms	ms_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	visible_fps	fps	5	30.9618	33.2199	35.2234	12.83	Cmotion-scene-3-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	visible_max	ms	5	83.3366	91.6700	108.3377	27.27	Cmotion-scene-1-repeat	Cmotion-scene-2-repeat
+Cmotion	scene	repeat	motion	visible_over_16.67	%	5	53.2197	58.8415	65.9483	21.63	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	visible_over_33.33	%	5	51.2311	56.6057	63.2543	21.24	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	visible_p50	ms	5	33.3342	33.3343	33.3346	0.00	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	visible_p95	ms	5	50.0023	50.0024	58.3355	16.67	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motion	visible_p99	ms	5	66.6692	66.6699	75.0025	12.50	Cmotion-scene-5-repeat	Cmotion-scene-4-repeat
+Cmotion	scene	repeat	motion	worker_busy	deferrals	5	226.0000	257.0000	1136.0000	354.09	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motionEnd	editor_dedicated	MiB	5	194.1289	248.6250	249.1328	22.12	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motionEnd	editor_private	MiB	5	483.5820	505.0312	507.6719	4.77	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motionEnd	editor_shared	MiB	5	37.8867	38.0117	46.6680	23.10	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motionEnd	editor_ws	MiB	5	342.1992	343.5156	373.8594	9.22	Cmotion-scene-2-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motionEnd	worker_private	MiB	5	21.4062	21.4883	21.6523	1.15	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motionEnd	worker_ws	MiB	5	61.2617	61.3008	61.4102	0.24	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motionStart	editor_private	MiB	5	474.6523	501.7461	504.6602	5.98	Cmotion-scene-5-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	motionStart	editor_ws	MiB	5	338.8008	341.1328	345.2031	1.88	Cmotion-scene-4-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	motionStart	worker_private	MiB	5	21.6797	21.7617	21.8555	0.81	Cmotion-scene-4-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	motionStart	worker_ws	MiB	5	61.4492	61.4688	61.5508	0.17	Cmotion-scene-5-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	preview	editor_allocated	MiB	5	4.8857	4.8954	5.0449	3.25	Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	preview	editor_cpu_time	ms	5	234.3750	296.8750	484.3750	84.21	Cmotion-scene-3-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	preview	editor_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	preview	editor_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	preview	editor_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	project	editor_private	MiB	5	150.4648	151.1758	152.0977	1.08	Cmotion-scene-2-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	project	editor_ws	MiB	5	169.3359	169.6680	170.1914	0.50	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	script	editor_private	MiB	5	153.2969	153.9023	158.5078	3.39	Cmotion-scene-2-repeat	Cmotion-scene-1-repeat
+Cmotion	scene	repeat	script	editor_ws	MiB	5	174.4453	174.7617	175.1445	0.40	Cmotion-scene-2-repeat	Cmotion-scene-3-repeat
+Cmotion	scene	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.2932	6.3114	6.3538	0.96	Cmotion-scene-5-repeat	Cmotion-scene-4-repeat
+Cmotion	scene	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	scene	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-scene-1-repeat	Cmotion-scene-5-repeat
+Cmotion	vm	first	effect	editor_dedicated	MiB	5	52.2578	52.2656	52.5781	0.61	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	effect	editor_private	MiB	5	154.7305	158.5469	159.2695	2.86	Cmotion-vm-2-first	Cmotion-vm-1-first
+Cmotion	vm	first	effect	editor_shared	MiB	5	5.5078	6.2578	6.7578	19.98	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	effect	editor_ws	MiB	5	176.9180	181.3125	181.3828	2.46	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	effect	player_dedicated	MiB	5	105.0625	105.0664	130.5859	24.29	Cmotion-vm-1-first	Cmotion-vm-4-first
+Cmotion	vm	first	effect	player_private	MiB	5	325.4453	329.9258	357.3086	9.66	Cmotion-vm-1-first	Cmotion-vm-4-first
+Cmotion	vm	first	effect	player_shared	MiB	5	35.8867	37.1367	37.7617	5.05	Cmotion-vm-5-first	Cmotion-vm-2-first
+Cmotion	vm	first	effect	player_ws	MiB	5	292.7578	294.6562	299.9961	2.46	Cmotion-vm-5-first	Cmotion-vm-4-first
+Cmotion	vm	first	effect	worker_private	MiB	5	21.5117	21.9375	22.2734	3.47	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	effect	worker_ws	MiB	5	61.9219	62.3008	62.5703	1.04	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	hook	editor_private	MiB	5	8.3203	8.3516	8.4961	2.10	Cmotion-vm-2-first	Cmotion-vm-5-first
+Cmotion	vm	first	hook	editor_ws	MiB	5	27.2969	27.3203	27.3750	0.29	Cmotion-vm-2-first	Cmotion-vm-5-first
+Cmotion	vm	first	hook	player_private	MiB	5	7.9297	8.3125	8.4375	6.11	Cmotion-vm-5-first	Cmotion-vm-3-first
+Cmotion	vm	first	hook	player_ws	MiB	5	26.9180	27.3008	27.4258	1.86	Cmotion-vm-5-first	Cmotion-vm-3-first
+Cmotion	vm	first	hook	worker_private	MiB	5	7.9766	8.3477	8.6055	7.53	Cmotion-vm-1-first	Cmotion-vm-3-first
+Cmotion	vm	first	hook	worker_ws	MiB	5	26.9492	27.3398	27.5039	2.03	Cmotion-vm-1-first	Cmotion-vm-3-first
+Cmotion	vm	first	ipc	advance_exchange	ms	5	47.3062	47.4512	67.4967	42.55	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	ipc	advance_worker	ms	5	46.1463	46.3895	66.0702	42.95	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	ipc	inspect_opening_exchange	ms	5	200.5780	231.9899	262.2339	26.58	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	ipc	inspect_opening_worker	ms	5	38.9833	44.7400	53.8888	33.32	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	ipc	prepare_opening_exchange	ms	5	52.6777	63.5228	77.9191	39.74	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	ipc	prepare_opening_worker	ms	5	51.7945	62.6419	77.1154	40.42	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	ipc	start_exchange	ms	5	45.8213	46.0990	47.8347	4.37	Cmotion-vm-3-first	Cmotion-vm-4-first
+Cmotion	vm	first	ipc	start_worker	ms	5	27.9783	30.7009	34.1218	20.01	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	latency	advance_reply_publish	ms	5	497.4910	524.3938	628.1618	24.92	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	editor_launch_menu	ms	5	890.1905	929.2121	1078.5323	20.27	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	editor_ready	ms	5	806.3231	879.6688	971.7639	18.81	Cmotion-vm-4-first	Cmotion-vm-1-first
+Cmotion	vm	first	latency	gpu_compile	ms	5	96.8151	124.0444	142.8165	37.08	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	open_project	ms	5	63.3097	65.1721	82.8361	29.96	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	process_menu	ms	5	885.4762	924.5654	1071.9427	20.17	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	process_visible	ms	5	885.2498	924.2959	1071.7139	20.17	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	publish_visible	ms	5	81.1014	90.9891	99.2953	20.00	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	latency	shader_publish	ms	5	548.2157	574.7793	699.3864	26.30	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	shader_visible	ms	5	644.5098	661.2459	788.0027	21.70	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	latency	start_line	ms	5	340.1546	366.8474	391.8045	14.08	Cmotion-vm-3-first	Cmotion-vm-2-first
+Cmotion	vm	first	line	editor_dedicated	MiB	5	52.2578	52.2656	52.5781	0.61	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	line	editor_private	MiB	5	154.9922	158.6016	159.3242	2.73	Cmotion-vm-2-first	Cmotion-vm-1-first
+Cmotion	vm	first	line	editor_shared	MiB	5	5.5078	6.2578	6.7578	19.98	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	line	editor_ws	MiB	5	176.4727	181.1328	181.2188	2.62	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	line	player_dedicated	MiB	5	63.5469	63.5508	63.6172	0.11	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	line	player_private	MiB	5	217.3711	218.3125	218.7812	0.65	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	line	player_shared	MiB	5	14.8828	14.8828	14.8828	0.00	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	line	player_ws	MiB	5	189.4453	190.1250	195.0039	2.92	Cmotion-vm-3-first	Cmotion-vm-2-first
+Cmotion	vm	first	line	worker_private	MiB	5	19.2109	19.5859	20.0312	4.19	Cmotion-vm-1-first	Cmotion-vm-2-first
+Cmotion	vm	first	line	worker_ws	MiB	5	56.7383	57.1016	57.3867	1.14	Cmotion-vm-1-first	Cmotion-vm-2-first
+Cmotion	vm	first	menu	editor_dedicated	MiB	5	52.2578	52.2656	52.5781	0.61	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	menu	editor_private	MiB	5	154.2070	158.3164	158.6641	2.82	Cmotion-vm-2-first	Cmotion-vm-1-first
+Cmotion	vm	first	menu	editor_shared	MiB	5	5.5078	6.2578	6.7578	19.98	Cmotion-vm-2-first	Cmotion-vm-4-first
+Cmotion	vm	first	menu	editor_ws	MiB	5	176.2383	178.5156	178.9258	1.51	Cmotion-vm-3-first	Cmotion-vm-5-first
+Cmotion	vm	first	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	menu	player_private	MiB	5	156.7266	159.5820	160.3203	2.25	Cmotion-vm-2-first	Cmotion-vm-1-first
+Cmotion	vm	first	menu	player_shared	MiB	5	6.0000	6.0000	6.0000	0.00	Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	menu	player_worker_ws_sum	MiB	5	187.3984	187.7695	188.0820	0.36	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	menu	player_ws	MiB	5	133.1797	133.2930	133.5664	0.29	Cmotion-vm-4-first	Cmotion-vm-1-first
+Cmotion	vm	first	menu	worker_private	MiB	5	18.8164	19.1523	19.5625	3.90	Cmotion-vm-1-first	Cmotion-vm-2-first
+Cmotion	vm	first	menu	worker_ws	MiB	5	54.2031	54.4805	54.7266	0.96	Cmotion-vm-1-first	Cmotion-vm-2-first
+Cmotion	vm	first	project	editor_private	MiB	5	150.7695	152.0703	152.6523	1.24	Cmotion-vm-2-first	Cmotion-vm-3-first
+Cmotion	vm	first	project	editor_ws	MiB	5	169.3047	169.7656	169.9297	0.37	Cmotion-vm-1-first	Cmotion-vm-4-first
+Cmotion	vm	first	workerThroughLastRequest	worker_allocated	MiB	5	6.2831	6.2925	6.3832	1.59	Cmotion-vm-4-first	Cmotion-vm-2-first
+Cmotion	vm	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-first	Cmotion-vm-5-first
+Cmotion	vm	repeat	effect	editor_dedicated	MiB	5	52.0039	52.0078	52.5781	1.10	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	effect	editor_private	MiB	5	149.8633	150.8281	153.8359	2.63	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	effect	editor_shared	MiB	5	4.4375	5.5078	6.5078	37.59	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	effect	editor_ws	MiB	5	171.7500	173.5820	174.3047	1.47	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	effect	player_dedicated	MiB	5	87.9219	105.0625	130.5898	40.61	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	effect	player_private	MiB	5	308.0234	327.3867	353.6094	13.92	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	effect	player_shared	MiB	5	35.7773	37.2617	40.3242	12.20	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	effect	player_ws	MiB	5	298.5156	299.7227	307.3047	2.93	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	effect	worker_private	MiB	5	21.9219	22.1719	22.3047	1.73	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	effect	worker_ws	MiB	5	62.2578	62.5430	62.6836	0.68	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	hook	editor_private	MiB	5	8.3359	8.3711	8.5000	1.96	Cmotion-vm-4-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	hook	editor_ws	MiB	5	27.3008	27.3125	27.4102	0.40	Cmotion-vm-4-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	hook	player_private	MiB	5	8.0781	8.4531	8.5430	5.50	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	hook	player_ws	MiB	5	27.0234	27.3906	27.4766	1.65	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	hook	worker_private	MiB	5	8.0000	8.4609	8.4922	5.82	Cmotion-vm-1-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	hook	worker_ws	MiB	5	26.9766	27.4102	27.4297	1.65	Cmotion-vm-1-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	idle	changed	frames	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	composed	frames	5	1181.0000	1187.0000	1233.0000	4.38	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	editor_cpu	cores	5	0.0042	0.0099	0.0104	63.15	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idle	interval	s	5	30.0004	30.0021	30.0097	0.03	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	idle	player_allocated	MiB	5	4.1133	4.1757	4.2262	2.70	Cmotion-vm-4-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idle	player_cpu	cores	5	0.1702	0.1973	0.2134	21.92	Cmotion-vm-4-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idle	player_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	player_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	player_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	published	frames	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idle	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idleEnd	editor_private	MiB	5	149.8633	150.9062	153.8359	2.63	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idleEnd	editor_ws	MiB	5	171.7500	173.6328	174.3047	1.47	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	idleEnd	player_private	MiB	5	176.3750	177.3398	185.2266	4.99	Cmotion-vm-3-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	idleEnd	player_ws	MiB	5	195.6953	196.7305	203.5000	3.97	Cmotion-vm-5-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	idleEnd	worker_private	MiB	5	19.0586	19.4883	19.6797	3.19	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idleEnd	worker_ws	MiB	5	56.7070	57.1172	57.2227	0.90	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idleStart	editor_private	MiB	5	154.3008	154.5820	159.4414	3.33	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idleStart	editor_ws	MiB	5	176.7930	176.9180	177.2930	0.28	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	idleStart	player_private	MiB	5	216.8750	218.3750	220.7383	1.77	Cmotion-vm-4-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	idleStart	player_ws	MiB	5	194.8516	196.9648	197.8633	1.53	Cmotion-vm-5-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	idleStart	worker_private	MiB	5	19.4961	19.9062	20.1172	3.12	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	idleStart	worker_ws	MiB	5	56.9805	57.3633	57.4844	0.88	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	advance_exchange	ms	5	46.7897	49.4146	61.4484	29.66	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	advance_worker	ms	5	45.6070	48.1997	59.1290	28.05	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	inspect_opening_exchange	ms	5	202.8233	212.9252	226.9996	11.35	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	inspect_opening_worker	ms	5	39.8724	42.0506	48.8253	21.29	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	ipc	prepare_opening_exchange	ms	5	52.6253	53.4059	68.9181	30.51	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	prepare_opening_worker	ms	5	51.8598	52.6499	68.1186	30.88	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	ipc	start_exchange	ms	5	44.5127	46.1838	54.7834	22.24	Cmotion-vm-4-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	ipc	start_worker	ms	5	30.1066	31.4153	35.6385	17.61	Cmotion-vm-4-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	advance_reply_publish	ms	5	502.2326	537.6511	1027.4128	97.68	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	latency	editor_launch_menu	ms	5	887.1246	969.6121	1075.3741	19.41	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	editor_ready	ms	5	810.0032	889.0681	1021.6203	23.80	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	gpu_compile	ms	5	115.1513	134.6317	205.0965	66.81	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	latency	open_project	ms	5	62.7060	71.0129	90.5069	39.15	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	process_menu	ms	5	882.5013	963.5766	1069.6535	19.42	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	process_visible	ms	5	882.2535	963.3465	1069.3848	19.43	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	latency	publish_visible	ms	5	65.4848	92.4091	120.3821	59.41	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	latency	shader_publish	ms	5	552.2261	590.5362	1096.7368	92.21	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	latency	shader_visible	ms	5	617.7109	682.9453	1217.1189	87.77	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	latency	start_line	ms	5	327.8806	356.5597	399.5356	20.10	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	line	editor_dedicated	MiB	5	52.0039	52.0078	52.5781	1.10	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	line	editor_private	MiB	5	154.3555	154.7031	159.4336	3.28	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	line	editor_shared	MiB	5	4.4375	5.5078	6.5078	37.59	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	line	editor_ws	MiB	5	176.5703	176.7539	176.8945	0.18	Cmotion-vm-4-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	line	player_dedicated	MiB	5	63.5430	63.5469	63.5469	0.01	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	line	player_private	MiB	5	216.5352	217.8477	220.6680	1.90	Cmotion-vm-4-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	line	player_shared	MiB	5	13.8828	14.8828	14.8828	6.72	Cmotion-vm-3-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	line	player_ws	MiB	5	190.7500	192.7070	193.8203	1.59	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	line	worker_private	MiB	5	19.4961	19.9062	20.1133	3.10	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	line	worker_ws	MiB	5	56.6992	57.3633	57.4453	1.30	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	menu	editor_dedicated	MiB	5	52.0039	52.0078	52.5781	1.10	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	menu	editor_private	MiB	5	154.3477	154.6914	159.4336	3.29	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	menu	editor_shared	MiB	5	4.4375	5.5078	6.5078	37.59	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	menu	editor_ws	MiB	5	176.2500	176.3867	176.6953	0.25	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	menu	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	menu	player_private	MiB	5	156.6641	159.0000	160.4141	2.36	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	menu	player_shared	MiB	5	6.0000	6.0000	6.1953	3.26	Cmotion-vm-1-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	menu	player_worker_ws_sum	MiB	5	187.6523	188.1797	188.4688	0.43	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	menu	player_ws	MiB	5	133.3516	133.6172	133.6680	0.24	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	menu	worker_private	MiB	5	19.0547	19.4102	19.6094	2.86	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	menu	worker_ws	MiB	5	54.3008	54.6797	54.8008	0.91	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motion	changed	frames	5	497.0000	668.0000	680.0000	27.40	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	composed	frames	5	695.0000	802.0000	896.0000	25.06	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	editor_cpu	cores	5	0.0031	0.0047	0.0052	44.38	Cmotion-vm-3-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	event_publications	frames	5	517.0000	689.0000	700.0000	26.56	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	frame_cap	deferrals	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	gpu.readback_calls	per_publication	5	1.0015	1.0029	1.0029	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	gpu.readback_ms	ms_per_publication	5	4.0028	4.0331	9.6612	140.30	Cmotion-vm-3-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	gpu.readback_size	MiB_per_publication	5	7.9103	7.9213	7.9216	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	gpu.texture.upload_calls	per_publication	5	1.0000	1.0029	1.0029	0.29	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	gpu.texture.upload_ms	ms_per_publication	5	0.6620	0.6979	0.7900	18.34	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	gpu.texture.upload_size	MiB_per_publication	5	7.8987	7.9213	7.9216	0.29	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	interval	s	5	30.0041	30.0178	30.0277	0.08	Cmotion-vm-3-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	motion	player_allocated	MiB	5	15.1150	18.9825	19.4935	23.07	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	player_cpu	cores	5	1.1232	1.1436	1.1637	3.54	Cmotion-vm-3-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	player_gen0	collections	5	1.0000	1.0000	1.0000	0.00	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	player_gen1	collections	5	1.0000	1.0000	1.0000	0.00	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	player_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_fps	fps	5	17.2179	22.9531	23.3283	26.62	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	publish_max	ms	5	60.2105	63.2105	115.0069	86.69	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_over_16.67	%	5	100.0000	100.0000	100.0000	0.00	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_over_33.33	%	5	100.0000	100.0000	100.0000	0.00	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_p50	ms	5	41.7018	42.5213	55.4508	32.33	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_p95	ms	5	50.4589	50.5806	83.3840	65.09	Cmotion-vm-3-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	publish_p99	ms	5	53.9127	58.1179	96.5458	73.36	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	published	frames	5	517.0000	689.0000	700.0000	26.56	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	shader.wpf.capture_calls	per_publication	5	1.0000	1.0014	1.0015	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.capture_ms	ms_per_publication	5	37.3348	38.1412	46.7954	24.80	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	shader.wpf.capture_size	MiB_per_publication	5	7.8987	7.9100	7.9102	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.copy_calls	per_publication	5	1.0000	1.0014	1.0015	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.copy_ms	ms_per_publication	5	0.3034	0.3257	0.3599	17.34	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	shader.wpf.copy_size	MiB_per_publication	5	7.8987	7.9100	7.9102	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.present_calls	per_publication	5	1.0000	1.0014	1.0015	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.present_ms	ms_per_publication	5	0.4260	0.4274	0.5437	27.55	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	shader.wpf.present_size	MiB_per_publication	5	7.8987	7.9100	7.9102	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.rasterize_calls	per_publication	5	1.0000	1.0014	1.0015	0.14	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motion	shader.wpf.rasterize_ms	ms_per_publication	5	36.7271	37.4201	46.1010	25.05	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	shader.wpf.rasterize_size	MiB_per_publication	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	visible_fps	fps	5	16.5518	22.2637	22.6617	27.44	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	visible_max	ms	5	100.0034	116.6730	158.3396	50.00	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	visible_over_16.67	%	5	95.8763	97.7823	98.3508	2.53	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motion	visible_over_33.33	%	5	94.9926	97.5806	98.0510	3.13	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motion	visible_p50	ms	5	41.6687	50.0009	58.3356	33.33	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	visible_p95	ms	5	66.6692	66.6698	100.0051	50.00	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	visible_p99	ms	5	83.3378	91.6703	141.6731	63.64	Cmotion-vm-3-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motion	worker_busy	deferrals	5	885.0000	909.0000	1003.0000	12.98	Cmotion-vm-4-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motion	worker_cpu	cores	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionEnd	editor_dedicated	MiB	5	51.9844	52.0078	52.5781	1.14	Cmotion-vm-5-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	motionEnd	editor_private	MiB	5	154.5078	155.3633	157.9258	2.20	Cmotion-vm-3-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motionEnd	editor_shared	MiB	5	0.8477	5.5078	6.5078	102.77	Cmotion-vm-5-repeat	Cmotion-vm-2-repeat
+Cmotion	vm	repeat	motionEnd	editor_ws	MiB	5	172.3672	177.1328	179.4844	4.02	Cmotion-vm-5-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motionEnd	player_dedicated	MiB	5	215.8711	225.8438	234.7070	8.34	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motionEnd	player_private	MiB	5	462.5586	469.6992	513.2344	10.79	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionEnd	player_shared	MiB	5	44.0820	46.4492	53.8203	20.97	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionEnd	player_worker_ws_sum	MiB	5	376.9805	380.1680	398.5352	5.67	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionEnd	player_ws	MiB	5	314.5586	318.0742	336.1211	6.78	Cmotion-vm-4-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionEnd	worker_private	MiB	5	21.7227	21.9688	22.0664	1.56	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motionEnd	worker_ws	MiB	5	62.0938	62.4141	62.5273	0.69	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motionStart	editor_private	MiB	5	149.7969	151.1992	153.8359	2.67	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	motionStart	editor_ws	MiB	5	171.7500	173.5820	174.3086	1.47	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	motionStart	player_private	MiB	5	468.5312	471.1797	477.7305	1.95	Cmotion-vm-2-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionStart	player_ws	MiB	5	318.8906	321.0742	336.9453	5.62	Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	motionStart	worker_private	MiB	5	21.9219	22.1719	22.3047	1.73	Cmotion-vm-2-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	motionStart	worker_ws	MiB	5	62.2578	62.5430	62.6836	0.68	Cmotion-vm-1-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	project	editor_private	MiB	5	150.9766	152.1719	152.7148	1.14	Cmotion-vm-5-repeat	Cmotion-vm-1-repeat
+Cmotion	vm	repeat	project	editor_ws	MiB	5	169.5703	169.7031	169.8750	0.18	Cmotion-vm-4-repeat	Cmotion-vm-3-repeat
+Cmotion	vm	repeat	workerThroughLastRequest	worker_allocated	MiB	5	6.2919	6.4067	6.4751	2.86	Cmotion-vm-2-repeat	Cmotion-vm-4-repeat
+Cmotion	vm	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+Cmotion	vm	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		Cmotion-vm-1-repeat	Cmotion-vm-5-repeat
+D	scene	first	hook	editor_private	MiB	5	7.9766	8.3711	8.4531	5.69	D-scene-4-first	D-scene-1-first
+D	scene	first	hook	editor_ws	MiB	5	26.9336	27.3438	27.3594	1.56	D-scene-4-first	D-scene-1-first
+D	scene	first	hook	worker_private	MiB	5	7.9688	8.3438	8.4180	5.38	D-scene-5-first	D-scene-1-first
+D	scene	first	hook	worker_ws	MiB	5	26.9844	27.3438	27.4336	1.64	D-scene-5-first	D-scene-1-first
+D	scene	first	ipc	start_exchange	ms	5	337.1699	351.0256	415.7537	22.39	D-scene-5-first	D-scene-4-first
+D	scene	first	ipc	start_worker	ms	5	154.0478	159.7184	184.1952	18.88	D-scene-1-first	D-scene-4-first
+D	scene	first	latency	editor_ready	ms	5	927.0012	951.6523	997.1656	7.37	D-scene-2-first	D-scene-5-first
+D	scene	first	latency	open_project	ms	5	130.9770	140.5142	175.8066	31.90	D-scene-4-first	D-scene-3-first
+D	scene	first	latency	open_script	ms	5	677.2580	771.4602	792.7362	14.97	D-scene-5-first	D-scene-3-first
+D	scene	first	latency	preview_line	ms	5	17139.7569	18299.1612	18731.0891	8.70	D-scene-5-first	D-scene-4-first
+D	scene	first	latency	preview_visible	ms	5	16769.9196	17914.8628	18283.7905	8.45	D-scene-5-first	D-scene-4-first
+D	scene	first	latency	process_line	ms	5	18983.5765	20152.3670	20597.0816	8.01	D-scene-5-first	D-scene-4-first
+D	scene	first	latency	process_visible	ms	5	18613.7392	19768.0686	20149.7830	7.77	D-scene-5-first	D-scene-4-first
+D	scene	first	latency	visible_line	ms	5	369.8373	384.2984	447.2986	20.16	D-scene-5-first	D-scene-4-first
+D	scene	first	line	editor_dedicated	MiB	5	114.2344	114.7422	114.7617	0.46	D-scene-5-first	D-scene-3-first
+D	scene	first	line	editor_private	MiB	5	381.2539	392.1250	400.3594	4.87	D-scene-5-first	D-scene-1-first
+D	scene	first	line	editor_shared	MiB	5	7.8828	8.5078	12.4531	53.72	D-scene-4-first	D-scene-3-first
+D	scene	first	line	editor_ws	MiB	5	246.5352	250.3672	254.7383	3.28	D-scene-5-first	D-scene-3-first
+D	scene	first	line	worker_private	MiB	5	27.3359	27.5195	27.9414	2.20	D-scene-1-first	D-scene-2-first
+D	scene	first	line	worker_ws	MiB	5	62.1055	62.2109	62.5273	0.68	D-scene-5-first	D-scene-2-first
+D	scene	first	preview	editor_allocated	MiB	5	4780.7868	4780.8759	4781.2542	0.01	D-scene-4-first	D-scene-5-first
+D	scene	first	preview	editor_cpu_time	ms	5	19484.3750	20578.1250	20890.6250	6.83	D-scene-5-first	D-scene-4-first
+D	scene	first	preview	editor_gen0	collections	5	300.0000	300.0000	300.0000	0.00	D-scene-1-first	D-scene-5-first
+D	scene	first	preview	editor_gen1	collections	5	142.0000	145.0000	146.0000	2.76	D-scene-5-first	D-scene-3-first
+D	scene	first	preview	editor_gen2	collections	5	1.0000	1.0000	1.0000	0.00	D-scene-1-first	D-scene-5-first
+D	scene	first	project	editor_private	MiB	5	151.0039	151.9531	153.8320	1.86	D-scene-2-first	D-scene-3-first
+D	scene	first	project	editor_ws	MiB	5	167.6094	167.8164	168.1680	0.33	D-scene-5-first	D-scene-3-first
+D	scene	first	script	editor_private	MiB	5	167.8086	168.2969	170.7344	1.74	D-scene-2-first	D-scene-3-first
+D	scene	first	script	editor_ws	MiB	5	187.3594	187.9766	188.2578	0.48	D-scene-5-first	D-scene-3-first
+D	scene	first	workerThroughLastRequest	worker_allocated	MiB	5	8.4746	8.5754	8.6134	1.62	D-scene-1-first	D-scene-2-first
+D	scene	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		D-scene-1-first	D-scene-5-first
+D	scene	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		D-scene-1-first	D-scene-5-first
+D	scene	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		D-scene-1-first	D-scene-5-first
+D	scene	repeat	hook	editor_private	MiB	5	7.9961	8.3281	8.4531	5.49	D-scene-3-repeat	D-scene-5-repeat
+D	scene	repeat	hook	editor_ws	MiB	5	26.9609	27.2812	27.3789	1.53	D-scene-3-repeat	D-scene-5-repeat
+D	scene	repeat	hook	worker_private	MiB	5	8.3164	8.3164	8.4492	1.60	D-scene-1-repeat	D-scene-4-repeat
+D	scene	repeat	hook	worker_ws	MiB	5	27.3203	27.3320	27.4062	0.31	D-scene-1-repeat	D-scene-4-repeat
+D	scene	repeat	ipc	start_exchange	ms	5	324.5446	364.3596	436.3909	30.70	D-scene-3-repeat	D-scene-5-repeat
+D	scene	repeat	ipc	start_worker	ms	5	146.9087	159.2321	201.6040	34.35	D-scene-4-repeat	D-scene-5-repeat
+D	scene	repeat	latency	editor_ready	ms	5	908.7419	1026.5720	1146.4718	23.16	D-scene-5-repeat	D-scene-4-repeat
+D	scene	repeat	latency	open_project	ms	5	136.8441	153.0543	167.4097	19.97	D-scene-5-repeat	D-scene-4-repeat
+D	scene	repeat	latency	open_script	ms	5	769.4724	797.5291	809.4019	5.01	D-scene-5-repeat	D-scene-2-repeat
+D	scene	repeat	latency	preview_line	ms	5	17263.7019	18048.9054	19575.8742	12.81	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	latency	preview_visible	ms	5	16864.6974	17674.8313	19150.2750	12.93	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	latency	process_line	ms	5	19125.7263	20051.3914	21621.6710	12.45	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	latency	process_visible	ms	5	18726.7218	19694.3859	21196.0718	12.54	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	latency	visible_line	ms	5	357.0055	399.0045	484.1773	31.87	D-scene-3-repeat	D-scene-5-repeat
+D	scene	repeat	line	editor_dedicated	MiB	5	114.7344	114.7383	114.7617	0.02	D-scene-3-repeat	D-scene-2-repeat
+D	scene	repeat	line	editor_private	MiB	5	382.3633	386.6406	397.3828	3.88	D-scene-2-repeat	D-scene-4-repeat
+D	scene	repeat	line	editor_shared	MiB	5	7.8828	8.5078	12.4531	53.72	D-scene-5-repeat	D-scene-1-repeat
+D	scene	repeat	line	editor_ws	MiB	5	245.9805	247.2656	251.6445	2.29	D-scene-3-repeat	D-scene-2-repeat
+D	scene	repeat	line	worker_private	MiB	5	27.6914	27.7383	27.8398	0.54	D-scene-5-repeat	D-scene-3-repeat
+D	scene	repeat	line	worker_ws	MiB	5	62.3320	62.3711	62.4492	0.19	D-scene-2-repeat	D-scene-3-repeat
+D	scene	repeat	preview	editor_allocated	MiB	5	4780.5863	4780.9649	4781.1413	0.01	D-scene-3-repeat	D-scene-2-repeat
+D	scene	repeat	preview	editor_cpu_time	ms	5	19312.5000	20250.0000	21921.8750	12.89	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	preview	editor_gen0	collections	5	300.0000	300.0000	300.0000	0.00	D-scene-1-repeat	D-scene-5-repeat
+D	scene	repeat	preview	editor_gen1	collections	5	144.0000	145.0000	147.0000	2.07	D-scene-1-repeat	D-scene-4-repeat
+D	scene	repeat	preview	editor_gen2	collections	5	1.0000	1.0000	1.0000	0.00	D-scene-1-repeat	D-scene-5-repeat
+D	scene	repeat	project	editor_private	MiB	5	152.8008	153.2617	154.5820	1.16	D-scene-3-repeat	D-scene-4-repeat
+D	scene	repeat	project	editor_ws	MiB	5	168.1445	168.4414	168.6172	0.28	D-scene-3-repeat	D-scene-1-repeat
+D	scene	repeat	script	editor_private	MiB	5	168.7930	172.4102	174.0586	3.05	D-scene-3-repeat	D-scene-4-repeat
+D	scene	repeat	script	editor_ws	MiB	5	187.7031	190.7422	191.1641	1.81	D-scene-3-repeat	D-scene-4-repeat
+D	scene	repeat	workerThroughLastRequest	worker_allocated	MiB	5	8.4695	8.5692	8.5704	1.18	D-scene-1-repeat	D-scene-2-repeat
+D	scene	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		D-scene-1-repeat	D-scene-5-repeat
+D	scene	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		D-scene-1-repeat	D-scene-5-repeat
+D	scene	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		D-scene-1-repeat	D-scene-5-repeat
+D	vm	first	hook	editor_private	MiB	5	8.3281	8.3477	8.3633	0.42	D-vm-1-first	D-vm-3-first
+D	vm	first	hook	editor_ws	MiB	5	27.3086	27.3125	27.3359	0.10	D-vm-4-first	D-vm-3-first
+D	vm	first	hook	player_private	MiB	5	8.2812	8.3242	8.4453	1.97	D-vm-5-first	D-vm-2-first
+D	vm	first	hook	player_ws	MiB	5	27.2930	27.3359	27.4023	0.40	D-vm-5-first	D-vm-2-first
+D	vm	first	hook	worker_private	MiB	5	8.1172	8.4961	8.5977	5.66	D-vm-5-first	D-vm-1-first
+D	vm	first	hook	worker_ws	MiB	5	27.0781	27.4336	27.4961	1.52	D-vm-5-first	D-vm-1-first
+D	vm	first	ipc	inspect_opening_exchange	ms	5	273.2108	287.0436	291.4892	6.37	D-vm-1-first	D-vm-2-first
+D	vm	first	ipc	inspect_opening_worker	ms	5	81.0256	84.7576	90.2226	10.85	D-vm-5-first	D-vm-2-first
+D	vm	first	ipc	prepare_opening_exchange	ms	5	87.3534	89.6935	100.0068	14.11	D-vm-2-first	D-vm-3-first
+D	vm	first	ipc	prepare_opening_worker	ms	5	86.3488	88.8997	99.0343	14.27	D-vm-2-first	D-vm-3-first
+D	vm	first	ipc	start_exchange	ms	5	41.9151	45.1849	47.8666	13.17	D-vm-1-first	D-vm-3-first
+D	vm	first	ipc	start_worker	ms	5	25.3038	28.1662	29.9295	16.42	D-vm-5-first	D-vm-4-first
+D	vm	first	latency	editor_ready	ms	5	992.7024	1030.9703	1059.8174	6.51	D-vm-5-first	D-vm-1-first
+D	vm	first	latency	open_project	ms	5	143.9788	153.3939	166.7246	14.83	D-vm-4-first	D-vm-3-first
+D	vm	first	latency	process_line	ms	5	1129.7060	1160.8861	1208.3263	6.77	D-vm-1-first	D-vm-3-first
+D	vm	first	latency	process_visible	ms	5	1090.1730	1117.9373	1162.0798	6.43	D-vm-1-first	D-vm-3-first
+D	vm	first	line	editor_dedicated	MiB	5	51.8711	51.8789	52.0000	0.25	D-vm-1-first	D-vm-5-first
+D	vm	first	line	editor_private	MiB	5	154.2930	154.8125	156.2617	1.27	D-vm-1-first	D-vm-5-first
+D	vm	first	line	editor_shared	MiB	5	3.1328	3.1328	4.1328	31.92	D-vm-1-first	D-vm-3-first
+D	vm	first	line	editor_ws	MiB	5	177.9375	178.5195	178.8945	0.54	D-vm-5-first	D-vm-3-first
+D	vm	first	line	player_dedicated	MiB	5	60.3281	60.3281	60.3281	0.00	D-vm-1-first	D-vm-5-first
+D	vm	first	line	player_private	MiB	5	139.3672	140.0117	140.3594	0.71	D-vm-1-first	D-vm-5-first
+D	vm	first	line	player_shared	MiB	5	6.0000	6.1250	6.1953	3.19	D-vm-4-first	D-vm-3-first
+D	vm	first	line	player_ws	MiB	5	121.2148	121.3008	121.4844	0.22	D-vm-2-first	D-vm-5-first
+D	vm	first	line	worker_private	MiB	5	24.6445	24.8477	25.7812	4.57	D-vm-4-first	D-vm-3-first
+D	vm	first	line	worker_ws	MiB	5	61.6094	61.8086	63.0430	2.32	D-vm-5-first	D-vm-3-first
+D	vm	first	project	editor_private	MiB	5	150.3789	150.9688	152.7422	1.57	D-vm-3-first	D-vm-5-first
+D	vm	first	project	editor_ws	MiB	5	167.6133	167.8125	167.9609	0.21	D-vm-1-first	D-vm-5-first
+D	vm	first	workerThroughLastRequest	worker_allocated	MiB	5	9.0547	9.1634	9.3309	3.01	D-vm-2-first	D-vm-3-first
+D	vm	first	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		D-vm-1-first	D-vm-5-first
+D	vm	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		D-vm-1-first	D-vm-5-first
+D	vm	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		D-vm-1-first	D-vm-5-first
+D	vm	repeat	hook	editor_private	MiB	5	7.9531	8.3281	8.3555	4.83	D-vm-4-repeat	D-vm-1-repeat
+D	vm	repeat	hook	editor_ws	MiB	5	26.9258	27.3086	27.3203	1.44	D-vm-4-repeat	D-vm-1-repeat
+D	vm	repeat	hook	player_private	MiB	5	7.9766	8.3594	8.4492	5.65	D-vm-1-repeat	D-vm-2-repeat
+D	vm	repeat	hook	player_ws	MiB	5	26.9883	27.3750	27.4023	1.51	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	hook	worker_private	MiB	5	8.3477	8.4883	8.6172	3.18	D-vm-2-repeat	D-vm-5-repeat
+D	vm	repeat	hook	worker_ws	MiB	5	27.3594	27.4336	27.5234	0.60	D-vm-2-repeat	D-vm-5-repeat
+D	vm	repeat	ipc	inspect_opening_exchange	ms	5	249.9991	269.5599	305.4625	20.58	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	ipc	inspect_opening_worker	ms	5	78.2628	83.0478	90.5420	14.79	D-vm-1-repeat	D-vm-5-repeat
+D	vm	repeat	ipc	prepare_opening_exchange	ms	5	83.0775	90.1372	95.1234	13.36	D-vm-2-repeat	D-vm-3-repeat
+D	vm	repeat	ipc	prepare_opening_worker	ms	5	82.1356	89.2753	93.7960	13.06	D-vm-2-repeat	D-vm-3-repeat
+D	vm	repeat	ipc	start_exchange	ms	5	39.1522	41.6620	45.6633	15.63	D-vm-1-repeat	D-vm-2-repeat
+D	vm	repeat	ipc	start_worker	ms	5	24.9838	25.9427	28.6050	13.96	D-vm-5-repeat	D-vm-2-repeat
+D	vm	repeat	latency	editor_ready	ms	5	961.6638	1004.1073	1140.8396	17.84	D-vm-4-repeat	D-vm-3-repeat
+D	vm	repeat	latency	open_project	ms	5	124.3404	141.3863	158.3764	24.07	D-vm-1-repeat	D-vm-2-repeat
+D	vm	repeat	latency	process_line	ms	5	1044.8142	1127.6182	1221.4706	15.67	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	latency	process_visible	ms	5	1008.1792	1088.5548	1179.0020	15.69	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	line	editor_dedicated	MiB	5	51.9961	51.9961	52.0039	0.02	D-vm-1-repeat	D-vm-5-repeat
+D	vm	repeat	line	editor_private	MiB	5	155.0977	156.8086	157.2969	1.40	D-vm-4-repeat	D-vm-2-repeat
+D	vm	repeat	line	editor_shared	MiB	5	3.1250	3.1328	3.1328	0.25	D-vm-5-repeat	D-vm-4-repeat
+D	vm	repeat	line	editor_ws	MiB	5	174.5078	174.9961	175.3672	0.49	D-vm-4-repeat	D-vm-3-repeat
+D	vm	repeat	line	player_dedicated	MiB	5	60.3281	60.3281	60.3359	0.01	D-vm-1-repeat	D-vm-2-repeat
+D	vm	repeat	line	player_private	MiB	5	139.1719	140.9531	141.8398	1.89	D-vm-5-repeat	D-vm-1-repeat
+D	vm	repeat	line	player_shared	MiB	5	6.0000	6.1250	6.3906	6.38	D-vm-4-repeat	D-vm-2-repeat
+D	vm	repeat	line	player_ws	MiB	5	120.9648	121.5586	121.8320	0.71	D-vm-4-repeat	D-vm-3-repeat
+D	vm	repeat	line	worker_private	MiB	5	24.6914	24.9805	25.3984	2.83	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	line	worker_ws	MiB	5	61.7617	62.0312	62.7461	1.59	D-vm-1-repeat	D-vm-3-repeat
+D	vm	repeat	project	editor_private	MiB	5	152.0039	153.6289	154.6133	1.70	D-vm-4-repeat	D-vm-2-repeat
+D	vm	repeat	project	editor_ws	MiB	5	168.0586	168.3672	168.6055	0.32	D-vm-4-repeat	D-vm-3-repeat
+D	vm	repeat	workerThroughLastRequest	worker_allocated	MiB	5	9.1635	9.2113	9.3045	1.53	D-vm-2-repeat	D-vm-1-repeat
+D	vm	repeat	workerThroughLastRequest	worker_gen0	collections	5	0.0000	0.0000	0.0000		D-vm-1-repeat	D-vm-5-repeat
+D	vm	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		D-vm-1-repeat	D-vm-5-repeat
+D	vm	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		D-vm-1-repeat	D-vm-5-repeat
+E	export	first	hook	player_private	MiB	5	8.3281	8.3711	8.4648	1.63	E-export-4-first	E-export-2-first
+E	export	first	hook	player_ws	MiB	5	27.3789	27.4336	28.0508	2.45	E-export-4-first	E-export-1-first
+E	export	first	hook	worker_private	MiB	5	8.3086	8.3242	8.3477	0.47	E-export-3-first	E-export-4-first
+E	export	first	hook	worker_ws	MiB	5	27.3984	27.4062	27.4375	0.14	E-export-3-first	E-export-4-first
+E	export	first	ipc	inspect_opening_exchange	ms	5	220.4431	238.2498	255.7859	14.83	E-export-2-first	E-export-1-first
+E	export	first	ipc	inspect_opening_worker	ms	5	49.5870	53.0039	57.1243	14.22	E-export-2-first	E-export-1-first
+E	export	first	ipc	prepare_opening_exchange	ms	5	887.7411	995.2605	1123.5735	23.70	E-export-1-first	E-export-5-first
+E	export	first	ipc	prepare_opening_worker	ms	5	886.9818	994.4343	1122.6415	23.70	E-export-1-first	E-export-5-first
+E	export	first	ipc	start_exchange	ms	5	72.5763	81.5169	86.8847	17.55	E-export-1-first	E-export-5-first
+E	export	first	ipc	start_worker	ms	5	57.2548	66.1437	68.8051	17.46	E-export-1-first	E-export-5-first
+E	export	first	latency	process_line	ms	5	2771.4880	3124.6837	3273.3939	16.06	E-export-1-first	E-export-4-first
+E	export	first	latency	process_visible	ms	5	2646.9309	2981.6454	3131.6049	16.26	E-export-1-first	E-export-4-first
+E	export	first	line	player_dedicated	MiB	5	60.3906	60.3906	60.3906	0.00	E-export-1-first	E-export-5-first
+E	export	first	line	player_private	MiB	5	205.0703	207.7305	208.2070	1.51	E-export-2-first	E-export-1-first
+E	export	first	line	player_shared	MiB	5	6.1953	6.1953	6.1953	0.00	E-export-1-first	E-export-5-first
+E	export	first	line	player_ws	MiB	5	221.5625	222.1250	222.7500	0.53	E-export-2-first	E-export-1-first
+E	export	first	line	worker_private	MiB	5	84.2852	84.3086	84.8359	0.65	E-export-3-first	E-export-5-first
+E	export	first	line	worker_ws	MiB	5	152.9375	152.9961	153.4102	0.31	E-export-3-first	E-export-5-first
+E	export	first	startupLog	player_roslyn	ms	5	685.0000	886.0000	953.0000	30.25	E-export-1-first	E-export-4-first
+E	export	first	startupLog	worker_roslyn	ms	5	697.0000	801.0000	905.0000	25.97	E-export-1-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_allocated	MiB	5	25.8823	25.8980	25.9696	0.34	E-export-3-first	E-export-1-first
+E	export	first	workerThroughLastRequest	worker_gen0	collections	5	1.0000	1.0000	1.0000	0.00	E-export-1-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		E-export-1-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		E-export-1-first	E-export-5-first
+E	export	repeat	hook	player_private	MiB	5	7.9219	8.3203	8.5000	6.95	E-export-4-repeat	E-export-1-repeat
+E	export	repeat	hook	player_ws	MiB	5	26.9922	27.3789	27.5195	1.93	E-export-4-repeat	E-export-1-repeat
+E	export	repeat	hook	worker_private	MiB	5	8.3125	8.3359	8.3633	0.61	E-export-4-repeat	E-export-5-repeat
+E	export	repeat	hook	worker_ws	MiB	5	27.3984	27.4180	27.4453	0.17	E-export-4-repeat	E-export-5-repeat
+E	export	repeat	ipc	inspect_opening_exchange	ms	5	217.8020	248.4103	273.2897	22.34	E-export-1-repeat	E-export-4-repeat
+E	export	repeat	ipc	inspect_opening_worker	ms	5	49.5017	54.1152	66.5788	31.56	E-export-5-repeat	E-export-4-repeat
+E	export	repeat	ipc	prepare_opening_exchange	ms	5	906.2180	1022.4516	1207.6704	29.48	E-export-5-repeat	E-export-2-repeat
+E	export	repeat	ipc	prepare_opening_worker	ms	5	905.1977	1021.5286	1206.7901	29.52	E-export-5-repeat	E-export-2-repeat
+E	export	repeat	ipc	start_exchange	ms	5	70.6869	76.9021	87.6773	22.09	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	ipc	start_worker	ms	5	55.9367	61.3398	68.8413	21.04	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	latency	process_line	ms	5	2684.1731	3076.8908	3348.6682	21.60	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	latency	process_visible	ms	5	2560.8921	2950.2075	3199.5547	21.65	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	line	player_dedicated	MiB	5	60.3281	60.3906	60.3906	0.10	E-export-4-repeat	E-export-5-repeat
+E	export	repeat	line	player_private	MiB	5	205.2031	205.6719	208.1250	1.42	E-export-2-repeat	E-export-1-repeat
+E	export	repeat	line	player_shared	MiB	5	6.1953	6.1953	6.1953	0.00	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	line	player_ws	MiB	5	221.3594	222.1406	222.6289	0.57	E-export-4-repeat	E-export-1-repeat
+E	export	repeat	line	worker_private	MiB	5	84.1445	84.4141	84.4531	0.37	E-export-5-repeat	E-export-1-repeat
+E	export	repeat	line	worker_ws	MiB	5	152.8438	152.9648	153.0938	0.16	E-export-5-repeat	E-export-1-repeat
+E	export	repeat	startupLog	player_roslyn	ms	5	679.0000	867.0000	967.0000	33.22	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	startupLog	worker_roslyn	ms	5	710.0000	822.0000	948.0000	28.95	E-export-5-repeat	E-export-2-repeat
+E	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	25.7880	25.8890	25.9169	0.50	E-export-3-repeat	E-export-1-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	1.0000	1.0000	1.0000	0.00	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		E-export-1-repeat	E-export-5-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		E-export-1-repeat	E-export-5-repeat

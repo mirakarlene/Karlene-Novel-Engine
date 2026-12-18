@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The report is a separate file-based application that also runs on archived data. -->
+    <Compile Remove="Report.cs" />
+    <ProjectReference Include="../../KNE/KNE.csproj" />
+  </ItemGroup>
+</Project>
