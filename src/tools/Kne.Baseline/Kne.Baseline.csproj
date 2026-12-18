@@ -5,8 +5,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The report is a separate file-based application that also runs on archived data. -->
-    <Compile Remove="Report.cs;Compare.cs" />
+    <!-- File-based diagnostics run separately from the benchmark driver. -->
+    <Compile Remove="Report.cs;Compare.cs;Residency.cs" />
     <ProjectReference Include="../../KNE/KNE.csproj" />
   </ItemGroup>
 </Project>

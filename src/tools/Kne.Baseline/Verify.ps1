@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Report,
-    [ValidateSet('Full', 'Additional', 'Smoke')] [string] $Series = 'Full'
+    [ValidateSet('Full', 'Additional', 'Smoke', 'FollowUp')] [string] $Series = 'Full'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,8 +27,14 @@ if ($Series -eq 'Full') {
 if ($Series -ne 'Smoke') {
     $matrix.B = 'export,vm'
     $matrix.D = 'vm,scene'
-    $matrix.E = 'export'
+    if ($Series -ne 'FollowUp') { $matrix.E = 'export' }
     foreach ($id in 'Clive','Cflat','Cblind') { $matrix[$id] = 'vm' }
+}
+if ($Series -eq 'FollowUp') {
+    $matrix.Cmotion = 'export'
+    $matrix.A = 'export'
+    $matrix.B = 'vm'
+    $matrix.D = 'scene'
 }
 
 $expected = 0

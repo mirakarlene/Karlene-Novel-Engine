@@ -6,10 +6,12 @@ param(
     [Parameter(Mandatory)] [string] $Output,
     [string] $Before = '2c6dae8',
     [string] $After = 'HEAD',
-    [switch] $Smoke
+    [switch] $Smoke,
+    [switch] $FollowUp
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Smoke -and $FollowUp) { throw 'Choose either Smoke or FollowUp.' }
 $root = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if (Test-Path -LiteralPath $root) { throw 'Choose a new directory.' }
 if (Get-Process KNE -ErrorAction SilentlyContinue) { throw 'Close KNE first.' }
@@ -100,6 +102,14 @@ function Invoke-PairedRound([string] $Name, [string] $Fixtures, [string] $Roles,
 
 if ($Smoke) {
     Invoke-PairedRound main Cmotion 'export,vm,scene' 3
+} elseif ($FollowUp) {
+    # Keep the second sample independent. Recheck memory during idle, short
+    # graphics controls, menu returns, script startup and the large graph.
+    Invoke-PairedRound motion Cmotion export 30
+    Invoke-PairedRound controls 'Clive,Cflat,Cblind' vm 5
+    Invoke-PairedRound start A export 0
+    Invoke-PairedRound scripts B vm 0
+    Invoke-PairedRound graph D scene 0
 } else {
     Invoke-PairedRound main Cmotion 'export,vm,scene' 30
     Invoke-PairedRound start A 'export,vm' 0
@@ -109,7 +119,7 @@ if ($Smoke) {
     Invoke-PairedRound plugin E export 0
     Invoke-PairedRound graph D 'vm,scene' 0
 }
-$profile = if ($Smoke) { 'Smoke' } else { 'Full' }
+$profile = if ($Smoke) { 'Smoke' } elseif ($FollowUp) { 'FollowUp' } else { 'Full' }
 foreach ($name in $builds.Keys) {
     $folder = "$root/$name"
     dotnet run --file "$PSScriptRoot/Report.cs" -- ($builds[$name].commit) "$folder/report" "$folder/input"
