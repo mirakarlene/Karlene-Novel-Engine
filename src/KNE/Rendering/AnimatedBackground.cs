@@ -38,7 +38,14 @@ public sealed class AnimatedBackground : FrameworkElement
     {
         IsHitTestVisible = false;
         clock = new(this, Step, primary: true, hasMotion: () => IsAnimating);
-        Loaded += (_, _) => Start();
+        Loaded += (_, _) =>
+        {
+            Start();
+            // WPF can draw the fallback before Loaded. Moving its retained transform
+            // never calls OnRender again, so request one pass for the native atlas.
+            if (graphics == null && GraphicsEnvironment.ResolveSettings(this).PrepareDecorations)
+                InvalidateVisual();
+        };
         Unloaded += (_, _) => { graphics?.Dispose(); graphics = null; preparedFrame = null; ForgetAtlasDrawing(); };
         IsVisibleChanged += (_, args) => { if (args.NewValue is false) { preparedFrame = null; ForgetAtlasDrawing(); } };
     }
