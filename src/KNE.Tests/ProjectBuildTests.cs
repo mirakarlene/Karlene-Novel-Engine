@@ -13,7 +13,7 @@ using Xunit;
 
 namespace KNE.Tests;
 
-public sealed class ProjectBuildTests
+public sealed partial class ProjectBuildTests
 {
     [Fact]
     public void EmbeddedPlayer_UsesTheSameStableSdkAndTargetAsTheEditor()
@@ -23,13 +23,13 @@ public sealed class ProjectBuildTests
         using var stream = typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip");
         Assert.NotNull(stream);
         using var archive = new ZipArchive(stream);
-        using var selector = archive.GetEntry("global.json")!.Open();
+        using var selector = archive.GetEntry("src/global.json")!.Open();
         using var sdk = JsonDocument.Parse(selector);
         var options = sdk.RootElement.GetProperty("sdk");
         Assert.Equal("11.0.100", options.GetProperty("version").GetString());
         Assert.Equal("latestFeature", options.GetProperty("rollForward").GetString());
         Assert.False(options.GetProperty("allowPrerelease").GetBoolean());
-        using var source = archive.GetEntry("KNE.csproj")!.Open();
+        using var source = archive.GetEntry("src/KNE/KNE.csproj")!.Open();
         Assert.Equal("net11.0-windows", XDocument.Load(source).Descendants("TargetFramework").Single().Value);
         Assert.Equal(11, Environment.Version.Major);
     }
@@ -89,6 +89,7 @@ public sealed class ProjectBuildTests
     {
         var settings = new ProjectBuildSettings { ReleaseMode = mode, Author = "Nick & <author>", Team = "Команда", Version = "2.3.4" };
         var args = GameBuildExporter.PublishArguments("C:\\src", "C:\\publish", settings); int self = Array.IndexOf(args, "--self-contained"); Assert.Equal(runtime, args[self + 1]); Assert.Contains("win-x64", args); Assert.Contains("-p:KnePlayerBuild=true", args);
+        Assert.Contains("-nr:false", args);
         var props = GameBuildExporter.CreatePlayerProperties("Игра & <title>", settings); var group = props.Root!.Element("PropertyGroup")!;
         Assert.Equal("false", group.Element("PublishTrimmed")!.Value); Assert.Equal("2.3.4.0", group.Element("FileVersion")!.Value); Assert.Equal(settings.Team, group.Element("Company")!.Value); Assert.Equal(settings.Author, group.Element("Copyright")!.Value); Assert.Equal("Игра & <title>", group.Element("Product")!.Value);
         Assert.Equal(mode == "single_file", group.Element("PublishSingleFile")?.Value == "true"); Assert.Equal(location, settings.EffectiveSaveLocation);
@@ -166,7 +167,7 @@ public sealed class ProjectBuildTests
         });
         fixture.Write("game/plugins/smoke.cs", "using KNE; public sealed class ExportPlugin : IKnePlugin { public void Execute(IPluginContext context) { context.Set(\"exported\", \"exported game\"); } }");
         fixture.Write("saves/private.json", "developer-progress"); fixture.Write(".kne/private.txt", "private"); fixture.Write(".git/config", "private"); fixture.Write(".kne/plugin-assets/resource.txt", "asset");
-        var settings = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N"), ReleaseMode = mode, Author = "Автор $(UNDEFINED); 100%", Team = "Команда", Version = "2.3.4", ReleasePath = Path.Combine(fixture.Root, "output"), UseProjectNameForBuild = mode != "portable" };
+        var settings = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N"), ReleaseMode = mode, Author = "Автор $(UNDEFINED); 100%", Team = "Команда", Version = "2.3.4", ReleasePath = Path.Combine(fixture.Root, "Сборка проекта"), UseProjectNameForBuild = mode != "portable" };
         await ProjectBuildSettingsStore.SaveAsync(fixture.ProjectPath, settings);
         var project = await fixture.LoadAsync();
         const string jsonAuthor = "Из project.json $(UNDEFINED); 100%", jsonTeam = "JSON team", jsonVersion = "3.4.5";
@@ -202,6 +203,9 @@ public sealed class ProjectBuildTests
             using var playerAssembly = File.OpenRead(Path.Combine(Path.GetDirectoryName(built.Executable)!, "Game.dll"));
             using var playerMetadata = new PEReader(playerAssembly);
             var manifest = playerMetadata.GetMetadataReader();
+            Assert.Equal("Game", manifest.GetString(manifest.GetAssemblyDefinition().Name));
+            Assert.DoesNotContain(manifest.ManifestResources, entry =>
+                manifest.GetString(manifest.GetManifestResource(entry).Name) == "KNE.BuildSource.zip");
             Assert.Contains(manifest.ManifestResources, entry =>
                 manifest.GetString(manifest.GetManifestResource(entry).Name) == SceneCompilationCache.ResourceName);
             Assert.NotNull(built.Package);
@@ -218,14 +222,14 @@ public sealed class ProjectBuildTests
             Assert.DoesNotContain(zip.Entries, entry => entry.FullName.Contains("private", StringComparison.Ordinal));
         }
         Assert.Equal(mode != "framework_dependent" && mode != "single_file", File.Exists(Path.Combine(Path.GetDirectoryName(built.Executable)!, "coreclr.dll")));
-        using (var runtimeSource = ZipFile.OpenRead(Path.Combine(built.Directory, "runtime-source", "KNE-Runtime-Source.zip")))
+        string shipped = Path.Combine(built.Directory, "runtime-source", "KNE-Runtime-Source.zip");
+        using (var original = OpenEditorSources())
+            Assert.Equal(System.Security.Cryptography.SHA256.HashData(original), System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(shipped)));
+        using (var runtimeSource = ZipFile.OpenRead(shipped))
         {
-            Assert.NotNull(runtimeSource.GetEntry("LICENSE"));
-            Assert.NotNull(runtimeSource.GetEntry("LICENSE-EXCEPTION"));
-            Assert.NotNull(runtimeSource.GetEntry("Runtime/Worker/ProcessGameSession.cs"));
-            // The archive can accompany a proprietary game without publishing its scripts or encryption key.
-            Assert.DoesNotContain(runtimeSource.Entries, entry => entry.FullName.StartsWith("PlayerContent/", StringComparison.Ordinal) ||
-                entry.FullName is "kne-game.zip" or "kne-script-key.bin");
+            string extracted = GameBuildExporter.ExtractPlayerSource(runtimeSource, Path.Combine(fixture.Root, "Проверка исходников"), default);
+            Assert.True(File.Exists(Path.Combine(extracted, "Runtime", "Worker", "ProcessGameSession.cs")));
+            AssertCleanSource(runtimeSource);
         }
         var info = new ProcessStartInfo(built.Executable) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, RedirectStandardOutput = true, RedirectStandardError = true }; info.ArgumentList.Add("--verify-player"); info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         string binaries = Path.GetDirectoryName(built.Executable)!;

@@ -54,12 +54,14 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
         // Prepare the minimal framework-dependent compile fixture. No user project or scripts are executed.
         // Loading by path locks KNE.dll on Windows until the analyzer process exits.
         var assembly = Assembly.Load(File.ReadAllBytes(editor.Property("TargetPath")));
-        string player = Path.Combine(stage, "player");
+        string player;
         using (var stream = assembly.GetManifestResourceStream("KNE.BuildSource.zip")!)
         using (var zip = new ZipArchive(stream))
         {
             foreach (var entry in zip.Entries.Where(e => e.Name.Length != 0)) report.Archive.Add(entry.FullName);
-            zip.ExtractToDirectory(player);
+            var extract = assembly.GetType("KNE.GameBuildExporter", true)!
+                .GetMethod("ExtractPlayerSource", BindingFlags.NonPublic | BindingFlags.Static)!;
+            player = (string)extract.Invoke(null, [zip, Path.Combine(stage, "player"), CancellationToken.None])!;
         }
         var settings = Activator.CreateInstance(assembly.GetType("KNE.ProjectBuildSettings", true)!)!;
         settings.GetType().GetProperty("ReleaseMode")!.SetValue(settings, "framework_dependent");

@@ -16,6 +16,13 @@ public sealed record GameBuildResult(string Directory, string Executable, string
 /// <summary>Publishes the shared player using the installed .NET 11 SDK; stages outputs without replacing user files.</summary>
 public sealed class GameBuildExporter
 {
+    private readonly Func<Stream> openSource;
+
+    public GameBuildExporter() : this(() => typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
+        ?? throw new InvalidOperationException("В этой версии KNE отсутствует набор исходников для экспорта. Пересоберите редактор.")) { }
+
+    internal GameBuildExporter(Func<Stream> openSource) => this.openSource = openSource;
+
     public Task<GameBuildResult> BuildAsync(ProjectInfo project, ProjectBuildSettings settings, string outputRoot,
         bool test = false, Action<string>? log = null, CancellationToken token = default) => Task.Run(() => BuildCoreAsync(project, settings, outputRoot, test, log, token), token);
 
@@ -34,14 +41,16 @@ public sealed class GameBuildExporter
         if (Directory.Exists(destination) && !OwnedBy(destination, settings.GameId)) throw new IOException("Папка билда содержит посторонние файлы: " + destination);
         Directory.CreateDirectory(outputRoot);
         string stage = PathSafety.ResolveRelative(outputRoot, ".kne-build-" + Guid.NewGuid().ToString("N"));
-        string source = Path.Combine(stage, "source"), publish = Path.Combine(stage, "payload"), result = Path.Combine(stage, "result");
-        Directory.CreateDirectory(source); Directory.CreateDirectory(result);
+        string root = Path.Combine(stage, "source"), publish = Path.Combine(stage, "payload"), result = Path.Combine(stage, "result");
         try
         {
-            using (var archive = typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip") ?? throw new InvalidOperationException("В этой версии KNE отсутствует набор исходников для экспорта. Пересоберите редактор."))
+            Directory.CreateDirectory(root);
+            Directory.CreateDirectory(result);
+            string source;
+            using (var archive = openSource())
             {
                 using (var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true))
-                    ExtractZip(zip, source, token);
+                    source = ExtractPlayerSource(zip, root, token);
                 if (!test)
                 {
                     // Keep the license notices and exact KNE inputs beside the game even for single-file exports.
@@ -53,6 +62,8 @@ public sealed class GameBuildExporter
                     await archive.CopyToAsync(runtimeSource, token).ConfigureAwait(false);
                 }
             }
+            // Only the entry project receives game data and EXE properties. Sibling
+            // projects inherit the shared SDK and props from src, never KnePlayer.props.
             string game = Path.Combine(source, "PlayerContent"); Directory.CreateDirectory(game);
             await CopyProjectAsync(project, game, token).ConfigureAwait(false);
             bool encrypt = !test && project.Engine.Security.EncryptScripts;
@@ -145,14 +156,17 @@ public sealed class GameBuildExporter
         return path;
     }
 
+    // A reused MSBuild node for a referenced library can keep the redirected
+    // output pipe open after publish exits. Scope its lifetime to this export.
     internal static string[] PublishArguments(string source, string publish, ProjectBuildSettings settings) =>
-        ["publish", Path.Combine(source, "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained", settings.ReleaseMode == "framework_dependent" ? "false" : "true", "-p:KnePlayerBuild=true", "-o", publish, "--verbosity", "minimal"];
+        ["publish", Path.Combine(source, "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained",
+            settings.ReleaseMode == "framework_dependent" ? "false" : "true", "-p:KnePlayerBuild=true",
+            "-nr:false", "-o", publish, "--verbosity", "minimal"];
 
     internal static XDocument CreatePlayerProperties(string title, ProjectBuildSettings settings)
     {
         static string Escape(string text) => text.Replace("%", "%25").Replace("$", "%24").Replace("@", "%40").Replace(";", "%3B").Replace("'", "%27").Replace("(", "%28").Replace(")", "%29").Replace("?", "%3F").Replace("*", "%2A");
         var group = new XElement("PropertyGroup",
-            new XElement("AssemblyName", "Game"), new XElement("RootNamespace", "KNE"), new XElement("DefineConstants", "$(DefineConstants);KNE_PLAYER"),
             new XElement("DefaultItemExcludes", "$(DefaultItemExcludes);PlayerContent/**/*"),
             new XElement("AssemblyTitle", Escape(title)),
             new XElement("Product", Escape(title)), new XElement("Title", Escape(title)), new XElement("Description", Escape(title + " · " + settings.Author)),
@@ -188,6 +202,41 @@ public sealed class GameBuildExporter
         // Do not distribute the developer's absolute save path.
         var performance = PerformanceSettingsStore.LoadProject(target); performance.SavesPath = "saves";
         await PerformanceSettingsStore.SaveProjectAsync(target, performance, token).ConfigureAwait(false);
+    }
+
+    internal static string ExtractPlayerSource(ZipArchive zip, string root, CancellationToken token)
+    {
+        // Check the whole inventory before writing any files. The index detects
+        // incomplete archives, including libraries reached only through another project.
+        const string index = "kne-source.files";
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in zip.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            string path = entry.FullName.Replace('\\', '/');
+            foreach (string part in path.Split('/')) PathSafety.ValidateFileName(part);
+            if (!files.Add(path)) throw new InvalidDataException("Повторяющийся путь в исходниках KNE: " + path);
+        }
+
+        static InvalidDataException Missing(string path) =>
+            new($"В архиве исходников KNE отсутствует {path}. Пересоберите редактор.");
+        foreach (string path in new[] { "src/KNE/KNE.csproj", "src/KNE/BuildSource.targets", "src/global.json",
+            "src/Directory.Build.props", "src/Directory.Packages.props", "LICENSE", "LICENSE-EXCEPTION" })
+            if (!files.Contains(path)) throw Missing(path);
+
+        var inventory = zip.GetEntry(index) ?? throw Missing(index);
+        files.Remove(index);
+        using (var reader = new StreamReader(inventory.Open()))
+        {
+            while (reader.ReadLine() is { } line)
+            {
+                string path = line.Replace('\\', '/');
+                if (!files.Remove(path)) throw Missing(path);
+            }
+        }
+        if (files.Count > 0) throw new InvalidDataException("Файл вне списка исходников KNE: " + files.First());
+        ExtractZip(zip, root, token);
+        return Path.Combine(root, "src", "KNE");
     }
 
     internal static void ExtractZip(ZipArchive zip, string root, CancellationToken token)

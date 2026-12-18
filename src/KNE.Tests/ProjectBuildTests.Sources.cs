@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.IO;
+using System.IO.Compression;
+using System.Xml.Linq;
+using Xunit;
+
+namespace KNE.Tests;
+
+public sealed partial class ProjectBuildTests
+{
+    private static Stream OpenEditorSources() =>
+        typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
+        ?? throw new InvalidDataException("Missing KNE.BuildSource.zip");
+
+    private static void AssertCleanSource(ZipArchive zip)
+    {
+        var paths = zip.Entries.Select(e => e.FullName).ToArray();
+        foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
+            "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
+            "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
+            Assert.Contains(required, paths);
+
+        // These files can exist during publication but never belong in the engine's source distribution.
+        string[] excluded = ["bin", "obj", ".kne", "examples", "KNE.Tests", "PlayerContent", "saves", "game.ico",
+            "kne-scenes.bin", "kne-game.zip", "KnePlayer.props", "kne-script-key.bin", "kne-player.json", "smoke.cs",
+            "main.krl", "project.json", "private.json", "log.txt"];
+        Assert.DoesNotContain(paths, path => path.Split('/').Intersect(excluded, StringComparer.OrdinalIgnoreCase).Any());
+    }
+
+    [Fact]
+    public void EmbeddedPlayer_ContainsAllEngineSourcesAndNoGameData()
+    {
+        using var zip = new ZipArchive(OpenEditorSources());
+        AssertCleanSource(zip);
+        // Compare with the checkout independently of the packaging target's own index.
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "KNE.slnx"))) directory = directory.Parent;
+        Assert.NotNull(directory);
+        string root = Path.Combine(directory.FullName, "KNE");
+        foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            string path = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (path.Split('/').Any(part => part is "bin" or "obj")) continue;
+            if (Path.GetExtension(file) is ".cs" or ".xaml" or ".resx" || path.StartsWith("Resources/ProjectLicenses/"))
+                Assert.True(zip.GetEntry("src/KNE/" + path) != null, path);
+        }
+    }
+
+    [Theory]
+    [InlineData("KNE.csproj", "src/KNE/KNE.csproj")]
+    [InlineData("src/KNE/../escape", null)]
+    [InlineData("src/KNE/NUL.cs", null)]
+    [InlineData("src/KNE/first.cs", "FIRST.cs", @"src\KNE\FIRST.cs")]
+    public void SourceArchive_RejectsFlatUnsafeOrConflictingEntriesBeforeExtraction(string name, string? expected, string? duplicate = null)
+    {
+        using var fixture = new TempProject();
+        using var data = new MemoryStream();
+        using (var zip = new ZipArchive(data, ZipArchiveMode.Create, true))
+        {
+            zip.CreateEntry(name);
+            if (duplicate != null) zip.CreateEntry(duplicate);
+        }
+        data.Position = 0;
+        using var read = new ZipArchive(data);
+        string destination = Path.Combine(fixture.Root, "unpack");
+        if (expected == null)
+            Assert.Throws<ArgumentException>(() => GameBuildExporter.ExtractPlayerSource(read, destination, default));
+        else
+            Assert.Contains(expected, Assert.Throws<InvalidDataException>(() =>
+                GameBuildExporter.ExtractPlayerSource(read, destination, default)).Message);
+        Assert.False(Directory.Exists(destination));
+    }
+
+    [Fact]
+    public async Task IncompleteArchive_PreservesOwnedBuildAndIdentifiesMissingInput()
+    {
+        using var fixture = new TempProject();
+        var settings = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N") };
+        string output = Path.Combine(fixture.Root, "output");
+        string previous = Directory.CreateDirectory(Path.Combine(output, "release-self_contained")).FullName;
+        File.WriteAllText(Path.Combine(previous, ".kne-build.json"), System.Text.Json.JsonSerializer.Serialize(new { settings.GameId }));
+        string sentinel = Path.Combine(previous, "previous.txt");
+        File.WriteAllText(sentinel, "keep");
+
+        using var data = new MemoryStream();
+        using (var original = OpenEditorSources()) original.CopyTo(data);
+        using (var archive = new ZipArchive(data, ZipArchiveMode.Update, true))
+            archive.GetEntry("src/KNE/Runtime/Worker/ProcessGameSession.cs")!.Delete();
+        var exporter = new GameBuildExporter(() => new MemoryStream(data.ToArray()));
+        var project = await fixture.LoadAsync();
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => exporter.BuildAsync(project, settings, output));
+        Assert.Contains("src/KNE/Runtime/Worker/ProcessGameSession.cs", error.Message);
+        Assert.Equal("keep", File.ReadAllText(sentinel));
+        Assert.Equal(previous, Assert.Single(Directory.GetDirectories(output)));
+    }
+
+    // Exercise the shipped targets on a disposable checkout. A is the real KNE
+    // entry point. B and C only exist here and cannot leak into editor releases.
+    private static string CreateGraph(TempProject fixture, bool registerC = true)
+    {
+        string root = Path.Combine(fixture.Root, "Исходники проекта");
+        using var zip = new ZipArchive(OpenEditorSources());
+        string entry = GameBuildExporter.ExtractPlayerSource(zip, root, default);
+        string targets = Path.Combine(entry, "BuildSource.targets");
+        var build = XDocument.Load(targets);
+        var projects = build.Descendants("KnePlayerProject").Single().Parent!;
+        foreach (string name in registerC ? new[] { "B", "C" } : ["B"])
+            projects.Add(new XElement("KnePlayerProject", new XAttribute("Include", $"$(MSBuildThisFileDirectory)../{name}/{name}.csproj")));
+        build.Save(targets);
+
+        string project = Path.Combine(entry, "KNE.csproj");
+        var app = XDocument.Load(project);
+        app.Root!.Add(XElement.Parse("""
+            <ItemGroup>
+              <ProjectReference Include="../B/B.csproj" Condition="'$(KnePlayerBuild)' == 'true' and '$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == 'win-x64'" />
+              <ProjectReference Include="../EditorOnly/Missing.csproj" Condition="'$(KnePlayerBuild)' != 'true'" />
+              <KnePlayerInput Include="OnlySingle.txt" Condition="'$(PublishSingleFile)' == 'true'" />
+            </ItemGroup>
+            """));
+        app.Save(project);
+        File.WriteAllText(Path.Combine(entry, "OnlySingle.txt"), "single file");
+        File.WriteAllText(Path.Combine(entry, "Shared.cs"), "internal class A { public string Value => B.Value; }");
+        string b = Directory.CreateDirectory(Path.Combine(root, "src", "B")).FullName;
+        string c = Directory.CreateDirectory(Path.Combine(root, "src", "C")).FullName;
+        File.WriteAllText(Path.Combine(b, "B.csproj"), """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <Import Project="Shared.props" />
+              <ItemGroup>
+                <KnePlayerInput Include="Shared.props" />
+                <ProjectReference Include="../C/C.csproj" Condition="'$(KnePlayerBuild)' == 'true'" />
+              </ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(b, "Shared.props"), "<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
+        File.WriteAllText(Path.Combine(b, "Shared.cs"), "public class B { public static string Value => C.Value; }");
+        File.WriteAllText(Path.Combine(c, "C.csproj"), """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+              <ItemGroup><EmbeddedResource Include="message.txt" /></ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(c, "Shared.cs"), """
+            #if KNE_PLAYER
+            #error KNE_PLAYER leaked to a library
+            #endif
+            public class C { public static string Value => "C"; }
+            """);
+        File.WriteAllText(Path.Combine(c, "message.txt"), "asset");
+        File.WriteAllText(Path.Combine(c, "private.user"), "local");
+        return entry;
+    }
+
+    private static Task PackGraph(string entry, CancellationToken token) =>
+        GameBuildExporter.RunToolAsync("dotnet", ["msbuild", "KNE.csproj", "-t:CreateKneBuildSource", "-p:Configuration=Release", "-v:q"], entry, null, token);
+
+    [Theory]
+    [InlineData("missing", "C.csproj")]
+    [InlineData("conflict", "Conflicting source paths")]
+    [InlineData("outside", "Source outside project")]
+    public async Task PlayerGraph_FailsBeforePublishingInvalidInputs(string fault, string message)
+    {
+        using var fixture = new TempProject();
+        string entry = CreateGraph(fixture, fault != "missing");
+        if (fault != "missing")
+        {
+            string file = Path.Combine(entry, "..", "B", "B.csproj");
+            var project = XDocument.Load(file);
+            project.Root!.Add(new XElement("ItemGroup", new XElement("KnePlayerInput",
+                new XAttribute("Include", fault == "conflict" ? "./Shared.cs" : "../../../outside.cs"))));
+            project.Save(file);
+        }
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        Assert.Contains(message, (await Assert.ThrowsAsync<IOException>(() => PackGraph(entry, timeout.Token))).Message);
+    }
+
+    [Fact]
+    public async Task PlayerGraph_PreservesTransitiveReferencesAndUpdatesInventory()
+    {
+        using var fixture = new TempProject();
+        string entry = CreateGraph(fixture);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        await PackGraph(entry, timeout.Token);
+        string path = Assert.Single(Directory.GetFiles(Path.Combine(entry, "obj"), "kne-build-source.zip", SearchOption.AllDirectories));
+        using (var archive = ZipFile.OpenRead(path))
+        {
+            foreach (string name in new[] { "KNE", "B", "C" })
+                Assert.NotNull(archive.GetEntry($"src/{name}/Shared.cs"));
+            Assert.NotNull(archive.GetEntry("src/B/Shared.props"));
+            Assert.NotNull(archive.GetEntry("src/C/message.txt"));
+            Assert.NotNull(archive.GetEntry("src/KNE/OnlySingle.txt"));
+            Assert.Null(archive.GetEntry("src/C/private.user"));
+        }
+        string temporary = Path.Combine(entry, "../C/Transient.cs");
+        File.WriteAllText(temporary, "class Transient {}");
+        await PackGraph(entry, timeout.Token);
+        using (var added = ZipFile.OpenRead(path)) Assert.NotNull(added.GetEntry("src/C/Transient.cs"));
+        File.Delete(temporary);
+        await PackGraph(entry, timeout.Token);
+        using var removed = ZipFile.OpenRead(path);
+        Assert.Null(removed.GetEntry("src/C/Transient.cs"));
+    }
+
+    [ExportSmokeTheory]
+    [InlineData("framework_dependent")]
+    public async Task Publish_PlayerGraph_RunsWithoutSourceTree(string mode)
+    {
+        using var fixture = new TempProject();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        string entry = CreateGraph(fixture);
+        await PackGraph(entry, timeout.Token);
+        string archive = Assert.Single(Directory.GetFiles(Path.Combine(entry, "obj"), "kne-build-source.zip", SearchOption.AllDirectories));
+        byte[] source = File.ReadAllBytes(archive);
+        // Remove the synthetic checkout so a dangling reference cannot silently
+        // succeed by resolving to the original B or C during publish.
+        Directory.Delete(PathSafety.EnsureInside(fixture.Root, Path.Combine(fixture.Root, "Исходники проекта")), true);
+        fixture.Write("game/scenes/main.krl", "function main()\n d(nil, 'graph-ready')\nend");
+        var settings = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N"), ReleaseMode = mode };
+        var exporter = new GameBuildExporter(() => new MemoryStream(source, writable: false));
+        var result = await exporter.BuildAsync(await fixture.LoadAsync(), settings, Path.Combine(fixture.Root, "Готовый проект"), token: timeout.Token);
+        string game = Path.GetDirectoryName(result.Executable)!;
+        foreach (string name in new[] { "Game", "B", "C" })
+            Assert.Equal(name, System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(game, name + ".dll")).Name);
+        var log = new List<string>();
+        await GameBuildExporter.RunToolAsync(result.Executable, ["--verify-player"], game, log.Add, timeout.Token);
+        Assert.Contains(log, line => line.Contains("graph-ready", StringComparison.Ordinal));
+    }
+}

@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true'" />
+  <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true' and '$(KneSourceProbe)' == ''" />
+  <!-- Player identity belongs to this project only. The source probe sees
+       the same conditions as publish before per-game properties exist. -->
+  <PropertyGroup Condition="'$(KnePlayerBuild)' == 'true'">
+    <AssemblyName>Game</AssemblyName>
+    <RootNamespace>KNE</RootNamespace>
+    <DefineConstants>$(DefineConstants);KNE_PLAYER</DefineConstants>
+    <PublishSingleFile Condition="'$(KneSourceProbe)' == 'single'">true</PublishSingleFile>
+  </PropertyGroup>
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <StartupObject>KNE.EngineEntryPoint</StartupObject>
@@ -46,5 +54,5 @@
         Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libSkiaSharp.pdb'" />
     </ItemGroup>
   </Target>
-  <Import Project="BuildSource.targets" />
+  <Import Project="BuildSource.targets" Condition="'$(KneSourceProbe)' == ''" />
 </Project>
