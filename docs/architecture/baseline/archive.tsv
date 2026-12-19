@@ -13,8 +13,18 @@ Player	src/KNE.Diagnostics/RuntimeProfile.cs
 Player	src/KNE.Diagnostics/StartupTiming.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
+Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
+Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
+Player	src/KNE.Scripting.Compiler/LogicCompiler.cs
+Player	src/KNE.Scripting.Compiler/LuaLiteral.cs
+Player	src/KNE.Scripting.Compiler/ScriptCompiler.Commands.cs
+Player	src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs
+Player	src/KNE.Scripting.Compiler/ScriptCompiler.Validation.cs
+Player	src/KNE.Scripting.Compiler/ScriptCompiler.cs
+Player	src/KNE.Scripting.Compiler/SystemCallCompiler.cs
 Player	src/KNE.Scripting.Graph/CalculationRules.cs
 Player	src/KNE.Scripting.Graph/CalculationSettings.cs
+Player	src/KNE.Scripting.Graph/ChoiceRequest.cs
 Player	src/KNE.Scripting.Graph/ChoiceSettings.cs
 Player	src/KNE.Scripting.Graph/CommandCatalog.cs
 Player	src/KNE.Scripting.Graph/CommandDefaults.cs
@@ -229,10 +239,8 @@ Player	src/KNE/Infrastructure/StaTask.cs
 Player	src/KNE/Infrastructure/UserSettings.cs
 Player	src/KNE/Infrastructure/WineCompatibility.cs
 Player	src/KNE/KNE.csproj
-Player	src/KNE/Language/Calculations/CalculationCompiler.cs
 Player	src/KNE/Language/Calculations/FormulaLibrary.cs
 Player	src/KNE/Language/KrlCodeEditor.cs
-Player	src/KNE/Language/Logic/LogicCompiler.cs
 Player	src/KNE/Language/Logic/SystemBlocks.cs
 Player	src/KNE/Language/Shaders/ShaderGraphCompiler.cs
 Player	src/KNE/Language/Shaders/ShaderLibrary.cs
@@ -243,7 +251,6 @@ Player	src/KNE/Language/Visual/VisualLua.cs
 Player	src/KNE/Language/Visual/VisualLuaCatalog.cs
 Player	src/KNE/Language/Visual/VisualScript.Adapter.cs
 Player	src/KNE/Language/Visual/VisualScript.Compiler.cs
-Player	src/KNE/Language/Visual/VisualScript.FlowAnchors.cs
 Player	src/KNE/Language/Visual/VisualScript.cs
 Player	src/KNE/Player/GameAudioPlayer.cs
 Player	src/KNE/Player/GameConsoleShortcut.cs
@@ -296,6 +303,7 @@ Player	src/KNE/Projects/ProjectDiagnosticsTemplate.cs
 Player	src/KNE/Projects/ProjectDirectories.cs
 Player	src/KNE/Projects/ProjectFile.cs
 Player	src/KNE/Projects/ProjectFiles.cs
+Player	src/KNE/Projects/ProjectGraphSource.cs
 Player	src/KNE/Projects/ProjectIcon.cs
 Player	src/KNE/Projects/ProjectImport.cs
 Player	src/KNE/Projects/ProjectLicenses.cs

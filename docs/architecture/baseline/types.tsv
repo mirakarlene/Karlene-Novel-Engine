@@ -294,7 +294,6 @@ KNE.Projects	KNE.Projects	KNE.GameInfo	Public	-	ProjectConfiguration.cs
 KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode	Public	-	ProjectConfiguration.cs
 KNE.Projects	KNE.Projects	KNE.ProjectConfiguration	Public	-	ProjectConfiguration.cs
 KNE.Projects	KNE.Projects	KNE.ProjectMetadata	Public	-	ProjectConfiguration.cs
-Editor+Player	Language	KNE.CalculationCompiler	Public	-	Language/Calculations/CalculationCompiler.cs
 Editor+Player	Language	KNE.CompiledShaderGraph	Public	-	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language	KNE.ExposedShaderParameter	Public	-	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language	KNE.FormulaLibrary	Public	-	Language/Calculations/FormulaLibrary.cs
@@ -303,7 +302,6 @@ Editor+Player	Language	KNE.KrlCodeEditor	Public	-	Language/KrlCodeEditor.cs
 Editor+Player	Language	KNE.KrlCodeEditor.BracketRenderer	Private	-	Language/KrlCodeEditor.cs
 Editor+Player	Language	KNE.KrlCodeEditor.SimpleSegment	Private	-	Language/KrlCodeEditor.cs
 Editor+Player	Language	KNE.KrlCodeEditor.SyntaxColors	Private	-	Language/KrlCodeEditor.cs
-Editor+Player	Language	KNE.LogicCompiler	Public	-	Language/Logic/LogicCompiler.cs
 Editor+Player	Language	KNE.LuaCaptions	Internal	-	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language	KNE.LuaCommentAnchors	Internal	-	Language/Visual/LuaCommentPlacement.cs
 Editor+Player	Language	KNE.ScriptNode	Public	-	Language/Visual/VisualScript.cs
@@ -322,8 +320,8 @@ Editor+Player	Language	KNE.VisualLua.Reader	Private	-	Language/Visual/VisualLua.
 Editor+Player	Language	KNE.VisualLuaCatalog	Internal	-	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.Adapter.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.Compiler.cs
-Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.FlowAnchors.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.cs
+Editor+Player	Language	KNE.VisualScript.HostCompiler	Private	-	Language/Visual/VisualScript.Compiler.cs
 Editor+Player	Player	KNE.AudioPlaybackErrorEventArgs	Internal	-	Player/GameAudioPlayer.cs
 Editor+Player	Player	KNE.ErrorReportMarkdown	Public	-	Player/GameWindow.Diagnostics.cs
 Editor+Player	Player	KNE.GameAudioPlayer	Internal	-	Player/GameAudioPlayer.cs
@@ -399,6 +397,7 @@ Editor+Player	Projects	KNE.ProjectDiagnosticsTemplate	Internal	-	Projects/Projec
 Editor+Player	Projects	KNE.ProjectDirectories	Internal	-	Projects/ProjectDirectories.cs
 Editor+Player	Projects	KNE.ProjectFile	Public	-	Projects/ProjectFile.cs
 Editor+Player	Projects	KNE.ProjectFiles	Public	-	Projects/ProjectFiles.cs
+Editor+Player	Projects	KNE.ProjectGraphSource	Internal	-	Projects/ProjectGraphSource.cs
 Editor+Player	Projects	KNE.ProjectIcon	Internal	-	Projects/ProjectIcon.cs
 Editor+Player	Projects	KNE.ProjectImport	Public	-	Projects/ProjectImport.cs
 Editor+Player	Projects	KNE.ProjectInfo	Public	-	Projects/ProjectLoader.cs
@@ -475,8 +474,6 @@ Editor+Player	Runtime	KNE.CSharpPluginMetadata	Internal	-	Runtime/Plugins/CSharp
 Editor+Player	Runtime	KNE.CalculationRuntimeLua	Internal	-	Runtime/CalculationRuntimeLua.cs
 Editor+Player	Runtime	KNE.CharacterProfile	Public	-	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime	KNE.ChoiceOptionState	Public	-	Runtime/Narrative/ChoiceSettings.cs
-Editor+Player	Runtime	KNE.ChoiceRequest	Public	-	Runtime/Narrative/ChoiceSettings.cs
-Editor+Player	Runtime	KNE.ChoiceRequestOption	Public	-	Runtime/Narrative/ChoiceSettings.cs
 Editor+Player	Runtime	KNE.ChoiceTimerState	Public	-	Runtime/Narrative/ChoiceSettings.cs
 Editor+Player	Runtime	KNE.DebugBreakpoint	Public	-	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime	KNE.DebugCommand	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
@@ -617,12 +614,23 @@ Editor+Player	Runtime	KNE.VisualMotion	Public	-	Runtime/State/SceneVisuals.cs
 Editor+Player	Runtime	KNE.WorkerDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.WorkerMessage	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.WorkerRequest	Internal	-	Runtime/Worker/LuaWorker.cs
+Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral	Public	-	LuaLiteral.cs
+Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompilation	Public	-	ScriptCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.Commands.cs
+Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.FlowAnchors.cs
+Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.Validation.cs
+Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.SystemCallCompiler	Public	-	SystemCallCompiler.cs
 Scripting.Graph	Scripting.Graph	KNE.BoundLogic	Public	-	LogicRules.cs
 Scripting.Graph	Scripting.Graph	KNE.CalculationRules	Public	-	CalculationRules.cs
 Scripting.Graph	Scripting.Graph	KNE.CalculationRules.Parser	Private	-	CalculationRules.cs
 Scripting.Graph	Scripting.Graph	KNE.CalculationSettings	Public	-	CalculationSettings.cs
 Scripting.Graph	Scripting.Graph	KNE.CharacterData	Public	-	NarrativeData.cs
 Scripting.Graph	Scripting.Graph	KNE.ChoicePlacement	Public	-	ChoiceSettings.cs
+Scripting.Graph	Scripting.Graph	KNE.ChoiceRequest	Public	-	ChoiceRequest.cs
+Scripting.Graph	Scripting.Graph	KNE.ChoiceRequestOption	Public	-	ChoiceRequest.cs
 Scripting.Graph	Scripting.Graph	KNE.ChoiceSettings	Public	-	ChoiceSettings.cs
 Scripting.Graph	Scripting.Graph	KNE.ChoiceTextAlignment	Public	-	ChoiceSettings.cs
 Scripting.Graph	Scripting.Graph	KNE.CommandCatalog	Public	-	CommandCatalog.cs
@@ -804,6 +812,7 @@ Tests	Tests	KNE.Tests.Phase2.GraphBaselineTests	Public	-	Phase2/GraphBaselineTes
 Tests	Tests	KNE.Tests.Phase2.GraphBoundaryTests	Public	-	Phase2/GraphBoundaryTests.cs
 Tests	Tests	KNE.Tests.Phase2.GraphDocumentTests	Public	-	Phase2/GraphDocumentTests.cs
 Tests	Tests	KNE.Tests.Phase2.GraphMeasurements	Internal	-	Phase2/GraphMeasurements.cs
+Tests	Tests	KNE.Tests.Phase2.ScriptCompilerTests	Public	-	Phase2/ScriptCompilerTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

@@ -80,7 +80,6 @@ Editor	KNE.AnimatedBackground	Infrastructure	KNE.ProjectSnapshots
 Editor+Player	KNE.AnimatedBackground	Infrastructure	KNE.UserSettingsStore
 Editor+Player	KNE.AnimatedBackground	Language	KNE.CompiledShaderGraph
 Editor	KNE.AnimatedBackground	Language	KNE.FormulaLibrary
-Editor+Player	KNE.AnimatedBackground	Language	KNE.LogicCompiler
 Editor+Player	KNE.AnimatedBackground	Language	KNE.LuaCommentAnchors
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNode
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNodeFactory
@@ -91,6 +90,7 @@ Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua.Reader
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLuaCatalog
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript
+Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript.HostCompiler
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameSessionOwner
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameTerminal
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow
@@ -114,6 +114,7 @@ Editor	KNE.AnimatedBackground	Projects	KNE.ProjectCreator
 Editor	KNE.AnimatedBackground	Projects	KNE.ProjectDiagnosticsTemplate
 Editor	KNE.AnimatedBackground	Projects	KNE.ProjectDirectories
 Editor	KNE.AnimatedBackground	Projects	KNE.ProjectFiles
+Editor	KNE.AnimatedBackground	Projects	KNE.ProjectGraphSource
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.ProjectInfo
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.ProjectLifecycle
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.ProjectLoader

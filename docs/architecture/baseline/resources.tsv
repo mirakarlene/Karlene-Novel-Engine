@@ -7,6 +7,9 @@ Tests	EmbeddedResource	../examples/plugins/LuaDemo.lua	SdkExamples.LuaDemo.lua
 Tests	EmbeddedResource	AssetsContract/LegacyAssets.cs.txt	AssetsContract.LegacyAssets.cs.txt
 Tests	EmbeddedResource	AssetsContract/LegacyGame.dll.b64	AssetsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	AssetsContract/LegacyKNE.dll.b64	AssetsContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	CompilerContract/LegacyCompiler.cs.txt	CompilerContract.LegacyCompiler.cs.txt
+Tests	EmbeddedResource	CompilerContract/LegacyGame.dll.b64	CompilerContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	CompilerContract/LegacyKNE.dll.b64	CompilerContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	GraphContract/Blocks-273cfcb.tsv	GraphContract.Blocks-273cfcb.tsv
 Tests	EmbeddedResource	GraphContract/Enums-678a82d.tsv	GraphContract.Enums-678a82d.tsv
 Tests	EmbeddedResource	GraphContract/LegacyGame.dll.b64	GraphContract.LegacyGame.dll.b64
@@ -60,6 +63,9 @@ Editor	Manifest	KNE	KNE.g.resources
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyAssets.cs.txt
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	CompilerContract.LegacyCompiler.cs.txt
+Tests	Manifest	KNE.Tests	CompilerContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	CompilerContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	GraphContract.Blocks-273cfcb.tsv
 Tests	Manifest	KNE.Tests	GraphContract.Enums-678a82d.tsv
 Tests	Manifest	KNE.Tests	GraphContract.LegacyGame.dll.b64

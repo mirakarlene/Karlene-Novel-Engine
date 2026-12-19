@@ -29,10 +29,12 @@ Editor+Player	Build/GameBuildExporter.cs
 Editor+Player	Build/MsixPackage.cs
 Editor+Player	Build/ProjectBuildMetadata.cs
 Editor+Player	Build/ProjectBuildSettings.cs
+Scripting.Compiler	CalculationCompiler.cs
 Scripting.Graph	CalculationRules.cs
 Scripting.Graph	CalculationSettings.cs
 Tests	CalculationTests.cs
 Tests	ChoicePresentationTests.cs
+Scripting.Graph	ChoiceRequest.cs
 Tests	ChoiceRuntimeTests.cs
 Scripting.Graph	ChoiceSettings.cs
 Scripting.Graph	CommandCatalog.cs
@@ -237,10 +239,8 @@ Tests	InlineTextFormattingTests.cs
 Tests	InlineTextRuntimeTests.cs
 Tests	InlineTextTests.cs
 Tests	KrlCodeEditorTests.cs
-Editor+Player	Language/Calculations/CalculationCompiler.cs
 Editor+Player	Language/Calculations/FormulaLibrary.cs
 Editor+Player	Language/KrlCodeEditor.cs
-Editor+Player	Language/Logic/LogicCompiler.cs
 Editor+Player	Language/Logic/SystemBlocks.cs
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language/Shaders/ShaderLibrary.cs
@@ -251,10 +251,10 @@ Editor+Player	Language/Visual/VisualLua.cs
 Editor+Player	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language/Visual/VisualScript.Adapter.cs
 Editor+Player	Language/Visual/VisualScript.Compiler.cs
-Editor+Player	Language/Visual/VisualScript.FlowAnchors.cs
 Editor+Player	Language/Visual/VisualScript.cs
 Tests	LogBufferTests.cs
 Tests	LogicBlockTests.cs
+Scripting.Compiler	LogicCompiler.cs
 Tests	LogicEditorTests.cs
 Scripting.Graph	LogicRules.cs
 Scripting.Graph	LogicSettings.cs
@@ -263,6 +263,7 @@ Scripting.Graph	LuaBlockSettings.cs
 Scripting.Graph	LuaCommands.cs
 Tests	LuaErrorReportTests.cs
 Scripting.Syntax	LuaIndentation.cs
+Scripting.Compiler	LuaLiteral.cs
 Tests	LuaRuntimeTests.cs
 Scripting.Syntax	LuaSource.cs
 Tests	LuaSourceTests.cs
@@ -291,6 +292,7 @@ Tests	Phase2/GraphBaselineTests.cs
 Tests	Phase2/GraphBoundaryTests.cs
 Tests	Phase2/GraphDocumentTests.cs
 Tests	Phase2/GraphMeasurements.cs
+Tests	Phase2/ScriptCompilerTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs
@@ -381,6 +383,7 @@ Editor+Player	Projects/ProjectDiagnosticsTemplate.cs
 Editor+Player	Projects/ProjectDirectories.cs
 Editor+Player	Projects/ProjectFile.cs
 Editor+Player	Projects/ProjectFiles.cs
+Editor+Player	Projects/ProjectGraphSource.cs
 Editor+Player	Projects/ProjectIcon.cs
 Editor+Player	Projects/ProjectImport.cs
 Editor+Player	Projects/ProjectLicenses.cs
@@ -513,6 +516,10 @@ Tests	SceneTransitionPresenterTests.cs
 Tests	SceneTransitionTests.cs
 Tests	SceneVisualsTests.cs
 Tests	ScreenLayoutsTests.cs
+Scripting.Compiler	ScriptCompiler.Commands.cs
+Scripting.Compiler	ScriptCompiler.FlowAnchors.cs
+Scripting.Compiler	ScriptCompiler.Validation.cs
+Scripting.Compiler	ScriptCompiler.cs
 Tests	ScriptDocumentTests.cs
 Tests	ScriptEditorTests.cs
 Scripting.Graph	ScriptEnums.cs
@@ -535,6 +542,7 @@ Scripting.Graph	StateValueRules.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs
+Scripting.Compiler	SystemCallCompiler.cs
 Scripting.Graph	SystemCommands.cs
 Tests	TempProject.cs
 Tests	TextInputEditorTests.cs

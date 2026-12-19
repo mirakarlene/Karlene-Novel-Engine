@@ -1,6 +1,9 @@
 Build	Assembly	Type	Destination
+Player	Game	KNE.CalculationCompiler	KNE.Scripting.Compiler
 Player	Game	KNE.CalculationSettings	KNE.Scripting.Graph
 Player	Game	KNE.ChoicePlacement	KNE.Scripting.Graph
+Player	Game	KNE.ChoiceRequest	KNE.Scripting.Graph
+Player	Game	KNE.ChoiceRequestOption	KNE.Scripting.Graph
 Player	Game	KNE.ChoiceSettings	KNE.Scripting.Graph
 Player	Game	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Player	Game	KNE.EntryPoints	KNE.Projects
@@ -11,6 +14,7 @@ Player	Game	KNE.InlineTextDocument	KNE.Scripting.Syntax
 Player	Game	KNE.InlineTextPause	KNE.Scripting.Syntax
 Player	Game	KNE.InlineTextRun	KNE.Scripting.Syntax
 Player	Game	KNE.InlineTextValue	KNE.Scripting.Syntax
+Player	Game	KNE.LogicCompiler	KNE.Scripting.Compiler
 Player	Game	KNE.LogicCondition	KNE.Scripting.Graph
 Player	Game	KNE.LogicOperand	KNE.Scripting.Graph
 Player	Game	KNE.LogicSettings	KNE.Scripting.Graph
@@ -38,8 +42,11 @@ Player	Game	KNE.TextInputSettings	KNE.Scripting.Graph
 Player	Game	KNE.TextInputValidationMode	KNE.Scripting.Graph
 Player	Game	KNE.WeightedNumber	KNE.Scripting.Graph
 Player	Game	System.Runtime.CompilerServices.IsExternalInit	System.Runtime
+Editor	KNE	KNE.CalculationCompiler	KNE.Scripting.Compiler
 Editor	KNE	KNE.CalculationSettings	KNE.Scripting.Graph
 Editor	KNE	KNE.ChoicePlacement	KNE.Scripting.Graph
+Editor	KNE	KNE.ChoiceRequest	KNE.Scripting.Graph
+Editor	KNE	KNE.ChoiceRequestOption	KNE.Scripting.Graph
 Editor	KNE	KNE.ChoiceSettings	KNE.Scripting.Graph
 Editor	KNE	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Editor	KNE	KNE.EntryPoints	KNE.Projects
@@ -50,6 +57,7 @@ Editor	KNE	KNE.InlineTextDocument	KNE.Scripting.Syntax
 Editor	KNE	KNE.InlineTextPause	KNE.Scripting.Syntax
 Editor	KNE	KNE.InlineTextRun	KNE.Scripting.Syntax
 Editor	KNE	KNE.InlineTextValue	KNE.Scripting.Syntax
+Editor	KNE	KNE.LogicCompiler	KNE.Scripting.Compiler
 Editor	KNE	KNE.LogicCondition	KNE.Scripting.Graph
 Editor	KNE	KNE.LogicOperand	KNE.Scripting.Graph
 Editor	KNE	KNE.LogicSettings	KNE.Scripting.Graph

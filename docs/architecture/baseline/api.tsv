@@ -218,11 +218,11 @@ Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.InitialValues.i
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.LogicOperand> KNE.BoundLogic.Arguments
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.String? KNE.BoundLogic.Destination
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.Text.Json.JsonElement? KNE.BoundLogic.InitialValues
-Editor+Player	KNE.CalculationCompiler	Public	Method	static System.Boolean KNE.CalculationCompiler.IsCalculation(KNE.ScriptNodeKind)
-Editor+Player	KNE.CalculationCompiler	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants.get
-Editor+Player	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Compile(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
-Editor+Player	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Expression(System.String)
-Editor+Player	KNE.CalculationCompiler	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants
+Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.Boolean KNE.CalculationCompiler.IsCalculation(KNE.ScriptNodeKind)
+Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants.get
+Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Compile(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
+Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Expression(System.String)
+Scripting.Compiler	KNE.CalculationCompiler	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants
 Scripting.Graph	KNE.CalculationRules	Public	Method	static KNE.NumericExpression KNE.CalculationRules.Parse(System.String)
 Scripting.Graph	KNE.CalculationRules	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.NumericExpression> KNE.CalculationRules.Bind(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
 Scripting.Graph	KNE.CalculationRules	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationRules.Constants.get
@@ -390,45 +390,45 @@ Editor+Player	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOpti
 Scripting.Graph	KNE.ChoicePlacement	Public	Field	KNE.ChoicePlacement.AboveCenter
 Scripting.Graph	KNE.ChoicePlacement	Public	Field	KNE.ChoicePlacement.Dialogue
 Scripting.Graph	KNE.ChoicePlacement	Public	Method	KNE.ChoicePlacement.ChoicePlacement()
-Editor+Player	KNE.ChoiceRequest	Public	Method	KNE.ChoicePlacement? KNE.ChoiceRequest.Placement.get
-Editor+Player	KNE.ChoiceRequest	Public	Method	KNE.ChoiceRequest KNE.ChoiceRequest.<Clone>$()
-Editor+Player	KNE.ChoiceRequest	Public	Method	KNE.ChoiceRequest.ChoiceRequest()
-Editor+Player	KNE.ChoiceRequest	Public	Method	KNE.ChoiceSettings? KNE.ChoiceRequest.Timer.get
-Editor+Player	KNE.ChoiceRequest	Public	Method	KNE.ChoiceTextAlignment? KNE.ChoiceRequest.TextAlignment.get
-Editor+Player	KNE.ChoiceRequest	Public	Method	System.Boolean KNE.ChoiceRequest.Equals(KNE.ChoiceRequest?)
-Editor+Player	KNE.ChoiceRequest	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.ChoiceRequestOption> KNE.ChoiceRequest.Options.get
-Editor+Player	KNE.ChoiceRequest	Public	Method	System.String KNE.ChoiceRequest.Prompt.get
-Editor+Player	KNE.ChoiceRequest	Public	Method	override System.Boolean KNE.ChoiceRequest.Equals(System.Object?)
-Editor+Player	KNE.ChoiceRequest	Public	Method	override System.Int32 KNE.ChoiceRequest.GetHashCode()
-Editor+Player	KNE.ChoiceRequest	Public	Method	override System.String KNE.ChoiceRequest.ToString()
-Editor+Player	KNE.ChoiceRequest	Public	Method	static System.Boolean KNE.ChoiceRequest.operator !=(KNE.ChoiceRequest?, KNE.ChoiceRequest?)
-Editor+Player	KNE.ChoiceRequest	Public	Method	static System.Boolean KNE.ChoiceRequest.operator ==(KNE.ChoiceRequest?, KNE.ChoiceRequest?)
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Options.init
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Placement.init
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Prompt.init
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.TextAlignment.init
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Timer.init
-Editor+Player	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Validate()
-Editor+Player	KNE.ChoiceRequest	Public	Property	KNE.ChoicePlacement? KNE.ChoiceRequest.Placement
-Editor+Player	KNE.ChoiceRequest	Public	Property	KNE.ChoiceSettings? KNE.ChoiceRequest.Timer
-Editor+Player	KNE.ChoiceRequest	Public	Property	KNE.ChoiceTextAlignment? KNE.ChoiceRequest.TextAlignment
-Editor+Player	KNE.ChoiceRequest	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.ChoiceRequestOption> KNE.ChoiceRequest.Options
-Editor+Player	KNE.ChoiceRequest	Public	Property	System.String KNE.ChoiceRequest.Prompt
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	KNE.ChoiceRequestOption KNE.ChoiceRequestOption.<Clone>$()
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	KNE.ChoiceRequestOption.ChoiceRequestOption(System.String, KNE.OptionLockSettings?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	KNE.OptionLockSettings? KNE.ChoiceRequestOption.Lock.get
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	System.Boolean KNE.ChoiceRequestOption.Equals(KNE.ChoiceRequestOption?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	System.String KNE.ChoiceRequestOption.Text.get
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	override System.Boolean KNE.ChoiceRequestOption.Equals(System.Object?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	override System.Int32 KNE.ChoiceRequestOption.GetHashCode()
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	override System.String KNE.ChoiceRequestOption.ToString()
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	static System.Boolean KNE.ChoiceRequestOption.operator !=(KNE.ChoiceRequestOption?, KNE.ChoiceRequestOption?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	static System.Boolean KNE.ChoiceRequestOption.operator ==(KNE.ChoiceRequestOption?, KNE.ChoiceRequestOption?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Deconstruct(out System.String, out KNE.OptionLockSettings?)
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Lock.init
-Editor+Player	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Text.init
-Editor+Player	KNE.ChoiceRequestOption	Public	Property	KNE.OptionLockSettings? KNE.ChoiceRequestOption.Lock
-Editor+Player	KNE.ChoiceRequestOption	Public	Property	System.String KNE.ChoiceRequestOption.Text
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	KNE.ChoicePlacement? KNE.ChoiceRequest.Placement.get
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	KNE.ChoiceRequest KNE.ChoiceRequest.<Clone>$()
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	KNE.ChoiceRequest.ChoiceRequest()
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	KNE.ChoiceSettings? KNE.ChoiceRequest.Timer.get
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	KNE.ChoiceTextAlignment? KNE.ChoiceRequest.TextAlignment.get
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	System.Boolean KNE.ChoiceRequest.Equals(KNE.ChoiceRequest?)
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.ChoiceRequestOption> KNE.ChoiceRequest.Options.get
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	System.String KNE.ChoiceRequest.Prompt.get
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	override System.Boolean KNE.ChoiceRequest.Equals(System.Object?)
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	override System.Int32 KNE.ChoiceRequest.GetHashCode()
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	override System.String KNE.ChoiceRequest.ToString()
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	static System.Boolean KNE.ChoiceRequest.operator !=(KNE.ChoiceRequest?, KNE.ChoiceRequest?)
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	static System.Boolean KNE.ChoiceRequest.operator ==(KNE.ChoiceRequest?, KNE.ChoiceRequest?)
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Options.init
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Placement.init
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Prompt.init
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.TextAlignment.init
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Timer.init
+Scripting.Graph	KNE.ChoiceRequest	Public	Method	void KNE.ChoiceRequest.Validate()
+Scripting.Graph	KNE.ChoiceRequest	Public	Property	KNE.ChoicePlacement? KNE.ChoiceRequest.Placement
+Scripting.Graph	KNE.ChoiceRequest	Public	Property	KNE.ChoiceSettings? KNE.ChoiceRequest.Timer
+Scripting.Graph	KNE.ChoiceRequest	Public	Property	KNE.ChoiceTextAlignment? KNE.ChoiceRequest.TextAlignment
+Scripting.Graph	KNE.ChoiceRequest	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.ChoiceRequestOption> KNE.ChoiceRequest.Options
+Scripting.Graph	KNE.ChoiceRequest	Public	Property	System.String KNE.ChoiceRequest.Prompt
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	KNE.ChoiceRequestOption KNE.ChoiceRequestOption.<Clone>$()
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	KNE.ChoiceRequestOption.ChoiceRequestOption(System.String, KNE.OptionLockSettings?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	KNE.OptionLockSettings? KNE.ChoiceRequestOption.Lock.get
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	System.Boolean KNE.ChoiceRequestOption.Equals(KNE.ChoiceRequestOption?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	System.String KNE.ChoiceRequestOption.Text.get
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	override System.Boolean KNE.ChoiceRequestOption.Equals(System.Object?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	override System.Int32 KNE.ChoiceRequestOption.GetHashCode()
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	override System.String KNE.ChoiceRequestOption.ToString()
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	static System.Boolean KNE.ChoiceRequestOption.operator !=(KNE.ChoiceRequestOption?, KNE.ChoiceRequestOption?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	static System.Boolean KNE.ChoiceRequestOption.operator ==(KNE.ChoiceRequestOption?, KNE.ChoiceRequestOption?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Deconstruct(out System.String, out KNE.OptionLockSettings?)
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Lock.init
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Method	void KNE.ChoiceRequestOption.Text.init
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Property	KNE.OptionLockSettings? KNE.ChoiceRequestOption.Lock
+Scripting.Graph	KNE.ChoiceRequestOption	Public	Property	System.String KNE.ChoiceRequestOption.Text
 Scripting.Graph	KNE.ChoiceSettings	Public	Method	KNE.ChoiceSettings KNE.ChoiceSettings.<Clone>$()
 Scripting.Graph	KNE.ChoiceSettings	Public	Method	KNE.ChoiceSettings.ChoiceSettings()
 Scripting.Graph	KNE.ChoiceSettings	Public	Method	System.Boolean KNE.ChoiceSettings.Equals(KNE.ChoiceSettings?)
@@ -478,6 +478,9 @@ Scripting.Graph	KNE.CommandCatalog	Public	Method	static System.Boolean KNE.Comma
 Scripting.Graph	KNE.CommandCatalog	Public	Method	static System.String? KNE.CommandCatalog.Category(KNE.ScriptNodeKind)
 Scripting.Graph	KNE.CommandDefaults	Public	Field	const System.Int32 KNE.CommandDefaults.DialogueSpeed
 Scripting.Graph	KNE.CommandDefaults	Public	Field	const System.Int32 KNE.CommandDefaults.HistoryLimit
+Scripting.Graph	KNE.CommandDefaults	Public	Field	const System.Int32 KNE.CommandDefaults.MaximumDialogueSpeed
+Scripting.Graph	KNE.CommandDefaults	Public	Field	const System.Int32 KNE.CommandDefaults.MaximumHistory
+Scripting.Graph	KNE.CommandDefaults	Public	Field	const System.String KNE.CommandDefaults.DialogueSpeedError
 Scripting.Graph	KNE.CommandDefaults	Public	Method	KNE.CalculationSettings? KNE.CommandDefaults.Calculation.get
 Scripting.Graph	KNE.CommandDefaults	Public	Method	KNE.CharacterData? KNE.CommandDefaults.Character.get
 Scripting.Graph	KNE.CommandDefaults	Public	Method	KNE.ChoicePlacement? KNE.CommandDefaults.ChoicePlacement.get
@@ -1536,7 +1539,6 @@ Editor+Player	KNE.GameWindow	Public	Method	void KNE.GameWindow.InitializeCompone
 Editor+Player	KNE.GameWindow	Public	Property	KNE.ProjectInfo KNE.GameWindow.Project
 Scripting.Graph	KNE.GameplayStyleData	Protected	Field	static readonly System.String[] KNE.GameplayStyleData.Targets
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	KNE.GameplayStyleData.GameplayStyleData(KNE.GameplayStyleData)
-Scripting.Graph	KNE.GameplayStyleData	Protected	Method	static System.Boolean KNE.GameplayStyleData.SupportsTarget(System.String)
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	virtual System.Boolean KNE.GameplayStyleData.PrintMembers(System.Text.StringBuilder)
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	virtual System.Type KNE.GameplayStyleData.EqualityContract.get
 Scripting.Graph	KNE.GameplayStyleData	Protected	Property	virtual System.Type KNE.GameplayStyleData.EqualityContract
@@ -1566,6 +1568,7 @@ Scripting.Graph	KNE.GameplayStyleData	Public	Method	override System.Boolean KNE.
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	override System.Int32 KNE.GameplayStyleData.GetHashCode()
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	override System.String KNE.GameplayStyleData.ToString()
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	static KNE.GameplayStyleData KNE.GameplayStyleData.DefaultsFor(System.String)
+Scripting.Graph	KNE.GameplayStyleData	Public	Method	static System.Boolean KNE.GameplayStyleData.SupportsTarget(System.String)
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	static System.Boolean KNE.GameplayStyleData.operator !=(KNE.GameplayStyleData?, KNE.GameplayStyleData?)
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	static System.Boolean KNE.GameplayStyleData.operator ==(KNE.GameplayStyleData?, KNE.GameplayStyleData?)
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	virtual KNE.GameplayStyleData KNE.GameplayStyleData.<Clone>$()
@@ -1656,6 +1659,7 @@ Scripting.Graph	KNE.GraphDocumentData	Protected	Method	System.String KNE.GraphDo
 Scripting.Graph	KNE.GraphDocumentData	Protected	Method	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocumentData.Commands.get
 Scripting.Graph	KNE.GraphDocumentData	Protected	Method	static System.Text.Json.JsonSerializerOptions KNE.GraphDocumentData.SerializerOptions.get
 Scripting.Graph	KNE.GraphDocumentData	Protected	Method	static T KNE.GraphDocumentData.Read<T>(System.String)
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	static void KNE.GraphDocumentData.SetShaderContext(KNE.GraphDocumentData)
 Scripting.Graph	KNE.GraphDocumentData	Protected	Method	void KNE.GraphDocumentData.NormalizeLoadedDraft()
 Scripting.Graph	KNE.GraphDocumentData	Protected	Property	System.Int32 KNE.GraphDocumentData.DocumentCapacity
 Scripting.Graph	KNE.GraphDocumentData	Protected	Property	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocumentData.Commands
@@ -2233,11 +2237,11 @@ Editor+Player	KNE.KrlCodeEditor	Public	Property	System.String KNE.KrlCodeEditor.
 Editor+Player	KNE.LogBuffer	Public	Method	KNE.LogBuffer.LogBuffer()
 Editor+Player	KNE.LogBuffer	Public	Method	System.Collections.Generic.IReadOnlyList<System.String> KNE.LogBuffer.Drain(System.Int32)
 Editor+Player	KNE.LogBuffer	Public	Method	void KNE.LogBuffer.Enqueue(System.String)
-Editor+Player	KNE.LogicCompiler	Public	Method	static System.Boolean KNE.LogicCompiler.IsLogic(KNE.ScriptNodeKind)
-Editor+Player	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Compile(KNE.ScriptNodeKind, KNE.LogicSettings, System.String)
-Editor+Player	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.CompileCondition(KNE.LogicCondition)
-Editor+Player	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Label(KNE.ScriptNodeKind)
-Editor+Player	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Operand(KNE.LogicOperand)
+Scripting.Compiler	KNE.LogicCompiler	Public	Method	static System.Boolean KNE.LogicCompiler.IsLogic(KNE.ScriptNodeKind)
+Scripting.Compiler	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Compile(KNE.ScriptNodeKind, KNE.LogicSettings, System.String)
+Scripting.Compiler	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.CompileCondition(KNE.LogicCondition)
+Scripting.Compiler	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Label(KNE.ScriptNodeKind)
+Scripting.Compiler	KNE.LogicCompiler	Public	Method	static System.String KNE.LogicCompiler.Operand(KNE.LogicOperand)
 Scripting.Graph	KNE.LogicCondition	Public	Method	KNE.LogicCondition KNE.LogicCondition.<Clone>$()
 Scripting.Graph	KNE.LogicCondition	Public	Method	KNE.LogicCondition.LogicCondition()
 Scripting.Graph	KNE.LogicCondition	Public	Method	KNE.LogicOperand KNE.LogicCondition.A.get
@@ -2418,6 +2422,7 @@ Scripting.Syntax	KNE.LuaIndentation	Public	Field	const System.Int32 KNE.LuaInden
 Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32 KNE.LuaIndentation.Columns(System.String)
 Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32? KNE.LuaIndentation.ClosingColumns(System.String, System.Int32)
 Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.String KNE.LuaIndentation.ForNewLine(System.String, System.Int32)
+Scripting.Compiler	KNE.LuaLiteral	Public	Method	static System.String KNE.LuaLiteral.Quote(System.String)
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.DialogueJournalSnapshot KNE.LuaRuntime.DialogueJournal.get
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.LuaRuntime.LuaRuntime(KNE.ProjectInfo, System.Action<System.String>, System.TimeSpan?, System.Boolean, System.Boolean, KNE.EditorPreviewSource?, System.Action<System.Text.Json.JsonElement>?, System.Boolean?, KNE.RuntimeDebugger?)
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.PreviewLocation? KNE.LuaRuntime.Location.get
@@ -4364,6 +4369,27 @@ Scripting.Graph	KNE.ScriptComparison	Public	Field	KNE.ScriptComparison.Less
 Scripting.Graph	KNE.ScriptComparison	Public	Field	KNE.ScriptComparison.LessOrEqual
 Scripting.Graph	KNE.ScriptComparison	Public	Field	KNE.ScriptComparison.NotEqual
 Scripting.Graph	KNE.ScriptComparison	Public	Method	KNE.ScriptComparison.ScriptComparison()
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	KNE.ScriptCompilation KNE.ScriptCompilation.<Clone>$()
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	KNE.ScriptCompilation.ScriptCompilation(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Int32>)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	System.Boolean KNE.ScriptCompilation.Equals(KNE.ScriptCompilation?)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	System.Collections.Generic.IReadOnlyDictionary<System.String, System.Int32> KNE.ScriptCompilation.NodeLines.get
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	System.String KNE.ScriptCompilation.Source.get
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	override System.Boolean KNE.ScriptCompilation.Equals(System.Object?)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	override System.Int32 KNE.ScriptCompilation.GetHashCode()
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	override System.String KNE.ScriptCompilation.ToString()
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	static System.Boolean KNE.ScriptCompilation.operator !=(KNE.ScriptCompilation?, KNE.ScriptCompilation?)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	static System.Boolean KNE.ScriptCompilation.operator ==(KNE.ScriptCompilation?, KNE.ScriptCompilation?)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	void KNE.ScriptCompilation.Deconstruct(out System.String, out System.Collections.Generic.IReadOnlyDictionary<System.String, System.Int32>)
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	void KNE.ScriptCompilation.NodeLines.init
+Scripting.Compiler	KNE.ScriptCompilation	Public	Method	void KNE.ScriptCompilation.Source.init
+Scripting.Compiler	KNE.ScriptCompilation	Public	Property	System.Collections.Generic.IReadOnlyDictionary<System.String, System.Int32> KNE.ScriptCompilation.NodeLines
+Scripting.Compiler	KNE.ScriptCompilation	Public	Property	System.String KNE.ScriptCompilation.Source
+Scripting.Compiler	KNE.ScriptCompiler	Protected	Method	KNE.ScriptCompilation KNE.ScriptCompiler.CompileValidated(KNE.GraphDocument, System.Boolean, System.Boolean)
+Scripting.Compiler	KNE.ScriptCompiler	Protected	Method	virtual System.Boolean KNE.ScriptCompiler.IsFlashColor(System.String)
+Scripting.Compiler	KNE.ScriptCompiler	Protected	Method	virtual System.Boolean KNE.ScriptCompiler.IsKeyCombination(System.String)
+Scripting.Compiler	KNE.ScriptCompiler	Protected	Method	virtual System.String KNE.ScriptCompiler.Title(KNE.GraphNode)
+Scripting.Compiler	KNE.ScriptCompiler	Public	Method	KNE.ScriptCompilation KNE.ScriptCompiler.Compile(KNE.GraphDocument, System.Boolean, System.Boolean)
+Scripting.Compiler	KNE.ScriptCompiler	Public	Method	KNE.ScriptCompiler.ScriptCompiler()
 Editor+Player	KNE.ScriptDocument	Public	Method	KNE.VisualScript? KNE.ScriptDocument.Graph.get
 Editor+Player	KNE.ScriptDocument	Public	Method	System.Boolean KNE.ScriptDocument.IsDirty.get
 Editor+Player	KNE.ScriptDocument	Public	Method	System.Boolean KNE.ScriptDocument.IsVisual.get
@@ -5081,6 +5107,7 @@ Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndSc
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.SpeakerColorOverride
 Editor+Player	KNE.StoryFrame	Public	Property	static KNE.StoryFrame KNE.StoryFrame.Empty
 Editor+Player	KNE.SubsystemFiles	Public	Method	static System.Threading.Tasks.Task<System.String> KNE.SubsystemFiles.EnsureAsync(System.String, System.String, System.Threading.CancellationToken)
+Scripting.Compiler	KNE.SystemCallCompiler	Public	Method	static System.String KNE.SystemCallCompiler.Compile(KNE.GraphNodeData)
 Scripting.Graph	KNE.SystemCommand	Public	Method	KNE.SystemCommand KNE.SystemCommand.<Clone>$()
 Scripting.Graph	KNE.SystemCommand	Public	Method	KNE.SystemCommand.SystemCommand(System.Collections.Generic.IReadOnlyList<System.String>, System.String)
 Scripting.Graph	KNE.SystemCommand	Public	Method	System.Boolean KNE.SystemCommand.Equals(KNE.SystemCommand?)
