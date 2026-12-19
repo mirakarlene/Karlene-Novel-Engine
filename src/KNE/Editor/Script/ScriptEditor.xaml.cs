@@ -67,13 +67,13 @@ public partial class ScriptEditor : UserControl
         {
             // Freeze the draft while on the dispatcher. Compilation and validation may walk
             // the whole graph and must not read mutable editor nodes on a background thread.
-            string draft = System.Text.Json.JsonSerializer.Serialize(graph, VisualScript.JsonOptions);
+            var draft = graph.CaptureDraft();
             string? selected = Selected?.Id;
             bool initSelected = Selected?.Kind == ScriptNodeKind.Initialization;
             bool animate = Selected?.PreviewAnimation == true;
             return () =>
             {
-                var snapshot = VisualScript.Parse(draft);
+                var snapshot = VisualScript.FromGraphDocument(draft);
                 if (snapshot.IsVisualLua)
                 {
                     var lines = new Dictionary<string, int>(StringComparer.Ordinal);

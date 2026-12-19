@@ -156,6 +156,12 @@ public sealed partial class ProjectBuildTests
             using System.Linq;
             using KNE;
             var library = typeof(ScriptNodeKind).Assembly;
+            var scene = GraphDocument.Parse("{\"Nodes\":[{\"Id\":\"n\",\"Kind\":\"Condition\"}]}");
+            if (GraphDocument.Parse(scene.Serialize()).Nodes.Single().Kind != ScriptNodeKind.Branching ||
+                !ScriptPaths.IsVisualPath("draft.KNEGRAPH") ||
+                !GraphDocument.Parse("{\"IsShader\":true}").IsShader ||
+                !GraphDocument.Parse("{\"IsVisualLua\":true}").IsVisualLua)
+                throw new InvalidOperationException();
             new TextInputSettings().Validate();
             new OptionLockSettings().Validate();
             var choice = new CommandDefaults(ScriptNodeKind.TimedChoice);

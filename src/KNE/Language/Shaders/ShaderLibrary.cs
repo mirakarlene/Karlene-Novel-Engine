@@ -99,18 +99,4 @@ public static class ShaderLibrary
         _ => []
     };
     internal static double Value(ScriptNode node, string key) => node.Shader?.Values.GetValueOrDefault(key, Parameters(node.Kind).First(p => p.Key == key).Default) ?? Parameters(node.Kind).First(p => p.Key == key).Default;
-    internal static void ValidateNode(ScriptNode node)
-    {
-        var settings = node.Shader ?? throw new InvalidDataException("У шейдерного блока отсутствуют параметры.");
-        if (settings.Inputs == null || settings.Values == null || settings.Name == null || settings.Screen == null || settings.Target is not ("scene" or "background" or "sprite" or "ui" or "screen")) throw new InvalidDataException("Некорректные параметры шейдера.");
-        if (settings.Name.Length > 80 || settings.Screen.Length > 128 || settings.Inputs.Any(entry => !Get(node.Kind).Inputs.Contains(entry.Key) || entry.Value == null || string.IsNullOrEmpty(entry.Value.Node) || entry.Value.Output is < 0 or > 3)) throw new InvalidDataException("Некорректный вход шейдера.");
-        foreach (var pair in settings.Values)
-        {
-            var parameter = Parameters(node.Kind).FirstOrDefault(value => value.Key == pair.Key);
-            if (parameter == null || !double.IsFinite(pair.Value) || pair.Value < parameter.Min || pair.Value > parameter.Max) throw new InvalidDataException("Недопустимый параметр шейдера: " + pair.Key);
-            if (pair.Key is "quality" or "columns" or "rows" or "levels" && pair.Value != Math.Truncate(pair.Value)) throw new InvalidDataException("Параметр " + pair.Key + " должен быть целым числом.");
-        }
-        if (node.Kind == ScriptNodeKind.ShaderFloat && Value(node, "max") <= Value(node, "min")) throw new InvalidDataException("Максимум слайдера должен быть больше минимума.");
-        if (node.Kind == ScriptNodeKind.ShaderFloat && (Value(node, "x") < Value(node, "min") || Value(node, "x") > Value(node, "max"))) throw new InvalidDataException("Значение внешнего Float должно находиться в диапазоне слайдера.");
-    }
 }

@@ -56,6 +56,20 @@ public static class SystemCommands
         [ScriptNodeKind.GlobalPause] = new(["seconds", "allow_test_resume"], ""),
     }.AsReadOnly();
 
+    public static IReadOnlyList<string> VideoParameters(IReadOnlyDictionary<string, LogicOperand>? args) =>
+        (args?.GetValueOrDefault("video_mode")?.Value ?? "fullscreen") switch
+        {
+            "fullscreen" => ["video_path"],
+            "area" => ["video_path", "video_x", "video_y", "video_width", "video_height"],
+            _ => throw new ArgumentException("Выберите полноэкранный режим или область видео.")
+        };
+
+    public static bool CanSkipVideo(IReadOnlyDictionary<string, LogicOperand>? args) =>
+        (args?.GetValueOrDefault("video_allow_skip")?.Value ?? "true") == "true";
+
+    public static string VideoKey(IReadOnlyDictionary<string, LogicOperand>? args) =>
+        args?.GetValueOrDefault("video_skip_key")?.Value ?? "Escape";
+
     public static bool EndsSession(ScriptNodeKind kind) => kind is ScriptNodeKind.RestartGame or ScriptNodeKind.ExitGame or ScriptNodeKind.MainMenu;
 
     public static string Default(string parameter) => parameter switch

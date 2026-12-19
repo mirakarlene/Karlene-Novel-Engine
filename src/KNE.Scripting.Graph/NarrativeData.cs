@@ -7,6 +7,9 @@ namespace KNE;
 /// <summary>A named, reusable dialogue presentation, independent of sprites.</summary>
 public record CharacterData
 {
+    // Copy only the portable record, even when called on a derived WPF profile.
+    public CharacterData ToData() => new(this);
+
     public string Id { get; init; } = "character";
     public string Name { get; init; } = "Персонаж";
     public string NameColor { get; init; } = "#FFF5EEFF";
@@ -14,7 +17,7 @@ public record CharacterData
     public string FontFamily { get; init; } = "Segoe UI";
     public double FontSize { get; init; } = 24;
 
-    protected void ValidateData(Action<string> validateColor)
+    protected internal void ValidateData(Action<string> validateColor)
     {
         if (!LuaSource.IsIdentifier(Id) || Id.Length > 128) throw new ArgumentException("ID персонажа: латиница, цифры и подчёркивания, без пробелов; начало — буква или подчёркивание.");
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 512 || Name.Any(char.IsControl)) throw new ArgumentException("Нужно отображаемое имя персонажа длиной до 512 символов.");
@@ -29,6 +32,9 @@ public record CharacterData
 /// <summary>The per-letter effect associated with one dialogue frame.</summary>
 public record TextEffectData
 {
+    // Copy only the portable record, even when called on a derived WPF profile.
+    public TextEffectData ToData() => new(this);
+
     public string Kind { get; init; } = "shake";
     public double Speed { get; init; } = 1;
     public bool Loop { get; init; } = true;
@@ -36,7 +42,7 @@ public record TextEffectData
     public string Color2 { get; init; } = "#FF000000";
     protected static IReadOnlyList<string> EffectKinds { get; } = Array.AsReadOnly(new[] { "shake", "wave", "sway", "bounce", "float", "explode", "pulse", "spin", "squash", "glitch", "blur", "dissolve", "scramble", "rainbow", "color_cycle", "drip" });
 
-    protected void ValidateData(Action<string> validateColor)
+    protected internal void ValidateData(Action<string> validateColor)
     {
         if (!EffectKinds.Contains(Kind)) throw new ArgumentException("Неизвестный эффект текста: " + Kind);
         if (!double.IsFinite(Speed) || Speed <= 0 || Speed > 100) throw new ArgumentException("Скорость эффекта: больше 0 и не больше 100.");

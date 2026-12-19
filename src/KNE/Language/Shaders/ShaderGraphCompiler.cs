@@ -87,7 +87,7 @@ public static class ShaderGraphCompiler
                 switch (node.Kind)
                 {
                     case ScriptNodeKind.ShaderContainer:
-                        if (!ScriptDocument.IsShaderPath(node.Path)) Fail(node, "выберите файл .kneshader");
+                        if (!ScriptPaths.IsShaderPath(node.Path)) Fail(node, "выберите файл .kneshader");
                         string path = PathSafety.ResolveRelative(root, node.Path);
                         if (!EngineLaunch.PluginsEnabled && EngineLaunch.IsPluginPath(node.Path)) Fail(node, "шейдерные контейнеры из plugins отключены безопасным режимом");
                         if (!files.Add(path)) Fail(node, "циклическое включение контейнеров");

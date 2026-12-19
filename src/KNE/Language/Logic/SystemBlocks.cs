@@ -80,12 +80,7 @@ internal static class SystemBlocks
         var block = All[node.Kind];
         var parameters = block.Parameters.AsEnumerable();
         if (node.Kind == ScriptNodeKind.ShowVideo)
-            parameters = (node.SystemArguments?.GetValueOrDefault("video_mode")?.Value ?? "fullscreen") switch
-            {
-                "fullscreen" => ["video_path"],
-                "area" => ["video_path", "video_x", "video_y", "video_width", "video_height"],
-                _ => throw new ArgumentException("Выберите полноэкранный режим или область видео.")
-            };
+            parameters = SystemCommands.VideoParameters(node.SystemArguments);
         var arguments = parameters.Select(key =>
         {
             var value = node.SystemArguments?.GetValueOrDefault(key) ?? DefaultOperand(key);
@@ -94,7 +89,7 @@ internal static class SystemBlocks
         });
         if (node.Kind == ScriptNodeKind.ShowVideo)
         {
-            bool skip = (node.SystemArguments?.GetValueOrDefault("video_allow_skip")?.Value ?? "true") == "true";
+            bool skip = SystemCommands.CanSkipVideo(node.SystemArguments);
             string key = node.SystemArguments?.GetValueOrDefault("video_skip_key")?.Value ?? "Escape";
             if (!skip) arguments = arguments.Append("false");
             else if (key != "Escape")

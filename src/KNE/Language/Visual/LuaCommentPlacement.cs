@@ -6,7 +6,7 @@ using System.Text;
 namespace KNE;
 
 // Anchors source comments to the fragments that own their surrounding Lua syntax.
-internal sealed record LuaCommentPlacement(string Id, string Node, string Part, int Offset, string Original)
+internal static class LuaCommentAnchors
 {
     internal static void Import(VisualScript graph)
     {

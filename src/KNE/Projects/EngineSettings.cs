@@ -187,33 +187,8 @@ public sealed class EngineSettings
         if (ColorConverter.ConvertFromString(color ?? "") is not Color) throw new FormatException("Пустой цвет.");
     }
 
-    internal static void ValidateState(JsonElement value, int depth, bool allowNull = false)
-    {
-        if (depth > 16) throw new InvalidDataException("engine/state.json: глубина больше 16.");
-        switch (value.ValueKind)
-        {
-            case JsonValueKind.Object:
-                var keys = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var property in value.EnumerateObject())
-                {
-                    if (!keys.Add(property.Name)) throw new InvalidDataException("engine/state.json: повтор ключа «" + property.Name + "».");
-                    ValidateState(property.Value, depth + 1, allowNull);
-                }
-                break;
-            case JsonValueKind.Array:
-                if (value.GetArrayLength() > 10_000) throw new InvalidDataException("engine/state.json: массив больше 10000 элементов.");
-                foreach (var item in value.EnumerateArray())
-                {
-                    if (allowNull && item.ValueKind == JsonValueKind.Null) throw new InvalidDataException("Массив state не поддерживает null вместо элемента.");
-                    ValidateState(item, depth + 1, allowNull);
-                }
-                break;
-            case JsonValueKind.String: case JsonValueKind.True: case JsonValueKind.False: break;
-            case JsonValueKind.Number when value.TryGetDouble(out double number) && double.IsFinite(number): break;
-            case JsonValueKind.Null when allowNull: break;
-            default: throw new InvalidDataException("engine/state.json: разрешены объекты, массивы, строки, конечные числа и логические значения.");
-        }
-    }
+    internal static void ValidateState(JsonElement value, int depth, bool allowNull = false) =>
+        StateValueRules.ValidateState(value, depth, allowNull);
 
     private static void Range(double value, double min, double max, string name)
     {

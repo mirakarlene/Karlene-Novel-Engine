@@ -9,6 +9,9 @@ namespace KNE;
 /// <summary>A scene-scoped input subscription, independent of the linear scenario.</summary>
 public record TriggerData
 {
+    // Copy only the portable record, even when called on a derived WPF profile.
+    public TriggerData ToData() => new(this);
+
     public static IReadOnlyDictionary<ScriptNodeKind, string> Events { get; } = new Dictionary<ScriptNodeKind, string>
     {
         [ScriptNodeKind.TriggerKey] = "key",
@@ -47,7 +50,7 @@ public record TriggerData
     protected string ResolvedMouseButton => MouseButton ?? "left";
     protected string ResolvedMode => Mode ?? (Kind switch { "resize" => "finished", "clipboard" => "copy", "gesture" => "circle", _ => "both" });
 
-    protected void ValidateData(Func<string, string> chord, Func<string, string> sequence, Func<string, string> singleKey)
+    protected internal void ValidateData(Func<string, string> chord, Func<string, string> sequence, Func<string, string> singleKey)
     {
         if (!Events.Values.Contains(Kind)) throw new ArgumentException("Неизвестное событие триггера.");
         if (Kind == "key") _ = chord(Keys);

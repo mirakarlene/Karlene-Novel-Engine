@@ -36,6 +36,13 @@ public sealed class EditorTests
             CheckAnswer(editor, "Черновик");
             Find<Button>(editor, "UndoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             CheckAnswer(editor, "Начало");
+            Assert.False(editor.Document.IsDirty);
+            Find<Button>(editor, "RedoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            CheckAnswer(editor, "Черновик");
+            Assert.True(editor.Document.IsDirty);
+            Find<Button>(editor, "UndoButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            CheckAnswer(editor, "Начало");
+            Assert.False(editor.Document.IsDirty);
 
             editor.SelectGraphBlocks(["line101"]);
             var target = await editor.CapturePreviewAsync(false, CancellationToken.None);

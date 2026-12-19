@@ -330,7 +330,7 @@ public sealed partial class VisualScript
             try { _ = CalculationCompiler.Compile(node.Kind, node.Calculation ?? new CalculationSettings(), node.Variable); }
             catch (ArgumentException error) { Fail(node, error.Message); }
         }
-        if (node.Kind == ScriptNodeKind.Subsystem && (string.IsNullOrWhiteSpace(node.Path) || !ScriptDocument.IsVisualPath(node.Path))) Fail(node, "подсистема должна ссылаться на файл .knegraph");
+        if (node.Kind == ScriptNodeKind.Subsystem && (string.IsNullOrWhiteSpace(node.Path) || !ScriptPaths.IsVisualPath(node.Path))) Fail(node, "подсистема должна ссылаться на файл .knegraph");
         if (node.IsTrigger)
         {
             if (node.Trigger == null) Fail(node, "настройте событие триггера");
@@ -351,9 +351,9 @@ public sealed partial class VisualScript
             Fail(node, DialogueSpeed.RangeError);
         if (node.Kind == ScriptNodeKind.ShowScreen && (node.Opacity < 0 || node.Opacity > 1 || node.ScreenLayer is not ("main" or "overlay")))
             Fail(node, "прозрачность должна быть от 0 до 1, слой — main или overlay");
-        if (node.Kind == ScriptNodeKind.ShaderContainer && !ScriptDocument.IsShaderPath(node.Path)) Fail(node, "выберите файл .kneshader");
+        if (node.Kind == ScriptNodeKind.ShaderContainer && !ScriptPaths.IsShaderPath(node.Path)) Fail(node, "выберите файл .kneshader");
         if (node.Kind == ScriptNodeKind.RemoveLayerShaders && (node.Target is not ("scene" or "background" or "sprite" or "ui" or "screen") || node.Target == "screen" && (string.IsNullOrWhiteSpace(node.Path) || node.Path.Length > 128))) Fail(node, "выберите слой и укажите название экрана для цели «Экран»");
-        if (node.Kind == ScriptNodeKind.CallVisualLua && !ScriptDocument.IsVisualLuaPath(node.Path)) Fail(node, "выберите модуль .vlua");
+        if (node.Kind == ScriptNodeKind.CallVisualLua && !ScriptPaths.IsVisualLuaPath(node.Path)) Fail(node, "выберите модуль .vlua");
         if (node.Kind is ScriptNodeKind.IncludeLua or ScriptNodeKind.IncludeCs or ScriptNodeKind.Script)
         {
             string extension = Path.GetExtension(node.Path).ToLowerInvariant();

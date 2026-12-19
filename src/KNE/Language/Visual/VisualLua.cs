@@ -14,7 +14,7 @@ internal static class VisualLua
     internal static string ReadProjectSource(string path)
     {
         string text = ScriptProtection.ReadText(path);
-        if (!ScriptDocument.IsVisualLuaPath(path)) return text;
+        if (!ScriptPaths.IsVisualLuaPath(path)) return text;
         var graph = VisualScript.Parse(text);
         if (!graph.IsVisualLua) throw new InvalidDataException("Для .vlua нужна блок-схема Visual Lua.");
         return graph.Compile();
@@ -22,9 +22,9 @@ internal static class VisualLua
 
     internal static string ResolveTwin(string path)
     {
-        if (!File.Exists(path) && ScriptDocument.IsLuaPath(path))
+        if (!File.Exists(path) && ScriptPaths.IsLuaPath(path))
         {
-            string twin = Path.ChangeExtension(path, ScriptDocument.IsVisualLuaPath(path) ? ".lua" : ".vlua");
+            string twin = Path.ChangeExtension(path, ScriptPaths.IsVisualLuaPath(path) ? ".lua" : ".vlua");
             if (File.Exists(twin)) return twin;
         }
         return path;
@@ -43,7 +43,7 @@ internal static class VisualLua
             graph.Nodes[0].Next = raw.Id;
             graph.Nodes.Add(raw);
         }
-        LuaCommentPlacement.Import(graph);
+        LuaCommentAnchors.Import(graph);
         return graph;
     }
 
@@ -65,14 +65,14 @@ internal static class VisualLua
         var comments = (graph.LuaComments ?? []).ToLookup(placement => (placement.Node, placement.Part));
         var imported = (graph.LuaComments ?? []).Select(placement => placement.Id).ToHashSet();
         foreach (var note in graph.Nodes.Where(node => node.Kind == ScriptNodeKind.Comment && !imported.Contains(node.Id)))
-            code.Append(LuaCommentPlacement.Encode(note.Text, inline: false)).Append('\n');
+            code.Append(LuaCommentAnchors.Encode(note.Text, inline: false)).Append('\n');
         Emit(roots[0].Next, null);
         if (used.Count != graph.Nodes.Count(node => node.Kind != ScriptNodeKind.Comment))
             throw new InvalidDataException("Соедините все блоки Lua с началом или удалите лишние блоки.");
         return code.Append(WithComments("", "trailing", graph.LuaTrailingSource ?? "")).ToString();
 
         string WithComments(string id, string part, string text) =>
-            LuaCommentPlacement.Apply(text, comments[(id, part)], nodes);
+            LuaCommentAnchors.Apply(text, comments[(id, part)], nodes);
 
         void Emit(string? id, string? continueLabel, bool allowElseIf = false)
         {

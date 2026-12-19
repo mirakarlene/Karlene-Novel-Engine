@@ -79,6 +79,8 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
             "src/KNE.Scripting.Graph/CommandCatalog.cs", "src/KNE.Scripting.Graph/CommandPorts.cs",
+            "src/KNE.Scripting.Graph/GraphDocument.cs", "src/KNE.Scripting.Graph/GraphNode.cs",
+            "src/KNE.Scripting.Graph/GraphNodeData.Validation.cs", "src/KNE/Language/Visual/VisualScript.Adapter.cs",
             "src/KNE.Scripting.Graph/CommandDefaults.cs", "src/KNE.Scripting.Graph/LuaCommands.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",

@@ -7,6 +7,9 @@ namespace KNE;
 /// <summary>A complete, immutable gameplay UI configuration. Coordinates are offsets from the chosen anchors.</summary>
 public record GameplayStyleData
 {
+    // Copy only the portable record, even when called on a derived WPF profile.
+    public GameplayStyleData ToData() => new(this);
+
     public double X { get; init; } = 28;
     public double Y { get; init; } = 28;
     public double Width { get; init; } = 1224;
@@ -52,7 +55,7 @@ public record GameplayStyleData
         };
     }
 
-    protected void ValidateData(Action<string> validateColor, Action<string>? validateTexture)
+    protected internal void ValidateData(Action<string> validateColor, Action<string>? validateTexture)
     {
         static void Range(double value, double min, double max, string field)
         {
