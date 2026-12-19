@@ -45,3 +45,7 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(KNE.ShaderConnection))]
 [assembly: TypeForwardedTo(typeof(KNE.ShaderNodeSettings))]
 [assembly: TypeForwardedTo(typeof(KNE.PluginNodeSettings))]
+[assembly: TypeForwardedTo(typeof(KNE.ChoiceRequest))]
+[assembly: TypeForwardedTo(typeof(KNE.ChoiceRequestOption))]
+[assembly: TypeForwardedTo(typeof(KNE.CalculationCompiler))]
+[assembly: TypeForwardedTo(typeof(KNE.LogicCompiler))]

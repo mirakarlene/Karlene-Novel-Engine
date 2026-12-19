@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Text.Json;
 
@@ -22,7 +23,7 @@ public static class LogicCompiler
         ScriptNodeKind.StringReplace => "Замена значения", ScriptNodeKind.StringUpper => "Верхний регистр", ScriptNodeKind.StringLower => "Нижний регистр",
         ScriptNodeKind.ConvertType => "Приведение типов", ScriptNodeKind.CopyVariable => "Копировать переменную", ScriptNodeKind.ResetVariable => "Очистить переменную", _ => throw new ArgumentException("Неизвестный блок логики.")
     };
-    private static string Quote(string value) => VisualScript.Quote(value);
+    private static string Quote(string value) => LuaLiteral.Quote(value);
     public static string Operand(LogicOperand operand)
     {
         string value = LogicRules.ValidateOperand(operand);

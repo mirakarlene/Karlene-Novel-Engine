@@ -9,8 +9,8 @@ namespace KNE;
 internal static class DialogueSpeed
 {
     internal const int Default = CommandDefaults.DialogueSpeed;
-    internal const int Maximum = 120;
-    internal const string RangeError = "Скорость текста должна быть целым числом от 0 до 120 символов в секунду.";
+    internal const int Maximum = CommandDefaults.MaximumDialogueSpeed;
+    internal const string RangeError = CommandDefaults.DialogueSpeedError;
 
     internal static int Validate(double speed)
     {

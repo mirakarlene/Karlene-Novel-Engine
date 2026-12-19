@@ -33,7 +33,7 @@ public record GameplayStyleData
     protected static readonly string[] Targets = ["choice", "save", "load", "auto_save", "pause", "rollback", "history"];
 
     // Keep saved UI configurations readable. The removed button has no visual target.
-    protected static bool SupportsTarget(string target) => target is "dialogue" or "next" || Targets.Contains(target);
+    public static bool SupportsTarget(string target) => target is "dialogue" or "next" || Targets.Contains(target);
 
     public static GameplayStyleData DefaultsFor(string target)
     {

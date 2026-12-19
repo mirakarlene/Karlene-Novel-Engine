@@ -45,6 +45,12 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../Other/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Scripting.Compiler", "PackageReference", "NLua")]
+    [InlineData("KNE.Scripting.Compiler", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Scripting.Compiler", "ReferencePathWithRefAssemblies", "KNE.Scripting.Graph.dll")]
     [InlineData("KNE.Scripting.Graph", "ProjectReference", "../Other/KNE.Scripting.Syntax.csproj")]
     [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
@@ -76,6 +82,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets")]
     [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Projects")]
+    [InlineData("KNE.Scripting.Compiler")]
     [InlineData("KNE.Scripting.Graph")]
     [InlineData("KNE.Scripting.Syntax")]
     public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
@@ -150,6 +157,20 @@ public sealed partial class ProjectBuildTests
             if (config.DisplayName("") != "Standalone" || config.EntryPoints?.MainScene != "start.krl")
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ProjectConfiguration).Assembly.GetName().Name);
+            """,
+            "KNE.Scripting.Compiler" => """
+            using System;
+            using System.Linq;
+            using KNE;
+            var scene = GraphDocument.Parse("{\"Nodes\":[{\"Id\":\"a\",\"Kind\":\"Start\",\"Next\":\"b\"},{\"Id\":\"b\",\"Kind\":\"End\",\"EndAction\":\"Menu\"}]}");
+            var compiler = new ScriptCompiler();
+            var run = compiler.Compile(scene);
+            if (!run.Source.Contains("kne_end(") || compiler.Compile(scene, subsystem: true).Source.Contains("kne_end(") ||
+                !compiler.Compile(scene, editorPreview: true).Source.Contains("kne_editor_node(") ||
+                !run.Source.Split('\n')[run.NodeLines["b"] - 1].Contains("kne_runtime_node(\"b\")") ||
+                AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or "PresentationFramework" or "NLua"))
+                throw new InvalidOperationException();
+            Console.WriteLine(typeof(ScriptCompiler).Assembly.GetName().Name);
             """,
             "KNE.Scripting.Graph" => """
             using System;

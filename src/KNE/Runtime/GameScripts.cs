@@ -10,7 +10,7 @@ namespace KNE;
 public sealed class GameScripts
 {
     private readonly Dictionary<string, GameScript> filesByPath;
-    private readonly Dictionary<(string Path, bool StepCommands), string> graphSources = new();
+    private readonly Dictionary<(string Path, bool StepCommands), (string Source, IReadOnlyDictionary<string, int>? Lines)> graphSources = new();
     public IReadOnlyList<GameScript> Files { get; }
     public IReadOnlyList<GameFunction> Functions { get; }
     public GameFunction Main { get; }
@@ -101,13 +101,19 @@ public sealed class GameScripts
         throw new FileNotFoundException("Сценарий не найден в проекте: " + path);
     }
 
-    internal string GraphSource(GameScript script, bool stepCommands)
+    internal string GraphSource(GameScript script, bool stepCommands) => GraphCode(script, stepCommands).Source;
+
+    // A cached player artifact contains Lua only. Freshly compiled scenes carry their
+    // own marker positions, keyed by the same revision and stepping mode as the code.
+    internal (string Source, IReadOnlyDictionary<string, int>? Lines) GraphCode(GameScript script, bool stepCommands)
     {
         var key = (script.Path, stepCommands);
-        if (!graphSources.TryGetValue(key, out string? source))
-            graphSources[key] = source = (!stepCommands ? SceneCompilationCache.Read(script) : null) ??
-                script.Graph!.Compile(editorPreview: stepCommands);
-        return source;
+        if (graphSources.TryGetValue(key, out var cached)) return cached;
+        if (!stepCommands && SceneCompilationCache.Read(script) is { } source)
+            return graphSources[key] = (source, null);
+
+        var result = script.Graph!.CompileScene(stepCommands);
+        return graphSources[key] = (result.Source, result.NodeLines);
     }
 
     internal IEnumerable<string> OpeningScenePaths(ProjectInfo project, bool preview)

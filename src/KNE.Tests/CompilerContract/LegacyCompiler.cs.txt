@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyCompiler : IKnePlugin
+{
+    // b819f0f defines all four types in the host. Keep this probe free of
+    // references to either destination so a missing forwarder cannot go unnoticed.
+    public static string Check()
+    {
+        var request = new ChoiceRequest { Prompt = "Ada" };
+        return request.Prompt + ":" + typeof(ChoiceRequestOption).Name + ":" +
+            typeof(LogicCompiler).Name + ":" + CalculationCompiler.Expression("42");
+    }
+
+    public void Execute(IPluginContext context) => context.Set("compiler", Check());
+}

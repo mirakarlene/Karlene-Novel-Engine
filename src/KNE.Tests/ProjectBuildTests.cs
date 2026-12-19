@@ -181,6 +181,9 @@ public sealed partial class ProjectBuildTests
                     var end = new ScriptNode { Kind = ScriptNodeKind.End, EndAction = ScriptEndAction.Menu };
                     if (end.Kind != ScriptNodeKind.End || end.EndAction != ScriptEndAction.Menu ||
                         typeof(ScriptNodeKind).Assembly.GetName().Name != "KNE.Scripting.Graph" ||
+                        typeof(ChoiceRequest).Assembly != typeof(ScriptNodeKind).Assembly ||
+                        typeof(LogicCompiler).Assembly.GetName().Name != "KNE.Scripting.Compiler" ||
+                        CalculationCompiler.Expression("1") != "1" ||
                         typeof(LogicSettings).Assembly != typeof(ScriptNodeKind).Assembly ||
                         new CommandDefaults(ScriptNodeKind.TimedChoice).ChoiceSettings?.DefaultOption != 1)
                         throw new System.InvalidOperationException();

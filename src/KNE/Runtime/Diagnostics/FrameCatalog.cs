@@ -239,12 +239,21 @@ public sealed class FrameCatalog
             if (file.Graph != null)
             {
                 // A draft graph does not have to compile in order to reserve IDs for its blocks.
-                var lines = new Dictionary<string, int>(StringComparer.Ordinal);
-                try { lines = GraphLines(scripts?.GraphSource(file, editorSource?.StepCommands == true) ?? file.Graph.Compile(editorSource?.StepCommands == true)); }
+                IReadOnlyDictionary<string, int>? lines = null;
+                try
+                {
+                    bool preview = editorSource?.StepCommands == true;
+                    if (scripts == null) lines = file.Graph.CompileScene(preview).NodeLines;
+                    else
+                    {
+                        var code = scripts.GraphCode(file, preview);
+                        lines = code.Lines ?? GraphLines(code.Source);
+                    }
+                }
                 catch (InvalidDataException) { }
                 foreach (var node in file.Graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))
                     yield return new(Key(file.Path, file.Graph.FunctionName, "node:" + node.Id), file.Path, file.Graph.FunctionName,
-                        2, lines.GetValueOrDefault(node.Id, 1), node.Id, node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
+                        2, lines?.GetValueOrDefault(node.Id, 1) ?? 1, node.Id, node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
                 continue;
             }
             if (ScriptDocument.IsVisualPath(file.Path) && file.Source.StartsWith("-- Сгенерировано из блок-схемы KNE.", StringComparison.Ordinal))
@@ -319,7 +328,7 @@ public sealed class FrameCatalog
         return offsets.ToArray();
     }
 
-    private static Dictionary<string, int> GraphLines(string source)
+    internal static Dictionary<string, int> GraphLines(string source)
     {
         var result = new Dictionary<string, int>(StringComparer.Ordinal);
         var offsets = LineOffsets(source);

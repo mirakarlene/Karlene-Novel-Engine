@@ -77,33 +77,9 @@ internal static class SystemBlocks
 
     internal static string Compile(ScriptNode node)
     {
-        var block = All[node.Kind];
-        var parameters = block.Parameters.AsEnumerable();
-        if (node.Kind == ScriptNodeKind.ShowVideo)
-            parameters = SystemCommands.VideoParameters(node.SystemArguments);
-        var arguments = parameters.Select(key =>
-        {
-            var value = node.SystemArguments?.GetValueOrDefault(key) ?? DefaultOperand(key);
-            if (value.Value is { Length: > 16000 }) throw new ArgumentException("Аргумент блока длиннее 16 000 символов.");
-            return LogicCompiler.Operand(value);
-        });
-        if (node.Kind == ScriptNodeKind.ShowVideo)
-        {
-            bool skip = SystemCommands.CanSkipVideo(node.SystemArguments);
-            string key = node.SystemArguments?.GetValueOrDefault("video_skip_key")?.Value ?? "Escape";
-            if (!skip) arguments = arguments.Append("false");
-            else if (key != "Escape")
-            {
-                _ = VideoSkipShortcut.Parse(key);
-                arguments = arguments.Append(VisualScript.Quote(key));
-            }
-        }
-        string call = block.Function + "(" + string.Join(", ", arguments) + ")";
-        if (block.Result == "") return call;
-        if (!LuaSource.IsIdentifier(node.Variable) || node.Variable.Length > 80)
-            throw new ArgumentException("Укажите корректное имя переменной результата.");
-        string name = VisualScript.Quote(node.Variable);
-        return block.Result == "list" ? $"kne_system_list({name}, {call})" : $"state[{name}] = {call}";
+        if (node.Kind == ScriptNodeKind.ShowVideo && SystemCommands.CanSkipVideo(node.SystemArguments))
+            _ = VideoSkipShortcut.Parse(SystemCommands.VideoKey(node.SystemArguments));
+        return SystemCallCompiler.Compile(node);
     }
 
     internal static IReadOnlySet<string> FileFunctions => LuaSystemFunctions.FileOperations;

@@ -12,6 +12,7 @@
   <Project Path="KNE.Core/KNE.Core.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
   <Project Path="KNE.Projects/KNE.Projects.csproj" />
+  <Project Path="KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
   <Project Path="KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
   <Project Path="KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
 </Solution>

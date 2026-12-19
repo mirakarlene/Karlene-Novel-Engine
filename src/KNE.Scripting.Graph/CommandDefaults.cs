@@ -13,6 +13,9 @@ public sealed record CommandOption
 /// <summary>Initial arguments for a new command. Deserialization must retain legacy defaults instead.</summary>
 public sealed class CommandDefaults
 {
+    public const int MaximumHistory = 1000;
+    public const int MaximumDialogueSpeed = 120;
+    public const string DialogueSpeedError = "Скорость текста должна быть целым числом от 0 до 120 символов в секунду.";
     public const int DialogueSpeed = 40;
     public const int HistoryLimit = 100;
 

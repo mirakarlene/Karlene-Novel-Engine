@@ -232,6 +232,27 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Graph_OldBinaryAndSourceUseCompilerAndChoiceRequest()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-b819f0f", isCollectible: true);
+        try
+        {
+            const string expected = "Ada:ChoiceRequestOption:LogicCompiler:42";
+            var old = LoadLegacyPlugin(loader, "KNE", "CompilerContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyCompiler")).Execute(context);
+            Assert.Equal(expected, context.Get("compiler"));
+            context.Set("compiler", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyCompiler.cs", ReadContract("CompilerContract", "LegacyCompiler.cs.txt"), context);
+            Assert.Equal(expected, context.Get("compiler"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -249,6 +270,7 @@ public sealed class PluginTests
         Assert.DoesNotContain("KNE.Projects", names);
         Assert.DoesNotContain("KNE.Assets", names);
         Assert.DoesNotContain("KNE.Scripting.Graph", names);
+        Assert.DoesNotContain("KNE.Scripting.Compiler", names);
         return assembly;
     }
 

@@ -26,6 +26,8 @@ public sealed partial class ProjectBuildTests
             var syntax = loader.LoadFromStream(syntaxFile);
             using var graphFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Graph.dll"));
             var graphAssembly = loader.LoadFromStream(graphFile);
+            using var compilerFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Compiler.dll"));
+            var compilerAssembly = loader.LoadFromStream(compilerFile);
             using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
             var projects = loader.LoadFromStream(projectsFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
@@ -52,7 +54,14 @@ public sealed partial class ProjectBuildTests
             // Resolve the old Game-qualified type names against the actual exported library.
             foreach (string type in new[] { "ScriptNodeKind", "ScriptEndAction", "ScriptValueKind", "ScriptComparison" })
                 Assert.Same(graphAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
+            foreach (var type in new[] { "ChoiceRequest", "ChoiceRequestOption" })
+                Assert.Same(graphAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
+            foreach (var type in new[] { "CalculationCompiler", "LogicCompiler" })
+                Assert.Same(compilerAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var graph = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "GraphContract");
+            var compiler = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "CompilerContract");
+            Assert.Equal("Ada:ChoiceRequestOption:LogicCompiler:42",
+                compiler.GetType("LegacyCompiler", true)!.GetMethod("Check")!.Invoke(null, null));
             Assert.Equal("End:Boolean:NotEqual:Menu", graph.GetType("LegacyGraph", true)!.GetMethod("Check")!.Invoke(null, null));
             foreach (var type in Phase2.CommandCatalogTests.Moved)
                 Assert.Same(graphAssembly.GetType(type.FullName!, true), host.GetType(type.FullName!, true));
@@ -77,6 +86,9 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
+            "src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj", "src/KNE.Scripting.Compiler/ScriptCompiler.cs",
+            "src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs", "src/KNE.Scripting.Compiler/SystemCallCompiler.cs",
+            "src/KNE.Scripting.Graph/ChoiceRequest.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
             "src/KNE.Scripting.Graph/CommandCatalog.cs", "src/KNE.Scripting.Graph/CommandPorts.cs",
             "src/KNE.Scripting.Graph/GraphDocument.cs", "src/KNE.Scripting.Graph/GraphNode.cs",

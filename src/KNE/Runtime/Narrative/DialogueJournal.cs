@@ -47,7 +47,7 @@ public sealed record DialogueJournalSnapshot(DialogueJournalPosition Position, l
 internal sealed class DialogueJournal
 {
     internal const int DefaultLimit = CommandDefaults.HistoryLimit;
-    internal const int MaximumLimit = 1000;
+    internal const int MaximumLimit = CommandDefaults.MaximumHistory;
     internal const int MaxText = 32_768;
     internal const int MaxCharacters = 350_000;
     private readonly List<DialogueHistoryEntry> entries = [];

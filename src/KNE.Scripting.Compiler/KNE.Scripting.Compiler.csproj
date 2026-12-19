@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>KNE</RootNamespace>
+    <!-- A single-file player must not require a separate symbols file. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
+  </ItemGroup>
+</Project>

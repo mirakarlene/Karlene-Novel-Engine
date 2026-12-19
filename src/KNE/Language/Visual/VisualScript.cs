@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -46,38 +44,9 @@ public sealed partial class VisualScript : GraphDocumentData
     /// <summary>Validates the graph and generates its named Lua function using the KNE API.</summary>
     /// <returns>Lua source for a complete, acyclic scene.</returns>
     public string Compile(bool editorPreview = false, bool subsystem = false) => IsVisualLua ? VisualLua.Compile(this) :
-        IsShader ? throw new InvalidDataException("Шейдер нельзя выполнять как сценарий Lua.") : CompileCore(editorPreview, subsystem);
+        IsShader ? throw new InvalidDataException("Шейдер нельзя выполнять как сценарий Lua.") : CompileScene(editorPreview, subsystem).Source;
 
-    private static string Literal(ScriptNode node)
-    {
-        if (node.ValueKind == ScriptValueKind.String) return Quote(node.Value);
-        if (node.ValueKind == ScriptValueKind.Boolean && bool.TryParse(node.Value, out bool boolean))
-            return boolean ? "true" : "false";
-        if (node.ValueKind == ScriptValueKind.Number &&
-            double.TryParse(node.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
-            double.IsFinite(number))
-            return number.ToString("R", CultureInfo.InvariantCulture);
-        Fail(node, "значение должно быть конечным числом (точка — разделитель) или true/false для логического типа");
-        return "";
-    }
-
-    // Escape bytes that Lua treats specially; JSON escaping is not Lua escaping (e.g. \uXXXX).
-    internal static string Quote(string value)
-    {
-        var result = new StringBuilder("\"");
-        foreach (char c in value)
-        {
-            if (c is '\\' or '"') result.Append('\\').Append(c);
-            else if (char.IsControl(c))
-                result.Append('\\').Append(((int)c).ToString("D3", CultureInfo.InvariantCulture));
-            else result.Append(c);
-        }
-
-        return result.Append('"').ToString();
-    }
-
-    private static void Fail(ScriptNode node, string message) =>
-        throw new InvalidDataException($"Блок «{node.Title}» ({node.Id}): {message}.");
+    internal static string Quote(string value) => LuaLiteral.Quote(value);
 }
 
 /// <summary>An editable command and its explicitly ordered output ports.</summary>

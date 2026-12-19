@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 namespace KNE;
 
-public sealed partial class VisualScript
+public partial class ScriptCompiler
 {
-    private static void ValidateAnchorScopes(Dictionary<string, ScriptNode> map, string start, HashSet<string> connectedTriggers)
+    private void ValidateAnchorScopes(Dictionary<string, GraphNode> map, string start, HashSet<string> connectedTriggers)
     {
         var contexts = map.Keys.ToDictionary(id => id, _ => new HashSet<(string Owner, string? Stop)>(), StringComparer.Ordinal);
         var pending = new Queue<(string Node, string Owner, string? Stop)>();
