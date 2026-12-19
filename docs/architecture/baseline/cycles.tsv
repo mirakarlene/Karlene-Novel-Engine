@@ -6,7 +6,7 @@ Editor+Player	KNE.CalculationCompiler	2	Language	Language	KNE.CalculationCompile
 Editor+Player	KNE.DialogueJournal	2	Runtime	Runtime	KNE.DialogueJournal	KNE.DialogueJournalSnapshot	Runtime/Narrative/DialogueJournal.cs:57
 Editor+Player	KNE.KrlCodeEditor	3	Language	Language	KNE.KrlCodeEditor	KNE.KrlCodeEditor.BracketRenderer	Language/KrlCodeEditor.cs:43
 Editor+Player	KNE.OpenAlTrack	2	Player	Player	KNE.OpenAlTrack	KNE.OpenAlTrack.CurrentDevice	Player/OpenAlTrack.cs:61
-Player	KNE.ProjectLifecycleEditor	2	Editor	Editor	KNE.ProjectLifecycleEditor	KNE.ProjectMetadataEditor	Editor/Workspace/ProjectLifecycleEditor.cs:81
+Player	KNE.ProjectLifecycleEditor	2	Editor	Editor	KNE.ProjectLifecycleEditor	KNE.ProjectMetadataEditor	Editor/Workspace/ProjectLifecycleEditor.cs:85
 Player	KNE.ProjectTranslationsWindow	2	Editor	Editor	KNE.ProjectTranslationsWindow	KNE.ProjectTranslationsWindow.Row	Editor/Dialogs/ProjectTranslationsWindow.xaml.cs:51
 Player	KNE.ScriptEditor	2	Editor	Editor	KNE.ScriptEditor	KNE.ScriptEditor.ChoiceDrag	Editor/Script/ScriptEditor.ChoiceRows.cs:203
 Editor+Player	KNE.ScriptImportConverter	2	Editor	Editor	KNE.ScriptImportConverter	KNE.ScriptImportConverter.RenPyParser	Editor/Dialogs/ScriptImportConverter.cs:47

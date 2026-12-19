@@ -3188,7 +3188,13 @@ Editor+Player	KNE.ProjectTreeNode	Public	Property	System.Boolean KNE.ProjectTree
 Editor+Player	KNE.ProjectTreeNode	Public	Property	System.Collections.Generic.List<KNE.ProjectTreeNode> KNE.ProjectTreeNode.Children
 Editor+Player	KNE.ProjectTreeNode	Public	Property	required System.String KNE.ProjectTreeNode.Name
 Editor+Player	KNE.ProjectTreeNode	Public	Property	required System.String KNE.ProjectTreeNode.RelativePath
-Editor+Player	KNE.ResourcePaths	Public	Method	static System.String KNE.ResourcePaths.Resolve(System.String, System.String, System.Boolean)
+Assets	KNE.ResourcePaths	Public	Method	static System.Boolean KNE.ResourcePaths.IsAudioExtension(System.String)
+Assets	KNE.ResourcePaths	Public	Method	static System.Boolean KNE.ResourcePaths.IsImageExtension(System.String)
+Assets	KNE.ResourcePaths	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.ResourcePaths.AudioExtensions.get
+Assets	KNE.ResourcePaths	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.ResourcePaths.ImageExtensions.get
+Assets	KNE.ResourcePaths	Public	Method	static System.String KNE.ResourcePaths.Resolve(System.String, System.String, System.Boolean)
+Assets	KNE.ResourcePaths	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.ResourcePaths.AudioExtensions
+Assets	KNE.ResourcePaths	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.ResourcePaths.ImageExtensions
 Editor+Player	KNE.RuntimeDebugger	Public	Method	KNE.RuntimeDebugger.RuntimeDebugger(System.Action<KNE.DebugSnapshot>)
 Editor+Player	KNE.RuntimeDebugger	Public	Method	System.Boolean KNE.RuntimeDebugger.Paused.get
 Editor+Player	KNE.RuntimeDebugger	Public	Method	System.Boolean KNE.RuntimeDebugger.ShouldPause(System.String, System.Int32, System.String)

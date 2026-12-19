@@ -4,6 +4,8 @@ Player	LICENSE-EXCEPTION
 Player	kne-source.files
 Player	src/Directory.Build.props
 Player	src/Directory.Packages.props
+Player	src/KNE.Assets/KNE.Assets.csproj
+Player	src/KNE.Assets/ResourcePaths.cs
 Player	src/KNE.Core/KNE.Core.csproj
 Player	src/KNE.Core/PathSafety.cs
 Player	src/KNE.Diagnostics/KNE.Diagnostics.csproj

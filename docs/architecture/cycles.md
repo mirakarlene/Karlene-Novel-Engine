@@ -6,9 +6,11 @@
 
 На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
 
-В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Diagnostics` и `KNE.Projects` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Core → Diagnostics → KNE.Projects → Scripting.Syntax. В обеих сборках 33 из 110 направлений между областями идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 33 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
+В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Diagnostics`, `KNE.Projects` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Assets → Core → Diagnostics → KNE.Projects → Scripting.Syntax. В обеих сборках 33 из 118 направлений между областями с учётом `Assets → Core` идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 33 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
 
 После выделения [KNE.Projects](projects.md) исчезло направление `Infrastructure → Projects` внутри хоста. `UserSettingsStore` по-прежнему использует `ProjectConfiguration.JsonOptions`, но получает их из независимой библиотеки. В папке `Projects` остались загрузчик, настройки движка и операции с файлами.
+
+После выделения [KNE.Assets](assets.md) проверки ресурсов обращаются к `PathSafety` через отдельную библиотеку. Число пар `Projects → Runtime` сократилось с десяти до семи. Состав циклических компонент типов не изменился. Для этого фильтр заставки создаётся в `ProjectLifecycleEditor`. Если поместить обращение к `ProjectLifecycle` в общие фильтры, они попадут в крупнейшую компоненту редактора.
 
 ## Обратные направления
 
@@ -22,7 +24,7 @@
 | Graphics → Editor | GraphicsAtlas → WelcomeArtCache | Оставить подбор графики приветствия в редакторе, передавать слою уже подготовленные данные |
 | Graphics → Player | GraphicsFrameClock → GameWindow | Передать политику учёта показанного кадра и убрать распознавание конкретного окна |
 | Graphics → Rendering | SceneAssetCache → GameplayUiConfiguration | Собирать список ресурсов интерфейса в представлении. Кеш получает ключи и их версии |
-| Infrastructure → Editor | RuntimeProfile → PreviewLocation | Преобразовывать координаты исходника на стороне потребителя. Настройки тем и горячих клавиш перенести к редактору |
+| Infrastructure → Editor | UserSettingsStore → BlockAccessibility | Оставить хранение настроек в инфраструктуре, описания блоков и их доступности перенести к редактору |
 | Infrastructure → Graphics | GraphMinimapSettings → GraphicsOption | Отделить данные настроек и допустимые значения от вспомогательного типа графического UI |
 | Infrastructure → Host | EngineLaunch → App | Передавать путь и способ запуска из точки входа с учётом переименованного плеера |
 | Infrastructure → Runtime | EngineDiagnostics → GameErrorReport | Вынести общие поля отчёта. Детали ошибок игры и плагинов формировать у источника |
@@ -41,7 +43,7 @@
 | Projects → Language | ProjectInfo → VisualLua | Контракт project.json вынести первым. Выбор парного файла и чтение графов оставить в службе загрузки |
 | Projects → Player | ProjectChangeMonitor → RuntimeStartupLog | Передавать правило обработки служебных файлов, сохранить видимость log.txt |
 | Projects → Rendering | EngineSettings → ThemePalettes | Отделить значения палитры проекта от построения визуальных ресурсов |
-| Projects → Runtime | AppearanceDocument → ResourcePaths | Начать с проверки путей ресурсов над Core. Состояние сессии отделить от настроек проекта |
+| Projects → Runtime | EngineSettings → RuntimeWindowSettings | Отделить описание параметров окна от их применения в запущенной сессии |
 | Rendering → Editor | SceneShaderPresenter → ScriptDocument | Передавать подготовленную программу шейдера. Поставщика темы задавать на уровне приложения |
 | Rendering → Player | SceneShaderPresenter → GameWindow | Заменить зависимость от окна параметрами области вывода и событиями жизненного цикла |
 | Runtime → Analysis | GameScripts → SceneNavigationSource | Передать общий индекс переходов и сведений о системных вызовах. Сохранить порядок предзагрузки |

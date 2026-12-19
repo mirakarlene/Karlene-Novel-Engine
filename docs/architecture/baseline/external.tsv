@@ -1964,6 +1964,7 @@ Editor+Player	Projects/ProjectImport.cs	System.Runtime
 Editor+Player	Projects/ProjectImport.cs	System.Text.Encoding.Extensions
 Editor+Player	Projects/ProjectLicenses.cs	System.Linq
 Editor+Player	Projects/ProjectLicenses.cs	System.Runtime
+Editor+Player	Projects/ProjectLifecycle.cs	System.Linq
 Editor+Player	Projects/ProjectLifecycle.cs	System.Runtime
 Editor+Player	Projects/ProjectLoader.cs	System.Collections
 Editor+Player	Projects/ProjectLoader.cs	System.Linq
@@ -2150,6 +2151,11 @@ Tests	ResourceCacheSettingsTests.cs	System.Runtime
 Tests	ResourceCacheSettingsTests.cs	System.Text.Json
 Tests	ResourceCacheSettingsTests.cs	xunit.assert
 Tests	ResourceCacheSettingsTests.cs	xunit.core
+Assets	ResourcePaths.cs	System.Linq
+Assets	ResourcePaths.cs	System.Runtime
+Tests	ResourcePathsTests.cs	System.Runtime
+Tests	ResourcePathsTests.cs	xunit.assert
+Tests	ResourcePathsTests.cs	xunit.core
 Tests	RevisionWorkspaceTests.cs	ICSharpCode.AvalonEdit
 Tests	RevisionWorkspaceTests.cs	PresentationCore
 Tests	RevisionWorkspaceTests.cs	PresentationFramework

@@ -202,7 +202,6 @@ Player	Game	Runtime	KNE.PluginParameter
 Player	Game	Runtime	KNE.PluginPermission
 Player	Game	Runtime	KNE.PluginPrivileges
 Player	Game	Runtime	KNE.ProcessGameSession
-Player	Game	Runtime	KNE.ResourcePaths
 Player	Game	Runtime	KNE.RuntimeDebugger
 Player	Game	Runtime	KNE.RuntimeWindowSettings
 Player	Game	Runtime	KNE.SceneCamera
@@ -427,7 +426,6 @@ Editor	KNE	Runtime	KNE.PluginParameter
 Editor	KNE	Runtime	KNE.PluginPermission
 Editor	KNE	Runtime	KNE.PluginPrivileges
 Editor	KNE	Runtime	KNE.ProcessGameSession
-Editor	KNE	Runtime	KNE.ResourcePaths
 Editor	KNE	Runtime	KNE.RuntimeDebugger
 Editor	KNE	Runtime	KNE.RuntimeWindowSettings
 Editor	KNE	Runtime	KNE.SceneCamera
@@ -449,6 +447,7 @@ Editor	KNE	Runtime	KNE.TriggerSettings
 Editor	KNE	Runtime	KNE.TriggerSignal
 Editor	KNE	Runtime	KNE.VisualAnimation
 Editor	KNE	Runtime	KNE.VisualMotion
+Assets	KNE.Assets	Assets	KNE.ResourcePaths
 Core	KNE.Core	Core	KNE.PathSafety
 Diagnostics	KNE.Diagnostics	Diagnostics	KNE.RuntimeProfile
 Diagnostics	KNE.Diagnostics	Diagnostics	KNE.RuntimeProfile.Timing

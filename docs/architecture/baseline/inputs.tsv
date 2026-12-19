@@ -398,6 +398,8 @@ Editor+Player	Rendering/WindowTriggerInput.cs
 Tests	RenderingSettingsUiRegressionTests.cs
 Tests	ResourceCacheBoundsTests.cs
 Tests	ResourceCacheSettingsTests.cs
+Assets	ResourcePaths.cs
+Tests	ResourcePathsTests.cs
 Tests	RevisionWorkspaceTests.cs
 Editor+Player	Runtime/CalculationRuntimeLua.cs
 Editor+Player	Runtime/Debugging/RemoteDebugProtocol.cs

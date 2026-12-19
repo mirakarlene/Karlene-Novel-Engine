@@ -36,6 +36,7 @@ Editor+Player	Analysis	KNE.SyntaxCheckRequest	Internal	-	Analysis/SyntaxCheckWor
 Editor+Player	Analysis	KNE.SyntaxCheckResult	Internal	-	Analysis/SyntaxCheckWorker.cs
 Editor+Player	Analysis	KNE.SyntaxCheckSession	Internal	-	Analysis/SyntaxCheckWorker.cs
 Editor+Player	Analysis	KNE.SyntaxCheckWorker	Internal	-	Analysis/SyntaxCheckWorker.cs
+Assets	Assets	KNE.ResourcePaths	Public	-	ResourcePaths.cs
 Editor+Player	Build	KNE.GameBuildExporter	Public	-	Build/GameBuildExporter.cs
 Editor+Player	Build	KNE.GameBuildResult	Public	-	Build/GameBuildExporter.cs
 Editor+Player	Build	KNE.MsixPackage	Internal	-	Build/MsixPackage.cs
@@ -158,6 +159,7 @@ Editor+Player	Editor	KNE.ScenePreview	Public	yes	Editor/Testing/ScenePreview.Inp
 Editor+Player	Editor	KNE.ScenePreview	Public	yes	Editor/Testing/ScenePreview.Narrative.cs
 Editor+Player	Editor	KNE.ScenePreview	Public	yes	Editor/Testing/ScenePreview.Ui.cs
 Editor+Player	Editor	KNE.ScenePreview	Public	yes	Editor/Testing/ScenePreview.xaml.cs
+Editor+Player	Editor	KNE.SceneResourceFilters	Internal	-	Editor/Workspace/ProjectFileFormats.cs
 Editor+Player	Editor	KNE.SceneTestSession	Public	-	Editor/Testing/SceneTestSession.cs
 Editor+Player	Editor	KNE.SceneTestSession.TestAction	Private	-	Editor/Testing/SceneTestSession.cs
 Editor+Player	Editor	KNE.SceneTestingWindow	Public	yes	Editor/Testing/SceneTestingWindow.Triggers.cs
@@ -594,7 +596,6 @@ Editor+Player	Runtime	KNE.PluginTemplates	Internal	-	Runtime/Plugins/PluginTempl
 Editor+Player	Runtime	KNE.ProcessGameSession	Public	-	Runtime/Worker/ProcessGameSession.cs
 Editor+Player	Runtime	KNE.ProjectOpening	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.RemoteDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
-Editor+Player	Runtime	KNE.ResourcePaths	Public	-	Runtime/State/SceneVisuals.cs
 Editor+Player	Runtime	KNE.RuntimeDebugger	Public	-	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime	KNE.RuntimeDiagnosticsLua	Internal	-	Runtime/RuntimeDiagnosticsLua.cs
 Editor+Player	Runtime	KNE.RuntimeWindowSettings	Public	-	Runtime/LuaRuntime.cs
@@ -810,6 +811,7 @@ Tests	Tests	KNE.Tests.RenderResourceLifetimeTests	Public	-	RenderResourceLifetim
 Tests	Tests	KNE.Tests.RenderingSettingsUiRegressionTests	Public	-	RenderingSettingsUiRegressionTests.cs
 Tests	Tests	KNE.Tests.ResourceCacheBoundsTests	Public	-	ResourceCacheBoundsTests.cs
 Tests	Tests	KNE.Tests.ResourceCacheSettingsTests	Public	-	ResourceCacheSettingsTests.cs
+Tests	Tests	KNE.Tests.ResourcePathsTests	Public	-	ResourcePathsTests.cs
 Tests	Tests	KNE.Tests.RevisionWorkspaceTests	Public	-	RevisionWorkspaceTests.cs
 Tests	Tests	KNE.Tests.RevisionWorkspaceTests.Fixture	Private	-	RevisionWorkspaceTests.cs
 Tests	Tests	KNE.Tests.RuntimeErrorUiTests	Public	-	RuntimeErrorUiTests.cs
