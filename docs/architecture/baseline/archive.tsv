@@ -6,6 +6,9 @@ Player	src/Directory.Build.props
 Player	src/Directory.Packages.props
 Player	src/KNE.Core/KNE.Core.csproj
 Player	src/KNE.Core/PathSafety.cs
+Player	src/KNE.Diagnostics/KNE.Diagnostics.csproj
+Player	src/KNE.Diagnostics/RuntimeProfile.cs
+Player	src/KNE.Diagnostics/StartupTiming.cs
 Player	src/KNE.Scripting.Syntax/InlineText.cs
 Player	src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj
 Player	src/KNE.Scripting.Syntax/LuaIndentation.cs
@@ -183,7 +186,6 @@ Player	src/KNE/Infrastructure/AssemblyInfo.cs
 Player	src/KNE/Infrastructure/Diagnostics/EngineDiagnostics.cs
 Player	src/KNE/Infrastructure/Diagnostics/EngineLaunch.cs
 Player	src/KNE/Infrastructure/Diagnostics/EngineRecoveryWindow.cs
-Player	src/KNE/Infrastructure/Diagnostics/RuntimeProfile.cs
 Player	src/KNE/Infrastructure/EditorInstance.cs
 Player	src/KNE/Infrastructure/EditorLauncher.cs
 Player	src/KNE/Infrastructure/EditorNotifications.cs
@@ -382,5 +384,4 @@ Player	src/KNE/Runtime/TriggerSettings.cs
 Player	src/KNE/Runtime/Worker/BoundedLineReader.cs
 Player	src/KNE/Runtime/Worker/LuaWorker.cs
 Player	src/KNE/Runtime/Worker/ProcessGameSession.cs
-Player	src/KNE/Runtime/Worker/StartupTiming.cs
 Player	src/global.json

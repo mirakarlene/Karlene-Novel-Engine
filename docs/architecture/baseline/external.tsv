@@ -286,6 +286,15 @@ Tests	DesignNavigationTests.cs	System.Runtime
 Tests	DesignNavigationTests.cs	WindowsBase
 Tests	DesignNavigationTests.cs	xunit.assert
 Tests	DesignNavigationTests.cs	xunit.core
+Tests	DiagnosticsContractTests.cs	System.Collections
+Tests	DiagnosticsContractTests.cs	System.Collections.Concurrent
+Tests	DiagnosticsContractTests.cs	System.Diagnostics.Tracing
+Tests	DiagnosticsContractTests.cs	System.Linq
+Tests	DiagnosticsContractTests.cs	System.Runtime
+Tests	DiagnosticsContractTests.cs	System.Text.Json
+Tests	DiagnosticsContractTests.cs	System.Threading.Tasks.Parallel
+Tests	DiagnosticsContractTests.cs	xunit.assert
+Tests	DiagnosticsContractTests.cs	xunit.core
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationCore
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationFramework
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	System.Runtime
@@ -1154,8 +1163,6 @@ Editor+Player	Infrastructure/Diagnostics/EngineLaunch.cs	System.Runtime
 Editor+Player	Infrastructure/Diagnostics/EngineRecoveryWindow.cs	PresentationCore
 Editor+Player	Infrastructure/Diagnostics/EngineRecoveryWindow.cs	PresentationFramework
 Editor+Player	Infrastructure/Diagnostics/EngineRecoveryWindow.cs	System.Runtime
-Editor+Player	Infrastructure/Diagnostics/RuntimeProfile.cs	System.Diagnostics.Tracing
-Editor+Player	Infrastructure/Diagnostics/RuntimeProfile.cs	System.Runtime
 Editor+Player	Infrastructure/EditorInstance.cs	System.Runtime
 Editor+Player	Infrastructure/EditorInstance.cs	System.Security.Cryptography
 Editor+Player	Infrastructure/EditorInstance.cs	System.Threading
@@ -2461,8 +2468,6 @@ Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Runtime
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Text.Encoding.Extensions
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Text.Json
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Threading
-Editor+Player	Runtime/Worker/StartupTiming.cs	System.Runtime
-Editor+Player	Runtime/Worker/StartupTiming.cs	System.Threading
 Tests	RuntimeErrorUiTests.cs	PresentationCore
 Tests	RuntimeErrorUiTests.cs	PresentationFramework
 Tests	RuntimeErrorUiTests.cs	System.Runtime
@@ -2477,6 +2482,8 @@ Tests	RuntimePreviewDiagnosticsTests.cs	System.Runtime
 Tests	RuntimePreviewDiagnosticsTests.cs	System.Text.Json
 Tests	RuntimePreviewDiagnosticsTests.cs	xunit.assert
 Tests	RuntimePreviewDiagnosticsTests.cs	xunit.core
+Diagnostics	RuntimeProfile.cs	System.Diagnostics.Tracing
+Diagnostics	RuntimeProfile.cs	System.Runtime
 Tests	SceneAssetCacheTests.cs	PresentationCore
 Tests	SceneAssetCacheTests.cs	System.Collections
 Tests	SceneAssetCacheTests.cs	System.Linq
@@ -2675,6 +2682,8 @@ Tests	StartupScriptsTests.cs	System.Runtime
 Tests	StartupScriptsTests.cs	System.Text.Json
 Tests	StartupScriptsTests.cs	xunit.assert
 Tests	StartupScriptsTests.cs	xunit.core
+Diagnostics	StartupTiming.cs	System.Runtime
+Diagnostics	StartupTiming.cs	System.Threading
 Tests	StateArrayTests.cs	System.Linq
 Tests	StateArrayTests.cs	System.Runtime
 Tests	StateArrayTests.cs	System.Text.Json

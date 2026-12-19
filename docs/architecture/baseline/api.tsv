@@ -3196,6 +3196,16 @@ Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Configu
 Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Control(System.String)
 Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Dispose()
 Editor+Player	KNE.RuntimeDebugger	Public	Property	System.Boolean KNE.RuntimeDebugger.Paused
+Diagnostics	KNE.RuntimeProfile	Public	Method	static KNE.RuntimeProfile.Timing KNE.RuntimeProfile.Measure(System.String, System.String, System.Int64, System.Int64, System.Int32)
+Diagnostics	KNE.RuntimeProfile	Public	Method	static KNE.RuntimeProfile.Timing KNE.RuntimeProfile.MeasureMessage(System.String, System.Int64, System.String)
+Diagnostics	KNE.RuntimeProfile	Public	Method	static System.Boolean KNE.RuntimeProfile.Enabled.get
+Diagnostics	KNE.RuntimeProfile	Public	Method	static void KNE.RuntimeProfile.RecordElapsed(System.String, System.String, System.Int64)
+Diagnostics	KNE.RuntimeProfile	Public	Method	static void KNE.RuntimeProfile.RecordPosition(System.Int64, System.String, System.Int32, System.String)
+Diagnostics	KNE.RuntimeProfile	Public	Method	static void KNE.RuntimeProfile.RecordResource(System.String, System.String, System.Int64)
+Diagnostics	KNE.RuntimeProfile	Public	NamedType	KNE.RuntimeProfile.Timing
+Diagnostics	KNE.RuntimeProfile	Public	Property	static System.Boolean KNE.RuntimeProfile.Enabled
+Diagnostics	KNE.RuntimeProfile.Timing	Public	Method	KNE.RuntimeProfile.Timing.Timing()
+Diagnostics	KNE.RuntimeProfile.Timing	Public	Method	void KNE.RuntimeProfile.Timing.Dispose()
 Editor+Player	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings KNE.RuntimeWindowSettings.<Clone>$()
 Editor+Player	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings.RuntimeWindowSettings(System.String, System.Int32, System.Int32, System.String)
 Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.Boolean KNE.RuntimeWindowSettings.Equals(KNE.RuntimeWindowSettings?)
@@ -4400,6 +4410,17 @@ Editor+Player	KNE.ShaderParameter	Public	Property	System.String KNE.ShaderParame
 Editor+Player	KNE.ShaderParameter	Public	Property	System.String KNE.ShaderParameter.Label
 Editor+Player	KNE.SpeakerColorPicker	Public	Method	KNE.SpeakerColorPicker.SpeakerColorPicker()
 Editor+Player	KNE.SpeakerColorPicker	Public	Method	void KNE.SpeakerColorPicker.InitializeComponent()
+Diagnostics	KNE.StartupPhases	Public	Method	KNE.StartupPhases.StartupPhases(KNE.StartupTrace?)
+Diagnostics	KNE.StartupPhases	Public	Method	KNE.StartupTrace? KNE.StartupPhases.Children.get
+Diagnostics	KNE.StartupPhases	Public	Method	void KNE.StartupPhases.Begin(System.String)
+Diagnostics	KNE.StartupPhases	Public	Method	void KNE.StartupPhases.Dispose()
+Diagnostics	KNE.StartupPhases	Public	Property	KNE.StartupTrace? KNE.StartupPhases.Children
+Diagnostics	KNE.StartupScope	Public	Method	KNE.StartupTrace KNE.StartupScope.Children.get
+Diagnostics	KNE.StartupScope	Public	Method	System.String? KNE.StartupScope.Detail.get
+Diagnostics	KNE.StartupScope	Public	Method	void KNE.StartupScope.Detail.set
+Diagnostics	KNE.StartupScope	Public	Method	void KNE.StartupScope.Dispose()
+Diagnostics	KNE.StartupScope	Public	Property	KNE.StartupTrace KNE.StartupScope.Children
+Diagnostics	KNE.StartupScope	Public	Property	System.String? KNE.StartupScope.Detail
 Editor+Player	KNE.StartupScript	Public	Method	KNE.StartupScript KNE.StartupScript.<Clone>$()
 Editor+Player	KNE.StartupScript	Public	Method	KNE.StartupScript.StartupScript(System.String, System.Int32, System.String)
 Editor+Player	KNE.StartupScript	Public	Method	System.Boolean KNE.StartupScript.Equals(KNE.StartupScript?)
@@ -4420,6 +4441,41 @@ Editor+Player	KNE.StartupScript	Public	Property	System.String KNE.StartupScript.
 Editor+Player	KNE.StartupScript	Public	Property	System.String KNE.StartupScript.Source
 Editor+Player	KNE.StartupScripts	Public	Method	static (System.Int32? Priority, System.String Source) KNE.StartupScripts.Declaration(System.String)
 Editor+Player	KNE.StartupScripts	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.StartupScript> KNE.StartupScripts.Plan(KNE.ProjectInfo)
+Diagnostics	KNE.StartupTiming	Public	Method	KNE.StartupTiming KNE.StartupTiming.<Clone>$()
+Diagnostics	KNE.StartupTiming	Public	Method	KNE.StartupTiming.StartupTiming(System.String, System.Int64, System.Int64, System.Int64, System.Int64, System.Int32, System.Int32, System.String?)
+Diagnostics	KNE.StartupTiming	Public	Method	System.Boolean KNE.StartupTiming.Equals(KNE.StartupTiming?)
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int32 KNE.StartupTiming.Id.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int32 KNE.StartupTiming.ParentId.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int64 KNE.StartupTiming.End.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int64 KNE.StartupTiming.EndWorkingSet.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int64 KNE.StartupTiming.Start.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.Int64 KNE.StartupTiming.StartWorkingSet.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.String KNE.StartupTiming.Name.get
+Diagnostics	KNE.StartupTiming	Public	Method	System.String? KNE.StartupTiming.Detail.get
+Diagnostics	KNE.StartupTiming	Public	Method	override System.Boolean KNE.StartupTiming.Equals(System.Object?)
+Diagnostics	KNE.StartupTiming	Public	Method	override System.Int32 KNE.StartupTiming.GetHashCode()
+Diagnostics	KNE.StartupTiming	Public	Method	override System.String KNE.StartupTiming.ToString()
+Diagnostics	KNE.StartupTiming	Public	Method	static System.Boolean KNE.StartupTiming.operator !=(KNE.StartupTiming?, KNE.StartupTiming?)
+Diagnostics	KNE.StartupTiming	Public	Method	static System.Boolean KNE.StartupTiming.operator ==(KNE.StartupTiming?, KNE.StartupTiming?)
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.Deconstruct(out System.String, out System.Int64, out System.Int64, out System.Int64, out System.Int64, out System.Int32, out System.Int32, out System.String?)
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.Detail.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.End.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.EndWorkingSet.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.Id.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.Name.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.ParentId.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.Start.init
+Diagnostics	KNE.StartupTiming	Public	Method	void KNE.StartupTiming.StartWorkingSet.init
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int32 KNE.StartupTiming.Id
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int32 KNE.StartupTiming.ParentId
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int64 KNE.StartupTiming.End
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int64 KNE.StartupTiming.EndWorkingSet
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int64 KNE.StartupTiming.Start
+Diagnostics	KNE.StartupTiming	Public	Property	System.Int64 KNE.StartupTiming.StartWorkingSet
+Diagnostics	KNE.StartupTiming	Public	Property	System.String KNE.StartupTiming.Name
+Diagnostics	KNE.StartupTiming	Public	Property	System.String? KNE.StartupTiming.Detail
+Diagnostics	KNE.StartupTrace	Public	Method	KNE.StartupScope KNE.StartupTrace.Stage(System.String)
+Diagnostics	KNE.StartupTrace	Public	Method	KNE.StartupTrace.StartupTrace(System.Action<KNE.StartupTiming>)
 Editor+Player	KNE.StoredProject	Public	Method	KNE.StoredProject KNE.StoredProject.<Clone>$()
 Editor+Player	KNE.StoredProject	Public	Method	KNE.StoredProject.StoredProject(System.String, System.Boolean, System.DateTimeOffset?)
 Editor+Player	KNE.StoredProject	Public	Method	System.Boolean KNE.StoredProject.Equals(KNE.StoredProject?)

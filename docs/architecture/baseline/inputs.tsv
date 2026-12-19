@@ -42,6 +42,7 @@ Tests	Compatibility/PluginTests.cs
 Tests	Compatibility/ReplayTests.cs
 Tests	ConnectedTriggerTests.cs
 Tests	DesignNavigationTests.cs
+Tests	DiagnosticsContractTests.cs
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs
 Editor+Player	Editor/Accessibility/AccessibilitySelectedConverter.cs
 Editor+Player	Editor/Accessibility/BlockAccessibility.cs
@@ -208,7 +209,6 @@ Editor+Player	Infrastructure/AssemblyInfo.cs
 Editor+Player	Infrastructure/Diagnostics/EngineDiagnostics.cs
 Editor+Player	Infrastructure/Diagnostics/EngineLaunch.cs
 Editor+Player	Infrastructure/Diagnostics/EngineRecoveryWindow.cs
-Editor+Player	Infrastructure/Diagnostics/RuntimeProfile.cs
 Editor+Player	Infrastructure/EditorInstance.cs
 Editor+Player	Infrastructure/EditorLauncher.cs
 Editor+Player	Infrastructure/EditorNotifications.cs
@@ -469,9 +469,9 @@ Editor+Player	Runtime/TriggerSettings.cs
 Editor+Player	Runtime/Worker/BoundedLineReader.cs
 Editor+Player	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime/Worker/ProcessGameSession.cs
-Editor+Player	Runtime/Worker/StartupTiming.cs
 Tests	RuntimeErrorUiTests.cs
 Tests	RuntimePreviewDiagnosticsTests.cs
+Diagnostics	RuntimeProfile.cs
 Tests	SceneAssetCacheTests.cs
 Tests	SceneLifecycleSettingsTests.cs
 Tests	SceneNavigatorTests.cs
@@ -499,6 +499,7 @@ Tests	ShaderRemovalTests.cs
 Tests	StartupErrorUiTests.cs
 Tests	StartupMediaTests.cs
 Tests	StartupScriptsTests.cs
+Diagnostics	StartupTiming.cs
 Tests	StateArrayTests.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs

@@ -204,14 +204,12 @@ Player	KNE.ProjectLifecycleEditor	Editor	KNE.ProjectLifecycleEditor
 Player	KNE.ProjectLifecycleEditor	Editor	KNE.ProjectMetadataEditor
 Player	KNE.ProjectTranslationsWindow	Editor	KNE.ProjectTranslationsWindow
 Player	KNE.ProjectTranslationsWindow	Editor	KNE.ProjectTranslationsWindow.Row
-Editor+Player	KNE.RuntimeProfile	Infrastructure	KNE.RuntimeProfile
-Editor+Player	KNE.RuntimeProfile	Infrastructure	KNE.RuntimeProfile.Timing
 Player	KNE.ScriptEditor	Editor	KNE.ScriptEditor
 Player	KNE.ScriptEditor	Editor	KNE.ScriptEditor.ChoiceDrag
 Editor+Player	KNE.ScriptImportConverter	Editor	KNE.ScriptImportConverter
 Editor+Player	KNE.ScriptImportConverter	Editor	KNE.ScriptImportConverter.RenPyParser
-Editor+Player	KNE.StartupScope	Runtime	KNE.StartupScope
-Editor+Player	KNE.StartupScope	Runtime	KNE.StartupTrace
+Diagnostics	KNE.StartupScope	Diagnostics	KNE.StartupScope
+Diagnostics	KNE.StartupScope	Diagnostics	KNE.StartupTrace
 Editor+Player	KNE.TriggerSettings	Runtime	KNE.TriggerSettings
 Editor+Player	KNE.TriggerSettings	Runtime	KNE.TriggerSignal
 Editor+Player	KNE.WindowsFileIcons	Editor	KNE.WindowsFileIcons

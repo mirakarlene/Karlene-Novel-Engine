@@ -460,6 +460,12 @@ Editor	KNE	Runtime	KNE.TriggerSignal
 Editor	KNE	Runtime	KNE.VisualAnimation
 Editor	KNE	Runtime	KNE.VisualMotion
 Core	KNE.Core	Core	KNE.PathSafety
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.RuntimeProfile
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.RuntimeProfile.Timing
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupPhases
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupScope
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupTiming
+Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupTrace
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineText
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextDocument
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextPause
