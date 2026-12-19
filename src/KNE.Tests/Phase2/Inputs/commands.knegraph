@@ -1,0 +1,8 @@
+{"Version":1,"FunctionName":"commands","Nodes":[
+  {"Id":"init","Kind":"Initialization","InitPriority":-10000},
+  {"Id":"start","Kind":"Start","Next":"set"},
+  {"Id":"set","Kind":"SetVariable","Variable":"score","Value":"2","Next":"math"},
+  {"Id":"math","Kind":"Formula","Calculation":{"Steps":[{"Name":"result","Expression":"score * 3"}]},"Next":"make"},
+  {"Id":"make","Kind":"CreateList","Logic":{"InitialValues":"[1,2]"},"Next":"end"},
+  {"Id":"end","Kind":"End"}
+]}

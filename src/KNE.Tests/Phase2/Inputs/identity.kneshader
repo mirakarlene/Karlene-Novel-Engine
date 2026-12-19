@@ -1,0 +1,4 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"texture","Kind":"ShaderTexture","Shader":{"Target":"scene"}},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"texture"}}}}
+]}

@@ -1,0 +1,10 @@
+{"Version":1,"FunctionName":"findings","Nodes":[
+  {"Id":"start","Kind":"Start","Next":"bg"},
+  {"Id":"bg","Kind":"Background","Path":"game/broken.png","Next":"missing"},
+  {"Id":"missing","Kind":"Background","Path":"game/none.png","Next":"input"},
+  {"Id":"input","Kind":"TextInput","Next":"pause"},
+  {"Id":"pause","Kind":"TextPause","Duration":61,"Next":"branch"},
+  {"Id":"branch","Kind":"Condition","Variable":"missing","Value":"1","True":"choose","False":"choose"},
+  {"Id":"choose","Kind":"Choice","Options":[{"Text":"","Target":"jump"},{"Text":"2","Target":"jump"},{"Text":"3","Target":"jump"},{"Text":"4","Target":"jump"},{"Text":"5","Target":"jump"}]},
+  {"Id":"jump","Kind":"GotoScene","Path":"nowhere"}
+]}

@@ -162,6 +162,26 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Graph_OldBinaryAndSourceUseTypedNodeProperties()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-b90ad87", isCollectible: true);
+        try
+        {
+            var old = LoadLegacyPlugin(loader, "KNE", "GraphContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyGraph")).Execute(context);
+            Assert.Equal("End:Boolean:NotEqual:Menu", context.Get("graph"));
+            context.Set("graph", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyGraph.cs", ReadContract("GraphContract", "LegacyGraph.cs.txt"), context);
+            Assert.Equal("End:Boolean:NotEqual:Menu", context.Get("graph"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -178,6 +198,7 @@ public sealed class PluginTests
         Assert.DoesNotContain("KNE.Scripting.Syntax", names);
         Assert.DoesNotContain("KNE.Projects", names);
         Assert.DoesNotContain("KNE.Assets", names);
+        Assert.DoesNotContain("KNE.Scripting.Graph", names);
         return assembly;
     }
 

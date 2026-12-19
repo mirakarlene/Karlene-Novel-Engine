@@ -1,0 +1,3 @@
+Inputs/** -text
+# Preserve mixed line endings as emitted by the Windows compilers and serializers.
+Expected/** -text whitespace=cr-at-eol

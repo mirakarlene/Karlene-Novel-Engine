@@ -1,0 +1,135 @@
+{
+  "Main": {
+    "Name": "main",
+    "Path": "game/scenes/main.krl",
+    "Line": 1
+  },
+  "Functions": [
+    {
+      "Name": "main",
+      "Path": "game/scenes/main.krl",
+      "Line": 1
+    }
+  ],
+  "Initialization": [
+    {
+      "Path": "game/scripts/z.lua",
+      "Priority": -10
+    },
+    {
+      "Path": "game/scripts/gamelogic.lua",
+      "Priority": 0
+    },
+    {
+      "Path": "game/scripts/a.lua",
+      "Priority": 10
+    }
+  ],
+  "Entries": [
+    {
+      "Key": "CF2962D57B68D07591268C1287B9A5221A6CCE65F422D694DC379EC178482750",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 1,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 1,
+        "GlobalFrameId": 1,
+        "BlockId": "code-D694DC379EC178482750"
+      }
+    },
+    {
+      "Key": "3388DE11317D09412D564F820A2A923EB880078951D3373545619B2798A730A4",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 2,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 2,
+        "GlobalFrameId": 2,
+        "BlockId": "code-373545619B2798A730A4"
+      }
+    },
+    {
+      "Key": "712418A5AF29FAEF3CAC69FDAC47719E3B3E59F0A258E2F5D073E3B97D7B2ECF",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 3,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 3,
+        "GlobalFrameId": 3,
+        "BlockId": "code-E2F5D073E3B97D7B2ECF"
+      }
+    },
+    {
+      "Key": "D310B44F2FE0AACE8C275D3BD394F983B909ACBA1F41F5CBD2FC70FF6B16C2CE",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 4,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 4,
+        "GlobalFrameId": 4,
+        "BlockId": "code-F5CBD2FC70FF6B16C2CE"
+      }
+    },
+    {
+      "Key": "57CC84861132436DD24B0E384779FDCCCA55B5BFB8A9C599D44E841B3697836B",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 3,
+      "NodeId": null,
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 5,
+        "GlobalFrameId": 5,
+        "BlockId": "code-C599D44E841B3697836B"
+      }
+    },
+    {
+      "Key": "021A2B70617858CC7B1A22A4440A0E981D3CF68F93282186C8609050DDC6B31E",
+      "File": "game/scripts/a.lua",
+      "Function": "<init>",
+      "FunctionLine": 0,
+      "Line": 1,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCRIPTS/A.LUA::<init>",
+        "SceneFrameId": 1,
+        "GlobalFrameId": 6,
+        "BlockId": "code-2186C8609050DDC6B31E"
+      }
+    },
+    {
+      "Key": "2E219469E78F329A7F5DF4A65F3C6C951AF9B52C21F4F6D721939810FA78AB66",
+      "File": "game/scripts/z.lua",
+      "Function": "<init>",
+      "FunctionLine": 0,
+      "Line": 1,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCRIPTS/Z.LUA::<init>",
+        "SceneFrameId": 1,
+        "GlobalFrameId": 7,
+        "BlockId": "code-F6D721939810FA78AB66"
+      }
+    }
+  ]
+}

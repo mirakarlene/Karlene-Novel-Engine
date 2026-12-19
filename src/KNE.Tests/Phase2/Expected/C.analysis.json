@@ -1,0 +1,28 @@
+{
+  "ProjectName": "Compatibility C",
+  "Findings": [
+    {
+      "Severity": "Information",
+      "Code": "KNE708",
+      "File": "engine/game.json",
+      "Line": null,
+      "Message": "Автосохранение отключено.",
+      "BlockId": null,
+      "Frame": null
+    }
+  ],
+  "Statistics": {
+    "Dialogues": 2,
+    "DialogueWords": 3,
+    "Characters": 1,
+    "ScenarioBlocks": 3,
+    "KrlLines": 10,
+    "LuaLines": 1,
+    "VisualLuaBlocks": 0
+  },
+  "ErrorCount": 0,
+  "WarningCount": 0,
+  "InformationCount": 1,
+  "RequiresBuildConfirmation": false,
+  "Text": "Анализ проекта KNE\nПроект: Compatibility C\nВремя: 1970-01-01T00:00:00.0000000+00:00\nОшибок: 0, предупреждений: 0, сообщений: 1\nРеплик: 2, слов в репликах: 3, персонажей: 1\nБлоков .knegraph и .kneshader: 3, строк .krl: 10, строк .lua: 1, блоков .vlua: 0\n\nСценарии не запускались. Предупреждения — статические эвристики, а не доказательство ошибки.\nДинамические пути, вычисляемые переходы и значения переменных требуют проверки в игре.\n\nСООБЩЕНИЕ KNE708 | engine/game.json | Автосохранение отключено.\r\n"
+}

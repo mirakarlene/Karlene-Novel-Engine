@@ -25,7 +25,9 @@ public sealed class PlayerTests
         try
         {
             window.Show();
-            for (int pass = 0; pass < 2; pass++)
+            // Keep the quick check for ordinary CI and use ten returns for the migration baseline.
+            int returns = Environment.GetEnvironmentVariable("KNE_PHASE2_MEASURE") == "1" ? 10 : 2;
+            for (int pass = 0; pass < returns; pass++)
             {
                 await Start(window);
                 var session = Assert.IsType<ProcessGameSession>(Field<IGameSession>(window, "runtime"));
@@ -38,7 +40,7 @@ public sealed class PlayerTests
                 Assert.False(Find<Border>(window, "DialoguePanel").IsVisible);
                 Assert.True(Find<Button>(window, "StartButton").IsEnabled);
             }
-            // The final return prepares a third worker even when the player never clicks again.
+            // The final return prepares another worker even when the player never clicks again.
             await Field<Task>(window, "openingPreparation").WaitAsync(TimeSpan.FromSeconds(20));
             var prepared = Assert.IsType<ProcessGameSession>(window.PreparedSession);
             workers.Add(Process.GetProcessById(prepared.WorkerProcessId!.Value));

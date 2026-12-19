@@ -1,0 +1,56 @@
+{
+  "ProjectName": "Compatibility B",
+  "Findings": [
+    {
+      "Severity": "Information",
+      "Code": "KNE708",
+      "File": "engine/game.json",
+      "Line": null,
+      "Message": "Автосохранение отключено.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE308",
+      "File": "game/scenes/main.krl",
+      "Line": 2,
+      "Message": "Значение переменной state.roll записывается, но нигде явно не читается.",
+      "BlockId": null,
+      "Frame": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 2,
+        "GlobalFrameId": 5,
+        "BlockId": "code-2D63BDB8EB9CAF973350"
+      }
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE316",
+      "File": "game/scenes/main.krl",
+      "Line": 5,
+      "Message": "Переменная state.answer читается без найденной инициализации и может содержать nil.",
+      "BlockId": null,
+      "Frame": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 5,
+        "GlobalFrameId": 8,
+        "BlockId": "code-A8C297CD8E557035C8B6"
+      }
+    }
+  ],
+  "Statistics": {
+    "Dialogues": 2,
+    "DialogueWords": 1,
+    "Characters": 0,
+    "ScenarioBlocks": 3,
+    "KrlLines": 8,
+    "LuaLines": 1,
+    "VisualLuaBlocks": 0
+  },
+  "ErrorCount": 0,
+  "WarningCount": 2,
+  "InformationCount": 1,
+  "RequiresBuildConfirmation": true,
+  "Text": "Анализ проекта KNE\nПроект: Compatibility B\nВремя: 1970-01-01T00:00:00.0000000+00:00\nОшибок: 0, предупреждений: 2, сообщений: 1\nРеплик: 2, слов в репликах: 1, персонажей: 0\nБлоков .knegraph и .kneshader: 3, строк .krl: 8, строк .lua: 1, блоков .vlua: 0\n\nСценарии не запускались. Предупреждения — статические эвристики, а не доказательство ошибки.\nДинамические пути, вычисляемые переходы и значения переменных требуют проверки в игре.\n\nСООБЩЕНИЕ KNE708 | engine/game.json | Автосохранение отключено.\r\nПРЕДУПРЕЖДЕНИЕ KNE308 | game/scenes/main.krl:2 | фрейм сцены 2, игры 5 | Значение переменной state.roll записывается, но нигде явно не читается.\r\nПРЕДУПРЕЖДЕНИЕ KNE316 | game/scenes/main.krl:5 | фрейм сцены 5, игры 8 | Переменная state.answer читается без найденной инициализации и может содержать nil.\r\n"
+}

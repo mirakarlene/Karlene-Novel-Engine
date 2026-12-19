@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyGraph : IKnePlugin
+{
+    // Force typed getters and setters into the IL, even when the enum constants are inlined.
+    public static string Check()
+    {
+        var scene = VisualScript.Create();
+        var node = scene.Nodes[2];
+        node.Kind = ScriptNodeKind.End;
+        node.ValueKind = ScriptValueKind.Boolean;
+        node.Comparison = ScriptComparison.NotEqual;
+        node.EndAction = ScriptEndAction.Menu;
+        var copy = VisualScript.Parse(scene.Serialize());
+        var end = copy.Nodes[2];
+        if (copy.Compile().Length == 0) throw new System.InvalidOperationException();
+        return $"{end.Kind}:{end.ValueKind}:{end.Comparison}:{end.EndAction}";
+    }
+
+    public void Execute(IPluginContext context) => context.Set("graph", Check());
+}

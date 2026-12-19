@@ -1,0 +1,5 @@
+{"Version":1,"FunctionName":"plugin_test","Nodes":[
+  {"Id":"start","Kind":"Start","Next":"p","TargetInputs":{"0":1}},
+  {"Id":"p","Kind":"Plugin","Plugin":{"BlockId":"test.command","Title":"Пример","Inputs":["a","b"],"Parameters":{"v":3}},"Options":[{"Text":"ok","Target":"end"}]},
+  {"Id":"end","Kind":"End"}
+]}

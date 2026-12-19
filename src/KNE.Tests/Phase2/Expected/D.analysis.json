@@ -1,0 +1,37 @@
+{
+  "ProjectName": "Compatibility D",
+  "Findings": [
+    {
+      "Severity": "Information",
+      "Code": "KNE708",
+      "File": "engine/game.json",
+      "Line": null,
+      "Message": "Автосохранение отключено.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE702",
+      "File": "game/scenes/main.knegraph",
+      "Line": null,
+      "Message": "Сцена длиннее 50 блоков и не разбита на подсистемы.",
+      "BlockId": null,
+      "Frame": null
+    }
+  ],
+  "Statistics": {
+    "Dialogues": 200,
+    "DialogueWords": 400,
+    "Characters": 0,
+    "ScenarioBlocks": 203,
+    "KrlLines": 0,
+    "LuaLines": 1,
+    "VisualLuaBlocks": 0
+  },
+  "ErrorCount": 0,
+  "WarningCount": 0,
+  "InformationCount": 2,
+  "RequiresBuildConfirmation": false,
+  "Text": "Анализ проекта KNE\nПроект: Compatibility D\nВремя: 1970-01-01T00:00:00.0000000+00:00\nОшибок: 0, предупреждений: 0, сообщений: 2\nРеплик: 200, слов в репликах: 400, персонажей: 0\nБлоков .knegraph и .kneshader: 203, строк .krl: 0, строк .lua: 1, блоков .vlua: 0\n\nСценарии не запускались. Предупреждения — статические эвристики, а не доказательство ошибки.\nДинамические пути, вычисляемые переходы и значения переменных требуют проверки в игре.\n\nСООБЩЕНИЕ KNE708 | engine/game.json | Автосохранение отключено.\r\nСООБЩЕНИЕ KNE702 | game/scenes/main.knegraph | Сцена длиннее 50 блоков и не разбита на подсистемы.\r\n"
+}

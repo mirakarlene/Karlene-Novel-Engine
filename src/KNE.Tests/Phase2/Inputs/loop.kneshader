@@ -1,0 +1,4 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"negative","Kind":"ShaderInvert","Shader":{"Inputs":{"Color":{"Node":"negative"}}}},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"negative"}}}}
+]}

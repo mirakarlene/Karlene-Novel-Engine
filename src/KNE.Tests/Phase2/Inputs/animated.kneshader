@@ -1,0 +1,7 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"time","Kind":"ShaderTime","Shader":{}},
+  {"Id":"gain","Kind":"ShaderFloat","Shader":{"Name":"strength","Values":{"min":0,"max":1,"x":1}}},
+  {"Id":"activate","Kind":"IncludeLua","Path":"game/scripts/gamelogic.lua"},
+  {"Id":"combine","Kind":"ShaderCombine","Shader":{"Inputs":{"R":{"Node":"time"},"G":{"Node":"gain"}}}},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"combine"}}}}
+]}

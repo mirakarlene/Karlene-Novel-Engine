@@ -1,0 +1,3067 @@
+{
+  "Main": {
+    "Name": "main",
+    "Path": "game/scenes/main.knegraph",
+    "Line": 1
+  },
+  "Functions": [
+    {
+      "Name": "main",
+      "Path": "game/scenes/main.knegraph",
+      "Line": 1
+    }
+  ],
+  "Initialization": [
+    {
+      "Path": "game/scripts/gamelogic.lua",
+      "Priority": 0
+    }
+  ],
+  "Entries": [
+    {
+      "Key": "265691641C9A3CF87364A191296D2EE2DCDCF301AAF574EB967E13E56FDD4E39",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 1017,
+      "NodeId": "start",
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 1,
+        "GlobalFrameId": 1,
+        "BlockId": "start"
+      }
+    },
+    {
+      "Key": "C9D1B9EEC97154B789868DD1F2236AA1ABBCF870C84948FB5DCEE3FD68F98602",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 7,
+      "NodeId": "answer",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 2,
+        "GlobalFrameId": 2,
+        "BlockId": "answer"
+      }
+    },
+    {
+      "Key": "655B64F1FD566F4CFABB20DA4FA5DB5A02000B3AB2B78449A68445C8B2008974",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 17,
+      "NodeId": "line1",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 3,
+        "GlobalFrameId": 3,
+        "BlockId": "line1"
+      }
+    },
+    {
+      "Key": "DFA18CFCD0D3002172FD07A5E205404173B3C60216F0154366E1C6125CBA801E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 572,
+      "NodeId": "line2",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 4,
+        "GlobalFrameId": 4,
+        "BlockId": "line2"
+      }
+    },
+    {
+      "Key": "569FCF96B447AEB30145286614397DCF0DDA6FC5C47F8DE5CC10F4BFC7430C5B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 632,
+      "NodeId": "line3",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 5,
+        "GlobalFrameId": 5,
+        "BlockId": "line3"
+      }
+    },
+    {
+      "Key": "D5D7AC6D68C7F3C1F757939EB0F45A038BEA82580FC4A7007F57A956DF0BED06",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 687,
+      "NodeId": "line4",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 6,
+        "GlobalFrameId": 6,
+        "BlockId": "line4"
+      }
+    },
+    {
+      "Key": "14914C9703503D29E69279B9737AC7EE5F8D20EFBD7608D84CE0B50211BD73D2",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 742,
+      "NodeId": "line5",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 7,
+        "GlobalFrameId": 7,
+        "BlockId": "line5"
+      }
+    },
+    {
+      "Key": "73173D52C20D5438E34F67E663A56C2C353B9C38A242F7CD352D2E721CE27B7A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 797,
+      "NodeId": "line6",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 8,
+        "GlobalFrameId": 8,
+        "BlockId": "line6"
+      }
+    },
+    {
+      "Key": "EEB60946C89387F9D1C64D7CCB5D06EDBA0D2CD12E11B4AB2F512F38D78DEB84",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 852,
+      "NodeId": "line7",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 9,
+        "GlobalFrameId": 9,
+        "BlockId": "line7"
+      }
+    },
+    {
+      "Key": "B2B9A31DD2DC30EC65384BBF1A61C08866C11CE8C2E88D3D61675A931C35B997",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 907,
+      "NodeId": "line8",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 10,
+        "GlobalFrameId": 10,
+        "BlockId": "line8"
+      }
+    },
+    {
+      "Key": "66D2BABA0868F539630BD9B3E241960E61503B505904C47D6FCBC3594F574F8F",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 962,
+      "NodeId": "line9",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 11,
+        "GlobalFrameId": 11,
+        "BlockId": "line9"
+      }
+    },
+    {
+      "Key": "CB7E53B3B60F893A15B95A22B88C7561A1B2CED65F62E6A4ADB5C717FC9C1BDC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 22,
+      "NodeId": "line10",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 12,
+        "GlobalFrameId": 12,
+        "BlockId": "line10"
+      }
+    },
+    {
+      "Key": "1DE5D7778BDDDB36DEB6CF238CC400D84EDE121F0D0823B3B81900FCFE9AC68A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 77,
+      "NodeId": "line11",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 13,
+        "GlobalFrameId": 13,
+        "BlockId": "line11"
+      }
+    },
+    {
+      "Key": "36B332AE7D13DFFC9C2BC30DAC680EA82503F619FF3B8EB65DB79B490CD1E0AE",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 132,
+      "NodeId": "line12",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 14,
+        "GlobalFrameId": 14,
+        "BlockId": "line12"
+      }
+    },
+    {
+      "Key": "E0638ADF95A632AF2745BB9E4B71FA2AAFFE7746DC5B39C14C0C3AE10C99C9E1",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 187,
+      "NodeId": "line13",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 15,
+        "GlobalFrameId": 15,
+        "BlockId": "line13"
+      }
+    },
+    {
+      "Key": "4F13F9D12CF6F9290951F5BC03B71507D0BF8B07518F71843A429DD5319A6AF8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 242,
+      "NodeId": "line14",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 16,
+        "GlobalFrameId": 16,
+        "BlockId": "line14"
+      }
+    },
+    {
+      "Key": "81B90A61293D27A4D1049F70232ECB16898ED02DBB9B6E9279BB8E00F0CE240B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 297,
+      "NodeId": "line15",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 17,
+        "GlobalFrameId": 17,
+        "BlockId": "line15"
+      }
+    },
+    {
+      "Key": "DEC7011DC25812302C331AA058F90B67298AB550A94E90EC5A9BE29DAC478985",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 352,
+      "NodeId": "line16",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 18,
+        "GlobalFrameId": 18,
+        "BlockId": "line16"
+      }
+    },
+    {
+      "Key": "0F5563F00932FF33E7D122B41C45AFA166404C47E907BC20F1A903627BB05EC3",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 407,
+      "NodeId": "line17",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 19,
+        "GlobalFrameId": 19,
+        "BlockId": "line17"
+      }
+    },
+    {
+      "Key": "2D728D2528E91E0DD83AC1AB99B730443C9D5670038AD5C6863FE73EAC5BB59E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 462,
+      "NodeId": "line18",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 20,
+        "GlobalFrameId": 20,
+        "BlockId": "line18"
+      }
+    },
+    {
+      "Key": "D2D397773DAFA1A7E61DAFD7A8765834CE4F0406C18709D4591A8F6C155BF3C7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 517,
+      "NodeId": "line19",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 21,
+        "GlobalFrameId": 21,
+        "BlockId": "line19"
+      }
+    },
+    {
+      "Key": "987287EAE3E8E19975612605E3DE4774C054351A54FD3A55D94B0AB3478636F2",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 577,
+      "NodeId": "line20",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 22,
+        "GlobalFrameId": 22,
+        "BlockId": "line20"
+      }
+    },
+    {
+      "Key": "26B55F6286C197347BB1EDF38A637378B37201BCCBC2B83D058D60590501286C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 587,
+      "NodeId": "line21",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 23,
+        "GlobalFrameId": 23,
+        "BlockId": "line21"
+      }
+    },
+    {
+      "Key": "18FA4C3BC437E9B05C6CC03FD001E35F31847A7D7B689C08EA3211B32E57E896",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 592,
+      "NodeId": "line22",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 24,
+        "GlobalFrameId": 24,
+        "BlockId": "line22"
+      }
+    },
+    {
+      "Key": "F36EB50320CA566F63EF3B108C9EB3F8C5DEDCD940114AF88F09ABD5679FB9D5",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 597,
+      "NodeId": "line23",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 25,
+        "GlobalFrameId": 25,
+        "BlockId": "line23"
+      }
+    },
+    {
+      "Key": "4F24C4C1AF573B15E1DA977DE1D82EB99842E0C899E4274D7BC7F964D21CC7D6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 602,
+      "NodeId": "line24",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 26,
+        "GlobalFrameId": 26,
+        "BlockId": "line24"
+      }
+    },
+    {
+      "Key": "69F1022458ACF5D75D2A7FBDFC7DC4957D4E815FEC1C67795C43AC10E8886F62",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 607,
+      "NodeId": "line25",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 27,
+        "GlobalFrameId": 27,
+        "BlockId": "line25"
+      }
+    },
+    {
+      "Key": "97AA1C1E8D82F148923BE9F40AB45026657B53DE4523B70C58C9BA686D2B79C7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 612,
+      "NodeId": "line26",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 28,
+        "GlobalFrameId": 28,
+        "BlockId": "line26"
+      }
+    },
+    {
+      "Key": "7D3504F9B00FECA10F7016BA886303E9AC1836C3326EB0B48C94CDBCBF33B368",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 617,
+      "NodeId": "line27",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 29,
+        "GlobalFrameId": 29,
+        "BlockId": "line27"
+      }
+    },
+    {
+      "Key": "2C09D6B7044400F95B01F9BF5C0E3F19757B5D59675F5CC8E64D026F38BC8864",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 622,
+      "NodeId": "line28",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 30,
+        "GlobalFrameId": 30,
+        "BlockId": "line28"
+      }
+    },
+    {
+      "Key": "03C02B7A2C096CF1F30E0643E116399CA85AA162A872FF43E5C4AD7C8F591B64",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 627,
+      "NodeId": "line29",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 31,
+        "GlobalFrameId": 31,
+        "BlockId": "line29"
+      }
+    },
+    {
+      "Key": "2ABE718B397AEF7D154C5385EBF6774540F553425E6AA26CEF642AF03A1D30F6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 637,
+      "NodeId": "line30",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 32,
+        "GlobalFrameId": 32,
+        "BlockId": "line30"
+      }
+    },
+    {
+      "Key": "22F8A25D5B993CDFABB6D47CAA60F51D4DC09534FC24065FDB913312DD09CF95",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 642,
+      "NodeId": "line31",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 33,
+        "GlobalFrameId": 33,
+        "BlockId": "line31"
+      }
+    },
+    {
+      "Key": "5FBBC28B52963CEA2218797A5A66EB2B5A4BA90B37917D0C3A99FB0C63D549B9",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 647,
+      "NodeId": "line32",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 34,
+        "GlobalFrameId": 34,
+        "BlockId": "line32"
+      }
+    },
+    {
+      "Key": "254B5A9DC4FA656DF0131BEA308D2D58EAA944C6CEC6F2ED6853DA13111C285F",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 652,
+      "NodeId": "line33",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 35,
+        "GlobalFrameId": 35,
+        "BlockId": "line33"
+      }
+    },
+    {
+      "Key": "0153E3B2822EA1994F632B4D886E3FD3372BB0F28D4A09F26B0AE3CC6FA468EE",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 657,
+      "NodeId": "line34",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 36,
+        "GlobalFrameId": 36,
+        "BlockId": "line34"
+      }
+    },
+    {
+      "Key": "1AC0E1B3B16B757CB8DB7373527155CE5816ADC59399A336B247A05928AA9BC3",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 662,
+      "NodeId": "line35",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 37,
+        "GlobalFrameId": 37,
+        "BlockId": "line35"
+      }
+    },
+    {
+      "Key": "23CFD58A325FBDFA66DBEA6BF1752E347D08C76A7B293919AC40C85FC440A752",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 667,
+      "NodeId": "line36",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 38,
+        "GlobalFrameId": 38,
+        "BlockId": "line36"
+      }
+    },
+    {
+      "Key": "C34C534F1AFA49EE647C874FB0E0552833C89E5F79DB584EF3C9255FCF65A429",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 672,
+      "NodeId": "line37",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 39,
+        "GlobalFrameId": 39,
+        "BlockId": "line37"
+      }
+    },
+    {
+      "Key": "269C4C4F6E8090723F74AB05EE649AF199F2F3044B5E95EF5147651F2667932C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 677,
+      "NodeId": "line38",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 40,
+        "GlobalFrameId": 40,
+        "BlockId": "line38"
+      }
+    },
+    {
+      "Key": "535A3816214901D2326944717E80031C153DF2221F270516826BEE1050AC912B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 682,
+      "NodeId": "line39",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 41,
+        "GlobalFrameId": 41,
+        "BlockId": "line39"
+      }
+    },
+    {
+      "Key": "58AC5193B7E8341737FB76496CC771FDA56549356DCCA872095A67485FC81D40",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 692,
+      "NodeId": "line40",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 42,
+        "GlobalFrameId": 42,
+        "BlockId": "line40"
+      }
+    },
+    {
+      "Key": "9416FEB3D72DF8B2C3B4464EB5D4FCD5167CC0F50A2A1DCEADF82B186BF26619",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 697,
+      "NodeId": "line41",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 43,
+        "GlobalFrameId": 43,
+        "BlockId": "line41"
+      }
+    },
+    {
+      "Key": "CF2C1F8CF7339A545CD180F9B58C1038CAC5DADA9E6F98584E17614884DB2908",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 702,
+      "NodeId": "line42",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 44,
+        "GlobalFrameId": 44,
+        "BlockId": "line42"
+      }
+    },
+    {
+      "Key": "BB6B1636579BFD6B386B3F7EF1BDE93A4C89AAF682A8A771634CD5CAC17A7559",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 707,
+      "NodeId": "line43",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 45,
+        "GlobalFrameId": 45,
+        "BlockId": "line43"
+      }
+    },
+    {
+      "Key": "620383229A5DA319AF363CAC82C69EB84F6D76531A7BA6F5DC5A7D5575A69598",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 712,
+      "NodeId": "line44",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 46,
+        "GlobalFrameId": 46,
+        "BlockId": "line44"
+      }
+    },
+    {
+      "Key": "C524DC839A4B84DA25503A592F843367C986FFF47F51522ED0158FDE8F5370FB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 717,
+      "NodeId": "line45",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 47,
+        "GlobalFrameId": 47,
+        "BlockId": "line45"
+      }
+    },
+    {
+      "Key": "A82F56480C18DAB454C7EEF3C595CC8293AFC73D3A6DDCE53F705E28BA4DC590",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 722,
+      "NodeId": "line46",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 48,
+        "GlobalFrameId": 48,
+        "BlockId": "line46"
+      }
+    },
+    {
+      "Key": "83AF08F009DD7983A59490CE49A3ADBCD01FCB2DDA5FEB0021D082976760CFA1",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 727,
+      "NodeId": "line47",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 49,
+        "GlobalFrameId": 49,
+        "BlockId": "line47"
+      }
+    },
+    {
+      "Key": "B078B0C825E7CB696B06343A314375BDE5D460806AE6FBEFB5556F9C7EBB8AEC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 732,
+      "NodeId": "line48",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 50,
+        "GlobalFrameId": 50,
+        "BlockId": "line48"
+      }
+    },
+    {
+      "Key": "434F13174CA30EDD8616F292C4D7BCC4EE664036BEE1CCCC4DC54ACABF818A28",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 737,
+      "NodeId": "line49",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 51,
+        "GlobalFrameId": 51,
+        "BlockId": "line49"
+      }
+    },
+    {
+      "Key": "3139013BD0E73E5F93FB5A08F26805349DA65945C18DD7A231CBD24DD0FA1E03",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 747,
+      "NodeId": "line50",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 52,
+        "GlobalFrameId": 52,
+        "BlockId": "line50"
+      }
+    },
+    {
+      "Key": "2645677DA7930E7C2819CBEE18448D4C6F92DF4159BD3DF8CB179F88AEE3E472",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 752,
+      "NodeId": "line51",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 53,
+        "GlobalFrameId": 53,
+        "BlockId": "line51"
+      }
+    },
+    {
+      "Key": "B7F0B9F4CCD6A1D31ED6441E1839D653ACBDE87D06191D3C8317E6F27AFC03E8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 757,
+      "NodeId": "line52",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 54,
+        "GlobalFrameId": 54,
+        "BlockId": "line52"
+      }
+    },
+    {
+      "Key": "D3139A77A02A63A40ED8A57D4967625B8E65D471670836D6494B146EF47D3006",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 762,
+      "NodeId": "line53",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 55,
+        "GlobalFrameId": 55,
+        "BlockId": "line53"
+      }
+    },
+    {
+      "Key": "4D311614D92A6B4DC704C856414C798C1F7EF17DE9FED0569DB9DD93EB63FFA9",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 767,
+      "NodeId": "line54",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 56,
+        "GlobalFrameId": 56,
+        "BlockId": "line54"
+      }
+    },
+    {
+      "Key": "239F9558778D94B0936BA4FB98DC21B052424A165EABF8989836D9216B7E229C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 772,
+      "NodeId": "line55",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 57,
+        "GlobalFrameId": 57,
+        "BlockId": "line55"
+      }
+    },
+    {
+      "Key": "BA9DD099ED472852041BBC0D02F5DAA50902FFAD9192BC54F2F03A0E3B248654",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 777,
+      "NodeId": "line56",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 58,
+        "GlobalFrameId": 58,
+        "BlockId": "line56"
+      }
+    },
+    {
+      "Key": "BEC8A2120135343FC8F81348F6D8A3DADD4937F777DFA1431D591A9290B164D7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 782,
+      "NodeId": "line57",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 59,
+        "GlobalFrameId": 59,
+        "BlockId": "line57"
+      }
+    },
+    {
+      "Key": "BDD822F38D07C4F87B3781C5A0B7329ABE9433522BFCF03C0E3A816D3D966977",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 787,
+      "NodeId": "line58",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 60,
+        "GlobalFrameId": 60,
+        "BlockId": "line58"
+      }
+    },
+    {
+      "Key": "4BC44C5F26E882CA8FDE3E2AEB0AA2C7961250D7D151F3000A052A8E096E8D70",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 792,
+      "NodeId": "line59",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 61,
+        "GlobalFrameId": 61,
+        "BlockId": "line59"
+      }
+    },
+    {
+      "Key": "DE39BD35DABFCDCC44237BF0FA5B2058CC55A9FE53259785D661BDA995E3ED65",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 802,
+      "NodeId": "line60",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 62,
+        "GlobalFrameId": 62,
+        "BlockId": "line60"
+      }
+    },
+    {
+      "Key": "78E7936B7A747B9A7460C33CD341490FB8E46F9C0819E58C995E7F06A4E5DE37",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 807,
+      "NodeId": "line61",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 63,
+        "GlobalFrameId": 63,
+        "BlockId": "line61"
+      }
+    },
+    {
+      "Key": "72797A29CD1F079471AC829F80FF7B1F80150933559C355E5632F002E6993153",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 812,
+      "NodeId": "line62",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 64,
+        "GlobalFrameId": 64,
+        "BlockId": "line62"
+      }
+    },
+    {
+      "Key": "041D378F88E92B165A5ACE9915325A29A564344963275E0D23DF1AEEEA4261DF",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 817,
+      "NodeId": "line63",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 65,
+        "GlobalFrameId": 65,
+        "BlockId": "line63"
+      }
+    },
+    {
+      "Key": "2226616FB1CFD510E3C64F612FB310267306EF93FE7648ADDE91CDC5BA5C2B77",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 822,
+      "NodeId": "line64",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 66,
+        "GlobalFrameId": 66,
+        "BlockId": "line64"
+      }
+    },
+    {
+      "Key": "A4246B3A248F078F22672EE94A2DA643EE4441ECEBD773A65A5B4ECDD31FBC25",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 827,
+      "NodeId": "line65",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 67,
+        "GlobalFrameId": 67,
+        "BlockId": "line65"
+      }
+    },
+    {
+      "Key": "076DE3CAE5D9738E064F67ED7373404A2056A93807EFF6BEDB2ED932C5F9BC85",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 832,
+      "NodeId": "line66",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 68,
+        "GlobalFrameId": 68,
+        "BlockId": "line66"
+      }
+    },
+    {
+      "Key": "B171C0BF877190844D91BDBD1A08B550B70EAC4C3487DE417EBA877FC222B970",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 837,
+      "NodeId": "line67",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 69,
+        "GlobalFrameId": 69,
+        "BlockId": "line67"
+      }
+    },
+    {
+      "Key": "A7F22F34E66C3A6B59C88873FFFACC6070C5B68D0BA422566406B3B14B62C12E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 842,
+      "NodeId": "line68",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 70,
+        "GlobalFrameId": 70,
+        "BlockId": "line68"
+      }
+    },
+    {
+      "Key": "9E545354AF43200C7E029670913B74F26E42BD720A52D0BBDE194F1E78B29909",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 847,
+      "NodeId": "line69",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 71,
+        "GlobalFrameId": 71,
+        "BlockId": "line69"
+      }
+    },
+    {
+      "Key": "43E1E77BFEE6DB46D874477691310D851FF3C0C5B344BA43F7C701A3DC1C59E0",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 857,
+      "NodeId": "line70",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 72,
+        "GlobalFrameId": 72,
+        "BlockId": "line70"
+      }
+    },
+    {
+      "Key": "541F1FAC8343A9CEBCB439EF4466F1490EC41D7FDE8D0F9E34CF4B852FB8D38D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 862,
+      "NodeId": "line71",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 73,
+        "GlobalFrameId": 73,
+        "BlockId": "line71"
+      }
+    },
+    {
+      "Key": "6B8B6A07F78A6B3C52FA6F4731C8ADCA89221E6181393E529EEE2ABFDEAE88FF",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 867,
+      "NodeId": "line72",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 74,
+        "GlobalFrameId": 74,
+        "BlockId": "line72"
+      }
+    },
+    {
+      "Key": "43B302D5CAF0F566982FCE45C403A41B34534CB61813D04AE8FAC5CA87ACE97D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 872,
+      "NodeId": "line73",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 75,
+        "GlobalFrameId": 75,
+        "BlockId": "line73"
+      }
+    },
+    {
+      "Key": "D9D0259F75DE483B1C3496976E95EBDE46DCD85BBBFC7DA60761A04395D99620",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 877,
+      "NodeId": "line74",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 76,
+        "GlobalFrameId": 76,
+        "BlockId": "line74"
+      }
+    },
+    {
+      "Key": "D3C68D2AA9E74B0205AEDF07183EA4E016F548A29AE50131A777A440396A26D1",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 882,
+      "NodeId": "line75",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 77,
+        "GlobalFrameId": 77,
+        "BlockId": "line75"
+      }
+    },
+    {
+      "Key": "1FBC23B6F7F9A2F2C3761557B0F91EE9432C16AE9C18BBA74B2BD58679A4777B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 887,
+      "NodeId": "line76",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 78,
+        "GlobalFrameId": 78,
+        "BlockId": "line76"
+      }
+    },
+    {
+      "Key": "496105C24FFAD177680427CEE4ECDFA37B319971E1778BAE5EE7D0655C6140FE",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 892,
+      "NodeId": "line77",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 79,
+        "GlobalFrameId": 79,
+        "BlockId": "line77"
+      }
+    },
+    {
+      "Key": "5542530C3754E75B0990DB419D36BDDF6C7C3997466BC32023C8E7909F9C3470",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 897,
+      "NodeId": "line78",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 80,
+        "GlobalFrameId": 80,
+        "BlockId": "line78"
+      }
+    },
+    {
+      "Key": "A4CB1A7D30BBD42EEEB0D2EA801833C3996A6787DA44E226A6F74BB112AED166",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 902,
+      "NodeId": "line79",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 81,
+        "GlobalFrameId": 81,
+        "BlockId": "line79"
+      }
+    },
+    {
+      "Key": "F7559CA3BAC0217A5041A812B758B610AD8D92C94EF7FD1D364205C971D28043",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 912,
+      "NodeId": "line80",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 82,
+        "GlobalFrameId": 82,
+        "BlockId": "line80"
+      }
+    },
+    {
+      "Key": "7DC2788AEDB30404CF1D30BDB06E0E22D4920786D5C2B0ADAB7D5C66EA9C5542",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 917,
+      "NodeId": "line81",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 83,
+        "GlobalFrameId": 83,
+        "BlockId": "line81"
+      }
+    },
+    {
+      "Key": "FB06DBDFAF2F0D20A95C9D3B37F19F216C53B9591F7675A53D6EC704FA7D1095",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 922,
+      "NodeId": "line82",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 84,
+        "GlobalFrameId": 84,
+        "BlockId": "line82"
+      }
+    },
+    {
+      "Key": "49C918D2333976A1358CF576A1185AA1841230B407C6570CCC746DE19E283D75",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 927,
+      "NodeId": "line83",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 85,
+        "GlobalFrameId": 85,
+        "BlockId": "line83"
+      }
+    },
+    {
+      "Key": "F655307CC3AF5BE0346332EBE1ADFAE7EE145E21D6878C82F9A41068957667FC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 932,
+      "NodeId": "line84",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 86,
+        "GlobalFrameId": 86,
+        "BlockId": "line84"
+      }
+    },
+    {
+      "Key": "70A2DCD85AB18E29D13F177F05DFD8CC07370F9E4F98306418C720DD1768162C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 937,
+      "NodeId": "line85",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 87,
+        "GlobalFrameId": 87,
+        "BlockId": "line85"
+      }
+    },
+    {
+      "Key": "DF570646A43352122F1E5EA639F5B68E845E42D1D1744C5C53D4B9A42E0F628C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 942,
+      "NodeId": "line86",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 88,
+        "GlobalFrameId": 88,
+        "BlockId": "line86"
+      }
+    },
+    {
+      "Key": "A6560F95BDEC83D2E9E83C8295EADE047AFBB2F00600B227063BBFA75F509172",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 947,
+      "NodeId": "line87",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 89,
+        "GlobalFrameId": 89,
+        "BlockId": "line87"
+      }
+    },
+    {
+      "Key": "3E566E97B848E1C17116BC709E92E67C4C696531F340665EDBCB25C775E2DB7E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 952,
+      "NodeId": "line88",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 90,
+        "GlobalFrameId": 90,
+        "BlockId": "line88"
+      }
+    },
+    {
+      "Key": "36B03780F46335FE782DE06DEA1851BB5C20F4BD35BBD55F2A4E1CC09DA9A7AE",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 957,
+      "NodeId": "line89",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 91,
+        "GlobalFrameId": 91,
+        "BlockId": "line89"
+      }
+    },
+    {
+      "Key": "780D995FBCBD0C4DDD6E48D0AEE9A0E78752DD07B7BD8D33F32F05DD87DBDBE5",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 967,
+      "NodeId": "line90",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 92,
+        "GlobalFrameId": 92,
+        "BlockId": "line90"
+      }
+    },
+    {
+      "Key": "E8D618A7C68E3BF7EF8A36389C453EEF6266E8255297209CE47888F933E00EB7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 972,
+      "NodeId": "line91",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 93,
+        "GlobalFrameId": 93,
+        "BlockId": "line91"
+      }
+    },
+    {
+      "Key": "6C3CCACE22531649A6C0ECAF658D4EF8D5775794EDD57A8068C546324064789A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 977,
+      "NodeId": "line92",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 94,
+        "GlobalFrameId": 94,
+        "BlockId": "line92"
+      }
+    },
+    {
+      "Key": "A5F82B12FC2B51E30C065A888FEE7DC03D299EE46C2AA11265555AEF07F61556",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 982,
+      "NodeId": "line93",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 95,
+        "GlobalFrameId": 95,
+        "BlockId": "line93"
+      }
+    },
+    {
+      "Key": "CD9C99B4FB39552C3487005AF3FC9EC170F6AD987BEA99190EC14EA2AD46ACF9",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 987,
+      "NodeId": "line94",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 96,
+        "GlobalFrameId": 96,
+        "BlockId": "line94"
+      }
+    },
+    {
+      "Key": "6A2140066BAD819D5976650298B1D96233B6E56575B28C85295B8EFD42145AE2",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 992,
+      "NodeId": "line95",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 97,
+        "GlobalFrameId": 97,
+        "BlockId": "line95"
+      }
+    },
+    {
+      "Key": "D75C3347ED6BF5E571B26B7FD0FFBF93C720F88584A4BC33841BD69CAFD059E4",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 997,
+      "NodeId": "line96",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 98,
+        "GlobalFrameId": 98,
+        "BlockId": "line96"
+      }
+    },
+    {
+      "Key": "EA285EDBDE373EDE3E119145A9C17CC8BB88FF2BCCF36531A7A73DD7B022BCDB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 1002,
+      "NodeId": "line97",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 99,
+        "GlobalFrameId": 99,
+        "BlockId": "line97"
+      }
+    },
+    {
+      "Key": "3D953A5F9C4CB97CADAE2095AFEFBAD05FA3284DF45EE7D0A5370685B375F111",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 1007,
+      "NodeId": "line98",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 100,
+        "GlobalFrameId": 100,
+        "BlockId": "line98"
+      }
+    },
+    {
+      "Key": "37B5F19D9E239AD26A32FF5560B06745204FBEF06413742AF7D7398C4C1A200A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 1012,
+      "NodeId": "line99",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 101,
+        "GlobalFrameId": 101,
+        "BlockId": "line99"
+      }
+    },
+    {
+      "Key": "2881B204F9F0567A86132A8A7F95491DC296ABCDB734EE51DF0B659D886EE529",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 27,
+      "NodeId": "line100",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 102,
+        "GlobalFrameId": 102,
+        "BlockId": "line100"
+      }
+    },
+    {
+      "Key": "9EEA24B4D51ABD3C859CA5ED7A9C1C40053EAA7CA5106D96D65345FEFC1B1C94",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 32,
+      "NodeId": "line101",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 103,
+        "GlobalFrameId": 103,
+        "BlockId": "line101"
+      }
+    },
+    {
+      "Key": "2EF4E704286BC2FFFDEB1064E294D6106597213C609FF58D7B7C89020543330D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 37,
+      "NodeId": "line102",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 104,
+        "GlobalFrameId": 104,
+        "BlockId": "line102"
+      }
+    },
+    {
+      "Key": "3C389CD1490692042B08A103E2E6DC29114F6557D455DD97D0343C54AD1F47D2",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 42,
+      "NodeId": "line103",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 105,
+        "GlobalFrameId": 105,
+        "BlockId": "line103"
+      }
+    },
+    {
+      "Key": "36F58335C49DE089D36617CEE6D7C194C9D0FEAC979F59A197D39FE9CC740F0D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 47,
+      "NodeId": "line104",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 106,
+        "GlobalFrameId": 106,
+        "BlockId": "line104"
+      }
+    },
+    {
+      "Key": "D7506289F61ABD870C51E120B22ED9215FBB22AC6504A5163B8015673CA9C018",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 52,
+      "NodeId": "line105",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 107,
+        "GlobalFrameId": 107,
+        "BlockId": "line105"
+      }
+    },
+    {
+      "Key": "FFD094FA28BB067A1F277FA4D5A659808932A6E0D47AF8AB3F1A76310F4C8360",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 57,
+      "NodeId": "line106",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 108,
+        "GlobalFrameId": 108,
+        "BlockId": "line106"
+      }
+    },
+    {
+      "Key": "5A722C8BA1D58832B533CC0BD4C87A7B45AD5099A653F6457CED0DA8A3EDD41A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 62,
+      "NodeId": "line107",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 109,
+        "GlobalFrameId": 109,
+        "BlockId": "line107"
+      }
+    },
+    {
+      "Key": "67FC12332CA3811F9516F427BBB6D92D6C72333A4D1C8383F1DA3AFDE8F53989",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 67,
+      "NodeId": "line108",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 110,
+        "GlobalFrameId": 110,
+        "BlockId": "line108"
+      }
+    },
+    {
+      "Key": "CFDC0D96FEAF2EDE4F150B1D214C3A0C5EC8F3AD25C98BAE834A783B682F5073",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 72,
+      "NodeId": "line109",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 111,
+        "GlobalFrameId": 111,
+        "BlockId": "line109"
+      }
+    },
+    {
+      "Key": "4BB485F059361B7D553C40D47A24BE679979E6DAFDD367C97D1693811818F321",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 82,
+      "NodeId": "line110",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 112,
+        "GlobalFrameId": 112,
+        "BlockId": "line110"
+      }
+    },
+    {
+      "Key": "643B4E3F27D6AF22C9F16FB93CEB04D74698F2B4C36D6CD3FA17B21FE6C6B34D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 87,
+      "NodeId": "line111",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 113,
+        "GlobalFrameId": 113,
+        "BlockId": "line111"
+      }
+    },
+    {
+      "Key": "DC7E369DA28EFF82A8FA4DE27CB126B847E2A46D76ABB23D91B1BBCEEB42E8E8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 92,
+      "NodeId": "line112",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 114,
+        "GlobalFrameId": 114,
+        "BlockId": "line112"
+      }
+    },
+    {
+      "Key": "609FE7EF1A4F4C85E0CBC44CCE3FED7012D953231104848826A99CE6BFC54C4F",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 97,
+      "NodeId": "line113",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 115,
+        "GlobalFrameId": 115,
+        "BlockId": "line113"
+      }
+    },
+    {
+      "Key": "8C3314EEB76A0746093F40701AF99BC93282CF7861DD99E247F905E35DBD2024",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 102,
+      "NodeId": "line114",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 116,
+        "GlobalFrameId": 116,
+        "BlockId": "line114"
+      }
+    },
+    {
+      "Key": "62370473D729214B4DDACEB1A04C257893E2D2B8C51A4CEC4EDA5C79972C523D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 107,
+      "NodeId": "line115",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 117,
+        "GlobalFrameId": 117,
+        "BlockId": "line115"
+      }
+    },
+    {
+      "Key": "0BF57213EFDF40CD08A0B4F7099F1F9D0B4AAFA74ABC3D8A189A15F867667CE0",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 112,
+      "NodeId": "line116",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 118,
+        "GlobalFrameId": 118,
+        "BlockId": "line116"
+      }
+    },
+    {
+      "Key": "EE3B27C9B1A838054A09FAF56D7FEC81856B7E86137684F50007D4C799A484B1",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 117,
+      "NodeId": "line117",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 119,
+        "GlobalFrameId": 119,
+        "BlockId": "line117"
+      }
+    },
+    {
+      "Key": "4AB322B44D4D8B3E6E68BAF2B271D97C310CAC22DA39161CEE118E23D56F4BC6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 122,
+      "NodeId": "line118",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 120,
+        "GlobalFrameId": 120,
+        "BlockId": "line118"
+      }
+    },
+    {
+      "Key": "AA766A21DE20B33FE3FDCF820C63C465C51E1463B8ABEFCA68AF091A47C84BE6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 127,
+      "NodeId": "line119",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 121,
+        "GlobalFrameId": 121,
+        "BlockId": "line119"
+      }
+    },
+    {
+      "Key": "F82584C94049E72B0E5BFFADD584833F45748F5CD0653E5E1EAF040B4A2A01FC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 137,
+      "NodeId": "line120",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 122,
+        "GlobalFrameId": 122,
+        "BlockId": "line120"
+      }
+    },
+    {
+      "Key": "1EED865F963246FF0F8CDD6C48CD30D310B8191ADC652E40DFA75B36B84B92C7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 142,
+      "NodeId": "line121",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 123,
+        "GlobalFrameId": 123,
+        "BlockId": "line121"
+      }
+    },
+    {
+      "Key": "5B02ED62852A234CEFFFF32715CE71BB1B649D3BA248ED682AC815D426B24CDA",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 147,
+      "NodeId": "line122",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 124,
+        "GlobalFrameId": 124,
+        "BlockId": "line122"
+      }
+    },
+    {
+      "Key": "84C08DE19F63E34B8E8B95A2719592CC551AA47675FFEA0A4D4D12E9F5516FBE",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 152,
+      "NodeId": "line123",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 125,
+        "GlobalFrameId": 125,
+        "BlockId": "line123"
+      }
+    },
+    {
+      "Key": "546166DFE7B188DCF4D8EBE53330E929BAC6349608CE477AB5FA2E478676AD96",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 157,
+      "NodeId": "line124",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 126,
+        "GlobalFrameId": 126,
+        "BlockId": "line124"
+      }
+    },
+    {
+      "Key": "C11D499F3588B6C0DC9974BE59E49DD69697DB3D94FA0A6AE968AFC3F1E72CA7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 162,
+      "NodeId": "line125",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 127,
+        "GlobalFrameId": 127,
+        "BlockId": "line125"
+      }
+    },
+    {
+      "Key": "4946B1FC22C4E4BC952F5C6F435225572C3C3B42BA62AFA55C58BD4B0623CA41",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 167,
+      "NodeId": "line126",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 128,
+        "GlobalFrameId": 128,
+        "BlockId": "line126"
+      }
+    },
+    {
+      "Key": "7A957029B1D47B0FD0BEE60E023658E9B84BE31BB8F7756BF9C5DDDF5EBA554E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 172,
+      "NodeId": "line127",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 129,
+        "GlobalFrameId": 129,
+        "BlockId": "line127"
+      }
+    },
+    {
+      "Key": "E1A8390949455CADF522850BF42755C5CF10DDB86A0CB5BF8B93D9A6596F7948",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 177,
+      "NodeId": "line128",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 130,
+        "GlobalFrameId": 130,
+        "BlockId": "line128"
+      }
+    },
+    {
+      "Key": "EE48CB3BC2ED22E0D156E9ACE3972FB5F90F6E0BE7663B6ED432E9C84BDDDC5B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 182,
+      "NodeId": "line129",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 131,
+        "GlobalFrameId": 131,
+        "BlockId": "line129"
+      }
+    },
+    {
+      "Key": "D94FF8E162B9244EDCC65FE970CFCDF7C83289DA73415AF124DB3C65E13DF3B6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 192,
+      "NodeId": "line130",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 132,
+        "GlobalFrameId": 132,
+        "BlockId": "line130"
+      }
+    },
+    {
+      "Key": "7D1C1034E49E335B2F9D1AE2D8E49C1F75B4C57E64A2E38E01C7937EDB89455D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 197,
+      "NodeId": "line131",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 133,
+        "GlobalFrameId": 133,
+        "BlockId": "line131"
+      }
+    },
+    {
+      "Key": "3761DC4D8E0066FC2967438608E4CF44B7F9D6FDEAFEAB475F91592B08468622",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 202,
+      "NodeId": "line132",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 134,
+        "GlobalFrameId": 134,
+        "BlockId": "line132"
+      }
+    },
+    {
+      "Key": "4DE7F78A3C31DA08EDDD805C8ECAD58B6A30428E406820593D8000AD1FEA4734",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 207,
+      "NodeId": "line133",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 135,
+        "GlobalFrameId": 135,
+        "BlockId": "line133"
+      }
+    },
+    {
+      "Key": "FC937D063A6CB2D5E6792A6096A83D06571ECF6F62718C7DA1A6A704D8BC9167",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 212,
+      "NodeId": "line134",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 136,
+        "GlobalFrameId": 136,
+        "BlockId": "line134"
+      }
+    },
+    {
+      "Key": "75E52D97B4EF7FD7085EA2530C81C91D8421B28988F26C39FA070C2BB48F2D3E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 217,
+      "NodeId": "line135",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 137,
+        "GlobalFrameId": 137,
+        "BlockId": "line135"
+      }
+    },
+    {
+      "Key": "98F4399804DE4BB0E76E4A903E2629CBB49043B3C5EE3533E9C34A342F7B8216",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 222,
+      "NodeId": "line136",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 138,
+        "GlobalFrameId": 138,
+        "BlockId": "line136"
+      }
+    },
+    {
+      "Key": "2F32784183F4F88A6DB6519B33B0BD171EBCF27E3192E4C59DB8B3C7A8798A1F",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 227,
+      "NodeId": "line137",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 139,
+        "GlobalFrameId": 139,
+        "BlockId": "line137"
+      }
+    },
+    {
+      "Key": "8DD0FC0F517E6FCF4C613F376E8EC34ED586B0C482112E964BB1BF4638A20BF8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 232,
+      "NodeId": "line138",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 140,
+        "GlobalFrameId": 140,
+        "BlockId": "line138"
+      }
+    },
+    {
+      "Key": "6472713853EF71DE961D36917CB66ED367E139D03C0328DD01580F3B99218F2B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 237,
+      "NodeId": "line139",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 141,
+        "GlobalFrameId": 141,
+        "BlockId": "line139"
+      }
+    },
+    {
+      "Key": "D5F20014E8553095CC1A6356841DBF855DC77FC0B7C6FE7FF69BE66D6CF75B77",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 247,
+      "NodeId": "line140",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 142,
+        "GlobalFrameId": 142,
+        "BlockId": "line140"
+      }
+    },
+    {
+      "Key": "0EF44B0E347FD51F5B90407AA5A5E38E7044E7508CEB3FEF7C9B73832DDF3036",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 252,
+      "NodeId": "line141",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 143,
+        "GlobalFrameId": 143,
+        "BlockId": "line141"
+      }
+    },
+    {
+      "Key": "18C9235FC34481B6699D53F4A12E578ACFA75ACB766C900E9DC63740FFD78F09",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 257,
+      "NodeId": "line142",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 144,
+        "GlobalFrameId": 144,
+        "BlockId": "line142"
+      }
+    },
+    {
+      "Key": "91D0ED9444BBB2E1F59278DA54255D4CD6CD426139A9C6ECC1D703A7EB7A57CB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 262,
+      "NodeId": "line143",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 145,
+        "GlobalFrameId": 145,
+        "BlockId": "line143"
+      }
+    },
+    {
+      "Key": "F760766D817EC30974572667E43C99408117B43B14DE5145F31D7876B382C088",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 267,
+      "NodeId": "line144",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 146,
+        "GlobalFrameId": 146,
+        "BlockId": "line144"
+      }
+    },
+    {
+      "Key": "AE06853A3B3E6DC7ABEFF59165E2CB9E8050249F4AD4C2544842594907B0BEB8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 272,
+      "NodeId": "line145",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 147,
+        "GlobalFrameId": 147,
+        "BlockId": "line145"
+      }
+    },
+    {
+      "Key": "F8F6F2BF19B879EF69DEB14A80F0A0C653F591F8870D6C7F5CD1C16746292BD3",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 277,
+      "NodeId": "line146",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 148,
+        "GlobalFrameId": 148,
+        "BlockId": "line146"
+      }
+    },
+    {
+      "Key": "483D442669FAD929BB409578292F89120878D1EBB25A18C0826700C63BB4FCB0",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 282,
+      "NodeId": "line147",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 149,
+        "GlobalFrameId": 149,
+        "BlockId": "line147"
+      }
+    },
+    {
+      "Key": "87017796D0AB9B1BE3FFA9368DE3A12FD739DDA06678404A608E2FE59956E4C6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 287,
+      "NodeId": "line148",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 150,
+        "GlobalFrameId": 150,
+        "BlockId": "line148"
+      }
+    },
+    {
+      "Key": "2412541D53D279325BEB192BA5DD727B53FCE6451D55A4A7DC889FB2154F672A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 292,
+      "NodeId": "line149",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 151,
+        "GlobalFrameId": 151,
+        "BlockId": "line149"
+      }
+    },
+    {
+      "Key": "01C5F8ACBCC12974FB83DCB8A8DB4EB25B43963BE4D5240430BEC96FCDF3325B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 302,
+      "NodeId": "line150",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 152,
+        "GlobalFrameId": 152,
+        "BlockId": "line150"
+      }
+    },
+    {
+      "Key": "D0D80BAFF5AF1855B4195873865A7A9ADAA634208A69D24CEE3338AFB5A9191B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 307,
+      "NodeId": "line151",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 153,
+        "GlobalFrameId": 153,
+        "BlockId": "line151"
+      }
+    },
+    {
+      "Key": "3934DEDC156B5E66EAA05E459E3E06816647B77BF197B79EF235E1DACE0073E7",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 312,
+      "NodeId": "line152",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 154,
+        "GlobalFrameId": 154,
+        "BlockId": "line152"
+      }
+    },
+    {
+      "Key": "C3BBD4183E8BD4DC89F8B464D258CEA217552BDBAA92B8E1F6875432EC3BF05C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 317,
+      "NodeId": "line153",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 155,
+        "GlobalFrameId": 155,
+        "BlockId": "line153"
+      }
+    },
+    {
+      "Key": "CB9C341F0B1B2CA7C290A192AC07437E38799BBC9F0DCC1CB0FFD418935CEB47",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 322,
+      "NodeId": "line154",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 156,
+        "GlobalFrameId": 156,
+        "BlockId": "line154"
+      }
+    },
+    {
+      "Key": "A4361F88C11E634C5522A314DCFA5472D7DC23B6D0A39B935BFB7C680341123B",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 327,
+      "NodeId": "line155",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 157,
+        "GlobalFrameId": 157,
+        "BlockId": "line155"
+      }
+    },
+    {
+      "Key": "F61198E4D50018CA6F871EE4A11F04585ACA4B43754A707C53B2F98164234E7C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 332,
+      "NodeId": "line156",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 158,
+        "GlobalFrameId": 158,
+        "BlockId": "line156"
+      }
+    },
+    {
+      "Key": "28F4AA5CAC8BA08FCE10977C4DBE49862FBBBDC1A8539829AF5190D83C806E93",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 337,
+      "NodeId": "line157",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 159,
+        "GlobalFrameId": 159,
+        "BlockId": "line157"
+      }
+    },
+    {
+      "Key": "DB388D71D93B80C9B127149B5A3D646C51C7735307CCCDE2EB265715AF4A434E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 342,
+      "NodeId": "line158",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 160,
+        "GlobalFrameId": 160,
+        "BlockId": "line158"
+      }
+    },
+    {
+      "Key": "946462EDCF72B35CD20AC042EDD1C0B45EE19C91B941A0C56019DD18832DF1E0",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 347,
+      "NodeId": "line159",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 161,
+        "GlobalFrameId": 161,
+        "BlockId": "line159"
+      }
+    },
+    {
+      "Key": "AB6B146B64735295D7F88EA305AB78F015141D20E32684C146C27275CA6B086C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 357,
+      "NodeId": "line160",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 162,
+        "GlobalFrameId": 162,
+        "BlockId": "line160"
+      }
+    },
+    {
+      "Key": "5ADBB845153A0F0CBB57282168AD29270CC7DF0907FE827D2BD5E98EF51F3DAF",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 362,
+      "NodeId": "line161",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 163,
+        "GlobalFrameId": 163,
+        "BlockId": "line161"
+      }
+    },
+    {
+      "Key": "34A42BA740DA5488F915AF4576AAF74FE70A59ED05DDDF63D43D4077BE3FA76E",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 367,
+      "NodeId": "line162",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 164,
+        "GlobalFrameId": 164,
+        "BlockId": "line162"
+      }
+    },
+    {
+      "Key": "C8098A204EA963EF332E95F42D6124EDB1E574D85DB34536CB24B1EAC8812115",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 372,
+      "NodeId": "line163",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 165,
+        "GlobalFrameId": 165,
+        "BlockId": "line163"
+      }
+    },
+    {
+      "Key": "88AFA7C9E602EA871851E6171DBF0627F466F4C09BD2207C01BB22CEC17F95A2",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 377,
+      "NodeId": "line164",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 166,
+        "GlobalFrameId": 166,
+        "BlockId": "line164"
+      }
+    },
+    {
+      "Key": "37B705D4918C14B5460380D2DCAB7D2E7D1312EDE9DAD6EB6C9AED318A765780",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 382,
+      "NodeId": "line165",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 167,
+        "GlobalFrameId": 167,
+        "BlockId": "line165"
+      }
+    },
+    {
+      "Key": "F451840DE503FE1FEA81F3D5EEF6298FF73142E4B0BC62E1096D15C7FC03FA83",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 387,
+      "NodeId": "line166",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 168,
+        "GlobalFrameId": 168,
+        "BlockId": "line166"
+      }
+    },
+    {
+      "Key": "5364E40821526299FAAC885B0A78351EB49EC35622A1477015F491DCE5B4C6FC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 392,
+      "NodeId": "line167",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 169,
+        "GlobalFrameId": 169,
+        "BlockId": "line167"
+      }
+    },
+    {
+      "Key": "023E45BDE0D039287DA59C1D251C9B9E42A8193819A36ED24EE07D8010D78438",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 397,
+      "NodeId": "line168",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 170,
+        "GlobalFrameId": 170,
+        "BlockId": "line168"
+      }
+    },
+    {
+      "Key": "66A60C93CF63135B46534868FEBD46D3B73700CBB23CD17BD1AEFA675CB007C6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 402,
+      "NodeId": "line169",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 171,
+        "GlobalFrameId": 171,
+        "BlockId": "line169"
+      }
+    },
+    {
+      "Key": "0D15F2A13308A3BABAACC500F569DAEFE2B53D248BBD85D3DA42F3BCD13EEC92",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 412,
+      "NodeId": "line170",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 172,
+        "GlobalFrameId": 172,
+        "BlockId": "line170"
+      }
+    },
+    {
+      "Key": "40A38FFF27BF08B699EEE5EF15965CB2418814B35AA37B5D446321751D7A9D9D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 417,
+      "NodeId": "line171",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 173,
+        "GlobalFrameId": 173,
+        "BlockId": "line171"
+      }
+    },
+    {
+      "Key": "06650EB4B7C46DAF7F6C99660B3A3D721751C687ED4F1229B26C00D304499F0A",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 422,
+      "NodeId": "line172",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 174,
+        "GlobalFrameId": 174,
+        "BlockId": "line172"
+      }
+    },
+    {
+      "Key": "F171030C1ED1470E973DE334683CD4FDC36460D5A5ACFE7564CD957546D63B48",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 427,
+      "NodeId": "line173",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 175,
+        "GlobalFrameId": 175,
+        "BlockId": "line173"
+      }
+    },
+    {
+      "Key": "115345EB48E28B0D80F2C8DE9C97966281BE6AE674DF804FBD5E075EBC08F5BB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 432,
+      "NodeId": "line174",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 176,
+        "GlobalFrameId": 176,
+        "BlockId": "line174"
+      }
+    },
+    {
+      "Key": "7B1DE39A72E96BE277945931CF25466CE99663283F59999AF200468D0263EE10",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 437,
+      "NodeId": "line175",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 177,
+        "GlobalFrameId": 177,
+        "BlockId": "line175"
+      }
+    },
+    {
+      "Key": "45DF3020D77651BDD8379C7B1FE4979F8D214537E96FBBFDBBCA19E42B2FBA9D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 442,
+      "NodeId": "line176",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 178,
+        "GlobalFrameId": 178,
+        "BlockId": "line176"
+      }
+    },
+    {
+      "Key": "9B1F46423230EFDA5171CE985247075D280670A8A3F08931990016EA83EEC0F4",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 447,
+      "NodeId": "line177",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 179,
+        "GlobalFrameId": 179,
+        "BlockId": "line177"
+      }
+    },
+    {
+      "Key": "DE8489D70B38842B97E9B3F0AEF2CBE01686D3335CBD666FBF8E451BB6643C20",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 452,
+      "NodeId": "line178",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 180,
+        "GlobalFrameId": 180,
+        "BlockId": "line178"
+      }
+    },
+    {
+      "Key": "F8783499DA36454883FE5B1180C28251A7BF3595B0F53094BD8E5E307D223769",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 457,
+      "NodeId": "line179",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 181,
+        "GlobalFrameId": 181,
+        "BlockId": "line179"
+      }
+    },
+    {
+      "Key": "91EFE6F19EDF7DEBF0F7FFE4D2491CCB31C69AA41FB60EB590E8FFA44D84D6BD",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 467,
+      "NodeId": "line180",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 182,
+        "GlobalFrameId": 182,
+        "BlockId": "line180"
+      }
+    },
+    {
+      "Key": "98E28EA467AE6F564165610A945BE2972DCC3C3BA058F0F02EC9745722F74016",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 472,
+      "NodeId": "line181",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 183,
+        "GlobalFrameId": 183,
+        "BlockId": "line181"
+      }
+    },
+    {
+      "Key": "63A4E6BE3886AF6F5C4D5833B665F026F8056F1531F64EF5818D4A6F54F4AC42",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 477,
+      "NodeId": "line182",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 184,
+        "GlobalFrameId": 184,
+        "BlockId": "line182"
+      }
+    },
+    {
+      "Key": "2CD7A4FDC5D88036895DBBB99DE2B87ECF679FAF9F42DF0CD0D7E7985DC5E361",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 482,
+      "NodeId": "line183",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 185,
+        "GlobalFrameId": 185,
+        "BlockId": "line183"
+      }
+    },
+    {
+      "Key": "AA0FFEA54824AC207EA845AB91D69E8985249447C4CC9C82D78BB6B88D3AC88C",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 487,
+      "NodeId": "line184",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 186,
+        "GlobalFrameId": 186,
+        "BlockId": "line184"
+      }
+    },
+    {
+      "Key": "EDDE67F2E36505BF84FBF4EA368ED16641A0BAD4601DD3566DC5F8CE087A0A30",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 492,
+      "NodeId": "line185",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 187,
+        "GlobalFrameId": 187,
+        "BlockId": "line185"
+      }
+    },
+    {
+      "Key": "0F8FD3D6465EEB342CB28AB067731CB5EA5C10C03BEEB9C004090787844CBECB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 497,
+      "NodeId": "line186",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 188,
+        "GlobalFrameId": 188,
+        "BlockId": "line186"
+      }
+    },
+    {
+      "Key": "92F6E162E3880C6F5BE5D3389802BB30D93EEDEA60AAA928E51329BF7B8316DB",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 502,
+      "NodeId": "line187",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 189,
+        "GlobalFrameId": 189,
+        "BlockId": "line187"
+      }
+    },
+    {
+      "Key": "7B2CD01F2BD8686709FC9E104B1EAEDD8D9AD4433E3E360D89704E39E749B1FC",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 507,
+      "NodeId": "line188",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 190,
+        "GlobalFrameId": 190,
+        "BlockId": "line188"
+      }
+    },
+    {
+      "Key": "812E3976E93A8F6C3D6A9093F3BA534CAEEA647E7CDAE09B6185BE51F59D4585",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 512,
+      "NodeId": "line189",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 191,
+        "GlobalFrameId": 191,
+        "BlockId": "line189"
+      }
+    },
+    {
+      "Key": "52CCD5DF87813543617CFCE78A60168B50B0A26047127B9CB23AC311D945A787",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 522,
+      "NodeId": "line190",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 192,
+        "GlobalFrameId": 192,
+        "BlockId": "line190"
+      }
+    },
+    {
+      "Key": "7147FF3FFC4AA53792D15E3BA6F85DFCEEDDAAA86F1E7C139847E493C3D6E84D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 527,
+      "NodeId": "line191",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 193,
+        "GlobalFrameId": 193,
+        "BlockId": "line191"
+      }
+    },
+    {
+      "Key": "87F108ED50734C50760833DCEE7CE92BC1E8761AC9637C3CE6F42631BCCF509D",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 532,
+      "NodeId": "line192",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 194,
+        "GlobalFrameId": 194,
+        "BlockId": "line192"
+      }
+    },
+    {
+      "Key": "03E98825BF64AA9F42D7945F0B657D17F4EBDE61DE5F50E3157F633E0599E9F8",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 537,
+      "NodeId": "line193",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 195,
+        "GlobalFrameId": 195,
+        "BlockId": "line193"
+      }
+    },
+    {
+      "Key": "7EA93B48601B6F9C47E0914042618AFFCB21041A0E053C60AE387C68EBC21433",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 542,
+      "NodeId": "line194",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 196,
+        "GlobalFrameId": 196,
+        "BlockId": "line194"
+      }
+    },
+    {
+      "Key": "12DC495736C7BF2803D3EED1EDA94B895AA324E7473768E261F169A9E7ECA956",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 547,
+      "NodeId": "line195",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 197,
+        "GlobalFrameId": 197,
+        "BlockId": "line195"
+      }
+    },
+    {
+      "Key": "B357A912753C66F59B6A1640CCCDF852180BC7CCC143DF900271AC4A26A26AF1",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 552,
+      "NodeId": "line196",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 198,
+        "GlobalFrameId": 198,
+        "BlockId": "line196"
+      }
+    },
+    {
+      "Key": "667763AA673EB387264CA5AE38F3A87619071896E7FD61C9838012BC71D54CC6",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 557,
+      "NodeId": "line197",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 199,
+        "GlobalFrameId": 199,
+        "BlockId": "line197"
+      }
+    },
+    {
+      "Key": "0A67F68D484886C01B19AB722A765138035346E1923A043B5DAF7A9767A22725",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 562,
+      "NodeId": "line198",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 200,
+        "GlobalFrameId": 200,
+        "BlockId": "line198"
+      }
+    },
+    {
+      "Key": "ECD1070EE8EC39D3D034845703C1D66D0304DBE261A7F7E91CF3A7873C0FFC35",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 567,
+      "NodeId": "line199",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 201,
+        "GlobalFrameId": 201,
+        "BlockId": "line199"
+      }
+    },
+    {
+      "Key": "CA31B2C678F9D37C1CE8F75AEDBA9A8EE9C51E271E1DE29A163AF8EDA5247FAD",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 582,
+      "NodeId": "line200",
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 202,
+        "GlobalFrameId": 202,
+        "BlockId": "line200"
+      }
+    },
+    {
+      "Key": "CF750B1F3B4784E6FFAA3513450071420107C1ED1B5FF392196092D8846CA002",
+      "File": "game/scenes/main.knegraph",
+      "Function": "main",
+      "FunctionLine": 2,
+      "Line": 12,
+      "NodeId": "end",
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KNEGRAPH::main",
+        "SceneFrameId": 203,
+        "GlobalFrameId": 203,
+        "BlockId": "end"
+      }
+    }
+  ]
+}

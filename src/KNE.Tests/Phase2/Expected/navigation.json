@@ -1,0 +1,86 @@
+{
+  "Nodes": [
+    {
+      "Id": "game/control.krl#0",
+      "Function": "clean",
+      "File": "game/control.krl",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": []
+    },
+    {
+      "Id": "game/draft.knegraph#1",
+      "Function": "draft",
+      "File": "game/draft.knegraph",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": [
+        "Блок «Начало» (start): соедините все выходы с существующими блоками."
+      ]
+    },
+    {
+      "Id": "game/findings.knegraph#2",
+      "Function": "findings",
+      "File": "game/findings.knegraph",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": [
+        "Не найдена цель перехода: nowhere"
+      ]
+    },
+    {
+      "Id": "game/invalid.knegraph#3",
+      "Function": "invalid",
+      "File": "game/invalid.knegraph",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": [
+        "У каждого блока должен быть уникальный непустой идентификатор."
+      ]
+    },
+    {
+      "Id": "game/issues.krl#4",
+      "Function": "issues",
+      "File": "game/issues.krl",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": [
+        "Не найдена цель перехода: missing"
+      ]
+    },
+    {
+      "Id": "game/issues.krl#5",
+      "Function": "recurse",
+      "File": "game/issues.krl",
+      "Line": 7,
+      "Reachable": false,
+      "Errors": [
+        "Не найдена цель перехода: missing"
+      ]
+    },
+    {
+      "Id": "game/scenes/main.krl#6",
+      "Function": "main",
+      "File": "game/scenes/main.krl",
+      "Line": 1,
+      "Reachable": true,
+      "Errors": []
+    },
+    {
+      "Id": "game/timed.knegraph#7",
+      "Function": "timed",
+      "File": "game/timed.knegraph",
+      "Line": 1,
+      "Reachable": false,
+      "Errors": []
+    }
+  ],
+  "Links": [
+    {
+      "Source": "game/issues.krl#5",
+      "Target": "game/issues.krl#5",
+      "Kind": "Вызов"
+    }
+  ],
+  "DynamicReferences": 0
+}

@@ -1,0 +1,7 @@
+{"Version":1,"FunctionName":"timed","Nodes":[
+  {"Id":"start","Kind":"Start","Next":"ask"},
+  {"Id":"ask","Kind":"TimedChoice","Text":"Вопрос \"да\"?\n{b}…{/b}","Duration":2,"X":333.5,"Y":-10,"Options":[{"Text":"","Target":"empty"},{"Text":"Ответ","Target":"line","Lock":{}}],"TargetInputs":{"0":0,"1":0}},
+  {"Id":"empty","Kind":"Dialogue","Text":"Пустой","Next":"end"},
+  {"Id":"line","Kind":"Dialogue","Text":"Путь C:\\test","Next":"end"},
+  {"Id":"end","Kind":"End","EndAction":"Menu"}
+]}

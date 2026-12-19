@@ -1,0 +1,7 @@
+{"Version":1,"FunctionName":"legacy","Nodes":[
+  {"Id":"start","Kind":"Start","Next":"note"},
+  {"Id":"note","Kind":"Comment","Text":"Раньше в потоке","Next":"check"},
+  {"Id":"check","Kind":"Condition","Variable":"door","Value":"1","True":"out","False":"end"},
+  {"Id":"out","Kind":"ConsoleWrite","Category":"narrative","Text":"ok","Next":"end"},
+  {"Id":"end","Kind":"End"}
+]}

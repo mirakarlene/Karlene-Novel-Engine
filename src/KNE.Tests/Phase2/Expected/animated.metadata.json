@@ -1,0 +1,19 @@
+{
+  "Target": "scene",
+  "Screen": "",
+  "Animated": true,
+  "IsIdentity": false,
+  "Parameters": [
+    {
+      "Id": "game/animated.kneshader::gain",
+      "Name": "strength",
+      "Kind": "ShaderFloat",
+      "Values": [
+        1
+      ],
+      "Minimum": 0,
+      "Maximum": 1
+    }
+  ],
+  "ActivationScript": "include_lua(\"game/scripts/gamelogic.lua\")\r\n"
+}

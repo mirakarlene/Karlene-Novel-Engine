@@ -1,0 +1,6 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"inner","Kind":"ShaderContainer","Path":"game/negative.kneshader","Shader":{}},
+  {"Id":"again","Kind":"ShaderContainer","Path":"game/negative.kneshader","Shader":{}},
+  {"Id":"add","Kind":"ShaderAdd","Shader":{"Inputs":{"A":{"Node":"inner"},"B":{"Node":"again"}}}},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"add"}}}}
+]}

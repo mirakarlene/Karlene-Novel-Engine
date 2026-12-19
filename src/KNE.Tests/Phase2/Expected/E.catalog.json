@@ -1,0 +1,82 @@
+{
+  "Main": {
+    "Name": "main",
+    "Path": "game/scenes/main.krl",
+    "Line": 1
+  },
+  "Functions": [
+    {
+      "Name": "main",
+      "Path": "game/scenes/main.krl",
+      "Line": 1
+    }
+  ],
+  "Initialization": [
+    {
+      "Path": "game/scripts/gamelogic.lua",
+      "Priority": 0
+    }
+  ],
+  "Entries": [
+    {
+      "Key": "CF2962D57B68D07591268C1287B9A5221A6CCE65F422D694DC379EC178482750",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 1,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 1,
+        "GlobalFrameId": 1,
+        "BlockId": "code-D694DC379EC178482750"
+      }
+    },
+    {
+      "Key": "D887EE18BCE48F98C28ABD330043D171299F5ED1D2F56EE710789FC3AFD69807",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 2,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 2,
+        "GlobalFrameId": 2,
+        "BlockId": "code-6EE710789FC3AFD69807"
+      }
+    },
+    {
+      "Key": "C6580C6F237276D9CB7A432CD81E90994204EDB092FF182ED30D3C3CBD4F5318",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 3,
+      "NodeId": null,
+      "HasText": false,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 3,
+        "GlobalFrameId": 3,
+        "BlockId": "code-182ED30D3C3CBD4F5318"
+      }
+    },
+    {
+      "Key": "53F6E679F605D81011D7B5E64CCDE6DFFC6A87A9C6F03F6C865A48C7C083B0F9",
+      "File": "game/scenes/main.krl",
+      "Function": "main",
+      "FunctionLine": 1,
+      "Line": 3,
+      "NodeId": null,
+      "HasText": true,
+      "Identity": {
+        "Scene": "GAME/SCENES/MAIN.KRL::main",
+        "SceneFrameId": 4,
+        "GlobalFrameId": 4,
+        "BlockId": "code-3F6C865A48C7C083B0F9"
+      }
+    }
+  ]
+}

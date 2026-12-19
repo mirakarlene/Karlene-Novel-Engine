@@ -47,6 +47,8 @@ public sealed partial class ProjectBuildTests
                 Assert.Same(projects.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var configuration = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "ProjectsContract");
             Assert.Equal("Project:Title:start.krl", configuration.GetType("LegacyProjects", true)!.GetMethod("Check")!.Invoke(null, null));
+            var graph = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "GraphContract");
+            Assert.Equal("End:Boolean:NotEqual:Menu", graph.GetType("LegacyGraph", true)!.GetMethod("Check")!.Invoke(null, null));
         }
         finally { loader.Unload(); }
     }

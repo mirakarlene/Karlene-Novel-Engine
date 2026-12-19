@@ -1,0 +1,352 @@
+{
+  "ProjectName": "Compatibility A",
+  "Findings": [
+    {
+      "Severity": "Error",
+      "Code": "KNE006",
+      "File": "engine/broken.json",
+      "Line": 1,
+      "Message": "Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. LineNumber: 0 | BytePositionInLine: 1.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE708",
+      "File": "engine/game.json",
+      "Line": null,
+      "Message": "Автосохранение отключено.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/control.krl",
+      "Line": 1,
+      "Message": "Сцена clean() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE101",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Блок «Начало» (start): соедините все выходы с существующими блоками.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE103",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Выход блока не соединён с существующим блоком: (нет цели)",
+      "BlockId": "start",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE103",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Выход блока не соединён с существующим блоком: (нет цели)",
+      "BlockId": "draft",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE304",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Блок недостижим из «Начала».",
+      "BlockId": "draft",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNEPLUGIN",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Phase 2 validator",
+      "BlockId": "start",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNEPLUGIN",
+      "File": "game/draft.knegraph",
+      "Line": null,
+      "Message": "Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/draft.knegraph",
+      "Line": 1,
+      "Message": "Сцена draft() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE207",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "В условии используется переменная state.missing, которой нигде не присваивается значение.",
+      "BlockId": "branch",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE302",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Не найден ресурс с буквальным путём: game/none.png",
+      "BlockId": "missing",
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE309",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Оставлен пустой вариант ответа",
+      "BlockId": "choose",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE310",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Установлено 5 и более вариантов ответа. На устройствах с небольшим разрешением экрана возможны неудобства",
+      "BlockId": "choose",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE314",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Ввод текста без маски и без проверки.",
+      "BlockId": "input",
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE701",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Пауза в тексте больше 60 секунд.",
+      "BlockId": "pause",
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE707",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Ввод текста без заполнителя.",
+      "BlockId": "input",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNEPLUGIN",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Phase 2 validator",
+      "BlockId": "start",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNEPLUGIN",
+      "File": "game/findings.knegraph",
+      "Line": null,
+      "Message": "Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE203",
+      "File": "game/findings.knegraph",
+      "Line": 1,
+      "Message": "Не найдена глобальная функция перехода: nowhere().",
+      "BlockId": "jump",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/findings.knegraph",
+      "Line": 1,
+      "Message": "Сцена findings() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE006",
+      "File": "game/invalid.knegraph",
+      "Line": null,
+      "Message": "У каждого блока должен быть уникальный непустой идентификатор.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE301",
+      "File": "game/invalid.lua",
+      "Line": 1,
+      "Message": "Пустая функция broken().",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE100",
+      "File": "game/invalid.lua",
+      "Line": 2,
+      "Message": "analysis:2: <name> or '...' expected near 'return'",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/issues.krl",
+      "Line": 1,
+      "Message": "Сцена issues() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE308",
+      "File": "game/issues.krl",
+      "Line": 2,
+      "Message": "Значение переменной state.unused записывается, но нигде явно не читается.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE317",
+      "File": "game/issues.krl",
+      "Line": 3,
+      "Message": "Условие всегда истинно.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE203",
+      "File": "game/issues.krl",
+      "Line": 4,
+      "Message": "Не найдена глобальная функция перехода: missing().",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE703",
+      "File": "game/issues.krl",
+      "Line": 5,
+      "Message": "Дублирующийся текст реплики. Первое вхождение: game/issues.krl:3.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/issues.krl",
+      "Line": 7,
+      "Message": "Сцена recurse() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE402",
+      "File": "game/issues.krl",
+      "Line": 7,
+      "Message": "Возможная рекурсия без явных d()/choice() в цепочке вызовов функции recurse(); проверьте базовое условие и риск переполнения стека.",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE503",
+      "File": "game/loop.kneshader",
+      "Line": null,
+      "Message": "Цикл значений в шейдерном графе.",
+      "BlockId": "negative",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNE207",
+      "File": "game/timed.knegraph",
+      "Line": null,
+      "Message": "В условии используется переменная state.locked, которой нигде не присваивается значение.",
+      "BlockId": "ask",
+      "Frame": null
+    },
+    {
+      "Severity": "Information",
+      "Code": "KNE309",
+      "File": "game/timed.knegraph",
+      "Line": null,
+      "Message": "Оставлен пустой вариант ответа",
+      "BlockId": "ask",
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNEPLUGIN",
+      "File": "game/timed.knegraph",
+      "Line": null,
+      "Message": "Phase 2 validator",
+      "BlockId": "start",
+      "Frame": null
+    },
+    {
+      "Severity": "Error",
+      "Code": "KNEPLUGIN",
+      "File": "game/timed.knegraph",
+      "Line": null,
+      "Message": "Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected",
+      "BlockId": null,
+      "Frame": null
+    },
+    {
+      "Severity": "Warning",
+      "Code": "KNE307",
+      "File": "game/timed.knegraph",
+      "Line": 1,
+      "Message": "Сцена timed() недостижима из точек входа проекта.",
+      "BlockId": null,
+      "Frame": null
+    }
+  ],
+  "Statistics": {
+    "Dialogues": 7,
+    "DialogueWords": 8,
+    "Characters": 0,
+    "ScenarioBlocks": 17,
+    "KrlLines": 17,
+    "LuaLines": 6,
+    "VisualLuaBlocks": 0
+  },
+  "ErrorCount": 15,
+  "WarningCount": 16,
+  "InformationCount": 6,
+  "RequiresBuildConfirmation": true,
+  "Text": "Анализ проекта KNE\nПроект: Compatibility A\nВремя: 1970-01-01T00:00:00.0000000+00:00\nОшибок: 15, предупреждений: 16, сообщений: 6\nРеплик: 7, слов в репликах: 8, персонажей: 0\nБлоков .knegraph и .kneshader: 17, строк .krl: 17, строк .lua: 6, блоков .vlua: 0\n\nСценарии не запускались. Предупреждения — статические эвристики, а не доказательство ошибки.\nДинамические пути, вычисляемые переходы и значения переменных требуют проверки в игре.\n\nОШИБКА KNE006 | engine/broken.json:1 | Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. LineNumber: 0 | BytePositionInLine: 1.\r\nСООБЩЕНИЕ KNE708 | engine/game.json | Автосохранение отключено.\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/control.krl:1 | Сцена clean() недостижима из точек входа проекта.\r\nОШИБКА KNE101 | game/draft.knegraph | Блок «Начало» (start): соедините все выходы с существующими блоками.\r\nОШИБКА KNE103 | game/draft.knegraph | блок start | Выход блока не соединён с существующим блоком: (нет цели)\r\nОШИБКА KNE103 | game/draft.knegraph | блок draft | Выход блока не соединён с существующим блоком: (нет цели)\r\nПРЕДУПРЕЖДЕНИЕ KNE304 | game/draft.knegraph | блок draft | Блок недостижим из «Начала».\r\nПРЕДУПРЕЖДЕНИЕ KNEPLUGIN | game/draft.knegraph | блок start | Phase 2 validator\r\nОШИБКА KNEPLUGIN | game/draft.knegraph | Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/draft.knegraph:1 | Сцена draft() недостижима из точек входа проекта.\r\nОШИБКА KNE207 | game/findings.knegraph | блок branch | В условии используется переменная state.missing, которой нигде не присваивается значение.\r\nОШИБКА KNE302 | game/findings.knegraph | блок missing | Не найден ресурс с буквальным путём: game/none.png\r\nСООБЩЕНИЕ KNE309 | game/findings.knegraph | блок choose | Оставлен пустой вариант ответа\r\nПРЕДУПРЕЖДЕНИЕ KNE310 | game/findings.knegraph | блок choose | Установлено 5 и более вариантов ответа. На устройствах с небольшим разрешением экрана возможны неудобства\r\nПРЕДУПРЕЖДЕНИЕ KNE314 | game/findings.knegraph | блок input | Ввод текста без маски и без проверки.\r\nСООБЩЕНИЕ KNE701 | game/findings.knegraph | блок pause | Пауза в тексте больше 60 секунд.\r\nСООБЩЕНИЕ KNE707 | game/findings.knegraph | блок input | Ввод текста без заполнителя.\r\nПРЕДУПРЕЖДЕНИЕ KNEPLUGIN | game/findings.knegraph | блок start | Phase 2 validator\r\nОШИБКА KNEPLUGIN | game/findings.knegraph | Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected\r\nОШИБКА KNE203 | game/findings.knegraph:1 | блок jump | Не найдена глобальная функция перехода: nowhere().\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/findings.knegraph:1 | Сцена findings() недостижима из точек входа проекта.\r\nОШИБКА KNE006 | game/invalid.knegraph | У каждого блока должен быть уникальный непустой идентификатор.\r\nПРЕДУПРЕЖДЕНИЕ KNE301 | game/invalid.lua:1 | Пустая функция broken().\r\nОШИБКА KNE100 | game/invalid.lua:2 | analysis:2: <name> or '...' expected near 'return'\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/issues.krl:1 | Сцена issues() недостижима из точек входа проекта.\r\nПРЕДУПРЕЖДЕНИЕ KNE308 | game/issues.krl:2 | Значение переменной state.unused записывается, но нигде явно не читается.\r\nПРЕДУПРЕЖДЕНИЕ KNE317 | game/issues.krl:3 | Условие всегда истинно.\r\nОШИБКА KNE203 | game/issues.krl:4 | Не найдена глобальная функция перехода: missing().\r\nСООБЩЕНИЕ KNE703 | game/issues.krl:5 | Дублирующийся текст реплики. Первое вхождение: game/issues.krl:3.\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/issues.krl:7 | Сцена recurse() недостижима из точек входа проекта.\r\nПРЕДУПРЕЖДЕНИЕ KNE402 | game/issues.krl:7 | Возможная рекурсия без явных d()/choice() в цепочке вызовов функции recurse(); проверьте базовое условие и риск переполнения стека.\r\nОШИБКА KNE503 | game/loop.kneshader | блок negative | Цикл значений в шейдерном графе.\r\nОШИБКА KNE207 | game/timed.knegraph | блок ask | В условии используется переменная state.locked, которой нигде не присваивается значение.\r\nСООБЩЕНИЕ KNE309 | game/timed.knegraph | блок ask | Оставлен пустой вариант ответа\r\nПРЕДУПРЕЖДЕНИЕ KNEPLUGIN | game/timed.knegraph | блок start | Phase 2 validator\r\nОШИБКА KNEPLUGIN | game/timed.knegraph | Ошибка валидатора плагина: Плагин «Плагин»: Проверка проекта. Phase 2 rejected\r\nПРЕДУПРЕЖДЕНИЕ KNE307 | game/timed.knegraph:1 | Сцена timed() недостижима из точек входа проекта.\r\n"
+}
