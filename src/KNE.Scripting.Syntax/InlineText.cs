@@ -17,16 +17,19 @@ public sealed record InlineTextRun(int Start, int Length, string? Color)
     public double? Size { get; init; }
     public string? Font { get; init; }
     internal bool Normal { get; init; }
-    internal InlineTextStyle Extra { get; init; } = new();
+    internal InlineTextStyle Extra { get; init; } = InlineTextStyle.Plain;
 
     // Methods expose the read-only rendering contract without adding properties
     // to the serialized record or changing its generated ToString output.
     public bool IgnoresEffect() => Normal;
     public InlineTextStyle GetStyle() => Extra;
-    public bool HasExtendedStyle() => Extra != InlineText.PlainStyle;
+    public bool HasExtendedStyle() => Extra != InlineTextStyle.Plain;
 }
 public sealed record InlineTextStyle
 {
+    // The parser derives every variation with 'with'. Sharing the immutable
+    // default keeps unformatted runs independent of the parser and its caches.
+    internal static readonly InlineTextStyle Plain = new();
     internal InlineTextStyle() { }
     public bool Strike { get; internal init; }
     public bool SmallCaps { get; internal init; }
@@ -63,7 +66,6 @@ public sealed record InlineTextValue(string Text, string? Color = null);
 /// <summary>Parses narrative markup without executing expressions or interpreting substituted values as markup.</summary>
 public static class InlineText
 {
-    internal static readonly InlineTextStyle PlainStyle = new();
     private static readonly IReadOnlyDictionary<string, string> Colors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["red"] = "#FF0000", ["blue"] = "#0000FF", ["green"] = "#008000", ["yellow"] = "#FFFF00",
@@ -199,7 +201,7 @@ public static class InlineText
             if (run.Size is double size) result.Append("{size=").Append(size.ToString(CultureInfo.InvariantCulture)).Append('}');
             if (run.Font != null) result.Append("{font=").Append(run.Font).Append('}');
             if (run.Normal) result.Append("{normal}");
-            var extended = run.Extra == PlainStyle ? [] : StyleTags(run.Extra).ToArray();
+            var extended = run.HasExtendedStyle() ? StyleTags(run.Extra).ToArray() : [];
             foreach (var (tag, argument) in extended)
             {
                 result.Append('{').Append(tag);
