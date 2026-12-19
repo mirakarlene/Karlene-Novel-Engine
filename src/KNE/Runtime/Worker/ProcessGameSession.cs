@@ -11,8 +11,18 @@ namespace KNE;
 
 internal readonly record struct LogicMeasurement(string Command, double Milliseconds, long CompletedAt);
 
+// Opening is a player capability, not a requirement on every IGameSession
+// (e.g. scene preview). It never exposes the worker process or IPC details.
+internal interface ISessionOpening
+{
+    Task<ProjectOpening> InspectOpeningAsync(CancellationToken token);
+    Task PrepareOpeningAsync(CancellationToken token);
+    Task StartPreMenuAsync(CancellationToken token);
+    void ConfigureDialogue(int speed, string? language);
+}
+
 /// <summary>Runs Lua outside the UI process and kills the entire worker tree on cancellation or timeout.</summary>
-public sealed class ProcessGameSession : IGameSession
+public sealed class ProcessGameSession : IGameSession, ISessionOpening
 {
     private readonly ProjectInfo project;
     private readonly Action<string> output;
@@ -103,6 +113,15 @@ public sealed class ProcessGameSession : IGameSession
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => ExecuteAsync("start", cancellationToken);
+    Task<ProjectOpening> ISessionOpening.InspectOpeningAsync(CancellationToken token) => InspectOpeningAsync(token);
+    Task ISessionOpening.PrepareOpeningAsync(CancellationToken token) => PrepareOpeningAsync(token);
+    Task ISessionOpening.StartPreMenuAsync(CancellationToken token) => StartPreMenuAsync(token);
+    void ISessionOpening.ConfigureDialogue(int speed, string? language)
+    {
+        if (EffectiveDialogueSpeed != speed) SetPlayerDialogueSpeed(speed);
+        PresentationLanguage = language;
+    }
+
     internal async Task<ProjectOpening> InspectOpeningAsync(CancellationToken token) =>
         (await ExecuteAsync("inspect_opening", token).ConfigureAwait(false)).Opening
         ?? throw new InvalidDataException("Lua-worker не вернул данные запуска.");

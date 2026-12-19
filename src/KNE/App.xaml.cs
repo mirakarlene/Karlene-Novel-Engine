@@ -63,7 +63,10 @@ namespace KNE
                     ShutdownMode = ShutdownMode.OnExplicitShutdown;
                     var window = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject));
                     await window.CloseForProjectDeletionAsync(); // Validate WPF resources without displaying a window.
-                    await using var session = new ProcessGameSession(standaloneProject, _ => { }); await session.StartAsync();
+                    await using var sessions = PlayerComposition.CreateSessions();
+                    await using var owner = sessions.Create(new(standaloneProject, _ => { }), default);
+                    var session = owner.Session;
+                    await owner.RunAsync(session.StartAsync, default);
                     var checkpoint = await session.GetCheckpointAsync(); await session.RestoreAsync(checkpoint);
                     using var output = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
                     output.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { standaloneProject.Title, session.Story, Saves = StandalonePlayer.Current!.SavesDirectory(AppContext.BaseDirectory), SaveIdentity = checkpoint.ProjectPath })); Shutdown();
@@ -104,7 +107,8 @@ namespace KNE
                 catch (Exception helperError) { diagnostics.Record("Наблюдатель недоступен", helperError.Message); }
                 base.OnStartup(e);
 #if KNE_PLAYER
-                MainWindow = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject), preview: false, deferOpeningBackground: true)
+                MainWindow = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject), preview: false,
+                    deferOpeningBackground: true, sessions: PlayerComposition.CreateSessions())
                 { CountSystemLaunch = !e.Args.Contains("--system-restart", StringComparer.Ordinal) };
 #else
                 if (e.Args is [ProjectPlaytest.Switch, var projectPath, var workArea])
@@ -154,7 +158,8 @@ namespace KNE
             project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
             project.PluginSandboxMode = settings.PluginSandboxMode;
 
-            var player = new GameWindow(project, saves: null, preview: false, deferOpeningBackground: true);
+            var player = new GameWindow(project, saves: null, preview: false, deferOpeningBackground: true,
+                sessions: PlayerComposition.CreateSessions());
             MainWindow = player;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             if (!EngineLaunch.PluginsEnabled) player.Title += " · Без плагинов";

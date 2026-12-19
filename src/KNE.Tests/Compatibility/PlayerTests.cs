@@ -40,7 +40,7 @@ public sealed class PlayerTests
             }
             // The final return prepares a third worker even when the player never clicks again.
             await Field<Task>(window, "openingPreparation").WaitAsync(TimeSpan.FromSeconds(20));
-            var prepared = Field<ProcessGameSession>(window, "preparedSession");
+            var prepared = Assert.IsType<ProcessGameSession>(window.PreparedSession);
             workers.Add(Process.GetProcessById(prepared.WorkerProcessId!.Value));
         }
         finally

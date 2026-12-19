@@ -28,14 +28,17 @@ public partial class GameWindow
     private double playedSeconds;
     private long playStartedAt;
 
-    private ProcessGameSession CreateGameSession(RuntimeStartupLog? log = null) => new(project, QueueOutput, preview: preview)
+    private GameSessionOwner CreateGameSession(CancellationToken token, RuntimeStartupLog? log = null) =>
+        sessions.Create(new(project, QueueOutput, preview, InvokeSystemAsync, ReadPlayTime,
+            preferences.TextSpeed, preferences.Language, log), token);
+
+    // Keep the existing IGameSession field for rendering, diagnostics and the
+    // external startup probe. Only the owner may release the session.
+    private void ActivateSession(GameSessionOwner owner)
     {
-        SystemHost = InvokeSystemAsync,
-        PlayClock = ReadPlayTime,
-        InitialDialogueSpeed = preferences.TextSpeed,
-        PresentationLanguage = preferences.Language,
-        StartupLog = log
-    };
+        activeSession = owner;
+        runtime = owner.Session;
+    }
 
     private void UpdatePlayClock()
     {

@@ -85,9 +85,9 @@ public partial class GameWindow
         {
             // Opening already warmed a worker. Keep just that VM alive through
             // the prologue; the main story gets a fresh state after it ends.
-            var candidate = preparedSession ?? CreateGameSession();
+            var candidate = preparedSession ?? CreateGameSession(execution!.Token);
             preparedSession = null;
-            try { await candidate.StartPreMenuAsync(execution!.Token); }
+            try { await candidate.RunAsync(((ISessionOpening)candidate.Session).StartPreMenuAsync, execution!.Token); }
             catch { await candidate.DisposeAsync(); throw; }
             await ReplaceSessionAsync(candidate);
         }, starting: true, operation: "Сцена до главного меню");
@@ -101,10 +101,10 @@ public partial class GameWindow
             preMenuFinishing = true;
             if (frame.EndAction == "menu")
             {
-                var prelude = runtime;
+                var prelude = activeSession;
                 ready = preMenuActive = false;
                 CloseAudio();
-                runtime = CreateGameSession();
+                ActivateSession(CreateGameSession(blockFlowLifetime.Token));
                 RecordProjectActivity();
                 ShowMenu();
                 _ = DisposePreludeAsync();
@@ -122,9 +122,9 @@ public partial class GameWindow
                 try
                 {
                     ready = false;
-                    await runtime.DisposeAsync();
+                    await activeSession.DisposeAsync();
                     if (closed) return;
-                    runtime = CreateGameSession();
+                    ActivateSession(CreateGameSession(blockFlowLifetime.Token));
                     preMenuActive = false;
                     CloseAudio();
                     RecordProjectActivity();
@@ -173,8 +173,11 @@ public partial class GameWindow
     {
         try
         {
-            await using var fallback = new ProcessGameSession(project, QueueOutput, executionLimit: TimeSpan.FromSeconds(4), pluginsEnabled: false);
-            string? text = await fallback.RunProjectEventAsync(new("error", report.Message), blockFlowLifetime.Token);
+            await using var fallback = sessions.Create(new(project, QueueOutput, ErrorHandler: true), blockFlowLifetime.Token);
+            string? text = null;
+            await fallback.RunAsync(async token =>
+                text = await ((ProcessGameSession)fallback.Session).RunProjectEventAsync(new("error", report.Message), token),
+                blockFlowLifetime.Token);
             if (!closed && ReferenceEquals(currentErrorReport, report) && text != null) StartupErrorMessage.Text = text;
         }
         catch (Exception error) when (error is not OperationCanceledException)

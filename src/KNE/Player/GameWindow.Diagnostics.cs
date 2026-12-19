@@ -78,17 +78,17 @@ public partial class GameWindow
         SetConsoleVisible(true);
         await ExecuteAsync(async () =>
         {
-            var candidate = CreateGameSession();
+            var candidate = CreateGameSession(execution!.Token);
             ResetPlayTime();
-            var previous = runtime;
-            runtime = candidate;
+            var previous = activeSession;
+            ActivateSession(candidate);
             sceneSaves.Reset();
             ready = false;
             renderedStory = null; renderedSettings = null; renderedVisuals = null;
             renderedVariables = null;
             await previous.DisposeAsync();
             if (closed) { await candidate.DisposeAsync(); return; }
-            await candidate.StartAsync(execution!.Token);
+            await candidate.RunAsync(candidate.Session.StartAsync, execution!.Token);
             ready = true;
             ShowGameplay();
         }, starting: true, operation: "Перезапуск игры с консолью");

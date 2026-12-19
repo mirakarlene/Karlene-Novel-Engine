@@ -60,8 +60,8 @@ public partial class GameWindow
             CloseAudio();
             if (immediate)
             {
-                var previousSession = runtime;
-                runtime = CreateGameSession();
+                var previousSession = activeSession;
+                ActivateSession(CreateGameSession(blockFlowLifetime.Token));
                 ResetReturnedSession();
                 openingPreparation = PrepareOpeningAsync(blockFlowLifetime.Token, initializeServices: false);
                 // Menu navigation uses the new idle session. Only starting or
@@ -73,9 +73,9 @@ public partial class GameWindow
                 return;
             }
             else SuspendScenePresentation();
-            await runtime.DisposeAsync();
+            await activeSession.DisposeAsync();
             if (closed) return;
-            runtime = CreateGameSession();
+            ActivateSession(CreateGameSession(blockFlowLifetime.Token));
             await PrepareNextGameAsync(blockFlowLifetime.Token);
             ResetReturnedSession();
             if (project.Engine.Screens.Find("main_menu") == null && restartWithoutMenu)

@@ -26,7 +26,12 @@ public partial class GameWindow
     private bool? lastFpsOverride;
     private readonly HashSet<string> rendererWarnings = [];
     internal string ProjectPath => project.Path;
-    internal async Task CloseForProjectDeletionAsync() { exitApproved = true; Close(); if (shaders != null) await shaders.DisposeAsync(); await runtime.DisposeAsync(); }
+    internal Task CloseForProjectDeletionAsync()
+    {
+        exitApproved = true;
+        if (!closed) Close();
+        return windowCleanup ?? Task.CompletedTask;
+    }
     /// <summary>Applies saved graphics and scene policies to an already open game, without restarting its story.</summary>
     internal void ReloadPerformanceSettings()
     {

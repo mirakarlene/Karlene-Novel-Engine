@@ -277,11 +277,10 @@ public sealed class StartupErrorUiTests
             try
             {
                 int? preparedPidAtShow = null;
-                var prepared = typeof(GameWindow).GetField("preparedSession", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 window.IsVisibleChanged += (_, args) =>
                 {
                     if (args.NewValue is true)
-                        preparedPidAtShow = (prepared.GetValue(window) as ProcessGameSession)?.WorkerProcessId;
+                        preparedPidAtShow = (window.PreparedSession as ProcessGameSession)?.WorkerProcessId;
                 };
                 await window.ShowPreparedAsync();
                 Assert.NotNull(preparedPidAtShow);

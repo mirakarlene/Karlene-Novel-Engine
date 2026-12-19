@@ -15,6 +15,8 @@ namespace KNE;
 
 public partial class GameWindow : Window
 {
+    private readonly PlayerSessions sessions;
+    private GameSessionOwner activeSession;
     private IGameSession runtime;
     private readonly ProjectInfo project;
     private GameSaveStore saves;
@@ -33,7 +35,8 @@ public partial class GameWindow : Window
     private bool loaded;
     private readonly TaskCompletionSource presented = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool preparingBeforeOpen;
-    private ProcessGameSession? preparedSession;
+    private GameSessionOwner? preparedSession;
+    internal IGameSession? PreparedSession => preparedSession?.Session;
     private int preparedTextSpeed;
     private bool startupFailed;
     private bool fullscreen;
@@ -50,7 +53,11 @@ public partial class GameWindow : Window
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false) : this(project, saves, preview, false) { }
 
     internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground)
+        : this(project, saves, preview, deferOpeningBackground, PlayerComposition.CreateSessions()) { }
+
+    internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground, PlayerSessions sessions)
     {
+        this.sessions = sessions;
         startupLog = RuntimeStartupLog.Start(project, StandalonePlayer.RuntimeManifest, preview);
         using var windowStage = startupLog?.Stage("WPF · создание окна");
         using (windowStage?.Children.Stage("Чтение XAML и построение элементов"))
@@ -72,7 +79,8 @@ public partial class GameWindow : Window
         InitializePerformance();
         using (var theme = windowStage?.Children.Stage("Применение темы проекта"))
             ApplyEngineTheme(theme?.Children, loadBackground: !deferOpeningBackground);
-        runtime = CreateGameSession();
+        activeSession = CreateGameSession(blockFlowLifetime.Token);
+        runtime = activeSession.Session;
         Activated += (_, _) => UpdatePlayClock();
         Deactivated += (_, _) => UpdatePlayClock();
         StateChanged += (_, _) => UpdatePlayClock();
@@ -148,7 +156,7 @@ public partial class GameWindow : Window
         if (!closed && !startupFailed && startupLog is { } log)
         {
             log.RecordUsedStack(GraphicsEnvironment.For(this).RendererDescription, audioPlayers.Values.Any(player => player.Source != null),
-                shaders?.ActiveProgramPaths.Any() == true, (preparedSession ?? runtime as ProcessGameSession)?.WorkerWorkingSet);
+                shaders?.ActiveProgramPaths.Any() == true, ((preparedSession?.Session ?? runtime) as ProcessGameSession)?.WorkerWorkingSet);
             log.Finish("Готово");
         }
     }
@@ -223,10 +231,23 @@ public partial class GameWindow : Window
     private async Task PrepareNextGameAsync(CancellationToken token, bool initializeServices = false)
     {
         var log = initializeServices ? startupLog : null;
-        var candidate = CreateGameSession(log);
+        var owner = CreateGameSession(token, log);
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
+            await owner.RunAsync(Prepare, token);
+            token.ThrowIfCancellationRequested();
+        }
+        catch { await owner.DisposeAsync(); throw; }
+        var obsolete = preparedSession;
+        preparedSession = owner;
+        if (obsolete != null) await obsolete.DisposeAsync();
+        if (diagnosticConsole)
+            QueueOutput($"Подготовка проекта: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F2} с.");
+
+        async Task Prepare(CancellationToken token)
+        {
+            var candidate = (ISessionOpening)owner.Session;
             ProjectOpening opening;
             using (log?.Stage("Запуск Lua-worker и чтение точек входа"))
                 opening = await candidate.InspectOpeningAsync(token);
@@ -235,8 +256,7 @@ public partial class GameWindow : Window
                 using (var services = log?.Stage("Инициализация системных служб и разрешений"))
                     await (systemInitialization = InitializeSystemServicesAsync(opening.UsesFiles, token, services?.Children));
             int speed = preferences.TextSpeed;
-            if (candidate.EffectiveDialogueSpeed != speed) candidate.SetPlayerDialogueSpeed(speed);
-            candidate.PresentationLanguage = preferences.Language;
+            candidate.ConfigureDialogue(speed, preferences.Language);
             Func<Task> prepare = () => candidate.PrepareOpeningAsync(token);
             async Task Preload()
             {
@@ -247,12 +267,8 @@ public partial class GameWindow : Window
                 log?.MeasureAsync("Диск / WIC · предзагрузка стартовых ресурсов", Preload) ?? Preload());
             log?.Checkpoint();
             token.ThrowIfCancellationRequested();
-            preparedSession = candidate;
             preparedTextSpeed = speed;
-            if (diagnosticConsole)
-                QueueOutput($"Подготовка проекта: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F2} с.");
         }
-        catch { await candidate.DisposeAsync(); throw; }
     }
 
     private void ApplyEngineTheme(StartupTrace? trace = null, bool loadBackground = true)
@@ -383,12 +399,12 @@ public partial class GameWindow : Window
                 preparedSession = null;
                 await obsolete.DisposeAsync();
             }
-            var candidate = preparedSession ?? CreateGameSession();
+            var candidate = preparedSession ?? CreateGameSession(execution!.Token);
             preparedSession = null;
-            candidate.PresentationLanguage = preferences.Language;
+            if (candidate.Session is ProcessGameSession worker) worker.PresentationLanguage = preferences.Language;
             double previousPlayTime = ReadPlayTime();
             ResetPlayTime();
-            try { await candidate.StartAsync(execution!.Token); }
+            try { await candidate.RunAsync(candidate.Session.StartAsync, execution!.Token); }
             catch
             {
                 ResetPlayTime(previousPlayTime);
@@ -400,12 +416,13 @@ public partial class GameWindow : Window
             startTransition: MenuOverlay.Visibility == Visibility.Visible ? project.Engine.Game.StoryStartTransition : null);
     }
 
-    private async Task ReplaceSessionAsync(IGameSession candidate)
+    private async Task ReplaceSessionAsync(GameSessionOwner candidate)
     {
         if (closed) { await candidate.DisposeAsync(); return; }
-        await runtime.DisposeAsync();
+        try { await activeSession.DisposeAsync(); }
+        catch { await candidate.DisposeAsync(); throw; }
         if (closed) { await candidate.DisposeAsync(); return; }
-        runtime = candidate;
+        ActivateSession(candidate);
         sceneSaves.Reset();
         rollback.Clear(); autosave.Reset(); ResetStoryControls();
         ResetTriggerInput();
@@ -551,6 +568,7 @@ public partial class GameWindow : Window
                 { operationNotice = "Откат для этого действия недоступен: " + error.Message; QueueOutput(operationNotice); }
             }
             await action();
+            if (closed) return;
             if (!preview && !closed && runtime.Story is { EndAction: "menu" } menuEnd)
             {
                 // Discard the old scene before image preparation, autosave or
@@ -688,10 +706,10 @@ public partial class GameWindow : Window
         {
             if (openingPreparation != null) await openingPreparation.WaitAsync(execution!.Token);
             var checkpoint = await saves.LoadAsync(slot, execution!.Token);
-            var candidate = CreateGameSession();
+            var candidate = CreateGameSession(execution.Token);
             double previousPlayTime = ReadPlayTime();
             ResetPlayTime(checkpoint.PlayedSeconds);
-            try { await candidate.RestoreAsync(checkpoint, execution.Token); }
+            try { await candidate.RunAsync(token => candidate.Session.RestoreAsync(checkpoint, token), execution.Token); }
             catch
             {
                 ResetPlayTime(previousPlayTime);
@@ -699,6 +717,7 @@ public partial class GameWindow : Window
                 throw;
             }
             await ReplaceSessionAsync(candidate);
+            if (closed) return;
             if (preparedSession is { } unused)
             {
                 preparedSession = null;
@@ -796,6 +815,8 @@ public partial class GameWindow : Window
         }
     }
 
+    private Task? windowCleanup;
+
     private async void Window_Closed(object? sender, EventArgs e)
     {
         presented.TrySetResult();
@@ -818,14 +839,18 @@ public partial class GameWindow : Window
         StopDialogueReveal();
         DialogueEffects.Stop();
         choicePresentation?.Stop();
-        if (shaders != null) await shaders.DisposeAsync();
-        try
-        {
-            if (preparedSession is { } unused) await unused.DisposeAsync();
-            preparedSession = null;
-            await runtime.DisposeAsync();
-        }
+        preparedSession = null;
+        try { await (windowCleanup = ReleasePlayerAsync()); }
         catch (Exception ex) { System.Diagnostics.Trace.TraceError("Lua cleanup failed: {0}", ex); }
+    }
+
+    private async Task ReleasePlayerAsync()
+    {
+        // Start cancellation before yielding to the dispatcher. Project deletion
+        // and Closed must both wait for the same cleanup, including candidates.
+        var workers = sessions.DisposeAsync().AsTask();
+        try { if (shaders != null) await shaders.DisposeAsync(); }
+        finally { await workers; }
     }
 
     private void QueueOutput(string text)
