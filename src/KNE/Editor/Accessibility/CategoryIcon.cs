@@ -23,7 +23,7 @@ public sealed class CategoryIcon : FrameworkElement
     private static void Changed(DependencyObject view, DependencyPropertyChangedEventArgs args) => ((CategoryIcon)view).Update();
     private void Update()
     {
-        string label = BlockLibrary.Groups.FirstOrDefault(group => group.Id == Group)?.Title ?? VisualLuaCatalog.Groups.FirstOrDefault(group => group.Id == Group)?.Title ?? Group;
+        string label = BlockLibrary.Groups.FirstOrDefault(group => group.Id == Group)?.Title ?? LuaPalette.Groups.FirstOrDefault(group => group.Id == Group)?.Title ?? Group;
         ToolTip = label; AutomationProperties.SetName(this, "Категория: " + label);
         BlockAccessibility.Decorate(this, Group, mode => Visibility = mode.Badges || BlockLibrary.Groups.Any(g => g.Id == Group && g.Icon.Length > 0) ? Visibility.Visible : Visibility.Collapsed);
     }

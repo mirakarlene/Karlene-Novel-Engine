@@ -33,7 +33,7 @@ public partial class ScriptEditor
 
     /// <summary>Creates a command at the center of the visible canvas, retaining the viewport and undo history.</summary>
     public void AddBlock(ScriptNodeKind kind, string? category = null)
-        => AddBlock((Document?.Graph?.IsVisualLua == true ? VisualLuaCatalog.Definitions : BlockLibrary.Definitions)
+        => AddBlock((Document?.Graph?.IsVisualLua == true ? LuaPalette.Definitions : BlockLibrary.Definitions)
             .First(entry => entry.Kind == kind && (category == null || entry.Group == category)));
 
     /// <summary>Adds a registered block, including a stable plugin definition.</summary>

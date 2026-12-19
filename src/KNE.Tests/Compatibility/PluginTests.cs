@@ -212,6 +212,26 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Graph_OldBinaryAndSourceUseCommandSettings()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-273cfcb", isCollectible: true);
+        try
+        {
+            var old = LoadLegacyPlugin(loader, "KNE", "SettingsContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacySettings")).Execute(context);
+            Assert.Equal("Ada:ok:Name:524:source:AboveCenter:demo", context.Get("settings"));
+            context.Set("settings", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacySettings.cs", ReadContract("SettingsContract", "LegacySettings.cs.txt"), context);
+            Assert.Equal("Ada:ok:Name:524:source:AboveCenter:demo", context.Get("settings"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);

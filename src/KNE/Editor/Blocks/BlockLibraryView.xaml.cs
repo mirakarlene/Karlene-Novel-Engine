@@ -20,7 +20,7 @@ public partial class BlockLibraryView : UserControl
     private Func<ScriptNodeKind, bool> canAdd = _ => true;
     private Func<ScriptNodeKind, string?>? unavailableReason;
     private bool luaMode;
-    private IEnumerable<BlockDefinition> Definitions => luaMode ? VisualLuaCatalog.Definitions : BlockLibrary.Definitions;
+    private IEnumerable<BlockDefinition> Definitions => luaMode ? LuaPalette.Definitions : BlockLibrary.Definitions;
     private int page;
     /// <summary>Raised when a selectable command is chosen.</summary>
     public event EventHandler<BlockDefinition>? BlockSelected;
@@ -61,7 +61,7 @@ public partial class BlockLibraryView : UserControl
         canAdd = availability; unavailableReason = reason; BlockSearch.Clear(); page = 0;
         ScrollViewer.SetVerticalScrollBarVisibility(BlockGroups, PluginCatalog.Current?.Groups.Count > 0 ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled);
         BlockGroups.ItemsSource = new[] { new BlockGroup("favorites", "Избранное", "#B58B20"), new BlockGroup("recent", "Недавнее", "#697384") }
-            .Concat(luaMode ? VisualLuaCatalog.Groups : BlockLibrary.Groups).ToArray();
+            .Concat(luaMode ? LuaPalette.Groups : BlockLibrary.Groups).ToArray();
         BlockGroups.SelectedItem = BlockGroups.Items.Cast<BlockGroup>().First(group => group.Id == (luaMode ? "lua_flow" :
             availability(ScriptNodeKind.ShaderOutput) && !availability(ScriptNodeKind.Dialogue) ? "shaders" : "narrative"));
         Render(); BlockSearch.Focus(); _ = LoadPreferencesAsync();

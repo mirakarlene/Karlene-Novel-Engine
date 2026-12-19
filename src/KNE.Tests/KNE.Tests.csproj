@@ -23,5 +23,6 @@
     <EmbeddedResource Include="ProjectsContract/*" WithCulture="false" LogicalName="ProjectsContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="AssetsContract/*" WithCulture="false" LogicalName="AssetsContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="GraphContract/*" WithCulture="false" LogicalName="GraphContract.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="SettingsContract/*" WithCulture="false" LogicalName="SettingsContract.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

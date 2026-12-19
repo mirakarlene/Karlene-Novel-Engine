@@ -121,18 +121,18 @@ public sealed partial class VisualScript
                 Fail(node, "размер блока: ширина от 160 до 4096, высота от 100 до 4096");
             if (node.Options == null || node.Options.Count > 20 || node.Options.Any(o => o == null || o.Text == null))
                 throw new InvalidDataException("У выбора должно быть не более 20 вариантов.");
-            if (node.TargetInputs?.Any(p => p.Key < 0 || p.Key >= node.Outputs().Count() || p.Value is < 0 or >= 20) == true)
+            if (node.TargetInputs?.Any(p => p.Key < 0 || p.Key >= node.Ports().Count || p.Value is < 0 or >= 20) == true)
                 Fail(node, "некорректный индекс целевого входа");
             if (node.Text == null || node.Speaker == null || node.Path == null || node.Variable == null ||
                 node.Value == null || node.CompareVariable == null || node.Position == null || node.Channel == null || node.Target == null || node.IterationKey == null || node.Category == null || node.ScreenLayer == null || node.UiTarget == null || node.SpeakerId == null)
                 throw new InvalidDataException("Свойства блока не должны содержать null.");
             bool luaComment = IsVisualLua && node.Kind == ScriptNodeKind.Comment && node.Category == "lua_raw";
-            if (!luaComment && node.Kind is not (ScriptNodeKind.Plugin or ScriptNodeKind.LuaBlock) && node.Category.Length != 0 && !BlockLibrary.BuiltInGroups.Any(group => group.Id == node.Category))
+            if (!luaComment && node.Kind is not (ScriptNodeKind.Plugin or ScriptNodeKind.LuaBlock) && node.Category.Length != 0 && !CommandCatalog.IsCategory(node.Category))
                 throw new InvalidDataException("Неизвестная группа блока.");
             if (IsVisualLua && !luaComment && node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.LuaBlock) || !IsVisualLua && (node.Kind == ScriptNodeKind.LuaBlock || node.Lua != null))
                 Fail(node, "блоки Lua доступны только в .vlua");
             if (node.Kind == ScriptNodeKind.LuaBlock && (node.Lua is not { Code: not null, Otherwise: not null, Close: not null } lua ||
-                string.IsNullOrEmpty(lua.Operation) || !VisualLuaCatalog.Blocks.TryGetValue(lua.Operation, out var spec) || spec.Group.Id != node.Category ||
+                string.IsNullOrEmpty(lua.Operation) || !VisualLuaCatalog.Blocks.TryGetValue(lua.Operation, out var spec) || spec.Category != node.Category ||
                 (long)lua.Code.Length + lua.Otherwise.Length + lua.Close.Length > 8 * 1024 * 1024 ||
                 !spec.HasBody && node.True != null || spec.Shape != LuaBlockShape.If && (node.False != null || lua.ElseIf)))
                 Fail(node, "неверные поля или порты блока Visual Lua");
@@ -263,7 +263,7 @@ public sealed class ScriptNode
     /// <summary>Typed arguments of a Meta and System block.</summary>
     public Dictionary<string, LogicOperand>? SystemArguments { get; set; }
     /// <summary>Event block: connected blocks await the event; disconnected roots register an independent handler.</summary>
-    [JsonIgnore] public bool IsTrigger => TriggerBlocks.All.ContainsKey(Kind);
+    [JsonIgnore] public bool IsTrigger => TriggerData.Events.ContainsKey(Kind);
     /// <summary>Wait for a subsystem; false spawns it as a background task.</summary>
     public bool WaitForSubsystem { get; set; } = true;
     /// <summary>Event subscription parameters for trigger roots.</summary>
@@ -400,7 +400,7 @@ public sealed class ScriptNode
     public string Title => Kind == ScriptNodeKind.Plugin ? Plugin?.Title ?? "Блок плагина" : Kind switch
     {
         ScriptNodeKind.RemoveLayerShaders => "Удалить шейдер с слоя", ScriptNodeKind.RemoveAllShaders => "Удалить все шейдеры",
-        ScriptNodeKind.LuaBlock when Lua?.Operation is { } operation && VisualLuaCatalog.Blocks.TryGetValue(operation, out var lua) => lua.Title,
+        ScriptNodeKind.LuaBlock when Lua?.Operation is { } operation && VisualLuaCatalog.Blocks.TryGetValue(operation, out var lua) => LuaCaptions.Titles[lua.Id],
         _ when ShaderLibrary.IsShader(Kind) => Kind == ScriptNodeKind.ShaderContainer && Path.Length > 0 ? System.IO.Path.GetFileName(Path) : ShaderLibrary.Get(Kind).Title,
         ScriptNodeKind.Start => "Начало", ScriptNodeKind.Dialogue => "Реплика", ScriptNodeKind.Choice => "Выбор", ScriptNodeKind.TimedChoice => "Выбор с таймером",
         _ when LogicCompiler.IsLogic(Kind) => LogicCompiler.Label(Kind),
@@ -444,82 +444,41 @@ public sealed class ScriptNode
     /// <returns>Labels and optional destination identifiers in display order.</returns>
     public IEnumerable<(string Label, string? Target)> Outputs()
     {
-        if (Kind == ScriptNodeKind.LuaBlock && Lua?.Operation is { } operation && VisualLuaCatalog.Blocks.TryGetValue(operation, out var lua))
+        var ports = Ports();
+        for (int i = 0; i < ports.Count; i++)
         {
-            if (lua.HasBody) yield return (lua.Shape == LuaBlockShape.If ? "Если" : "Тело", True);
-            if (lua.Shape == LuaBlockShape.If) yield return ("Иначе", False);
-            yield return ("Далее", Next);
-            yield break;
+            var port = ports[i];
+            yield return port.Slot switch
+            {
+                OutputSlot.Option => (Options[port.Index].Text, Options[port.Index].Target),
+                OutputSlot.True => (port.Label, True),
+                OutputSlot.False => (port.Label, False),
+                OutputSlot.Shader => (port.Label, null),
+                _ => (port.Label, Next)
+            };
         }
-        if (Kind == ScriptNodeKind.Plugin) { foreach (var port in Options) yield return (port.Text, port.Target); yield break; }
-        if (ShaderLibrary.IsData(this)) { foreach (string output in ShaderLibrary.Get(Kind).Outputs) yield return (output, null); yield break; }
-        if (Kind is ScriptNodeKind.End or ScriptNodeKind.GotoScene or ScriptNodeKind.SendFlow or ScriptNodeKind.Comment or ScriptNodeKind.Initialization || SystemBlocks.EndsSession(Kind)) yield break;
-        if (Kind == ScriptNodeKind.TextInput)
-        {
-            yield return (Input?.BranchOnResult == true ? "Успех" : "Далее", Next);
-            if (Input is { BranchOnResult: true, HasErrorOutput: true }) yield return ("Ошибка", True);
-            if (Input is { BranchOnResult: true, HasCancelOutput: true }) yield return ("Отмена", False);
-        }
-        else if (Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch)
-        {
-            foreach (var option in Options) yield return (option.Text, option.Target);
-            if (Kind == ScriptNodeKind.Switch) yield return ("По умолчанию", False);
-            if (Kind is not (ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.RandomBranch)) yield return ("Далее", Next);
-        }
-        else if (Kind is ScriptNodeKind.Condition or ScriptNodeKind.Branching or ScriptNodeKind.CompareVariables or ScriptNodeKind.CompoundCondition or ScriptNodeKind.CheckFlag)
-        {
-            yield return ("Да", True);
-            yield return ("Нет", False);
-        }
-        else if (Kind is ScriptNodeKind.While or ScriptNodeKind.ForEach or ScriptNodeKind.TryCatch)
-        {
-            yield return ("Тело", True);
-            if (Kind == ScriptNodeKind.TryCatch) yield return ("Ошибка", False);
-            yield return ("Далее", Next);
-        }
-        else yield return ("Далее", Next);
     }
+
+    internal CommandPorts Ports() =>
+        CommandPorts.Outputs(Kind, Options.Count, Input, Lua?.Operation, IsShaderInvocation);
 
     /// <summary>Connects or disconnects a port by its displayed index.</summary>
     /// <param name="index">Zero-based output port index.</param>
     /// <param name="target">Destination identifier, or null to disconnect.</param>
     public void SetOutput(int index, string? target, int input = 0)
     {
-        if (index < 0 || index >= Outputs().Count()) throw new ArgumentOutOfRangeException(nameof(index));
+        var port = Ports()[index];
         if (input is < 0 or >= 20) throw new ArgumentOutOfRangeException(nameof(input));
         if (target != null && input > 0) (TargetInputs ??= [])[index] = input;
         else TargetInputs?.Remove(index);
-        if (Kind == ScriptNodeKind.LuaBlock && Lua is { } lua && VisualLuaCatalog.Blocks[lua.Operation].HasBody)
+        switch (port.Slot)
         {
-            if (index == 0) True = target;
-            else if (index == 1 && VisualLuaCatalog.Blocks[lua.Operation].Shape == LuaBlockShape.If) False = target;
-            else Next = target;
+            case OutputSlot.Option: Options[port.Index].Target = target; break;
+            case OutputSlot.True: True = target; break;
+            case OutputSlot.False: False = target; break;
+            // Shader data connections live on the receiving node. Retain the legacy Next assignment.
+            default: Next = target; break;
         }
-        else if (Kind == ScriptNodeKind.Plugin) Options[index].Target = target;
-        else if (Kind == ScriptNodeKind.TextInput)
-        {
-            if (index == 0) Next = target;
-            else if (index == 1 && Input?.HasErrorOutput == true) True = target;
-            else False = target;
-        }
-        else if (Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.Switch or ScriptNodeKind.Parallel or ScriptNodeKind.Async or ScriptNodeKind.RandomBranch)
-        {
-            if (index < Options.Count) Options[index].Target = target;
-            else if (Kind == ScriptNodeKind.Switch && index == Options.Count) False = target;
-            else Next = target;
-        }
-        else if (Kind is ScriptNodeKind.Condition or ScriptNodeKind.Branching or ScriptNodeKind.CompareVariables or ScriptNodeKind.CompoundCondition or ScriptNodeKind.CheckFlag)
-        {
-            if (index == 0) True = target;
-            else False = target;
-        }
-        else if (Kind is ScriptNodeKind.While or ScriptNodeKind.ForEach or ScriptNodeKind.TryCatch)
-        {
-            if (index == 0) True = target;
-            else if (Kind == ScriptNodeKind.TryCatch && index == 1) False = target;
-            else Next = target;
-        }
-        else Next = target;
     }
 }
 

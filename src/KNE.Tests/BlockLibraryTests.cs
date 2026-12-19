@@ -20,7 +20,7 @@ public sealed class BlockLibraryTests
     {
         Assert.Equal(new[] { "Начало и конец", "Нарратив", "Логика", "Визуал", "Звук", "Потоки", "Вычисления", "Асинхронность", "Триггеры", "Конфигурации", "Мета и система", "Шейдеры", "Плагины" }, BlockLibrary.Groups.Select(group => group.Title));
         Assert.Equal(Enum.GetValues<ScriptNodeKind>().Where(kind => kind is not (ScriptNodeKind.Condition or ScriptNodeKind.Plugin or ScriptNodeKind.LuaBlock)).Order(), BlockLibrary.Definitions.Select(entry => entry.Kind).Distinct().Order());
-        Assert.Contains(VisualLuaCatalog.Definitions, entry => entry is { Kind: ScriptNodeKind.LuaBlock, LuaOperation: "raw", Color: "#000000" });
+        Assert.Contains(LuaPalette.Definitions, entry => entry is { Kind: ScriptNodeKind.LuaBlock, LuaOperation: "raw", Color: "#000000" });
         Assert.Throws<ArgumentOutOfRangeException>(() => BlockLibrary.Create(ScriptNodeKind.Condition));
         Assert.Single(BlockLibrary.Definitions, entry => entry.Kind == ScriptNodeKind.Branching && entry.Group == "narrative");
         Assert.Single(BlockLibrary.Definitions, entry => entry.Kind == ScriptNodeKind.CompareVariables && entry.Group == "logic");

@@ -180,7 +180,9 @@ public sealed partial class ProjectBuildTests
                     // This path also runs inside the single-file player, where the graph DLL is bundled.
                     var end = new ScriptNode { Kind = ScriptNodeKind.End, EndAction = ScriptEndAction.Menu };
                     if (end.Kind != ScriptNodeKind.End || end.EndAction != ScriptEndAction.Menu ||
-                        typeof(ScriptNodeKind).Assembly.GetName().Name != "KNE.Scripting.Graph")
+                        typeof(ScriptNodeKind).Assembly.GetName().Name != "KNE.Scripting.Graph" ||
+                        typeof(LogicSettings).Assembly != typeof(ScriptNodeKind).Assembly ||
+                        new CommandDefaults(ScriptNodeKind.TimedChoice).ChoiceSettings?.DefaultOption != 1)
                         throw new System.InvalidOperationException();
                     var config = new ProjectConfiguration { LegacyName = "exported game" };
                     context.Set("exported", config.DisplayName("missing"));

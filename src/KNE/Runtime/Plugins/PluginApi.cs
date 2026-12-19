@@ -319,7 +319,7 @@ public sealed class PluginApi : IDisposable
     internal bool Input(PluginInput value) { Guard(); foreach (var handler in input.ToArray()) { handler(value); if (value.Handled) break; } return value.Handled; }
     private void Guard() => ObjectDisposedException.ThrowIf(disposed, this);
     private static void Add<T>(Dictionary<string, List<T>> map, string id, T value) { ArgumentException.ThrowIfNullOrWhiteSpace(id); ArgumentNullException.ThrowIfNull(value); if (!map.TryGetValue(id, out var list)) map[id] = list = []; list.Add(value); }
-    internal static void Id(string id) { ArgumentException.ThrowIfNullOrWhiteSpace(id); if (id.Length > 160 || !Regex.IsMatch(id, "^[A-Za-z_][A-Za-z0-9_.:-]*$", RegexOptions.CultureInvariant)) throw new ArgumentException("ID: латиница, цифры, _, ., :, -; без пробелов."); }
+    internal static void Id(string id) => PluginNodeSettings.ValidateId(id);
     private static void Unique(IEnumerable<string> ids, string id) { Id(id); if (ids.Contains(id, StringComparer.Ordinal)) throw new ArgumentException("ID уже зарегистрирован: " + id); }
     private static void Color(string value) { if (value.Length is not (7 or 9) || value[0] != '#' || value.AsSpan(1).ContainsAnyExcept("0123456789abcdefABCDEF")) throw new ArgumentException("Цвет: #RRGGBB или #AARRGGBB."); }
     private static void ValidatePorts(string[] ports) { if (ports.Length > 20 || ports.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > 80) || ports.Distinct().Count() != ports.Length) throw new ArgumentException("До 20 уникальных непустых портов."); }

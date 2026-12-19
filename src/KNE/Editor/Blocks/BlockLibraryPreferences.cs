@@ -18,7 +18,7 @@ public sealed class BlockLibraryPreferences
     /// <summary>Removes obsolete entries and enforces the recent-page capacity.</summary>
     public void Normalize()
     {
-        var known = BlockLibrary.Definitions.Concat(VisualLuaCatalog.Definitions).Select(Key).ToHashSet(StringComparer.Ordinal);
+        var known = BlockLibrary.Definitions.Concat(LuaPalette.Definitions).Select(Key).ToHashSet(StringComparer.Ordinal);
         bool Keep(string key) => known.Contains(key) || key.StartsWith("$plugin/", StringComparison.Ordinal) && key.Length <= 168;
         Favorites = (Favorites ?? []).Select(MigrateKey).Where(Keep).Distinct(StringComparer.Ordinal).Take(500).ToList();
         Recent = (Recent ?? []).Select(MigrateKey).Where(Keep).Distinct(StringComparer.Ordinal).Take(BlockLibraryView.PageSize).ToList();

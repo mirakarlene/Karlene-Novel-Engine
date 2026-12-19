@@ -8,7 +8,7 @@ namespace KNE;
 /// <summary>Compiles a bounded arithmetic language into checked Lua operations, never arbitrary Lua code.</summary>
 public static class CalculationCompiler
 {
-    public static bool IsCalculation(ScriptNodeKind kind) => kind is >= ScriptNodeKind.Arithmetic and <= ScriptNodeKind.Formula;
+    public static bool IsCalculation(ScriptNodeKind kind) => CommandCatalog.IsCalculation(kind);
     public static IReadOnlyList<string> Constants { get; } = ["pi", "tau", "e", "phi", "half_pi", "sqrt2"];
     private static readonly Dictionary<string, int> Functions = new(StringComparer.Ordinal)
     { ["abs"] = 1, ["sqrt"] = 1, ["sin"] = 1, ["cos"] = 1, ["tan"] = 1, ["floor"] = 1, ["ceil"] = 1, ["round"] = 1,

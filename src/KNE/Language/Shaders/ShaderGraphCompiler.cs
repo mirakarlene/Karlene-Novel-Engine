@@ -27,8 +27,8 @@ public static class ShaderGraphCompiler
 {
     public static VisualScript Create()
     {
-        var texture = BlockLibrary.Create(ScriptNodeKind.ShaderTexture); texture.Id = "texture"; texture.X = 60; texture.Y = 80;
-        var output = BlockLibrary.Create(ScriptNodeKind.ShaderOutput); output.Id = "output"; output.X = 430; output.Y = 80;
+        var texture = ScriptNodeFactory.Create(ScriptNodeKind.ShaderTexture); texture.Id = "texture"; texture.X = 60; texture.Y = 80;
+        var output = ScriptNodeFactory.Create(ScriptNodeKind.ShaderOutput); output.Id = "output"; output.X = 430; output.Y = 80;
         output.Shader!.Inputs["Color"] = new(texture.Id);
         return new() { IsShader = true, FunctionName = "shader", Nodes = [texture, output] };
     }

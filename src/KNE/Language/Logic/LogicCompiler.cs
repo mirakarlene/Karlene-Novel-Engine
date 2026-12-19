@@ -9,7 +9,7 @@ namespace KNE;
 /// <summary>Compiles typed logic operands; arbitrary Lua expressions are never interpolated.</summary>
 public static class LogicCompiler
 {
-    public static bool IsLogic(ScriptNodeKind kind) => kind >= ScriptNodeKind.CreateList && kind <= ScriptNodeKind.ResetVariable;
+    public static bool IsLogic(ScriptNodeKind kind) => CommandCatalog.IsLogic(kind);
     public static string Label(ScriptNodeKind kind) => kind switch
     {
         ScriptNodeKind.CreateList => "Создать массив", ScriptNodeKind.DeleteList => "Удалить массив", ScriptNodeKind.ClearList => "Очистить массив",

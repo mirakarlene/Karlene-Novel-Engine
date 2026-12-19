@@ -45,6 +45,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Scripting.Graph", "ProjectReference", "../Other/KNE.Scripting.Syntax.csproj")]
     [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
     [InlineData("KNE.Scripting.Graph", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
@@ -155,6 +156,16 @@ public sealed partial class ProjectBuildTests
             using System.Linq;
             using KNE;
             var library = typeof(ScriptNodeKind).Assembly;
+            new TextInputSettings().Validate();
+            new OptionLockSettings().Validate();
+            var choice = new CommandDefaults(ScriptNodeKind.TimedChoice);
+            if (choice.ChoicePlacement != ChoicePlacement.AboveCenter ||
+                CommandPorts.Outputs(ScriptNodeKind.TimedChoice, choice.Options.Count).Count != 2 ||
+                LuaCommands.Blocks["if"].CreateSettings().Otherwise != "\nelse\n" ||
+                ShaderCommands.Outputs(ScriptNodeKind.ShaderSplit).Length != 4 ||
+                !CommandCatalog.IsCategory("narrative") ||
+                SystemCommands.DefaultOperand("video_width").Value != "640")
+                throw new InvalidOperationException();
             if (new[] { typeof(ScriptEndAction), typeof(ScriptValueKind), typeof(ScriptComparison) }
                     .Any(t => t.Assembly != library) ||
                 AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or "PresentationFramework"))

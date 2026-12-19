@@ -15,7 +15,7 @@ public sealed record TriggerSignal(string Kind, string Keys = "", string Button 
 {
     public void Validate()
     {
-        if (!TriggerBlocks.All.Values.Any(block => block.Event == Kind)) throw new ArgumentException("Неизвестное событие триггера.");
+        if (!TriggerData.Events.Values.Contains(Kind)) throw new ArgumentException("Неизвестное событие триггера.");
         if (Kind == "key") _ = TriggerSettings.NormalizeKeys(Keys);
         if (Kind == "sequence") _ = TriggerSettings.NormalizeSequence(Keys);
         if (Kind == "button" && (string.IsNullOrWhiteSpace(Button) || Button.Length > 256)) throw new ArgumentException("Укажите ID игровой кнопки.");
@@ -39,52 +39,18 @@ public sealed record TriggerSignal(string Kind, string Keys = "", string Button 
     }
 }
 
-/// <summary>A scene-scoped input subscription, independent of the linear scenario.</summary>
-public sealed record TriggerSettings
+// Replay signals and the Windows Key aliases belong to the host.
+public sealed record TriggerSettings : TriggerData
 {
-    public string Kind { get; init; } = "key";
-    public string Keys { get; init; } = "E";
-    public string Button { get; init; } = "next";
-    public double X { get; init; }
-    public double Y { get; init; }
-    public double Width { get; init; } = 100;
-    public double Height { get; init; } = 100;
-    public bool Once { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Mode { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? MouseButton { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? HoldSeconds { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? DoubleClickMilliseconds { get; init; }
+    public TriggerSettings() { }
+    internal TriggerSettings(TriggerData source) : base(source) { }
 
-    internal double EffectiveHoldSeconds => HoldSeconds ?? 5;
-    internal double EffectiveDoubleClickMilliseconds => DoubleClickMilliseconds ?? 300;
-    internal string EffectiveMouseButton => MouseButton ?? "left";
-    internal string EffectiveMode => Mode ?? (Kind switch { "resize" => "finished", "clipboard" => "copy", "gesture" => "circle", _ => "both" });
+    internal double EffectiveHoldSeconds => ResolvedHoldSeconds;
+    internal double EffectiveDoubleClickMilliseconds => ResolvedDoubleClickMilliseconds;
+    internal string EffectiveMouseButton => ResolvedMouseButton;
+    internal string EffectiveMode => ResolvedMode;
 
-    public void Validate()
-    {
-        if (!TriggerBlocks.All.Values.Any(block => block.Event == Kind)) throw new ArgumentException("Неизвестное событие триггера.");
-        if (Kind == "key") _ = NormalizeKeys(Keys);
-        if (Kind == "sequence") _ = NormalizeSequence(Keys);
-        if (Kind == "button" && (string.IsNullOrWhiteSpace(Button) || Button.Length > 256))
-            throw new ArgumentException("Укажите ID игровой кнопки.");
-        if (new[] { X, Y, Width, Height }.Any(value => !double.IsFinite(value)) || X < 0 || Y < 0 || Width <= 0 || Height <= 0 || X + Width > 100000 || Y + Height > 100000)
-            throw new ArgumentException("Зона триггера: положительные размеры и координаты от 0 до 100000.");
-        if (MouseButton is not (null or "left" or "right" or "middle")) throw new ArgumentException("Выберите кнопку мыши.");
-        if (Kind == "long_press" && MouseButton == null) _ = NormalizeSingleKey(Keys);
-        if (!double.IsFinite(EffectiveHoldSeconds) || EffectiveHoldSeconds <= 0 ||
-            !double.IsFinite(EffectiveDoubleClickMilliseconds) || EffectiveDoubleClickMilliseconds <= 0)
-            throw new ArgumentException("Длительность удержания и интервал двойного щелчка должны быть больше нуля.");
-        bool valid = Kind switch
-        {
-            "wheel" => EffectiveMode is "up" or "down" or "both",
-            "focus" => EffectiveMode is "gained" or "lost" or "both",
-            "resize" => EffectiveMode is "changing" or "finished",
-            "clipboard" => EffectiveMode is "copy" or "paste" or "cut",
-            "gesture" => IsGesture(EffectiveMode),
-            _ => true
-        };
-        if (!valid) throw new ArgumentException("Выберите вариант срабатывания триггера.");
-    }
+    public void Validate() => ValidateData(NormalizeKeys, NormalizeSequence, NormalizeSingleKey);
 
     public bool Matches(TriggerSignal signal) => Kind == signal.Kind && Kind switch
     {
@@ -106,7 +72,7 @@ public sealed record TriggerSettings
 
     private bool Contains(double x, double y) => x >= X && y >= Y && x < X + Width && y < Y + Height;
 
-    internal static bool IsGesture(string value) => value is "circle" or "up" or "down" or "left" or "right";
+    internal static bool IsGesture(string value) => IsGestureMode(value);
 
     internal static string NormalizeSingleKey(string key)
     {

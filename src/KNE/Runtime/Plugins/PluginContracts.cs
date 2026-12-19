@@ -43,25 +43,6 @@ public sealed record PluginParameter(string Id, string Label, string Kind = "tex
 public sealed record PluginBlock(string Id, string Title, string Group, string Description = "", string Icon = "◇",
     string Color = "#7C5CFF", string[]? Inputs = null, string[]? Outputs = null, PluginParameter[]? Parameters = null);
 
-/// <summary>Saved alongside the graph so missing extensions never destroy its parameters or connections.</summary>
-public sealed class PluginNodeSettings
-{
-    public string BlockId { get; set; } = "";
-    public string Title { get; set; } = "";
-    public string Icon { get; set; } = "◇";
-    public string Color { get; set; } = "#7C5CFF";
-    public string[] Inputs { get; set; } = ["Вход"];
-    public JsonObject Parameters { get; set; } = new();
-    internal void Validate()
-    {
-        if (string.IsNullOrWhiteSpace(BlockId)) throw new ArgumentException("Укажите ID блока плагина.");
-        PluginApi.Id(BlockId);
-        if (Title == null || Title.Length > 200 || Icon == null || Icon.Length > 32 || Color == null || !System.Text.RegularExpressions.Regex.IsMatch(Color, "^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) throw new ArgumentException("Некорректное оформление блока плагина.");
-        if (Inputs == null || Inputs.Length > 20 || Inputs.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > 80) || Inputs.Distinct().Count() != Inputs.Length) throw new ArgumentException("Некорректные входные порты блока плагина.");
-        if (Parameters == null || Parameters.Count > 32 || Parameters.ToJsonString().Length > 1024 * 1024) throw new ArgumentException("Некорректные параметры блока плагина.");
-    }
-}
-
 /// <summary>Mutable execution interception. Dialogue hooks may replace Text and Speaker.</summary>
 public sealed class PluginExecution(IPluginContext context, string kind, string nodeId = "", string text = "", string speaker = "")
 {

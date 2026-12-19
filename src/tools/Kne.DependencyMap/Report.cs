@@ -53,10 +53,11 @@ internal sealed partial class Report
         {
             foreach (var library in assets.RootElement.GetProperty("libraries").EnumerateObject())
             {
-                // Assets is the first non-leaf library. Check the actual project path,
-                // not only the package ID, and still reject any transitive packages.
-                if (role == "Assets" && library.Value.GetProperty("type").GetString() == "project" &&
-                    library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/') == "../KNE.Core/KNE.Core.csproj")
+                // Match paths in the restored graph as well as assembly names.
+                if (library.Value.GetProperty("type").GetString() == "project" &&
+                    (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
+                        ("Assets", "../KNE.Core/KNE.Core.csproj") or
+                        ("Scripting.Graph", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }

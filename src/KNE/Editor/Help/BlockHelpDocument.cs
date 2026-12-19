@@ -43,7 +43,7 @@ public static class BlockHelpDocument
               <a href="#kne-reference">KNE / knegraph</a><a href="#lua-reference">Lua / Visual Lua</a>
             """);
         AddContents("Блоки KNE", BlockLibrary.Groups);
-        AddContents("Блоки Lua", VisualLuaCatalog.Groups);
+        AddContents("Блоки Lua", LuaPalette.Groups);
         html.Append("""
             </nav></aside><main>
             <h1>Руководство Karlene Novel Engine</h1>
@@ -158,13 +158,13 @@ public static class BlockHelpDocument
                 <pre><code>call_vlua("game/scripts/inventory.vlua")</code></pre>
                 <nav class="index" aria-label="Категории Visual Lua">
                 """);
-        foreach (var group in VisualLuaCatalog.Groups)
+        foreach (var group in LuaPalette.Groups)
             html.Append("<a href=\"#group-").Append(group.Id).Append("\">").Append(H(group.Title)).Append("</a>");
         html.Append("</nav>");
-        foreach (var group in VisualLuaCatalog.Groups)
+        foreach (var group in LuaPalette.Groups)
         {
             html.Append("<h3 class=\"group\" id=\"group-").Append(group.Id).Append("\" style=\"border-color:").Append(group.Color).Append("\">").Append(H(group.Title)).Append("</h3>");
-            foreach (var entry in VisualLuaCatalog.Definitions.Where(entry => entry.Group == group.Id))
+            foreach (var entry in LuaPalette.Definitions.Where(entry => entry.Group == group.Id))
                 html.Append("<article><h4>").Append(H(entry.Title)).Append("</h4><pre><code>").Append(H(entry.Description)).Append("</code></pre></article>");
         }
         return html.Append("</section></main></div></body></html>").ToString();

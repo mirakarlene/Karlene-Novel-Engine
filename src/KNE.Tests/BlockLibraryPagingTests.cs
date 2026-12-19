@@ -80,7 +80,7 @@ public sealed class BlockLibraryPagingTests
         foreach (bool lua in new[] { false, true })
         {
             string group = lua ? "lua_flow" : "narrative";
-            var entries = (lua ? VisualLuaCatalog.Definitions : BlockLibrary.Definitions)
+            var entries = (lua ? LuaPalette.Definitions : BlockLibrary.Definitions)
                 .Where(entry => entry.Group == group).Take(5).ToArray();
             string[] keys = entries.Select(BlockLibraryPreferences.Key).ToArray();
             var store = Store(fixture);

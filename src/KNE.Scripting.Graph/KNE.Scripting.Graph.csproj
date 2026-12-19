@@ -5,4 +5,7 @@
     <!-- A single-file player must not require a separate symbols file. -->
     <DebugType>embedded</DebugType>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
+  </ItemGroup>
 </Project>

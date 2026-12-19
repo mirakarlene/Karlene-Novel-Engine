@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacySettings : IKnePlugin
+{
+    // Exercise init setters, record copies, host validation and graph-typed signatures from 273cfcb.
+    public static string Check()
+    {
+        var node = new ScriptNode
+        {
+            Character = new CharacterProfile { Name = "Ada", NameColor = "AliceBlue" },
+            TextEffect = new TextEffectSettings { Speed = 3 },
+            Trigger = new TriggerSettings { Keys = "Ctrl+E" },
+            Ui = GameplayUiStyle.ForTarget("choice") with { Width = 524 },
+            Input = new TextInputSettings { Prompt = "Name" },
+            Logic = new LogicSettings { A = new LogicOperand("string", "ok"), Condition = new LogicCondition() },
+            Calculation = new CalculationSettings(),
+            Lua = new LuaBlockSettings { Operation = "raw" },
+            Shader = new ShaderNodeSettings(),
+            Plugin = new PluginNodeSettings { BlockId = "demo" },
+            ChoiceSettings = new ChoiceSettings { DefaultOption = 2 },
+            ChoicePlacement = ChoicePlacement.AboveCenter,
+            ChoiceTextAlignment = ChoiceTextAlignment.Center
+        };
+        node.Shader.Inputs.Add("UV", new ShaderConnection("source"));
+        node.Calculation.Steps.Add(new FormulaStep());
+        node.Calculation.Weights.Add(new WeightedNumber());
+        var option = new ScriptOption { Lock = new OptionLockSettings() };
+        node.Character.Validate();
+        node.TextEffect.Validate();
+        node.Trigger.Validate();
+        node.Ui.Validate();
+        return $"{node.Character.Name}:{node.Logic.A.Value}:{node.Input.Prompt}:{node.Ui.Width}:{node.Shader.Inputs["UV"].Node}:{node.ChoicePlacement}:{node.Plugin.BlockId}";
+    }
+
+    public void Execute(IPluginContext context) => context.Set("settings", Check());
+}

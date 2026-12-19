@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Assets can use Core for path safety. Check declared dependencies even
+  <!-- Assets uses Core for paths and Graph uses Syntax for identifiers. Check declared dependencies even
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
@@ -12,20 +12,22 @@
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'">
     <PropertyGroup>
-      <_AllowedCoreProject Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_AllowedCoreProject>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph'">KNE.Scripting.Syntax</_AllowedLibrary>
+      <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
     </PropertyGroup>
     <ItemGroup>
       <_UnexpectedProject Include="@(ProjectReference)"
-                          Condition="'%(ProjectReference.FullPath)' != '$(_AllowedCoreProject)'" />
+                          Condition="'%(ProjectReference.FullPath)' != '$(_AllowedProject)'" />
       <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
       <!-- Match the source project as well as the file. A local DLL with
-           the same name must not count as a reference to the real Core. -->
+           the same name must not count as a reference to the allowed project. -->
       <_UnexpectedAssembly Include="@(ReferencePathWithRefAssemblies)"
                            Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'
-                               and ('$(_AllowedCoreProject)' == ''
+                               and ('$(_AllowedProject)' == ''
                                     or '%(ReferencePathWithRefAssemblies.ReferenceSourceTarget)' != 'ProjectReference'
-                                    or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_AllowedCoreProject)'
-                                    or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Core')" />
+                                    or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_AllowedProject)'
+                                    or '%(ReferencePathWithRefAssemblies.Filename)' != '$(_AllowedLibrary)')" />
     </ItemGroup>
     <Error Code="KNE1201" Condition="'$(TargetFramework)' != 'net11.0' or '$(UseWPF)' == 'true' or '$(UseWindowsForms)' == 'true'"
            Text="$(MSBuildProjectName) requires net11.0 without a desktop UI framework." />

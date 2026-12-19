@@ -104,7 +104,7 @@ public sealed class VisualLuaTests
     public Task LuaCategoryHoverUsesCatalogAndRespondsToAccessibilityModes() => WorkspaceTabsTests.Sta(() =>
     {
         var label = new ListBoxItem();
-        foreach (var category in VisualLuaCatalog.Groups)
+        foreach (var category in LuaPalette.Groups)
         {
             CategoryHover.SetGroup(label, category.Id);
             foreach (var mode in BlockAccessibility.Modes)

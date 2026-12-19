@@ -6,101 +6,96 @@ using System.Text.Json.Serialization;
 
 namespace KNE;
 
-/// <summary>A typed data connection; one output may feed many inputs.</summary>
-public sealed record ShaderConnection(string Node, int Output = 0);
-/// <summary>Persisted shader block arguments and named input links.</summary>
-public sealed class ShaderNodeSettings
-{
-    /// <summary>Whether a gameplay container enables or removes its referenced effect.</summary>
-    public bool Enabled { get; set; } = true;
-    public Dictionary<string, ShaderConnection> Inputs { get; set; } = new(StringComparer.Ordinal);
-    public Dictionary<string, double> Values { get; set; } = new(StringComparer.Ordinal);
-    public string Name { get; set; } = "parameter";
-    public string Target { get; set; } = "scene";
-    public string Screen { get; set; } = "";
-}
 /// <summary>One externally adjustable numeric shader argument.</summary>
 public sealed record ShaderParameter(string Key, string Label, double Default, double Min = -10000, double Max = 10000);
 /// <summary>Ports and description of a shader operation.</summary>
 public sealed record ShaderDefinition(ScriptNodeKind Kind, string Title, string Description, string[] Inputs)
 {
-    public string[] Outputs => Kind == ScriptNodeKind.ShaderOutput ? [] : Kind == ScriptNodeKind.ShaderSplit ? ["R", "G", "B", "A"] : ["Значение"];
+    public string[] Outputs => ShaderCommands.Outputs(Kind);
 }
 /// <summary>The shader-only data-flow library, independent of Lua commands.</summary>
 public static class ShaderLibrary
 {
-    internal static bool IsPlugin(ScriptNodeKind kind) => kind is ScriptNodeKind.IncludeLua or ScriptNodeKind.IncludeCs or ScriptNodeKind.Script;
-    internal static bool CanPlace(ScriptNodeKind kind, bool shaderGraph) => kind == ScriptNodeKind.ShaderContainer || IsPlugin(kind) || IsShader(kind) == shaderGraph;
+    internal static bool IsPlugin(ScriptNodeKind kind) => ShaderCommands.IsPlugin(kind);
+    internal static bool CanPlace(ScriptNodeKind kind, bool shaderGraph) => ShaderCommands.CanPlace(kind, shaderGraph);
+    private static ShaderDefinition Define(ScriptNodeKind kind, string title, string description) =>
+        new(kind, title, description, ShaderCommands.Inputs(kind));
     internal static bool IsData(ScriptNode node) => IsShader(node.Kind) && !node.IsShaderInvocation;
     public static IReadOnlyList<ShaderDefinition> Definitions { get; } = [
-        new(ScriptNodeKind.ShaderContainer, "Контейнер GLSL/HLSL", "Вызывает .kneshader в нужный момент сценария; внутри шейдера — функция значений. Двойной клик открывает файл.", ["UV"]),
-        new(ScriptNodeKind.ShaderTexture, "Texture · Текстура", "Цель шейдера: фон, спрайт, UI, именованный экран или вся сцена.", ["UV"]),
-        new(ScriptNodeKind.ShaderUv, "UV", "Нормализованные координаты пикселя 0…1.", []),
-        new(ScriptNodeKind.ShaderTime, "Time · Время", "Время в секундах для анимации.", []),
-        new(ScriptNodeKind.ShaderScreenPosition, "Screen Position", "Координаты пикселя на мониторе.", []),
-        new(ScriptNodeKind.ShaderFloat, "Exposed Float", "Числовой параметр, доступный снаружи.", []),
-        new(ScriptNodeKind.ShaderVector, "Exposed Vector", "Четырёхкомпонентный внешний параметр.", []),
-        new(ScriptNodeKind.ShaderColor, "Exposed Color", "Внешняя палитра RGBA.", []),
-        new(ScriptNodeKind.ShaderTilingOffset, "Tiling & Offset", "Масштаб и сдвиг UV.", ["UV"]),
-        new(ScriptNodeKind.ShaderRotate, "Rotate", "Вращение UV вокруг центра.", ["UV"]),
-        new(ScriptNodeKind.ShaderPolar, "Polar Coordinates", "Радиус и угол относительно центра.", ["UV"]),
-        new(ScriptNodeKind.ShaderFlipbook, "Flipbook", "Кадры спрайт-листа по времени.", ["UV", "Time"]),
-        new(ScriptNodeKind.ShaderTwirl, "Twirl", "Закручивание UV около центра.", ["UV"]),
-        new(ScriptNodeKind.ShaderSimplex, "Simplex Noise", "Плавный двумерный симплексный шум.", ["UV"]),
-        new(ScriptNodeKind.ShaderVoronoi, "Voronoi", "Расстояния до центров ячеек.", ["UV"]),
-        new(ScriptNodeKind.ShaderCheckerboard, "Checkerboard", "Шахматный узор.", ["UV"]),
-        new(ScriptNodeKind.ShaderLinearGradient, "Gradient · Linear", "Линейный градиент двух цветов.", ["UV", "A", "B"]),
-        new(ScriptNodeKind.ShaderRadialGradient, "Gradient · Radial", "Радиальный градиент двух цветов.", ["UV", "A", "B"]),
-        new(ScriptNodeKind.ShaderSplit, "Split · RGBA", "Разделить цвет на четыре канала.", ["Color"]),
-        new(ScriptNodeKind.ShaderCombine, "Combine · RGBA", "Собрать цвет из каналов.", ["R", "G", "B", "A"]),
-        new(ScriptNodeKind.ShaderHueShift, "Hue Shift", "Сдвиг цветового тона.", ["Color"]),
-        new(ScriptNodeKind.ShaderSaturation, "Saturation", "Насыщенность цвета.", ["Color"]),
-        new(ScriptNodeKind.ShaderContrast, "Contrast", "Контрастность цвета.", ["Color"]),
-        new(ScriptNodeKind.ShaderBrightness, "Brightness", "Яркость цвета.", ["Color"]),
-        new(ScriptNodeKind.ShaderInvert, "Invert", "Негатив RGB с сохранением альфа-канала.", ["Color"]),
-        new(ScriptNodeKind.ShaderGrayscale, "Grayscale", "Чёрно-белый фильтр.", ["Color"]),
-        new(ScriptNodeKind.ShaderPosterize, "Posterize", "Ограничение количества цветовых уровней.", ["Color"]),
-        new(ScriptNodeKind.ShaderGaussianBlur, "Gaussian Blur", "Гауссово размытие: радиус и качество.", ["Color"]),
-        new(ScriptNodeKind.ShaderBoxBlur, "Box Blur", "Усредняющее размытие: радиус и качество.", ["Color"]),
-        new(ScriptNodeKind.ShaderMotionBlur, "Motion Blur", "Смазывание вдоль вектора скорости.", ["Color"]),
-        new(ScriptNodeKind.ShaderBloom, "Bloom / Glow", "Свечение ярких участков.", ["Color"]),
-        new(ScriptNodeKind.ShaderChromatic, "Chromatic Aberration", "Раздельный сдвиг RGB-каналов.", ["Color"]),
-        new(ScriptNodeKind.ShaderVignette, "Vignette", "Затемнение краёв.", ["Color"]),
-        new(ScriptNodeKind.ShaderScanlines, "Scanlines", "Анимированные полосы телевизора.", ["Color"]),
-        new(ScriptNodeKind.ShaderLensDistortion, "Lens Distortion", "Выпуклая или вогнутая линза.", ["Color"]),
-        new(ScriptNodeKind.ShaderPixelate, "Pixelate", "Пикселизация с заданным размером ячейки.", ["Color"]),
-        new(ScriptNodeKind.ShaderSharpen, "Sharpen", "Повышение резкости.", ["Color"]),
-        new(ScriptNodeKind.ShaderSobel, "Edge Detection · Sobel", "Выделение контуров.", ["Color"]),
-        new(ScriptNodeKind.ShaderDithering, "Dithering", "Упорядоченный точечный узор.", ["Color"]),
-        new(ScriptNodeKind.ShaderMix, "Mix · Lerp", "Смешивание цветов или текстур.", ["A", "B", "T"]),
-        new(ScriptNodeKind.ShaderAdd, "Add", "Сложение цветов.", ["A", "B"]),
-        new(ScriptNodeKind.ShaderSubtract, "Subtract", "Вычитание цветов.", ["A", "B"]),
-        new(ScriptNodeKind.ShaderMultiply, "Multiply", "Умножение цветов.", ["A", "B"]),
-        new(ScriptNodeKind.ShaderScreen, "Screen", "Осветляющий режим наложения.", ["A", "B"]),
-        new(ScriptNodeKind.ShaderStep, "Step", "Резкое разделение по порогу.", ["Value", "Edge"]),
-        new(ScriptNodeKind.ShaderSmoothstep, "Smoothstep", "Плавное разделение по двум порогам.", ["Value", "Min", "Max"]),
-        new(ScriptNodeKind.ShaderOutput, "Fragment Output", "Финальный цвет. Компиляция GLSL/HLSL для OpenGL, Vulkan и Direct3D 11.", ["Color"])
+        Define(ScriptNodeKind.ShaderContainer, "Контейнер GLSL/HLSL", "Вызывает .kneshader в нужный момент сценария; внутри шейдера — функция значений. Двойной клик открывает файл."),
+        Define(ScriptNodeKind.ShaderTexture, "Texture · Текстура", "Цель шейдера: фон, спрайт, UI, именованный экран или вся сцена."),
+        Define(ScriptNodeKind.ShaderUv, "UV", "Нормализованные координаты пикселя 0…1."),
+        Define(ScriptNodeKind.ShaderTime, "Time · Время", "Время в секундах для анимации."),
+        Define(ScriptNodeKind.ShaderScreenPosition, "Screen Position", "Координаты пикселя на мониторе."),
+        Define(ScriptNodeKind.ShaderFloat, "Exposed Float", "Числовой параметр, доступный снаружи."),
+        Define(ScriptNodeKind.ShaderVector, "Exposed Vector", "Четырёхкомпонентный внешний параметр."),
+        Define(ScriptNodeKind.ShaderColor, "Exposed Color", "Внешняя палитра RGBA."),
+        Define(ScriptNodeKind.ShaderTilingOffset, "Tiling & Offset", "Масштаб и сдвиг UV."),
+        Define(ScriptNodeKind.ShaderRotate, "Rotate", "Вращение UV вокруг центра."),
+        Define(ScriptNodeKind.ShaderPolar, "Polar Coordinates", "Радиус и угол относительно центра."),
+        Define(ScriptNodeKind.ShaderFlipbook, "Flipbook", "Кадры спрайт-листа по времени."),
+        Define(ScriptNodeKind.ShaderTwirl, "Twirl", "Закручивание UV около центра."),
+        Define(ScriptNodeKind.ShaderSimplex, "Simplex Noise", "Плавный двумерный симплексный шум."),
+        Define(ScriptNodeKind.ShaderVoronoi, "Voronoi", "Расстояния до центров ячеек."),
+        Define(ScriptNodeKind.ShaderCheckerboard, "Checkerboard", "Шахматный узор."),
+        Define(ScriptNodeKind.ShaderLinearGradient, "Gradient · Linear", "Линейный градиент двух цветов."),
+        Define(ScriptNodeKind.ShaderRadialGradient, "Gradient · Radial", "Радиальный градиент двух цветов."),
+        Define(ScriptNodeKind.ShaderSplit, "Split · RGBA", "Разделить цвет на четыре канала."),
+        Define(ScriptNodeKind.ShaderCombine, "Combine · RGBA", "Собрать цвет из каналов."),
+        Define(ScriptNodeKind.ShaderHueShift, "Hue Shift", "Сдвиг цветового тона."),
+        Define(ScriptNodeKind.ShaderSaturation, "Saturation", "Насыщенность цвета."),
+        Define(ScriptNodeKind.ShaderContrast, "Contrast", "Контрастность цвета."),
+        Define(ScriptNodeKind.ShaderBrightness, "Brightness", "Яркость цвета."),
+        Define(ScriptNodeKind.ShaderInvert, "Invert", "Негатив RGB с сохранением альфа-канала."),
+        Define(ScriptNodeKind.ShaderGrayscale, "Grayscale", "Чёрно-белый фильтр."),
+        Define(ScriptNodeKind.ShaderPosterize, "Posterize", "Ограничение количества цветовых уровней."),
+        Define(ScriptNodeKind.ShaderGaussianBlur, "Gaussian Blur", "Гауссово размытие: радиус и качество."),
+        Define(ScriptNodeKind.ShaderBoxBlur, "Box Blur", "Усредняющее размытие: радиус и качество."),
+        Define(ScriptNodeKind.ShaderMotionBlur, "Motion Blur", "Смазывание вдоль вектора скорости."),
+        Define(ScriptNodeKind.ShaderBloom, "Bloom / Glow", "Свечение ярких участков."),
+        Define(ScriptNodeKind.ShaderChromatic, "Chromatic Aberration", "Раздельный сдвиг RGB-каналов."),
+        Define(ScriptNodeKind.ShaderVignette, "Vignette", "Затемнение краёв."),
+        Define(ScriptNodeKind.ShaderScanlines, "Scanlines", "Анимированные полосы телевизора."),
+        Define(ScriptNodeKind.ShaderLensDistortion, "Lens Distortion", "Выпуклая или вогнутая линза."),
+        Define(ScriptNodeKind.ShaderPixelate, "Pixelate", "Пикселизация с заданным размером ячейки."),
+        Define(ScriptNodeKind.ShaderSharpen, "Sharpen", "Повышение резкости."),
+        Define(ScriptNodeKind.ShaderSobel, "Edge Detection · Sobel", "Выделение контуров."),
+        Define(ScriptNodeKind.ShaderDithering, "Dithering", "Упорядоченный точечный узор."),
+        Define(ScriptNodeKind.ShaderMix, "Mix · Lerp", "Смешивание цветов или текстур."),
+        Define(ScriptNodeKind.ShaderAdd, "Add", "Сложение цветов."),
+        Define(ScriptNodeKind.ShaderSubtract, "Subtract", "Вычитание цветов."),
+        Define(ScriptNodeKind.ShaderMultiply, "Multiply", "Умножение цветов."),
+        Define(ScriptNodeKind.ShaderScreen, "Screen", "Осветляющий режим наложения."),
+        Define(ScriptNodeKind.ShaderStep, "Step", "Резкое разделение по порогу."),
+        Define(ScriptNodeKind.ShaderSmoothstep, "Smoothstep", "Плавное разделение по двум порогам."),
+        Define(ScriptNodeKind.ShaderOutput, "Fragment Output", "Финальный цвет. Компиляция GLSL/HLSL для OpenGL, Vulkan и Direct3D 11.")
     ];
-    public static bool IsShader(ScriptNodeKind kind) => kind >= ScriptNodeKind.ShaderContainer && kind <= ScriptNodeKind.ShaderOutput;
+    public static bool IsShader(ScriptNodeKind kind) => ShaderCommands.IsShader(kind);
     public static ShaderDefinition Get(ScriptNodeKind kind) => Definitions.Single(entry => entry.Kind == kind);
-    public static IReadOnlyList<ShaderParameter> Parameters(ScriptNodeKind kind) => kind switch
+    public static IReadOnlyList<ShaderParameter> Parameters(ScriptNodeKind kind)
     {
-        ScriptNodeKind.ShaderFloat => [new("x", "Значение", .5), new("min", "Минимум слайдера", 0), new("max", "Максимум слайдера", 1)],
-        ScriptNodeKind.ShaderVector => [new("x", "X", 1), new("y", "Y", 1), new("z", "Z", 0), new("w", "W", 0)],
-        ScriptNodeKind.ShaderColor => [new("x", "R", 1, 0, 1), new("y", "G", .5, 0, 1), new("z", "B", 1, 0, 1), new("w", "A", 1, 0, 1)],
-        ScriptNodeKind.ShaderTilingOffset => [new("x", "Tiling X", 1), new("y", "Tiling Y", 1), new("z", "Offset X", 0), new("w", "Offset Y", 0)],
-        ScriptNodeKind.ShaderRotate => [new("amount", "Угол, радианы", 0)],
-        ScriptNodeKind.ShaderFlipbook => [new("columns", "Столбцы", 4, 1, 64), new("rows", "Строки", 4, 1, 64), new("speed", "Кадров в секунду", 8, 0, 144)],
-        ScriptNodeKind.ShaderTwirl => [new("amount", "Сила закручивания", 2)],
-        ScriptNodeKind.ShaderSimplex or ScriptNodeKind.ShaderVoronoi or ScriptNodeKind.ShaderCheckerboard => [new("scale", "Масштаб", 8, .001, 1000)],
-        ScriptNodeKind.ShaderPosterize or ScriptNodeKind.ShaderDithering => [new("levels", "Уровни цвета", 8, 2, 256)],
-        ScriptNodeKind.ShaderGaussianBlur or ScriptNodeKind.ShaderBoxBlur or ScriptNodeKind.ShaderBloom => [new("amount", "Радиус / сила", 3, 0, 64), new("quality", "Качество (радиус выборки)", 2, 1, 4), new("threshold", "Порог свечения", .7, 0, 1)],
-        ScriptNodeKind.ShaderMotionBlur => [new("x", "Скорость X, пиксели", 8, -128, 128), new("y", "Скорость Y, пиксели", 0, -128, 128), new("quality", "Количество выборок", 8, 2, 16)],
-        ScriptNodeKind.ShaderChromatic => [new("amount", "Сдвиг, пиксели", 2, 0, 64)],
-        ScriptNodeKind.ShaderPixelate => [new("amount", "Размер пикселя", 8, 1, 256)],
-        ScriptNodeKind.ShaderSaturation or ScriptNodeKind.ShaderContrast or ScriptNodeKind.ShaderBrightness => [new("amount", "Множитель", 1, 0, 8)],
-        ScriptNodeKind.ShaderHueShift => [new("amount", "Сдвиг тона (полный круг = 1)", .2, -10, 10)],
-        ScriptNodeKind.ShaderVignette or ScriptNodeKind.ShaderScanlines or ScriptNodeKind.ShaderSharpen or ScriptNodeKind.ShaderLensDistortion => [new("amount", "Сила", .4, -4, 4)],
+        var labels = Labels(kind);
+        return ShaderCommands.Parameters(kind).Select((p, i) => new ShaderParameter(p.Key, labels[i], p.Default, p.Min, p.Max)).ToArray();
+    }
+
+    private static string[] Labels(ScriptNodeKind kind) => kind switch
+    {
+        ScriptNodeKind.ShaderFloat => ["Значение", "Минимум слайдера", "Максимум слайдера"],
+        ScriptNodeKind.ShaderVector => ["X", "Y", "Z", "W"],
+        ScriptNodeKind.ShaderColor => ["R", "G", "B", "A"],
+        ScriptNodeKind.ShaderTilingOffset => ["Tiling X", "Tiling Y", "Offset X", "Offset Y"],
+        ScriptNodeKind.ShaderRotate => ["Угол, радианы"],
+        ScriptNodeKind.ShaderFlipbook => ["Столбцы", "Строки", "Кадров в секунду"],
+        ScriptNodeKind.ShaderTwirl => ["Сила закручивания"],
+        ScriptNodeKind.ShaderSimplex or ScriptNodeKind.ShaderVoronoi or ScriptNodeKind.ShaderCheckerboard => ["Масштаб"],
+        ScriptNodeKind.ShaderPosterize or ScriptNodeKind.ShaderDithering => ["Уровни цвета"],
+        ScriptNodeKind.ShaderGaussianBlur or ScriptNodeKind.ShaderBoxBlur or ScriptNodeKind.ShaderBloom => ["Радиус / сила", "Качество (радиус выборки)", "Порог свечения"],
+        ScriptNodeKind.ShaderMotionBlur => ["Скорость X, пиксели", "Скорость Y, пиксели", "Количество выборок"],
+        ScriptNodeKind.ShaderChromatic => ["Сдвиг, пиксели"],
+        ScriptNodeKind.ShaderPixelate => ["Размер пикселя"],
+        ScriptNodeKind.ShaderSaturation or ScriptNodeKind.ShaderContrast or ScriptNodeKind.ShaderBrightness => ["Множитель"],
+        ScriptNodeKind.ShaderHueShift => ["Сдвиг тона (полный круг = 1)"],
+        ScriptNodeKind.ShaderVignette or ScriptNodeKind.ShaderScanlines or ScriptNodeKind.ShaderSharpen or ScriptNodeKind.ShaderLensDistortion => ["Сила"],
         _ => []
     };
     internal static double Value(ScriptNode node, string key) => node.Shader?.Values.GetValueOrDefault(key, Parameters(node.Kind).First(p => p.Key == key).Default) ?? Parameters(node.Kind).First(p => p.Key == key).Default;

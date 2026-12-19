@@ -54,6 +54,11 @@ public sealed partial class ProjectBuildTests
                 Assert.Same(graphAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var graph = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "GraphContract");
             Assert.Equal("End:Boolean:NotEqual:Menu", graph.GetType("LegacyGraph", true)!.GetMethod("Check")!.Invoke(null, null));
+            foreach (var type in Phase2.CommandCatalogTests.Moved)
+                Assert.Same(graphAssembly.GetType(type.FullName!, true), host.GetType(type.FullName!, true));
+            var settings = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SettingsContract");
+            Assert.Equal("Ada:ok:Name:524:source:AboveCenter:demo",
+                settings.GetType("LegacySettings", true)!.GetMethod("Check")!.Invoke(null, null));
         }
         finally { loader.Unload(); }
     }
@@ -73,6 +78,8 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
+            "src/KNE.Scripting.Graph/CommandCatalog.cs", "src/KNE.Scripting.Graph/CommandPorts.cs",
+            "src/KNE.Scripting.Graph/CommandDefaults.cs", "src/KNE.Scripting.Graph/LuaCommands.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
