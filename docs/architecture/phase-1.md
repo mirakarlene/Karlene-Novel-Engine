@@ -25,6 +25,9 @@ src/
     KNE.Diagnostics.csproj
     RuntimeProfile.cs
     StartupTiming.cs
+  KNE.Projects/
+    KNE.Projects.csproj
+    ProjectConfiguration.cs
   KNE.Scripting.Syntax/
     KNE.Scripting.Syntax.csproj
     LuaSource.cs
@@ -59,6 +62,8 @@ src/
 
 **Этап 1.4 выполнен в `migration/modular-kne` на `d42a741`.** [Контракты, проверки, измерения и откат](diagnostics.md). В `KNE.Diagnostics` перенесены дерево этапов запуска и события `KNE-Runtime`.
 
+**Этап 1.5 выполнен в `migration/modular-kne` на `4af57f4`.** [Контракт project.json, проверки и откат](projects.md). Пять типов конфигурации перешли в `KNE.Projects`. Оба хоста перенаправляют обращения ранее собранных плагинов.
+
 Исходные пути до переноса указаны относительно `src/KNE/`. Предлагаем размещать библиотеки рядом с `KNE/KNE.csproj` в `src/KNE.<имя>/`. Сначала сохраняем пространство имён `KNE`, чтобы не смешивать перенос с переименованиями. Имена сборок публичных типов при этом меняются, поэтому до переноса нужна проверка бинарных потребителей.
 
 | PR | Содержимое | Разрешённые прямые ссылки на другие проекты | Проверки сверх общих |
@@ -66,7 +71,7 @@ src/
 | 1.2 [KNE.Core](core.md) | `Infrastructure/PathSafety.cs` перенесён в `src/KNE.Core/PathSafety.cs`. В библиотеке пока только проверка путей | Нет | `PathSafetyTests`, выход за корень, ссылки и junction, зарезервированные имена Windows, запуск экспортированного проекта |
 | 1.3 [KNE.Scripting.Syntax](syntax.md) | `Language/LuaSource.cs`, `LuaSyntax.cs`, `LuaIndentation.cs`, `InlineText.cs` и необходимая часть описаний функций | Нет | `LuaSourceTests`, `LuaSyntaxTests`, `InlineTextTests`, позиции, отступы, теги, распознавание файловых операций с пропуском строк и комментариев |
 | 1.4 [KNE.Diagnostics](diagnostics.md) | `Runtime/Worker/StartupTiming.cs` и низкоуровневые измерения `Infrastructure/Diagnostics/RuntimeProfile.cs` | Нет | Вложенность, идентификаторы, совместимость IPC, выключенная трассировка и стоимость вызова. Сохранить имя `KNE-Runtime` и схему событий |
-| 1.5 `KNE.Projects` | `Projects/ProjectConfiguration.cs` вместе с метаданными, точками входа и JSON-контрактами | Сначала нет. `KNE.Core` только при реальной необходимости | Неизвестные поля и старые имена после чтения и записи, пустые значения, ошибка новой версии, отсутствие записи при открытии |
+| 1.5 [KNE.Projects](projects.md) | `Projects/ProjectConfiguration.cs` вместе с метаданными, точками входа и JSON-контрактами | Нет. Пути разрешает хост | Неизвестные поля и старые имена после чтения и записи, пустые значения, ошибка новой версии, отсутствие записи при открытии |
 | 1.6 Ресурсы | Выделить `ResourcePaths` из `Runtime/State/SceneVisuals.cs`. Сначала допустимо разместить в `KNE.Projects`. `KNE.Assets` выделить при самостоятельном потребителе и собственной логике | `KNE.Core` | Относительные пути, отсутствующие файлы, расширения изображений и аудио, неизменная политика доступа. Декодирование и кеш GPU остаются у адаптеров |
 
 **Разрыв зависимостей.** В 1.3 `LuaSystemFunctions` стал единым источником имён и признаков доступа для подсветки, проверки разрешений и `SystemBlocks`. Для новых системных команд добавлять в него запись по символьному имени, сохраняя порядок значений `ScriptNodeKind`. В 1.4 `LuaWorker` сам передаёт файл, строку и узел из `PreviewLocation` при включённой трассировке. Формирование заголовка `log.txt` по настройкам проекта остаётся у плеера. В 1.5 `ProjectInfo`, `ProjectLoader`, `EngineSettings` и проверка графов пока остаются в приложении. В 1.6 учесть, что `Analysis/ProjectAnalyzer.Assets.cs` вызывает внутренний метод `ResourcePaths.IsAudioExtension`. Выделить единое правило поддержки форматов, доступное анализатору и загрузчику.

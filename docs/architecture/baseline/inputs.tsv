@@ -323,6 +323,8 @@ Tests	ProjectBuildTests.Sources.cs
 Tests	ProjectBuildTests.cs
 Tests	ProjectBuildUiTests.cs
 Tests	ProjectCompatibilityTests.cs
+KNE.Projects	ProjectConfiguration.cs
+Tests	ProjectConfigurationContractTests.cs
 Tests	ProjectCreationDialogTests.cs
 Tests	ProjectCreatorTests.cs
 Tests	ProjectFileWorkflowsTests.cs
@@ -349,7 +351,6 @@ Editor+Player	Projects/MenuTransitionSettings.cs
 Editor+Player	Projects/ProjectBrowserEntry.cs
 Editor+Player	Projects/ProjectChangeMonitor.cs
 Editor+Player	Projects/ProjectCompatibility.cs
-Editor+Player	Projects/ProjectConfiguration.cs
 Editor+Player	Projects/ProjectCreationOptions.cs
 Editor+Player	Projects/ProjectCreator.cs
 Editor+Player	Projects/ProjectDiagnosticsTemplate.cs

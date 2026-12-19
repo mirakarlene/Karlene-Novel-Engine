@@ -286,6 +286,11 @@ Editor+Player	Infrastructure	KNE.UserSettings	Public	-	Infrastructure/UserSettin
 Editor+Player	Infrastructure	KNE.UserSettingsStore	Public	-	Infrastructure/UserSettings.cs
 Editor+Player	Infrastructure	KNE.WindowsEditorNotifications	Internal	-	Infrastructure/EditorNotifications.cs
 Editor+Player	Infrastructure	KNE.WineCompatibility	Internal	-	Infrastructure/WineCompatibility.cs
+KNE.Projects	KNE.Projects	KNE.EntryPoints	Public	-	ProjectConfiguration.cs
+KNE.Projects	KNE.Projects	KNE.GameInfo	Public	-	ProjectConfiguration.cs
+KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode	Public	-	ProjectConfiguration.cs
+KNE.Projects	KNE.Projects	KNE.ProjectConfiguration	Public	-	ProjectConfiguration.cs
+KNE.Projects	KNE.Projects	KNE.ProjectMetadata	Public	-	ProjectConfiguration.cs
 Editor+Player	Language	KNE.CalculationCompiler	Public	-	Language/Calculations/CalculationCompiler.cs
 Editor+Player	Language	KNE.CalculationCompiler.Parser	Private	-	Language/Calculations/CalculationCompiler.cs
 Editor+Player	Language	KNE.CalculationSettings	Public	-	Language/Calculations/CalculationSettings.cs
@@ -378,9 +383,7 @@ Editor+Player	Player	KNE.VideoSkipShortcut	Internal	-	Player/VideoSkipShortcut.c
 Editor+Player	Projects	KNE.AppearanceDocument	Public	-	Projects/ScreenLayouts.cs
 Editor+Player	Projects	KNE.DialogueTheme	Public	-	Projects/EngineSettings.cs
 Editor+Player	Projects	KNE.EngineSettings	Public	-	Projects/EngineSettings.cs
-Editor+Player	Projects	KNE.EntryPoints	Public	-	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.GameDefaults	Public	-	Projects/EngineSettings.cs
-Editor+Player	Projects	KNE.GameInfo	Public	-	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.GamePalette	Internal	-	Projects/GamePalette.cs
 Editor+Player	Projects	KNE.GameScreen	Public	-	Projects/ScreenLayouts.cs
 Editor+Player	Projects	KNE.GameTextCatalog	Internal	-	Projects/GameTextCatalog.cs
@@ -390,12 +393,10 @@ Editor+Player	Projects	KNE.GameTextEntry	Internal	-	Projects/ProjectTranslations
 Editor+Player	Projects	KNE.GameTheme	Public	-	Projects/EngineSettings.cs
 Editor+Player	Projects	KNE.MenuTheme	Public	-	Projects/EngineSettings.cs
 Editor+Player	Projects	KNE.MenuTransitionSettings	Public	-	Projects/MenuTransitionSettings.cs
-Editor+Player	Projects	KNE.ProjectAuthoringMode	Public	-	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectBrowserEntry	Internal	-	Projects/ProjectBrowserEntry.cs
 Editor+Player	Projects	KNE.ProjectChangeMonitor	Public	-	Projects/ProjectChangeMonitor.cs
 Editor+Player	Projects	KNE.ProjectCompatibility	Public	-	Projects/ProjectCompatibility.cs
 Editor+Player	Projects	KNE.ProjectCompatibilityIssue	Public	-	Projects/ProjectCompatibility.cs
-Editor+Player	Projects	KNE.ProjectConfiguration	Public	-	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectCreationOptions	Public	-	Projects/ProjectCreationOptions.cs
 Editor+Player	Projects	KNE.ProjectCreator	Public	-	Projects/ProjectCreator.cs
 Editor+Player	Projects	KNE.ProjectDeletionConfirmation	Internal	-	Projects/ProjectMaintenance.cs
@@ -413,7 +414,6 @@ Editor+Player	Projects	KNE.ProjectLifecycle	Internal	-	Projects/ProjectLifecycle
 Editor+Player	Projects	KNE.ProjectLifecycleEvent	Internal	-	Projects/ProjectLifecycle.cs
 Editor+Player	Projects	KNE.ProjectLoader	Public	-	Projects/ProjectLoader.cs
 Editor+Player	Projects	KNE.ProjectMaintenance	Internal	-	Projects/ProjectMaintenance.cs
-Editor+Player	Projects	KNE.ProjectMetadata	Public	-	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectResolution	Public	-	Projects/ProjectCreationOptions.cs
 Editor+Player	Projects	KNE.ProjectScriptFiles	Public	-	Projects/ProjectScriptFiles.cs
 Editor+Player	Projects	KNE.ProjectSecuritySettings	Public	-	Projects/ProjectSecuritySettings.cs
@@ -783,6 +783,7 @@ Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.Sources.cs
 Tests	Tests	KNE.Tests.ProjectBuildTests	Public	yes	ProjectBuildTests.cs
 Tests	Tests	KNE.Tests.ProjectBuildUiTests	Public	-	ProjectBuildUiTests.cs
 Tests	Tests	KNE.Tests.ProjectCompatibilityTests	Public	-	ProjectCompatibilityTests.cs
+Tests	Tests	KNE.Tests.ProjectConfigurationContractTests	Public	-	ProjectConfigurationContractTests.cs
 Tests	Tests	KNE.Tests.ProjectCreationDialogTests	Public	-	ProjectCreationDialogTests.cs
 Tests	Tests	KNE.Tests.ProjectCreatorTests	Public	-	ProjectCreatorTests.cs
 Tests	Tests	KNE.Tests.ProjectFileWorkflowsTests	Public	-	ProjectFileWorkflowsTests.cs

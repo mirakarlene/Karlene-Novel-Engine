@@ -878,43 +878,43 @@ Editor+Player	KNE.EngineSettings	Public	Property	KNE.ScreenLayouts KNE.EngineSet
 Editor+Player	KNE.EngineSettings	Public	Property	KNE.WindowDefaults KNE.EngineSettings.Window
 Editor+Player	KNE.EngineSettings	Public	Property	System.Text.Json.JsonElement KNE.EngineSettings.InitialState
 Editor+Player	KNE.EngineSettings	Public	Property	static System.Text.Json.JsonSerializerOptions KNE.EngineSettings.JsonOptions
-Editor+Player	KNE.EntryPoints	Public	Method	KNE.EntryPoints.EntryPoints()
-Editor+Player	KNE.EntryPoints	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.EntryPoints.AdditionalData.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.Double? KNE.EntryPoints.IdleSeconds.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.Double? KNE.EntryPoints.SplashSeconds.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.ErrorScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.ExitScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.IdleScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.InitScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.MainScene.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.MenuScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.PreMenuScene.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.SaveScript.get
-Editor+Player	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.SplashImage.get
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.AdditionalData.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.ErrorScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.ExitScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.IdleScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.IdleSeconds.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.InitScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.MainScene.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.MenuScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.PreMenuScene.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SaveScript.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SplashImage.set
-Editor+Player	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SplashSeconds.set
-Editor+Player	KNE.EntryPoints	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.EntryPoints.AdditionalData
-Editor+Player	KNE.EntryPoints	Public	Property	System.Double? KNE.EntryPoints.IdleSeconds
-Editor+Player	KNE.EntryPoints	Public	Property	System.Double? KNE.EntryPoints.SplashSeconds
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.ErrorScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.ExitScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.IdleScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.InitScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.MainScene
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.MenuScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.PreMenuScene
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SaveScript
-Editor+Player	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SplashImage
+KNE.Projects	KNE.EntryPoints	Public	Method	KNE.EntryPoints.EntryPoints()
+KNE.Projects	KNE.EntryPoints	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.EntryPoints.AdditionalData.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.Double? KNE.EntryPoints.IdleSeconds.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.Double? KNE.EntryPoints.SplashSeconds.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.ErrorScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.ExitScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.IdleScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.InitScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.MainScene.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.MenuScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.PreMenuScene.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.SaveScript.get
+KNE.Projects	KNE.EntryPoints	Public	Method	System.String? KNE.EntryPoints.SplashImage.get
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.AdditionalData.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.ErrorScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.ExitScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.IdleScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.IdleSeconds.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.InitScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.MainScene.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.MenuScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.PreMenuScene.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SaveScript.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SplashImage.set
+KNE.Projects	KNE.EntryPoints	Public	Method	void KNE.EntryPoints.SplashSeconds.set
+KNE.Projects	KNE.EntryPoints	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.EntryPoints.AdditionalData
+KNE.Projects	KNE.EntryPoints	Public	Property	System.Double? KNE.EntryPoints.IdleSeconds
+KNE.Projects	KNE.EntryPoints	Public	Property	System.Double? KNE.EntryPoints.SplashSeconds
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.ErrorScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.ExitScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.IdleScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.InitScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.MainScene
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.MenuScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.PreMenuScene
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SaveScript
+KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SplashImage
 Editor+Player	KNE.ErrorReportMarkdown	Public	Method	static System.String KNE.ErrorReportMarkdown.FormatDetails(System.String)
 Editor+Player	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter KNE.ExposedShaderParameter.<Clone>$()
 Editor+Player	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter.ExposedShaderParameter(System.String, System.String, KNE.ScriptNodeKind, System.Double[], System.Double, System.Double)
@@ -1234,16 +1234,16 @@ Editor+Player	KNE.GameFunction	Public	Method	void KNE.GameFunction.Path.init
 Editor+Player	KNE.GameFunction	Public	Property	System.Int32 KNE.GameFunction.Line
 Editor+Player	KNE.GameFunction	Public	Property	System.String KNE.GameFunction.Name
 Editor+Player	KNE.GameFunction	Public	Property	System.String KNE.GameFunction.Path
-Editor+Player	KNE.GameInfo	Public	Method	KNE.GameInfo.GameInfo()
-Editor+Player	KNE.GameInfo	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.GameInfo.AdditionalData.get
-Editor+Player	KNE.GameInfo	Public	Method	System.String KNE.GameInfo.Description.get
-Editor+Player	KNE.GameInfo	Public	Method	System.String KNE.GameInfo.Title.get
-Editor+Player	KNE.GameInfo	Public	Method	void KNE.GameInfo.AdditionalData.set
-Editor+Player	KNE.GameInfo	Public	Method	void KNE.GameInfo.Description.set
-Editor+Player	KNE.GameInfo	Public	Method	void KNE.GameInfo.Title.set
-Editor+Player	KNE.GameInfo	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.GameInfo.AdditionalData
-Editor+Player	KNE.GameInfo	Public	Property	System.String KNE.GameInfo.Description
-Editor+Player	KNE.GameInfo	Public	Property	System.String KNE.GameInfo.Title
+KNE.Projects	KNE.GameInfo	Public	Method	KNE.GameInfo.GameInfo()
+KNE.Projects	KNE.GameInfo	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.GameInfo.AdditionalData.get
+KNE.Projects	KNE.GameInfo	Public	Method	System.String KNE.GameInfo.Description.get
+KNE.Projects	KNE.GameInfo	Public	Method	System.String KNE.GameInfo.Title.get
+KNE.Projects	KNE.GameInfo	Public	Method	void KNE.GameInfo.AdditionalData.set
+KNE.Projects	KNE.GameInfo	Public	Method	void KNE.GameInfo.Description.set
+KNE.Projects	KNE.GameInfo	Public	Method	void KNE.GameInfo.Title.set
+KNE.Projects	KNE.GameInfo	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.GameInfo.AdditionalData
+KNE.Projects	KNE.GameInfo	Public	Property	System.String KNE.GameInfo.Description
+KNE.Projects	KNE.GameInfo	Public	Property	System.String KNE.GameInfo.Title
 Editor+Player	KNE.GamePreferences	Public	Method	KNE.GamePreferences.GamePreferences()
 Editor+Player	KNE.GamePreferences	Public	Method	System.Boolean KNE.GamePreferences.Animate.get
 Editor+Player	KNE.GamePreferences	Public	Method	System.Boolean? KNE.GamePreferences.Fullscreen.get
@@ -2757,9 +2757,9 @@ Editor+Player	KNE.ProjectAnalysisStatistics	Public	Property	System.Int32 KNE.Pro
 Editor+Player	KNE.ProjectAnalysisStatistics	Public	Property	System.Int32 KNE.ProjectAnalysisStatistics.VisualLuaBlocks
 Editor+Player	KNE.ProjectAnalyzer	Public	Method	static System.Threading.Tasks.Task<KNE.ProjectAnalysisResult> KNE.ProjectAnalyzer.AnalyzeAsync(System.String, System.Threading.CancellationToken)
 Editor+Player	KNE.ProjectAnalyzer	Public	Method	static System.Threading.Tasks.Task<System.String> KNE.ProjectAnalyzer.SaveReportAsync(System.String, KNE.ProjectAnalysisResult, System.Threading.CancellationToken)
-Editor+Player	KNE.ProjectAuthoringMode	Public	Field	KNE.ProjectAuthoringMode.Code
-Editor+Player	KNE.ProjectAuthoringMode	Public	Field	KNE.ProjectAuthoringMode.Visual
-Editor+Player	KNE.ProjectAuthoringMode	Public	Method	KNE.ProjectAuthoringMode.ProjectAuthoringMode()
+KNE.Projects	KNE.ProjectAuthoringMode	Public	Field	KNE.ProjectAuthoringMode.Code
+KNE.Projects	KNE.ProjectAuthoringMode	Public	Field	KNE.ProjectAuthoringMode.Visual
+KNE.Projects	KNE.ProjectAuthoringMode	Public	Method	KNE.ProjectAuthoringMode.ProjectAuthoringMode()
 Editor+Player	KNE.ProjectBuildSettings	Public	Method	KNE.ProjectBuildSettings KNE.ProjectBuildSettings.<Clone>$()
 Editor+Player	KNE.ProjectBuildSettings	Public	Method	KNE.ProjectBuildSettings.ProjectBuildSettings()
 Editor+Player	KNE.ProjectBuildSettings	Public	Method	System.Boolean KNE.ProjectBuildSettings.Equals(KNE.ProjectBuildSettings?)
@@ -2833,31 +2833,31 @@ Editor+Player	KNE.ProjectCompatibilityIssue	Public	Method	void KNE.ProjectCompat
 Editor+Player	KNE.ProjectCompatibilityIssue	Public	Property	System.Boolean KNE.ProjectCompatibilityIssue.CanMigrate
 Editor+Player	KNE.ProjectCompatibilityIssue	Public	Property	System.String KNE.ProjectCompatibilityIssue.File
 Editor+Player	KNE.ProjectCompatibilityIssue	Public	Property	System.String KNE.ProjectCompatibilityIssue.Reason
-Editor+Player	KNE.ProjectConfiguration	Public	Method	KNE.EntryPoints? KNE.ProjectConfiguration.EntryPoints.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	KNE.GameInfo? KNE.ProjectConfiguration.GameInfo.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	KNE.ProjectAuthoringMode KNE.ProjectConfiguration.AuthoringMode.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	KNE.ProjectConfiguration.ProjectConfiguration()
-Editor+Player	KNE.ProjectConfiguration	Public	Method	KNE.ProjectMetadata? KNE.ProjectConfiguration.Metadata.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectConfiguration.AdditionalData.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	System.Int32? KNE.ProjectConfiguration.EngineFormatVersion.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	System.String KNE.ProjectConfiguration.DisplayName(System.String)
-Editor+Player	KNE.ProjectConfiguration	Public	Method	System.String? KNE.ProjectConfiguration.LegacyName.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	static System.Text.Json.JsonSerializerOptions KNE.ProjectConfiguration.JsonOptions.get
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.AdditionalData.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.AuthoringMode.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.EngineFormatVersion.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.EntryPoints.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.GameInfo.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.LegacyName.set
-Editor+Player	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.Metadata.set
-Editor+Player	KNE.ProjectConfiguration	Public	Property	KNE.EntryPoints? KNE.ProjectConfiguration.EntryPoints
-Editor+Player	KNE.ProjectConfiguration	Public	Property	KNE.GameInfo? KNE.ProjectConfiguration.GameInfo
-Editor+Player	KNE.ProjectConfiguration	Public	Property	KNE.ProjectAuthoringMode KNE.ProjectConfiguration.AuthoringMode
-Editor+Player	KNE.ProjectConfiguration	Public	Property	KNE.ProjectMetadata? KNE.ProjectConfiguration.Metadata
-Editor+Player	KNE.ProjectConfiguration	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectConfiguration.AdditionalData
-Editor+Player	KNE.ProjectConfiguration	Public	Property	System.Int32? KNE.ProjectConfiguration.EngineFormatVersion
-Editor+Player	KNE.ProjectConfiguration	Public	Property	System.String? KNE.ProjectConfiguration.LegacyName
-Editor+Player	KNE.ProjectConfiguration	Public	Property	static System.Text.Json.JsonSerializerOptions KNE.ProjectConfiguration.JsonOptions
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	KNE.EntryPoints? KNE.ProjectConfiguration.EntryPoints.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	KNE.GameInfo? KNE.ProjectConfiguration.GameInfo.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	KNE.ProjectAuthoringMode KNE.ProjectConfiguration.AuthoringMode.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	KNE.ProjectConfiguration.ProjectConfiguration()
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	KNE.ProjectMetadata? KNE.ProjectConfiguration.Metadata.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectConfiguration.AdditionalData.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	System.Int32? KNE.ProjectConfiguration.EngineFormatVersion.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	System.String KNE.ProjectConfiguration.DisplayName(System.String)
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	System.String? KNE.ProjectConfiguration.LegacyName.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	static System.Text.Json.JsonSerializerOptions KNE.ProjectConfiguration.JsonOptions.get
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.AdditionalData.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.AuthoringMode.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.EngineFormatVersion.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.EntryPoints.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.GameInfo.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.LegacyName.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Method	void KNE.ProjectConfiguration.Metadata.set
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	KNE.EntryPoints? KNE.ProjectConfiguration.EntryPoints
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	KNE.GameInfo? KNE.ProjectConfiguration.GameInfo
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	KNE.ProjectAuthoringMode KNE.ProjectConfiguration.AuthoringMode
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	KNE.ProjectMetadata? KNE.ProjectConfiguration.Metadata
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectConfiguration.AdditionalData
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	System.Int32? KNE.ProjectConfiguration.EngineFormatVersion
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	System.String? KNE.ProjectConfiguration.LegacyName
+KNE.Projects	KNE.ProjectConfiguration	Public	Property	static System.Text.Json.JsonSerializerOptions KNE.ProjectConfiguration.JsonOptions
 Editor+Player	KNE.ProjectCreationDialog	Public	Method	KNE.ProjectAuthoringMode KNE.ProjectCreationDialog.AuthoringMode.get
 Editor+Player	KNE.ProjectCreationDialog	Public	Method	KNE.ProjectCreationDialog.ProjectCreationDialog()
 Editor+Player	KNE.ProjectCreationDialog	Public	Method	void KNE.ProjectCreationDialog.InitializeComponent()
@@ -2991,37 +2991,37 @@ Editor+Player	KNE.ProjectLicense	Public	Field	KNE.ProjectLicense.Mpl2
 Editor+Player	KNE.ProjectLicense	Public	Field	KNE.ProjectLicense.None
 Editor+Player	KNE.ProjectLicense	Public	Method	KNE.ProjectLicense.ProjectLicense()
 Editor+Player	KNE.ProjectLoader	Public	Method	static System.Threading.Tasks.Task<KNE.ProjectInfo> KNE.ProjectLoader.LoadProjectAsync(System.String, System.Threading.CancellationToken)
-Editor+Player	KNE.ProjectMetadata	Public	Method	KNE.ProjectMetadata.ProjectMetadata()
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectMetadata.AdditionalData.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.KneVersion.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.Name.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.Version.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Author.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.CreatedDate.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.CreationName.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.DefaultLanguage.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Icon.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Team.get
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.AdditionalData.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Author.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.CreatedDate.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.CreationName.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.DefaultLanguage.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Icon.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.KneVersion.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Name.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Team.set
-Editor+Player	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Version.set
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectMetadata.AdditionalData
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.KneVersion
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.Name
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.Version
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Author
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.CreatedDate
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.CreationName
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.DefaultLanguage
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Icon
-Editor+Player	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Team
+KNE.Projects	KNE.ProjectMetadata	Public	Method	KNE.ProjectMetadata.ProjectMetadata()
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectMetadata.AdditionalData.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.KneVersion.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.Name.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String KNE.ProjectMetadata.Version.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Author.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.CreatedDate.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.CreationName.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.DefaultLanguage.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Icon.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	System.String? KNE.ProjectMetadata.Team.get
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.AdditionalData.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Author.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.CreatedDate.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.CreationName.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.DefaultLanguage.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Icon.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.KneVersion.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Name.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Team.set
+KNE.Projects	KNE.ProjectMetadata	Public	Method	void KNE.ProjectMetadata.Version.set
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.Collections.Generic.Dictionary<System.String, System.Text.Json.JsonElement>? KNE.ProjectMetadata.AdditionalData
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.KneVersion
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.Name
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String KNE.ProjectMetadata.Version
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Author
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.CreatedDate
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.CreationName
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.DefaultLanguage
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Icon
+KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Team
 Editor+Player	KNE.ProjectParametersWindow	Public	Method	KNE.ProjectParametersWindow.ProjectParametersWindow(KNE.ProjectInfo, System.String?)
 Editor+Player	KNE.ProjectPerformanceSettings	Public	Method	KNE.GraphicsSettings KNE.ProjectPerformanceSettings.Graphics.get
 Editor+Player	KNE.ProjectPerformanceSettings	Public	Method	KNE.ProjectPerformanceSettings.ProjectPerformanceSettings()

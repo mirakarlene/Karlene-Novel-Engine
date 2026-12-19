@@ -1,7 +1,2 @@
 Build	Module	Type	File
 Editor+Player	Assets	KNE.ResourcePaths	Runtime/State/SceneVisuals.cs
-Editor+Player	Projects	KNE.EntryPoints	Projects/ProjectConfiguration.cs
-Editor+Player	Projects	KNE.GameInfo	Projects/ProjectConfiguration.cs
-Editor+Player	Projects	KNE.ProjectAuthoringMode	Projects/ProjectConfiguration.cs
-Editor+Player	Projects	KNE.ProjectConfiguration	Projects/ProjectConfiguration.cs
-Editor+Player	Projects	KNE.ProjectMetadata	Projects/ProjectConfiguration.cs

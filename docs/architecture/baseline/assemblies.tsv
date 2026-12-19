@@ -4,6 +4,7 @@ Editor+Player	ImGui.NET	1.91.6.1
 Tests	KNE	1.0.0.0
 Editor+Player+Tests	KNE.Core	1.0.0.0
 Editor+Player+Tests	KNE.Diagnostics	1.0.0.0
+Editor+Player+Tests	KNE.Projects	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Syntax	1.0.0.0
 Editor+Player	KeraLua	1.4.9.0
 Editor+Player	Microsoft.CodeAnalysis	5.9.0.0
@@ -23,7 +24,7 @@ Editor+Player	SharpGen.Runtime	2.0.0.0
 Editor+Player	Silk.NET.Core	2.23.0.0
 Editor+Player	Silk.NET.OpenGL	2.23.0.0
 Editor+Player	SkiaSharp	3.119.0.0
-Diagnostics+Editor+Player+Scripting.Syntax+Tests	System.Collections	11.0.0.0
+Diagnostics+Editor+KNE.Projects+Player+Scripting.Syntax+Tests	System.Collections	11.0.0.0
 Editor+Player+Tests	System.Collections.Concurrent	11.0.0.0
 Editor+Player	System.Collections.Immutable	11.0.0.0
 Editor+Player	System.ComponentModel	11.0.0.0
@@ -49,7 +50,7 @@ Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
-Core+Diagnostics+Editor+Player+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
 Editor+Player+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0
@@ -58,7 +59,7 @@ Editor+Player+Tests	System.Security.Principal.Windows	11.0.0.0
 Editor+Player	System.Speech	10.0.0.14
 Editor+Player+Tests	System.Text.Encoding.Extensions	11.0.0.0
 Editor+Player	System.Text.Encodings.Web	11.0.0.0
-Editor+Player+Tests	System.Text.Json	11.0.0.0
+Editor+KNE.Projects+Player+Tests	System.Text.Json	11.0.0.0
 Editor+Player+Tests	System.Text.RegularExpressions	11.0.0.0
 Diagnostics+Editor+Player+Tests	System.Threading	11.0.0.0
 Editor+Player+Tests	System.Threading.Channels	11.0.0.0

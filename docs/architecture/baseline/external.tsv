@@ -1780,6 +1780,13 @@ Tests	ProjectCompatibilityTests.cs	System.Linq
 Tests	ProjectCompatibilityTests.cs	System.Runtime
 Tests	ProjectCompatibilityTests.cs	xunit.assert
 Tests	ProjectCompatibilityTests.cs	xunit.core
+KNE.Projects	ProjectConfiguration.cs	System.Collections
+KNE.Projects	ProjectConfiguration.cs	System.Runtime
+KNE.Projects	ProjectConfiguration.cs	System.Text.Json
+Tests	ProjectConfigurationContractTests.cs	System.Runtime
+Tests	ProjectConfigurationContractTests.cs	System.Text.Json
+Tests	ProjectConfigurationContractTests.cs	xunit.assert
+Tests	ProjectConfigurationContractTests.cs	xunit.core
 Tests	ProjectCreationDialogTests.cs	PresentationCore
 Tests	ProjectCreationDialogTests.cs	PresentationFramework
 Tests	ProjectCreationDialogTests.cs	System.Linq
@@ -1936,9 +1943,6 @@ Editor+Player	Projects/ProjectCompatibility.cs	System.Linq
 Editor+Player	Projects/ProjectCompatibility.cs	System.Memory
 Editor+Player	Projects/ProjectCompatibility.cs	System.Runtime
 Editor+Player	Projects/ProjectCompatibility.cs	System.Text.Json
-Editor+Player	Projects/ProjectConfiguration.cs	System.Collections
-Editor+Player	Projects/ProjectConfiguration.cs	System.Runtime
-Editor+Player	Projects/ProjectConfiguration.cs	System.Text.Json
 Editor+Player	Projects/ProjectCreationOptions.cs	System.Linq
 Editor+Player	Projects/ProjectCreationOptions.cs	System.Runtime
 Editor+Player	Projects/ProjectCreator.cs	System.Collections

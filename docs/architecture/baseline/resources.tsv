@@ -7,6 +7,9 @@ Tests	EmbeddedResource	../examples/plugins/LuaDemo.lua	SdkExamples.LuaDemo.lua
 Tests	EmbeddedResource	PathSafetyContract/LegacyGame.dll.b64	PathSafetyContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	PathSafetyContract/LegacyKNE.dll.b64	PathSafetyContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	PathSafetyContract/LegacyPaths.cs.txt	PathSafetyContract.LegacyPaths.cs.txt
+Tests	EmbeddedResource	ProjectsContract/LegacyGame.dll.b64	ProjectsContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	ProjectsContract/LegacyKNE.dll.b64	ProjectsContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	ProjectsContract/LegacyProjects.cs.txt	ProjectsContract.LegacyProjects.cs.txt
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/AGPL-3.0-only.txt	KNE.ProjectLicenses.AGPL-3.0-only.txt
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/Apache-2.0.txt	KNE.ProjectLicenses.Apache-2.0.txt
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/BSD-3-Clause.txt	KNE.ProjectLicenses.BSD-3-Clause.txt
@@ -46,6 +49,9 @@ Editor	Manifest	KNE	KNE.g.resources
 Tests	Manifest	KNE.Tests	PathSafetyContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	PathSafetyContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	PathSafetyContract.LegacyPaths.cs.txt
+Tests	Manifest	KNE.Tests	ProjectsContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	ProjectsContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	ProjectsContract.LegacyProjects.cs.txt
 Tests	Manifest	KNE.Tests	SdkExamples.Demo.cs
 Tests	Manifest	KNE.Tests	SdkExamples.Demo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.kneplugin.json
