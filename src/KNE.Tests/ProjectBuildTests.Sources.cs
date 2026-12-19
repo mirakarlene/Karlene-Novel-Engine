@@ -24,6 +24,9 @@ public sealed partial class ProjectBuildTests
             var syntax = loader.LoadFromStream(syntaxFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
+            Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Diagnostics");
+            using var diagnostics = File.OpenRead(Path.Combine(game, "KNE.Diagnostics.dll"));
+            Assert.NotNull(loader.LoadFromStream(diagnostics).GetType("KNE.RuntimeProfile"));
             Assert.Same(core.GetType("KNE.PathSafety", true), host.GetType("KNE.PathSafety", true));
             var old = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "PathSafetyContract");
             var check = old.GetType("LegacyPaths", true)!.GetMethod("Check")!;
@@ -45,11 +48,14 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
             Assert.Contains(required, paths);
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
+        Assert.DoesNotContain("src/KNE/Runtime/Worker/StartupTiming.cs", paths);
+        Assert.DoesNotContain("src/KNE/Infrastructure/Diagnostics/RuntimeProfile.cs", paths);
         foreach (string file in new[] { "LuaSource.cs", "LuaSyntax.cs", "LuaIndentation.cs", "InlineText.cs" })
         {
             Assert.Contains("src/KNE.Scripting.Syntax/" + file, paths);

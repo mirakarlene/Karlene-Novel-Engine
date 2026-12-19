@@ -4,11 +4,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Core and Syntax depend only on the base framework. Check declared dependencies even
+  <!-- Foundation libraries depend only on the base framework. Check declared dependencies even
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'">
+          Condition="'$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax' or '$(MSBuildProjectName)' == 'KNE.Diagnostics'">
     <ItemGroup>
       <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
       <_UnexpectedAssembly Include="@(ReferencePathWithRefAssemblies)"

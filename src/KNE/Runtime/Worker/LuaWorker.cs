@@ -207,7 +207,9 @@ internal static class LuaWorker
                         default: throw new InvalidDataException("Неизвестная команда рабочего процесса.");
                     }
                     double logicMilliseconds = Stopwatch.GetElapsedTime(logicStarted).TotalMilliseconds;
-                    RuntimeProfile.RecordPosition(request.Id, runtime.Location);
+                    // Keep the preview model out of diagnostics and skip its state lock when tracing is off.
+                    if (RuntimeProfile.Enabled && runtime.Location is { } position)
+                        RuntimeProfile.RecordPosition(request.Id, position.File, position.Line, position.NodeId ?? "");
                     debug?.Publish(new(false, runtime.Location, runtime.Variables, "Выполнение · " + runtime.Story.Kind));
                     GameCheckpoint? checkpoint = null;
                     try

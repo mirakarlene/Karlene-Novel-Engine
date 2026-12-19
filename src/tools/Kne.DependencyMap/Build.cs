@@ -15,6 +15,7 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
     internal static readonly Dictionary<string, string> Foundations = new(StringComparer.Ordinal)
     {
         ["KNE.Core"] = "Core",
+        ["KNE.Diagnostics"] = "Diagnostics",
         ["KNE.Scripting.Syntax"] = "Scripting.Syntax"
     };
 

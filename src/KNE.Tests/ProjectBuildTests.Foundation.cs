@@ -20,12 +20,16 @@ public sealed partial class ProjectBuildTests
 
     [Theory]
     [InlineData("KNE.Core", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Diagnostics", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Scripting.Syntax", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Core", "PackageReference", "NLua")]
+    [InlineData("KNE.Diagnostics", "PackageReference", "NLua")]
     [InlineData("KNE.Scripting.Syntax", "PackageReference", "NLua")]
     [InlineData("KNE.Core", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Diagnostics", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Scripting.Syntax", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Core", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Scripting.Syntax", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     public async Task Foundation_RejectsForbiddenDependencies(string module, string item, string value)
     {
@@ -47,6 +51,7 @@ public sealed partial class ProjectBuildTests
 
     [Theory]
     [InlineData("KNE.Core")]
+    [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Scripting.Syntax")]
     public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
     {
@@ -69,6 +74,32 @@ public sealed partial class ProjectBuildTests
             if (PathSafety.ResolveRelative(root, "scene.krl") != Path.Combine(root, "scene.krl"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(PathSafety).Assembly.GetName().Name);
+            """ : module == "KNE.Diagnostics" ? """
+            using KNE;
+            StartupTiming? sample = null;
+            using (new StartupTrace(value => sample = value).Stage("load")) { }
+            if (sample?.Name != "load" || RuntimeProfile.Enabled)
+                throw new InvalidOperationException();
+
+            // Warm up the provider before measuring. No listeners are attached in this process.
+            Measure();
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            Measure();
+            if (GC.GetAllocatedBytesForCurrentThread() != start)
+                throw new InvalidOperationException("Disabled profiling allocated memory.");
+            Console.WriteLine(typeof(RuntimeProfile).Assembly.GetName().Name);
+
+            static void Measure()
+            {
+                for (int i = 0; i < 10_000; i++)
+                {
+                    using var stage = RuntimeProfile.Measure("worker.request", requestId: i);
+                    using var message = RuntimeProfile.MeasureMessage("result", i, "текст");
+                    RuntimeProfile.RecordResource("frame", "test", 42);
+                    RuntimeProfile.RecordElapsed("render", "test", 0);
+                    RuntimeProfile.RecordPosition(i, "scene.krl", 1, "");
+                }
+            }
             """ : """
             using KNE;
             if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
