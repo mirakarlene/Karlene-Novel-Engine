@@ -64,7 +64,7 @@ public sealed class PluginTests
         {
             Assert.Equal("KNE.Core", typeof(PathSafety).Assembly.GetName().Name);
             Assert.Contains(typeof(PathSafety), typeof(IKnePlugin).Assembly.GetForwardedTypes());
-            var old = LoadLegacyPaths(loader, "KNE");
+            var old = LoadLegacyPlugin(loader, "KNE", "PathSafetyContract");
             var plugin = Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyPaths"));
             plugin.Execute(context);
             Assert.Equal(Path.Combine(copy.Root, "scene.krl"), context.Get("legacy"));
@@ -73,25 +73,55 @@ public sealed class PluginTests
             // again also requires metadata from the assembly defining PathSafety.
             context.Set("legacy", null);
             using var compiler = new CSharpPluginCompiler();
-            compiler.Execute("LegacyPaths.cs", ReadContract("LegacyPaths.cs.txt"), context);
+            compiler.Execute("LegacyPaths.cs", ReadContract("PathSafetyContract", "LegacyPaths.cs.txt"), context);
             Assert.Equal(Path.Combine(copy.Root, "scene.krl"), context.Get("legacy"));
         }
         finally { loader.Unload(); }
     }
 
-    private static string ReadContract(string name)
+    [Fact]
+    public void Syntax_OldBinaryAndRecompiledPluginUseTheSameApi()
     {
-        using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream("PathSafetyContract." + name)!);
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-231b083", isCollectible: true);
+        try
+        {
+            Type[] moved = [typeof(LuaSource), typeof(LuaFunctionDeclaration), typeof(LuaSyntax), typeof(LuaTokenKind), typeof(LuaToken),
+                typeof(LuaIndentation), typeof(InlineText), typeof(InlineTextRun),
+                typeof(InlineTextDocument), typeof(InlineTextValue), typeof(InlineTextPause)];
+            var forwarded = typeof(IKnePlugin).Assembly.GetForwardedTypes();
+            Assert.All(moved, type =>
+            {
+                Assert.Equal("KNE.Scripting.Syntax", type.Assembly.GetName().Name);
+                Assert.Contains(type, forwarded);
+            });
+            var old = LoadLegacyPlugin(loader, "KNE", "SyntaxContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacySyntax")).Execute(context);
+            Assert.Equal("main:{b}Hello{/b}", context.Get("syntax"));
+            context.Set("syntax", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacySyntax.cs", ReadContract("SyntaxContract", "LegacySyntax.cs.txt"), context);
+            Assert.Equal("main:{b}Hello{/b}", context.Get("syntax"));
+        }
+        finally { loader.Unload(); }
+    }
+
+    private static string ReadContract(string contract, string name)
+    {
+        using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
         return reader.ReadToEnd();
     }
 
-    internal static System.Reflection.Assembly LoadLegacyPaths(AssemblyLoadContext loader, string host)
+    internal static System.Reflection.Assembly LoadLegacyPlugin(AssemblyLoadContext loader, string host, string contract)
     {
-        using var stream = new MemoryStream(Convert.FromBase64String(ReadContract($"Legacy{host}.dll.b64")));
+        using var stream = new MemoryStream(Convert.FromBase64String(ReadContract(contract, $"Legacy{host}.dll.b64")));
         var assembly = loader.LoadFromStream(stream);
         var names = assembly.GetReferencedAssemblies().Select(a => a.Name).ToArray();
         Assert.Contains(host, names);
         Assert.DoesNotContain("KNE.Core", names);
+        Assert.DoesNotContain("KNE.Scripting.Syntax", names);
         return assembly;
     }
 

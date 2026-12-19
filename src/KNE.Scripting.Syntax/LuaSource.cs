@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Text;
 
@@ -16,18 +17,18 @@ public static class LuaSource
 
     /// <summary>Finds named global functions, including name = function(...) assignments.</summary>
     public static IReadOnlyList<LuaFunctionDeclaration> Functions(string source) => FunctionPositions(source).Select(item => item.Function).ToArray();
-    internal static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(string source) => FunctionPositions(Tokens(source));
+    public static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(string source) => FunctionPositions(Tokens(source));
 
-    internal static (string Executable, IReadOnlyList<LuaFunctionDeclaration> Functions, bool UsesFiles) InspectOpening(string source)
+    public static (string Executable, IReadOnlyList<LuaFunctionDeclaration> Functions, bool UsesFiles) InspectOpening(string source)
     {
         var tokens = Tokens(source);
         // The permission scan and the legacy goto rewrite can reuse the same
         // tokens as global-function discovery. String contents are masked.
         return (Prepare(source, tokens), FunctionPositions(tokens).Select(item => item.Function).ToArray(),
-            tokens.Any(token => SystemBlocks.UsesFileSystem(token.Text)));
+            tokens.Any(token => LuaSystemFunctions.UsesFileSystem(token.Text)));
     }
 
-    internal static bool UsesFileSystem(string source) => Tokens(source).Any(token => SystemBlocks.UsesFileSystem(token.Text));
+    public static bool UsesFileSystem(string source) => Tokens(source).Any(token => LuaSystemFunctions.UsesFileSystem(token.Text));
 
     private static IReadOnlyList<(LuaFunctionDeclaration Function, int Offset)> FunctionPositions(List<Token> tokens)
     {
@@ -124,7 +125,7 @@ public static class LuaSource
     }
 
     private sealed record Token(string Text, int Offset, int Line);
-    internal static int? FirstExecutableLine(string source) => Tokens(source).FirstOrDefault()?.Line;
+    public static int? FirstExecutableLine(string source) => Tokens(source).FirstOrDefault()?.Line;
     private sealed class Scope(string kind, int tableDepth)
     {
         public string Kind { get; } = kind;

@@ -83,7 +83,7 @@ public sealed partial class LuaRuntime
                     var translation = InlineText.Reverse(ResolveInline(text), (flags & 2) != 0, (flags & 4) != 0);
                     // Clearing is part of the authored flow. A translation with missing
                     // page separators cannot safely substitute text into the current page.
-                    if (authored.Pauses.Count(pause => pause.Marker == "clear") != translation.Pauses.Count(pause => pause.Marker == "clear"))
+                    if (authored.Pauses.Count(pause => pause.GetMarker() == "clear") != translation.Pauses.Count(pause => pause.GetMarker() == "clear"))
                         return frame;
                     var localized = InlineText.Page(translation, page);
                     if (localized == null) return frame;

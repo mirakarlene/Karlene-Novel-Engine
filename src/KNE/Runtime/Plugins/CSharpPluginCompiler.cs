@@ -114,6 +114,7 @@ internal sealed class CSharpPluginCompiler : IDisposable
             // Roslyn needs the defining assembly as well as the host's type forwarder.
             .Append(typeof(IKnePlugin).Assembly.Location)
             .Append(typeof(PathSafety).Assembly.Location)
+            .Append(typeof(LuaSource).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase);
         return paths.Select(ReadReference).ToArray();
 

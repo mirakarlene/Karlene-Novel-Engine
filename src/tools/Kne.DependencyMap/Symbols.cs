@@ -56,7 +56,7 @@ internal sealed partial class Report
                 if (node is not (BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)) continue;
                 if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type) continue;
                 string name = Name(type);
-                string owner = role is "Tests" or "Core" ? role : Area(file);
+                string owner = role is "Editor" or "Player" ? Area(file) : role;
                 if (Candidate(file, name) is string candidate)
                     Add("candidates", "Module Type File", role, candidate, name, file);
                 if (!owners.TryAdd(name, owner) && owners[name] != owner)
@@ -116,10 +116,10 @@ internal sealed partial class Report
                 }
 
                 // Preserve witnesses for moved types separately from intra-assembly
-                // cycles. A reference to Core is not a generated declaration.
-                if (assembly == "KNE.Core" && role != "Core")
+                // cycles. A reference to a sibling is not a generated declaration.
+                if (assembly != compilation.AssemblyName && Build.Foundations.TryGetValue(assembly, out var module))
                 {
-                    modules[to] = "Core";
+                    modules[to] = module;
                     if (edges.TryAdd((from, to), at)) Add("module-uses", "Source Assembly Target At", role, from, assembly, to, at);
                     continue;
                 }
@@ -159,8 +159,6 @@ internal sealed partial class Report
     // Phase 1 moves individual declarations, not entire folders. ResourcePaths shares a file with runtime state.
     private static string? Candidate(string file, string name) => file switch
     {
-        "Language/LuaSource.cs" or "Language/LuaIndentation.cs" or "Language/LuaSyntax.cs" or
-            "Language/InlineText.cs" => "Scripting.Syntax",
         "Runtime/Worker/StartupTiming.cs" or "Infrastructure/Diagnostics/RuntimeProfile.cs" => "Diagnostics",
         "Projects/ProjectConfiguration.cs" => "Projects",
         "Runtime/State/SceneVisuals.cs" when name == "KNE.ResourcePaths" => "Assets",

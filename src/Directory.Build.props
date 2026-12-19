@@ -3,4 +3,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+
+  <!-- Core and Syntax depend only on the base framework. Check declared dependencies even
+       if they supply no compile assets, then check the resolved references
+       so an indirect assembly or a local HintPath cannot bypass the rule. -->
+  <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
+          Condition="'$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'">
+    <ItemGroup>
+      <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
+      <_UnexpectedAssembly Include="@(ReferencePathWithRefAssemblies)"
+                           Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <Error Code="KNE1201" Condition="'$(TargetFramework)' != 'net11.0' or '$(UseWPF)' == 'true' or '$(UseWindowsForms)' == 'true'"
+           Text="$(MSBuildProjectName) requires net11.0 without a desktop UI framework." />
+    <Error Code="KNE1202" Condition="'@(ProjectReference)@(PackageReference)@(_UnexpectedFramework)@(_UnexpectedAssembly)' != ''"
+           Text="$(MSBuildProjectName) permits only Microsoft.NETCore.App. Unexpected dependencies: @(ProjectReference) @(PackageReference) @(_UnexpectedFramework) @(_UnexpectedAssembly)" />
+  </Target>
 </Project>

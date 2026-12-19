@@ -55,12 +55,12 @@ public sealed partial class LuaRuntime
             for (int i = 0; i <= pauses.Length; i++)
             {
                 bool clear = i < pauses.Length;
-                if (clear && pauses[i].Marker != "clear") continue;
+                if (clear && pauses[i].GetMarker() != "clear") continue;
                 int end = clear ? pauses[i].Offset : document.Text.Length;
                 int[] elements = reveal ? [.. StringInfo.ParseCombiningCharacters(document.Text[start..end]), end - start] : [];
                 string? fullMarkup = reveal ? InlineText.ToMarkup(document, end - start, start) : null;
                 for (int j = firstPause; j < i; j++)
-                    Fragment(pauses[j].Offset, pauses[j].Marker ?? (pauses[j].Seconds ?? -1).ToString("R", CultureInfo.InvariantCulture));
+                    Fragment(pauses[j].Offset, pauses[j].GetMarker() ?? (pauses[j].Seconds ?? -1).ToString("R", CultureInfo.InvariantCulture));
                 if (clear || (i == firstPause ? start < end || start == 0 : pauses[i - 1].Offset != end))
                     Fragment(end, clear ? "clear" : "final");
                 start = end;

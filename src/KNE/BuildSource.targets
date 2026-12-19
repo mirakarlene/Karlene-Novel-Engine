@@ -4,6 +4,7 @@
   <ItemGroup Condition="'$(KneSourceProbe)' != ''">
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)KNE.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Core/KNE.Core.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   </ItemGroup>
 
   <!-- MSBuild evaluates conditions and imports separately in each project.

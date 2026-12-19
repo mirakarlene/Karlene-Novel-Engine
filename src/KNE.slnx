@@ -9,4 +9,5 @@
   </Folder>
   <Project Path="KNE/KNE.csproj" />
   <Project Path="KNE.Core/KNE.Core.csproj" />
+  <Project Path="KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
 </Solution>

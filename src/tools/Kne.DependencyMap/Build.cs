@@ -12,6 +12,12 @@ namespace Kne.DependencyMap;
 
 internal sealed record Build(string Role, string Directory, JsonElement Data)
 {
+    internal static readonly Dictionary<string, string> Foundations = new(StringComparer.Ordinal)
+    {
+        ["KNE.Core"] = "Core",
+        ["KNE.Scripting.Syntax"] = "Scripting.Syntax"
+    };
+
     internal string Property(string key) => Data.GetProperty("Properties").GetProperty(key).GetString()!;
     internal IEnumerable<JsonElement> Items(string key) => Data.GetProperty("Items").GetProperty(key).EnumerateArray();
     internal IEnumerable<string> Paths(string key) => Items(key).Select(i => i.GetProperty("FullPath").GetString()!);
@@ -46,8 +52,15 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
         Run(repo, "git", "archive", "--format=zip", "-o", archive, "HEAD", "src", "LICENSE", "LICENSE-EXCEPTION");
         ZipFile.ExtractToDirectory(archive, checkout);
         string src = Path.Combine(checkout, "src");
-        var core = Compile(stage, Path.Combine(src, "KNE.Core", "KNE.Core.csproj"), "Core");
-        report.Analyze(core);
+        foreach (var (name, role) in Foundations)
+        {
+            var module = Compile(stage, Path.Combine(src, name, name + ".csproj"), role);
+            report.Analyze(module);
+            // Resolve the exporter's dependencies from this snapshot. Loading
+            // from streams leaves no Windows locks on the temporary checkout.
+            using var stream = File.OpenRead(module.Property("TargetPath"));
+            AssemblyLoadContext.Default.LoadFromStream(stream);
+        }
         var editor = Compile(stage, Path.Combine(src, "KNE", "KNE.csproj"), "Editor");
         report.Analyze(editor);
         var tests = Compile(stage, Path.Combine(src, "KNE.Tests", "KNE.Tests.csproj"), "Tests");
@@ -55,10 +68,6 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
 
         // Use the actual embedded sources and exporter, not a second hand-written set of player flags.
         // Prepare the minimal framework-dependent compile fixture. No user project or scripts are executed.
-        // The exporter now calls into Core. Load the snapshot's dependency in
-        // memory so Windows can still delete the checkout after this analysis.
-        using (var stream = File.OpenRead(core.Property("TargetPath")))
-            AssemblyLoadContext.Default.LoadFromStream(stream);
         var assembly = Assembly.Load(File.ReadAllBytes(editor.Property("TargetPath")));
         string player;
         using (var stream = assembly.GetManifestResourceStream("KNE.BuildSource.zip")!)

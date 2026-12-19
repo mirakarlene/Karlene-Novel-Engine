@@ -172,6 +172,9 @@ public sealed partial class ProjectBuildTests
                 public void Execute(IPluginContext context)
                 {
                     PathSafety.ValidateFileName("scene.krl");
+                    if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
+                        InlineText.Parse("{b}Hello{/b}").Text != "Hello")
+                        throw new System.InvalidOperationException();
                     context.Set("exported", "exported game");
                 }
             }

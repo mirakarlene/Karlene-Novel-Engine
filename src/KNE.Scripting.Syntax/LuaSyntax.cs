@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 namespace KNE;
 
@@ -69,7 +70,7 @@ public static class LuaSyntax
                 while (position < text.Length && (char.IsAsciiLetterOrDigit(text[position]) || text[position] == '_')) position++;
                 string name = text[start..position];
                 kind = Keywords.Contains(name) ? LuaTokenKind.Keyword : Controls.Contains(name) ? LuaTokenKind.Control
-                    : Functions.Contains(name) || SystemBlocks.FunctionNames.Contains(name) ? LuaTokenKind.Function : LuaTokenKind.Identifier;
+                    : Functions.Contains(name) || LuaSystemFunctions.Names.Contains(name) ? LuaTokenKind.Function : LuaTokenKind.Identifier;
             }
             else if (char.IsAsciiDigit(character) || (character == '.' && position + 1 < text.Length && char.IsAsciiDigit(text[position + 1])))
             {

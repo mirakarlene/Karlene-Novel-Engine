@@ -20,12 +20,17 @@ public sealed partial class ProjectBuildTests
         {
             using var library = File.OpenRead(Path.Combine(game, "KNE.Core.dll"));
             var core = loader.LoadFromStream(library);
+            using var syntaxFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Syntax.dll"));
+            var syntax = loader.LoadFromStream(syntaxFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
             Assert.Same(core.GetType("KNE.PathSafety", true), host.GetType("KNE.PathSafety", true));
-            var old = Compatibility.PluginTests.LoadLegacyPaths(loader, "Game");
+            var old = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "PathSafetyContract");
             var check = old.GetType("LegacyPaths", true)!.GetMethod("Check")!;
             Assert.Equal(Path.Combine(game, "scene.krl"), check.Invoke(null, [game]));
+            Assert.Same(syntax.GetType("KNE.LuaSource", true), host.GetType("KNE.LuaSource", true));
+            var legacy = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SyntaxContract");
+            Assert.Equal("main:{b}Hello{/b}", legacy.GetType("LegacySyntax", true)!.GetMethod("Check")!.Invoke(null, null));
         }
         finally { loader.Unload(); }
     }
@@ -40,10 +45,16 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
             Assert.Contains(required, paths);
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
+        foreach (string file in new[] { "LuaSource.cs", "LuaSyntax.cs", "LuaIndentation.cs", "InlineText.cs" })
+        {
+            Assert.Contains("src/KNE.Scripting.Syntax/" + file, paths);
+            Assert.DoesNotContain("src/KNE/Language/" + file, paths);
+        }
 
         // These files can exist during publication but never belong in the engine's source distribution.
         string[] excluded = ["bin", "obj", ".kne", "examples", "KNE.Tests", "PlayerContent", "saves", "game.ico",

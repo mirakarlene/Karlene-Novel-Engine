@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Globalization;
 using System.IO;
@@ -17,37 +18,45 @@ public sealed record InlineTextRun(int Start, int Length, string? Color)
     public string? Font { get; init; }
     internal bool Normal { get; init; }
     internal InlineTextStyle Extra { get; init; } = new();
+
+    // Methods expose the read-only rendering contract without adding properties
+    // to the serialized record or changing its generated ToString output.
+    public bool IgnoresEffect() => Normal;
+    public InlineTextStyle GetStyle() => Extra;
+    public bool HasExtendedStyle() => Extra != InlineText.PlainStyle;
 }
-internal sealed record InlineTextStyle
+public sealed record InlineTextStyle
 {
-    internal bool Strike { get; init; }
-    internal bool SmallCaps { get; init; }
-    internal bool Monospace { get; init; }
-    internal bool Blockquote { get; init; }
-    internal bool Shadow { get; init; }
-    internal bool Glow { get; init; }
-    internal bool Outline { get; init; }
-    internal string? Alignment { get; init; }
-    internal string? Language { get; init; }
-    internal string? Direction { get; init; }
+    internal InlineTextStyle() { }
+    public bool Strike { get; internal init; }
+    public bool SmallCaps { get; internal init; }
+    public bool Monospace { get; internal init; }
+    public bool Blockquote { get; internal init; }
+    public bool Shadow { get; internal init; }
+    public bool Glow { get; internal init; }
+    public bool Outline { get; internal init; }
+    public string? Alignment { get; internal init; }
+    public string? Language { get; internal init; }
+    public string? Direction { get; internal init; }
     internal string? Case { get; init; }
-    internal string? Spoiler { get; init; }
-    internal string? Tooltip { get; init; }
-    internal string? Link { get; init; }
-    internal string? Ruby { get; init; }
-    internal string? Phonetic { get; init; }
-    internal double? LetterSpacing { get; init; }
-    internal double? LineHeight { get; init; }
-    internal double? Indent { get; init; }
-    internal double? MarginLeft { get; init; }
-    internal double? MarginRight { get; init; }
-    internal double? Opacity { get; init; }
-    internal double? Rotate { get; init; }
-    internal double? Scale { get; init; }
+    public string? Spoiler { get; internal init; }
+    public string? Tooltip { get; internal init; }
+    public string? Link { get; internal init; }
+    public string? Ruby { get; internal init; }
+    public string? Phonetic { get; internal init; }
+    public double? LetterSpacing { get; internal init; }
+    public double? LineHeight { get; internal init; }
+    public double? Indent { get; internal init; }
+    public double? MarginLeft { get; internal init; }
+    public double? MarginRight { get; internal init; }
+    public double? Opacity { get; internal init; }
+    public double? Rotate { get; internal init; }
+    public double? Scale { get; internal init; }
 }
 public sealed record InlineTextPause(int Offset, double? Seconds)
 {
     internal string? Marker { get; init; }
+    public string? GetMarker() => Marker;
 }
 public sealed record InlineTextValue(string Text, string? Color = null);
 
@@ -287,7 +296,7 @@ public static class InlineText
         catch (CultureNotFoundException) { throw BadTag("lang"); }
     }
 
-    internal static InlineTextDocument? Page(InlineTextDocument document, int page)
+    public static InlineTextDocument? Page(InlineTextDocument document, int page)
     {
         int start = 0, end = document.Text.Length, current = 1;
         foreach (var marker in document.Pauses)
@@ -382,7 +391,7 @@ public static class InlineText
         throw new InvalidDataException("Цвет {color=...}: ключевое слово, #RRGGBB или rgb(0–255,0–255,0–255). Получено: " + value);
     }
 
-    internal static bool TryParseRgbColor(string value, out string color)
+    public static bool TryParseRgbColor(string value, out string color)
     {
         value = value.Trim();
         if (value.Length == 7 && value[0] == '#' && value[1..].All(Uri.IsHexDigit))

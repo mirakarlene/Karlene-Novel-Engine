@@ -24,7 +24,7 @@ public sealed class InlineTextFormattingTests
         var parsed = InlineText.Parse(source);
         var rendered = InlineText.Parse(InlineText.ToMarkup(parsed));
         Assert.Single(parsed.Runs);
-        Assert.NotEqual(InlineText.PlainStyle, parsed.Runs[0].Extra);
+        Assert.True(parsed.Runs[0].HasExtendedStyle());
         Assert.Equal(parsed.Text, rendered.Text);
         Assert.Equal(parsed.Runs.ToArray(), rendered.Runs.ToArray());
     }

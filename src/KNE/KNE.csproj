@@ -24,6 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Speech" />

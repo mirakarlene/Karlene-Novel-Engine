@@ -60,7 +60,7 @@ internal static partial class InlineTextPresentation
         {
             cache.Document = InlineText.Parse(markup);
             cache.TextElements = null;
-            cache.HasExtendedStyle = cache.Document.Runs.Any(run => run.Extra != InlineText.PlainStyle);
+            cache.HasExtendedStyle = cache.Document.Runs.Any(run => run.HasExtendedStyle());
         }
         var document = cache.Document;
         int length = Math.Clamp(visibleLength ?? document.Text.Length, 0, document.Text.Length);
@@ -111,14 +111,14 @@ internal static partial class InlineTextPresentation
             if (begin < offset && end > offset) { Add(begin, offset, style); Add(offset, end, style); return; }
             if (begin < visibleEnd && end > visibleEnd) { Add(begin, visibleEnd, style); Add(visibleEnd, end, style); return; }
             var inline = new Run(document.Text[begin..end]);
-            if (style?.Normal == true) inline.SetValue(NormalProperty, true);
+            if (style?.IgnoresEffect() == true) inline.SetValue(NormalProperty, true);
             if (end <= offset || begin >= visibleEnd) inline.Foreground = Brushes.Transparent;
             else if (!ignoreInlineColor && style?.Color is { } color) inline.Foreground = Brush(color);
             if (style?.Bold == true) inline.FontWeight = FontWeights.Bold;
             if (style?.Italic == true) inline.FontStyle = FontStyles.Italic;
             if (style?.Size is double size) inline.FontSize = size;
             if (style?.Font is { } alias && fonts != null && ResolveFont(fonts, alias) is { } family) inline.FontFamily = family;
-            var appearance = style?.Extra;
+            var appearance = style?.GetStyle();
             var layout = InlineParagraph.From(appearance);
             if (layout != currentParagraph)
             {

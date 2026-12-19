@@ -49,8 +49,8 @@ internal sealed partial class Report
         using var assets = JsonDocument.Parse(File.ReadAllText(build.Property("ProjectAssetsFile")));
         // Include transitive and build-only dependencies, even when they
         // produce no reference in the emitted assembly.
-        if (role == "Core" && assets.RootElement.GetProperty("libraries").EnumerateObject().Any())
-            throw new InvalidDataException("KNE.Core must have no package or project dependencies.");
+        if (Build.Foundations.ContainsValue(role) && assets.RootElement.GetProperty("libraries").EnumerateObject().Any())
+            throw new InvalidDataException($"{role} must have no package or project dependencies.");
         var target = assets.RootElement.GetProperty("targets").GetProperty(
             build.Property("TargetFramework") + (build.Property("RuntimeIdentifier") == "" ? "" : "/" + build.Property("RuntimeIdentifier")));
         foreach (var library in target.EnumerateObject())

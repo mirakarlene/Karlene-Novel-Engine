@@ -10,24 +10,28 @@ namespace KNE.Tests;
 
 public sealed partial class ProjectBuildTests
 {
-    private static string ExtractCore(TempProject fixture)
+    private static string ExtractLibrary(TempProject fixture, string module)
     {
         using var zip = new ZipArchive(OpenEditorSources());
         string root = Path.Combine(fixture.Root, "Библиотека");
         GameBuildExporter.ExtractPlayerSource(zip, root, default);
-        return Path.Combine(root, "src", "KNE.Core");
+        return Path.Combine(root, "src", module);
     }
 
     [Theory]
-    [InlineData("ProjectReference", "../KNE/KNE.csproj")]
-    [InlineData("PackageReference", "NLua")]
-    [InlineData("FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
-    [InlineData("ReferencePathWithRefAssemblies", "Transitive.dll")]
-    public async Task Core_RejectsForbiddenDependencies(string item, string value)
+    [InlineData("KNE.Core", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Scripting.Syntax", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Core", "PackageReference", "NLua")]
+    [InlineData("KNE.Scripting.Syntax", "PackageReference", "NLua")]
+    [InlineData("KNE.Core", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Scripting.Syntax", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Core", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Scripting.Syntax", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    public async Task Foundation_RejectsForbiddenDependencies(string module, string item, string value)
     {
         using var fixture = new TempProject();
-        string core = ExtractCore(fixture);
-        string file = Path.Combine(core, "KNE.Core.csproj");
+        string directory = ExtractLibrary(fixture, module);
+        string file = Path.Combine(directory, module + ".csproj");
         var project = XDocument.Load(file);
         project.Root!.Add(new XElement("ItemGroup", new XElement(item, new XAttribute("Include", value))));
         project.Save(file);
@@ -36,33 +40,42 @@ public sealed partial class ProjectBuildTests
         // asking MSBuild to resolve an intentionally cyclic project reference.
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         var error = await Assert.ThrowsAsync<IOException>(() => GameBuildExporter.RunToolAsync("dotnet",
-            ["msbuild", "KNE.Core.csproj", "-t:CheckKneCoreDependencies", "-nr:false", "-v:q"], core, null, timeout.Token));
+            ["msbuild", module + ".csproj", "-t:CheckKneFoundationDependencies", "-nr:false", "-v:q"], directory, null, timeout.Token));
         Assert.Contains("KNE1202", error.Message);
         Assert.Contains(Path.GetFileName(value), error.Message);
     }
 
-    [Fact]
-    public async Task Core_ConsoleConsumerRunsWithoutDesktopFramework()
+    [Theory]
+    [InlineData("KNE.Core")]
+    [InlineData("KNE.Scripting.Syntax")]
+    public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
     {
         using var fixture = new TempProject();
-        string core = ExtractCore(fixture);
-        string consumer = Directory.CreateDirectory(Path.Combine(core, "..", "Consumer")).FullName;
-        File.WriteAllText(Path.Combine(consumer, "Consumer.csproj"), """
+        string directory = ExtractLibrary(fixture, module);
+        string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        File.WriteAllText(Path.Combine(consumer, "Consumer.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net11.0</TargetFramework>
                 <OutputType>Exe</OutputType>
               </PropertyGroup>
-              <ItemGroup><ProjectReference Include="../KNE.Core/KNE.Core.csproj" /></ItemGroup>
+              <ItemGroup><ProjectReference Include="../{module}/{module}.csproj" /></ItemGroup>
             </Project>
             """);
-        File.WriteAllText(Path.Combine(consumer, "Program.cs"), """
+        File.WriteAllText(Path.Combine(consumer, "Program.cs"), module == "KNE.Core" ? """
             using KNE;
             var root = PathSafety.NormalizeDirectory(Environment.CurrentDirectory);
             PathSafety.ValidateFileName("scene.krl");
             if (PathSafety.ResolveRelative(root, "scene.krl") != Path.Combine(root, "scene.krl"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(PathSafety).Assembly.GetName().Name);
+            """ : """
+            using KNE;
+            if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
+                !LuaSource.InspectOpening("freeze_and_scan()").UsesFiles ||
+                LuaIndentation.Columns("\t") != 4 || !InlineText.Parse("{b}Hello{/b}").Runs[0].Bold)
+                throw new InvalidOperationException();
+            Console.WriteLine(typeof(InlineText).Assembly.GetName().Name);
             """);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         await GameBuildExporter.RunToolAsync("dotnet", ["build", "-c", "Release", "-nr:false", "-p:NuGetAudit=false"],
@@ -81,6 +94,6 @@ public sealed partial class ProjectBuildTests
         }
         await GameBuildExporter.RunToolAsync(isolated ?? "dotnet", ["bin/Release/net11.0/Consumer.dll"],
             consumer, lines.Add, timeout.Token);
-        Assert.Contains("KNE.Core", lines);
+        Assert.Contains(module, lines);
     }
 }

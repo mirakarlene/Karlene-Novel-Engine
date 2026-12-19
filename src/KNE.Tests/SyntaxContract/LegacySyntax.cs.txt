@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacySyntax : IKnePlugin
+{
+    // Keep references to all eleven public syntax types in the original host.
+    public static string Check()
+    {
+        LuaFunctionDeclaration function = LuaSource.Functions("-- note\nfunction main() end")[0];
+        LuaToken token = LuaSyntax.Parse("read_text_file()")[0];
+        InlineTextDocument document = InlineText.ParseValues("{b}Hello{/b}", _ => new InlineTextValue("X"));
+        InlineTextRun run = document.Runs[0];
+        var pause = new InlineTextPause(5, 1);
+        if (function.Line != 2 || token.Kind != LuaTokenKind.Function || token.End != 14 ||
+            LuaIndentation.Columns("\t") != 4 || !run.Bold || pause.Offset != document.Text.Length)
+            return "invalid";
+        return function.Name + ":" + InlineText.ToMarkup(document);
+    }
+
+    public void Execute(IPluginContext context) => context.Set("syntax", Check());
+}
