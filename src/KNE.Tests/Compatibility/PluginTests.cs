@@ -4,6 +4,7 @@
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using System.Text.Json;
 using System.Windows.Controls;
 using Xunit;
 
@@ -160,6 +161,35 @@ public sealed class PluginTests
             Assert.Equal(expected, context.Get("asset"));
         }
         finally { loader.Unload(); }
+    }
+
+    [Fact]
+    public void Graph_OriginalEnumNumbersNamesAndJsonSurviveTheMove()
+    {
+        var host = typeof(VisualScript).Assembly;
+        var forwarded = host.GetForwardedTypes();
+        Type[] types = [typeof(ScriptNodeKind), typeof(ScriptEndAction), typeof(ScriptValueKind), typeof(ScriptComparison)];
+        var actual = new List<string>();
+        foreach (var type in types)
+        {
+            Assert.Equal("KNE.Scripting.Graph", type.Assembly.GetName().Name);
+            Assert.Contains(type, forwarded);
+            Assert.Same(type, host.GetType("KNE." + type.Name, throwOnError: true));
+            Assert.Equal(typeof(int), Enum.GetUnderlyingType(type));
+            foreach (string name in Enum.GetNames(type))
+            {
+                var value = Enum.Parse(type, name);
+                string json = JsonSerializer.Serialize(value, type, VisualScript.JsonOptions);
+                Assert.Equal($"\"{name}\"", json);
+                Assert.Equal(value, JsonSerializer.Deserialize(json, type, VisualScript.JsonOptions));
+                actual.Add(FormattableString.Invariant($"{type.Name}\t{name}\t{(int)value}"));
+            }
+        }
+
+        // Captured from the pre-move KNE.dll metadata. Never derive the expected values
+        // from the new assembly: an accidental renumbering would update both sides.
+        var expected = ReadContract("GraphContract", "Enums-678a82d.tsv").ReplaceLineEndings("\n").TrimEnd().Split('\n');
+        Assert.Equal(expected, actual);
     }
 
     [Fact]

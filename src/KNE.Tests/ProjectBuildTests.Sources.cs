@@ -24,6 +24,8 @@ public sealed partial class ProjectBuildTests
             var assets = loader.LoadFromStream(assetsFile);
             using var syntaxFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Syntax.dll"));
             var syntax = loader.LoadFromStream(syntaxFile);
+            using var graphFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Graph.dll"));
+            var graphAssembly = loader.LoadFromStream(graphFile);
             using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
             var projects = loader.LoadFromStream(projectsFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
@@ -47,6 +49,9 @@ public sealed partial class ProjectBuildTests
                 Assert.Same(projects.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var configuration = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "ProjectsContract");
             Assert.Equal("Project:Title:start.krl", configuration.GetType("LegacyProjects", true)!.GetMethod("Check")!.Invoke(null, null));
+            // Resolve the old Game-qualified type names against the actual exported library.
+            foreach (string type in new[] { "ScriptNodeKind", "ScriptEndAction", "ScriptValueKind", "ScriptComparison" })
+                Assert.Same(graphAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var graph = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "GraphContract");
             Assert.Equal("End:Boolean:NotEqual:Menu", graph.GetType("LegacyGraph", true)!.GetMethod("Check")!.Invoke(null, null));
         }
@@ -67,6 +72,7 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
+            "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })

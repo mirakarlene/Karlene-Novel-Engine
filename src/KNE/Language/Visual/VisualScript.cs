@@ -243,69 +243,6 @@ public sealed partial class VisualScript
         throw new InvalidDataException($"Блок «{node.Title}» ({node.Id}): {message}.");
 }
 
-/// <summary>Supported scene commands. Connections represent execution flow.</summary>
-public enum ScriptNodeKind
-{
-    Start,
-    Dialogue,
-    Choice,
-    Condition,
-    SetVariable,
-    Background,
-    Character,
-    HideCharacter,
-    Music,
-    StopMusic,
-    Sound,
-    End,
-    GotoScene,
-    CallScene,
-    Comment, Title, Switch, While, ForEach, TryCatch, SetFlag, CheckFlag, Random,
-    HideBackground, MoveBackground, MoveCharacter, Animation, Shake, Flash, Camera, ShowScreen,
-    AudioChannel, StopSound, Voice, MasterVolume, Parallel, Async, Join, Timer, Pause, WaitCondition,
-    IncludeLua, IncludeCs, Script, ConfigureDialogue, ConfigureButton, ClearBackgrounds, ClearSprites, RegisterCharacter, TextPause, ClearText, AutoDialogue, ConsoleWrite, RandomBranch, EffectDialogue, TextInput,
-    UpdateCharacter, SetSpeaker, ResetSpeakers, Branching, CompareVariables, TimedChoice,
-    Subsystem, TriggerKey, TriggerButton, TriggerHotspot, TriggerTextClosed, TriggerCombination,
-    Arithmetic, Modulo, Increment, Decrement, Pow, Sqrt, Trigonometry, Absolute, Clamp, Round, Floor, Ceil, Lerp, Remap, WeightedRandom, Constant, Formula,
-    ShaderContainer, ShaderTexture, ShaderUv, ShaderTime, ShaderScreenPosition, ShaderFloat, ShaderVector, ShaderColor, ShaderTilingOffset, ShaderRotate, ShaderPolar, ShaderFlipbook, ShaderTwirl, ShaderSimplex, ShaderVoronoi, ShaderCheckerboard, ShaderLinearGradient, ShaderRadialGradient, ShaderSplit, ShaderCombine, ShaderHueShift, ShaderSaturation, ShaderContrast, ShaderBrightness, ShaderInvert, ShaderGrayscale, ShaderPosterize, ShaderGaussianBlur, ShaderBoxBlur, ShaderMotionBlur, ShaderBloom, ShaderChromatic, ShaderVignette, ShaderScanlines, ShaderLensDistortion, ShaderPixelate, ShaderSharpen, ShaderSobel, ShaderDithering, ShaderMix, ShaderAdd, ShaderSubtract, ShaderMultiply, ShaderScreen, ShaderStep, ShaderSmoothstep, ShaderOutput,
-    RemoveLayerShaders, RemoveAllShaders, Plugin,
-    Anchor, SendFlow, ConditionalGoto,
-    CreateList, DeleteList, ClearList, ListAdd, ListRemove, ListRemoveAt, ListInsert, ListSet, ListLength, ListGet, ListContains, ListIndexOf, ListIsEmpty, ListShuffle, ListSort, ListMerge, ListCopy, ListExists, ListRandom,
-    CompoundCondition, StringConcat, StringLength, StringContains, StringReplace, StringUpper, StringLower, ConvertType, CopyVariable, ResetVariable,
-    PersistentSet, PersistentGet, PersistentHas, PersistentClear, PersistentDelete, SaveNamed,
-    SaveExists, SaveRead, SaveDelete, SaveList, RealTime, RealDate,
-    PlayTime, BuildVersion, LaunchCount, RestartGame, ExitGame, MainMenu,
-    MinimizeGame, FullscreenGame, WindowedGame, OpenBrowser, ClipboardWrite, ClipboardRead,
-    Screenshot, FileRead, FileWrite, PathExists, FileSize, FileList,
-    DirectoryCreate, ProjectPath, FreezeScan, DeviceInfo, ShowFps,
-    Initialization, ReverseDialogue, Watermark, ShowInput, GlobalTimer, BuildInfo, ConnectFont, LuaBlock, CallVisualLua,
-    ShowVideo, EnableConsole, DisableConsole, GlobalPause,
-    TriggerSequence, TriggerPointerMove, TriggerPointerEnterZone, TriggerPointerLeave, TriggerDoubleClick, TriggerLongPress,
-    TriggerWheel, TriggerFocus, TriggerResize, TriggerClipboard, TriggerGesture, SetDialogueSpeed, SetHistorySize
-}
-
-/// <summary>Explicit game termination policy; Return preserves existing subroutine graphs.</summary>
-public enum ScriptEndAction { Return, Menu, Screen, Exit }
-
-/// <summary>Literal types accepted by variable assignment and comparison blocks.</summary>
-public enum ScriptValueKind
-{
-    String,
-    Number,
-    Boolean
-}
-
-/// <summary>Supported equality and numeric comparisons.</summary>
-public enum ScriptComparison
-{
-    Equal,
-    NotEqual,
-    Greater,
-    Less,
-    GreaterOrEqual,
-    LessOrEqual
-}
-
 /// <summary>An editable command and its explicitly ordered output ports.</summary>
 public sealed class ScriptNode
 {

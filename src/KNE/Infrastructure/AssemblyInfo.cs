@@ -9,6 +9,10 @@ using System.Runtime.CompilerServices;
 // Keep their metadata references valid for callers built before the split.
 [assembly: TypeForwardedTo(typeof(KNE.PathSafety))]
 [assembly: TypeForwardedTo(typeof(KNE.ResourcePaths))]
+[assembly: TypeForwardedTo(typeof(KNE.ScriptNodeKind))]
+[assembly: TypeForwardedTo(typeof(KNE.ScriptEndAction))]
+[assembly: TypeForwardedTo(typeof(KNE.ScriptValueKind))]
+[assembly: TypeForwardedTo(typeof(KNE.ScriptComparison))]
 [assembly: TypeForwardedTo(typeof(KNE.LuaSource))]
 [assembly: TypeForwardedTo(typeof(KNE.LuaFunctionDeclaration))]
 [assembly: TypeForwardedTo(typeof(KNE.LuaSyntax))]

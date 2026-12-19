@@ -45,6 +45,12 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
+    [InlineData("KNE.Scripting.Graph", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Scripting.Graph", "PackageReference", "NLua")]
+    [InlineData("KNE.Scripting.Graph", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Scripting.Graph", "ReferencePathWithRefAssemblies", "KNE.Scripting.Syntax.dll")]
     [InlineData("KNE.Scripting.Syntax", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     public async Task Foundation_RejectsForbiddenDependencies(string module, string item, string value)
     {
@@ -69,6 +75,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets")]
     [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Projects")]
+    [InlineData("KNE.Scripting.Graph")]
     [InlineData("KNE.Scripting.Syntax")]
     public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
     {
@@ -142,6 +149,17 @@ public sealed partial class ProjectBuildTests
             if (config.DisplayName("") != "Standalone" || config.EntryPoints?.MainScene != "start.krl")
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ProjectConfiguration).Assembly.GetName().Name);
+            """,
+            "KNE.Scripting.Graph" => """
+            using System;
+            using System.Linq;
+            using KNE;
+            var library = typeof(ScriptNodeKind).Assembly;
+            if (new[] { typeof(ScriptEndAction), typeof(ScriptValueKind), typeof(ScriptComparison) }
+                    .Any(t => t.Assembly != library) ||
+                AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or "PresentationFramework"))
+                throw new InvalidOperationException();
+            Console.WriteLine(library.GetName().Name);
             """,
             "KNE.Scripting.Syntax" => """
             using KNE;

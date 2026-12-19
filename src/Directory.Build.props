@@ -10,7 +10,7 @@
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
           Condition="'$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
-                     or '$(MSBuildProjectName)' == 'KNE.Assets'">
+                     or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'">
     <PropertyGroup>
       <_AllowedCoreProject Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_AllowedCoreProject>
     </PropertyGroup>

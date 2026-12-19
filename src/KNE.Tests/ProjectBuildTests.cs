@@ -177,6 +177,11 @@ public sealed partial class ProjectBuildTests
                     if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
                         InlineText.Parse("{b}Hello{/b}").Text != "Hello")
                         throw new System.InvalidOperationException();
+                    // This path also runs inside the single-file player, where the graph DLL is bundled.
+                    var end = new ScriptNode { Kind = ScriptNodeKind.End, EndAction = ScriptEndAction.Menu };
+                    if (end.Kind != ScriptNodeKind.End || end.EndAction != ScriptEndAction.Menu ||
+                        typeof(ScriptNodeKind).Assembly.GetName().Name != "KNE.Scripting.Graph")
+                        throw new System.InvalidOperationException();
                     var config = new ProjectConfiguration { LegacyName = "exported game" };
                     context.Set("exported", config.DisplayName("missing"));
                 }
