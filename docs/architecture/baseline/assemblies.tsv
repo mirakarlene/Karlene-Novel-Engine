@@ -3,6 +3,7 @@ Editor+Player+Tests	ICSharpCode.AvalonEdit	6.3.1.120
 Editor+Player	ImGui.NET	1.91.6.1
 Tests	KNE	1.0.0.0
 Editor+Player+Tests	KNE.Core	1.0.0.0
+Editor+Player+Tests	KNE.Scripting.Syntax	1.0.0.0
 Editor+Player	KeraLua	1.4.9.0
 Editor+Player	Microsoft.CodeAnalysis	5.9.0.0
 Editor+Player	Microsoft.CodeAnalysis.CSharp	5.9.0.0
@@ -21,7 +22,7 @@ Editor+Player	SharpGen.Runtime	2.0.0.0
 Editor+Player	Silk.NET.Core	2.23.0.0
 Editor+Player	Silk.NET.OpenGL	2.23.0.0
 Editor+Player	SkiaSharp	3.119.0.0
-Editor+Player+Tests	System.Collections	11.0.0.0
+Editor+Player+Scripting.Syntax+Tests	System.Collections	11.0.0.0
 Editor+Player+Tests	System.Collections.Concurrent	11.0.0.0
 Editor+Player	System.Collections.Immutable	11.0.0.0
 Editor+Player	System.ComponentModel	11.0.0.0
@@ -40,14 +41,14 @@ Editor+Player	System.IO.FileSystem.DriveInfo	11.0.0.0
 Editor+Player	System.IO.FileSystem.Watcher	11.0.0.0
 Editor+Player	System.IO.Packaging	11.0.0.0
 Editor+Player+Tests	System.IO.Pipes	11.0.0.0
-Editor+Player+Tests	System.Linq	11.0.0.0
-Editor+Player+Tests	System.Memory	11.0.0.0
+Editor+Player+Scripting.Syntax+Tests	System.Linq	11.0.0.0
+Editor+Player+Scripting.Syntax+Tests	System.Memory	11.0.0.0
 Editor+Player+Tests	System.Net.Http	11.0.0.0
 Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
-Core+Editor+Player+Tests	System.Runtime	11.0.0.0
+Core+Editor+Player+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
 Editor+Player+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0

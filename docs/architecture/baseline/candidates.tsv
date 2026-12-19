@@ -13,17 +13,3 @@ Editor+Player	Projects	KNE.GameInfo	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectAuthoringMode	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectConfiguration	Projects/ProjectConfiguration.cs
 Editor+Player	Projects	KNE.ProjectMetadata	Projects/ProjectConfiguration.cs
-Editor+Player	Scripting.Syntax	KNE.InlineText	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.InlineTextDocument	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.InlineTextPause	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.InlineTextRun	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.InlineTextStyle	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.InlineTextValue	Language/InlineText.cs
-Editor+Player	Scripting.Syntax	KNE.LuaFunctionDeclaration	Language/LuaSource.cs
-Editor+Player	Scripting.Syntax	KNE.LuaIndentation	Language/LuaIndentation.cs
-Editor+Player	Scripting.Syntax	KNE.LuaSource	Language/LuaSource.cs
-Editor+Player	Scripting.Syntax	KNE.LuaSource.Scope	Language/LuaSource.cs
-Editor+Player	Scripting.Syntax	KNE.LuaSource.Token	Language/LuaSource.cs
-Editor+Player	Scripting.Syntax	KNE.LuaSyntax	Language/LuaSyntax.cs
-Editor+Player	Scripting.Syntax	KNE.LuaToken	Language/LuaSyntax.cs
-Editor+Player	Scripting.Syntax	KNE.LuaTokenKind	Language/LuaSyntax.cs

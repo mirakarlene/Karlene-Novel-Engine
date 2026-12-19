@@ -16,6 +16,9 @@ Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MIT.txt	KNE.ProjectLice
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MPL-2.0.txt	KNE.ProjectLicenses.MPL-2.0.txt
 Editor+Player	EmbeddedResource	Resources/Strings.resx	-
 Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
+Tests	EmbeddedResource	SyntaxContract/LegacyGame.dll.b64	SyntaxContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	SyntaxContract/LegacyKNE.dll.b64	SyntaxContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	SyntaxContract/LegacySyntax.cs.txt	SyntaxContract.LegacySyntax.cs.txt
 Player	EmbeddedResource	kne-player.json	KNE.Player.json
 Editor	EmbeddedResource	obj/Release/net11.0-windows/KNE.g.resources	-
 Editor	EmbeddedResource	obj/Release/net11.0-windows/kne-build-source.zip	KNE.BuildSource.zip
@@ -47,6 +50,9 @@ Tests	Manifest	KNE.Tests	SdkExamples.Demo.cs
 Tests	Manifest	KNE.Tests	SdkExamples.Demo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.lua
+Tests	Manifest	KNE.Tests	SyntaxContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	SyntaxContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	SyntaxContract.LegacySyntax.cs.txt
 Editor+Player	Page	Editor/Appearance/AppearanceEditor.xaml	KNE.AppearanceEditor
 Editor+Player	Page	Editor/Blocks/BlockLibraryView.xaml	KNE.BlockLibraryView
 Editor+Player	Page	Editor/Dialogs/HelpChoicesWindow.xaml	KNE.HelpChoicesWindow

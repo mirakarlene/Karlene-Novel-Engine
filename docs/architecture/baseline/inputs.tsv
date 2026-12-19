@@ -221,6 +221,7 @@ Editor+Player	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure/StaTask.cs
 Editor+Player	Infrastructure/UserSettings.cs
 Editor+Player	Infrastructure/WineCompatibility.cs
+Scripting.Syntax	InlineText.cs
 Tests	InlineTextFormattingTests.cs
 Tests	InlineTextRuntimeTests.cs
 Tests	InlineTextTests.cs
@@ -228,14 +229,10 @@ Tests	KrlCodeEditorTests.cs
 Editor+Player	Language/Calculations/CalculationCompiler.cs
 Editor+Player	Language/Calculations/CalculationSettings.cs
 Editor+Player	Language/Calculations/FormulaLibrary.cs
-Editor+Player	Language/InlineText.cs
 Editor+Player	Language/KrlCodeEditor.cs
 Editor+Player	Language/Logic/LogicCompiler.cs
 Editor+Player	Language/Logic/LogicSettings.cs
 Editor+Player	Language/Logic/SystemBlocks.cs
-Editor+Player	Language/LuaIndentation.cs
-Editor+Player	Language/LuaSource.cs
-Editor+Player	Language/LuaSyntax.cs
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language/Shaders/ShaderLibrary.cs
 Editor+Player	Language/Visual/LuaCommentPlacement.cs
@@ -250,9 +247,13 @@ Tests	LogicBlockTests.cs
 Tests	LogicEditorTests.cs
 Tests	LogicTextRuntimeTests.cs
 Tests	LuaErrorReportTests.cs
+Scripting.Syntax	LuaIndentation.cs
 Tests	LuaRuntimeTests.cs
+Scripting.Syntax	LuaSource.cs
 Tests	LuaSourceTests.cs
+Scripting.Syntax	LuaSyntax.cs
 Tests	LuaSyntaxTests.cs
+Scripting.Syntax	LuaSystemFunctions.cs
 Tests	MetaPresentationRuntimeTests.cs
 Tests	MetaPresentationSettingsTests.cs
 Tests	MetaSystemRuntimeTests.cs
@@ -317,7 +318,7 @@ Tests	ProcessSessionTests.cs
 Tests	ProjectAnalyzerTests.cs
 Tests	ProjectBrowserTests.cs
 Tests	ProjectBuildMetadataTests.cs
-Tests	ProjectBuildTests.Core.cs
+Tests	ProjectBuildTests.Foundation.cs
 Tests	ProjectBuildTests.Sources.cs
 Tests	ProjectBuildTests.cs
 Tests	ProjectBuildUiTests.cs
@@ -501,6 +502,7 @@ Tests	StartupScriptsTests.cs
 Tests	StateArrayTests.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
+Tests	SyntaxLibraryTests.cs
 Tests	TempProject.cs
 Tests	TextInputEditorTests.cs
 Tests	TextInputPresentationTests.cs

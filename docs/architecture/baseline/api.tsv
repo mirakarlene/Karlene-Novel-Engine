@@ -1613,88 +1613,147 @@ Editor+Player	KNE.ImportReviewWindow	Public	Method	KNE.ImportReviewWindow.Import
 Editor+Player	KNE.ImportReviewWindow	Public	Method	System.String KNE.ImportReviewWindow.EditedCode.get
 Editor+Player	KNE.ImportReviewWindow	Public	Method	void KNE.ImportReviewWindow.InitializeComponent()
 Editor+Player	KNE.ImportReviewWindow	Public	Property	System.String KNE.ImportReviewWindow.EditedCode
-Editor+Player	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.Parse(System.String, System.Func<System.String, System.String>?)
-Editor+Player	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.ParseValues(System.String, System.Func<System.String, KNE.InlineTextValue>?, System.Func<System.String, System.Boolean>?)
-Editor+Player	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.Reverse(KNE.InlineTextDocument, System.Boolean, System.Boolean)
-Editor+Player	KNE.InlineText	Public	Method	static System.String KNE.InlineText.ToMarkup(KNE.InlineTextDocument, System.Int32?, System.Int32)
-Editor+Player	KNE.InlineTextDocument	Public	Method	KNE.InlineTextDocument KNE.InlineTextDocument.<Clone>$()
-Editor+Player	KNE.InlineTextDocument	Public	Method	KNE.InlineTextDocument.InlineTextDocument(System.String, System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun>, System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause>)
-Editor+Player	KNE.InlineTextDocument	Public	Method	System.Boolean KNE.InlineTextDocument.Equals(KNE.InlineTextDocument?)
-Editor+Player	KNE.InlineTextDocument	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause> KNE.InlineTextDocument.Pauses.get
-Editor+Player	KNE.InlineTextDocument	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun> KNE.InlineTextDocument.Runs.get
-Editor+Player	KNE.InlineTextDocument	Public	Method	System.String KNE.InlineTextDocument.Text.get
-Editor+Player	KNE.InlineTextDocument	Public	Method	override System.Boolean KNE.InlineTextDocument.Equals(System.Object?)
-Editor+Player	KNE.InlineTextDocument	Public	Method	override System.Int32 KNE.InlineTextDocument.GetHashCode()
-Editor+Player	KNE.InlineTextDocument	Public	Method	override System.String KNE.InlineTextDocument.ToString()
-Editor+Player	KNE.InlineTextDocument	Public	Method	static System.Boolean KNE.InlineTextDocument.operator !=(KNE.InlineTextDocument?, KNE.InlineTextDocument?)
-Editor+Player	KNE.InlineTextDocument	Public	Method	static System.Boolean KNE.InlineTextDocument.operator ==(KNE.InlineTextDocument?, KNE.InlineTextDocument?)
-Editor+Player	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Deconstruct(out System.String, out System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun>, out System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause>)
-Editor+Player	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Pauses.init
-Editor+Player	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Runs.init
-Editor+Player	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Text.init
-Editor+Player	KNE.InlineTextDocument	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause> KNE.InlineTextDocument.Pauses
-Editor+Player	KNE.InlineTextDocument	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun> KNE.InlineTextDocument.Runs
-Editor+Player	KNE.InlineTextDocument	Public	Property	System.String KNE.InlineTextDocument.Text
-Editor+Player	KNE.InlineTextPause	Public	Method	KNE.InlineTextPause KNE.InlineTextPause.<Clone>$()
-Editor+Player	KNE.InlineTextPause	Public	Method	KNE.InlineTextPause.InlineTextPause(System.Int32, System.Double?)
-Editor+Player	KNE.InlineTextPause	Public	Method	System.Boolean KNE.InlineTextPause.Equals(KNE.InlineTextPause?)
-Editor+Player	KNE.InlineTextPause	Public	Method	System.Double? KNE.InlineTextPause.Seconds.get
-Editor+Player	KNE.InlineTextPause	Public	Method	System.Int32 KNE.InlineTextPause.Offset.get
-Editor+Player	KNE.InlineTextPause	Public	Method	override System.Boolean KNE.InlineTextPause.Equals(System.Object?)
-Editor+Player	KNE.InlineTextPause	Public	Method	override System.Int32 KNE.InlineTextPause.GetHashCode()
-Editor+Player	KNE.InlineTextPause	Public	Method	override System.String KNE.InlineTextPause.ToString()
-Editor+Player	KNE.InlineTextPause	Public	Method	static System.Boolean KNE.InlineTextPause.operator !=(KNE.InlineTextPause?, KNE.InlineTextPause?)
-Editor+Player	KNE.InlineTextPause	Public	Method	static System.Boolean KNE.InlineTextPause.operator ==(KNE.InlineTextPause?, KNE.InlineTextPause?)
-Editor+Player	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Deconstruct(out System.Int32, out System.Double?)
-Editor+Player	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Offset.init
-Editor+Player	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Seconds.init
-Editor+Player	KNE.InlineTextPause	Public	Property	System.Double? KNE.InlineTextPause.Seconds
-Editor+Player	KNE.InlineTextPause	Public	Property	System.Int32 KNE.InlineTextPause.Offset
-Editor+Player	KNE.InlineTextRun	Public	Method	KNE.InlineTextRun KNE.InlineTextRun.<Clone>$()
-Editor+Player	KNE.InlineTextRun	Public	Method	KNE.InlineTextRun.InlineTextRun(System.Int32, System.Int32, System.String?)
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Bold.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Equals(KNE.InlineTextRun?)
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Italic.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Double? KNE.InlineTextRun.Size.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Int32 KNE.InlineTextRun.Length.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.Int32 KNE.InlineTextRun.Start.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.String? KNE.InlineTextRun.Color.get
-Editor+Player	KNE.InlineTextRun	Public	Method	System.String? KNE.InlineTextRun.Font.get
-Editor+Player	KNE.InlineTextRun	Public	Method	override System.Boolean KNE.InlineTextRun.Equals(System.Object?)
-Editor+Player	KNE.InlineTextRun	Public	Method	override System.Int32 KNE.InlineTextRun.GetHashCode()
-Editor+Player	KNE.InlineTextRun	Public	Method	override System.String KNE.InlineTextRun.ToString()
-Editor+Player	KNE.InlineTextRun	Public	Method	static System.Boolean KNE.InlineTextRun.operator !=(KNE.InlineTextRun?, KNE.InlineTextRun?)
-Editor+Player	KNE.InlineTextRun	Public	Method	static System.Boolean KNE.InlineTextRun.operator ==(KNE.InlineTextRun?, KNE.InlineTextRun?)
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Bold.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Color.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Deconstruct(out System.Int32, out System.Int32, out System.String?)
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Font.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Italic.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Length.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Size.init
-Editor+Player	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Start.init
-Editor+Player	KNE.InlineTextRun	Public	Property	System.Boolean KNE.InlineTextRun.Bold
-Editor+Player	KNE.InlineTextRun	Public	Property	System.Boolean KNE.InlineTextRun.Italic
-Editor+Player	KNE.InlineTextRun	Public	Property	System.Double? KNE.InlineTextRun.Size
-Editor+Player	KNE.InlineTextRun	Public	Property	System.Int32 KNE.InlineTextRun.Length
-Editor+Player	KNE.InlineTextRun	Public	Property	System.Int32 KNE.InlineTextRun.Start
-Editor+Player	KNE.InlineTextRun	Public	Property	System.String? KNE.InlineTextRun.Color
-Editor+Player	KNE.InlineTextRun	Public	Property	System.String? KNE.InlineTextRun.Font
-Editor+Player	KNE.InlineTextValue	Public	Method	KNE.InlineTextValue KNE.InlineTextValue.<Clone>$()
-Editor+Player	KNE.InlineTextValue	Public	Method	KNE.InlineTextValue.InlineTextValue(System.String, System.String?)
-Editor+Player	KNE.InlineTextValue	Public	Method	System.Boolean KNE.InlineTextValue.Equals(KNE.InlineTextValue?)
-Editor+Player	KNE.InlineTextValue	Public	Method	System.String KNE.InlineTextValue.Text.get
-Editor+Player	KNE.InlineTextValue	Public	Method	System.String? KNE.InlineTextValue.Color.get
-Editor+Player	KNE.InlineTextValue	Public	Method	override System.Boolean KNE.InlineTextValue.Equals(System.Object?)
-Editor+Player	KNE.InlineTextValue	Public	Method	override System.Int32 KNE.InlineTextValue.GetHashCode()
-Editor+Player	KNE.InlineTextValue	Public	Method	override System.String KNE.InlineTextValue.ToString()
-Editor+Player	KNE.InlineTextValue	Public	Method	static System.Boolean KNE.InlineTextValue.operator !=(KNE.InlineTextValue?, KNE.InlineTextValue?)
-Editor+Player	KNE.InlineTextValue	Public	Method	static System.Boolean KNE.InlineTextValue.operator ==(KNE.InlineTextValue?, KNE.InlineTextValue?)
-Editor+Player	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Color.init
-Editor+Player	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Deconstruct(out System.String, out System.String?)
-Editor+Player	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Text.init
-Editor+Player	KNE.InlineTextValue	Public	Property	System.String KNE.InlineTextValue.Text
-Editor+Player	KNE.InlineTextValue	Public	Property	System.String? KNE.InlineTextValue.Color
+Scripting.Syntax	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.Parse(System.String, System.Func<System.String, System.String>?)
+Scripting.Syntax	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.ParseValues(System.String, System.Func<System.String, KNE.InlineTextValue>?, System.Func<System.String, System.Boolean>?)
+Scripting.Syntax	KNE.InlineText	Public	Method	static KNE.InlineTextDocument KNE.InlineText.Reverse(KNE.InlineTextDocument, System.Boolean, System.Boolean)
+Scripting.Syntax	KNE.InlineText	Public	Method	static KNE.InlineTextDocument? KNE.InlineText.Page(KNE.InlineTextDocument, System.Int32)
+Scripting.Syntax	KNE.InlineText	Public	Method	static System.Boolean KNE.InlineText.TryParseRgbColor(System.String, out System.String)
+Scripting.Syntax	KNE.InlineText	Public	Method	static System.String KNE.InlineText.ToMarkup(KNE.InlineTextDocument, System.Int32?, System.Int32)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	KNE.InlineTextDocument KNE.InlineTextDocument.<Clone>$()
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	KNE.InlineTextDocument.InlineTextDocument(System.String, System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun>, System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause>)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	System.Boolean KNE.InlineTextDocument.Equals(KNE.InlineTextDocument?)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause> KNE.InlineTextDocument.Pauses.get
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun> KNE.InlineTextDocument.Runs.get
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	System.String KNE.InlineTextDocument.Text.get
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	override System.Boolean KNE.InlineTextDocument.Equals(System.Object?)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	override System.Int32 KNE.InlineTextDocument.GetHashCode()
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	override System.String KNE.InlineTextDocument.ToString()
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	static System.Boolean KNE.InlineTextDocument.operator !=(KNE.InlineTextDocument?, KNE.InlineTextDocument?)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	static System.Boolean KNE.InlineTextDocument.operator ==(KNE.InlineTextDocument?, KNE.InlineTextDocument?)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Deconstruct(out System.String, out System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun>, out System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause>)
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Pauses.init
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Runs.init
+Scripting.Syntax	KNE.InlineTextDocument	Public	Method	void KNE.InlineTextDocument.Text.init
+Scripting.Syntax	KNE.InlineTextDocument	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.InlineTextPause> KNE.InlineTextDocument.Pauses
+Scripting.Syntax	KNE.InlineTextDocument	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.InlineTextRun> KNE.InlineTextDocument.Runs
+Scripting.Syntax	KNE.InlineTextDocument	Public	Property	System.String KNE.InlineTextDocument.Text
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	KNE.InlineTextPause KNE.InlineTextPause.<Clone>$()
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	KNE.InlineTextPause.InlineTextPause(System.Int32, System.Double?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	System.Boolean KNE.InlineTextPause.Equals(KNE.InlineTextPause?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	System.Double? KNE.InlineTextPause.Seconds.get
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	System.Int32 KNE.InlineTextPause.Offset.get
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	System.String? KNE.InlineTextPause.GetMarker()
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	override System.Boolean KNE.InlineTextPause.Equals(System.Object?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	override System.Int32 KNE.InlineTextPause.GetHashCode()
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	override System.String KNE.InlineTextPause.ToString()
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	static System.Boolean KNE.InlineTextPause.operator !=(KNE.InlineTextPause?, KNE.InlineTextPause?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	static System.Boolean KNE.InlineTextPause.operator ==(KNE.InlineTextPause?, KNE.InlineTextPause?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Deconstruct(out System.Int32, out System.Double?)
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Offset.init
+Scripting.Syntax	KNE.InlineTextPause	Public	Method	void KNE.InlineTextPause.Seconds.init
+Scripting.Syntax	KNE.InlineTextPause	Public	Property	System.Double? KNE.InlineTextPause.Seconds
+Scripting.Syntax	KNE.InlineTextPause	Public	Property	System.Int32 KNE.InlineTextPause.Offset
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	KNE.InlineTextRun KNE.InlineTextRun.<Clone>$()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	KNE.InlineTextRun.InlineTextRun(System.Int32, System.Int32, System.String?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	KNE.InlineTextStyle KNE.InlineTextRun.GetStyle()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Bold.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Equals(KNE.InlineTextRun?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.HasExtendedStyle()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.IgnoresEffect()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Boolean KNE.InlineTextRun.Italic.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Double? KNE.InlineTextRun.Size.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Int32 KNE.InlineTextRun.Length.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.Int32 KNE.InlineTextRun.Start.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.String? KNE.InlineTextRun.Color.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	System.String? KNE.InlineTextRun.Font.get
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	override System.Boolean KNE.InlineTextRun.Equals(System.Object?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	override System.Int32 KNE.InlineTextRun.GetHashCode()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	override System.String KNE.InlineTextRun.ToString()
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	static System.Boolean KNE.InlineTextRun.operator !=(KNE.InlineTextRun?, KNE.InlineTextRun?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	static System.Boolean KNE.InlineTextRun.operator ==(KNE.InlineTextRun?, KNE.InlineTextRun?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Bold.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Color.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Deconstruct(out System.Int32, out System.Int32, out System.String?)
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Font.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Italic.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Length.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Size.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Method	void KNE.InlineTextRun.Start.init
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.Boolean KNE.InlineTextRun.Bold
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.Boolean KNE.InlineTextRun.Italic
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.Double? KNE.InlineTextRun.Size
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.Int32 KNE.InlineTextRun.Length
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.Int32 KNE.InlineTextRun.Start
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.String? KNE.InlineTextRun.Color
+Scripting.Syntax	KNE.InlineTextRun	Public	Property	System.String? KNE.InlineTextRun.Font
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	KNE.InlineTextStyle KNE.InlineTextStyle.<Clone>$()
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Blockquote.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Equals(KNE.InlineTextStyle?)
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Glow.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Monospace.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Outline.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Shadow.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.SmallCaps.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Boolean KNE.InlineTextStyle.Strike.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.Indent.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.LetterSpacing.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.LineHeight.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.MarginLeft.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.MarginRight.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.Opacity.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.Rotate.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.Double? KNE.InlineTextStyle.Scale.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Alignment.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Direction.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Language.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Link.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Phonetic.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Ruby.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Spoiler.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	System.String? KNE.InlineTextStyle.Tooltip.get
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	override System.Boolean KNE.InlineTextStyle.Equals(System.Object?)
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	override System.Int32 KNE.InlineTextStyle.GetHashCode()
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	override System.String KNE.InlineTextStyle.ToString()
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	static System.Boolean KNE.InlineTextStyle.operator !=(KNE.InlineTextStyle?, KNE.InlineTextStyle?)
+Scripting.Syntax	KNE.InlineTextStyle	Public	Method	static System.Boolean KNE.InlineTextStyle.operator ==(KNE.InlineTextStyle?, KNE.InlineTextStyle?)
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Blockquote
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Glow
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Monospace
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Outline
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Shadow
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.SmallCaps
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Boolean KNE.InlineTextStyle.Strike
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.Indent
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.LetterSpacing
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.LineHeight
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.MarginLeft
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.MarginRight
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.Opacity
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.Rotate
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.Double? KNE.InlineTextStyle.Scale
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Alignment
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Direction
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Language
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Link
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Phonetic
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Ruby
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Spoiler
+Scripting.Syntax	KNE.InlineTextStyle	Public	Property	System.String? KNE.InlineTextStyle.Tooltip
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	KNE.InlineTextValue KNE.InlineTextValue.<Clone>$()
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	KNE.InlineTextValue.InlineTextValue(System.String, System.String?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	System.Boolean KNE.InlineTextValue.Equals(KNE.InlineTextValue?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	System.String KNE.InlineTextValue.Text.get
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	System.String? KNE.InlineTextValue.Color.get
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	override System.Boolean KNE.InlineTextValue.Equals(System.Object?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	override System.Int32 KNE.InlineTextValue.GetHashCode()
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	override System.String KNE.InlineTextValue.ToString()
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	static System.Boolean KNE.InlineTextValue.operator !=(KNE.InlineTextValue?, KNE.InlineTextValue?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	static System.Boolean KNE.InlineTextValue.operator ==(KNE.InlineTextValue?, KNE.InlineTextValue?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Color.init
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Deconstruct(out System.String, out System.String?)
+Scripting.Syntax	KNE.InlineTextValue	Public	Method	void KNE.InlineTextValue.Text.init
+Scripting.Syntax	KNE.InlineTextValue	Public	Property	System.String KNE.InlineTextValue.Text
+Scripting.Syntax	KNE.InlineTextValue	Public	Property	System.String? KNE.InlineTextValue.Color
 Editor+Player	KNE.KnePluginContributionAttribute	Public	Method	KNE.KnePluginContributionAttribute.KnePluginContributionAttribute(System.String, System.Int32)
 Editor+Player	KNE.KnePluginContributionAttribute	Public	Method	System.Int32 KNE.KnePluginContributionAttribute.Count.get
 Editor+Player	KNE.KnePluginContributionAttribute	Public	Method	System.String KNE.KnePluginContributionAttribute.Kind.get
@@ -1853,25 +1912,25 @@ Editor+Player	KNE.LuaBlockSettings	Public	Property	System.String KNE.LuaBlockSet
 Editor+Player	KNE.LuaBlockSettings	Public	Property	System.String KNE.LuaBlockSettings.Code
 Editor+Player	KNE.LuaBlockSettings	Public	Property	System.String KNE.LuaBlockSettings.Operation
 Editor+Player	KNE.LuaBlockSettings	Public	Property	System.String KNE.LuaBlockSettings.Otherwise
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration KNE.LuaFunctionDeclaration.<Clone>$()
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration.LuaFunctionDeclaration(System.String, System.Int32)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	System.Boolean KNE.LuaFunctionDeclaration.Equals(KNE.LuaFunctionDeclaration?)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	System.Int32 KNE.LuaFunctionDeclaration.Line.get
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	System.String KNE.LuaFunctionDeclaration.Name.get
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	override System.Boolean KNE.LuaFunctionDeclaration.Equals(System.Object?)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	override System.Int32 KNE.LuaFunctionDeclaration.GetHashCode()
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	override System.String KNE.LuaFunctionDeclaration.ToString()
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	static System.Boolean KNE.LuaFunctionDeclaration.operator !=(KNE.LuaFunctionDeclaration?, KNE.LuaFunctionDeclaration?)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	static System.Boolean KNE.LuaFunctionDeclaration.operator ==(KNE.LuaFunctionDeclaration?, KNE.LuaFunctionDeclaration?)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Deconstruct(out System.String, out System.Int32)
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Line.init
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Name.init
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Property	System.Int32 KNE.LuaFunctionDeclaration.Line
-Editor+Player	KNE.LuaFunctionDeclaration	Public	Property	System.String KNE.LuaFunctionDeclaration.Name
-Editor+Player	KNE.LuaIndentation	Public	Field	const System.Int32 KNE.LuaIndentation.Size
-Editor+Player	KNE.LuaIndentation	Public	Method	static System.Int32 KNE.LuaIndentation.Columns(System.String)
-Editor+Player	KNE.LuaIndentation	Public	Method	static System.Int32? KNE.LuaIndentation.ClosingColumns(System.String, System.Int32)
-Editor+Player	KNE.LuaIndentation	Public	Method	static System.String KNE.LuaIndentation.ForNewLine(System.String, System.Int32)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration KNE.LuaFunctionDeclaration.<Clone>$()
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration.LuaFunctionDeclaration(System.String, System.Int32)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	System.Boolean KNE.LuaFunctionDeclaration.Equals(KNE.LuaFunctionDeclaration?)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	System.Int32 KNE.LuaFunctionDeclaration.Line.get
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	System.String KNE.LuaFunctionDeclaration.Name.get
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	override System.Boolean KNE.LuaFunctionDeclaration.Equals(System.Object?)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	override System.Int32 KNE.LuaFunctionDeclaration.GetHashCode()
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	override System.String KNE.LuaFunctionDeclaration.ToString()
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	static System.Boolean KNE.LuaFunctionDeclaration.operator !=(KNE.LuaFunctionDeclaration?, KNE.LuaFunctionDeclaration?)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	static System.Boolean KNE.LuaFunctionDeclaration.operator ==(KNE.LuaFunctionDeclaration?, KNE.LuaFunctionDeclaration?)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Deconstruct(out System.String, out System.Int32)
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Line.init
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	void KNE.LuaFunctionDeclaration.Name.init
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Property	System.Int32 KNE.LuaFunctionDeclaration.Line
+Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Property	System.String KNE.LuaFunctionDeclaration.Name
+Scripting.Syntax	KNE.LuaIndentation	Public	Field	const System.Int32 KNE.LuaIndentation.Size
+Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32 KNE.LuaIndentation.Columns(System.String)
+Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32? KNE.LuaIndentation.ClosingColumns(System.String, System.Int32)
+Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.String KNE.LuaIndentation.ForNewLine(System.String, System.Int32)
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.DialogueJournalSnapshot KNE.LuaRuntime.DialogueJournal.get
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.LuaRuntime.LuaRuntime(KNE.ProjectInfo, System.Action<System.String>, System.TimeSpan?, System.Boolean, System.Boolean, KNE.EditorPreviewSource?, System.Action<System.Text.Json.JsonElement>?, System.Boolean?, KNE.RuntimeDebugger?)
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.PreviewLocation? KNE.LuaRuntime.Location.get
@@ -1982,47 +2041,58 @@ Editor+Player	KNE.LuaRuntime	Public	Property	System.Boolean KNE.LuaRuntime.Trans
 Editor+Player	KNE.LuaRuntime	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.LuaRuntime.PluginScreens
 Editor+Player	KNE.LuaRuntime	Public	Property	System.Text.Json.JsonElement KNE.LuaRuntime.Variables
 Editor+Player	KNE.LuaRuntime	Public	Property	System.TimeSpan KNE.LuaRuntime.ExecutionLimit
-Editor+Player	KNE.LuaSource	Public	Method	static System.Boolean KNE.LuaSource.IsIdentifier(System.String)
-Editor+Player	KNE.LuaSource	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration> KNE.LuaSource.Functions(System.String)
-Editor+Player	KNE.LuaSource	Public	Method	static System.String KNE.LuaSource.Prepare(System.String)
-Editor+Player	KNE.LuaSyntax	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaToken> KNE.LuaSyntax.Parse(System.String)
-Editor+Player	KNE.LuaToken	Public	Method	KNE.LuaToken KNE.LuaToken.<Clone>$()
-Editor+Player	KNE.LuaToken	Public	Method	KNE.LuaToken.LuaToken(System.Int32, System.Int32, KNE.LuaTokenKind, System.Int32, System.Int32?)
-Editor+Player	KNE.LuaToken	Public	Method	KNE.LuaTokenKind KNE.LuaToken.Kind.get
-Editor+Player	KNE.LuaToken	Public	Method	System.Boolean KNE.LuaToken.Equals(KNE.LuaToken?)
-Editor+Player	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Depth.get
-Editor+Player	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.End.get
-Editor+Player	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Length.get
-Editor+Player	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Start.get
-Editor+Player	KNE.LuaToken	Public	Method	System.Int32? KNE.LuaToken.Partner.get
-Editor+Player	KNE.LuaToken	Public	Method	override System.Boolean KNE.LuaToken.Equals(System.Object?)
-Editor+Player	KNE.LuaToken	Public	Method	override System.Int32 KNE.LuaToken.GetHashCode()
-Editor+Player	KNE.LuaToken	Public	Method	override System.String KNE.LuaToken.ToString()
-Editor+Player	KNE.LuaToken	Public	Method	static System.Boolean KNE.LuaToken.operator !=(KNE.LuaToken?, KNE.LuaToken?)
-Editor+Player	KNE.LuaToken	Public	Method	static System.Boolean KNE.LuaToken.operator ==(KNE.LuaToken?, KNE.LuaToken?)
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Deconstruct(out System.Int32, out System.Int32, out KNE.LuaTokenKind, out System.Int32, out System.Int32?)
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Depth.init
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Kind.init
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Length.init
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Partner.init
-Editor+Player	KNE.LuaToken	Public	Method	void KNE.LuaToken.Start.init
-Editor+Player	KNE.LuaToken	Public	Property	KNE.LuaTokenKind KNE.LuaToken.Kind
-Editor+Player	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Depth
-Editor+Player	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.End
-Editor+Player	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Length
-Editor+Player	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Start
-Editor+Player	KNE.LuaToken	Public	Property	System.Int32? KNE.LuaToken.Partner
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Bracket
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Comment
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Control
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Function
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Identifier
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.InvalidBracket
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Keyword
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Number
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Operator
-Editor+Player	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.String
-Editor+Player	KNE.LuaTokenKind	Public	Method	KNE.LuaTokenKind.LuaTokenKind()
+Scripting.Syntax	KNE.LuaSource	Public	Method	static (System.String Executable, System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration> Functions, System.Boolean UsesFiles) KNE.LuaSource.InspectOpening(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Boolean KNE.LuaSource.IsIdentifier(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Boolean KNE.LuaSource.UsesFileSystem(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Collections.Generic.IReadOnlyList<(KNE.LuaFunctionDeclaration Function, System.Int32 Offset)> KNE.LuaSource.FunctionPositions(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration> KNE.LuaSource.Functions(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Int32? KNE.LuaSource.FirstExecutableLine(System.String)
+Scripting.Syntax	KNE.LuaSource	Public	Method	static System.String KNE.LuaSource.Prepare(System.String)
+Scripting.Syntax	KNE.LuaSyntax	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaToken> KNE.LuaSyntax.Parse(System.String)
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Boolean KNE.LuaSystemFunctions.UsesFileSystem(System.String)
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaSystemFunctions.NamesById.get
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Collections.Generic.IReadOnlySet<System.String> KNE.LuaSystemFunctions.FileOperations.get
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Collections.Generic.IReadOnlySet<System.String> KNE.LuaSystemFunctions.Names.get
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaSystemFunctions.NamesById
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Property	static System.Collections.Generic.IReadOnlySet<System.String> KNE.LuaSystemFunctions.FileOperations
+Scripting.Syntax	KNE.LuaSystemFunctions	Public	Property	static System.Collections.Generic.IReadOnlySet<System.String> KNE.LuaSystemFunctions.Names
+Scripting.Syntax	KNE.LuaToken	Public	Method	KNE.LuaToken KNE.LuaToken.<Clone>$()
+Scripting.Syntax	KNE.LuaToken	Public	Method	KNE.LuaToken.LuaToken(System.Int32, System.Int32, KNE.LuaTokenKind, System.Int32, System.Int32?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	KNE.LuaTokenKind KNE.LuaToken.Kind.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Boolean KNE.LuaToken.Equals(KNE.LuaToken?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Depth.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.End.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Length.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Int32 KNE.LuaToken.Start.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	System.Int32? KNE.LuaToken.Partner.get
+Scripting.Syntax	KNE.LuaToken	Public	Method	override System.Boolean KNE.LuaToken.Equals(System.Object?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	override System.Int32 KNE.LuaToken.GetHashCode()
+Scripting.Syntax	KNE.LuaToken	Public	Method	override System.String KNE.LuaToken.ToString()
+Scripting.Syntax	KNE.LuaToken	Public	Method	static System.Boolean KNE.LuaToken.operator !=(KNE.LuaToken?, KNE.LuaToken?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	static System.Boolean KNE.LuaToken.operator ==(KNE.LuaToken?, KNE.LuaToken?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Deconstruct(out System.Int32, out System.Int32, out KNE.LuaTokenKind, out System.Int32, out System.Int32?)
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Depth.init
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Kind.init
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Length.init
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Partner.init
+Scripting.Syntax	KNE.LuaToken	Public	Method	void KNE.LuaToken.Start.init
+Scripting.Syntax	KNE.LuaToken	Public	Property	KNE.LuaTokenKind KNE.LuaToken.Kind
+Scripting.Syntax	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Depth
+Scripting.Syntax	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.End
+Scripting.Syntax	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Length
+Scripting.Syntax	KNE.LuaToken	Public	Property	System.Int32 KNE.LuaToken.Start
+Scripting.Syntax	KNE.LuaToken	Public	Property	System.Int32? KNE.LuaToken.Partner
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Bracket
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Comment
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Control
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Function
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Identifier
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.InvalidBracket
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Keyword
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Number
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Operator
+Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.String
+Scripting.Syntax	KNE.LuaTokenKind	Public	Method	KNE.LuaTokenKind.LuaTokenKind()
 Editor+Player	KNE.MainWindow	Public	Method	KNE.MainWindow.MainWindow()
 Editor+Player	KNE.MainWindow	Public	Method	KNE.ProjectInfo? KNE.MainWindow.Project.get
 Editor+Player	KNE.MainWindow	Public	Method	System.Threading.Tasks.Task<System.String?> KNE.MainWindow.AnalyzeCurrentProjectAsync()

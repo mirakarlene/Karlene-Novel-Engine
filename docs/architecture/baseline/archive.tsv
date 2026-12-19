@@ -6,6 +6,12 @@ Player	src/Directory.Build.props
 Player	src/Directory.Packages.props
 Player	src/KNE.Core/KNE.Core.csproj
 Player	src/KNE.Core/PathSafety.cs
+Player	src/KNE.Scripting.Syntax/InlineText.cs
+Player	src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj
+Player	src/KNE.Scripting.Syntax/LuaIndentation.cs
+Player	src/KNE.Scripting.Syntax/LuaSource.cs
+Player	src/KNE.Scripting.Syntax/LuaSyntax.cs
+Player	src/KNE.Scripting.Syntax/LuaSystemFunctions.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Assets.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Flow.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.GameText.cs
@@ -194,14 +200,10 @@ Player	src/KNE/KNE.csproj
 Player	src/KNE/Language/Calculations/CalculationCompiler.cs
 Player	src/KNE/Language/Calculations/CalculationSettings.cs
 Player	src/KNE/Language/Calculations/FormulaLibrary.cs
-Player	src/KNE/Language/InlineText.cs
 Player	src/KNE/Language/KrlCodeEditor.cs
 Player	src/KNE/Language/Logic/LogicCompiler.cs
 Player	src/KNE/Language/Logic/LogicSettings.cs
 Player	src/KNE/Language/Logic/SystemBlocks.cs
-Player	src/KNE/Language/LuaIndentation.cs
-Player	src/KNE/Language/LuaSource.cs
-Player	src/KNE/Language/LuaSyntax.cs
 Player	src/KNE/Language/Shaders/ShaderGraphCompiler.cs
 Player	src/KNE/Language/Shaders/ShaderLibrary.cs
 Player	src/KNE/Language/Visual/LuaCommentPlacement.cs
