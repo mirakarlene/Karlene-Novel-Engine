@@ -20,18 +20,24 @@ public sealed partial class ProjectBuildTests
 
     [Theory]
     [InlineData("KNE.Core", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Assets", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Assets", "ProjectReference", "../Other/KNE.Core.csproj")]
     [InlineData("KNE.Diagnostics", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Projects", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Scripting.Syntax", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Core", "PackageReference", "NLua")]
+    [InlineData("KNE.Assets", "PackageReference", "NLua")]
     [InlineData("KNE.Diagnostics", "PackageReference", "NLua")]
     [InlineData("KNE.Projects", "PackageReference", "NLua")]
     [InlineData("KNE.Scripting.Syntax", "PackageReference", "NLua")]
     [InlineData("KNE.Core", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Assets", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Diagnostics", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Projects", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Scripting.Syntax", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Core", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Scripting.Syntax", "ReferencePathWithRefAssemblies", "Transitive.dll")]
@@ -55,6 +61,7 @@ public sealed partial class ProjectBuildTests
 
     [Theory]
     [InlineData("KNE.Core")]
+    [InlineData("KNE.Assets")]
     [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Projects")]
     [InlineData("KNE.Scripting.Syntax")]
@@ -74,6 +81,14 @@ public sealed partial class ProjectBuildTests
             """);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
         {
+            "KNE.Assets" => """
+            using KNE;
+            string root = Environment.CurrentDirectory;
+            File.WriteAllBytes("voice.M4A", []);
+            if (ResourcePaths.Resolve(root, "voice.M4A", audio: true) != Path.Combine(root, "voice.M4A"))
+                throw new InvalidOperationException();
+            Console.WriteLine(typeof(ResourcePaths).Assembly.GetName().Name);
+            """,
             "KNE.Core" => """
             using KNE;
             var root = PathSafety.NormalizeDirectory(Environment.CurrentDirectory);

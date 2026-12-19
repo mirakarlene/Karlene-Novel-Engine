@@ -14,6 +14,7 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
 {
     internal static readonly Dictionary<string, string> Foundations = new(StringComparer.Ordinal)
     {
+        ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
         ["KNE.Diagnostics"] = "Diagnostics",
         // "Projects" already denotes the host folder with ProjectInfo and the loader.

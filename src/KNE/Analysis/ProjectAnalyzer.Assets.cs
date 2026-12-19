@@ -26,10 +26,12 @@ public static partial class ProjectAnalyzer
                         "KNE302", "Не найден ресурс с буквальным путём: " + resource);
                 else if (kind == AssetKind.Audio)
                 {
-                    string extension = Path.GetExtension(full).ToLowerInvariant();
+                    // Report missing files first and unsupported formats as warnings.
+                    // Resolve would reject the format before checking existence.
+                    string extension = Path.GetExtension(full);
                     if (!ResourcePaths.IsAudioExtension(extension))
                         Add(ProjectDiagnosticSeverity.Warning, "KNE321", "Неподдерживаемый формат аудио: " + resource);
-                    else if (extension == ".wav")
+                    else if (extension.Equals(".wav", StringComparison.OrdinalIgnoreCase))
                         Add(ProjectDiagnosticSeverity.Information, "KNE704", "Используется WAV вместо MP3: " + resource);
                 }
                 else if (kind == AssetKind.Image)

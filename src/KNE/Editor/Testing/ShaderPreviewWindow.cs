@@ -50,7 +50,7 @@ internal sealed class ShaderPreviewWindow : Window
         var choose = new Button { Content = "Выбрать текстуру…", Margin = new(0, 0, 0, 8) }; controls.Children.Add(choose);
         choose.Click += (_, _) =>
         {
-            var dialog = new OpenFileDialog { InitialDirectory = project.Path, Filter = "Изображения|*.png;*.jpg;*.jpeg;*.bmp;*.gif" };
+            var dialog = new OpenFileDialog { InitialDirectory = project.Path, Filter = "Изображения|" + SceneResourceFilters.ImagePattern };
             if (dialog.ShowDialog(this) != true) return;
             try { var cache = new SceneAssetCache(); cache.Configure(project.Engine.Performance.Graphics); source = cache.Load(dialog.FileName); }
             catch (Exception error) { status.Text = error.Message; }

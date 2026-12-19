@@ -11,7 +11,7 @@ namespace KNE.Tests;
 
 public sealed partial class ProjectBuildTests
 {
-    private static void AssertLegacyGameBinding(string game)
+    private static void AssertLegacyGameBinding(string game, string assetRoot)
     {
         // Bind against the shipped files, not KNE.Tests' own copy of KNE.Core.
         // Streams leave the temporary export deletable before the next GC.
@@ -20,6 +20,8 @@ public sealed partial class ProjectBuildTests
         {
             using var library = File.OpenRead(Path.Combine(game, "KNE.Core.dll"));
             var core = loader.LoadFromStream(library);
+            using var assetsFile = File.OpenRead(Path.Combine(game, "KNE.Assets.dll"));
+            var assets = loader.LoadFromStream(assetsFile);
             using var syntaxFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Syntax.dll"));
             var syntax = loader.LoadFromStream(syntaxFile);
             using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
@@ -33,6 +35,10 @@ public sealed partial class ProjectBuildTests
             var old = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "PathSafetyContract");
             var check = old.GetType("LegacyPaths", true)!.GetMethod("Check")!;
             Assert.Equal(Path.Combine(game, "scene.krl"), check.Invoke(null, [game]));
+            Assert.Same(assets.GetType("KNE.ResourcePaths", true), host.GetType("KNE.ResourcePaths", true));
+            var resources = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "AssetsContract");
+            Assert.Equal(Path.Combine(assetRoot, "icon.png"),
+                resources.GetType("LegacyAssets", true)!.GetMethod("Check")!.Invoke(null, [assetRoot]));
             Assert.Same(syntax.GetType("KNE.LuaSource", true), host.GetType("KNE.LuaSource", true));
             var legacy = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SyntaxContract");
             Assert.Equal("main:{b}Hello{/b}", legacy.GetType("LegacySyntax", true)!.GetMethod("Check")!.Invoke(null, null));
@@ -54,6 +60,7 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",

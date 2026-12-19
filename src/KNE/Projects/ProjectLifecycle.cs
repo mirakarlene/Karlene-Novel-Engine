@@ -31,7 +31,11 @@ internal static class ProjectLifecycle
             if (!string.IsNullOrWhiteSpace(path)) yield return path;
     }
 
-    internal static bool SupportsImage(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".ico" or ".tif" or ".tiff";
+    // The WPF splash screen also accepts icons and TIFF, unlike scene textures.
+    internal static IReadOnlyList<string> SplashExtensions { get; } =
+        [.. ResourcePaths.ImageExtensions, ".ico", ".tif", ".tiff"];
+
+    internal static bool SupportsImage(string path) => SplashExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
 
     internal static double Duration(double? value, double fallback, double maximum)
     {

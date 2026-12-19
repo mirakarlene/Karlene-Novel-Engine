@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyAssets : IKnePlugin
+{
+    // Keep the original parameter names and the default image mode.
+    public static string Check(string root) => ResourcePaths.Resolve(root: root, relative: "icon.png");
+
+    public void Execute(IPluginContext context) => context.Set("asset", Check(context.ProjectDirectory));
+}

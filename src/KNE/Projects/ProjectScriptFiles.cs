@@ -45,7 +45,7 @@ public static class ProjectScriptFiles
     public static async Task<string> ImportTextureAsync(string root, string source, CancellationToken token = default)
     {
         PathSafety.RejectLinks(source);
-        if (Path.GetExtension(source).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif")) throw new ArgumentException("Нужен файл изображения PNG/JPG/BMP/GIF.");
+        if (!ResourcePaths.IsImageExtension(Path.GetExtension(source))) throw new ArgumentException("Нужен файл изображения PNG/JPG/BMP/GIF.");
         string normalizedRoot = PathSafety.NormalizeDirectory(root);
         if (Path.GetFullPath(source).StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             return Path.GetRelativePath(root, PathSafety.EnsureInside(root, source)).Replace('\\', '/');

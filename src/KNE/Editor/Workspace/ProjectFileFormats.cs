@@ -7,6 +7,19 @@ using System.Windows.Shapes;
 
 namespace KNE;
 
+// Scene pickers reflect the runtime contract. The project browser below also
+// recognises files that can be stored in a project but cannot be played directly.
+internal static class SceneResourceFilters
+{
+    internal static string ImagePattern { get; } = Pattern(ResourcePaths.ImageExtensions);
+    internal static string SplashPattern { get; } = Pattern(ProjectLifecycle.SplashExtensions);
+    private static readonly string AudioPattern = Pattern(ResourcePaths.AudioExtensions);
+    internal static string Music { get; } = $"Музыка ({AudioPattern})|{AudioPattern}";
+
+    private static string Pattern(IEnumerable<string> extensions) =>
+        string.Join(';', extensions.Select(extension => "*" + extension));
+}
+
 internal sealed record ProjectFileFormat(string Extension, string Title, string Symbol, string Color, string? Folder = null)
 {
     internal bool IsDirectory { get; init; }

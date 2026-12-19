@@ -54,7 +54,7 @@ public partial class ScriptEditor
                 var browse = new Button { Content = "Загрузить текстуру…", Margin = new Thickness(0, 0, 0, 8) };
                 browse.Click += async (_, _) => await GuardAsync(async () =>
                 {
-                    var dialog = new OpenFileDialog { Filter = "Изображение|*.png;*.jpg;*.jpeg;*.bmp;*.gif", InitialDirectory = projectRoot };
+                    var dialog = new OpenFileDialog { Filter = "Изображение|" + SceneResourceFilters.ImagePattern, InitialDirectory = projectRoot };
                     if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
                     input.Text = await ProjectScriptFiles.ImportTextureAsync(projectRoot, dialog.FileName);
                 }); ExtendedProperties.Children.Add(browse);

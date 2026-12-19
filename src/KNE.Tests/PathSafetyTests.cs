@@ -88,6 +88,8 @@ public sealed class PathSafetyTests
         try
         {
             Assert.Throws<IOException>(() => PathSafety.ResolveRelative(fixture.ProjectPath, "linked/secret.txt"));
+            Assert.Throws<IOException>(() => ResourcePaths.Resolve(fixture.ProjectPath, "linked/missing.png"));
+            Assert.Throws<IOException>(() => ResourcePaths.Resolve(fixture.ProjectPath, "linked/secret.txt", audio: true));
             var project = await fixture.LoadAsync();
             Assert.DoesNotContain(project.Files, f => f.FileName == "secret.txt");
             Assert.Single(project.Warnings);

@@ -24,6 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+    <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />
     <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
     <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />

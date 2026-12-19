@@ -57,8 +57,6 @@ internal sealed partial class Report
                 if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type) continue;
                 string name = Name(type);
                 string owner = role is "Editor" or "Player" ? Area(file) : role;
-                if (Candidate(file, name) is string candidate)
-                    Add("candidates", "Module Type File", role, candidate, name, file);
                 if (!owners.TryAdd(name, owner) && owners[name] != owner)
                     throw new InvalidDataException($"Partial type across areas: {name}");
                 Add("types", "Owner Type Access Partial File", role, owner, name, type.DeclaredAccessibility.ToString(),
@@ -155,13 +153,6 @@ internal sealed partial class Report
         foreach (var (name, area) in modules) owners.Add(name, area);
         if (role != "Tests") MapCycles(role, owners, edges);
     }
-
-    // Phase 1 moves individual declarations, not entire folders. ResourcePaths shares a file with runtime state.
-    private static string? Candidate(string file, string name) => file switch
-    {
-        "Runtime/State/SceneVisuals.cs" when name == "KNE.ResourcePaths" => "Assets",
-        _ => null
-    };
 }
 
 internal static class Visibility

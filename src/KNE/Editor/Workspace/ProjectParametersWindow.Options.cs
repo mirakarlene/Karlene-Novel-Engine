@@ -71,7 +71,7 @@ public sealed partial class ProjectParametersWindow
     private DockPanel MusicRow()
     {
         var row = new DockPanel(); var browse = new Button { Content = "Выбрать…", Margin = new(8, 0, 0, 0), Padding = new(10, 5, 10, 5) }; DockPanel.SetDock(browse, Dock.Right); row.Children.Add(browse); row.Children.Add(MenuMusicInput);
-        browse.Click += (_, _) => { var dialog = new OpenFileDialog { Filter = "Музыка (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a", InitialDirectory = project.Path }; if (dialog.ShowDialog(this) == true) MenuMusicInput.Text = Path.GetRelativePath(project.Path, dialog.FileName).Replace('\\', '/'); };
+        browse.Click += (_, _) => { var dialog = new OpenFileDialog { Filter = SceneResourceFilters.Music, InitialDirectory = project.Path }; if (dialog.ShowDialog(this) == true) MenuMusicInput.Text = Path.GetRelativePath(project.Path, dialog.FileName).Replace('\\', '/'); };
         return row;
     }
     private Border SecurityCard(ProjectSecuritySettings value)
@@ -113,7 +113,7 @@ public sealed partial class ProjectParametersWindow
         game.RightMousePriority = (string?)RightMousePriorityInput.SelectedValue ?? "pause_menu";
         game.ShowProjectLoadingNotice = Flag("project_loading_notice");
         game.Validate(project.Path);
-        if (game.MenuMusic != "" && (!File.Exists(ResourcePaths.Resolve(project.Path, game.MenuMusic, audio: true)) || Path.GetExtension(game.MenuMusic).ToLowerInvariant() is not (".wav" or ".mp3" or ".wma" or ".m4a"))) throw new InvalidDataException("Музыка — существующий WAV, MP3, WMA или M4A внутри проекта.");
+        if (game.MenuMusic != "") _ = ResourcePaths.Resolve(project.Path, game.MenuMusic, audio: true);
         var window = Copy(project.Engine.Window); var size = ProjectCreationOptions.Resolutions.FirstOrDefault(r => r.Id == (string?)ResolutionInput.SelectedValue); if (size != null) { window.Width = size.Width; window.Height = size.Height; }
         if ((string?)ResolutionInput.SelectedValue == "custom")
         {

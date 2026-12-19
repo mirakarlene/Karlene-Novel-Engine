@@ -49,8 +49,18 @@ internal sealed partial class Report
         using var assets = JsonDocument.Parse(File.ReadAllText(build.Property("ProjectAssetsFile")));
         // Include transitive and build-only dependencies, even when they
         // produce no reference in the emitted assembly.
-        if (Build.Foundations.ContainsValue(role) && assets.RootElement.GetProperty("libraries").EnumerateObject().Any())
-            throw new InvalidDataException($"{role} must have no package or project dependencies.");
+        if (Build.Foundations.ContainsValue(role))
+        {
+            foreach (var library in assets.RootElement.GetProperty("libraries").EnumerateObject())
+            {
+                // Assets is the first non-leaf library. Check the actual project path,
+                // not only the package ID, and still reject any transitive packages.
+                if (role == "Assets" && library.Value.GetProperty("type").GetString() == "project" &&
+                    library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/') == "../KNE.Core/KNE.Core.csproj")
+                    continue;
+                throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
+            }
+        }
         var target = assets.RootElement.GetProperty("targets").GetProperty(
             build.Property("TargetFramework") + (build.Property("RuntimeIdentifier") == "" ? "" : "/" + build.Property("RuntimeIdentifier")));
         foreach (var library in target.EnumerateObject())

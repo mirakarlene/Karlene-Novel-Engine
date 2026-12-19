@@ -172,6 +172,8 @@ public sealed partial class ProjectBuildTests
                 public void Execute(IPluginContext context)
                 {
                     PathSafety.ValidateFileName("scene.krl");
+                    if (!ResourcePaths.IsImageExtension(".PNG") || !ResourcePaths.IsAudioExtension(".m4A"))
+                        throw new System.InvalidOperationException();
                     if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
                         InlineText.Parse("{b}Hello{/b}").Text != "Hello")
                         throw new System.InvalidOperationException();
@@ -218,7 +220,7 @@ public sealed partial class ProjectBuildTests
             using var playerMetadata = new PEReader(playerAssembly);
             var manifest = playerMetadata.GetMetadataReader();
             Assert.Equal("Game", manifest.GetString(manifest.GetAssemblyDefinition().Name));
-            AssertLegacyGameBinding(Path.GetDirectoryName(built.Executable)!);
+            AssertLegacyGameBinding(Path.GetDirectoryName(built.Executable)!, fixture.ProjectPath);
             Assert.DoesNotContain(manifest.ManifestResources, entry =>
                 manifest.GetString(manifest.GetManifestResource(entry).Name) == "KNE.BuildSource.zip");
             Assert.Contains(manifest.ManifestResources, entry =>

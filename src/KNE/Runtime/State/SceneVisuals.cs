@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.IO;
-
 namespace KNE;
 
 public sealed partial record SceneVisuals(string? Background, string? Character, string Position,
@@ -51,18 +49,3 @@ public sealed record SceneCamera(double Zoom = 1, double X = 0, double Y = 0, do
 public sealed record SceneShake(double Amount = 0, double Duration = 0, long Version = 0);
 public sealed record SceneFlash(string Color = "#FFFFFF", double Duration = 0, long Version = 0);
 public sealed record AudioChannelState(string Channel, string? Path = null, bool Loop = false, double Volume = 1, long Version = 0);
-
-public static class ResourcePaths
-{
-    public static string Resolve(string root, string relative, bool audio = false)
-    {
-        string path = PathSafety.ResolveRelative(root, relative);
-        string extension = Path.GetExtension(path).ToLowerInvariant();
-        bool supported = audio ? IsAudioExtension(extension) : extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif";
-        if (!supported) throw new ArgumentException(audio ? "Нужен WAV, MP3, WMA или M4A." : "Нужно изображение PNG, JPG, BMP или GIF.");
-        if (!File.Exists(path)) throw new FileNotFoundException("Ресурс не найден: " + relative, path);
-        return path;
-    }
-
-    internal static bool IsAudioExtension(string extension) => extension is ".wav" or ".mp3" or ".wma" or ".m4a";
-}

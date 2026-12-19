@@ -137,6 +137,31 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Assets_OldBinaryAndRecompiledPluginResolveTheSameFile()
+    {
+        using var copy = new CompatibilityProject("E");
+        string expected = Path.Combine(copy.Root, "icon.png");
+        File.WriteAllBytes(expected, []);
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-3bbb5fa", isCollectible: true);
+        try
+        {
+            Assert.Equal("KNE.Assets", typeof(ResourcePaths).Assembly.GetName().Name);
+            Assert.Contains(typeof(ResourcePaths), typeof(IKnePlugin).Assembly.GetForwardedTypes());
+            var old = LoadLegacyPlugin(loader, "KNE", "AssetsContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyAssets")).Execute(context);
+            Assert.Equal(expected, context.Get("asset"));
+
+            context.Set("asset", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyAssets.cs", ReadContract("AssetsContract", "LegacyAssets.cs.txt"), context);
+            Assert.Equal(expected, context.Get("asset"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -152,6 +177,7 @@ public sealed class PluginTests
         Assert.DoesNotContain("KNE.Core", names);
         Assert.DoesNotContain("KNE.Scripting.Syntax", names);
         Assert.DoesNotContain("KNE.Projects", names);
+        Assert.DoesNotContain("KNE.Assets", names);
         return assembly;
     }
 

@@ -16,7 +16,7 @@ public sealed class ProjectFile
         ".vlua" => "Visual Lua",
         ".kneshader" => "Шейдерная блок-схема",
         ".cs" or ".bat" or ".lua" or ".json" or ".js" or ".py" or ".html" or ".css" or ".rpy" or ".rpyc" or ".rpa" or ".krl" => "Скрипт",
-        ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" => "Рисунок",
+        var extension when ResourcePaths.IsImageExtension(extension) => "Рисунок",
         ".mp3" or ".wav" or ".flac" => "Аудио",
         ".mp4" or ".avi" or ".mkv" or ".webm" => "Видео",
         ".txt" or ".docx" or ".pdf" => "Документ",

@@ -26,7 +26,7 @@ internal sealed class ProjectLifecycleEditor
         root = projectRoot;
         var startup = StartupFields;
         AddPath(startup, entries, "pre_menu_scene", "Сцена до главного меню", "Сцены (*.knegraph;*.krl;*.lua;*.vlua)|*.knegraph;*.krl;*.lua;*.vlua");
-        AddPath(startup, entries, "splash_image", "Сплэш-скрин", "Изображения|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff");
+        AddPath(startup, entries, "splash_image", "Сплэш-скрин", "Изображения|" + SceneResourceFilters.SplashPattern);
         AddDuration(TimingFields, splashSeconds, entries, "splash_seconds", "Показ, с", "Время показа заставки в секундах", ProjectLifecycle.DefaultSplashSeconds);
         AddScript(startup, entries, "menu_script", "Скрипт для главного меню");
         var runtime = EventFields;
