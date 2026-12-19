@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyProjects : IKnePlugin
+{
+    // Both sides of ProjectInfo.Configuration used to be defined in the host.
+    // Exercise its old setter and getter as well as all five moved types.
+    public static string Check()
+    {
+        var project = new ProjectInfo
+        {
+            Path = ".",
+            Configuration = new ProjectConfiguration
+            {
+                AuthoringMode = ProjectAuthoringMode.Visual,
+                Metadata = new ProjectMetadata { Name = "Project" },
+                GameInfo = new GameInfo { Title = "Title" },
+                EntryPoints = new EntryPoints { MainScene = "start.krl" }
+            }
+        };
+        var config = project.Configuration;
+        if (config.AuthoringMode != ProjectAuthoringMode.Visual) return "invalid";
+        return config.DisplayName("fallback") + ":" + project.Title + ":" + config.EntryPoints.MainScene;
+    }
+
+    public void Execute(IPluginContext context) => context.Set("projects", Check());
+}

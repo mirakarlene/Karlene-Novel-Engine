@@ -115,6 +115,7 @@ internal sealed class CSharpPluginCompiler : IDisposable
             .Append(typeof(IKnePlugin).Assembly.Location)
             .Append(typeof(PathSafety).Assembly.Location)
             .Append(typeof(LuaSource).Assembly.Location)
+            .Append(typeof(ProjectConfiguration).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase);
         return paths.Select(ReadReference).ToArray();
 

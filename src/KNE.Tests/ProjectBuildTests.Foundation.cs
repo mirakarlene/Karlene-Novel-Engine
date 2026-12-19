@@ -21,15 +21,19 @@ public sealed partial class ProjectBuildTests
     [Theory]
     [InlineData("KNE.Core", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Diagnostics", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Projects", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Scripting.Syntax", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Core", "PackageReference", "NLua")]
     [InlineData("KNE.Diagnostics", "PackageReference", "NLua")]
+    [InlineData("KNE.Projects", "PackageReference", "NLua")]
     [InlineData("KNE.Scripting.Syntax", "PackageReference", "NLua")]
     [InlineData("KNE.Core", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Diagnostics", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Projects", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Scripting.Syntax", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
     [InlineData("KNE.Core", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Scripting.Syntax", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     public async Task Foundation_RejectsForbiddenDependencies(string module, string item, string value)
     {
@@ -52,6 +56,7 @@ public sealed partial class ProjectBuildTests
     [Theory]
     [InlineData("KNE.Core")]
     [InlineData("KNE.Diagnostics")]
+    [InlineData("KNE.Projects")]
     [InlineData("KNE.Scripting.Syntax")]
     public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
     {
@@ -67,14 +72,17 @@ public sealed partial class ProjectBuildTests
               <ItemGroup><ProjectReference Include="../{module}/{module}.csproj" /></ItemGroup>
             </Project>
             """);
-        File.WriteAllText(Path.Combine(consumer, "Program.cs"), module == "KNE.Core" ? """
+        File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
+        {
+            "KNE.Core" => """
             using KNE;
             var root = PathSafety.NormalizeDirectory(Environment.CurrentDirectory);
             PathSafety.ValidateFileName("scene.krl");
             if (PathSafety.ResolveRelative(root, "scene.krl") != Path.Combine(root, "scene.krl"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(PathSafety).Assembly.GetName().Name);
-            """ : module == "KNE.Diagnostics" ? """
+            """,
+            "KNE.Diagnostics" => """
             using KNE;
             StartupTiming? sample = null;
             using (new StartupTrace(value => sample = value).Stage("load")) { }
@@ -100,14 +108,31 @@ public sealed partial class ProjectBuildTests
                     RuntimeProfile.RecordPosition(i, "scene.krl", 1, "");
                 }
             }
-            """ : """
+            """,
+            "KNE.Projects" => """
+            using KNE;
+            using System.Text.Json;
+            var options = ProjectConfiguration.JsonOptions;
+            var json = JsonSerializer.Serialize(new ProjectConfiguration
+            {
+                Metadata = new() { Name = "Standalone" },
+                EntryPoints = new() { MainScene = "start.krl" }
+            }, options);
+            var config = JsonSerializer.Deserialize<ProjectConfiguration>(json, options)!;
+            if (config.DisplayName("") != "Standalone" || config.EntryPoints?.MainScene != "start.krl")
+                throw new InvalidOperationException();
+            Console.WriteLine(typeof(ProjectConfiguration).Assembly.GetName().Name);
+            """,
+            "KNE.Scripting.Syntax" => """
             using KNE;
             if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
                 !LuaSource.InspectOpening("freeze_and_scan()").UsesFiles ||
                 LuaIndentation.Columns("\t") != 4 || !InlineText.Parse("{b}Hello{/b}").Runs[0].Bold)
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(InlineText).Assembly.GetName().Name);
-            """);
+            """,
+            _ => throw new ArgumentOutOfRangeException(nameof(module))
+        });
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         await GameBuildExporter.RunToolAsync("dotnet", ["build", "-c", "Release", "-nr:false", "-p:NuGetAudit=false"],
             consumer, null, timeout.Token);

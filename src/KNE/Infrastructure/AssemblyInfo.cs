@@ -19,3 +19,8 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(KNE.InlineTextDocument))]
 [assembly: TypeForwardedTo(typeof(KNE.InlineTextValue))]
 [assembly: TypeForwardedTo(typeof(KNE.InlineTextPause))]
+[assembly: TypeForwardedTo(typeof(KNE.ProjectConfiguration))]
+[assembly: TypeForwardedTo(typeof(KNE.ProjectAuthoringMode))]
+[assembly: TypeForwardedTo(typeof(KNE.ProjectMetadata))]
+[assembly: TypeForwardedTo(typeof(KNE.GameInfo))]
+[assembly: TypeForwardedTo(typeof(KNE.EntryPoints))]

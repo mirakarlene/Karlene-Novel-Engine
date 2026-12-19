@@ -20,5 +20,6 @@
     <EmbeddedResource Include="../examples/plugins/*" LogicalName="SdkExamples.%(Filename)%(Extension)" />
     <EmbeddedResource Include="PathSafetyContract/*" WithCulture="false" LogicalName="PathSafetyContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SyntaxContract/*" WithCulture="false" LogicalName="SyntaxContract.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ProjectsContract/*" WithCulture="false" LogicalName="ProjectsContract.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

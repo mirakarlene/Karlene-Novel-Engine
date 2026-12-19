@@ -22,6 +22,8 @@ public sealed partial class ProjectBuildTests
             var core = loader.LoadFromStream(library);
             using var syntaxFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Syntax.dll"));
             var syntax = loader.LoadFromStream(syntaxFile);
+            using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
+            var projects = loader.LoadFromStream(projectsFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Diagnostics");
@@ -34,6 +36,10 @@ public sealed partial class ProjectBuildTests
             Assert.Same(syntax.GetType("KNE.LuaSource", true), host.GetType("KNE.LuaSource", true));
             var legacy = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SyntaxContract");
             Assert.Equal("main:{b}Hello{/b}", legacy.GetType("LegacySyntax", true)!.GetMethod("Check")!.Invoke(null, null));
+            foreach (string type in new[] { "ProjectConfiguration", "ProjectAuthoringMode", "ProjectMetadata", "GameInfo", "EntryPoints" })
+                Assert.Same(projects.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
+            var configuration = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "ProjectsContract");
+            Assert.Equal("Project:Title:start.krl", configuration.GetType("LegacyProjects", true)!.GetMethod("Check")!.Invoke(null, null));
         }
         finally { loader.Unload(); }
     }
@@ -48,12 +54,14 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj", "src/KNE.Scripting.Syntax/LuaSystemFunctions.cs",
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
             Assert.Contains(required, paths);
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
+        Assert.DoesNotContain("src/KNE/Projects/ProjectConfiguration.cs", paths);
         Assert.DoesNotContain("src/KNE/Runtime/Worker/StartupTiming.cs", paths);
         Assert.DoesNotContain("src/KNE/Infrastructure/Diagnostics/RuntimeProfile.cs", paths);
         foreach (string file in new[] { "LuaSource.cs", "LuaSyntax.cs", "LuaIndentation.cs", "InlineText.cs" })

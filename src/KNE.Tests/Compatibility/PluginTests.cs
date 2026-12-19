@@ -108,6 +108,35 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Projects_OldBinaryAndRecompiledPluginUseTheSameConfiguration()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-a6dfaf3", isCollectible: true);
+        try
+        {
+            Type[] moved = [typeof(ProjectConfiguration), typeof(ProjectAuthoringMode), typeof(ProjectMetadata),
+                typeof(GameInfo), typeof(EntryPoints)];
+            var forwarded = typeof(IKnePlugin).Assembly.GetForwardedTypes();
+            Assert.All(moved, type =>
+            {
+                Assert.Equal("KNE.Projects", type.Assembly.GetName().Name);
+                Assert.Contains(type, forwarded);
+            });
+            var old = LoadLegacyPlugin(loader, "KNE", "ProjectsContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyProjects")).Execute(context);
+            Assert.Equal("Project:Title:start.krl", context.Get("projects"));
+
+            context.Set("projects", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyProjects.cs", ReadContract("ProjectsContract", "LegacyProjects.cs.txt"), context);
+            Assert.Equal("Project:Title:start.krl", context.Get("projects"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -122,6 +151,7 @@ public sealed class PluginTests
         Assert.Contains(host, names);
         Assert.DoesNotContain("KNE.Core", names);
         Assert.DoesNotContain("KNE.Scripting.Syntax", names);
+        Assert.DoesNotContain("KNE.Projects", names);
         return assembly;
     }
 

@@ -159,7 +159,6 @@ internal sealed partial class Report
     // Phase 1 moves individual declarations, not entire folders. ResourcePaths shares a file with runtime state.
     private static string? Candidate(string file, string name) => file switch
     {
-        "Projects/ProjectConfiguration.cs" => "Projects",
         "Runtime/State/SceneVisuals.cs" when name == "KNE.ResourcePaths" => "Assets",
         _ => null
     };

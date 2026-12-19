@@ -175,7 +175,8 @@ public sealed partial class ProjectBuildTests
                     if (LuaSyntax.Parse("read_text_file")[0].Kind != LuaTokenKind.Function ||
                         InlineText.Parse("{b}Hello{/b}").Text != "Hello")
                         throw new System.InvalidOperationException();
-                    context.Set("exported", "exported game");
+                    var config = new ProjectConfiguration { LegacyName = "exported game" };
+                    context.Set("exported", config.DisplayName("missing"));
                 }
             }
             """);
