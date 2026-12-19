@@ -15,6 +15,7 @@
 - [Этап 1.5. Контракт project.json](projects.md)
 - [Этап 1.6. Ресурсы проекта](assets.md)
 - [Этап 1.7. Владение игровыми сессиями и DI](sessions.md)
+- [Этап 2. Модель графа, компиляторы и анализатор](phase-2.md) · [Проверки, измерения и откат](phase-2-checks.md)
 - [Решения по .NET 11, DI, архитектуре UI и лицензии MIT](decisions.md)
 
 ## Как ведём миграцию
@@ -46,6 +47,10 @@ Worker.App  → Runtime.Core → Runtime.Contracts
             → Scripting.Lua + Persistence + Plugins
 Editor.Core → Projects + Scripting.Graph + Scripting.Compiler + Analysis
 Build       → Projects + Scripting.Compiler + описание состава плеера
+Scripting.Graph    → Scripting.Syntax
+Scripting.Compiler → Scripting.Graph + Scripting.Syntax
+Shaders.Compiler   → Scripting.Graph
+Analysis           → Scripting.Graph + Scripting.Syntax
 
 Player.UI, Editor.UI → UI.Controls → UI.Core
 UI.Skia              → UI.Core + SkiaSharp
@@ -66,7 +71,7 @@ Graphics.Vulkan, Graphics.OpenGL → Graphics.Abstractions
 | --- | --- | --- |
 | 0 | Исходный прогон на .NET 10 и отдельный переход на .NET 11 | Проверены совместимость, экспорт и разница показателей на обеих версиях |
 | 1 | Многопроектный экспорт, первые библиотеки, проверка ссылок и пилот DI | Плеер собирается вне репозитория, исходники полны, проверены создание и закрытие сессий |
-| 2 | Модель графа, компиляторы и анализатор | Lua/KRL ↔ граф сохраняют смысл и позиции. Схема шейдера компилируется без создания окна |
+| [2](phase-2.md) | Модель графа, компиляторы и анализатор | При преобразовании Lua ↔ Visual Lua и экспорте схемы в KRL сохраняются смысл и привязка к исходнику. Шейдер компилируется без окна. Диагностика совпадает с исходной |
 | 3 | Контракты сессии, логика, Lua, хранение и IPC | Одна запись действий даёт те же реплики, выборы, сохранения и откат в старом и выделенном коде |
 | 4 | Адаптеры WPF, роли запуска, слой совместимости SDK | Новый тестовый хост получает тот же снимок, старое окно и существующие плагины работают |
 | 5 | Нативное окно и вывод Vulkan → OpenGL, прототип текста | На каждом API показаны одни и те же сцена и текст. Проверены отказ Vulkan, DPI, resize, восстановление и отсутствие обычного чтения кадра на CPU |
