@@ -12,6 +12,10 @@ namespace KNE;
 
 internal sealed class ProjectLifecycleEditor
 {
+    // Keep the splash-specific formats here so the common scene filters do not
+    // depend on the project lifecycle for ordinary pickers.
+    internal static string SplashPattern { get; } = SceneResourceFilters.Pattern(ProjectLifecycle.SplashExtensions);
+
     private readonly string root;
     private readonly Dictionary<string, TextBox> fields = [];
     private readonly TextBox splashSeconds = new(), idleSeconds = new();
@@ -26,7 +30,7 @@ internal sealed class ProjectLifecycleEditor
         root = projectRoot;
         var startup = StartupFields;
         AddPath(startup, entries, "pre_menu_scene", "Сцена до главного меню", "Сцены (*.knegraph;*.krl;*.lua;*.vlua)|*.knegraph;*.krl;*.lua;*.vlua");
-        AddPath(startup, entries, "splash_image", "Сплэш-скрин", "Изображения|" + SceneResourceFilters.SplashPattern);
+        AddPath(startup, entries, "splash_image", "Сплэш-скрин", "Изображения|" + SplashPattern);
         AddDuration(TimingFields, splashSeconds, entries, "splash_seconds", "Показ, с", "Время показа заставки в секундах", ProjectLifecycle.DefaultSplashSeconds);
         AddScript(startup, entries, "menu_script", "Скрипт для главного меню");
         var runtime = EventFields;

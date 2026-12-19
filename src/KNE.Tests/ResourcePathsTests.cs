@@ -37,7 +37,7 @@ public sealed class ResourcePathsTests
     public void PickerPatternsPreserveOrderAndKeepSplashFormatsSeparate()
     {
         Assert.Equal("*.png;*.jpg;*.jpeg;*.bmp;*.gif", SceneResourceFilters.ImagePattern);
-        Assert.Equal("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff", SceneResourceFilters.SplashPattern);
+        Assert.Equal("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff", ProjectLifecycleEditor.SplashPattern);
         Assert.Equal("Музыка (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a", SceneResourceFilters.Music);
         foreach (string extension in new[] { ".ICO", ".tif", ".TIFF" })
         {

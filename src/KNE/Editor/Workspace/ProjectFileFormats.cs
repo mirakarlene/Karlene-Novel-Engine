@@ -12,11 +12,10 @@ namespace KNE;
 internal static class SceneResourceFilters
 {
     internal static string ImagePattern { get; } = Pattern(ResourcePaths.ImageExtensions);
-    internal static string SplashPattern { get; } = Pattern(ProjectLifecycle.SplashExtensions);
     private static readonly string AudioPattern = Pattern(ResourcePaths.AudioExtensions);
     internal static string Music { get; } = $"Музыка ({AudioPattern})|{AudioPattern}";
 
-    private static string Pattern(IEnumerable<string> extensions) =>
+    internal static string Pattern(IEnumerable<string> extensions) =>
         string.Join(';', extensions.Select(extension => "*" + extension));
 }
 
