@@ -17,6 +17,10 @@ Player	Game	KNE.ProjectAuthoringMode	KNE.Projects
 Player	Game	KNE.ProjectConfiguration	KNE.Projects
 Player	Game	KNE.ProjectMetadata	KNE.Projects
 Player	Game	KNE.ResourcePaths	KNE.Assets
+Player	Game	KNE.ScriptComparison	KNE.Scripting.Graph
+Player	Game	KNE.ScriptEndAction	KNE.Scripting.Graph
+Player	Game	KNE.ScriptNodeKind	KNE.Scripting.Graph
+Player	Game	KNE.ScriptValueKind	KNE.Scripting.Graph
 Player	Game	System.Runtime.CompilerServices.IsExternalInit	System.Runtime
 Editor	KNE	KNE.EntryPoints	KNE.Projects
 Editor	KNE	KNE.GameInfo	KNE.Projects
@@ -36,5 +40,9 @@ Editor	KNE	KNE.ProjectAuthoringMode	KNE.Projects
 Editor	KNE	KNE.ProjectConfiguration	KNE.Projects
 Editor	KNE	KNE.ProjectMetadata	KNE.Projects
 Editor	KNE	KNE.ResourcePaths	KNE.Assets
+Editor	KNE	KNE.ScriptComparison	KNE.Scripting.Graph
+Editor	KNE	KNE.ScriptEndAction	KNE.Scripting.Graph
+Editor	KNE	KNE.ScriptNodeKind	KNE.Scripting.Graph
+Editor	KNE	KNE.ScriptValueKind	KNE.Scripting.Graph
 Editor	KNE	System.Runtime.CompilerServices.IsExternalInit	System.Runtime
 Tests	KNE.Tests	System.Runtime.CompilerServices.IsExternalInit	System.Runtime

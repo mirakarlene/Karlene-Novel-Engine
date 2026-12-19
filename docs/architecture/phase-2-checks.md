@@ -96,7 +96,7 @@ foreach ($hostName in 'Editor','Player') {
 
 ```powershell
 dotnet build KNE.slnx -c Release
-dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~Phase2|FullyQualifiedName~Graph_OldBinary|FullyQualifiedName~VisualScriptTests|FullyQualifiedName~VisualLuaTests|FullyQualifiedName~ScriptDocumentTests|FullyQualifiedName~FlowAnchorTests|FullyQualifiedName~ShaderGraphTests|FullyQualifiedName~ProjectAnalyzerTests|FullyQualifiedName~FrameIdentityTests'
+dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~Phase2|FullyQualifiedName~Compatibility.PluginTests.Graph_|FullyQualifiedName~VisualScriptTests|FullyQualifiedName~VisualLuaTests|FullyQualifiedName~ScriptDocumentTests|FullyQualifiedName~FlowAnchorTests|FullyQualifiedName~ShaderGraphTests|FullyQualifiedName~ProjectAnalyzerTests|FullyQualifiedName~FrameIdentityTests'
 pwsh -NoProfile -File tools/Invoke-KneTests.ps1 -Profile CI
 pwsh -NoProfile -File tools/Invoke-KneTests.ps1 -Profile GPU
 pwsh -NoProfile -File tools/Invoke-KneCompatibility.ps1 -Profile All

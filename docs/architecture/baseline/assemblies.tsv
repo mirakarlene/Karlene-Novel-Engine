@@ -6,6 +6,7 @@ Editor+Player+Tests	KNE.Assets	1.0.0.0
 Assets+Editor+Player+Tests	KNE.Core	1.0.0.0
 Editor+Player+Tests	KNE.Diagnostics	1.0.0.0
 Editor+Player+Tests	KNE.Projects	1.0.0.0
+Editor+Player+Tests	KNE.Scripting.Graph	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Syntax	1.0.0.0
 Editor+Player	KeraLua	1.4.9.0
 Editor+Player	Microsoft.CodeAnalysis	5.9.0.0
@@ -53,7 +54,7 @@ Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
-Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
+Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Graph+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
 Editor+Player+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0

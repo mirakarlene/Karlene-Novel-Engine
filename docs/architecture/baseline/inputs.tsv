@@ -497,6 +497,7 @@ Tests	SceneVisualsTests.cs
 Tests	ScreenLayoutsTests.cs
 Tests	ScriptDocumentTests.cs
 Tests	ScriptEditorTests.cs
+Scripting.Graph	ScriptEnums.cs
 Tests	ScriptImportTests.cs
 Tests	ScriptProtectionTests.cs
 Tests	SettingsAndEditorTests.cs

@@ -86,12 +86,8 @@ Player	Game	Language	KNE.LogicCondition
 Player	Game	Language	KNE.LogicOperand
 Player	Game	Language	KNE.LogicSettings
 Player	Game	Language	KNE.LuaBlockSettings
-Player	Game	Language	KNE.ScriptComparison
-Player	Game	Language	KNE.ScriptEndAction
 Player	Game	Language	KNE.ScriptNode
-Player	Game	Language	KNE.ScriptNodeKind
 Player	Game	Language	KNE.ScriptOption
-Player	Game	Language	KNE.ScriptValueKind
 Player	Game	Language	KNE.ShaderConnection
 Player	Game	Language	KNE.ShaderDefinition
 Player	Game	Language	KNE.ShaderGraphCompiler
@@ -310,12 +306,8 @@ Editor	KNE	Language	KNE.LogicCondition
 Editor	KNE	Language	KNE.LogicOperand
 Editor	KNE	Language	KNE.LogicSettings
 Editor	KNE	Language	KNE.LuaBlockSettings
-Editor	KNE	Language	KNE.ScriptComparison
-Editor	KNE	Language	KNE.ScriptEndAction
 Editor	KNE	Language	KNE.ScriptNode
-Editor	KNE	Language	KNE.ScriptNodeKind
 Editor	KNE	Language	KNE.ScriptOption
-Editor	KNE	Language	KNE.ScriptValueKind
 Editor	KNE	Language	KNE.ShaderConnection
 Editor	KNE	Language	KNE.ShaderDefinition
 Editor	KNE	Language	KNE.ShaderGraphCompiler
@@ -460,6 +452,10 @@ KNE.Projects	KNE.Projects	KNE.Projects	KNE.GameInfo
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectConfiguration
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectMetadata
+Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.ScriptComparison
+Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.ScriptEndAction
+Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.ScriptNodeKind
+Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.ScriptValueKind
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineText
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextDocument
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextPause

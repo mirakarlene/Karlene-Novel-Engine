@@ -13,6 +13,8 @@ Player	src/KNE.Diagnostics/RuntimeProfile.cs
 Player	src/KNE.Diagnostics/StartupTiming.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
+Player	src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj
+Player	src/KNE.Scripting.Graph/ScriptEnums.cs
 Player	src/KNE.Scripting.Syntax/InlineText.cs
 Player	src/KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj
 Player	src/KNE.Scripting.Syntax/LuaIndentation.cs

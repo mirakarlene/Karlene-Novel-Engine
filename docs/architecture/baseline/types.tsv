@@ -313,12 +313,8 @@ Editor+Player	Language	KNE.LuaBlockSettings	Public	-	Language/Visual/VisualLuaCa
 Editor+Player	Language	KNE.LuaBlockShape	Internal	-	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language	KNE.LuaBlockSpec	Internal	-	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language	KNE.LuaCommentPlacement	Internal	-	Language/Visual/LuaCommentPlacement.cs
-Editor+Player	Language	KNE.ScriptComparison	Public	-	Language/Visual/VisualScript.cs
-Editor+Player	Language	KNE.ScriptEndAction	Public	-	Language/Visual/VisualScript.cs
 Editor+Player	Language	KNE.ScriptNode	Public	-	Language/Visual/VisualScript.cs
-Editor+Player	Language	KNE.ScriptNodeKind	Public	-	Language/Visual/VisualScript.cs
 Editor+Player	Language	KNE.ScriptOption	Public	-	Language/Visual/VisualScript.cs
-Editor+Player	Language	KNE.ScriptValueKind	Public	-	Language/Visual/VisualScript.cs
 Editor+Player	Language	KNE.ShaderConnection	Public	-	Language/Shaders/ShaderLibrary.cs
 Editor+Player	Language	KNE.ShaderDefinition	Public	-	Language/Shaders/ShaderLibrary.cs
 Editor+Player	Language	KNE.ShaderGraphCompiler	Public	-	Language/Shaders/ShaderGraphCompiler.cs
@@ -636,6 +632,10 @@ Editor+Player	Runtime	KNE.VisualMotion	Public	-	Runtime/State/SceneVisuals.cs
 Editor+Player	Runtime	KNE.WorkerDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.WorkerMessage	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.WorkerRequest	Internal	-	Runtime/Worker/LuaWorker.cs
+Scripting.Graph	Scripting.Graph	KNE.ScriptComparison	Public	-	ScriptEnums.cs
+Scripting.Graph	Scripting.Graph	KNE.ScriptEndAction	Public	-	ScriptEnums.cs
+Scripting.Graph	Scripting.Graph	KNE.ScriptNodeKind	Public	-	ScriptEnums.cs
+Scripting.Graph	Scripting.Graph	KNE.ScriptValueKind	Public	-	ScriptEnums.cs
 Scripting.Syntax	Scripting.Syntax	KNE.InlineText	Public	-	InlineText.cs
 Scripting.Syntax	Scripting.Syntax	KNE.InlineTextDocument	Public	-	InlineText.cs
 Scripting.Syntax	Scripting.Syntax	KNE.InlineTextPause	Public	-	InlineText.cs
