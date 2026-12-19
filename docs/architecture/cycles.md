@@ -4,7 +4,7 @@
 
 ## Как читать результаты
 
-В [2.2](graph-commands.md) добавились направления `Player → Scripting.Graph`, `Rendering → Scripting.Graph` и `Scripting.Graph → Scripting.Syntax`. Исчезло `Analysis → Rendering`. В анализаторе чтение свойств оформления ведёт к модели Graph. Новых циклов нет, все 33 направления для разделения остались прежними.
+В [2.3](graph-document.md) остались прежние 33 направления для разделения. Проверка расширений теперь в `ScriptPaths`, единственная пара `Language → Editor` ведёт из `FormulaLibrary` в `ScriptDocument`. Взаимные вызовы парсера выражений и внешнего типа перешли из хостов в Graph. Они не образуют цикла между сборками.
 
 На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
 
@@ -34,9 +34,9 @@
 | Infrastructure → Runtime | EngineDiagnostics → GameErrorReport | Вынести общие поля отчёта. Детали ошибок игры и плагинов формировать у источника |
 | Language → Editor | FormulaLibrary → ScriptDocument | Передавать снимок исходника для разбора формул. Категории и создание схемы шейдера уже не зависят от палитры |
 | Language → Graphics | CompiledShaderGraph → NativeGraphicsRenderer | Перенести генерацию HLSL и пару вершинного и фрагментного кода в адаптер компиляции шейдера |
-| Language → Player | SystemBlocks → VideoSkipShortcut | Формат сочетания клавиш перенести в контракт сценария, обработчик оставить в плеере |
-| Language → Rendering | ScriptNode → GameplayUiStyle | Убрать ссылку на адаптер WPF из переносимой модели узла. Параметры стиля уже отделены |
-| Language → Runtime | ScriptNode → CharacterProfile | Отделить модель узла от проверки цвета и клавиш. Параметры команд и выборов уже в Graph |
+| Language → Player | ScriptNode → VideoSkipShortcut | Формат сочетания клавиш перенести в контракт сценария, обработчик оставить в плеере |
+| Language → Rendering | ScriptNode → GameplayUiStyle | Сохранить `GameplayUiStyle` в фасаде хоста. Переносимый узел использует `GameplayStyleData` |
+| Language → Runtime | ScriptNode → CharacterProfile | Цвета и клавиши проверяет фасад хоста. Переносимый узел использует `CharacterData` и `TriggerData` |
 | Player → Build | StandalonePlayer → GameBuildExporter | Выделить безопасную распаковку контента. Проверять обход путей и повторяющиеся записи |
 | Player → Editor | GameConsoleShortcut → EditorHotkeys | Отделить разбор сочетаний. Позиции, метрики и запросы игроку передавать через контракты плеера |
 | Player → Host | StandalonePlayer → App | Источник манифеста и контента задавать при запуске |
@@ -71,7 +71,7 @@
 | Editor | ScriptImportConverter ↔ RenPyParser | Переносить парсер со службой импорта |
 | Runtime | TriggerSettings ↔ TriggerSignal | Данные уже в Graph. Сопоставление сигналов и разбор сочетаний WPF остаются у хоста |
 | Editor | WindowsFileIcons ↔ IconHandle | Оставить владение нативным дескриптором в платформенном адаптере |
-| Language | CalculationCompiler ↔ Parser | Переносить интерпретатор выражений вместе с вложенным парсером |
+| Scripting.Graph | CalculationRules ↔ Parser | Оставить парсер с правилами проверки. В компилятор передавать разобранное выражение |
 | Language | KrlCodeEditor → BracketRenderer | Оставить интеграцию AvalonEdit и визуальные части в редакторе |
 | Editor | BlockLibraryPreferenceStore → BlockLibraryPreferences | Передавать снимок предпочтений без вызовов UI из хранилища |
 | Editor | ProjectLifecycleEditor ↔ ProjectMetadataEditor | Общие проверки и привязки полей отделить от контролов |

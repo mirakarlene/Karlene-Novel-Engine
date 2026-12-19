@@ -200,11 +200,33 @@ Editor+Player	KNE.BlockLibraryView	Public	Method	void KNE.BlockLibraryView.Confi
 Editor+Player	KNE.BlockLibraryView	Public	Method	void KNE.BlockLibraryView.InitializeComponent()
 Editor+Player	KNE.BlockLibraryView	Public	Method	void KNE.BlockLibraryView.Open(System.Func<KNE.ScriptNodeKind, System.Boolean>, System.Boolean)
 Editor+Player	KNE.BlockLibraryView	Public	Property	System.Boolean KNE.BlockLibraryView.HasPendingPreferenceSave
+Scripting.Graph	KNE.BoundLogic	Public	Method	KNE.BoundLogic KNE.BoundLogic.<Clone>$()
+Scripting.Graph	KNE.BoundLogic	Public	Method	KNE.BoundLogic.BoundLogic(System.String?, System.Collections.Generic.IReadOnlyList<KNE.LogicOperand>, System.Text.Json.JsonElement?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	System.Boolean KNE.BoundLogic.Equals(KNE.BoundLogic?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.LogicOperand> KNE.BoundLogic.Arguments.get
+Scripting.Graph	KNE.BoundLogic	Public	Method	System.String? KNE.BoundLogic.Destination.get
+Scripting.Graph	KNE.BoundLogic	Public	Method	System.Text.Json.JsonElement? KNE.BoundLogic.InitialValues.get
+Scripting.Graph	KNE.BoundLogic	Public	Method	override System.Boolean KNE.BoundLogic.Equals(System.Object?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	override System.Int32 KNE.BoundLogic.GetHashCode()
+Scripting.Graph	KNE.BoundLogic	Public	Method	override System.String KNE.BoundLogic.ToString()
+Scripting.Graph	KNE.BoundLogic	Public	Method	static System.Boolean KNE.BoundLogic.operator !=(KNE.BoundLogic?, KNE.BoundLogic?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	static System.Boolean KNE.BoundLogic.operator ==(KNE.BoundLogic?, KNE.BoundLogic?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.Arguments.init
+Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.Deconstruct(out System.String?, out System.Collections.Generic.IReadOnlyList<KNE.LogicOperand>, out System.Text.Json.JsonElement?)
+Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.Destination.init
+Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.InitialValues.init
+Scripting.Graph	KNE.BoundLogic	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.LogicOperand> KNE.BoundLogic.Arguments
+Scripting.Graph	KNE.BoundLogic	Public	Property	System.String? KNE.BoundLogic.Destination
+Scripting.Graph	KNE.BoundLogic	Public	Property	System.Text.Json.JsonElement? KNE.BoundLogic.InitialValues
 Editor+Player	KNE.CalculationCompiler	Public	Method	static System.Boolean KNE.CalculationCompiler.IsCalculation(KNE.ScriptNodeKind)
 Editor+Player	KNE.CalculationCompiler	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants.get
 Editor+Player	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Compile(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
 Editor+Player	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Expression(System.String)
 Editor+Player	KNE.CalculationCompiler	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants
+Scripting.Graph	KNE.CalculationRules	Public	Method	static KNE.NumericExpression KNE.CalculationRules.Parse(System.String)
+Scripting.Graph	KNE.CalculationRules	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.NumericExpression> KNE.CalculationRules.Bind(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
+Scripting.Graph	KNE.CalculationRules	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationRules.Constants.get
+Scripting.Graph	KNE.CalculationRules	Public	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationRules.Constants
 Scripting.Graph	KNE.CalculationSettings	Public	Method	KNE.CalculationSettings KNE.CalculationSettings.<Clone>$()
 Scripting.Graph	KNE.CalculationSettings	Public	Method	KNE.CalculationSettings.CalculationSettings()
 Scripting.Graph	KNE.CalculationSettings	Public	Method	System.Boolean KNE.CalculationSettings.Equals(KNE.CalculationSettings?)
@@ -296,8 +318,9 @@ Editor+Player	KNE.CategoryPresentation	Public	Property	System.Windows.Media.Colo
 Scripting.Graph	KNE.CharacterData	Protected	Method	KNE.CharacterData.CharacterData(KNE.CharacterData)
 Scripting.Graph	KNE.CharacterData	Protected	Method	virtual System.Boolean KNE.CharacterData.PrintMembers(System.Text.StringBuilder)
 Scripting.Graph	KNE.CharacterData	Protected	Method	virtual System.Type KNE.CharacterData.EqualityContract.get
-Scripting.Graph	KNE.CharacterData	Protected	Method	void KNE.CharacterData.ValidateData(System.Action<System.String>)
 Scripting.Graph	KNE.CharacterData	Protected	Property	virtual System.Type KNE.CharacterData.EqualityContract
+Scripting.Graph	KNE.CharacterData	ProtectedOrInternal	Method	void KNE.CharacterData.ValidateData(System.Action<System.String>)
+Scripting.Graph	KNE.CharacterData	Public	Method	KNE.CharacterData KNE.CharacterData.ToData()
 Scripting.Graph	KNE.CharacterData	Public	Method	KNE.CharacterData.CharacterData()
 Scripting.Graph	KNE.CharacterData	Public	Method	System.Double KNE.CharacterData.FontSize.get
 Scripting.Graph	KNE.CharacterData	Public	Method	System.String KNE.CharacterData.FontFamily.get
@@ -1516,8 +1539,9 @@ Scripting.Graph	KNE.GameplayStyleData	Protected	Method	KNE.GameplayStyleData.Gam
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	static System.Boolean KNE.GameplayStyleData.SupportsTarget(System.String)
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	virtual System.Boolean KNE.GameplayStyleData.PrintMembers(System.Text.StringBuilder)
 Scripting.Graph	KNE.GameplayStyleData	Protected	Method	virtual System.Type KNE.GameplayStyleData.EqualityContract.get
-Scripting.Graph	KNE.GameplayStyleData	Protected	Method	void KNE.GameplayStyleData.ValidateData(System.Action<System.String>, System.Action<System.String>?)
 Scripting.Graph	KNE.GameplayStyleData	Protected	Property	virtual System.Type KNE.GameplayStyleData.EqualityContract
+Scripting.Graph	KNE.GameplayStyleData	ProtectedOrInternal	Method	void KNE.GameplayStyleData.ValidateData(System.Action<System.String>, System.Action<System.String>?)
+Scripting.Graph	KNE.GameplayStyleData	Public	Method	KNE.GameplayStyleData KNE.GameplayStyleData.ToData()
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	KNE.GameplayStyleData.GameplayStyleData()
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	System.Double KNE.GameplayStyleData.CornerRadius.get
 Scripting.Graph	KNE.GameplayStyleData	Public	Method	System.Double KNE.GameplayStyleData.FontSize.get
@@ -1616,6 +1640,52 @@ Editor+Player	KNE.GameplayUiStyle	Public	Method	static System.Boolean KNE.Gamepl
 Editor+Player	KNE.GameplayUiStyle	Public	Method	static System.Boolean KNE.GameplayUiStyle.operator ==(KNE.GameplayUiStyle?, KNE.GameplayUiStyle?)
 Editor+Player	KNE.GameplayUiStyle	Public	Method	void KNE.GameplayUiStyle.Validate(System.String?)
 Editor+Player	KNE.GeneralSettingsEditor	Public	Method	KNE.GeneralSettingsEditor.GeneralSettingsEditor()
+Scripting.Graph	KNE.GraphDocument	Protected	Method	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocument.Commands.get
+Scripting.Graph	KNE.GraphDocument	Protected	Property	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocument.Commands
+Scripting.Graph	KNE.GraphDocument	Public	Method	KNE.GraphDocument.GraphDocument()
+Scripting.Graph	KNE.GraphDocument	Public	Method	System.Collections.Generic.List<KNE.GraphNode> KNE.GraphDocument.Nodes.get
+Scripting.Graph	KNE.GraphDocument	Public	Method	System.String KNE.GraphDocument.Serialize()
+Scripting.Graph	KNE.GraphDocument	Public	Method	static KNE.GraphDocument KNE.GraphDocument.Parse(System.String)
+Scripting.Graph	KNE.GraphDocument	Public	Method	static System.Text.Json.JsonSerializerOptions KNE.GraphDocument.JsonOptions.get
+Scripting.Graph	KNE.GraphDocument	Public	Method	void KNE.GraphDocument.Nodes.set
+Scripting.Graph	KNE.GraphDocument	Public	Property	System.Collections.Generic.List<KNE.GraphNode> KNE.GraphDocument.Nodes
+Scripting.Graph	KNE.GraphDocument	Public	Property	static System.Text.Json.JsonSerializerOptions KNE.GraphDocument.JsonOptions
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	KNE.GraphDocumentData.GraphDocumentData()
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	System.Int32 KNE.GraphDocumentData.DocumentCapacity.get
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	System.String KNE.GraphDocumentData.Write()
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocumentData.Commands.get
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	static System.Text.Json.JsonSerializerOptions KNE.GraphDocumentData.SerializerOptions.get
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	static T KNE.GraphDocumentData.Read<T>(System.String)
+Scripting.Graph	KNE.GraphDocumentData	Protected	Method	void KNE.GraphDocumentData.NormalizeLoadedDraft()
+Scripting.Graph	KNE.GraphDocumentData	Protected	Property	System.Int32 KNE.GraphDocumentData.DocumentCapacity
+Scripting.Graph	KNE.GraphDocumentData	Protected	Property	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocumentData.Commands
+Scripting.Graph	KNE.GraphDocumentData	Protected	Property	static System.Text.Json.JsonSerializerOptions KNE.GraphDocumentData.SerializerOptions
+Scripting.Graph	KNE.GraphDocumentData	Public	Field	const System.Int32 KNE.GraphDocumentData.DefaultBlockLimit
+Scripting.Graph	KNE.GraphDocumentData	Public	Field	const System.Int32 KNE.GraphDocumentData.ExtendedBlockLimit
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Boolean KNE.GraphDocumentData.IsShader.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Boolean KNE.GraphDocumentData.IsVisualLua.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.GraphDocumentData.LuaComments.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Int32 KNE.GraphDocumentData.Version.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Int32? KNE.GraphDocumentData.InitPriority.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.String KNE.GraphDocumentData.FunctionName.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.String? KNE.GraphDocumentData.LuaEncoding.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.String? KNE.GraphDocumentData.LuaTrailingSource.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.FunctionName.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.IsShader.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.IsVisualLua.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.LuaComments.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.LuaEncoding.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.LuaTrailingSource.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.ValidateStructure()
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	void KNE.GraphDocumentData.Version.set
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.Boolean KNE.GraphDocumentData.IsShader
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.Boolean KNE.GraphDocumentData.IsVisualLua
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.GraphDocumentData.LuaComments
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.Int32 KNE.GraphDocumentData.Version
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.Int32? KNE.GraphDocumentData.InitPriority
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.String KNE.GraphDocumentData.FunctionName
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.String? KNE.GraphDocumentData.LuaEncoding
+Scripting.Graph	KNE.GraphDocumentData	Public	Property	System.String? KNE.GraphDocumentData.LuaTrailingSource
 Editor+Player	KNE.GraphMinimapSettings	Public	Method	KNE.GraphMinimapSettings KNE.GraphMinimapSettings.<Clone>$()
 Editor+Player	KNE.GraphMinimapSettings	Public	Method	KNE.GraphMinimapSettings.GraphMinimapSettings(System.Boolean, System.Double, System.String)
 Editor+Player	KNE.GraphMinimapSettings	Public	Method	System.Boolean KNE.GraphMinimapSettings.ColorCategories.get
@@ -1634,6 +1704,230 @@ Editor+Player	KNE.GraphMinimapSettings	Public	Method	void KNE.GraphMinimapSettin
 Editor+Player	KNE.GraphMinimapSettings	Public	Property	System.Boolean KNE.GraphMinimapSettings.ColorCategories
 Editor+Player	KNE.GraphMinimapSettings	Public	Property	System.Double KNE.GraphMinimapSettings.Width
 Editor+Player	KNE.GraphMinimapSettings	Public	Property	System.String KNE.GraphMinimapSettings.Corner
+Scripting.Graph	KNE.GraphNode	Protected	Method	override System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.GraphNode.Answers.get
+Scripting.Graph	KNE.GraphNode	Protected	Method	override void KNE.GraphNode.ClearAnswers()
+Scripting.Graph	KNE.GraphNode	Protected	Method	override void KNE.GraphNode.ValidateCharacter()
+Scripting.Graph	KNE.GraphNode	Protected	Method	override void KNE.GraphNode.ValidateEffect()
+Scripting.Graph	KNE.GraphNode	Protected	Method	override void KNE.GraphNode.ValidateStyle()
+Scripting.Graph	KNE.GraphNode	Protected	Method	override void KNE.GraphNode.ValidateTrigger()
+Scripting.Graph	KNE.GraphNode	Protected	Property	override System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.GraphNode.Answers
+Scripting.Graph	KNE.GraphNode	Public	Method	KNE.CharacterData? KNE.GraphNode.Character.get
+Scripting.Graph	KNE.GraphNode	Public	Method	KNE.GameplayStyleData? KNE.GraphNode.Ui.get
+Scripting.Graph	KNE.GraphNode	Public	Method	KNE.GraphNode.GraphNode()
+Scripting.Graph	KNE.GraphNode	Public	Method	KNE.TextEffectData? KNE.GraphNode.TextEffect.get
+Scripting.Graph	KNE.GraphNode	Public	Method	KNE.TriggerData? KNE.GraphNode.Trigger.get
+Scripting.Graph	KNE.GraphNode	Public	Method	System.Collections.Generic.List<KNE.GraphOption> KNE.GraphNode.Options.get
+Scripting.Graph	KNE.GraphNode	Public	Method	void KNE.GraphNode.Character.set
+Scripting.Graph	KNE.GraphNode	Public	Method	void KNE.GraphNode.Options.set
+Scripting.Graph	KNE.GraphNode	Public	Method	void KNE.GraphNode.TextEffect.set
+Scripting.Graph	KNE.GraphNode	Public	Method	void KNE.GraphNode.Trigger.set
+Scripting.Graph	KNE.GraphNode	Public	Method	void KNE.GraphNode.Ui.set
+Scripting.Graph	KNE.GraphNode	Public	Property	KNE.CharacterData? KNE.GraphNode.Character
+Scripting.Graph	KNE.GraphNode	Public	Property	KNE.GameplayStyleData? KNE.GraphNode.Ui
+Scripting.Graph	KNE.GraphNode	Public	Property	KNE.TextEffectData? KNE.GraphNode.TextEffect
+Scripting.Graph	KNE.GraphNode	Public	Property	KNE.TriggerData? KNE.GraphNode.Trigger
+Scripting.Graph	KNE.GraphNode	Public	Property	System.Collections.Generic.List<KNE.GraphOption> KNE.GraphNode.Options
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	KNE.GraphNodeData.GraphNodeData()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.GraphNodeData.Answers.get
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract void KNE.GraphNodeData.ClearAnswers()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract void KNE.GraphNodeData.ValidateCharacter()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract void KNE.GraphNodeData.ValidateEffect()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract void KNE.GraphNodeData.ValidateStyle()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	abstract void KNE.GraphNodeData.ValidateTrigger()
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	virtual System.String KNE.GraphNodeData.DiagnosticTitle.get
+Scripting.Graph	KNE.GraphNodeData	Protected	Method	virtual void KNE.GraphNodeData.ValidateVideoShortcut(System.String)
+Scripting.Graph	KNE.GraphNodeData	Protected	Property	abstract System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.GraphNodeData.Answers
+Scripting.Graph	KNE.GraphNodeData	Protected	Property	virtual System.String KNE.GraphNodeData.DiagnosticTitle
+Scripting.Graph	KNE.GraphNodeData	ProtectedOrInternal	Method	System.Boolean KNE.GraphNodeData.ShaderInvocation.get
+Scripting.Graph	KNE.GraphNodeData	ProtectedOrInternal	Method	void KNE.GraphNodeData.ShaderInvocation.set
+Scripting.Graph	KNE.GraphNodeData	ProtectedOrInternal	Property	System.Boolean KNE.GraphNodeData.ShaderInvocation
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.CalculationSettings? KNE.GraphNodeData.Calculation.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ChoicePlacement? KNE.GraphNodeData.ChoicePlacement.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ChoiceSettings? KNE.GraphNodeData.ChoiceSettings.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ChoiceTextAlignment? KNE.GraphNodeData.ChoiceTextAlignment.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.CommandPorts KNE.GraphNodeData.Ports()
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.LogicSettings? KNE.GraphNodeData.Logic.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.LuaBlockSettings? KNE.GraphNodeData.Lua.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.PluginNodeSettings? KNE.GraphNodeData.Plugin.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ScriptComparison KNE.GraphNodeData.Comparison.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ScriptEndAction KNE.GraphNodeData.EndAction.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ScriptNodeKind KNE.GraphNodeData.Kind.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ScriptValueKind KNE.GraphNodeData.ValueKind.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.ShaderNodeSettings? KNE.GraphNodeData.Shader.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	KNE.TextInputSettings? KNE.GraphNodeData.Input.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.Animated.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.IsTrigger.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.Loop.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.Narration.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.PreviewAnimation.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.RevealFromStart.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.ReverseLetters.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.ReverseWords.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.Skippable.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.SuppressShadersUntilContainer.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Boolean KNE.GraphNodeData.WaitForSubsystem.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Collections.Generic.Dictionary<System.Int32, System.Int32>? KNE.GraphNodeData.TargetInputs.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Collections.Generic.Dictionary<System.String, KNE.LogicOperand>? KNE.GraphNodeData.SystemArguments.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Collections.Generic.IEnumerable<(System.String Label, System.String? Target)> KNE.GraphNodeData.Outputs()
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Amount.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Duration.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Maximum.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Minimum.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.OffsetX.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.OffsetY.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Opacity.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Width.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.X.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Y.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double? KNE.GraphNodeData.Height.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Int32 KNE.GraphNodeData.InitPriority.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Int32 KNE.GraphNodeData.TargetInput(System.Int32)
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Category.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Channel.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.CompareVariable.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Id.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.IterationKey.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Path.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Position.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.ScreenLayer.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Speaker.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.SpeakerId.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Target.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Text.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.UiTarget.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Value.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String KNE.GraphNodeData.Variable.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String? KNE.GraphNodeData.False.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String? KNE.GraphNodeData.Next.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String? KNE.GraphNodeData.SpeakerColorOverride.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.String? KNE.GraphNodeData.True.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Amount.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Animated.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Calculation.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Category.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Channel.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ChoicePlacement.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ChoiceSettings.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ChoiceTextAlignment.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.CompareVariable.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Comparison.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Duration.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.EndAction.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.False.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Height.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Id.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.InitPriority.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Input.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.IterationKey.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Kind.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Logic.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Loop.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Lua.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Maximum.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Minimum.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Narration.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Next.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.OffsetX.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.OffsetY.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Opacity.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Path.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Plugin.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Position.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.PreviewAnimation.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.RevealFromStart.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ReverseLetters.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ReverseWords.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ScreenLayer.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.SetOutput(System.Int32, System.String?, System.Int32)
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Shader.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Skippable.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Speaker.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.SpeakerColorOverride.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.SpeakerId.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.SuppressShadersUntilContainer.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.SystemArguments.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Target.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.TargetInputs.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Text.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.True.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.UiTarget.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Value.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.ValueKind.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Variable.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.WaitForSubsystem.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Width.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.X.set
+Scripting.Graph	KNE.GraphNodeData	Public	Method	void KNE.GraphNodeData.Y.set
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.CalculationSettings? KNE.GraphNodeData.Calculation
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ChoicePlacement? KNE.GraphNodeData.ChoicePlacement
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ChoiceSettings? KNE.GraphNodeData.ChoiceSettings
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ChoiceTextAlignment? KNE.GraphNodeData.ChoiceTextAlignment
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.LogicSettings? KNE.GraphNodeData.Logic
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.LuaBlockSettings? KNE.GraphNodeData.Lua
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.PluginNodeSettings? KNE.GraphNodeData.Plugin
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ScriptComparison KNE.GraphNodeData.Comparison
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ScriptEndAction KNE.GraphNodeData.EndAction
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ScriptNodeKind KNE.GraphNodeData.Kind
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ScriptValueKind KNE.GraphNodeData.ValueKind
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.ShaderNodeSettings? KNE.GraphNodeData.Shader
+Scripting.Graph	KNE.GraphNodeData	Public	Property	KNE.TextInputSettings? KNE.GraphNodeData.Input
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.Animated
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.IsTrigger
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.Loop
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.Narration
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.PreviewAnimation
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.RevealFromStart
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.ReverseLetters
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.ReverseWords
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.Skippable
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.SuppressShadersUntilContainer
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Boolean KNE.GraphNodeData.WaitForSubsystem
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Collections.Generic.Dictionary<System.Int32, System.Int32>? KNE.GraphNodeData.TargetInputs
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Collections.Generic.Dictionary<System.String, KNE.LogicOperand>? KNE.GraphNodeData.SystemArguments
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Amount
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Duration
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Maximum
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Minimum
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.OffsetX
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.OffsetY
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Opacity
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Width
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.X
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double KNE.GraphNodeData.Y
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Double? KNE.GraphNodeData.Height
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.Int32 KNE.GraphNodeData.InitPriority
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Category
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Channel
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.CompareVariable
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Id
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.IterationKey
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Path
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Position
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.ScreenLayer
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Speaker
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.SpeakerId
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Target
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Text
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.UiTarget
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Value
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String KNE.GraphNodeData.Variable
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String? KNE.GraphNodeData.False
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String? KNE.GraphNodeData.Next
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String? KNE.GraphNodeData.SpeakerColorOverride
+Scripting.Graph	KNE.GraphNodeData	Public	Property	System.String? KNE.GraphNodeData.True
+Scripting.Graph	KNE.GraphOption	Public	Method	KNE.GraphOption.GraphOption()
+Scripting.Graph	KNE.GraphOption	Public	Method	KNE.OptionLockSettings? KNE.GraphOption.Lock.get
+Scripting.Graph	KNE.GraphOption	Public	Method	System.Double KNE.GraphOption.Weight.get
+Scripting.Graph	KNE.GraphOption	Public	Method	System.String KNE.GraphOption.Text.get
+Scripting.Graph	KNE.GraphOption	Public	Method	System.String? KNE.GraphOption.Target.get
+Scripting.Graph	KNE.GraphOption	Public	Method	void KNE.GraphOption.Lock.set
+Scripting.Graph	KNE.GraphOption	Public	Method	void KNE.GraphOption.Target.set
+Scripting.Graph	KNE.GraphOption	Public	Method	void KNE.GraphOption.Text.set
+Scripting.Graph	KNE.GraphOption	Public	Method	void KNE.GraphOption.Weight.set
+Scripting.Graph	KNE.GraphOption	Public	Property	KNE.OptionLockSettings? KNE.GraphOption.Lock
+Scripting.Graph	KNE.GraphOption	Public	Property	System.Double KNE.GraphOption.Weight
+Scripting.Graph	KNE.GraphOption	Public	Property	System.String KNE.GraphOption.Text
+Scripting.Graph	KNE.GraphOption	Public	Property	System.String? KNE.GraphOption.Target
 Editor+Player	KNE.GraphicsEnvironment	Public	Field	static readonly System.Windows.DependencyProperty KNE.GraphicsEnvironment.SettingsProperty
 Editor+Player	KNE.GraphicsEnvironment	Public	Method	static KNE.GraphicsSettings KNE.GraphicsEnvironment.GetSettings(System.Windows.DependencyObject)
 Editor+Player	KNE.GraphicsEnvironment	Public	Method	static void KNE.GraphicsEnvironment.SetSettings(System.Windows.DependencyObject, KNE.GraphicsSettings)
@@ -1982,6 +2276,9 @@ Scripting.Graph	KNE.LogicOperand	Public	Method	void KNE.LogicOperand.Kind.init
 Scripting.Graph	KNE.LogicOperand	Public	Method	void KNE.LogicOperand.Value.init
 Scripting.Graph	KNE.LogicOperand	Public	Property	System.String KNE.LogicOperand.Kind
 Scripting.Graph	KNE.LogicOperand	Public	Property	System.String KNE.LogicOperand.Value
+Scripting.Graph	KNE.LogicRules	Public	Method	static KNE.BoundLogic KNE.LogicRules.Bind(KNE.ScriptNodeKind, KNE.LogicSettings, System.String)
+Scripting.Graph	KNE.LogicRules	Public	Method	static System.String KNE.LogicRules.ValidateOperand(KNE.LogicOperand)
+Scripting.Graph	KNE.LogicRules	Public	Method	static void KNE.LogicRules.ValidateCondition(KNE.LogicCondition)
 Scripting.Graph	KNE.LogicSettings	Public	Method	KNE.LogicCondition KNE.LogicSettings.Condition.get
 Scripting.Graph	KNE.LogicSettings	Public	Method	KNE.LogicOperand KNE.LogicSettings.A.get
 Scripting.Graph	KNE.LogicSettings	Public	Method	KNE.LogicOperand KNE.LogicSettings.B.get
@@ -2078,6 +2375,30 @@ Scripting.Graph	KNE.LuaCommands	Public	Method	static System.Collections.Generic.
 Scripting.Graph	KNE.LuaCommands	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaCommands.Symbols.get
 Scripting.Graph	KNE.LuaCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LuaBlockSpec> KNE.LuaCommands.Blocks
 Scripting.Graph	KNE.LuaCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaCommands.Symbols
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	KNE.LuaCommentPlacement KNE.LuaCommentPlacement.<Clone>$()
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	KNE.LuaCommentPlacement.LuaCommentPlacement(System.String, System.String, System.String, System.Int32, System.String)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.Boolean KNE.LuaCommentPlacement.Equals(KNE.LuaCommentPlacement?)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.Int32 KNE.LuaCommentPlacement.Offset.get
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.String KNE.LuaCommentPlacement.Id.get
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.String KNE.LuaCommentPlacement.Node.get
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.String KNE.LuaCommentPlacement.Original.get
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	System.String KNE.LuaCommentPlacement.Part.get
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	override System.Boolean KNE.LuaCommentPlacement.Equals(System.Object?)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	override System.Int32 KNE.LuaCommentPlacement.GetHashCode()
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	override System.String KNE.LuaCommentPlacement.ToString()
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	static System.Boolean KNE.LuaCommentPlacement.operator !=(KNE.LuaCommentPlacement?, KNE.LuaCommentPlacement?)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	static System.Boolean KNE.LuaCommentPlacement.operator ==(KNE.LuaCommentPlacement?, KNE.LuaCommentPlacement?)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Deconstruct(out System.String, out System.String, out System.String, out System.Int32, out System.String)
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Id.init
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Node.init
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Offset.init
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Original.init
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	void KNE.LuaCommentPlacement.Part.init
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.Int32 KNE.LuaCommentPlacement.Offset
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Id
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Node
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Original
+Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Part
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration KNE.LuaFunctionDeclaration.<Clone>$()
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration.LuaFunctionDeclaration(System.String, System.Int32)
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	System.Boolean KNE.LuaFunctionDeclaration.Equals(KNE.LuaFunctionDeclaration?)
@@ -2297,6 +2618,106 @@ Editor+Player	KNE.MenuTransitionSettings	Public	Method	void KNE.MenuTransitionSe
 Editor+Player	KNE.MenuTransitionSettings	Public	Property	System.Double KNE.MenuTransitionSettings.Duration
 Editor+Player	KNE.MenuTransitionSettings	Public	Property	System.String KNE.MenuTransitionSettings.Direction
 Editor+Player	KNE.MenuTransitionSettings	Public	Property	System.String KNE.MenuTransitionSettings.Kind
+Scripting.Graph	KNE.NumericExpression	Protected	Method	KNE.NumericExpression.NumericExpression()
+Scripting.Graph	KNE.NumericExpression	Protected	Method	KNE.NumericExpression.NumericExpression(KNE.NumericExpression)
+Scripting.Graph	KNE.NumericExpression	Protected	Method	virtual System.Boolean KNE.NumericExpression.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression	Protected	Method	virtual System.Type KNE.NumericExpression.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression	Protected	Property	virtual System.Type KNE.NumericExpression.EqualityContract
+Scripting.Graph	KNE.NumericExpression	Public	Method	abstract KNE.NumericExpression KNE.NumericExpression.<Clone>$()
+Scripting.Graph	KNE.NumericExpression	Public	Method	override System.Boolean KNE.NumericExpression.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression	Public	Method	override System.Int32 KNE.NumericExpression.GetHashCode()
+Scripting.Graph	KNE.NumericExpression	Public	Method	override System.String KNE.NumericExpression.ToString()
+Scripting.Graph	KNE.NumericExpression	Public	Method	static System.Boolean KNE.NumericExpression.operator !=(KNE.NumericExpression?, KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression	Public	Method	static System.Boolean KNE.NumericExpression.operator ==(KNE.NumericExpression?, KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression	Public	Method	virtual System.Boolean KNE.NumericExpression.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression	Public	NamedType	KNE.NumericExpression.Constant
+Scripting.Graph	KNE.NumericExpression	Public	NamedType	KNE.NumericExpression.Local
+Scripting.Graph	KNE.NumericExpression	Public	NamedType	KNE.NumericExpression.Number
+Scripting.Graph	KNE.NumericExpression	Public	NamedType	KNE.NumericExpression.Operation
+Scripting.Graph	KNE.NumericExpression	Public	NamedType	KNE.NumericExpression.State
+Scripting.Graph	KNE.NumericExpression.Constant	Protected	Method	override System.Boolean KNE.NumericExpression.Constant.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression.Constant	Protected	Method	override System.Type KNE.NumericExpression.Constant.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression.Constant	Protected	Property	override System.Type KNE.NumericExpression.Constant.EqualityContract
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	KNE.NumericExpression.Constant.Constant(System.String)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	System.Boolean KNE.NumericExpression.Constant.Equals(KNE.NumericExpression.Constant?)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	System.String KNE.NumericExpression.Constant.Name.get
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	override KNE.NumericExpression.Constant KNE.NumericExpression.Constant.<Clone>$()
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	override System.Boolean KNE.NumericExpression.Constant.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	override System.Int32 KNE.NumericExpression.Constant.GetHashCode()
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	override System.String KNE.NumericExpression.Constant.ToString()
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	override sealed System.Boolean KNE.NumericExpression.Constant.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	static System.Boolean KNE.NumericExpression.Constant.operator !=(KNE.NumericExpression.Constant?, KNE.NumericExpression.Constant?)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	static System.Boolean KNE.NumericExpression.Constant.operator ==(KNE.NumericExpression.Constant?, KNE.NumericExpression.Constant?)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	void KNE.NumericExpression.Constant.Deconstruct(out System.String)
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Method	void KNE.NumericExpression.Constant.Name.init
+Scripting.Graph	KNE.NumericExpression.Constant	Public	Property	System.String KNE.NumericExpression.Constant.Name
+Scripting.Graph	KNE.NumericExpression.Local	Protected	Method	override System.Boolean KNE.NumericExpression.Local.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression.Local	Protected	Method	override System.Type KNE.NumericExpression.Local.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression.Local	Protected	Property	override System.Type KNE.NumericExpression.Local.EqualityContract
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	KNE.NumericExpression.Local.Local(System.Int32)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	System.Boolean KNE.NumericExpression.Local.Equals(KNE.NumericExpression.Local?)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	System.Int32 KNE.NumericExpression.Local.Index.get
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	override KNE.NumericExpression.Local KNE.NumericExpression.Local.<Clone>$()
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	override System.Boolean KNE.NumericExpression.Local.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	override System.Int32 KNE.NumericExpression.Local.GetHashCode()
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	override System.String KNE.NumericExpression.Local.ToString()
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	override sealed System.Boolean KNE.NumericExpression.Local.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	static System.Boolean KNE.NumericExpression.Local.operator !=(KNE.NumericExpression.Local?, KNE.NumericExpression.Local?)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	static System.Boolean KNE.NumericExpression.Local.operator ==(KNE.NumericExpression.Local?, KNE.NumericExpression.Local?)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	void KNE.NumericExpression.Local.Deconstruct(out System.Int32)
+Scripting.Graph	KNE.NumericExpression.Local	Public	Method	void KNE.NumericExpression.Local.Index.init
+Scripting.Graph	KNE.NumericExpression.Local	Public	Property	System.Int32 KNE.NumericExpression.Local.Index
+Scripting.Graph	KNE.NumericExpression.Number	Protected	Method	override System.Boolean KNE.NumericExpression.Number.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression.Number	Protected	Method	override System.Type KNE.NumericExpression.Number.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression.Number	Protected	Property	override System.Type KNE.NumericExpression.Number.EqualityContract
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	KNE.NumericExpression.Number.Number(System.Double)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	System.Boolean KNE.NumericExpression.Number.Equals(KNE.NumericExpression.Number?)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	System.Double KNE.NumericExpression.Number.Value.get
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	override KNE.NumericExpression.Number KNE.NumericExpression.Number.<Clone>$()
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	override System.Boolean KNE.NumericExpression.Number.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	override System.Int32 KNE.NumericExpression.Number.GetHashCode()
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	override System.String KNE.NumericExpression.Number.ToString()
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	override sealed System.Boolean KNE.NumericExpression.Number.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	static System.Boolean KNE.NumericExpression.Number.operator !=(KNE.NumericExpression.Number?, KNE.NumericExpression.Number?)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	static System.Boolean KNE.NumericExpression.Number.operator ==(KNE.NumericExpression.Number?, KNE.NumericExpression.Number?)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	void KNE.NumericExpression.Number.Deconstruct(out System.Double)
+Scripting.Graph	KNE.NumericExpression.Number	Public	Method	void KNE.NumericExpression.Number.Value.init
+Scripting.Graph	KNE.NumericExpression.Number	Public	Property	System.Double KNE.NumericExpression.Number.Value
+Scripting.Graph	KNE.NumericExpression.Operation	Protected	Method	override System.Boolean KNE.NumericExpression.Operation.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression.Operation	Protected	Method	override System.Type KNE.NumericExpression.Operation.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression.Operation	Protected	Property	override System.Type KNE.NumericExpression.Operation.EqualityContract
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	KNE.NumericExpression.Operation.Operation(System.String, System.Collections.Generic.IReadOnlyList<KNE.NumericExpression>)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	System.Boolean KNE.NumericExpression.Operation.Equals(KNE.NumericExpression.Operation?)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.NumericExpression> KNE.NumericExpression.Operation.Arguments.get
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	System.String KNE.NumericExpression.Operation.Name.get
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	override KNE.NumericExpression.Operation KNE.NumericExpression.Operation.<Clone>$()
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	override System.Boolean KNE.NumericExpression.Operation.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	override System.Int32 KNE.NumericExpression.Operation.GetHashCode()
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	override System.String KNE.NumericExpression.Operation.ToString()
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	override sealed System.Boolean KNE.NumericExpression.Operation.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	static System.Boolean KNE.NumericExpression.Operation.operator !=(KNE.NumericExpression.Operation?, KNE.NumericExpression.Operation?)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	static System.Boolean KNE.NumericExpression.Operation.operator ==(KNE.NumericExpression.Operation?, KNE.NumericExpression.Operation?)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	void KNE.NumericExpression.Operation.Arguments.init
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	void KNE.NumericExpression.Operation.Deconstruct(out System.String, out System.Collections.Generic.IReadOnlyList<KNE.NumericExpression>)
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Method	void KNE.NumericExpression.Operation.Name.init
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.NumericExpression> KNE.NumericExpression.Operation.Arguments
+Scripting.Graph	KNE.NumericExpression.Operation	Public	Property	System.String KNE.NumericExpression.Operation.Name
+Scripting.Graph	KNE.NumericExpression.State	Protected	Method	override System.Boolean KNE.NumericExpression.State.PrintMembers(System.Text.StringBuilder)
+Scripting.Graph	KNE.NumericExpression.State	Protected	Method	override System.Type KNE.NumericExpression.State.EqualityContract.get
+Scripting.Graph	KNE.NumericExpression.State	Protected	Property	override System.Type KNE.NumericExpression.State.EqualityContract
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	KNE.NumericExpression.State.State(System.String)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	System.Boolean KNE.NumericExpression.State.Equals(KNE.NumericExpression.State?)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	System.String KNE.NumericExpression.State.Name.get
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	override KNE.NumericExpression.State KNE.NumericExpression.State.<Clone>$()
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	override System.Boolean KNE.NumericExpression.State.Equals(System.Object?)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	override System.Int32 KNE.NumericExpression.State.GetHashCode()
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	override System.String KNE.NumericExpression.State.ToString()
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	override sealed System.Boolean KNE.NumericExpression.State.Equals(KNE.NumericExpression?)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	static System.Boolean KNE.NumericExpression.State.operator !=(KNE.NumericExpression.State?, KNE.NumericExpression.State?)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	static System.Boolean KNE.NumericExpression.State.operator ==(KNE.NumericExpression.State?, KNE.NumericExpression.State?)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	void KNE.NumericExpression.State.Deconstruct(out System.String)
+Scripting.Graph	KNE.NumericExpression.State	Public	Method	void KNE.NumericExpression.State.Name.init
+Scripting.Graph	KNE.NumericExpression.State	Public	Property	System.String KNE.NumericExpression.State.Name
 Scripting.Graph	KNE.OptionLockSettings	Public	Method	KNE.OptionLockSettings KNE.OptionLockSettings.<Clone>$()
 Scripting.Graph	KNE.OptionLockSettings	Public	Method	KNE.OptionLockSettings.OptionLockSettings()
 Scripting.Graph	KNE.OptionLockSettings	Public	Method	KNE.ScriptComparison KNE.OptionLockSettings.Operator.get
@@ -4060,197 +4481,34 @@ Editor+Player	KNE.ScriptImportWarning	Public	Method	void KNE.ScriptImportWarning
 Editor+Player	KNE.ScriptImportWarning	Public	Method	void KNE.ScriptImportWarning.Message.init
 Editor+Player	KNE.ScriptImportWarning	Public	Property	System.Int32 KNE.ScriptImportWarning.Line
 Editor+Player	KNE.ScriptImportWarning	Public	Property	System.String KNE.ScriptImportWarning.Message
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.CalculationSettings? KNE.ScriptNode.Calculation.get
+Editor+Player	KNE.ScriptNode	Protected	Method	override System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.ScriptNode.Answers.get
+Editor+Player	KNE.ScriptNode	Protected	Method	override System.String KNE.ScriptNode.DiagnosticTitle.get
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ClearAnswers()
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ValidateCharacter()
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ValidateEffect()
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ValidateStyle()
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ValidateTrigger()
+Editor+Player	KNE.ScriptNode	Protected	Method	override void KNE.ScriptNode.ValidateVideoShortcut(System.String)
+Editor+Player	KNE.ScriptNode	Protected	Property	override System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.ScriptNode.Answers
+Editor+Player	KNE.ScriptNode	Protected	Property	override System.String KNE.ScriptNode.DiagnosticTitle
 Editor+Player	KNE.ScriptNode	Public	Method	KNE.CharacterProfile? KNE.ScriptNode.Character.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ChoicePlacement? KNE.ScriptNode.ChoicePlacement.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ChoiceSettings? KNE.ScriptNode.ChoiceSettings.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ChoiceTextAlignment? KNE.ScriptNode.ChoiceTextAlignment.get
 Editor+Player	KNE.ScriptNode	Public	Method	KNE.GameplayUiStyle? KNE.ScriptNode.Ui.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.LogicSettings? KNE.ScriptNode.Logic.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.LuaBlockSettings? KNE.ScriptNode.Lua.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.PluginNodeSettings? KNE.ScriptNode.Plugin.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ScriptComparison KNE.ScriptNode.Comparison.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ScriptEndAction KNE.ScriptNode.EndAction.get
 Editor+Player	KNE.ScriptNode	Public	Method	KNE.ScriptNode.ScriptNode()
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ScriptNodeKind KNE.ScriptNode.Kind.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ScriptValueKind KNE.ScriptNode.ValueKind.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.ShaderNodeSettings? KNE.ScriptNode.Shader.get
 Editor+Player	KNE.ScriptNode	Public	Method	KNE.TextEffectSettings? KNE.ScriptNode.TextEffect.get
-Editor+Player	KNE.ScriptNode	Public	Method	KNE.TextInputSettings? KNE.ScriptNode.Input.get
 Editor+Player	KNE.ScriptNode	Public	Method	KNE.TriggerSettings? KNE.ScriptNode.Trigger.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.Animated.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.IsTrigger.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.Loop.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.Narration.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.PreviewAnimation.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.RevealFromStart.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.ReverseLetters.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.ReverseWords.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.Skippable.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.SuppressShadersUntilContainer.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Boolean KNE.ScriptNode.WaitForSubsystem.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Collections.Generic.Dictionary<System.Int32, System.Int32>? KNE.ScriptNode.TargetInputs.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Collections.Generic.Dictionary<System.String, KNE.LogicOperand>? KNE.ScriptNode.SystemArguments.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Collections.Generic.IEnumerable<(System.String Label, System.String? Target)> KNE.ScriptNode.Outputs()
 Editor+Player	KNE.ScriptNode	Public	Method	System.Collections.Generic.List<KNE.ScriptOption> KNE.ScriptNode.Options.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Amount.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Duration.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Maximum.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Minimum.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.OffsetX.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.OffsetY.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Opacity.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Width.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.X.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double KNE.ScriptNode.Y.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Double? KNE.ScriptNode.Height.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Int32 KNE.ScriptNode.InitPriority.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.Int32 KNE.ScriptNode.TargetInput(System.Int32)
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Category.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Channel.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.CompareVariable.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Id.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.IterationKey.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Path.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Position.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.ScreenLayer.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Speaker.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.SpeakerId.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Target.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Text.get
 Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Title.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.UiTarget.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Value.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String KNE.ScriptNode.Variable.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String? KNE.ScriptNode.False.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String? KNE.ScriptNode.Next.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String? KNE.ScriptNode.SpeakerColorOverride.get
-Editor+Player	KNE.ScriptNode	Public	Method	System.String? KNE.ScriptNode.True.get
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Amount.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Animated.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Calculation.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Category.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Channel.set
 Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Character.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ChoicePlacement.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ChoiceSettings.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ChoiceTextAlignment.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.CompareVariable.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Comparison.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Duration.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.EndAction.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.False.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Height.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Id.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.InitPriority.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Input.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.IterationKey.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Kind.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Logic.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Loop.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Lua.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Maximum.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Minimum.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Narration.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Next.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.OffsetX.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.OffsetY.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Opacity.set
 Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Options.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Path.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Plugin.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Position.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.PreviewAnimation.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.RevealFromStart.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ReverseLetters.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ReverseWords.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ScreenLayer.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.SetOutput(System.Int32, System.String?, System.Int32)
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Shader.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Skippable.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Speaker.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.SpeakerColorOverride.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.SpeakerId.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.SuppressShadersUntilContainer.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.SystemArguments.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Target.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.TargetInputs.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Text.set
 Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.TextEffect.set
 Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Trigger.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.True.set
 Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Ui.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.UiTarget.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Value.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.ValueKind.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Variable.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.WaitForSubsystem.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Width.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.X.set
-Editor+Player	KNE.ScriptNode	Public	Method	void KNE.ScriptNode.Y.set
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.CalculationSettings? KNE.ScriptNode.Calculation
 Editor+Player	KNE.ScriptNode	Public	Property	KNE.CharacterProfile? KNE.ScriptNode.Character
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ChoicePlacement? KNE.ScriptNode.ChoicePlacement
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ChoiceSettings? KNE.ScriptNode.ChoiceSettings
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ChoiceTextAlignment? KNE.ScriptNode.ChoiceTextAlignment
 Editor+Player	KNE.ScriptNode	Public	Property	KNE.GameplayUiStyle? KNE.ScriptNode.Ui
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.LogicSettings? KNE.ScriptNode.Logic
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.LuaBlockSettings? KNE.ScriptNode.Lua
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.PluginNodeSettings? KNE.ScriptNode.Plugin
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ScriptComparison KNE.ScriptNode.Comparison
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ScriptEndAction KNE.ScriptNode.EndAction
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ScriptNodeKind KNE.ScriptNode.Kind
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ScriptValueKind KNE.ScriptNode.ValueKind
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.ShaderNodeSettings? KNE.ScriptNode.Shader
 Editor+Player	KNE.ScriptNode	Public	Property	KNE.TextEffectSettings? KNE.ScriptNode.TextEffect
-Editor+Player	KNE.ScriptNode	Public	Property	KNE.TextInputSettings? KNE.ScriptNode.Input
 Editor+Player	KNE.ScriptNode	Public	Property	KNE.TriggerSettings? KNE.ScriptNode.Trigger
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.Animated
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.IsTrigger
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.Loop
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.Narration
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.PreviewAnimation
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.RevealFromStart
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.ReverseLetters
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.ReverseWords
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.Skippable
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.SuppressShadersUntilContainer
-Editor+Player	KNE.ScriptNode	Public	Property	System.Boolean KNE.ScriptNode.WaitForSubsystem
-Editor+Player	KNE.ScriptNode	Public	Property	System.Collections.Generic.Dictionary<System.Int32, System.Int32>? KNE.ScriptNode.TargetInputs
-Editor+Player	KNE.ScriptNode	Public	Property	System.Collections.Generic.Dictionary<System.String, KNE.LogicOperand>? KNE.ScriptNode.SystemArguments
 Editor+Player	KNE.ScriptNode	Public	Property	System.Collections.Generic.List<KNE.ScriptOption> KNE.ScriptNode.Options
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Amount
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Duration
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Maximum
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Minimum
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.OffsetX
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.OffsetY
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Opacity
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Width
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.X
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double KNE.ScriptNode.Y
-Editor+Player	KNE.ScriptNode	Public	Property	System.Double? KNE.ScriptNode.Height
-Editor+Player	KNE.ScriptNode	Public	Property	System.Int32 KNE.ScriptNode.InitPriority
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Category
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Channel
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.CompareVariable
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Id
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.IterationKey
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Path
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Position
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.ScreenLayer
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Speaker
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.SpeakerId
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Target
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Text
 Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Title
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.UiTarget
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Value
-Editor+Player	KNE.ScriptNode	Public	Property	System.String KNE.ScriptNode.Variable
-Editor+Player	KNE.ScriptNode	Public	Property	System.String? KNE.ScriptNode.False
-Editor+Player	KNE.ScriptNode	Public	Property	System.String? KNE.ScriptNode.Next
-Editor+Player	KNE.ScriptNode	Public	Property	System.String? KNE.ScriptNode.SpeakerColorOverride
-Editor+Player	KNE.ScriptNode	Public	Property	System.String? KNE.ScriptNode.True
 Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.Absolute
 Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.Anchor
 Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.Animation
@@ -4480,19 +4738,14 @@ Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.WeightedRando
 Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.While
 Scripting.Graph	KNE.ScriptNodeKind	Public	Field	KNE.ScriptNodeKind.WindowedGame
 Scripting.Graph	KNE.ScriptNodeKind	Public	Method	KNE.ScriptNodeKind.ScriptNodeKind()
-Editor+Player	KNE.ScriptOption	Public	Method	KNE.OptionLockSettings? KNE.ScriptOption.Lock.get
 Editor+Player	KNE.ScriptOption	Public	Method	KNE.ScriptOption.ScriptOption()
-Editor+Player	KNE.ScriptOption	Public	Method	System.Double KNE.ScriptOption.Weight.get
-Editor+Player	KNE.ScriptOption	Public	Method	System.String KNE.ScriptOption.Text.get
-Editor+Player	KNE.ScriptOption	Public	Method	System.String? KNE.ScriptOption.Target.get
-Editor+Player	KNE.ScriptOption	Public	Method	void KNE.ScriptOption.Lock.set
-Editor+Player	KNE.ScriptOption	Public	Method	void KNE.ScriptOption.Target.set
-Editor+Player	KNE.ScriptOption	Public	Method	void KNE.ScriptOption.Text.set
-Editor+Player	KNE.ScriptOption	Public	Method	void KNE.ScriptOption.Weight.set
-Editor+Player	KNE.ScriptOption	Public	Property	KNE.OptionLockSettings? KNE.ScriptOption.Lock
-Editor+Player	KNE.ScriptOption	Public	Property	System.Double KNE.ScriptOption.Weight
-Editor+Player	KNE.ScriptOption	Public	Property	System.String KNE.ScriptOption.Text
-Editor+Player	KNE.ScriptOption	Public	Property	System.String? KNE.ScriptOption.Target
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsCodePath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsExecutablePath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsGraphPath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsLuaPath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsShaderPath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsVisualLuaPath(System.String)
+Scripting.Graph	KNE.ScriptPaths	Public	Method	static System.Boolean KNE.ScriptPaths.IsVisualPath(System.String)
 Scripting.Graph	KNE.ScriptValueKind	Public	Field	KNE.ScriptValueKind.Boolean
 Scripting.Graph	KNE.ScriptValueKind	Public	Field	KNE.ScriptValueKind.Number
 Scripting.Graph	KNE.ScriptValueKind	Public	Field	KNE.ScriptValueKind.String
@@ -4683,6 +4936,7 @@ Diagnostics	KNE.StartupTiming	Public	Property	System.String KNE.StartupTiming.Na
 Diagnostics	KNE.StartupTiming	Public	Property	System.String? KNE.StartupTiming.Detail
 Diagnostics	KNE.StartupTrace	Public	Method	KNE.StartupScope KNE.StartupTrace.Stage(System.String)
 Diagnostics	KNE.StartupTrace	Public	Method	KNE.StartupTrace.StartupTrace(System.Action<KNE.StartupTiming>)
+Scripting.Graph	KNE.StateValueRules	Public	Method	static void KNE.StateValueRules.ValidateState(System.Text.Json.JsonElement, System.Int32, System.Boolean)
 Editor+Player	KNE.StoredProject	Public	Method	KNE.StoredProject KNE.StoredProject.<Clone>$()
 Editor+Player	KNE.StoredProject	Public	Method	KNE.StoredProject.StoredProject(System.String, System.Boolean, System.DateTimeOffset?)
 Editor+Player	KNE.StoredProject	Public	Method	System.Boolean KNE.StoredProject.Equals(KNE.StoredProject?)
@@ -4843,9 +5097,12 @@ Scripting.Graph	KNE.SystemCommand	Public	Method	void KNE.SystemCommand.Result.in
 Scripting.Graph	KNE.SystemCommand	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.SystemCommand.Parameters
 Scripting.Graph	KNE.SystemCommand	Public	Property	System.String KNE.SystemCommand.Result
 Scripting.Graph	KNE.SystemCommands	Public	Method	static KNE.LogicOperand KNE.SystemCommands.DefaultOperand(System.String)
+Scripting.Graph	KNE.SystemCommands	Public	Method	static System.Boolean KNE.SystemCommands.CanSkipVideo(System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LogicOperand>?)
 Scripting.Graph	KNE.SystemCommands	Public	Method	static System.Boolean KNE.SystemCommands.EndsSession(KNE.ScriptNodeKind)
 Scripting.Graph	KNE.SystemCommands	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<KNE.ScriptNodeKind, KNE.SystemCommand> KNE.SystemCommands.All.get
+Scripting.Graph	KNE.SystemCommands	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.SystemCommands.VideoParameters(System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LogicOperand>?)
 Scripting.Graph	KNE.SystemCommands	Public	Method	static System.String KNE.SystemCommands.Default(System.String)
+Scripting.Graph	KNE.SystemCommands	Public	Method	static System.String KNE.SystemCommands.VideoKey(System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LogicOperand>?)
 Scripting.Graph	KNE.SystemCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<KNE.ScriptNodeKind, KNE.SystemCommand> KNE.SystemCommands.All
 Editor+Player	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry KNE.SystemReplayEntry.<Clone>$()
 Editor+Player	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry.SystemReplayEntry(System.String, System.Text.Json.JsonElement, System.Text.Json.JsonElement, System.String?)
@@ -4872,9 +5129,10 @@ Scripting.Graph	KNE.TextEffectData	Protected	Method	KNE.TextEffectData.TextEffec
 Scripting.Graph	KNE.TextEffectData	Protected	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.TextEffectData.EffectKinds.get
 Scripting.Graph	KNE.TextEffectData	Protected	Method	virtual System.Boolean KNE.TextEffectData.PrintMembers(System.Text.StringBuilder)
 Scripting.Graph	KNE.TextEffectData	Protected	Method	virtual System.Type KNE.TextEffectData.EqualityContract.get
-Scripting.Graph	KNE.TextEffectData	Protected	Method	void KNE.TextEffectData.ValidateData(System.Action<System.String>)
 Scripting.Graph	KNE.TextEffectData	Protected	Property	static System.Collections.Generic.IReadOnlyList<System.String> KNE.TextEffectData.EffectKinds
 Scripting.Graph	KNE.TextEffectData	Protected	Property	virtual System.Type KNE.TextEffectData.EqualityContract
+Scripting.Graph	KNE.TextEffectData	ProtectedOrInternal	Method	void KNE.TextEffectData.ValidateData(System.Action<System.String>)
+Scripting.Graph	KNE.TextEffectData	Public	Method	KNE.TextEffectData KNE.TextEffectData.ToData()
 Scripting.Graph	KNE.TextEffectData	Public	Method	KNE.TextEffectData.TextEffectData()
 Scripting.Graph	KNE.TextEffectData	Public	Method	System.Boolean KNE.TextEffectData.Loop.get
 Scripting.Graph	KNE.TextEffectData	Public	Method	System.Double KNE.TextEffectData.Speed.get
@@ -5030,12 +5288,13 @@ Scripting.Graph	KNE.TriggerData	Protected	Method	System.String KNE.TriggerData.R
 Scripting.Graph	KNE.TriggerData	Protected	Method	static System.Boolean KNE.TriggerData.IsGestureMode(System.String)
 Scripting.Graph	KNE.TriggerData	Protected	Method	virtual System.Boolean KNE.TriggerData.PrintMembers(System.Text.StringBuilder)
 Scripting.Graph	KNE.TriggerData	Protected	Method	virtual System.Type KNE.TriggerData.EqualityContract.get
-Scripting.Graph	KNE.TriggerData	Protected	Method	void KNE.TriggerData.ValidateData(System.Func<System.String, System.String>, System.Func<System.String, System.String>, System.Func<System.String, System.String>)
 Scripting.Graph	KNE.TriggerData	Protected	Property	System.Double KNE.TriggerData.ResolvedDoubleClickMilliseconds
 Scripting.Graph	KNE.TriggerData	Protected	Property	System.Double KNE.TriggerData.ResolvedHoldSeconds
 Scripting.Graph	KNE.TriggerData	Protected	Property	System.String KNE.TriggerData.ResolvedMode
 Scripting.Graph	KNE.TriggerData	Protected	Property	System.String KNE.TriggerData.ResolvedMouseButton
 Scripting.Graph	KNE.TriggerData	Protected	Property	virtual System.Type KNE.TriggerData.EqualityContract
+Scripting.Graph	KNE.TriggerData	ProtectedOrInternal	Method	void KNE.TriggerData.ValidateData(System.Func<System.String, System.String>, System.Func<System.String, System.String>, System.Func<System.String, System.String>)
+Scripting.Graph	KNE.TriggerData	Public	Method	KNE.TriggerData KNE.TriggerData.ToData()
 Scripting.Graph	KNE.TriggerData	Public	Method	KNE.TriggerData.TriggerData()
 Scripting.Graph	KNE.TriggerData	Public	Method	System.Boolean KNE.TriggerData.Once.get
 Scripting.Graph	KNE.TriggerData	Public	Method	System.Double KNE.TriggerData.Height.get
@@ -5243,35 +5502,19 @@ Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Du
 Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.X
 Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Y
 Editor+Player	KNE.VisualMotion	Public	Property	System.Int64 KNE.VisualMotion.Version
+Editor+Player	KNE.VisualScript	Protected	Method	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.VisualScript.Commands.get
+Editor+Player	KNE.VisualScript	Protected	Property	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.VisualScript.Commands
+Editor+Player	KNE.VisualScript	Public	Method	KNE.GraphDocument KNE.VisualScript.ToGraphDocument()
 Editor+Player	KNE.VisualScript	Public	Method	KNE.VisualScript.VisualScript()
-Editor+Player	KNE.VisualScript	Public	Method	System.Boolean KNE.VisualScript.IsShader.get
-Editor+Player	KNE.VisualScript	Public	Method	System.Boolean KNE.VisualScript.IsVisualLua.get
 Editor+Player	KNE.VisualScript	Public	Method	System.Collections.Generic.List<KNE.ScriptNode> KNE.VisualScript.Nodes.get
-Editor+Player	KNE.VisualScript	Public	Method	System.Int32 KNE.VisualScript.Version.get
-Editor+Player	KNE.VisualScript	Public	Method	System.Int32? KNE.VisualScript.InitPriority.get
 Editor+Player	KNE.VisualScript	Public	Method	System.String KNE.VisualScript.Compile(System.Boolean, System.Boolean)
-Editor+Player	KNE.VisualScript	Public	Method	System.String KNE.VisualScript.FunctionName.get
 Editor+Player	KNE.VisualScript	Public	Method	System.String KNE.VisualScript.Serialize()
-Editor+Player	KNE.VisualScript	Public	Method	System.String? KNE.VisualScript.LuaEncoding.get
-Editor+Player	KNE.VisualScript	Public	Method	System.String? KNE.VisualScript.LuaTrailingSource.get
 Editor+Player	KNE.VisualScript	Public	Method	static KNE.VisualScript KNE.VisualScript.Create()
+Editor+Player	KNE.VisualScript	Public	Method	static KNE.VisualScript KNE.VisualScript.FromGraphDocument(KNE.GraphDocument)
 Editor+Player	KNE.VisualScript	Public	Method	static KNE.VisualScript KNE.VisualScript.Parse(System.String)
 Editor+Player	KNE.VisualScript	Public	Method	static System.Text.Json.JsonSerializerOptions KNE.VisualScript.JsonOptions.get
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.FunctionName.set
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.IsShader.set
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.IsVisualLua.set
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.LuaEncoding.set
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.LuaTrailingSource.set
 Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.Nodes.set
-Editor+Player	KNE.VisualScript	Public	Method	void KNE.VisualScript.Version.set
-Editor+Player	KNE.VisualScript	Public	Property	System.Boolean KNE.VisualScript.IsShader
-Editor+Player	KNE.VisualScript	Public	Property	System.Boolean KNE.VisualScript.IsVisualLua
 Editor+Player	KNE.VisualScript	Public	Property	System.Collections.Generic.List<KNE.ScriptNode> KNE.VisualScript.Nodes
-Editor+Player	KNE.VisualScript	Public	Property	System.Int32 KNE.VisualScript.Version
-Editor+Player	KNE.VisualScript	Public	Property	System.Int32? KNE.VisualScript.InitPriority
-Editor+Player	KNE.VisualScript	Public	Property	System.String KNE.VisualScript.FunctionName
-Editor+Player	KNE.VisualScript	Public	Property	System.String? KNE.VisualScript.LuaEncoding
-Editor+Player	KNE.VisualScript	Public	Property	System.String? KNE.VisualScript.LuaTrailingSource
 Editor+Player	KNE.VisualScript	Public	Property	static System.Text.Json.JsonSerializerOptions KNE.VisualScript.JsonOptions
 Editor+Player	KNE.WatercolorLogo	Protected	Method	override void KNE.WatercolorLogo.Advance(System.Double)
 Editor+Player	KNE.WatercolorLogo	Protected	Method	override void KNE.WatercolorLogo.OnRender(System.Windows.Media.DrawingContext)

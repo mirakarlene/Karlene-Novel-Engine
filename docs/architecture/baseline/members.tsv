@@ -81,7 +81,7 @@ Editor+Player	KNE.AnimatedBackground	Infrastructure	KNE.UserSettingsStore
 Editor+Player	KNE.AnimatedBackground	Language	KNE.CompiledShaderGraph
 Editor	KNE.AnimatedBackground	Language	KNE.FormulaLibrary
 Editor+Player	KNE.AnimatedBackground	Language	KNE.LogicCompiler
-Editor+Player	KNE.AnimatedBackground	Language	KNE.LuaCommentPlacement
+Editor+Player	KNE.AnimatedBackground	Language	KNE.LuaCommentAnchors
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNode
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNodeFactory
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ShaderGraphCompiler
@@ -196,8 +196,8 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.WorkerRequest
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferenceStore
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferences
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryView
-Editor+Player	KNE.CalculationCompiler	Language	KNE.CalculationCompiler
-Editor+Player	KNE.CalculationCompiler	Language	KNE.CalculationCompiler.Parser
+Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules
+Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules.Parser
 Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournal
 Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournalSnapshot
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor

@@ -29,6 +29,7 @@ Editor+Player	Build/GameBuildExporter.cs
 Editor+Player	Build/MsixPackage.cs
 Editor+Player	Build/ProjectBuildMetadata.cs
 Editor+Player	Build/ProjectBuildSettings.cs
+Scripting.Graph	CalculationRules.cs
 Scripting.Graph	CalculationSettings.cs
 Tests	CalculationTests.cs
 Tests	ChoicePresentationTests.cs
@@ -190,7 +191,10 @@ Tests	GameplayRollbackPolicyTests.cs
 Scripting.Graph	GameplayStyleData.cs
 Tests	GameplayUiTests.cs
 Tests	GraphClarityTests.cs
+Scripting.Graph	GraphDocument.cs
 Tests	GraphInitializationTests.cs
+Scripting.Graph	GraphNode.cs
+Scripting.Graph	GraphNodeData.Validation.cs
 Tests	GraphRuntimePerformanceTests.cs
 Tests	GraphSelectionTests.cs
 Tests	GraphSurfaceTests.cs
@@ -245,12 +249,14 @@ Editor+Player	Language/Visual/ScriptNodeFactory.cs
 Editor+Player	Language/Visual/TriggerBlocks.cs
 Editor+Player	Language/Visual/VisualLua.cs
 Editor+Player	Language/Visual/VisualLuaCatalog.cs
+Editor+Player	Language/Visual/VisualScript.Adapter.cs
 Editor+Player	Language/Visual/VisualScript.Compiler.cs
 Editor+Player	Language/Visual/VisualScript.FlowAnchors.cs
 Editor+Player	Language/Visual/VisualScript.cs
 Tests	LogBufferTests.cs
 Tests	LogicBlockTests.cs
 Tests	LogicEditorTests.cs
+Scripting.Graph	LogicRules.cs
 Scripting.Graph	LogicSettings.cs
 Tests	LogicTextRuntimeTests.cs
 Scripting.Graph	LuaBlockSettings.cs
@@ -283,6 +289,7 @@ Tests	PerformanceWindowsTests.cs
 Tests	Phase2/CommandCatalogTests.cs
 Tests	Phase2/GraphBaselineTests.cs
 Tests	Phase2/GraphBoundaryTests.cs
+Tests	Phase2/GraphDocumentTests.cs
 Tests	Phase2/GraphMeasurements.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
@@ -510,6 +517,7 @@ Tests	ScriptDocumentTests.cs
 Tests	ScriptEditorTests.cs
 Scripting.Graph	ScriptEnums.cs
 Tests	ScriptImportTests.cs
+Scripting.Graph	ScriptPaths.cs
 Tests	ScriptProtectionTests.cs
 Tests	SettingsAndEditorTests.cs
 Tests	ShaderAuthoringTests.cs
@@ -523,6 +531,7 @@ Tests	StartupMediaTests.cs
 Tests	StartupScriptsTests.cs
 Diagnostics	StartupTiming.cs
 Tests	StateArrayTests.cs
+Scripting.Graph	StateValueRules.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs
