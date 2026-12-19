@@ -250,6 +250,7 @@ Player	src/KNE/Player/GameWindow.VmPlacement.cs
 Player	src/KNE/Player/GameWindow.xaml
 Player	src/KNE/Player/GameWindow.xaml.cs
 Player	src/KNE/Player/OpenAlTrack.cs
+Player	src/KNE/Player/PlayerSessions.cs
 Player	src/KNE/Player/RuntimeStartupLog.cs
 Player	src/KNE/Player/SceneSavePolicy.cs
 Player	src/KNE/Player/SdlMixerTrack.cs

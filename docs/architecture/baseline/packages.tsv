@@ -10,6 +10,8 @@ Tests	Microsoft.CodeAnalysis.CSharp/5.9.0	transitive	Microsoft.CodeAnalysis.Anal
 Editor+Player+Tests	Microsoft.CodeAnalysis.Common/5.9.0	transitive	Microsoft.CodeAnalysis.Analyzers
 Tests	Microsoft.CodeCoverage/18.11.0	transitive	-
 Editor+Player+Tests	Microsoft.DotNet.PlatformAbstractions/3.1.6	transitive	-
+Editor+Player	Microsoft.Extensions.DependencyInjection/11.0.1	direct	-
+Tests	Microsoft.Extensions.DependencyInjection/11.0.1	transitive	-
 Editor+Player+Tests	Microsoft.Extensions.DependencyModel/9.0.9	transitive	-
 Tests	Microsoft.NET.Test.Sdk/18.11.0	direct	Microsoft.CodeCoverage,Microsoft.TestPlatform.TestHost
 Tests	Microsoft.TestPlatform.ObjectModel/18.11.0	transitive	-

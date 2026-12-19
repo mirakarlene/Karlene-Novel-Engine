@@ -341,6 +341,7 @@ Editor+Player	Player	KNE.ErrorReportMarkdown	Public	-	Player/GameWindow.Diagnost
 Editor+Player	Player	KNE.GameAudioPlayer	Internal	-	Player/GameAudioPlayer.cs
 Editor+Player	Player	KNE.GameConsoleShortcut	Internal	-	Player/GameConsoleShortcut.cs
 Editor+Player	Player	KNE.GamePreferences	Public	-	Player/GameWindow.Screens.cs
+Editor+Player	Player	KNE.GameSessionOwner	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.GameTerminal	Internal	-	Player/GameTerminal.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameStartupSplash.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.BlockEffects.cs
@@ -374,10 +375,14 @@ Editor+Player	Player	KNE.GameWindow.NativeRect	Private	-	Player/GameWindow.VmPla
 Editor+Player	Player	KNE.IGameAudioTrack	Internal	-	Player/SdlMixerTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack	Internal	yes	Player/OpenAlTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack.CurrentDevice	Private	-	Player/OpenAlTrack.cs
+Editor+Player	Player	KNE.PlayerComposition	Internal	-	Player/PlayerSessions.cs
+Editor+Player	Player	KNE.PlayerComposition.SessionInput	Private	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.PlayerManifest	Public	-	Player/StandalonePlayer.cs
+Editor+Player	Player	KNE.PlayerSessions	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.RuntimeStartupLog	Internal	-	Player/RuntimeStartupLog.cs
 Editor+Player	Player	KNE.SceneSavePolicy	Internal	-	Player/SceneSavePolicy.cs
 Editor+Player	Player	KNE.SdlMixerTrack	Internal	yes	Player/SdlMixerTrack.cs
+Editor+Player	Player	KNE.SessionRequest	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.StandalonePlayer	Internal	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.TestPauseShortcut	Internal	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.TestPauseShortcut.HookProcedure	Private	-	Player/TestPauseShortcut.cs
@@ -522,6 +527,7 @@ Editor+Player	Runtime	KNE.IGameSession	Public	-	Runtime/State/GameCheckpoint.cs
 Editor+Player	Runtime	KNE.IKnePlugin	Public	-	Runtime/Plugins/IKnePlugin.cs
 Editor+Player	Runtime	KNE.IPluginContext	Public	-	Runtime/Plugins/IKnePlugin.cs
 Editor+Player	Runtime	KNE.IPluginScreenView	Public	-	Runtime/Plugins/PluginContracts.cs
+Editor+Player	Runtime	KNE.ISessionOpening	Internal	-	Runtime/Worker/ProcessGameSession.cs
 Editor+Player	Runtime	KNE.KnePluginContributionAttribute	Public	-	Runtime/Plugins/CSharpPluginMetadata.cs
 Editor+Player	Runtime	KNE.KnePluginMetadataAttribute	Public	-	Runtime/Plugins/CSharpPluginMetadata.cs
 Editor+Player	Runtime	KNE.LogicMeasurement	Internal	-	Runtime/Worker/ProcessGameSession.cs
@@ -760,6 +766,9 @@ Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsT
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests.InputSource	Private	-	PlayerSecurityOptionsTests.cs
+Tests	Tests	KNE.Tests.PlayerSessionTests	Public	-	PlayerSessionTests.cs
+Tests	Tests	KNE.Tests.PlayerSessionTests.Probe	Private	-	PlayerSessionTests.cs
+Tests	Tests	KNE.Tests.PlayerSessionTests.Session	Private	-	PlayerSessionTests.cs
 Tests	Tests	KNE.Tests.PlayerTestPreferences	Internal	-	TempProject.cs
 Tests	Tests	KNE.Tests.PluginRuntimeTests	Public	-	PluginRuntimeTests.cs
 Tests	Tests	KNE.Tests.PluginSdkExampleTests	Public	-	PluginSdkExampleTests.cs

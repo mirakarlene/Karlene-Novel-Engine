@@ -90,10 +90,15 @@ Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua.Reader
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLuaCatalog
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript
+Editor+Player	KNE.AnimatedBackground	Player	KNE.GameSessionOwner
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameTerminal
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow
+Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition
+Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition.SessionInput
+Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
 Editor+Player	KNE.AnimatedBackground	Player	KNE.RuntimeStartupLog
 Editor+Player	KNE.AnimatedBackground	Player	KNE.SceneSavePolicy
+Editor+Player	KNE.AnimatedBackground	Player	KNE.SessionRequest
 Editor+Player	KNE.AnimatedBackground	Player	KNE.StandalonePlayer
 Editor	KNE.AnimatedBackground	Projects	KNE.AppearanceDocument
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.EngineSettings

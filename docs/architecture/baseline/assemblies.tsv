@@ -10,6 +10,8 @@ Editor+Player+Tests	KNE.Scripting.Syntax	1.0.0.0
 Editor+Player	KeraLua	1.4.9.0
 Editor+Player	Microsoft.CodeAnalysis	5.9.0.0
 Editor+Player	Microsoft.CodeAnalysis.CSharp	5.9.0.0
+Editor+Player	Microsoft.Extensions.DependencyInjection	11.0.0.0
+Editor+Player	Microsoft.Extensions.DependencyInjection.Abstractions	11.0.0.0
 Editor+Player	Microsoft.VisualBasic.Core	16.0.0.0
 Editor+Player	Microsoft.Win32.Primitives	11.0.0.0
 Editor+Player	MigraDoc.DocumentObjectModel	6.2.4.0

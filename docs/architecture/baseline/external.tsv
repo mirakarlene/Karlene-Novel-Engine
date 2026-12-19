@@ -1620,6 +1620,11 @@ Editor+Player	Player/OpenAlTrack.cs	System.Collections
 Editor+Player	Player/OpenAlTrack.cs	System.Memory
 Editor+Player	Player/OpenAlTrack.cs	System.Runtime
 Editor+Player	Player/OpenAlTrack.cs	System.Runtime.InteropServices
+Editor+Player	Player/PlayerSessions.cs	Microsoft.Extensions.DependencyInjection
+Editor+Player	Player/PlayerSessions.cs	Microsoft.Extensions.DependencyInjection.Abstractions
+Editor+Player	Player/PlayerSessions.cs	System.Collections
+Editor+Player	Player/PlayerSessions.cs	System.Linq
+Editor+Player	Player/PlayerSessions.cs	System.Runtime
 Editor+Player	Player/RuntimeStartupLog.cs	System.Collections
 Editor+Player	Player/RuntimeStartupLog.cs	System.Linq
 Editor+Player	Player/RuntimeStartupLog.cs	System.Memory
@@ -1659,6 +1664,12 @@ Tests	PlayerSecurityOptionsTests.cs	System.Text.Json
 Tests	PlayerSecurityOptionsTests.cs	WindowsBase
 Tests	PlayerSecurityOptionsTests.cs	xunit.assert
 Tests	PlayerSecurityOptionsTests.cs	xunit.core
+Tests	PlayerSessionTests.cs	System.Collections
+Tests	PlayerSessionTests.cs	System.Diagnostics.Process
+Tests	PlayerSessionTests.cs	System.Runtime
+Tests	PlayerSessionTests.cs	System.Threading
+Tests	PlayerSessionTests.cs	xunit.assert
+Tests	PlayerSessionTests.cs	xunit.core
 Tests	PluginRuntimeTests.cs	System.Collections.Concurrent
 Tests	PluginRuntimeTests.cs	System.Diagnostics.Process
 Tests	PluginRuntimeTests.cs	System.Runtime
