@@ -2,11 +2,11 @@
 
 [План этапа](phase-2.md) · [Проекты A–E](compatibility.md) · [Методика измерений](performance.md) · [Экспорт](export.md)
 
-**Уже проверено при планировании** — связи типов по таблицам `b90ad87` и места вызовов в исходниках. Контрольные примеры, новые тесты и замеры ниже предстоит выполнить в ходе этапа. Числа из [отчёта 1.7](sessions.md) остаются исходной точкой для приложения. Они не измеряют стоимость преобразования модели графа.
+**Уже проверено при планировании** — связи типов по таблицам `b90ad87` и места вызовов в исходниках. [Эталоны и замеры 2.0](graph-baseline.md) фиксируют исходное поведение. При каждом переносе дополняйте их проверками конкретных правил из матрицы ниже. Числа из [отчёта 1.7](sessions.md) остаются исходной точкой для приложения. Они не измеряют стоимость преобразования модели графа.
 
 ### Исходная проверка от 19 декабря 2026 года
 
-На `b90ad87` с SDK 11.0.101 сборка Release завершилась с 12 предупреждениями и без ошибок. По фильтру из раздела «Как проверять коммиты» прошли 353 теста, ещё три проверки GPU были пропущены. С тем же фильтром и переменными `KNE_TEST_PROFILE=GPU`, `KNE_GPU_TEST=1` прошли 362 из 362. В отчёте TRX три проверки шейдеров развернулись в девять случаев для DirectX, Vulkan и OpenGL. Локальный отчёт — `src/TestResults/Phase2-Plan-b90ad87/Phase2.trx`. Это выборка существующих тестов. Полные профили и снятие эталонов 2.0 остаются впереди.
+На `b90ad87` с SDK 11.0.101 сборка Release завершилась с 12 предупреждениями и без ошибок. По фильтру из раздела «Как проверять коммиты» прошли 353 теста, ещё три проверки GPU были пропущены. С тем же фильтром и переменными `KNE_TEST_PROFILE=GPU`, `KNE_GPU_TEST=1` прошли 362 из 362. В отчёте TRX три проверки шейдеров развернулись в девять случаев для DirectX, Vulkan и OpenGL. Локальный отчёт — `src/TestResults/Phase2-Plan-b90ad87/Phase2.trx`. Это выборка существующих тестов. Результаты следующей серии приведены в [отчёте 2.0](graph-baseline.md).
 
 ## Воспроизводимая граница переноса
 
@@ -59,9 +59,9 @@ foreach ($hostName in 'Editor','Player') {
 
 Эта таблица не отражает вызовы через рефлексию или содержимое скомпилированных плагинов. Отдельно проверять фактические сборки, XAML и файловые операции. В исходном срезе `PresentationCore` используется в `VisualScript.Compiler.cs` и `ProjectAnalyzer.Assets.cs`, `Veldrid.SPIRV` в `ShaderGraphCompiler.cs` и `ProjectAnalyzer.cs`, NLua и KeraLua в `SyntaxCheckWorker.cs`. [KrlCodeEditor](../../src/KNE/Language/KrlCodeEditor.cs) с AvalonEdit остаётся в приложении.
 
-## Что подготовить в 2.0
+## Матрица проверок при переносе
 
-В `src/KNE.Tests` добавить отдельный набор примеров этапа 2. Использовать копии A–E и небольшие целевые файлы. Существующий манифест совместимости и старый слот проекта B не менять. Сохранить исходную ревизию, версию SDK, настройки, хеши входов и ожидаемые результаты. Снимать эталоны на прежней реализации. В обычном прогоне сравнивать с ними без автоматической перезаписи.
+В [KNE.Tests/Phase2](../../src/KNE.Tests/Phase2) хранить отдельные примеры этапа 2. Использовать копии A–E и небольшие целевые файлы. Существующий манифест совместимости и старый слот проекта B не менять. Сохранить исходную ревизию, версию SDK, настройки, хеши входов и ожидаемые результаты. Снимать эталоны на прежней реализации. В обычном прогоне сравнивать с ними без автоматической перезаписи.
 
 | Набор | Проверка | Откуда начать |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ foreach ($hostName in 'Editor','Player') {
 
 ```powershell
 dotnet build KNE.slnx -c Release
-dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~VisualScriptTests|FullyQualifiedName~VisualLuaTests|FullyQualifiedName~ScriptDocumentTests|FullyQualifiedName~FlowAnchorTests|FullyQualifiedName~ShaderGraphTests|FullyQualifiedName~ProjectAnalyzerTests|FullyQualifiedName~FrameIdentityTests'
+dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~Phase2|FullyQualifiedName~Graph_OldBinary|FullyQualifiedName~VisualScriptTests|FullyQualifiedName~VisualLuaTests|FullyQualifiedName~ScriptDocumentTests|FullyQualifiedName~FlowAnchorTests|FullyQualifiedName~ShaderGraphTests|FullyQualifiedName~ProjectAnalyzerTests|FullyQualifiedName~FrameIdentityTests'
 pwsh -NoProfile -File tools/Invoke-KneTests.ps1 -Profile CI
 pwsh -NoProfile -File tools/Invoke-KneTests.ps1 -Profile GPU
 pwsh -NoProfile -File tools/Invoke-KneCompatibility.ps1 -Profile All

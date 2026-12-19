@@ -762,6 +762,9 @@ Tests	Tests	KNE.Tests.NativeVideoFactAttribute	Internal	-	StartupMediaTests.cs
 Tests	Tests	KNE.Tests.PathSafetyTests	Public	-	PathSafetyTests.cs
 Tests	Tests	KNE.Tests.PerformanceSettingsTests	Public	-	PerformanceSettingsTests.cs
 Tests	Tests	KNE.Tests.PerformanceWindowsTests	Public	-	PerformanceWindowsTests.cs
+Tests	Tests	KNE.Tests.Phase2.GraphBaselineTests	Public	-	Phase2/GraphBaselineTests.cs
+Tests	Tests	KNE.Tests.Phase2.GraphBoundaryTests	Public	-	Phase2/GraphBoundaryTests.cs
+Tests	Tests	KNE.Tests.Phase2.GraphMeasurements	Internal	-	Phase2/GraphMeasurements.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

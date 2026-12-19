@@ -378,6 +378,7 @@ Tests	KNE.Tests.NarrativeRenderingTests	KNE.Scripting.Syntax	KNE.InlineText	Narr
 Tests	KNE.Tests.NarrativeRenderingTests	KNE.Scripting.Syntax	KNE.InlineTextDocument	NarrativeRenderingTests.cs:26
 Tests	KNE.Tests.PathSafetyTests	KNE.Assets	KNE.ResourcePaths	PathSafetyTests.cs:91
 Tests	KNE.Tests.PathSafetyTests	KNE.Core	KNE.PathSafety	PathSafetyTests.cs:34
+Tests	KNE.Tests.Phase2.GraphMeasurements	KNE.Scripting.Syntax	KNE.LuaSource	Phase2/GraphMeasurements.cs:51
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.Core	KNE.PathSafety	PlayerProgressOptionsTests.cs:346
 Tests	KNE.Tests.PluginSdkIntegrationTests	KNE.Core	KNE.PathSafety	PluginSdkIntegrationTests.cs:567
 Tests	KNE.Tests.PluginSdkPresentationTests	KNE.Core	KNE.PathSafety	PluginSdkPresentationTests.cs:75
@@ -385,7 +386,7 @@ Tests	KNE.Tests.PluginSdkRuntimeTests	KNE.Projects	KNE.EntryPoints	PluginSdkRunt
 Tests	KNE.Tests.PluginSdkRuntimeTests	KNE.Projects	KNE.ProjectConfiguration	PluginSdkRuntimeTests.cs:418
 Tests	KNE.Tests.ProjectBuildMetadataTests	KNE.Projects	KNE.ProjectConfiguration	ProjectBuildMetadataTests.cs:51
 Tests	KNE.Tests.ProjectBuildMetadataTests	KNE.Projects	KNE.ProjectMetadata	ProjectBuildMetadataTests.cs:51
-Tests	KNE.Tests.ProjectBuildTests	KNE.Core	KNE.PathSafety	ProjectBuildTests.Sources.cs:274
+Tests	KNE.Tests.ProjectBuildTests	KNE.Core	KNE.PathSafety	ProjectBuildTests.Sources.cs:276
 Tests	KNE.Tests.ProjectBuildTests	KNE.Projects	KNE.ProjectConfiguration	ProjectBuildTests.cs:198
 Tests	KNE.Tests.ProjectConfigurationContractTests	KNE.Projects	KNE.ProjectAuthoringMode	ProjectConfigurationContractTests.cs:33
 Tests	KNE.Tests.ProjectConfigurationContractTests	KNE.Projects	KNE.ProjectConfiguration	ProjectConfigurationContractTests.cs:33

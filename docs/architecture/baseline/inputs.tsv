@@ -270,6 +270,9 @@ Core	PathSafety.cs
 Tests	PathSafetyTests.cs
 Tests	PerformanceSettingsTests.cs
 Tests	PerformanceWindowsTests.cs
+Tests	Phase2/GraphBaselineTests.cs
+Tests	Phase2/GraphBoundaryTests.cs
+Tests	Phase2/GraphMeasurements.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs

@@ -61,7 +61,7 @@ Editor+Player+Tests	System.Security.Cryptography	11.0.0.0
 Editor+Player+Tests	System.Security.Principal.Windows	11.0.0.0
 Editor+Player	System.Speech	10.0.0.14
 Editor+Player+Tests	System.Text.Encoding.Extensions	11.0.0.0
-Editor+Player	System.Text.Encodings.Web	11.0.0.0
+Editor+Player+Tests	System.Text.Encodings.Web	11.0.0.0
 Editor+KNE.Projects+Player+Tests	System.Text.Json	11.0.0.0
 Editor+Player+Tests	System.Text.RegularExpressions	11.0.0.0
 Diagnostics+Editor+Player+Tests	System.Threading	11.0.0.0
