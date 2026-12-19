@@ -30,6 +30,7 @@ public sealed partial class VisualScript
             Ui = node.Ui?.ToData(),
             Options = node.Options?.ConvertAll(o => CopyOption(o, new GraphOption()))!
         }))!;
+        SetShaderContext(result);
         return result;
     }
 

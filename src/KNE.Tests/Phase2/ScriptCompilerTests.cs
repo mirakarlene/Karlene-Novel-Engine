@@ -33,6 +33,25 @@ public sealed class ScriptCompilerTests
     }
 
     [Fact]
+    public void DetachedShaderInvocationKeepsItsFlowPortBeforeAnySerialization()
+    {
+        var scene = VisualScript.Create();
+        var node = BlockLibrary.Create(ScriptNodeKind.ShaderContainer);
+        node.Id = "effect";
+        node.Path = "game/shaders/effect.kneshader";
+        node.Next = "end";
+        scene.Nodes[0].Next = node.Id;
+        scene.Nodes[1] = node;
+
+        var draft = scene.CaptureDraft();
+        Assert.Equal("end", Assert.Single(draft.Nodes[1].Outputs()).Target);
+        var result = scene.CompileScene();
+        Assert.Contains("apply_shader(", result.Source);
+        Assert.Equal(new ScriptCompiler().Compile(draft).Source, result.Source);
+        CheckLines(result, 3);
+    }
+
+    [Fact]
     public void WhileUsesLastMarkerAndEscapedIdsRoundTrip()
     {
         const string id = "слово\n\"\\\u0001\u0085";

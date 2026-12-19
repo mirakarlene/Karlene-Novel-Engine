@@ -72,7 +72,7 @@ public abstract class GraphDocumentData
     // Only imports normalize legacy commands. Saving a live draft must never rewrite it.
     protected void NormalizeLoadedDraft()
     {
-        SetShaderContext();
+        SetShaderContext(this);
         if (!IsShader) DetachLegacyComments();
         foreach (var node in Commands?.Where(node => node != null && node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene) ?? []) node.Category = "flows";
         foreach (var node in Commands?.Where(node => node is { Kind: ScriptNodeKind.ConsoleWrite, Category: "narrative" }) ?? [])
@@ -94,7 +94,7 @@ public abstract class GraphDocumentData
 
     public void ValidateStructure()
     {
-        SetShaderContext();
+        SetShaderContext(this);
         if (Version != 1) throw new InvalidDataException("Неподдерживаемая версия блок-схемы.");
         if (IsVisualLua && IsShader || LuaTrailingSource != null && (!IsVisualLua || LuaTrailingSource.Length > 8 * 1024 * 1024))
             throw new InvalidDataException("Некорректный формат Visual Lua.");
@@ -116,10 +116,12 @@ public abstract class GraphDocumentData
             initialization.Fail("блок инициализации не имеет входов");
     }
 
-    private void SetShaderContext()
+    // The same container has flow ports in a scene and data ports in a shader.
+    // This derived state is absent from JSON and must also be set on detached copies.
+    protected static void SetShaderContext(GraphDocumentData document)
     {
-        foreach (var node in Commands ?? [])
-            if (node != null) node.ShaderInvocation = !IsShader && node.Kind == ScriptNodeKind.ShaderContainer;
+        foreach (var node in document.Commands ?? [])
+            if (node != null) node.ShaderInvocation = !document.IsShader && node.Kind == ScriptNodeKind.ShaderContainer;
     }
 
     private void DetachLegacyComments()
