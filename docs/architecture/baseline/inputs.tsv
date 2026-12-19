@@ -29,9 +29,14 @@ Editor+Player	Build/GameBuildExporter.cs
 Editor+Player	Build/MsixPackage.cs
 Editor+Player	Build/ProjectBuildMetadata.cs
 Editor+Player	Build/ProjectBuildSettings.cs
+Scripting.Graph	CalculationSettings.cs
 Tests	CalculationTests.cs
 Tests	ChoicePresentationTests.cs
 Tests	ChoiceRuntimeTests.cs
+Scripting.Graph	ChoiceSettings.cs
+Scripting.Graph	CommandCatalog.cs
+Scripting.Graph	CommandDefaults.cs
+Scripting.Graph	CommandPorts.cs
 Tests	CompactParameterWindowsTests.cs
 Tests	CompactProjectParametersTests.cs
 Tests	Compatibility/CompatibilityProject.cs
@@ -53,6 +58,7 @@ Editor+Player	Editor/Blocks/BlockLibrary.cs
 Editor+Player	Editor/Blocks/BlockLibraryPreferences.cs
 Editor+Player	Editor/Blocks/BlockLibraryView.Motion.cs
 Editor+Player	Editor/Blocks/BlockLibraryView.xaml.cs
+Editor+Player	Editor/Blocks/LuaPalette.cs
 Editor+Player	Editor/Dialogs/EditorPromptWindow.cs
 Editor+Player	Editor/Dialogs/HelpChoicesWindow.xaml.cs
 Editor+Player	Editor/Dialogs/ImportReviewWindow.xaml.cs
@@ -181,6 +187,7 @@ Tests	GameErrorReportTests.cs
 Tests	GameSaveTests.cs
 Tests	GameScriptsTests.cs
 Tests	GameplayRollbackPolicyTests.cs
+Scripting.Graph	GameplayStyleData.cs
 Tests	GameplayUiTests.cs
 Tests	GraphClarityTests.cs
 Tests	GraphInitializationTests.cs
@@ -227,15 +234,14 @@ Tests	InlineTextRuntimeTests.cs
 Tests	InlineTextTests.cs
 Tests	KrlCodeEditorTests.cs
 Editor+Player	Language/Calculations/CalculationCompiler.cs
-Editor+Player	Language/Calculations/CalculationSettings.cs
 Editor+Player	Language/Calculations/FormulaLibrary.cs
 Editor+Player	Language/KrlCodeEditor.cs
 Editor+Player	Language/Logic/LogicCompiler.cs
-Editor+Player	Language/Logic/LogicSettings.cs
 Editor+Player	Language/Logic/SystemBlocks.cs
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language/Shaders/ShaderLibrary.cs
 Editor+Player	Language/Visual/LuaCommentPlacement.cs
+Editor+Player	Language/Visual/ScriptNodeFactory.cs
 Editor+Player	Language/Visual/TriggerBlocks.cs
 Editor+Player	Language/Visual/VisualLua.cs
 Editor+Player	Language/Visual/VisualLuaCatalog.cs
@@ -245,7 +251,10 @@ Editor+Player	Language/Visual/VisualScript.cs
 Tests	LogBufferTests.cs
 Tests	LogicBlockTests.cs
 Tests	LogicEditorTests.cs
+Scripting.Graph	LogicSettings.cs
 Tests	LogicTextRuntimeTests.cs
+Scripting.Graph	LuaBlockSettings.cs
+Scripting.Graph	LuaCommands.cs
 Tests	LuaErrorReportTests.cs
 Scripting.Syntax	LuaIndentation.cs
 Tests	LuaRuntimeTests.cs
@@ -259,6 +268,7 @@ Tests	MetaPresentationSettingsTests.cs
 Tests	MetaSystemRuntimeTests.cs
 Tests	MetaSystemScanTests.cs
 Tests	NamedListRuntimeTests.cs
+Scripting.Graph	NarrativeData.cs
 Tests	NarrativeEditorTests.cs
 Tests	NarrativeIntegrationTests.cs
 Tests	NarrativeProfileEvolutionTests.cs
@@ -270,6 +280,7 @@ Core	PathSafety.cs
 Tests	PathSafetyTests.cs
 Tests	PerformanceSettingsTests.cs
 Tests	PerformanceWindowsTests.cs
+Tests	Phase2/CommandCatalogTests.cs
 Tests	Phase2/GraphBaselineTests.cs
 Tests	Phase2/GraphBoundaryTests.cs
 Tests	Phase2/GraphMeasurements.cs
@@ -313,6 +324,7 @@ Editor+Player	Player/VideoSkipShortcut.cs
 Tests	PlayerProgressOptionsTests.cs
 Tests	PlayerSecurityOptionsTests.cs
 Tests	PlayerSessionTests.cs
+Scripting.Graph	PluginNodeSettings.cs
 Tests	PluginRuntimeTests.cs
 Tests	PluginSdkExampleTests.cs
 Tests	PluginSdkIntegrationTests.cs
@@ -441,7 +453,6 @@ Editor+Player	Runtime/Narrative/DialogueJournal.cs
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime/Narrative/StoryFrame.cs
-Editor+Player	Runtime/Narrative/TextInputSettings.cs
 Editor+Player	Runtime/NarrativeRuntimeLua.cs
 Editor+Player	Runtime/Plugins/ApplicationPluginFiles.cs
 Editor+Player	Runtime/Plugins/CSharpPluginCompiler.cs
@@ -502,7 +513,9 @@ Tests	ScriptImportTests.cs
 Tests	ScriptProtectionTests.cs
 Tests	SettingsAndEditorTests.cs
 Tests	ShaderAuthoringTests.cs
+Scripting.Graph	ShaderCommands.cs
 Tests	ShaderGraphTests.cs
+Scripting.Graph	ShaderNodeSettings.cs
 Tests	ShaderPerformanceTests.cs
 Tests	ShaderRemovalTests.cs
 Tests	StartupErrorUiTests.cs
@@ -513,12 +526,15 @@ Tests	StateArrayTests.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs
+Scripting.Graph	SystemCommands.cs
 Tests	TempProject.cs
 Tests	TextInputEditorTests.cs
 Tests	TextInputPresentationTests.cs
 Tests	TextInputRecognitionTests.cs
 Tests	TextInputRuntimeTests.cs
+Scripting.Graph	TextInputSettings.cs
 Tests	TriggerAndSubsystemRuntimeTests.cs
+Scripting.Graph	TriggerData.cs
 Tests	VisualLuaTests.cs
 Tests	VisualScriptTests.cs
 Tests	WavePostProcessingTests.cs

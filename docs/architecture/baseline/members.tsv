@@ -83,6 +83,7 @@ Editor	KNE.AnimatedBackground	Language	KNE.FormulaLibrary
 Editor+Player	KNE.AnimatedBackground	Language	KNE.LogicCompiler
 Editor+Player	KNE.AnimatedBackground	Language	KNE.LuaCommentPlacement
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNode
+Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNodeFactory
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ShaderGraphCompiler
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ShaderLibrary
 Editor+Player	KNE.AnimatedBackground	Language	KNE.SystemBlocks
@@ -178,7 +179,6 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginEvent
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginExecution
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginHost
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginMetadata
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginNodeSettings
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginPrivileges
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ProcessGameSession
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.RemoteDebugConnection

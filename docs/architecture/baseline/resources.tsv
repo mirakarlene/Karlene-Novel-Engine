@@ -7,6 +7,7 @@ Tests	EmbeddedResource	../examples/plugins/LuaDemo.lua	SdkExamples.LuaDemo.lua
 Tests	EmbeddedResource	AssetsContract/LegacyAssets.cs.txt	AssetsContract.LegacyAssets.cs.txt
 Tests	EmbeddedResource	AssetsContract/LegacyGame.dll.b64	AssetsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	AssetsContract/LegacyKNE.dll.b64	AssetsContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	GraphContract/Blocks-273cfcb.tsv	GraphContract.Blocks-273cfcb.tsv
 Tests	EmbeddedResource	GraphContract/Enums-678a82d.tsv	GraphContract.Enums-678a82d.tsv
 Tests	EmbeddedResource	GraphContract/LegacyGame.dll.b64	GraphContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	GraphContract/LegacyGraph.cs.txt	GraphContract.LegacyGraph.cs.txt
@@ -26,6 +27,9 @@ Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MIT.txt	KNE.ProjectLice
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MPL-2.0.txt	KNE.ProjectLicenses.MPL-2.0.txt
 Editor+Player	EmbeddedResource	Resources/Strings.resx	-
 Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
+Tests	EmbeddedResource	SettingsContract/LegacyGame.dll.b64	SettingsContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	SettingsContract/LegacyKNE.dll.b64	SettingsContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	SettingsContract/LegacySettings.cs.txt	SettingsContract.LegacySettings.cs.txt
 Tests	EmbeddedResource	SyntaxContract/LegacyGame.dll.b64	SyntaxContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SyntaxContract/LegacyKNE.dll.b64	SyntaxContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SyntaxContract/LegacySyntax.cs.txt	SyntaxContract.LegacySyntax.cs.txt
@@ -56,6 +60,7 @@ Editor	Manifest	KNE	KNE.g.resources
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyAssets.cs.txt
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	AssetsContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	GraphContract.Blocks-273cfcb.tsv
 Tests	Manifest	KNE.Tests	GraphContract.Enums-678a82d.tsv
 Tests	Manifest	KNE.Tests	GraphContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	GraphContract.LegacyGraph.cs.txt
@@ -70,6 +75,9 @@ Tests	Manifest	KNE.Tests	SdkExamples.Demo.cs
 Tests	Manifest	KNE.Tests	SdkExamples.Demo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.lua
+Tests	Manifest	KNE.Tests	SettingsContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	SettingsContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	SettingsContract.LegacySettings.cs.txt
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacySyntax.cs.txt

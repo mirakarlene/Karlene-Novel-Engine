@@ -15,13 +15,13 @@ Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Graph+Scripting.Syn
 Editor+Player+Tests	FrameworkReference	Microsoft.WindowsDesktop.App
 Editor+Player+Tests	FrameworkReference	Microsoft.WindowsDesktop.App.WPF
 Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Graph+Scripting.Syntax+Tests	LangVersion	15.0
-Core+Diagnostics+KNE.Projects+Scripting.Graph+Scripting.Syntax	ProjectReference	-
+Core+Diagnostics+KNE.Projects+Scripting.Syntax	ProjectReference	-
 Editor+Player+Tests	ProjectReference	../KNE.Assets/KNE.Assets.csproj
 Assets+Editor+Player+Tests	ProjectReference	../KNE.Core/KNE.Core.csproj
 Editor+Player+Tests	ProjectReference	../KNE.Diagnostics/KNE.Diagnostics.csproj
 Editor+Player+Tests	ProjectReference	../KNE.Projects/KNE.Projects.csproj
 Editor+Player+Tests	ProjectReference	../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj
-Editor+Player+Tests	ProjectReference	../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj
+Editor+Player+Scripting.Graph+Tests	ProjectReference	../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj
 Tests	ProjectReference	../KNE/KNE.csproj
 Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Graph+Scripting.Syntax	RootNamespace	KNE
 Tests	RootNamespace	KNE.Tests

@@ -4,11 +4,11 @@
 
 ## Как читать результаты
 
-В [2.1](graph-enums.md) добавились шесть направлений к Scripting.Graph. Новых циклов нет, все 33 направления для разделения остались прежними.
+В [2.2](graph-commands.md) добавились направления `Player → Scripting.Graph`, `Rendering → Scripting.Graph` и `Scripting.Graph → Scripting.Syntax`. Исчезло `Analysis → Rendering`. В анализаторе чтение свойств оформления ведёт к модели Graph. Новых циклов нет, все 33 направления для разделения остались прежними.
 
 На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
 
-В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Diagnostics`, `KNE.Projects` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Assets → Core → Diagnostics → KNE.Projects → Scripting.Graph → Scripting.Syntax. В обеих сборках 33 из 124 направлений между областями с учётом `Assets → Core` идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 33 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
+В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Diagnostics`, `KNE.Projects` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Assets → Core → Diagnostics → KNE.Projects → Scripting.Graph → Scripting.Syntax. В обеих сборках 33 из 126 направлений между областями с учётом `Assets → Core` и `Scripting.Graph → Scripting.Syntax` идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 33 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
 
 После выделения [KNE.Projects](projects.md) исчезло направление `Infrastructure → Projects` внутри хоста. `UserSettingsStore` по-прежнему использует `ProjectConfiguration.JsonOptions`, но получает их из независимой библиотеки. В папке `Projects` остались загрузчик, настройки движка и операции с файлами.
 
@@ -32,11 +32,11 @@
 | Infrastructure → Graphics | GraphMinimapSettings → GraphicsOption | Отделить данные настроек и допустимые значения от вспомогательного типа графического UI |
 | Infrastructure → Host | EngineLaunch → App | Передавать путь и способ запуска из точки входа с учётом переименованного плеера |
 | Infrastructure → Runtime | EngineDiagnostics → GameErrorReport | Вынести общие поля отчёта. Детали ошибок игры и плагинов формировать у источника |
-| Language → Editor | ShaderGraphCompiler → BlockLibrary | Вынести фабрику узлов, описания и категории из визуальной библиотеки. Файлы получать по контракту чтения исходника |
+| Language → Editor | FormulaLibrary → ScriptDocument | Передавать снимок исходника для разбора формул. Категории и создание схемы шейдера уже не зависят от палитры |
 | Language → Graphics | CompiledShaderGraph → NativeGraphicsRenderer | Перенести генерацию HLSL и пару вершинного и фрагментного кода в адаптер компиляции шейдера |
 | Language → Player | SystemBlocks → VideoSkipShortcut | Формат сочетания клавиш перенести в контракт сценария, обработчик оставить в плеере |
-| Language → Rendering | ScriptNode → GameplayUiStyle | Разделить сериализуемые параметры оформления и применение стиля |
-| Language → Runtime | ScriptNode → CharacterProfile, ChoiceSettings | Перенести данные узлов в контракты графа. Сохранить значения перечислений. Исполнение и дешифрование предоставлять отдельно |
+| Language → Rendering | ScriptNode → GameplayUiStyle | Убрать ссылку на адаптер WPF из переносимой модели узла. Параметры стиля уже отделены |
+| Language → Runtime | ScriptNode → CharacterProfile | Отделить модель узла от проверки цвета и клавиш. Параметры команд и выборов уже в Graph |
 | Player → Build | StandalonePlayer → GameBuildExporter | Выделить безопасную распаковку контента. Проверять обход путей и повторяющиеся записи |
 | Player → Editor | GameConsoleShortcut → EditorHotkeys | Отделить разбор сочетаний. Позиции, метрики и запросы игроку передавать через контракты плеера |
 | Player → Host | StandalonePlayer → App | Источник манифеста и контента задавать при запуске |
@@ -69,7 +69,7 @@
 | Runtime | DialogueJournal ↔ DialogueJournalSnapshot | Отделять данные от методов построения журнала перед выделением хранения |
 | Player | OpenAlTrack ↔ CurrentDevice | Сохранить одного владельца устройства и потока |
 | Editor | ScriptImportConverter ↔ RenPyParser | Переносить парсер со службой импорта |
-| Runtime | TriggerSettings ↔ TriggerSignal | Отделить данные триггера от WPF-ввода |
+| Runtime | TriggerSettings ↔ TriggerSignal | Данные уже в Graph. Сопоставление сигналов и разбор сочетаний WPF остаются у хоста |
 | Editor | WindowsFileIcons ↔ IconHandle | Оставить владение нативным дескриптором в платформенном адаптере |
 | Language | CalculationCompiler ↔ Parser | Переносить интерпретатор выражений вместе с вложенным парсером |
 | Language | KrlCodeEditor → BracketRenderer | Оставить интеграцию AvalonEdit и визуальные части в редакторе |
