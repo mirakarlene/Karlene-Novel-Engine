@@ -29,6 +29,7 @@ public sealed partial class ProjectBuildTests
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Diagnostics");
+            Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "Microsoft.Extensions.DependencyInjection");
             using var diagnostics = File.OpenRead(Path.Combine(game, "KNE.Diagnostics.dll"));
             Assert.NotNull(loader.LoadFromStream(diagnostics).GetType("KNE.RuntimeProfile"));
             Assert.Same(core.GetType("KNE.PathSafety", true), host.GetType("KNE.PathSafety", true));
@@ -60,6 +61,7 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE/Player/PlayerSessions.cs",
             "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",

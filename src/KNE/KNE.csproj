@@ -37,6 +37,7 @@
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Veldrid" />
     <PackageReference Include="Veldrid.StartupUtilities" />
     <PackageReference Include="Veldrid.SPIRV" />

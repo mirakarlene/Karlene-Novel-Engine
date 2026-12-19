@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace KNE;
 
 // Snapshot the window options at creation. Creating a session does not start
@@ -21,7 +23,45 @@ internal sealed record SessionRequest(ProjectInfo Project, Action<string> Output
 
 internal static class PlayerComposition
 {
-    internal static PlayerSessions CreateSessions() => new();
+    private sealed class SessionInput
+    {
+        internal SessionRequest Request { get; set; } = null!;
+    }
+
+    internal static PlayerSessions CreateSessions(Func<SessionRequest, IGameSession>? create = null)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => new SessionInput());
+        services.AddScoped<IGameSession>(provider =>
+        {
+            var input = provider.GetRequiredService<SessionInput>().Request;
+            return create == null ? input.CreateWorker() : create(input);
+        });
+        var root = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true, ValidateOnBuild = true
+        });
+        return new PlayerSessions(Open, root);
+
+        (IGameSession, IAsyncDisposable) Open(SessionRequest request)
+        {
+            // Set the per-launch input before resolving the worker. Parallel
+            // candidates never overwrite each other's project, log or callbacks.
+            var scope = root.CreateAsyncScope();
+            try
+            {
+                scope.ServiceProvider.GetRequiredService<SessionInput>().Request = request;
+                var session = scope.ServiceProvider.GetRequiredService<IGameSession>();
+                return (session, scope);
+            }
+            catch
+            {
+                // Only the input exists if the session constructor throws.
+                scope.Dispose();
+                throw;
+            }
+        }
+    }
 }
 
 // One factory per player. Track candidates as well as published sessions:
@@ -30,9 +70,17 @@ internal sealed class PlayerSessions : IAsyncDisposable
 {
     private readonly HashSet<GameSessionOwner> live = [];
     private readonly Func<SessionRequest, (IGameSession Session, IAsyncDisposable Resource)> create;
+    private readonly IAsyncDisposable? root;
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool closing;
 
+    internal PlayerSessions(Func<SessionRequest, (IGameSession, IAsyncDisposable)> create, IAsyncDisposable root)
+    {
+        this.create = create;
+        this.root = root;
+    }
+
+    // Manual control for the same lifetime and activation logic, without DI.
     internal PlayerSessions(Func<SessionRequest, IGameSession>? create = null)
     {
         this.create = request =>
@@ -72,7 +120,11 @@ internal sealed class PlayerSessions : IAsyncDisposable
 
     private async Task StopAsync(GameSessionOwner[] remaining)
     {
-        try { await Task.WhenAll(remaining.Select(owner => owner.DisposeAsync().AsTask())).ConfigureAwait(false); }
+        try
+        {
+            try { await Task.WhenAll(remaining.Select(owner => owner.DisposeAsync().AsTask())).ConfigureAwait(false); }
+            finally { if (root != null) await root.DisposeAsync().ConfigureAwait(false); }
+        }
         catch (Exception error) { stopped.TrySetException(error); return; }
         stopped.TrySetResult();
     }

@@ -10,6 +10,9 @@ namespace KNE.Tests;
 
 public sealed class PlayerSessionTests
 {
+    private static PlayerSessions Factory(bool container, Func<SessionRequest, IGameSession>? create = null) =>
+        container ? PlayerComposition.CreateSessions(create) : new PlayerSessions(create);
+
     private sealed class Probe
     {
         internal readonly List<Session> Created = [];
@@ -61,13 +64,15 @@ public sealed class PlayerSessionTests
     private static Task Invoke(GameWindow window, string name, params object[] args) =>
         (Task)typeof(GameWindow).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
 
-    [Fact]
-    public Task ReplacingPreparedSessionAndClosingDuringHandoffReleasesAllOwners() => Sta(async () =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ReplacingPreparedSessionAndClosingDuringHandoffReleasesAllOwners(bool container) => Sta(async () =>
     {
         using var copy = new CompatibilityProject("A");
         var project = await copy.LoadAsync();
         var probe = new Probe();
-        await using var sessions = new PlayerSessions(probe.Create);
+        await using var sessions = Factory(container, probe.Create);
         var window = new GameWindow(project, null, false, false, sessions);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -95,15 +100,17 @@ public sealed class PlayerSessionTests
         finally { release.TrySetResult(); await window.CloseForProjectDeletionAsync(); }
     });
 
-    [Fact]
-    public Task CloseCancelsPreparationAndWaitsForItsFinallyBeforeDisposing() => Sta(async () =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CloseCancelsPreparationAndWaitsForItsFinallyBeforeDisposing(bool container) => Sta(async () =>
     {
         using var copy = new CompatibilityProject("A");
         var project = await copy.LoadAsync();
         var probe = new Probe();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         bool finished = false;
-        await using var sessions = new PlayerSessions(request =>
+        await using var sessions = Factory(container, request =>
         {
             var session = (Session)probe.Create(request);
             session.Preparing = async token =>
@@ -129,15 +136,17 @@ public sealed class PlayerSessionTests
         finally { await window.CloseForProjectDeletionAsync(); }
     });
 
-    [Fact]
-    public async Task FailedCandidateDoesNotReleaseSiblingOrPreventReopening()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedCandidateDoesNotReleaseSiblingOrPreventReopening(bool container)
     {
         using var copy = new CompatibilityProject("A");
         var request = new SessionRequest(await copy.LoadAsync(), _ => { });
         var probe = new Probe();
         for (int pass = 0; pass < 2; pass++)
         {
-            await using var sessions = new PlayerSessions(probe.Create);
+            await using var sessions = Factory(container, probe.Create);
             Assert.Throws<OperationCanceledException>(() => sessions.Create(request, new(true)));
             var active = sessions.Create(request, default);
             await using (var candidate = sessions.Create(request, default))
@@ -156,5 +165,66 @@ public sealed class PlayerSessionTests
         }
         Assert.Equal(4, probe.Created.Count);
         Assert.All(probe.Created, s => Assert.Equal(1, s.Disposals));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CloseProjectWithLivePreviewAndReopen(bool container) => Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("A");
+        var project = await copy.LoadAsync();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            await using var sessions = Factory(container);
+            var window = new GameWindow(project, null, true, false, sessions);
+            try
+            {
+                await Invoke(window, "PrepareNextGameAsync", CancellationToken.None, false);
+                var prepared = Assert.IsType<ProcessGameSession>(window.PreparedSession);
+                using var process = System.Diagnostics.Process.GetProcessById(prepared.WorkerProcessId!.Value);
+                Assert.False(process.HasExited);
+                await window.CloseForProjectDeletionAsync();
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.True(process.HasExited);
+                Assert.Null(window.PreparedSession);
+            }
+            finally { await window.CloseForProjectDeletionAsync(); }
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DisposalFailureIsSharedAndDoesNotSkipSibling(bool container)
+    {
+        using var copy = new CompatibilityProject("A");
+        var request = new SessionRequest(await copy.LoadAsync(), _ => { });
+        var probe = new Probe();
+        var sessions = Factory(container, probe.Create);
+        var broken = sessions.Create(request, default);
+        ((Session)broken.Session).Releasing = () => Task.FromException(new InvalidOperationException("cleanup"));
+        var sibling = sessions.Create(request, default);
+        var first = sessions.DisposeAsync().AsTask();
+        Assert.Same(first, sessions.DisposeAsync().AsTask());
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => first);
+        Assert.Equal("cleanup", error.Message);
+        await sibling.DisposeAsync();
+        Assert.All(probe.Created, s => Assert.Equal(1, s.Disposals));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConstructorFailureLeavesOtherScopesUsable(bool container)
+    {
+        using var copy = new CompatibilityProject("A");
+        var request = new SessionRequest(await copy.LoadAsync(), _ => { });
+        var probe = new Probe();
+        await using var sessions = Factory(container, input =>
+            input.Preview ? throw new InvalidOperationException("preview") : probe.Create(input));
+        Assert.Throws<InvalidOperationException>(() => sessions.Create(request with { Preview = true }, default));
+        await using var next = sessions.Create(request, default);
+        Assert.Same(Assert.Single(probe.Created), next.Session);
     }
 }
