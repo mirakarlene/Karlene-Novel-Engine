@@ -26,6 +26,7 @@
 - [Этап 2.7. Источники анализа, индекс сценариев и проверка отмены](analysis-inputs.md)
 - [Этап 2.8. Переносимые правила KNE.Analysis и проверка координат](analysis.md)
 - [Этап 2.9. Итоги, совместимость API и сквозное сравнение с началом этапа](phase-2-results.md)
+- [Этап 3. Игровая сессия, логика, Lua, хранение и IPC](phase-3.md) · [Воспроизведение, проверки и откат](phase-3-checks.md)
 - [Решения по .NET 11, DI, архитектуре UI и лицензии MIT](decisions.md)
 
 ## Как ведём миграцию
@@ -54,8 +55,12 @@
 Editor.App  → Editor.Wpf или Editor.UI → Editor.Workspace → Editor.Core
 Player.App  → Player.Wpf или Player.UI → Runtime.Presentation → Runtime.Contracts
 Preview     → Runtime.Presentation + тот же адаптер сцены, что у Player
-Worker.App  → Runtime.Core → Runtime.Contracts
-            → Scripting.Lua + Persistence + Plugins
+Player.App  → Runtime.Ipc + Persistence
+Worker.App  → Runtime.Ipc + Runtime.Core + Scripting.Lua + Plugins
+Runtime.Core → Runtime.Contracts → Scripting.Graph
+Scripting.Lua → Runtime.Core + Runtime.Contracts + NLua
+Persistence → Runtime.Contracts + Core + Projects
+Runtime.Ipc → Runtime.Contracts
 Editor.Core → Projects + Scripting.Graph + Scripting.Compiler + Analysis
 Build       → Projects + Scripting.Compiler + описание состава плеера
 Scripting.Graph    → Scripting.Syntax
@@ -83,7 +88,7 @@ Graphics.Vulkan, Graphics.OpenGL → Graphics.Abstractions
 | 0 | Исходный прогон на .NET 10 и отдельный переход на .NET 11 | Проверены совместимость, экспорт и разница показателей на обеих версиях |
 | 1 | Многопроектный экспорт, первые библиотеки, проверка ссылок и пилот DI | Плеер собирается вне репозитория, исходники полны, проверены создание и закрытие сессий |
 | [2](phase-2.md) | Модель графа, компиляторы и анализатор. [Закрыт](phase-2-results.md) | При преобразовании Lua ↔ Visual Lua и экспорте схемы в KRL сохраняются смысл и привязка к исходнику. Шейдер компилируется без окна. Диагностика совпадает с исходной |
-| 3 | Контракты сессии, логика, Lua, хранение и IPC | Одна запись действий даёт те же реплики, выборы, сохранения и откат в старом и выделенном коде |
+| [3](phase-3.md) | Контракты сессии, логика, Lua, хранение и IPC. [План проверок](phase-3-checks.md) | Одна запись действий даёт те же реплики, выборы, сохранения и откат в старом и выделенном коде |
 | 4 | Адаптеры WPF, роли запуска, слой совместимости SDK | Новый тестовый хост получает тот же снимок, старое окно и существующие плагины работают |
 | 5 | Нативное окно и вывод Vulkan → OpenGL, прототип текста | На каждом API показаны одни и те же сцена и текст. Проверены отказ Vulkan, DPI, resize, восстановление и отсутствие обычного чтения кадра на CPU |
 | 6 | Слои сцены, шейдеры, переходы, кеши, границы RAM и VRAM | Повторный кадр не загружает неизменные текстуры. Замеры сопоставлены с этапом 0 |
