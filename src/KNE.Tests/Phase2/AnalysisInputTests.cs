@@ -10,6 +10,16 @@ namespace KNE.Tests.Phase2;
 public sealed class AnalysisInputTests
 {
     [Fact]
+    public void TokenLinesIncludeMultilineStringsCommentsAndMixedNewlines()
+    {
+        const string text = "--[[a\rb\r\nc]]\nd('x', [[one\ntwo]])\rnext_scene()";
+        var tokens = LuaAnalysisSyntax.Lex(text);
+        Assert.Equal(4, tokens[0].Line);
+        Assert.Equal(6, tokens.Single(t => t.Text == "next_scene").Line);
+        Assert.Equal(4, tokens.Single(t => t.Text.StartsWith("[[", StringComparison.Ordinal)).Line);
+    }
+
+    [Fact]
     public async Task SequentialScanResolvesLaterDeclarationsAndContinuesAfterReadAndWorkerErrors()
     {
         var input = new MemoryInput(new()

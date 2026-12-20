@@ -13,14 +13,19 @@ internal static class LuaAnalysisSyntax
 
     internal static List<Lexeme> Lex(string text)
     {
-        var lines = new List<int> { 0 };
-        for (int i = 0; i < text.Length; i++)
-            if (text[i] == '\n' || text[i] == '\r' && (i + 1 >= text.Length || text[i + 1] != '\n')) lines.Add(i + 1);
-        return LuaSyntax.Parse(text).Where(t => t.Kind != LuaTokenKind.Comment).Select(t =>
+        // LuaSyntax emits tokens in source order. Advance one cursor through
+        // whitespace, skipped comments and multiline literals, counting CRLF once.
+        var tokens = LuaSyntax.Parse(text);
+        var result = new List<Lexeme>(tokens.Count);
+        int cursor = 0, line = 1;
+        foreach (var token in tokens)
         {
-            int line = lines.BinarySearch(t.Start);
-            return new Lexeme(t, text.Substring(t.Start, t.Length), line >= 0 ? line + 1 : ~line);
-        }).ToList();
+            if (token.Kind == LuaTokenKind.Comment) continue;
+            for (; cursor < token.Start; cursor++)
+                if (text[cursor] == '\n' || text[cursor] == '\r' && text[cursor + 1] != '\n') line++;
+            result.Add(new(token, text.Substring(token.Start, token.Length), line));
+        }
+        return result;
     }
 
     internal static bool IsGlobalCall(IReadOnlyList<Lexeme> tokens, int index) => index + 1 < tokens.Count && tokens[index + 1].Text == "(" &&

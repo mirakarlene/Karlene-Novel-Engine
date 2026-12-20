@@ -16,7 +16,7 @@ internal static class SceneNavigationSource
 
     internal static Result Read(List<Lexeme> tokens, IReadOnlyList<LuaFunctionDeclaration> functions)
     {
-        var ranges = new List<(int Owner, int Start, int End)>();
+        var ranges = new List<Scope>();
         var used = new HashSet<int>();
         for (int index = 0; index < functions.Count; index++)
         {
@@ -31,7 +31,7 @@ internal static class SceneNavigationSource
             int closing = tokens.FindIndex(opening, token => token.Token.Start == close);
             if (closing < 0) continue;
             int end = BlockEnd(tokens, closing + 1);
-            ranges.Add((index, closing + 1, end < 0 ? tokens.Count : end));
+            ranges.Add(new(closing + 1, end < 0 ? tokens.Count : end, index));
         }
         var shadowed = ShadowedNames(tokens);
         var result = new List<Reference>(); int dynamic = 0;
@@ -39,8 +39,8 @@ internal static class SceneNavigationSource
         {
             var token = tokens[i];
             if (token.Token.Kind == LuaTokenKind.String || tokens[i + 1].Text != "(" || i > 0 && tokens[i - 1].Text is "function" or "." or ":") continue;
-            if (shadowed.Any(local => local.Name == token.Text && i >= local.Start && i < local.End)) continue;
-            int? owner = ranges.Where(range => i >= range.Start && i < range.End).OrderBy(range => range.End - range.Start).Select(range => (int?)range.Owner).FirstOrDefault();
+            if (IsShadowed(shadowed, token.Text, i)) continue;
+            int? owner = Innermost(ranges, i)?.Owner;
             if (token.Text is "goto" or "goto_scene" or "jump" or "call" or "call_scene" or "kne_subsystem")
             {
                 if (i + 3 >= tokens.Count || tokens[i + 3].Text is not (")" or ",")) { dynamic++; continue; }
@@ -56,9 +56,33 @@ internal static class SceneNavigationSource
         return new(result, dynamic);
     }
 
+    private static bool IsShadowed(List<(string Name, int Start, int End)> names, string name, int index)
+    {
+        foreach (var local in names)
+            if (index >= local.Start && index < local.End && local.Name == name) return true;
+        return false;
+    }
+
+    private readonly record struct Scope(int Start, int End, int? Owner = null);
+
+    // Strict comparison keeps the first declaration on ties, like a stable
+    // ordering by span, without sorting and allocating a query for every call.
+    private static Scope? Innermost(List<Scope> ranges, int index)
+    {
+        Scope? match = null;
+        int shortest = int.MaxValue;
+        foreach (var range in ranges)
+            if (index >= range.Start && index < range.End && range.End - range.Start < shortest)
+            {
+                match = range;
+                shortest = range.End - range.Start;
+            }
+        return match;
+    }
+
     private static List<(string Name, int Start, int End)> ShadowedNames(List<Lexeme> tokens)
     {
-        var scopes = new List<(int Start, int End)>();
+        var scopes = new List<Scope>();
         var result = new List<(string, int, int)>();
         for (int i = 0; i < tokens.Count; i++)
         {
@@ -69,7 +93,7 @@ internal static class SceneNavigationSource
             int closing = tokens.FindIndex(opening, token => token.Token.Start == close);
             if (closing < 0) continue;
             int end = BlockEnd(tokens, closing + 1); if (end < 0) end = tokens.Count;
-            scopes.Add((closing + 1, end));
+            scopes.Add(new(closing + 1, end));
             for (int parameter = opening + 1; parameter < closing; parameter++)
                 if (LuaSource.IsIdentifier(tokens[parameter].Text)) result.Add((tokens[parameter].Text, opening + 1, end));
         }
@@ -79,7 +103,8 @@ internal static class SceneNavigationSource
                 int end = BlockEnd(tokens, i + 1);
                 if (tokens[i].Text == "then" && end >= 0) end = BranchEnd(tokens, i + 1, end);
                 if (tokens[i].Text == "repeat" && end >= 0) end = ExpressionEnd(tokens, end + 1);
-                scopes.Add((i + 1, end < 0 ? tokens.Count : end));
+                if (end < 0) end = tokens.Count;
+                scopes.Add(new(i + 1, end));
             }
         for (int i = 0; i + 1 < tokens.Count; i++)
         {
@@ -95,7 +120,7 @@ internal static class SceneNavigationSource
         for (int i = 0; i + 1 < tokens.Count; i++)
         {
             if (tokens[i].Text != "local" || tokens[i].Token.Kind == LuaTokenKind.String) continue;
-            int end = scopes.Where(scope => i >= scope.Start && i < scope.End).OrderBy(scope => scope.End - scope.Start).Select(scope => scope.End).FirstOrDefault(tokens.Count);
+            int end = Innermost(scopes, i)?.End ?? tokens.Count;
             int name = i + 1; bool recursive = tokens[name].Text == "function"; if (recursive) name++;
             var declarations = new List<int>();
             while (name < tokens.Count && LuaSource.IsIdentifier(tokens[name].Text))
@@ -167,11 +192,11 @@ internal static class SceneNavigationSource
             var token = tokens[i]; if (token.Text == "{") tableDepth++; else if (token.Text == "}") tableDepth--;
             if (token.Token.Kind == LuaTokenKind.String)
             {
-                if (i >= 2 && tokens[i - 1].Text == "[" && tokens[i - 2].Text == "_G" && Literal(token, navigation: true) == name && !locals.Any(local => local.Name == "_G" && i >= local.Start && i < local.End)) yield return (token.Token.Start, token.Token.Length, true);
+                if (i >= 2 && tokens[i - 1].Text == "[" && tokens[i - 2].Text == "_G" && Literal(token, navigation: true) == name && !IsShadowed(locals, "_G", i)) yield return (token.Token.Start, token.Token.Length, true);
                 continue;
             }
             bool globalField = i >= 2 && tokens[i - 1].Text == "." && tokens[i - 2].Text == "_G";
-            if (token.Text != name || locals.Any(local => local.Name == (globalField ? "_G" : name) && i >= local.Start && i < local.End)) continue;
+            if (token.Text != name || IsShadowed(locals, globalField ? "_G" : name, i)) continue;
             if (!globalField && i > 0 && tokens[i - 1].Text is "." or ":" or "::" or "goto") continue;
             if (tableDepth > 0 && i + 1 < tokens.Count && tokens[i + 1].Text == "=" && !globalField) continue;
             yield return (token.Token.Start, token.Token.Length, false);
