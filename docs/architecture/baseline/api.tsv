@@ -1668,6 +1668,7 @@ Scripting.Graph	KNE.GraphDocumentData	Public	Field	const System.Int32 KNE.GraphD
 Scripting.Graph	KNE.GraphDocumentData	Public	Field	const System.Int32 KNE.GraphDocumentData.ExtendedBlockLimit
 Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Boolean KNE.GraphDocumentData.IsShader.get
 Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Boolean KNE.GraphDocumentData.IsVisualLua.get
+Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.GraphDocumentData.GetNodes()
 Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.GraphDocumentData.LuaComments.get
 Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Int32 KNE.GraphDocumentData.Version.get
 Scripting.Graph	KNE.GraphDocumentData	Public	Method	System.Int32? KNE.GraphDocumentData.InitPriority.get
@@ -5508,6 +5509,15 @@ Editor+Player	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimat
 Editor+Player	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimation.Duration
 Editor+Player	KNE.VisualAnimation	Public	Property	System.Int64 KNE.VisualAnimation.Version
 Editor+Player	KNE.VisualAnimation	Public	Property	System.String KNE.VisualAnimation.Kind
+Scripting.Compiler	KNE.VisualLuaCompiler	Public	Method	static KNE.GraphDocument KNE.VisualLuaCompiler.ParseSource(System.String)
+Scripting.Compiler	KNE.VisualLuaCompiler	Public	Method	static System.String KNE.VisualLuaCompiler.Compile(KNE.GraphDocumentData, System.Collections.Generic.IDictionary<System.String, System.Int32>?)
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.VisualLuaDraft<TNode>.LuaComments.get
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	System.Collections.Generic.List<TNode> KNE.VisualLuaDraft<TNode>.Nodes.get
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	System.String? KNE.VisualLuaDraft<TNode>.LuaTrailingSource.get
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	static KNE.VisualLuaDraft<TNode> KNE.VisualLuaDraft<TNode>.Parse(System.String)
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.VisualLuaDraft<TNode>.LuaComments
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.Collections.Generic.List<TNode> KNE.VisualLuaDraft<TNode>.Nodes
+Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.String? KNE.VisualLuaDraft<TNode>.LuaTrailingSource
 Editor+Player	KNE.VisualMotion	Public	Method	KNE.VisualMotion KNE.VisualMotion.<Clone>$()
 Editor+Player	KNE.VisualMotion	Public	Method	KNE.VisualMotion.VisualMotion(System.Double, System.Double, System.Double, System.Int64)
 Editor+Player	KNE.VisualMotion	Public	Method	System.Boolean KNE.VisualMotion.Equals(KNE.VisualMotion?)

@@ -80,14 +80,12 @@ Editor	KNE.AnimatedBackground	Infrastructure	KNE.ProjectSnapshots
 Editor+Player	KNE.AnimatedBackground	Infrastructure	KNE.UserSettingsStore
 Editor+Player	KNE.AnimatedBackground	Language	KNE.CompiledShaderGraph
 Editor	KNE.AnimatedBackground	Language	KNE.FormulaLibrary
-Editor+Player	KNE.AnimatedBackground	Language	KNE.LuaCommentAnchors
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNode
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ScriptNodeFactory
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ShaderGraphCompiler
 Editor+Player	KNE.AnimatedBackground	Language	KNE.ShaderLibrary
 Editor+Player	KNE.AnimatedBackground	Language	KNE.SystemBlocks
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua
-Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLua.Reader
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualLuaCatalog
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript
 Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript.HostCompiler
@@ -204,6 +202,9 @@ Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournalSnapshot
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.BracketRenderer
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.SyntaxColors
+Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.LuaCommentAnchors
+Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.VisualLuaDraft<TNode>
+Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.VisualLuaDraft<TNode>.Reader
 Editor+Player	KNE.OpenAlTrack	Player	KNE.OpenAlTrack
 Editor+Player	KNE.OpenAlTrack	Player	KNE.OpenAlTrack.CurrentDevice
 Player	KNE.ProjectLifecycleEditor	Editor	KNE.ProjectLifecycleEditor

@@ -1,10 +1,11 @@
 Build	Id	Size	Areas	SourceOwner	Source	Target	At
-Player	KNE.AnimatedBackground	142	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
-Editor	KNE.AnimatedBackground	195	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
+Player	KNE.AnimatedBackground	140	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
+Editor	KNE.AnimatedBackground	193	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
 Player	KNE.BlockLibraryPreferenceStore	3	Editor	Editor	KNE.BlockLibraryPreferenceStore	KNE.BlockLibraryPreferences	Editor/Blocks/BlockLibraryPreferences.cs:52
 Scripting.Graph	KNE.CalculationRules	2	Scripting.Graph	Scripting.Graph	KNE.CalculationRules	KNE.CalculationRules.Parser	CalculationRules.cs:71
 Editor+Player	KNE.DialogueJournal	2	Runtime	Runtime	KNE.DialogueJournal	KNE.DialogueJournalSnapshot	Runtime/Narrative/DialogueJournal.cs:57
 Editor+Player	KNE.KrlCodeEditor	3	Language	Language	KNE.KrlCodeEditor	KNE.KrlCodeEditor.BracketRenderer	Language/KrlCodeEditor.cs:43
+Scripting.Compiler	KNE.LuaCommentAnchors	3	Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	KNE.VisualLuaDraft<TNode>	LuaCommentAnchors.cs:12
 Editor+Player	KNE.OpenAlTrack	2	Player	Player	KNE.OpenAlTrack	KNE.OpenAlTrack.CurrentDevice	Player/OpenAlTrack.cs:61
 Player	KNE.ProjectLifecycleEditor	2	Editor	Editor	KNE.ProjectLifecycleEditor	KNE.ProjectMetadataEditor	Editor/Workspace/ProjectLifecycleEditor.cs:85
 Player	KNE.ProjectTranslationsWindow	2	Editor	Editor	KNE.ProjectTranslationsWindow	KNE.ProjectTranslationsWindow.Row	Editor/Dialogs/ProjectTranslationsWindow.xaml.cs:51

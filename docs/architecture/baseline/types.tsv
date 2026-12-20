@@ -303,7 +303,6 @@ Editor+Player	Language	KNE.KrlCodeEditor.BracketRenderer	Private	-	Language/KrlC
 Editor+Player	Language	KNE.KrlCodeEditor.SimpleSegment	Private	-	Language/KrlCodeEditor.cs
 Editor+Player	Language	KNE.KrlCodeEditor.SyntaxColors	Private	-	Language/KrlCodeEditor.cs
 Editor+Player	Language	KNE.LuaCaptions	Internal	-	Language/Visual/VisualLuaCatalog.cs
-Editor+Player	Language	KNE.LuaCommentAnchors	Internal	-	Language/Visual/LuaCommentPlacement.cs
 Editor+Player	Language	KNE.ScriptNode	Public	-	Language/Visual/VisualScript.cs
 Editor+Player	Language	KNE.ScriptNodeFactory	Internal	-	Language/Visual/ScriptNodeFactory.cs
 Editor+Player	Language	KNE.ScriptOption	Public	-	Language/Visual/VisualScript.cs
@@ -316,7 +315,6 @@ Editor+Player	Language	KNE.SystemBlocks	Internal	-	Language/Logic/SystemBlocks.c
 Editor+Player	Language	KNE.TriggerBlock	Internal	-	Language/Visual/TriggerBlocks.cs
 Editor+Player	Language	KNE.TriggerBlocks	Internal	-	Language/Visual/TriggerBlocks.cs
 Editor+Player	Language	KNE.VisualLua	Internal	-	Language/Visual/VisualLua.cs
-Editor+Player	Language	KNE.VisualLua.Reader	Private	-	Language/Visual/VisualLua.cs
 Editor+Player	Language	KNE.VisualLuaCatalog	Internal	-	Language/Visual/VisualLuaCatalog.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.Adapter.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.Compiler.cs
@@ -616,6 +614,7 @@ Editor+Player	Runtime	KNE.WorkerMessage	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.WorkerRequest	Internal	-	Runtime/Worker/LuaWorker.cs
 Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	Internal	-	LuaCommentAnchors.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral	Public	-	LuaLiteral.cs
 Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompilation	Public	-	ScriptCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.Commands.cs
@@ -623,6 +622,9 @@ Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompil
 Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.Validation.cs
 Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler	Public	yes	ScriptCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.SystemCallCompiler	Public	-	SystemCallCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.VisualLuaCompiler	Public	-	VisualLuaCompiler.cs
+Scripting.Compiler	Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	-	VisualLuaDraft.cs
+Scripting.Compiler	Scripting.Compiler	KNE.VisualLuaDraft<TNode>.Reader	Private	-	VisualLuaDraft.cs
 Scripting.Graph	Scripting.Graph	KNE.BoundLogic	Public	-	LogicRules.cs
 Scripting.Graph	Scripting.Graph	KNE.CalculationRules	Public	-	CalculationRules.cs
 Scripting.Graph	Scripting.Graph	KNE.CalculationRules.Parser	Private	-	CalculationRules.cs
@@ -813,6 +815,7 @@ Tests	Tests	KNE.Tests.Phase2.GraphBoundaryTests	Public	-	Phase2/GraphBoundaryTes
 Tests	Tests	KNE.Tests.Phase2.GraphDocumentTests	Public	-	Phase2/GraphDocumentTests.cs
 Tests	Tests	KNE.Tests.Phase2.GraphMeasurements	Internal	-	Phase2/GraphMeasurements.cs
 Tests	Tests	KNE.Tests.Phase2.ScriptCompilerTests	Public	-	Phase2/ScriptCompilerTests.cs
+Tests	Tests	KNE.Tests.Phase2.VisualLuaCompilerTests	Public	-	Phase2/VisualLuaCompilerTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

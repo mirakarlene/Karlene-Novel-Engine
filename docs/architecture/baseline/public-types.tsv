@@ -418,6 +418,8 @@ Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompilation
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.ScriptCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.SystemCallCompiler
+Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.VisualLuaCompiler
+Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.VisualLuaDraft<TNode>
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.BoundLogic
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.CalculationRules
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.CalculationSettings

@@ -244,7 +244,6 @@ Editor+Player	Language/KrlCodeEditor.cs
 Editor+Player	Language/Logic/SystemBlocks.cs
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language/Shaders/ShaderLibrary.cs
-Editor+Player	Language/Visual/LuaCommentPlacement.cs
 Editor+Player	Language/Visual/ScriptNodeFactory.cs
 Editor+Player	Language/Visual/TriggerBlocks.cs
 Editor+Player	Language/Visual/VisualLua.cs
@@ -261,6 +260,7 @@ Scripting.Graph	LogicSettings.cs
 Tests	LogicTextRuntimeTests.cs
 Scripting.Graph	LuaBlockSettings.cs
 Scripting.Graph	LuaCommands.cs
+Scripting.Compiler	LuaCommentAnchors.cs
 Tests	LuaErrorReportTests.cs
 Scripting.Syntax	LuaIndentation.cs
 Scripting.Compiler	LuaLiteral.cs
@@ -293,6 +293,7 @@ Tests	Phase2/GraphBoundaryTests.cs
 Tests	Phase2/GraphDocumentTests.cs
 Tests	Phase2/GraphMeasurements.cs
 Tests	Phase2/ScriptCompilerTests.cs
+Tests	Phase2/VisualLuaCompilerTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs
@@ -552,6 +553,8 @@ Tests	TextInputRuntimeTests.cs
 Scripting.Graph	TextInputSettings.cs
 Tests	TriggerAndSubsystemRuntimeTests.cs
 Scripting.Graph	TriggerData.cs
+Scripting.Compiler	VisualLuaCompiler.cs
+Scripting.Compiler	VisualLuaDraft.cs
 Tests	VisualLuaTests.cs
 Tests	VisualScriptTests.cs
 Tests	WavePostProcessingTests.cs

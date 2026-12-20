@@ -57,7 +57,7 @@
 
 ## Компоненты внутри областей
 
-Крупнейшая компонента `KNE.AnimatedBackground` охватывает 195 типов редактора и 142 типа плеера. В 2.4 из компоненты обоих хостов вышел `LogicCompiler`, добавился `VisualScript.HostCompiler`. В редакторе также добавился `ProjectGraphSource`. Начальная связь для проверки в обеих сборках — `EngineLaunch → App`. После её отделения нужно повторно проверить пути через `GameBuildExporter`, `StandalonePlayer` и `SyntaxCheckSession`. Начинать выделение библиотек можно с групп, не требующих полного разрыва этой компоненты.
+Крупнейшая компонента `KNE.AnimatedBackground` охватывает 193 типа редактора и 140 типов плеера. В [2.5](visual-lua.md) из неё вышли `VisualLua.Reader` и `LuaCommentAnchors`. В 2.4 из компоненты обоих хостов вышел `LogicCompiler`, добавился `VisualScript.HostCompiler`. В редакторе также добавился `ProjectGraphSource`. Начальная связь для проверки в обеих сборках — `EngineLaunch → App`. После её отделения нужно повторно проверить пути через `GameBuildExporter`, `StandalonePlayer` и `SyntaxCheckSession`. Начинать выделение библиотек можно с групп, не требующих полного разрыва этой компоненты.
 
 Остальные компоненты локальны для одной области. Их можно переносить вместе до появления реального требования разделять типы. После выделения синтаксиса группы `CalculationCompiler` и `KrlCodeEditor` вышли из крупнейшей компоненты редактора. В [KNE.Diagnostics](diagnostics.md) сохранилась взаимная связь `StartupTrace` и `StartupScope`. Этап создаёт трассу дочерних операций, а трасса открывает следующий этап. Обратная ссылка `Timing` на `RuntimeProfile` устранена. Завершение замера передаёт событие внутреннему провайдеру `RuntimeEvents`.
 
@@ -71,6 +71,7 @@
 | Runtime | TriggerSettings ↔ TriggerSignal | Данные уже в Graph. Сопоставление сигналов и разбор сочетаний WPF остаются у хоста |
 | Editor | WindowsFileIcons ↔ IconHandle | Оставить владение нативным дескриптором в платформенном адаптере |
 | Scripting.Graph | CalculationRules ↔ Parser | Оставить парсер с правилами проверки. В компилятор передавать разобранное выражение |
+| Scripting.Compiler | VisualLuaDraft, Reader, LuaCommentAnchors | Парсер заполняет черновик, затем извлекаются комментарии. Все три типа принадлежат одной библиотеке. Обратных ссылок на приложение нет |
 | Language | KrlCodeEditor → BracketRenderer | Оставить интеграцию AvalonEdit и визуальные части в редакторе |
 | Editor | BlockLibraryPreferenceStore → BlockLibraryPreferences | Передавать снимок предпочтений без вызовов UI из хранилища |
 | Editor | ProjectLifecycleEditor ↔ ProjectMetadataEditor | Общие проверки и привязки полей отделить от контролов |

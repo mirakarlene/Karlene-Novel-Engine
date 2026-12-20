@@ -16,12 +16,15 @@ Player	src/KNE.Projects/ProjectConfiguration.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs
+Player	src/KNE.Scripting.Compiler/LuaCommentAnchors.cs
 Player	src/KNE.Scripting.Compiler/LuaLiteral.cs
 Player	src/KNE.Scripting.Compiler/ScriptCompiler.Commands.cs
 Player	src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs
 Player	src/KNE.Scripting.Compiler/ScriptCompiler.Validation.cs
 Player	src/KNE.Scripting.Compiler/ScriptCompiler.cs
 Player	src/KNE.Scripting.Compiler/SystemCallCompiler.cs
+Player	src/KNE.Scripting.Compiler/VisualLuaCompiler.cs
+Player	src/KNE.Scripting.Compiler/VisualLuaDraft.cs
 Player	src/KNE.Scripting.Graph/CalculationRules.cs
 Player	src/KNE.Scripting.Graph/CalculationSettings.cs
 Player	src/KNE.Scripting.Graph/ChoiceRequest.cs
@@ -244,7 +247,6 @@ Player	src/KNE/Language/KrlCodeEditor.cs
 Player	src/KNE/Language/Logic/SystemBlocks.cs
 Player	src/KNE/Language/Shaders/ShaderGraphCompiler.cs
 Player	src/KNE/Language/Shaders/ShaderLibrary.cs
-Player	src/KNE/Language/Visual/LuaCommentPlacement.cs
 Player	src/KNE/Language/Visual/ScriptNodeFactory.cs
 Player	src/KNE/Language/Visual/TriggerBlocks.cs
 Player	src/KNE/Language/Visual/VisualLua.cs

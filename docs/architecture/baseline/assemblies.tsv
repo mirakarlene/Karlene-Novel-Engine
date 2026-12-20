@@ -56,7 +56,7 @@ Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
 Assets+Core+Diagnostics+Editor+KNE.Projects+Player+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Tests	System.Runtime	11.0.0.0
-Editor+Player+Scripting.Graph+Tests	System.Runtime.InteropServices	11.0.0.0
+Editor+Player+Scripting.Compiler+Scripting.Graph+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0
 Editor+Player+Tests	System.Security.Cryptography	11.0.0.0
