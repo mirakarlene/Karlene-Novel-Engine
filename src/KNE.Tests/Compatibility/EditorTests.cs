@@ -101,4 +101,74 @@ public sealed class EditorTests
             foreach (var next in Children(child)) yield return next;
         }
     }
+
+    [Fact]
+    public Task Phase2_EmptyAnswerKeepsItsBranchFromDraftToSavedDiagnosticAndPlayer() => Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("D");
+        var project = await copy.LoadAsync();
+        var original = File.ReadAllBytes(project.MainScenePath);
+        var window = new MainWindow();
+        try
+        {
+            await Invoke(window, "OpenProjectAsync", copy.Root, false);
+            await Invoke(window, "OpenScriptAsync", project.MainScenePath);
+            var editor = (ScriptEditor)Assert.Single(Find<TabControl>(window, "DocumentTabs").Items.Cast<TabItem>()).Tag;
+            editor.SelectGraphBlocks(["answer"]);
+            var row = Find<StackPanel>(editor, "ChoiceRows").Children[0];
+            var input = Children(row).OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == "Вариант 1");
+            CheckAnswer(editor, "Начало");
+            input.Text = "";
+            CheckAnswer(editor, "");
+            Assert.True(editor.ConnectGraphPorts("answer", 0, "answer", 1));
+            CheckMoved(editor.Document!.Graph!);
+            var ports = Children(Find<Canvas>(editor, "GraphCanvas")).OfType<GraphPort>();
+            Assert.Equal("", ports.Single(p => p.NodeId == "answer" && p.OutputIndex == 1).Content);
+
+            // The preview owns the draft, whereas analysis must still see both
+            // original labels on disk until the user actually saves the graph.
+            editor.SelectGraphBlocks(["line1"]);
+            var target = await editor.CapturePreviewAsync(false, default);
+            Assert.Equal("line1", target!.NodeId);
+            await using (var preview = new EditorPreview(project, _ => { }))
+            {
+                await preview.SeekAsync(target);
+                Assert.Equal(new[] { "Середина", "" }, preview.Story.Options);
+                await preview.ChooseAsync(2);
+                Assert.True(preview.Reached);
+                Assert.Equal("Строка 1", preview.Story.Text);
+            }
+            Assert.DoesNotContain((await ProjectAnalyzer.AnalyzeAsync(copy.Root)).Findings, f => f.Code == "KNE309");
+            Assert.Equal(original, File.ReadAllBytes(project.MainScenePath));
+
+            await editor.SaveAsync();
+            var saved = VisualScript.Parse(File.ReadAllText(project.MainScenePath));
+            CheckMoved(saved);
+            var issue = Assert.Single((await ProjectAnalyzer.AnalyzeAsync(copy.Root)).Findings, f => f.Code == "KNE309");
+            Assert.Equal((ProjectDiagnosticSeverity.Information, "game/scenes/main.knegraph", "answer"),
+                (issue.Severity, issue.File, issue.BlockId));
+            Assert.Equal("Оставлен пустой вариант ответа", issue.Message);
+            var reloaded = await copy.LoadAsync();
+            var frame = FrameCatalog.Load(reloaded).Entries.Single(e => e.File == issue.File && e.NodeId == issue.BlockId);
+            Assert.Equal(frame.Identity, issue.Frame);
+            Assert.Contains("kne_runtime_node(\"answer\")", saved.Compile().ReplaceLineEndings("\n").Split('\n')[frame.Line - 1]);
+
+            await using var player = new ProcessGameSession(reloaded, _ => { });
+            await player.StartAsync();
+            Assert.Equal(issue.Frame, player.Story.Identity);
+            Assert.Equal(new[] { "Середина", "" }, player.Story.Options);
+            await player.ChooseAsync(2);
+            Assert.Equal("line1", player.Story.Identity!.BlockId);
+            Assert.Equal("Строка 1", player.Story.Text);
+        }
+        finally { window.Close(); }
+
+        static void CheckMoved(VisualScript graph)
+        {
+            var outputs = graph.Nodes.Single(n => n.Id == "answer").Outputs().ToArray();
+            Assert.Equal(2, outputs.Length);
+            Assert.Equal(("Середина", "line101"), outputs[0]);
+            Assert.Equal(("", "line1"), outputs[1]);
+        }
+    });
 }
