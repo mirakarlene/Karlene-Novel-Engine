@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Text.Json;
+using static KNE.LuaAnalysisSyntax;
 
 namespace KNE;
 
-public static partial class ProjectAnalyzer
+internal static class GameTextSource
 {
+    internal static IEnumerable<string> InputTexts(TextInputSettings input) =>
+        [input.Prompt, input.Placeholder, input.FailureMessage];
+
     internal static IReadOnlyList<GameTextEntry> ReadLuaGameText(string source, string file)
     {
         var tokens = Lex(source);
@@ -49,7 +53,7 @@ public static partial class ProjectAnalyzer
                     break;
                 case "text_input":
                     if (Read<TextInputSettings>(first) is { } input)
-                        foreach (string text in GameTextCatalog.InputTexts(input)) Add(GameTextCategory.Interface, text);
+                        foreach (string text in InputTexts(input)) Add(GameTextCategory.Interface, text);
                     break;
                 case "register_character" or "update_character":
                     Add(GameTextCategory.Other, Read<CharacterProfile>(first)?.Name);

@@ -3,32 +3,26 @@
 
 using System.IO;
 using System.Text.Json;
-using System.Windows.Media.Imaging;
 
 namespace KNE;
 
 public static partial class ProjectAnalyzer
 {
-    private enum AssetKind { Image, Audio, Script }
-
-    private sealed class AssetAnalysis(string root, List<ProjectDiagnostic> findings)
+    private sealed class AssetAnalysis(IAnalysisInput input, List<ProjectDiagnostic> findings)
     {
-        private readonly Dictionary<string, (int Width, int Height)> dimensions = new(StringComparer.OrdinalIgnoreCase);
-
         internal void Check(AssetKind kind, string path, int? line, string resource, string? block = null)
         {
             try
             {
-                string full = PathSafety.ResolveRelative(root, resource);
-                if (kind == AssetKind.Script) full = PathSafety.EnsureInside(root, VisualLua.ResolveTwin(full));
-                if (!File.Exists(full))
+                var size = input.Asset(kind, resource);
+                if (!size.Exists)
                     Add(kind == AssetKind.Script ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error,
                         "KNE302", "Не найден ресурс с буквальным путём: " + resource);
                 else if (kind == AssetKind.Audio)
                 {
                     // Report missing files first and unsupported formats as warnings.
                     // Resolve would reject the format before checking existence.
-                    string extension = Path.GetExtension(full);
+                    string extension = Path.GetExtension(resource);
                     if (!ResourcePaths.IsAudioExtension(extension))
                         Add(ProjectDiagnosticSeverity.Warning, "KNE321", "Неподдерживаемый формат аудио: " + resource);
                     else if (extension.Equals(".wav", StringComparison.OrdinalIgnoreCase))
@@ -36,7 +30,6 @@ public static partial class ProjectAnalyzer
                 }
                 else if (kind == AssetKind.Image)
                 {
-                    if (!dimensions.TryGetValue(full, out var size)) dimensions.Add(full, size = ReadSize(full));
                     if (size.Width > 4096 || size.Height > 4096)
                         Add(ProjectDiagnosticSeverity.Warning, "KNE325", $"Изображение {size.Width}×{size.Height} превышает 4096 пикселей по одной из сторон: {resource}");
                 }
@@ -46,19 +39,6 @@ public static partial class ProjectAnalyzer
 
             void Add(ProjectDiagnosticSeverity severity, string code, string message) =>
                 findings.Add(new(severity, code, path, line, message, block));
-        }
-
-        private static (int Width, int Height) ReadSize(string path)
-        {
-            try
-            {
-                // Inspect dimensions through WIC without creating a decoded copy of the image.
-                using var stream = File.OpenRead(path);
-                var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames.FirstOrDefault();
-                return frame == null ? default : (frame.PixelWidth, frame.PixelHeight);
-            }
-            catch (Exception error) when (error is IOException or NotSupportedException or FormatException or UnauthorizedAccessException or InvalidOperationException)
-            { return default; }
         }
     }
 

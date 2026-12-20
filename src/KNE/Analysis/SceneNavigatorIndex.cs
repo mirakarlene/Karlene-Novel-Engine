@@ -12,25 +12,23 @@ public sealed record SceneNavigationIndex(IReadOnlyList<SceneNavigationNode> Nod
 {
     /// <summary>Reads saved or open scene sources and compiles syntax in isolation. Never invokes project or plugin code.</summary>
     public static Task<SceneNavigationIndex> BuildAsync(ProjectInfo project, IReadOnlyDictionary<string, string>? openSources = null, CancellationToken token = default)
-        => Task.Run(() => BuildCoreAsync(project, openSources, token), token);
+        => Task.Run(() => BuildCoreAsync(project, ProjectLoader.EnumerateFiles(project.Path, token).Files, openSources, token), token);
 
     private sealed record Reference(string Source, string Target, string Kind, bool Path = false, bool Required = true);
 
-    private static async Task<SceneNavigationIndex> BuildCoreAsync(ProjectInfo project, IReadOnlyDictionary<string, string>? openSources, CancellationToken token)
+    internal static async Task<SceneNavigationIndex> BuildCoreAsync(ProjectInfo project, IReadOnlyList<string> saved, IReadOnlyDictionary<string, string>? openSources, CancellationToken token)
     {
         var nodes = new List<SceneNavigationNode>();
         var references = new List<Reference>();
         var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         int dynamic = 0;
-        var paths = ProjectLoader.EnumerateFiles(project.Path, token).Files.Concat(openSources?.Keys ?? [])
-            .Where(path => Path.GetExtension(path).Equals(".krl", StringComparison.OrdinalIgnoreCase) || ScriptDocument.IsVisualPath(path))
-            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(path => path, StringComparer.OrdinalIgnoreCase);
+        var sources = new ProjectSources(project.Path, openSources);
+        var paths = sources.Paths(saved, path => Path.GetExtension(path).Equals(".krl", StringComparison.OrdinalIgnoreCase) || ScriptPaths.IsVisualPath(path));
         await using var syntax = new SyntaxCheckSession();
         foreach (string candidate in paths)
         {
             token.ThrowIfCancellationRequested();
-            string full = PathSafety.EnsureInside(project.Path, candidate);
-            string file = Path.GetRelativePath(project.Path, full).Replace('\\', '/');
+            string file = Path.GetRelativePath(project.Path, candidate).Replace('\\', '/');
             var fileErrors = new List<string>(); errors[file] = fileErrors;
             int first = nodes.Count;
             SceneNavigationNode Add(string name, int line)
@@ -39,10 +37,8 @@ public sealed record SceneNavigationIndex(IReadOnlyList<SceneNavigationNode> Nod
             }
             try
             {
-                if (File.Exists(full) && new FileInfo(full).Length > 8 * 1024 * 1024) throw new InvalidDataException("Сценарий больше 8 МБ.");
-                string source = openSources?.GetValueOrDefault(full) ?? ScriptProtection.ReadText(full);
-                if (source.Length > 8 * 1024 * 1024) throw new InvalidDataException("Сценарий больше 8 МБ.");
-                if (ScriptDocument.IsVisualPath(full))
+                string source = sources.Read(candidate, checkSize: true);
+                if (ScriptPaths.IsVisualPath(candidate))
                 {
                     var graph = VisualScript.Parse(source); var entry = Add(graph.FunctionName, 1);
                     foreach (var block in graph.Nodes)

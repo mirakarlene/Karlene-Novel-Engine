@@ -109,6 +109,17 @@ internal static class GraphMeasurements
             }
         }
 
+        // All input tasks complete synchronously. Measure just D's main scene,
+        // without filesystem access, frame allocation, native code or IPC.
+        var memory = new AnalysisInputTests.MemoryInput(new() { ["main.knegraph"] = text });
+        Measure("D.analysis.memory", () =>
+        {
+            memory.Events.Clear();
+            var task = ProjectAnalyzer.AnalyzeInputsAsync(memory, default);
+            if (!task.IsCompleted) throw new InvalidOperationException("Memory input must not switch threads.");
+            return task.GetAwaiter().GetResult();
+        });
+
         var path = Path.Combine(Directory.CreateTempSubdirectory("kne-phase2-times-").FullName, "samples.json");
         File.WriteAllText(path, JsonSerializer.Serialize(new
         {

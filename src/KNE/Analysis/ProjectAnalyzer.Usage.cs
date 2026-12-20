@@ -3,6 +3,7 @@
 
 using System.IO;
 using System.Text.Json;
+using static KNE.LuaAnalysisSyntax;
 
 namespace KNE;
 
@@ -22,9 +23,12 @@ public static partial class ProjectAnalyzer
                 $"«{block.Title}» обращается к браузеру, буферу обмена или файловой системе устройства. Проверьте разрешения проекта и необходимые пути.", id));
     }
 
-    private static void AnalyzeSceneReachability(EntryPoints? entries, List<Function> functions, List<Source> sources,
+    private static void AnalyzeSceneReachability(EntryPoints? entries, ScriptIndex scripts,
         Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs, List<ProjectDiagnostic> findings, CancellationToken token)
     {
+        // A computed dispatch can reach any scene.
+        if (scripts.DynamicNavigation) return;
+        var functions = scripts.Functions;
         var byName = functions.ToLookup(function => function.Name, StringComparer.Ordinal);
         var byFile = functions.ToLookup(function => function.Path, StringComparer.OrdinalIgnoreCase);
         var entryFiles = ProjectLifecycle.Paths(entries).Concat(new[] { entries?.MainScene, entries?.InitScript }.OfType<string>())
@@ -51,21 +55,13 @@ public static partial class ProjectAnalyzer
             }
         }
 
-        foreach (var source in sources)
+        var owners = functions.ToLookup(f => (f.Path, f.Name, f.Line));
+        foreach (var (path, owner, reference) in scripts.Links)
         {
             token.ThrowIfCancellationRequested();
-            var declarations = LuaSource.Functions(source.Text);
-            var owners = byFile[source.Path].ToLookup(function => (function.Name, function.Line));
-            var navigation = SceneNavigationSource.Read(source.Text, declarations);
-            // A computed dispatch may reach any scene. A static advisory must not claim it is unused.
-            if (navigation.Dynamic > 0 || source.Tokens.Any(token => token.Text is "_G" or "_ENV" or "load" or "dofile" or "loadfile")) return;
-            foreach (var reference in navigation.References)
-            {
-                var destinations = reference.Path ? byFile[NormalizeReferencePath(reference.Target)] : byName[reference.Target];
-                if (!reference.Required && !destinations.Any() && reference.Kind is "call" or "call_scene" or "goto" or "goto_scene" or "jump") return;
-                var owner = reference.Owner is int index ? declarations[index] : null;
-                Link(owner == null ? null : owners[(owner.Name, owner.Line)].FirstOrDefault(), destinations);
-            }
+            var destinations = reference.Path ? byFile[NormalizeReferencePath(reference.Target)] : byName[reference.Target];
+            if (!reference.Required && !destinations.Any() && reference.Kind is "call" or "call_scene" or "goto" or "goto_scene" or "jump") return;
+            Link(owner == null ? null : owners[(path, owner.Name, owner.Line)].FirstOrDefault(), destinations);
         }
 
         var reachable = new HashSet<Function>();
@@ -75,7 +71,7 @@ public static partial class ProjectAnalyzer
                 foreach (var target in destinations) pending.Push(target);
 
         foreach (var function in functions.Where(function => !reachable.Contains(function) &&
-                     (ScriptDocument.IsVisualPath(function.Path) || Path.GetExtension(function.Path).Equals(".krl", StringComparison.OrdinalIgnoreCase))))
+                     (ScriptPaths.IsVisualPath(function.Path) || Path.GetExtension(function.Path).Equals(".krl", StringComparison.OrdinalIgnoreCase))))
             findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE307", function.Path, function.Line,
                 $"Сцена {function.Name}() недостижима из точек входа проекта."));
     }

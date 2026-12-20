@@ -39,7 +39,13 @@ public sealed class FrameCatalog
     /// <summary>Builds an in-memory catalog. Previewing never creates or updates project files.</summary>
     public static FrameCatalog Load(ProjectInfo project, GameScripts? scripts = null, EditorPreviewSource? editorSource = null)
     {
-        string path = PathSafety.ResolveRelative(project.Path, "engine/frame-ids.json");
+        var previous = ReadRegistry(project.Path);
+        return Build(project.Path, previous, Discover(project, scripts, editorSource).ToArray());
+    }
+
+    private static IReadOnlyList<FrameEntry> ReadRegistry(string root)
+    {
+        string path = PathSafety.ResolveRelative(root, "engine/frame-ids.json");
         IReadOnlyList<FrameEntry> previous = Array.Empty<FrameEntry>();
         if (System.IO.File.Exists(path))
         {
@@ -54,7 +60,11 @@ public sealed class FrameCatalog
             }
             catch (JsonException error) { throw new InvalidDataException("Некорректный реестр ID фреймов: engine/frame-ids.json.", error); }
         }
-        var candidates = Discover(project, scripts, editorSource).ToArray();
+        return previous;
+    }
+
+    private static FrameCatalog Build(string root, IReadOnlyList<FrameEntry> previous, Candidate[] candidates, CancellationToken token = default)
+    {
         if (candidates.Length > MaximumEntries) throw new InvalidDataException("Допускается не более 100000 команд проекта.");
         var currentKeys = candidates.Select(candidate => candidate.Key).ToHashSet(StringComparer.Ordinal);
         var retained = previous.Where(entry => currentKeys.Contains(entry.Key)).ToDictionary(entry => entry.Key, StringComparer.Ordinal);
@@ -66,6 +76,7 @@ public sealed class FrameCatalog
         var nextLocals = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var candidate in candidates)
         {
+            token.ThrowIfCancellationRequested();
             FrameIdentity identity;
             if (retained.TryGetValue(candidate.Key, out var existing))
             {
@@ -85,7 +96,7 @@ public sealed class FrameCatalog
             entries.Add(new(candidate.Key, candidate.File, candidate.Function, candidate.FunctionLine, candidate.Line,
                 candidate.NodeId, candidate.HasText, identity));
         }
-        return new(project.Path, entries.AsReadOnly());
+        return new(root, entries.AsReadOnly());
     }
 
     /// <summary>Persists a compact registry after an explicit project/document save; deleted IDs become available.</summary>
@@ -251,9 +262,7 @@ public sealed class FrameCatalog
                     }
                 }
                 catch (InvalidDataException) { }
-                foreach (var node in file.Graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))
-                    yield return new(Key(file.Path, file.Graph.FunctionName, "node:" + node.Id), file.Path, file.Graph.FunctionName,
-                        2, lines?.GetValueOrDefault(node.Id, 1) ?? 1, node.Id, node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
+                foreach (var candidate in GraphEntries(file.Path, file.Graph, lines)) yield return candidate;
                 continue;
             }
             if (ScriptDocument.IsVisualPath(file.Path) && file.Source.StartsWith("-- Сгенерировано из блок-схемы KNE.", StringComparison.Ordinal))
@@ -267,6 +276,48 @@ public sealed class FrameCatalog
             try { prepared = StartupScripts.Declaration(file.Source).Source; }
             catch (InvalidDataException) { prepared = file.Source; } // IDs remain available while an init declaration is being repaired.
             foreach (var candidate in CodeEntries(file.Path, LuaSource.Prepare(prepared))) yield return candidate;
+        }
+    }
+
+    private static IEnumerable<Candidate> GraphEntries(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines)
+    {
+        foreach (var node in graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))
+            yield return new(Key(path, graph.FunctionName, "node:" + node.Id), path, graph.FunctionName,
+                2, lines?.GetValueOrDefault(node.Id, 1) ?? 1, node.Id, node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
+    }
+
+    // Analysis already has prepared chunks and node lines. Keep only the identity
+    // candidates and restore Discover's ordinal file order before allocating IDs.
+    internal sealed class AnalysisBuilder
+    {
+        private readonly SortedDictionary<string, List<Candidate>> files = new(StringComparer.Ordinal);
+        private int count;
+
+        internal void AddCode(string path, string prepared, CancellationToken token) =>
+            Add(path, CodeEntries(path, prepared), token);
+
+        internal void AddGraph(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines, CancellationToken token) =>
+            Add(path, GraphEntries(path, graph, lines), token);
+
+        private void Add(string path, IEnumerable<Candidate> candidates, CancellationToken token)
+        {
+            if (count > MaximumEntries) return;
+            var entries = new List<Candidate>();
+            foreach (var candidate in candidates)
+            {
+                token.ThrowIfCancellationRequested();
+                if (++count > MaximumEntries) { files.Clear(); return; }
+                entries.Add(candidate);
+            }
+            if (entries.Count > 0) files.Add(path.Replace('/', Path.DirectorySeparatorChar), entries);
+        }
+
+        internal FrameCatalog? Finish(string root, bool complete, CancellationToken token)
+        {
+            var previous = ReadRegistry(root);
+            if (!complete) return null;
+            if (count > MaximumEntries) throw new InvalidDataException("Допускается не более 100000 команд проекта.");
+            return Build(root, previous, files.Values.SelectMany(entries => entries).ToArray(), token);
         }
     }
 

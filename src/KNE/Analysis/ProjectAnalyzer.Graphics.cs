@@ -7,17 +7,17 @@ namespace KNE;
 
 public static partial class ProjectAnalyzer
 {
-    private static void AnalyzeGraphics(string root, List<ProjectDiagnostic> findings)
+    private static void AnalyzeGraphics(IAnalysisInput input, List<ProjectDiagnostic> findings)
     {
         const string path = "engine/performance.json";
         try
         {
-            var settings = PerformanceSettingsStore.LoadProject(root);
-            if (settings.RenderProxy == "veldrid" || settings.Graphics.MsaaSamples == 0) return;
-            string label = ProjectPerformanceSettings.RenderProxies.Single(option => option.Value == settings.RenderProxy).Label;
-            string message = settings.RenderProxy == "skia" && settings.SkiaBackend == "cpu"
+            var settings = input.Graphics();
+            if (settings.Proxy == "veldrid" || settings.Samples == 0) return;
+            string label = settings.Label;
+            string message = settings.Proxy == "skia" && settings.Backend == "cpu"
                 ? $"{label} в режиме CPU не поддерживает MSAA. Для подготовки графики будет использован Veldrid."
-                : $"{label} требует поддержки MSAA ×{settings.Graphics.MsaaSamples} в OpenGL. Если драйвер её не предоставляет, KNE перейдёт на Veldrid.";
+                : $"{label} требует поддержки MSAA ×{settings.Samples} в OpenGL. Если драйвер её не предоставляет, KNE перейдёт на Veldrid.";
             findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE306", path, null, message));
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)

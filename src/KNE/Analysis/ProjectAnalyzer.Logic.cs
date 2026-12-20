@@ -4,6 +4,7 @@
 using System.Text;
 using System.Text.Json;
 using static KNE.ProjectDiagnosticSeverity;
+using static KNE.LuaAnalysisSyntax;
 
 namespace KNE;
 

@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static KNE.LuaAnalysisSyntax;
 
 namespace KNE;
 
@@ -133,23 +134,5 @@ public static partial class ProjectAnalyzer
 
         private void LongPause(string path, int? line, string? block) =>
             findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE701", path, line, "Пауза в тексте больше 60 секунд.", block));
-    }
-
-    private static List<string?> LiteralArguments(IReadOnlyList<Lexeme> tokens, int opening)
-    {
-        var arguments = new List<string?>();
-        if (tokens[opening].Token.Partner is not int end) return arguments;
-        int start = opening + 1;
-        for (int i = start; i < tokens.Count && tokens[i].Token.Start <= end; i++)
-        {
-            if (tokens[i].Token.Start == end || tokens[i].Text == ",")
-            {
-                if (start < i) arguments.Add(i == start + 1 ? Literal(tokens[start]) : null);
-                start = i + 1;
-            }
-            else if (tokens[i].Text is "(" or "[" or "{" && tokens[i].Token.Partner is int nested && nested < end)
-                while (i + 1 < tokens.Count && tokens[i + 1].Token.Start <= nested) i++;
-        }
-        return arguments;
     }
 }

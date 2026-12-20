@@ -53,9 +53,9 @@ internal static class GameTextCatalog
         })
             Add(GameTextCategory.Notifications, notice, "Движок KNE");
 
-        var files = ProjectLoader.EnumerateFiles(project.Path, token).Files.Concat(drafts.Keys).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Where(path => ScriptDocument.IsVisualPath(path) || ScriptDocument.IsLuaPath(path) || ScriptDocument.IsCodePath(path))
-            .Order(StringComparer.OrdinalIgnoreCase);
+        var sources = new ProjectSources(project.Path, drafts);
+        var files = sources.Paths(ProjectLoader.EnumerateFiles(project.Path, token).Files,
+            path => ScriptPaths.IsVisualPath(path) || ScriptPaths.IsLuaPath(path) || ScriptPaths.IsCodePath(path));
         foreach (string file in files)
         {
             token.ThrowIfCancellationRequested();
@@ -68,9 +68,8 @@ internal static class GameTextCatalog
 
         void ReadFile(string file, string relative)
         {
-            string path = PathSafety.EnsureInside(project.Path, file);
-            string source = drafts.TryGetValue(path, out var draft) ? draft : ScriptProtection.ReadText(path);
-            if (ScriptDocument.IsVisualPath(file))
+            string source = sources.Read(file);
+            if (ScriptPaths.IsVisualPath(file))
             {
                 var graph = VisualScript.Parse(source);
                 foreach (var node in graph.Nodes)
@@ -91,7 +90,7 @@ internal static class GameTextCatalog
                             }
                             break;
                         case ScriptNodeKind.TextInput:
-                            foreach (string text in InputTexts(node.Input ?? new())) Add(GameTextCategory.Interface, text, location);
+                            foreach (string text in GameTextSource.InputTexts(node.Input ?? new())) Add(GameTextCategory.Interface, text, location);
                             break;
                         case ScriptNodeKind.Title:
                             Add(GameTextCategory.Other, node.Text, location);
@@ -108,11 +107,9 @@ internal static class GameTextCatalog
             }
             else
             {
-                if (ScriptDocument.IsVisualLuaPath(file)) source = VisualScript.Parse(source).Compile();
-                entries.AddRange(ProjectAnalyzer.ReadLuaGameText(source, relative));
+                if (ScriptPaths.IsVisualLuaPath(file)) source = VisualScript.Parse(source).Compile();
+                entries.AddRange(GameTextSource.ReadLuaGameText(source, relative));
             }
         }
     }
-
-    internal static IEnumerable<string> InputTexts(TextInputSettings input) => [input.Prompt, input.Placeholder, input.FailureMessage];
 }

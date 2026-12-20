@@ -18,7 +18,7 @@ internal static class ProjectSystemScan
 
         try
         {
-            var navigation = await SceneNavigationIndex.BuildAsync(project, token: token).ConfigureAwait(false);
+            var navigation = await SceneNavigationIndex.BuildCoreAsync(project, snapshot.Files, null, token).ConfigureAwait(false);
             scenes = navigation.Nodes.Count;
             links = navigation.Links.Count;
             dynamic = navigation.DynamicReferences;
@@ -49,7 +49,7 @@ internal static class ProjectSystemScan
             token.ThrowIfCancellationRequested();
             try
             {
-                if (ScriptDocument.IsVisualPath(path))
+                if (ScriptPaths.IsVisualPath(path))
                 {
                     var graph = VisualScript.Parse(ScriptProtection.ReadText(path));
                     foreach (var block in graph.Nodes)
@@ -64,10 +64,10 @@ internal static class ProjectSystemScan
                             CheckAsset(video);
                     }
                 }
-                else if (ScriptDocument.IsCodePath(path) || ScriptDocument.IsVisualLuaPath(path))
+                else if (ScriptPaths.IsCodePath(path) || ScriptPaths.IsVisualLuaPath(path))
                 {
                     string text = VisualLua.ReadProjectSource(path);
-                    if (ScriptDocument.IsLuaPath(path))
+                    if (ScriptPaths.IsLuaPath(path))
                     {
                         var result = await syntax.CheckAsync(LuaSource.Prepare(StartupScripts.Declaration(text).Source), token).ConfigureAwait(false);
                         if (result.Error != null && errors.Count < 150) errors.Add(Path.GetRelativePath(project.Path, path) + ": " + result.Error);

@@ -47,6 +47,7 @@ internal static class SyntaxCheckWorker
 internal sealed class SyntaxCheckSession : IAsyncDisposable
 {
     private Process? worker;
+    internal int? WorkerId => worker?.Id;
     private BoundedLineReader? responses;
 
     public async Task<SyntaxCheckResult> CheckAsync(string source, CancellationToken token)
@@ -55,9 +56,10 @@ internal sealed class SyntaxCheckSession : IAsyncDisposable
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
         try
         {
+            token.ThrowIfCancellationRequested();
             if (worker == null || worker.HasExited)
             {
-                worker?.Dispose();
+                await StopAsync().ConfigureAwait(false);
                 string assembly = typeof(App).Assembly.Location;
                 string executable = Path.ChangeExtension(assembly, ".exe");
                 var start = new ProcessStartInfo(File.Exists(executable) ? executable : "dotnet")
@@ -69,33 +71,42 @@ internal sealed class SyntaxCheckSession : IAsyncDisposable
                 };
                 if (!File.Exists(executable)) start.ArgumentList.Add(assembly);
                 start.ArgumentList.Add("--analyze-syntax");
-                worker = Process.Start(start) ?? throw new IOException("Не удалось запустить процесс проверки синтаксиса.");
+                try { worker = Process.Start(start) ?? throw new IOException("Не удалось запустить процесс проверки синтаксиса."); }
+                catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
                 responses = new(worker.StandardOutput);
                 _ = worker.StandardError.ReadToEndAsync();
             }
+            deadline.Token.ThrowIfCancellationRequested();
             string request = JsonSerializer.Serialize(new SyntaxCheckRequest(source));
             if (request.Length > 16_000_000) return new("Сценарий превышает размер сообщения анализатора.");
             await worker.StandardInput.WriteLineAsync(request.AsMemory(), deadline.Token).ConfigureAwait(false);
             await worker.StandardInput.FlushAsync(deadline.Token).ConfigureAwait(false);
             string response = await responses!.ReadLineAsync(deadline.Token).ConfigureAwait(false)
                 ?? throw new IOException("Процесс проверки синтаксиса завершился без результата.");
+            deadline.Token.ThrowIfCancellationRequested();
             return JsonSerializer.Deserialize<SyntaxCheckResult>(response) ?? throw new InvalidDataException("Пустой ответ проверки синтаксиса.");
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            Stop();
+            await StopAsync().ConfigureAwait(false);
             return new("Проверка синтаксиса превысила 10 секунд и была остановлена.");
         }
-        catch { Stop(); throw; }
+        catch { await StopAsync().ConfigureAwait(false); throw; }
     }
 
-    private void Stop()
+    private async ValueTask StopAsync()
     {
         if (worker == null) return;
-        try { if (!worker.HasExited) worker.Kill(entireProcessTree: true); }
-        catch (InvalidOperationException) { }
+        try
+        {
+            // Kill only requests termination. Do not complete cancellation until
+            // this session's worker has exited, even if the caller already cancelled.
+            if (!worker.HasExited) worker.Kill(entireProcessTree: true);
+            await worker.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException) when (worker.HasExited) { }
         finally { worker.Dispose(); worker = null; responses = null; }
     }
 
-    public ValueTask DisposeAsync() { Stop(); return ValueTask.CompletedTask; }
+    public ValueTask DisposeAsync() => StopAsync();
 }

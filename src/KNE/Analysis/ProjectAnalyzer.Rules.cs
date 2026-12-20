@@ -46,13 +46,12 @@ public static partial class ProjectAnalyzer
         node.SystemArguments?.GetValueOrDefault(key) ?? SystemBlocks.DefaultOperand(key);
 
     private static void AnalyzeProjectRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
-        List<Function> functions, List<Source> sources, Dictionary<string, (string Target, string Screen)> shaderLayers,
-        VariableAnalysis variables, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
+        ScriptIndex scripts, Dictionary<string, (string Target, string Screen)> shaderLayers,
+        VariableAnalysis variables, List<ProjectDiagnostic> findings, CancellationToken token)
     {
         var lists = new HashSet<string>(StringComparer.Ordinal);
         var persistentReads = new HashSet<string>(StringComparer.Ordinal);
         var persistentWrites = new List<(string Key, string Path, int? Line, string? Block)>();
-        var scriptCalls = new List<(Source Source, string Name, int Index, List<string?> Arguments)>();
         bool unknownLists = false, unknownPersistentReads = false;
         foreach (var (path, scene) in graphs)
         {
@@ -75,38 +74,30 @@ public static partial class ProjectAnalyzer
                 }
             }
         }
-        foreach (var source in sources)
+        if (scripts.DynamicState)
+        {
+            unknownLists = unknownPersistentReads = true;
+            variables.MarkDynamic();
+        }
+        foreach (var (path, name, line, args) in scripts.Calls)
         {
             token.ThrowIfCancellationRequested();
-            for (int i = 0; i + 1 < source.Tokens.Count; i++)
+            if (name is "persistent_set" or "persistent_get" or "persistent_has")
+                ObservePersistent(name == "persistent_set", args.FirstOrDefault(), path, line, null);
+            if (name is "create_list" or "list_copy")
             {
-                string name = source.Tokens[i].Text;
-                if (name is "_G" or "_ENV" or "rawset" or "load" or "loadfile" or "dofile" or "include_cs")
-                {
-                    unknownLists = unknownPersistentReads = true;
-                    variables.MarkDynamic();
-                }
-                if (!IsGlobalCall(source.Tokens, i) || !(name.StartsWith("list_", StringComparison.Ordinal) ||
-                    name is "create_list" or "clear_list" or "delete_list" or "persistent_get" or "persistent_has" or "persistent_set" or "save_named")) continue;
-                var args = LiteralArguments(source.Tokens, i + 1);
-                scriptCalls.Add((source, name, i, args));
-                if (name is "persistent_set" or "persistent_get" or "persistent_has")
-                    ObservePersistent(name == "persistent_set", args.FirstOrDefault(), source.Path, source.Tokens[i].Line, null);
-                if (name is "create_list" or "list_copy")
-                {
-                    if (args.ElementAtOrDefault(name == "create_list" ? 0 : 1) is { } list) lists.Add(list);
-                    else unknownLists = true;
-                }
+                if (args.ElementAtOrDefault(name == "create_list" ? 0 : 1) is { } list) lists.Add(list);
+                else unknownLists = true;
             }
         }
-        foreach (var (source, name, index, args) in scriptCalls)
+        foreach (var (path, name, location, args) in scripts.Calls)
         {
-            int? line = ScriptDocument.IsVisualLuaPath(source.Path) ? null : source.Tokens[index].Line;
+            int? line = ScriptPaths.IsVisualLuaPath(path) ? null : location;
             if (name == "save_named" && (args.FirstOrDefault() is { } slot && string.IsNullOrWhiteSpace(slot) || args.Count == 0))
-                findings.Add(new(Warning, "KNE323", source.Path, line, "Сохранение в слот без имени."));
+                findings.Add(new(Warning, "KNE323", path, line, "Сохранение в слот без имени."));
             if (IsScriptListOperation(name) && !unknownLists)
                 foreach (string list in args.Take(name == "list_merge" ? 2 : 1).OfType<string>())
-                    if (!lists.Contains(list)) findings.Add(new(Error, "KNE210", source.Path, line, $"Не найден список «{list}»."));
+                    if (!lists.Contains(list)) findings.Add(new(Error, "KNE210", path, line, $"Не найден список «{list}»."));
         }
         if (!unknownPersistentReads)
             foreach (var write in persistentWrites)
@@ -120,11 +111,11 @@ public static partial class ProjectAnalyzer
             var analysis = new GraphRules(path, scene.Graph, shaderLayers, variables, unknownLists ? null : lists, findings, token);
             analysis.Run();
         }
-        AnalyzeNavigationRules(graphs, functions, assigned, findings, token);
-        foreach (var source in sources)
+        AnalyzeNavigationRules(scripts.Functions, scripts.Assigned, findings, token);
+        foreach (var (key, path, line) in scripts.Conditions)
         {
             token.ThrowIfCancellationRequested();
-            AnalyzeScriptConditions(source, variables, findings);
+            variables.ReadCondition(key, path, line, null, findings);
         }
 
         void ObservePersistent(bool write, string? key, string path, int? line, string? block)

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using static KNE.ProjectDiagnosticSeverity;
+using static KNE.LuaAnalysisSyntax;
 
 namespace KNE;
 
 public static partial class ProjectAnalyzer
 {
-    private sealed record SceneEdge(string Destination, bool PushesFrame, int? Line, string? Block);
+    private sealed record SceneEdge(string Destination, bool PushesFrame, int? Line, string? Block, string? Command = null, bool Identifier = false);
 
-    private static void AnalyzeNavigationRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
-        List<Function> functions, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
+    private static void AnalyzeNavigationRules(List<Function> functions, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
     {
         var unique = functions.GroupBy(f => f.Name, StringComparer.Ordinal).Where(group => group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
@@ -19,9 +19,11 @@ public static partial class ProjectAnalyzer
         foreach (var function in unique.Values)
         {
             token.ThrowIfCancellationRequested();
-            var edges = graphs.TryGetValue(function.Path, out var scene) ? GraphTransfers(scene.Graph) : ScriptTransfers(function, assigned);
-            foreach (var edge in edges)
+            foreach (var edge in function.Transfers)
             {
+                // A later file can shadow the transfer or its argument. As with
+                // an opaque call, the remaining straight-line path is then unknown.
+                if (edge.Command != null && (assigned.Contains(edge.Command) || edge.Identifier && assigned.Contains(edge.Destination))) break;
                 if (!edge.PushesFrame && edge.Destination == function.Name)
                     findings.Add(new(Error, "KNE104", function.Path, edge.Line, $"Безусловный переход в ту же сцену {function.Name}() образует цикл без выхода.", edge.Block));
                 if (unique.ContainsKey(edge.Destination)) (edge.PushesFrame ? calls : jumps).Add((function.Name, edge));
@@ -69,9 +71,8 @@ public static partial class ProjectAnalyzer
         }
     }
 
-    private static IEnumerable<SceneEdge> ScriptTransfers(Function function, HashSet<string> assigned)
+    private static IEnumerable<SceneEdge> ScriptTransfers(IReadOnlyList<Lexeme> body)
     {
-        var body = function.Body;
         for (int i = 0; i + 1 < body.Count; i++)
         {
             string name = body[i].Text;
@@ -81,12 +82,13 @@ public static partial class ProjectAnalyzer
             if (!IsGlobalCall(body, i)) continue;
             if (name is "call" or "call_scene" or "goto_scene" or "jump")
             {
-                if (assigned.Contains(name) || i + 3 >= body.Count || body[i + 3].Text is not (")" or ",")) yield break;
+                if (i + 3 >= body.Count || body[i + 3].Text is not (")" or ",")) yield break;
                 var argument = body[i + 2];
-                string? destination = Literal(argument) ?? (LuaSource.IsIdentifier(argument.Text) && !assigned.Contains(argument.Text) ? argument.Text : null);
+                string? literal = Literal(argument);
+                string? destination = literal ?? (LuaSource.IsIdentifier(argument.Text) ? argument.Text : null);
                 if (destination == null) yield break;
                 bool call = name is "call" or "call_scene";
-                yield return new(destination, call, body[i].Line, null);
+                yield return new(destination, call, body[i].Line, null, name, literal == null);
                 if (!call) yield break;
             }
             else if (name is not ("d" or "kne_say" or "text_pause" or "print" or "console_write" or "background" or "show_character" or "play_music" or "stop_music"))
@@ -96,10 +98,10 @@ public static partial class ProjectAnalyzer
         }
     }
 
-    private static void AnalyzeScriptConditions(Source source, VariableAnalysis variables, List<ProjectDiagnostic> findings)
+    private static void AnalyzeScriptConditions(Source source, List<(string Key, string Path, int? Line)> conditions, List<ProjectDiagnostic> findings)
     {
         var tokens = source.Tokens;
-        int? Line(int i) => ScriptDocument.IsVisualLuaPath(source.Path) ? null : tokens[i].Line;
+        int? Line(int i) => ScriptPaths.IsVisualLuaPath(source.Path) ? null : tokens[i].Line;
         var labels = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < tokens.Count; i++)
         {
@@ -123,7 +125,7 @@ public static partial class ProjectAnalyzer
             var keys = new HashSet<string>(StringComparer.Ordinal);
             for (int j = i + 1; j < end; j++)
                 if (StateKey(tokens, j) is { } key) keys.Add(key);
-            foreach (string key in keys) variables.ReadCondition(key, source.Path, Line(i), null, findings);
+            foreach (string key in keys) conditions.Add((key, source.Path, Line(i)));
 
             bool? constant = (end - i) switch
             {
