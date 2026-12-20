@@ -165,6 +165,12 @@ public sealed partial class ProjectBuildTests
             var scene = GraphDocument.Parse("{\"Nodes\":[{\"Id\":\"a\",\"Kind\":\"Start\",\"Next\":\"b\"},{\"Id\":\"b\",\"Kind\":\"End\",\"EndAction\":\"Menu\"}]}");
             var compiler = new ScriptCompiler();
             var run = compiler.Compile(scene);
+            const string lua = "-- note\r\nreturn 42\r\n";
+            var draft = VisualLuaCompiler.ParseSource(lua);
+            var lines = new System.Collections.Generic.Dictionary<string, int>();
+            if (VisualLuaCompiler.Compile(GraphDocument.Parse(draft.Serialize()), lines) != lua ||
+                lines[draft.Nodes.Single(n => n.Lua != null).Id] != 2)
+                throw new InvalidOperationException();
             if (!run.Source.Contains("kne_end(") || compiler.Compile(scene, subsystem: true).Source.Contains("kne_end(") ||
                 !compiler.Compile(scene, editorPreview: true).Source.Contains("kne_editor_node(") ||
                 !run.Source.Split('\n')[run.NodeLines["b"] - 1].Contains("kne_runtime_node(\"b\")") ||

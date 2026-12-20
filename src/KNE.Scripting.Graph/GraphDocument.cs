@@ -41,6 +41,9 @@ public abstract class GraphDocumentData
 
     /// <summary>Blocks in arbitrary storage order. Connections determine execution order.</summary>
     protected abstract IReadOnlyList<GraphNodeData> Commands { get; }
+    /// <summary>Live view for synchronous readers of either document type. Capture a revision before switching threads.</summary>
+    public IReadOnlyList<GraphNodeData> GetNodes() => Commands;
+
     [JsonIgnore] public int? InitPriority => Commands.FirstOrDefault(node => node.Kind == ScriptNodeKind.Initialization)?.InitPriority;
 
     /// <summary>Readable JSON with named enums and rejection of unsupported fields.</summary>

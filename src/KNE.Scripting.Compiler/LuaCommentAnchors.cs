@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Text;
 
@@ -8,10 +9,10 @@ namespace KNE;
 // Anchors source comments to the fragments that own their surrounding Lua syntax.
 internal static class LuaCommentAnchors
 {
-    internal static void Import(VisualScript graph)
+    internal static void Import<TNode>(VisualLuaDraft<TNode> graph) where TNode : GraphNodeData, new()
     {
         var placements = new List<LuaCommentPlacement>();
-        var notes = new List<ScriptNode>();
+        var notes = new List<TNode>();
         foreach (var node in graph.Nodes)
         {
             if (node.Lua is not { } lua) continue;
@@ -30,10 +31,10 @@ internal static class LuaCommentAnchors
             int offset = 0;
             foreach (var token in LuaSyntax.Parse(source))
             {
-                if (graph.Nodes.Count + notes.Count >= 500) break;
+                if (graph.Nodes.Count + notes.Count >= GraphDocumentData.DefaultBlockLimit) break;
                 if (token.Kind != LuaTokenKind.Comment || token.End - token.Start > 16_002) continue;
                 string original = source[token.Start..token.End];
-                var note = new ScriptNode { Kind = ScriptNodeKind.Comment, Category = "lua_raw",
+                var note = new TNode { Kind = ScriptNodeKind.Comment, Category = "lua_raw",
                     Text = original[2..], X = x - 245, Y = y + 146 * offset++ };
                 notes.Add(note);
                 placements.Add(new(note.Id, node, part, token.Start, original));
@@ -41,7 +42,7 @@ internal static class LuaCommentAnchors
         }
     }
 
-    internal static string Apply(string text, IEnumerable<LuaCommentPlacement> placements, IReadOnlyDictionary<string, ScriptNode> nodes)
+    internal static string Apply(string text, IEnumerable<LuaCommentPlacement> placements, IReadOnlyDictionary<string, GraphNodeData> nodes)
     {
         var anchors = placements.ToArray();
         if (anchors.Length == 0) return text;

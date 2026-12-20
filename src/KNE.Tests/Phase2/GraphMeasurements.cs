@@ -52,6 +52,13 @@ internal static class GraphMeasurements
         Measure("1000.compile", () => large.Compile());
         Measure("nested.glsl", () => ShaderGraphCompiler.Compile(shader, shaders.Root));
 
+        // Near the 500-block limit, include both source and editable comment nodes.
+        string luaText = string.Concat(Enumerable.Repeat("-- note\nlocal x = 1\n", 200));
+        var visual = VisualLua.ParseSource(luaText);
+        Measure("lua.parse", () => VisualLua.ParseSource(luaText));
+        Measure("lua.compile", () => VisualLua.Compile(visual));
+        Measure("lua.map", () => VisualLua.Compile(visual, new Dictionary<string, int>()));
+
         var analysis = new List<object>();
         for (int i = -1; i < 10; i++)
         {

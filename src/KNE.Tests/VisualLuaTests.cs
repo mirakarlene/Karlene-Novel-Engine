@@ -66,6 +66,7 @@ public sealed class VisualLuaTests
         string path = await document.ConvertLuaAsync();
         var visual = await ScriptDocument.OpenAsync(fixture.ProjectPath, path);
         var node = Assert.Single(visual.Graph!.Nodes, node => node.Lua?.Operation == "if");
+        var note = Assert.Single(visual.Graph.Nodes, n => n.Kind == ScriptNodeKind.Comment);
         node.X = -200; node.Y = 1320; node.Width = 310; node.Height = 190;
         await visual.ConvertLuaAsync();
         Assert.Equal(original, await File.ReadAllTextAsync(lua));
@@ -77,8 +78,14 @@ public sealed class VisualLuaTests
         document.Code = original.Replace("return 1", "return 2", StringComparison.Ordinal);
         visual = await ScriptDocument.OpenAsync(fixture.ProjectPath, await document.ConvertLuaAsync());
         var retained = Assert.Single(visual.Graph!.Nodes, candidate => candidate.Lua?.Operation == "if");
+        Assert.Equal((node.Id, node.True, node.False), (retained.Id, retained.True, retained.False));
+        Assert.Equal(retained.Id, visual.Graph.Nodes.Single(n => n.Kind == ScriptNodeKind.Start).Next);
+        Assert.NotEqual(node.Next, retained.Next);
+        var anchor = Assert.Single(visual.Graph.LuaComments!);
+        Assert.Equal((note.Id, retained.Id), (anchor.Id, anchor.Node));
+        visual.Graph.Nodes.Single(n => n.Id == note.Id).Text = " revised";
         Assert.Equal((node.X, node.Y, node.Width, node.Height), (retained.X, retained.Y, retained.Width, retained.Height));
-        Assert.EndsWith("return 2", visual.Graph.Compile());
+        Assert.Equal(document.Code.Replace("-- note", "-- revised"), visual.Graph.Compile());
         Assert.DoesNotContain((await fixture.LoadAsync()).Files, file => file.FilePath.Contains("vlua-layout", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -186,6 +193,28 @@ public sealed class VisualLuaTests
     }
 
     [Fact]
+    public async Task CancellationAndSourceConflictLeaveEntryPointsAndSourceIntact()
+    {
+        using var fixture = new TempProject();
+        string config = fixture.Write("project.json", "{ \"entry_points\": { \"main_scene\": \"main.lua\" } }");
+        byte[] settings = await File.ReadAllBytesAsync(config);
+        string source = fixture.Write("main.lua", "return 1\r\n");
+        var document = await ScriptDocument.OpenAsync(fixture.ProjectPath, source);
+        document.Code = "return 2";
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            document.ConvertLuaAsync(new CancellationToken(canceled: true)));
+        Assert.Equal("return 1\r\n", await File.ReadAllTextAsync(source));
+        Assert.Equal(settings, await File.ReadAllBytesAsync(config));
+
+        fixture.Write("main.lua", "return 3");
+        await Assert.ThrowsAsync<IOException>(() => document.ConvertLuaAsync());
+        Assert.Equal("return 3", await File.ReadAllTextAsync(source));
+        Assert.Equal(settings, await File.ReadAllBytesAsync(config));
+        Assert.False(File.Exists(Path.ChangeExtension(source, ".vlua")));
+        Assert.Empty(Directory.GetFiles(fixture.ProjectPath, "main.*.tmp"));
+    }
+
+    [Fact]
     public async Task LoopPortsSupportContinueWithoutRunningTheRestOfTheIteration()
     {
         var graph = VisualLua.ParseSource("function main()\n local count = 0\n for i=1,3 do count=count+1 end\n d(nil,count)\nend");
@@ -227,12 +256,18 @@ public sealed class VisualLuaTests
         Assert.Equal("first:second", runtime.Story.Text);
     }
 
-    [Fact]
-    public async Task ConversionPreservesBomAndLineEndingsOnDisk()
+    [Theory]
+    [InlineData(65001)]
+    [InlineData(1200)]
+    [InlineData(1201)]
+    [InlineData(12000)]
+    [InlineData(12001)]
+    public async Task ConversionPreservesBomAndLineEndingsOnDisk(int codePage)
     {
         using var fixture = new TempProject();
         string path = fixture.Write("unicode.lua", "");
-        byte[] original = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes("-- тест\r\nreturn '🎮'\r\n")];
+        var encoding = Encoding.GetEncoding(codePage);
+        byte[] original = [.. encoding.GetPreamble(), .. encoding.GetBytes("-- тест\r\nreturn '🎮'\n")];
         await File.WriteAllBytesAsync(path, original);
         var plain = await ScriptDocument.OpenAsync(fixture.ProjectPath, path);
         var visual = await ScriptDocument.OpenAsync(fixture.ProjectPath, await plain.ConvertLuaAsync());

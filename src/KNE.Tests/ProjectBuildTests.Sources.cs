@@ -88,6 +88,8 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Diagnostics/KNE.Diagnostics.csproj", "src/KNE.Diagnostics/StartupTiming.cs", "src/KNE.Diagnostics/RuntimeProfile.cs",
             "src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj", "src/KNE.Scripting.Compiler/ScriptCompiler.cs",
             "src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs", "src/KNE.Scripting.Compiler/SystemCallCompiler.cs",
+            "src/KNE.Scripting.Compiler/VisualLuaCompiler.cs", "src/KNE.Scripting.Compiler/LuaCommentAnchors.cs",
+            "src/KNE.Scripting.Compiler/VisualLuaDraft.cs",
             "src/KNE.Scripting.Graph/ChoiceRequest.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
             "src/KNE.Scripting.Graph/CommandCatalog.cs", "src/KNE.Scripting.Graph/CommandPorts.cs",

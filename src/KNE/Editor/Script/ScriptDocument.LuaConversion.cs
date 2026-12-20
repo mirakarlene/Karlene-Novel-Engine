@@ -100,15 +100,31 @@ public sealed partial class ScriptDocument
         var graph = VisualLua.ParseSource(code);
         if (cached == null) return graph;
         var positions = cached.Nodes.ToLookup(LuaLayoutKey).ToDictionary(group => group.Key, group => new Queue<ScriptNode>(group));
+        // A signature may occur more than once. Consume its previous occurrences
+        // in order and rewrite all references only after both branches are matched.
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var node in graph.Nodes)
         {
             if (!positions.TryGetValue(LuaLayoutKey(node), out var matches) || !matches.TryDequeue(out var match)) continue;
+            ids.Add(node.Id, match.Id);
             node.X = match.X; node.Y = match.Y; node.Width = match.Width; node.Height = match.Height;
         }
+        foreach (var node in graph.Nodes)
+        {
+            node.Id = Restore(node.Id);
+            if (node.Next != null) node.Next = Restore(node.Next);
+            if (node.True != null) node.True = Restore(node.True);
+            if (node.False != null) node.False = Restore(node.False);
+        }
+        graph.LuaComments = graph.LuaComments?.ConvertAll(anchor =>
+            anchor with { Id = Restore(anchor.Id), Node = Restore(anchor.Node) });
         return graph;
+
+        string Restore(string id) => ids.GetValueOrDefault(id, id);
 
         static (ScriptNodeKind Kind, string? Operation, string Text) LuaLayoutKey(ScriptNode node)
         {
+            if (node.Kind == ScriptNodeKind.Start) return (node.Kind, null, "");
             if (node.Lua is not { } lua) return (node.Kind, null, node.Text);
             string signature = lua.Operation == "raw" ? lua.Code.Trim() :
                 string.Join('\0', LuaSyntax.Parse(lua.Code).Where(token => token.Kind != LuaTokenKind.Comment)
