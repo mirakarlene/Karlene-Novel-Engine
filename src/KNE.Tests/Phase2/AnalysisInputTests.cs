@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using KNE.Analysis;
 using Xunit;
 
@@ -124,6 +125,22 @@ public sealed class AnalysisInputTests
         await AnalysisRules.AnalyzeAsync(input, default);
         File.WriteAllText(path, "function changed() end");
         Assert.Equal(expected.Entries, input.FinishFrames(default)!.Entries);
+    }
+
+    [Fact]
+    public async Task SyntaxWorkerAcceptsTheExactJsonLimitAndRejectsAnExtraCharacter()
+    {
+        await using var session = new SyntaxCheckSession();
+        // The limit applies to serialized JSON. Keep the payload an ASCII Lua
+        // comment so its size is exact and the test never runs a game script.
+        int overhead = JsonSerializer.Serialize(new SyntaxCheckRequest("--")).Length;
+        string source = "--" + new string('x', 16_000_000 - overhead);
+        Assert.Null((await session.CheckAsync(source, default)).Error);
+        int worker = Assert.IsType<int>(session.WorkerId);
+        Assert.Equal("Сценарий превышает размер сообщения анализатора.",
+            (await session.CheckAsync(source + "x", default)).Error);
+        Assert.Null((await session.CheckAsync("return 1", default)).Error);
+        Assert.Equal(worker, session.WorkerId);
     }
 
     [Fact]

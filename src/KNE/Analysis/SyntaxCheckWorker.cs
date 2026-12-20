@@ -73,6 +73,9 @@ internal sealed class SyntaxCheckSession : IAsyncDisposable
                 start.ArgumentList.Add("--analyze-syntax");
                 try { worker = Process.Start(start) ?? throw new IOException("Не удалось запустить процесс проверки синтаксиса."); }
                 catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
+                // The reader checks the payload limit before stripping a trailing CR.
+                // Frame JSON with LF so a full 16,000,000-character request fits on Windows.
+                worker.StandardInput.NewLine = "\n";
                 responses = new(worker.StandardOutput);
                 _ = worker.StandardError.ReadToEndAsync();
             }
