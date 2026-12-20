@@ -7,6 +7,7 @@ Player	Game	KNE.ChoiceRequestOption	KNE.Scripting.Graph
 Player	Game	KNE.ChoiceSettings	KNE.Scripting.Graph
 Player	Game	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Player	Game	KNE.EntryPoints	KNE.Projects
+Player	Game	KNE.ExposedShaderParameter	KNE.Shaders.Compiler
 Player	Game	KNE.FormulaStep	KNE.Scripting.Graph
 Player	Game	KNE.GameInfo	KNE.Projects
 Player	Game	KNE.InlineText	KNE.Scripting.Syntax
@@ -50,6 +51,7 @@ Editor	KNE	KNE.ChoiceRequestOption	KNE.Scripting.Graph
 Editor	KNE	KNE.ChoiceSettings	KNE.Scripting.Graph
 Editor	KNE	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Editor	KNE	KNE.EntryPoints	KNE.Projects
+Editor	KNE	KNE.ExposedShaderParameter	KNE.Shaders.Compiler
 Editor	KNE	KNE.FormulaStep	KNE.Scripting.Graph
 Editor	KNE	KNE.GameInfo	KNE.Projects
 Editor	KNE	KNE.InlineText	KNE.Scripting.Syntax

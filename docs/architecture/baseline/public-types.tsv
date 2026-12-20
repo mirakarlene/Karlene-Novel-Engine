@@ -74,7 +74,6 @@ Player	Game	Infrastructure	KNE.LogBuffer
 Player	Game	Infrastructure	KNE.UserSettings
 Player	Game	Infrastructure	KNE.UserSettingsStore
 Player	Game	Language	KNE.CompiledShaderGraph
-Player	Game	Language	KNE.ExposedShaderParameter
 Player	Game	Language	KNE.FormulaLibrary
 Player	Game	Language	KNE.FormulaTemplate
 Player	Game	Language	KNE.KrlCodeEditor
@@ -274,7 +273,6 @@ Editor	KNE	Infrastructure	KNE.LogBuffer
 Editor	KNE	Infrastructure	KNE.UserSettings
 Editor	KNE	Infrastructure	KNE.UserSettingsStore
 Editor	KNE	Language	KNE.CompiledShaderGraph
-Editor	KNE	Language	KNE.ExposedShaderParameter
 Editor	KNE	Language	KNE.FormulaLibrary
 Editor	KNE	Language	KNE.FormulaTemplate
 Editor	KNE	Language	KNE.KrlCodeEditor
@@ -489,3 +487,7 @@ Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.LuaSyntax
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.LuaSystemFunctions
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.LuaToken
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.LuaTokenKind
+Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ExposedShaderParameter
+Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompilation
+Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompiler
+Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderInclude

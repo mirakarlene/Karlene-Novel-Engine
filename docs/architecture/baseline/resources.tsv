@@ -33,6 +33,9 @@ Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
 Tests	EmbeddedResource	SettingsContract/LegacyGame.dll.b64	SettingsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacyKNE.dll.b64	SettingsContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacySettings.cs.txt	SettingsContract.LegacySettings.cs.txt
+Tests	EmbeddedResource	ShaderContract/LegacyGame.dll.b64	ShaderContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	ShaderContract/LegacyKNE.dll.b64	ShaderContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	ShaderContract/LegacyShader.cs.txt	ShaderContract.LegacyShader.cs.txt
 Tests	EmbeddedResource	SyntaxContract/LegacyGame.dll.b64	SyntaxContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SyntaxContract/LegacyKNE.dll.b64	SyntaxContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SyntaxContract/LegacySyntax.cs.txt	SyntaxContract.LegacySyntax.cs.txt
@@ -84,6 +87,9 @@ Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.lua
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacySettings.cs.txt
+Tests	Manifest	KNE.Tests	ShaderContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	ShaderContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	ShaderContract.LegacyShader.cs.txt
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SyntaxContract.LegacySyntax.cs.txt

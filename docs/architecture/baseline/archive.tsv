@@ -57,6 +57,8 @@ Player	src/KNE.Scripting.Syntax/LuaIndentation.cs
 Player	src/KNE.Scripting.Syntax/LuaSource.cs
 Player	src/KNE.Scripting.Syntax/LuaSyntax.cs
 Player	src/KNE.Scripting.Syntax/LuaSystemFunctions.cs
+Player	src/KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj
+Player	src/KNE.Shaders.Compiler/ShaderCompiler.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Assets.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Flow.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.GameText.cs

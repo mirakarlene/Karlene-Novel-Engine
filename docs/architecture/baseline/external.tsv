@@ -1042,6 +1042,7 @@ Tests	GraphInitializationTests.cs	System.Text.Json
 Tests	GraphInitializationTests.cs	xunit.assert
 Tests	GraphInitializationTests.cs	xunit.core
 Scripting.Graph	GraphNode.cs	System.Collections
+Scripting.Graph	GraphNode.cs	System.Linq
 Scripting.Graph	GraphNode.cs	System.Runtime
 Scripting.Graph	GraphNode.cs	System.Text.Json
 Scripting.Graph	GraphNodeData.Validation.cs	System.Collections
@@ -1289,12 +1290,8 @@ Editor+Player	Language/KrlCodeEditor.cs	WindowsBase
 Editor+Player	Language/Logic/SystemBlocks.cs	System.Collections
 Editor+Player	Language/Logic/SystemBlocks.cs	System.Linq
 Editor+Player	Language/Logic/SystemBlocks.cs	System.Runtime
-Editor+Player	Language/Shaders/ShaderGraphCompiler.cs	System.Collections
-Editor+Player	Language/Shaders/ShaderGraphCompiler.cs	System.Linq
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs	System.Runtime
-Editor+Player	Language/Shaders/ShaderGraphCompiler.cs	System.Text.RegularExpressions
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs	Veldrid.SPIRV
-Editor+Player	Language/Shaders/ShaderLibrary.cs	System.Collections
 Editor+Player	Language/Shaders/ShaderLibrary.cs	System.Linq
 Editor+Player	Language/Shaders/ShaderLibrary.cs	System.Runtime
 Editor+Player	Language/Visual/ScriptNodeFactory.cs	System.Linq
@@ -1348,6 +1345,7 @@ Tests	LogicTextRuntimeTests.cs	xunit.core
 Scripting.Graph	LuaBlockSettings.cs	System.Text.Json
 Scripting.Graph	LuaCommands.cs	System.Collections
 Scripting.Graph	LuaCommands.cs	System.Linq
+Scripting.Graph	LuaCommands.cs	System.Memory
 Scripting.Graph	LuaCommands.cs	System.Runtime
 Scripting.Compiler	LuaCommentAnchors.cs	System.Collections
 Scripting.Compiler	LuaCommentAnchors.cs	System.Linq
@@ -1360,9 +1358,6 @@ Tests	LuaErrorReportTests.cs	xunit.core
 Scripting.Syntax	LuaIndentation.cs	System.Collections
 Scripting.Syntax	LuaIndentation.cs	System.Linq
 Scripting.Syntax	LuaIndentation.cs	System.Runtime
-Scripting.Compiler	LuaLiteral.cs	System.Linq
-Scripting.Compiler	LuaLiteral.cs	System.Memory
-Scripting.Compiler	LuaLiteral.cs	System.Runtime
 Tests	LuaRuntimeTests.cs	System.Collections.Concurrent
 Tests	LuaRuntimeTests.cs	System.IO.FileSystem.AccessControl
 Tests	LuaRuntimeTests.cs	System.Linq
@@ -1544,6 +1539,11 @@ Tests	Phase2/ScriptCompilerTests.cs	System.Runtime
 Tests	Phase2/ScriptCompilerTests.cs	System.Text.Json
 Tests	Phase2/ScriptCompilerTests.cs	xunit.assert
 Tests	Phase2/ScriptCompilerTests.cs	xunit.core
+Tests	Phase2/ShaderCompilerTests.cs	System.Collections
+Tests	Phase2/ShaderCompilerTests.cs	System.Linq
+Tests	Phase2/ShaderCompilerTests.cs	System.Runtime
+Tests	Phase2/ShaderCompilerTests.cs	xunit.assert
+Tests	Phase2/ShaderCompilerTests.cs	xunit.core
 Tests	Phase2/VisualLuaCompilerTests.cs	System.Collections
 Tests	Phase2/VisualLuaCompilerTests.cs	System.Linq
 Tests	Phase2/VisualLuaCompilerTests.cs	System.Runtime
@@ -2744,6 +2744,10 @@ Tests	ShaderAuthoringTests.cs	xunit.assert
 Tests	ShaderAuthoringTests.cs	xunit.core
 Scripting.Graph	ShaderCommands.cs	System.Collections
 Scripting.Graph	ShaderCommands.cs	System.Runtime
+Shaders.Compiler	ShaderCompiler.cs	System.Collections
+Shaders.Compiler	ShaderCompiler.cs	System.Linq
+Shaders.Compiler	ShaderCompiler.cs	System.Runtime
+Shaders.Compiler	ShaderCompiler.cs	System.Text.RegularExpressions
 Tests	ShaderGraphTests.cs	System.Collections
 Tests	ShaderGraphTests.cs	System.Linq
 Tests	ShaderGraphTests.cs	System.Runtime

@@ -293,6 +293,7 @@ Tests	Phase2/GraphBoundaryTests.cs
 Tests	Phase2/GraphDocumentTests.cs
 Tests	Phase2/GraphMeasurements.cs
 Tests	Phase2/ScriptCompilerTests.cs
+Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
@@ -530,6 +531,7 @@ Tests	ScriptProtectionTests.cs
 Tests	SettingsAndEditorTests.cs
 Tests	ShaderAuthoringTests.cs
 Scripting.Graph	ShaderCommands.cs
+Shaders.Compiler	ShaderCompiler.cs
 Tests	ShaderGraphTests.cs
 Scripting.Graph	ShaderNodeSettings.cs
 Tests	ShaderPerformanceTests.cs

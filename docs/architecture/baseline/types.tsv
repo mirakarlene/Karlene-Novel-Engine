@@ -295,7 +295,6 @@ KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode	Public	-	ProjectConfiguration
 KNE.Projects	KNE.Projects	KNE.ProjectConfiguration	Public	-	ProjectConfiguration.cs
 KNE.Projects	KNE.Projects	KNE.ProjectMetadata	Public	-	ProjectConfiguration.cs
 Editor+Player	Language	KNE.CompiledShaderGraph	Public	-	Language/Shaders/ShaderGraphCompiler.cs
-Editor+Player	Language	KNE.ExposedShaderParameter	Public	-	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language	KNE.FormulaLibrary	Public	-	Language/Calculations/FormulaLibrary.cs
 Editor+Player	Language	KNE.FormulaTemplate	Public	-	Language/Calculations/FormulaLibrary.cs
 Editor+Player	Language	KNE.KrlCodeEditor	Public	-	Language/KrlCodeEditor.cs
@@ -699,6 +698,10 @@ Scripting.Syntax	Scripting.Syntax	KNE.LuaSystemFunctions	Public	-	LuaSystemFunct
 Scripting.Syntax	Scripting.Syntax	KNE.LuaSystemFunctions.Access	Private	-	LuaSystemFunctions.cs
 Scripting.Syntax	Scripting.Syntax	KNE.LuaToken	Public	-	LuaSyntax.cs
 Scripting.Syntax	Scripting.Syntax	KNE.LuaTokenKind	Public	-	LuaSyntax.cs
+Shaders.Compiler	Shaders.Compiler	KNE.ExposedShaderParameter	Public	-	ShaderCompiler.cs
+Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompilation	Public	-	ShaderCompiler.cs
+Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompiler	Public	-	ShaderCompiler.cs
+Shaders.Compiler	Shaders.Compiler	KNE.ShaderInclude	Public	-	ShaderCompiler.cs
 Tests	Tests	KNE.Tests.AccessibilityPresentationTests	Public	-	AccessibilityPresentationTests.cs
 Tests	Tests	KNE.Tests.AccessibilitySettingsTests	Public	-	AccessibilitySettingsTests.cs
 Tests	Tests	KNE.Tests.AccessibilitySettingsTests.SettingsFixture	Internal	-	AccessibilitySettingsTests.cs
@@ -815,6 +818,7 @@ Tests	Tests	KNE.Tests.Phase2.GraphBoundaryTests	Public	-	Phase2/GraphBoundaryTes
 Tests	Tests	KNE.Tests.Phase2.GraphDocumentTests	Public	-	Phase2/GraphDocumentTests.cs
 Tests	Tests	KNE.Tests.Phase2.GraphMeasurements	Internal	-	Phase2/GraphMeasurements.cs
 Tests	Tests	KNE.Tests.Phase2.ScriptCompilerTests	Public	-	Phase2/ScriptCompilerTests.cs
+Tests	Tests	KNE.Tests.Phase2.ShaderCompilerTests	Public	-	Phase2/ShaderCompilerTests.cs
 Tests	Tests	KNE.Tests.Phase2.VisualLuaCompilerTests	Public	-	Phase2/VisualLuaCompilerTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs

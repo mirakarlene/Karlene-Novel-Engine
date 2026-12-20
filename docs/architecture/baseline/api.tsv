@@ -1050,33 +1050,33 @@ KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.PreM
 KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SaveScript
 KNE.Projects	KNE.EntryPoints	Public	Property	System.String? KNE.EntryPoints.SplashImage
 Editor+Player	KNE.ErrorReportMarkdown	Public	Method	static System.String KNE.ErrorReportMarkdown.FormatDetails(System.String)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter KNE.ExposedShaderParameter.<Clone>$()
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter.ExposedShaderParameter(System.String, System.String, KNE.ScriptNodeKind, System.Double[], System.Double, System.Double)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	KNE.ScriptNodeKind KNE.ExposedShaderParameter.Kind.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.Boolean KNE.ExposedShaderParameter.Equals(KNE.ExposedShaderParameter?)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.Double KNE.ExposedShaderParameter.Maximum.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.Double KNE.ExposedShaderParameter.Minimum.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.Double[] KNE.ExposedShaderParameter.Values.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.String KNE.ExposedShaderParameter.Id.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	System.String KNE.ExposedShaderParameter.Name.get
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	override System.Boolean KNE.ExposedShaderParameter.Equals(System.Object?)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	override System.Int32 KNE.ExposedShaderParameter.GetHashCode()
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	override System.String KNE.ExposedShaderParameter.ToString()
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	static System.Boolean KNE.ExposedShaderParameter.operator !=(KNE.ExposedShaderParameter?, KNE.ExposedShaderParameter?)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	static System.Boolean KNE.ExposedShaderParameter.operator ==(KNE.ExposedShaderParameter?, KNE.ExposedShaderParameter?)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Deconstruct(out System.String, out System.String, out KNE.ScriptNodeKind, out System.Double[], out System.Double, out System.Double)
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Id.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Kind.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Maximum.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Minimum.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Name.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Values.init
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	KNE.ScriptNodeKind KNE.ExposedShaderParameter.Kind
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	System.Double KNE.ExposedShaderParameter.Maximum
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	System.Double KNE.ExposedShaderParameter.Minimum
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	System.Double[] KNE.ExposedShaderParameter.Values
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	System.String KNE.ExposedShaderParameter.Id
-Editor+Player	KNE.ExposedShaderParameter	Public	Property	System.String KNE.ExposedShaderParameter.Name
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter KNE.ExposedShaderParameter.<Clone>$()
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	KNE.ExposedShaderParameter.ExposedShaderParameter(System.String, System.String, KNE.ScriptNodeKind, System.Double[], System.Double, System.Double)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	KNE.ScriptNodeKind KNE.ExposedShaderParameter.Kind.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.Boolean KNE.ExposedShaderParameter.Equals(KNE.ExposedShaderParameter?)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.Double KNE.ExposedShaderParameter.Maximum.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.Double KNE.ExposedShaderParameter.Minimum.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.Double[] KNE.ExposedShaderParameter.Values.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.String KNE.ExposedShaderParameter.Id.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	System.String KNE.ExposedShaderParameter.Name.get
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	override System.Boolean KNE.ExposedShaderParameter.Equals(System.Object?)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	override System.Int32 KNE.ExposedShaderParameter.GetHashCode()
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	override System.String KNE.ExposedShaderParameter.ToString()
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	static System.Boolean KNE.ExposedShaderParameter.operator !=(KNE.ExposedShaderParameter?, KNE.ExposedShaderParameter?)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	static System.Boolean KNE.ExposedShaderParameter.operator ==(KNE.ExposedShaderParameter?, KNE.ExposedShaderParameter?)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Deconstruct(out System.String, out System.String, out KNE.ScriptNodeKind, out System.Double[], out System.Double, out System.Double)
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Id.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Kind.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Maximum.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Minimum.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Name.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Method	void KNE.ExposedShaderParameter.Values.init
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	KNE.ScriptNodeKind KNE.ExposedShaderParameter.Kind
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	System.Double KNE.ExposedShaderParameter.Maximum
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	System.Double KNE.ExposedShaderParameter.Minimum
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	System.Double[] KNE.ExposedShaderParameter.Values
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	System.String KNE.ExposedShaderParameter.Id
+Shaders.Compiler	KNE.ExposedShaderParameter	Public	Property	System.String KNE.ExposedShaderParameter.Name
 Editor+Player	KNE.FormulaLibrary	Public	Method	static KNE.CalculationSettings KNE.FormulaLibrary.Decode(System.String)
 Editor+Player	KNE.FormulaLibrary	Public	Method	static System.String KNE.FormulaLibrary.Encode(KNE.CalculationSettings)
 Editor+Player	KNE.FormulaLibrary	Public	Method	static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KNE.FormulaTemplate>> KNE.FormulaLibrary.LoadAsync(System.String, System.Threading.CancellationToken)
@@ -1781,6 +1781,7 @@ Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.OffsetX.get
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.OffsetY.get
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Opacity.get
+Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.ShaderValue(System.String)
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Width.get
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.X.get
 Scripting.Graph	KNE.GraphNodeData	Public	Method	System.Double KNE.GraphNodeData.Y.get
@@ -2378,6 +2379,7 @@ Scripting.Graph	KNE.LuaBlockSpec	Public	Property	System.String KNE.LuaBlockSpec.
 Scripting.Graph	KNE.LuaBlockSpec	Public	Property	System.String? KNE.LuaBlockSpec.Symbol
 Scripting.Graph	KNE.LuaCommands	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LuaBlockSpec> KNE.LuaCommands.Blocks.get
 Scripting.Graph	KNE.LuaCommands	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaCommands.Symbols.get
+Scripting.Graph	KNE.LuaCommands	Public	Method	static System.String KNE.LuaCommands.Quote(System.String)
 Scripting.Graph	KNE.LuaCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LuaBlockSpec> KNE.LuaCommands.Blocks
 Scripting.Graph	KNE.LuaCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaCommands.Symbols
 Scripting.Graph	KNE.LuaCommentPlacement	Public	Method	KNE.LuaCommentPlacement KNE.LuaCommentPlacement.<Clone>$()
@@ -4807,6 +4809,38 @@ Scripting.Graph	KNE.ShaderCommands	Public	Method	static System.Boolean KNE.Shade
 Scripting.Graph	KNE.ShaderCommands	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.ShaderArgument> KNE.ShaderCommands.Parameters(KNE.ScriptNodeKind)
 Scripting.Graph	KNE.ShaderCommands	Public	Method	static System.String[] KNE.ShaderCommands.Inputs(KNE.ScriptNodeKind)
 Scripting.Graph	KNE.ShaderCommands	Public	Method	static System.String[] KNE.ShaderCommands.Outputs(KNE.ScriptNodeKind)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	KNE.ShaderCompilation KNE.ShaderCompilation.<Clone>$()
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	KNE.ShaderCompilation.ShaderCompilation(System.String, System.String, System.String, System.Boolean, System.Collections.Generic.IReadOnlyList<KNE.ExposedShaderParameter>)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.Boolean KNE.ShaderCompilation.Animated.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.Boolean KNE.ShaderCompilation.Equals(KNE.ShaderCompilation?)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.Boolean KNE.ShaderCompilation.IsIdentity.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.ExposedShaderParameter> KNE.ShaderCompilation.Parameters.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.String KNE.ShaderCompilation.ActivationScript.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.String KNE.ShaderCompilation.Glsl.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.String KNE.ShaderCompilation.Screen.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	System.String KNE.ShaderCompilation.Target.get
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	override System.Boolean KNE.ShaderCompilation.Equals(System.Object?)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	override System.Int32 KNE.ShaderCompilation.GetHashCode()
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	override System.String KNE.ShaderCompilation.ToString()
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	static System.Boolean KNE.ShaderCompilation.operator !=(KNE.ShaderCompilation?, KNE.ShaderCompilation?)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	static System.Boolean KNE.ShaderCompilation.operator ==(KNE.ShaderCompilation?, KNE.ShaderCompilation?)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.ActivationScript.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Animated.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Deconstruct(out System.String, out System.String, out System.String, out System.Boolean, out System.Collections.Generic.IReadOnlyList<KNE.ExposedShaderParameter>)
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Glsl.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.IsIdentity.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Parameters.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Screen.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Method	void KNE.ShaderCompilation.Target.init
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.Boolean KNE.ShaderCompilation.Animated
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.Boolean KNE.ShaderCompilation.IsIdentity
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.ExposedShaderParameter> KNE.ShaderCompilation.Parameters
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderCompilation.ActivationScript
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderCompilation.Glsl
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderCompilation.Screen
+Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderCompilation.Target
+Shaders.Compiler	KNE.ShaderCompiler	Public	Method	static KNE.GraphDocument KNE.ShaderCompiler.Create()
+Shaders.Compiler	KNE.ShaderCompiler	Public	Method	static KNE.ShaderCompilation KNE.ShaderCompiler.Compile(KNE.GraphDocumentData, System.String?, System.Func<KNE.GraphNodeData, KNE.ShaderInclude>?, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Double[]>?, System.Func<KNE.GraphNodeData, System.String>?)
 Scripting.Graph	KNE.ShaderConnection	Public	Method	KNE.ShaderConnection KNE.ShaderConnection.<Clone>$()
 Scripting.Graph	KNE.ShaderConnection	Public	Method	KNE.ShaderConnection.ShaderConnection(System.String, System.Int32)
 Scripting.Graph	KNE.ShaderConnection	Public	Method	System.Boolean KNE.ShaderConnection.Equals(KNE.ShaderConnection?)
@@ -4847,6 +4881,21 @@ Editor+Player	KNE.ShaderDefinition	Public	Property	System.String[] KNE.ShaderDef
 Editor+Player	KNE.ShaderDefinition	Public	Property	System.String[] KNE.ShaderDefinition.Outputs
 Editor+Player	KNE.ShaderGraphCompiler	Public	Method	static KNE.CompiledShaderGraph KNE.ShaderGraphCompiler.Compile(KNE.VisualScript, System.String, System.String?, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Double[]>?)
 Editor+Player	KNE.ShaderGraphCompiler	Public	Method	static KNE.VisualScript KNE.ShaderGraphCompiler.Create()
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	KNE.ShaderInclude KNE.ShaderInclude.<Clone>$()
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	KNE.ShaderInclude.ShaderInclude(System.String, System.Func<KNE.GraphDocumentData>)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	System.Boolean KNE.ShaderInclude.Equals(KNE.ShaderInclude?)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	System.Func<KNE.GraphDocumentData> KNE.ShaderInclude.Read.get
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	System.String KNE.ShaderInclude.Key.get
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	override System.Boolean KNE.ShaderInclude.Equals(System.Object?)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	override System.Int32 KNE.ShaderInclude.GetHashCode()
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	override System.String KNE.ShaderInclude.ToString()
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	static System.Boolean KNE.ShaderInclude.operator !=(KNE.ShaderInclude?, KNE.ShaderInclude?)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	static System.Boolean KNE.ShaderInclude.operator ==(KNE.ShaderInclude?, KNE.ShaderInclude?)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	void KNE.ShaderInclude.Deconstruct(out System.String, out System.Func<KNE.GraphDocumentData>)
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	void KNE.ShaderInclude.Key.init
+Shaders.Compiler	KNE.ShaderInclude	Public	Method	void KNE.ShaderInclude.Read.init
+Shaders.Compiler	KNE.ShaderInclude	Public	Property	System.Func<KNE.GraphDocumentData> KNE.ShaderInclude.Read
+Shaders.Compiler	KNE.ShaderInclude	Public	Property	System.String KNE.ShaderInclude.Key
 Editor+Player	KNE.ShaderLibrary	Public	Method	static KNE.ShaderDefinition KNE.ShaderLibrary.Get(KNE.ScriptNodeKind)
 Editor+Player	KNE.ShaderLibrary	Public	Method	static System.Boolean KNE.ShaderLibrary.IsShader(KNE.ScriptNodeKind)
 Editor+Player	KNE.ShaderLibrary	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.ShaderDefinition> KNE.ShaderLibrary.Definitions.get
