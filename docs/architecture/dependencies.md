@@ -2,7 +2,7 @@
 
 [План](README.md) · [Этап 0](phase-0.md) · [Первые библиотеки](phase-1.md) · [Циклы и способы разделения](cycles.md) · [Индекс данных](baseline/index.tsv)
 
-Актуальный срез для этапа 2.8 по `1b3f8fc`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler` и `KNE.Analysis`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
+Актуальный срез для [этапа 2.9](phase-2-results.md) по `b42728d`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler` и `KNE.Analysis`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
 
 **Главное ограничение.** В `Game.dll` компилируются те же 329 исходных файлов C# и 21 XAML, что и в `KNE.dll`, включая 115 файлов C# из Editor. Даже при запуске без редактора остаётся зависимость от его типов и ресурсов. Количество скомпилированных типов не показывает, сколько из них загружается в память или исполняется.
 
@@ -15,8 +15,8 @@
 | Объявленные типы, включая вложенные | 476 | 476 | 238 |
 | Публично доступные типы приложения | 199 | 199 | — |
 | Прямые пакеты / всего разрешено | 18 / 44 | 18 / 44 | 3 / 56 |
-| Пары типов с зависимостью | 2 426 | 2 426 | 2 653 |
-| Из них с обращением к внутреннему API | 908 | 906 | 478 |
+| Пары типов с зависимостью | 2 426 | 2 426 | 2 662 |
+| Из них с обращением к внутреннему API | 908 | 906 | 480 |
 | Между областями приложения | 1 487 | 1 487 | — |
 | Циклические компоненты типов | 7 | 11 | — |
 | Типы в крупнейшей компоненте | 194 | 137 | — |

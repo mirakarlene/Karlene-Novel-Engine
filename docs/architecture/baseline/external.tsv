@@ -1509,6 +1509,7 @@ Tests	Phase2/AnalysisInputTests.cs	System.Collections
 Tests	Phase2/AnalysisInputTests.cs	System.Diagnostics.Process
 Tests	Phase2/AnalysisInputTests.cs	System.Linq
 Tests	Phase2/AnalysisInputTests.cs	System.Runtime
+Tests	Phase2/AnalysisInputTests.cs	System.Text.Json
 Tests	Phase2/AnalysisInputTests.cs	xunit.assert
 Tests	Phase2/AnalysisInputTests.cs	xunit.core
 Tests	Phase2/CommandCatalogTests.cs	System.Collections
