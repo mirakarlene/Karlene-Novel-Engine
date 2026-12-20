@@ -27,6 +27,8 @@ public sealed partial class ProjectBuildTests
             using var graphFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Graph.dll"));
             var graphAssembly = loader.LoadFromStream(graphFile);
             using var compilerFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Compiler.dll"));
+            using var shaderFile = File.OpenRead(Path.Combine(game, "KNE.Shaders.Compiler.dll"));
+            var shaders = loader.LoadFromStream(shaderFile);
             var compilerAssembly = loader.LoadFromStream(compilerFile);
             using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
             var projects = loader.LoadFromStream(projectsFile);
@@ -59,6 +61,9 @@ public sealed partial class ProjectBuildTests
             foreach (var type in new[] { "CalculationCompiler", "LogicCompiler" })
                 Assert.Same(compilerAssembly.GetType("KNE." + type, true), host.GetType("KNE." + type, true));
             var graph = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "GraphContract");
+            Assert.Same(shaders.GetType("KNE.ExposedShaderParameter", true), host.GetType("KNE.ExposedShaderParameter", true));
+            var shader = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "ShaderContract");
+            Assert.Equal("scene:0:True", shader.GetType("LegacyShader", true)!.GetMethod("Check")!.Invoke(null, null));
             var compiler = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "CompilerContract");
             Assert.Equal("Ada:ChoiceRequestOption:LogicCompiler:42",
                 compiler.GetType("LegacyCompiler", true)!.GetMethod("Check")!.Invoke(null, null));
@@ -90,6 +95,7 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs", "src/KNE.Scripting.Compiler/SystemCallCompiler.cs",
             "src/KNE.Scripting.Compiler/VisualLuaCompiler.cs", "src/KNE.Scripting.Compiler/LuaCommentAnchors.cs",
             "src/KNE.Scripting.Compiler/VisualLuaDraft.cs",
+            "src/KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj", "src/KNE.Shaders.Compiler/ShaderCompiler.cs",
             "src/KNE.Scripting.Graph/ChoiceRequest.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",
             "src/KNE.Scripting.Graph/CommandCatalog.cs", "src/KNE.Scripting.Graph/CommandPorts.cs",

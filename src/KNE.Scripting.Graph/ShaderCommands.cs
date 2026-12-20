@@ -65,17 +65,21 @@ public static class ShaderCommands
 
     // Host definitions expose mutable arrays. Never let edits change another graph's schema.
     public static string[] Inputs(ScriptNodeKind kind) => [.. InputsByKind[kind]];
-    private static readonly CommandPort[] Value = [new(OutputSlot.Shader, "Значение")];
+    private static readonly CommandPort[] ValuePort = [new(OutputSlot.Shader, "Значение")];
     private static readonly CommandPort[] Channels = [new(OutputSlot.Shader, "R"), new(OutputSlot.Shader, "G", 1),
         new(OutputSlot.Shader, "B", 2), new(OutputSlot.Shader, "A", 3)];
     internal static CommandPort[] OutputPorts(ScriptNodeKind kind) => kind switch
     {
         ScriptNodeKind.ShaderOutput => [],
         ScriptNodeKind.ShaderSplit => Channels,
-        _ => Value
+        _ => ValuePort
     };
 
     public static string[] Outputs(ScriptNodeKind kind) => Array.ConvertAll(OutputPorts(kind), port => port.Label);
+
+    public static double Value(GraphNodeData node, string key) =>
+        node.Shader != null && node.Shader.Values.TryGetValue(key, out double value)
+            ? value : Parameters(node.Kind).First(p => p.Key == key).Default;
 
     public static IReadOnlyList<ShaderArgument> Parameters(ScriptNodeKind kind) => kind switch
     {

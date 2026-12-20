@@ -183,6 +183,8 @@ public sealed partial class ProjectBuildTests
                         typeof(ScriptNodeKind).Assembly.GetName().Name != "KNE.Scripting.Graph" ||
                         typeof(ChoiceRequest).Assembly != typeof(ScriptNodeKind).Assembly ||
                         typeof(LogicCompiler).Assembly.GetName().Name != "KNE.Scripting.Compiler" ||
+                        typeof(ExposedShaderParameter).Assembly.GetName().Name != "KNE.Shaders.Compiler" ||
+                        !ShaderCompiler.Compile(ShaderCompiler.Create()).IsIdentity ||
                         CalculationCompiler.Expression("1") != "1" ||
                         typeof(LogicSettings).Assembly != typeof(ScriptNodeKind).Assembly ||
                         new CommandDefaults(ScriptNodeKind.TimedChoice).ChoiceSettings?.DefaultOption != 1)

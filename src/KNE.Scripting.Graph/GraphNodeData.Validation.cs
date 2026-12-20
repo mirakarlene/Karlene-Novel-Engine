@@ -93,7 +93,7 @@ public abstract partial class GraphNodeData
             if (parameter == null || !double.IsFinite(pair.Value) || pair.Value < parameter.Min || pair.Value > parameter.Max) throw new InvalidDataException("Недопустимый параметр шейдера: " + pair.Key);
             if (pair.Key is "quality" or "columns" or "rows" or "levels" && pair.Value != Math.Truncate(pair.Value)) throw new InvalidDataException("Параметр " + pair.Key + " должен быть целым числом.");
         }
-        double ShaderValue(string key) => settings.Values.TryGetValue(key, out double value) ? value : ShaderCommands.Parameters(Kind).First(p => p.Key == key).Default;
+        double ShaderValue(string key) => ShaderCommands.Value(this, key);
         if (Kind == ScriptNodeKind.ShaderFloat && ShaderValue("max") <= ShaderValue("min")) throw new InvalidDataException("Максимум слайдера должен быть больше минимума.");
         if (Kind == ScriptNodeKind.ShaderFloat && (ShaderValue("x") < ShaderValue("min") || ShaderValue("x") > ShaderValue("max"))) throw new InvalidDataException("Значение внешнего Float должно находиться в диапазоне слайдера.");
     }

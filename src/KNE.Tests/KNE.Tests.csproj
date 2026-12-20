@@ -25,5 +25,6 @@
     <EmbeddedResource Include="GraphContract/*" WithCulture="false" LogicalName="GraphContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SettingsContract/*" WithCulture="false" LogicalName="SettingsContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="CompilerContract/*" WithCulture="false" LogicalName="CompilerContract.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ShaderContract/*" WithCulture="false" LogicalName="ShaderContract.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

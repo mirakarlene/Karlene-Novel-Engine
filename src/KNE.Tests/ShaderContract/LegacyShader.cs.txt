@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacyShader : IKnePlugin
+{
+    // Compiled against 367bc21. Both the return type and the constructor
+    // reference ExposedShaderParameter through the old host assembly.
+    public static string Check()
+    {
+        var graph = ShaderGraphCompiler.Create();
+        var result = ShaderGraphCompiler.Compile(graph, ".");
+        var copy = new CompiledShaderGraph(result.Glsl, result.Target, result.Screen, result.Animated,
+            System.Array.Empty<ExposedShaderParameter>());
+        return copy.Target + ":" + copy.Parameters.Count + ":" + result.IsIdentity;
+    }
+
+    public void Execute(IPluginContext context) => context.Set("shader", Check());
+}

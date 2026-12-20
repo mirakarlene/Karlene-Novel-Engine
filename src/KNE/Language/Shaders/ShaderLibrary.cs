@@ -98,5 +98,5 @@ public static class ShaderLibrary
         ScriptNodeKind.ShaderVignette or ScriptNodeKind.ShaderScanlines or ScriptNodeKind.ShaderSharpen or ScriptNodeKind.ShaderLensDistortion => ["Сила"],
         _ => []
     };
-    internal static double Value(ScriptNode node, string key) => node.Shader?.Values.GetValueOrDefault(key, Parameters(node.Kind).First(p => p.Key == key).Default) ?? Parameters(node.Kind).First(p => p.Key == key).Default;
+    internal static double Value(ScriptNode node, string key) => ShaderCommands.Value(node, key);
 }

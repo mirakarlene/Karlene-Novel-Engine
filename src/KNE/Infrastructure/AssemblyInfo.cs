@@ -49,3 +49,4 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(KNE.ChoiceRequestOption))]
 [assembly: TypeForwardedTo(typeof(KNE.CalculationCompiler))]
 [assembly: TypeForwardedTo(typeof(KNE.LogicCompiler))]
+[assembly: TypeForwardedTo(typeof(KNE.ExposedShaderParameter))]

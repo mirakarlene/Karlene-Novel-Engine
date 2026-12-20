@@ -45,6 +45,15 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
+    [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Shaders.Compiler", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Shaders.Compiler", "PackageReference", "Veldrid.SPIRV")]
+    [InlineData("KNE.Shaders.Compiler", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Shaders.Compiler", "ReferencePathWithRefAssemblies", "KNE.Scripting.Graph.dll")]
+    [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj")]
     [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../Other/KNE.Scripting.Syntax.csproj")]
     [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../KNE/KNE.csproj")]
@@ -83,6 +92,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Projects")]
     [InlineData("KNE.Scripting.Compiler")]
+    [InlineData("KNE.Shaders.Compiler")]
     [InlineData("KNE.Scripting.Graph")]
     [InlineData("KNE.Scripting.Syntax")]
     public async Task Foundation_ConsoleConsumerRunsWithoutDesktopFramework(string module)
@@ -90,6 +100,13 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        if (module == "KNE.Shaders.Compiler")
+        {
+            using var copy = new Compatibility.CompatibilityProject("C");
+            File.Copy(Path.Combine(copy.Root, "game", "negative.kneshader"), Path.Combine(consumer, "negative.kneshader"));
+            File.WriteAllText(Path.Combine(consumer, "nested.kneshader"), Phase2.GraphBaselineTests.Input("nested.kneshader"));
+            File.Copy(Path.Combine(Phase2.GraphBaselineTests.DirectoryPath, "Expected", "nested.glsl"), Path.Combine(consumer, "nested.glsl"));
+        }
         File.WriteAllText(Path.Combine(consumer, "Consumer.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -157,6 +174,22 @@ public sealed partial class ProjectBuildTests
             if (config.DisplayName("") != "Standalone" || config.EntryPoints?.MainScene != "start.krl")
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ProjectConfiguration).Assembly.GetName().Name);
+            """,
+            "KNE.Shaders.Compiler" => """
+            using System;
+            using System.IO;
+            using System.Linq;
+            using KNE;
+            var graph = GraphDocument.Parse(File.ReadAllText("nested.kneshader"));
+            var result = ShaderCompiler.Compile(graph, "nested.kneshader", node =>
+                node.Path == "game/negative.kneshader"
+                    ? new ShaderInclude(node.Path, () => GraphDocument.Parse(File.ReadAllText("negative.kneshader")))
+                    : throw new InvalidOperationException());
+            if (result.Glsl != File.ReadAllText("nested.glsl") || result.IsIdentity || result.Animated ||
+                AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is
+                    "KNE" or "Game" or "PresentationFramework" or "Veldrid" or "Veldrid.SPIRV" or "KNE.Scripting.Compiler"))
+                throw new InvalidOperationException();
+            Console.WriteLine(typeof(ShaderCompiler).Assembly.GetName().Name);
             """,
             "KNE.Scripting.Compiler" => """
             using System;

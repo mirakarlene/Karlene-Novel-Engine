@@ -27,6 +27,7 @@
     <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />
     <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
+    <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
     <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
     <ProjectReference Include="../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
     <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />

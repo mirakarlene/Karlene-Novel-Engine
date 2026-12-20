@@ -117,6 +117,7 @@ internal sealed class CSharpPluginCompiler : IDisposable
             .Append(typeof(ResourcePaths).Assembly.Location)
             .Append(typeof(ScriptNodeKind).Assembly.Location)
             .Append(typeof(ScriptCompiler).Assembly.Location)
+            .Append(typeof(ShaderCompiler).Assembly.Location)
             .Append(typeof(LuaSource).Assembly.Location)
             .Append(typeof(ProjectConfiguration).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase);

@@ -253,6 +253,26 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Graph_OldBinaryAndSourceUseShaderParameters()
+    {
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-367bc21", isCollectible: true);
+        try
+        {
+            var old = LoadLegacyPlugin(loader, "KNE", "ShaderContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacyShader")).Execute(context);
+            Assert.Equal("scene:0:True", context.Get("shader"));
+            context.Set("shader", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacyShader.cs", ReadContract("ShaderContract", "LegacyShader.cs.txt"), context);
+            Assert.Equal("scene:0:True", context.Get("shader"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -271,6 +291,7 @@ public sealed class PluginTests
         Assert.DoesNotContain("KNE.Assets", names);
         Assert.DoesNotContain("KNE.Scripting.Graph", names);
         Assert.DoesNotContain("KNE.Scripting.Compiler", names);
+        Assert.DoesNotContain("KNE.Shaders.Compiler", names);
         return assembly;
     }
 
