@@ -1,13 +1,13 @@
 Build	Id	Size	Areas	SourceOwner	Source	Target	At
+KNE.Analysis	KNE.Analysis.AnalysisRules	5	KNE.Analysis	KNE.Analysis	KNE.Analysis.AnalysisRules	KNE.Analysis.AnalysisRules.GraphRules	AnalysisRules.Project.cs:111
 Player	KNE.AnimatedBackground	137	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
-Editor	KNE.AnimatedBackground	199	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
+Editor	KNE.AnimatedBackground	194	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
 Player	KNE.BlockLibraryPreferenceStore	3	Editor	Editor	KNE.BlockLibraryPreferenceStore	KNE.BlockLibraryPreferences	Editor/Blocks/BlockLibraryPreferences.cs:52
 Scripting.Graph	KNE.CalculationRules	2	Scripting.Graph	Scripting.Graph	KNE.CalculationRules	KNE.CalculationRules.Parser	CalculationRules.cs:71
 Editor+Player	KNE.DialogueJournal	2	Runtime	Runtime	KNE.DialogueJournal	KNE.DialogueJournalSnapshot	Runtime/Narrative/DialogueJournal.cs:57
 Editor+Player	KNE.KrlCodeEditor	3	Language	Language	KNE.KrlCodeEditor	KNE.KrlCodeEditor.BracketRenderer	Language/KrlCodeEditor.cs:43
 Scripting.Compiler	KNE.LuaCommentAnchors	3	Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	KNE.VisualLuaDraft<TNode>	LuaCommentAnchors.cs:12
 Editor+Player	KNE.OpenAlTrack	2	Player	Player	KNE.OpenAlTrack	KNE.OpenAlTrack.CurrentDevice	Player/OpenAlTrack.cs:61
-Player	KNE.ProjectAnalyzer	5	Analysis	Analysis	KNE.ProjectAnalyzer	KNE.ProjectAnalyzer.GraphRules	Analysis/ProjectAnalyzer.Rules.cs:111
 Player	KNE.ProjectLifecycleEditor	2	Editor	Editor	KNE.ProjectLifecycleEditor	KNE.ProjectMetadataEditor	Editor/Workspace/ProjectLifecycleEditor.cs:85
 Player	KNE.ProjectTranslationsWindow	2	Editor	Editor	KNE.ProjectTranslationsWindow	KNE.ProjectTranslationsWindow.Row	Editor/Dialogs/ProjectTranslationsWindow.xaml.cs:51
 Player	KNE.ScriptEditor	2	Editor	Editor	KNE.ScriptEditor	KNE.ScriptEditor.ChoiceDrag	Editor/Script/ScriptEditor.ChoiceRows.cs:203

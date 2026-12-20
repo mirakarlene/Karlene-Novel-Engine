@@ -26,6 +26,229 @@ Editor+Player	KNE.AccessibilityPreview	Public	Property	System.String KNE.Accessi
 Editor+Player	KNE.AccessibilitySelectedConverter	Public	Method	KNE.AccessibilitySelectedConverter.AccessibilitySelectedConverter()
 Editor+Player	KNE.AccessibilitySelectedConverter	Public	Method	System.Object KNE.AccessibilitySelectedConverter.Convert(System.Object[], System.Type, System.Object, System.Globalization.CultureInfo)
 Editor+Player	KNE.AccessibilitySelectedConverter	Public	Method	System.Object[] KNE.AccessibilitySelectedConverter.ConvertBack(System.Object, System.Type[], System.Object, System.Globalization.CultureInfo)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	KNE.Analysis.AnalysisFinding KNE.Analysis.AnalysisFinding.<Clone>$()
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	KNE.Analysis.AnalysisFinding.AnalysisFinding(KNE.Analysis.AnalysisSeverity, System.String, System.String, System.Int32?, System.String, System.String?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	KNE.Analysis.AnalysisSeverity KNE.Analysis.AnalysisFinding.Severity.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.Boolean KNE.Analysis.AnalysisFinding.Equals(KNE.Analysis.AnalysisFinding?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.Int32? KNE.Analysis.AnalysisFinding.Line.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.String KNE.Analysis.AnalysisFinding.Code.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.String KNE.Analysis.AnalysisFinding.File.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.String KNE.Analysis.AnalysisFinding.Message.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	System.String? KNE.Analysis.AnalysisFinding.BlockId.get
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	override System.Boolean KNE.Analysis.AnalysisFinding.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	override System.Int32 KNE.Analysis.AnalysisFinding.GetHashCode()
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	override System.String KNE.Analysis.AnalysisFinding.ToString()
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	static System.Boolean KNE.Analysis.AnalysisFinding.operator !=(KNE.Analysis.AnalysisFinding?, KNE.Analysis.AnalysisFinding?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	static System.Boolean KNE.Analysis.AnalysisFinding.operator ==(KNE.Analysis.AnalysisFinding?, KNE.Analysis.AnalysisFinding?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.BlockId.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.Code.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.Deconstruct(out KNE.Analysis.AnalysisSeverity, out System.String, out System.String, out System.Int32?, out System.String, out System.String?)
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.File.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.Line.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.Message.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Method	void KNE.Analysis.AnalysisFinding.Severity.init
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	KNE.Analysis.AnalysisSeverity KNE.Analysis.AnalysisFinding.Severity
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	System.Int32? KNE.Analysis.AnalysisFinding.Line
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	System.String KNE.Analysis.AnalysisFinding.Code
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	System.String KNE.Analysis.AnalysisFinding.File
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	System.String KNE.Analysis.AnalysisFinding.Message
+KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	Property	System.String? KNE.Analysis.AnalysisFinding.BlockId
+KNE.Analysis	KNE.Analysis.AnalysisInput	Protected	Method	KNE.Analysis.AnalysisInput.AnalysisInput()
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract (System.String Target, System.String Screen) KNE.Analysis.AnalysisInput.CheckShader(System.String, KNE.GraphDocumentData)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract KNE.Analysis.AssetFacts KNE.Analysis.AnalysisInput.Asset(KNE.Analysis.AssetKind, System.String)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract KNE.Analysis.GraphicsFacts KNE.Analysis.AnalysisInput.Graphics()
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.Collections.Generic.IEnumerable<System.String> KNE.Analysis.AnalysisInput.Documents.get
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.String KNE.Analysis.AnalysisInput.Compile(System.String, KNE.GraphDocumentData, System.Threading.CancellationToken)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.String KNE.Analysis.AnalysisInput.CompileCalculation(KNE.GraphNodeData)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.String KNE.Analysis.AnalysisInput.Name.get
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.Threading.Tasks.Task<KNE.Analysis.AnalysisProject> KNE.Analysis.AnalysisInput.ReadConfigurationAsync(System.Threading.CancellationToken)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.Threading.Tasks.Task<KNE.Analysis.SyntaxResult> KNE.Analysis.AnalysisInput.CheckSyntaxAsync(System.String, System.String, System.Threading.CancellationToken)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	abstract System.Threading.Tasks.Task<System.String?> KNE.Analysis.AnalysisInput.ReadAsync(System.String, System.Threading.CancellationToken)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual KNE.Analysis.NodeFacts KNE.Analysis.AnalysisInput.Describe(KNE.GraphNodeData)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual KNE.GraphDocumentData KNE.Analysis.AnalysisInput.ParseGraph(System.String)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual System.Collections.Generic.IEnumerable<KNE.Analysis.ValidationIssue> KNE.Analysis.AnalysisInput.Validate(KNE.GraphDocumentData)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisInput.Warnings.get
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual System.String KNE.Analysis.AnalysisInput.StripDeclaration(System.String)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Method	virtual System.String KNE.Analysis.AnalysisInput.SystemTitle(KNE.ScriptNodeKind)
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Property	abstract System.Collections.Generic.IEnumerable<System.String> KNE.Analysis.AnalysisInput.Documents
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Property	abstract System.String KNE.Analysis.AnalysisInput.Name
+KNE.Analysis	KNE.Analysis.AnalysisInput	Public	Property	virtual System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisInput.Warnings
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	KNE.Analysis.AnalysisProject KNE.Analysis.AnalysisProject.<Clone>$()
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	KNE.Analysis.AnalysisProject.AnalysisProject(System.String, System.String?, System.Collections.Generic.IReadOnlyList<System.String>, System.Collections.Generic.IReadOnlyList<System.String>, System.String?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.Boolean KNE.Analysis.AnalysisProject.Equals(KNE.Analysis.AnalysisProject?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisProject.EntryErrors.get
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisProject.EntryFiles.get
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.String KNE.Analysis.AnalysisProject.Name.get
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.String? KNE.Analysis.AnalysisProject.DefaultLanguage.get
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	System.String? KNE.Analysis.AnalysisProject.VersionError.get
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	override System.Boolean KNE.Analysis.AnalysisProject.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	override System.Int32 KNE.Analysis.AnalysisProject.GetHashCode()
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	override System.String KNE.Analysis.AnalysisProject.ToString()
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	static System.Boolean KNE.Analysis.AnalysisProject.operator !=(KNE.Analysis.AnalysisProject?, KNE.Analysis.AnalysisProject?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	static System.Boolean KNE.Analysis.AnalysisProject.operator ==(KNE.Analysis.AnalysisProject?, KNE.Analysis.AnalysisProject?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.Deconstruct(out System.String, out System.String?, out System.Collections.Generic.IReadOnlyList<System.String>, out System.Collections.Generic.IReadOnlyList<System.String>, out System.String?)
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.DefaultLanguage.init
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.EntryErrors.init
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.EntryFiles.init
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.Name.init
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Method	void KNE.Analysis.AnalysisProject.VersionError.init
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisProject.EntryErrors
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.Analysis.AnalysisProject.EntryFiles
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Property	System.String KNE.Analysis.AnalysisProject.Name
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Property	System.String? KNE.Analysis.AnalysisProject.DefaultLanguage
+KNE.Analysis	KNE.Analysis.AnalysisProject	Public	Property	System.String? KNE.Analysis.AnalysisProject.VersionError
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	KNE.Analysis.AnalysisReport KNE.Analysis.AnalysisReport.<Clone>$()
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	KNE.Analysis.AnalysisReport.AnalysisReport(System.String, System.Collections.Generic.IReadOnlyList<KNE.Analysis.AnalysisFinding>, KNE.Analysis.AnalysisStatistics)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	KNE.Analysis.AnalysisStatistics KNE.Analysis.AnalysisReport.Statistics.get
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	System.Boolean KNE.Analysis.AnalysisReport.Equals(KNE.Analysis.AnalysisReport?)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.Analysis.AnalysisFinding> KNE.Analysis.AnalysisReport.Findings.get
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	System.String KNE.Analysis.AnalysisReport.ProjectName.get
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	override System.Boolean KNE.Analysis.AnalysisReport.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	override System.Int32 KNE.Analysis.AnalysisReport.GetHashCode()
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	override System.String KNE.Analysis.AnalysisReport.ToString()
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	static System.Boolean KNE.Analysis.AnalysisReport.operator !=(KNE.Analysis.AnalysisReport?, KNE.Analysis.AnalysisReport?)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	static System.Boolean KNE.Analysis.AnalysisReport.operator ==(KNE.Analysis.AnalysisReport?, KNE.Analysis.AnalysisReport?)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	void KNE.Analysis.AnalysisReport.Deconstruct(out System.String, out System.Collections.Generic.IReadOnlyList<KNE.Analysis.AnalysisFinding>, out KNE.Analysis.AnalysisStatistics)
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	void KNE.Analysis.AnalysisReport.Findings.init
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	void KNE.Analysis.AnalysisReport.ProjectName.init
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Method	void KNE.Analysis.AnalysisReport.Statistics.init
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Property	KNE.Analysis.AnalysisStatistics KNE.Analysis.AnalysisReport.Statistics
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.Analysis.AnalysisFinding> KNE.Analysis.AnalysisReport.Findings
+KNE.Analysis	KNE.Analysis.AnalysisReport	Public	Property	System.String KNE.Analysis.AnalysisReport.ProjectName
+KNE.Analysis	KNE.Analysis.AnalysisRules	Public	Method	static KNE.Analysis.AnalysisFinding[] KNE.Analysis.AnalysisRules.OrderFindings(System.Collections.Generic.IEnumerable<KNE.Analysis.AnalysisFinding>)
+KNE.Analysis	KNE.Analysis.AnalysisRules	Public	Method	static System.Int32? KNE.Analysis.AnalysisRules.JsonLine(System.Exception)
+KNE.Analysis	KNE.Analysis.AnalysisRules	Public	Method	static System.Threading.Tasks.Task<KNE.Analysis.AnalysisReport> KNE.Analysis.AnalysisRules.AnalyzeAsync(KNE.Analysis.AnalysisInput, System.Threading.CancellationToken)
+KNE.Analysis	KNE.Analysis.AnalysisSeverity	Public	Field	KNE.Analysis.AnalysisSeverity.Error
+KNE.Analysis	KNE.Analysis.AnalysisSeverity	Public	Field	KNE.Analysis.AnalysisSeverity.Information
+KNE.Analysis	KNE.Analysis.AnalysisSeverity	Public	Field	KNE.Analysis.AnalysisSeverity.Warning
+KNE.Analysis	KNE.Analysis.AnalysisSeverity	Public	Method	KNE.Analysis.AnalysisSeverity.AnalysisSeverity()
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	KNE.Analysis.AnalysisStatistics KNE.Analysis.AnalysisStatistics.<Clone>$()
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	KNE.Analysis.AnalysisStatistics.AnalysisStatistics(System.Int32, System.Int32, System.Int32, System.Int32, System.Int32, System.Int32, System.Int32)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Boolean KNE.Analysis.AnalysisStatistics.Equals(KNE.Analysis.AnalysisStatistics?)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.Characters.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.DialogueWords.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.Dialogues.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.KrlLines.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.LuaLines.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.ScenarioBlocks.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	System.Int32 KNE.Analysis.AnalysisStatistics.VisualLuaBlocks.get
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	override System.Boolean KNE.Analysis.AnalysisStatistics.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	override System.Int32 KNE.Analysis.AnalysisStatistics.GetHashCode()
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	override System.String KNE.Analysis.AnalysisStatistics.ToString()
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	static System.Boolean KNE.Analysis.AnalysisStatistics.operator !=(KNE.Analysis.AnalysisStatistics?, KNE.Analysis.AnalysisStatistics?)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	static System.Boolean KNE.Analysis.AnalysisStatistics.operator ==(KNE.Analysis.AnalysisStatistics?, KNE.Analysis.AnalysisStatistics?)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.Characters.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.Deconstruct(out System.Int32, out System.Int32, out System.Int32, out System.Int32, out System.Int32, out System.Int32, out System.Int32)
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.DialogueWords.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.Dialogues.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.KrlLines.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.LuaLines.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.ScenarioBlocks.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Method	void KNE.Analysis.AnalysisStatistics.VisualLuaBlocks.init
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.Characters
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.DialogueWords
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.Dialogues
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.KrlLines
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.LuaLines
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.ScenarioBlocks
+KNE.Analysis	KNE.Analysis.AnalysisStatistics	Public	Property	System.Int32 KNE.Analysis.AnalysisStatistics.VisualLuaBlocks
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	KNE.Analysis.AssetFacts.AssetFacts()
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	KNE.Analysis.AssetFacts.AssetFacts(System.Boolean, System.Int32, System.Int32, System.Boolean)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	System.Boolean KNE.Analysis.AssetFacts.Equals(KNE.Analysis.AssetFacts)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	System.Boolean KNE.Analysis.AssetFacts.Exists.get
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	System.Boolean KNE.Analysis.AssetFacts.SupportedAudio.get
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	System.Int32 KNE.Analysis.AssetFacts.Height.get
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	System.Int32 KNE.Analysis.AssetFacts.Width.get
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	override System.Boolean KNE.Analysis.AssetFacts.Equals(System.Object)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	override System.Int32 KNE.Analysis.AssetFacts.GetHashCode()
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	override System.String KNE.Analysis.AssetFacts.ToString()
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	static System.Boolean KNE.Analysis.AssetFacts.operator !=(KNE.Analysis.AssetFacts, KNE.Analysis.AssetFacts)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	static System.Boolean KNE.Analysis.AssetFacts.operator ==(KNE.Analysis.AssetFacts, KNE.Analysis.AssetFacts)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	void KNE.Analysis.AssetFacts.Deconstruct(out System.Boolean, out System.Int32, out System.Int32, out System.Boolean)
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	void KNE.Analysis.AssetFacts.Exists.init
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	void KNE.Analysis.AssetFacts.Height.init
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	void KNE.Analysis.AssetFacts.SupportedAudio.init
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Method	void KNE.Analysis.AssetFacts.Width.init
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Property	System.Boolean KNE.Analysis.AssetFacts.Exists
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Property	System.Boolean KNE.Analysis.AssetFacts.SupportedAudio
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Property	System.Int32 KNE.Analysis.AssetFacts.Height
+KNE.Analysis	KNE.Analysis.AssetFacts	Public	Property	System.Int32 KNE.Analysis.AssetFacts.Width
+KNE.Analysis	KNE.Analysis.AssetKind	Public	Field	KNE.Analysis.AssetKind.Audio
+KNE.Analysis	KNE.Analysis.AssetKind	Public	Field	KNE.Analysis.AssetKind.Image
+KNE.Analysis	KNE.Analysis.AssetKind	Public	Field	KNE.Analysis.AssetKind.Script
+KNE.Analysis	KNE.Analysis.AssetKind	Public	Method	KNE.Analysis.AssetKind.AssetKind()
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	KNE.Analysis.GraphicsFacts KNE.Analysis.GraphicsFacts.<Clone>$()
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	KNE.Analysis.GraphicsFacts.GraphicsFacts(System.String, System.String, System.String, System.Int32)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	System.Boolean KNE.Analysis.GraphicsFacts.Equals(KNE.Analysis.GraphicsFacts?)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	System.Int32 KNE.Analysis.GraphicsFacts.Samples.get
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	System.String KNE.Analysis.GraphicsFacts.Backend.get
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	System.String KNE.Analysis.GraphicsFacts.Label.get
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	System.String KNE.Analysis.GraphicsFacts.Proxy.get
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	override System.Boolean KNE.Analysis.GraphicsFacts.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	override System.Int32 KNE.Analysis.GraphicsFacts.GetHashCode()
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	override System.String KNE.Analysis.GraphicsFacts.ToString()
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	static System.Boolean KNE.Analysis.GraphicsFacts.operator !=(KNE.Analysis.GraphicsFacts?, KNE.Analysis.GraphicsFacts?)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	static System.Boolean KNE.Analysis.GraphicsFacts.operator ==(KNE.Analysis.GraphicsFacts?, KNE.Analysis.GraphicsFacts?)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	void KNE.Analysis.GraphicsFacts.Backend.init
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	void KNE.Analysis.GraphicsFacts.Deconstruct(out System.String, out System.String, out System.String, out System.Int32)
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	void KNE.Analysis.GraphicsFacts.Label.init
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	void KNE.Analysis.GraphicsFacts.Proxy.init
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Method	void KNE.Analysis.GraphicsFacts.Samples.init
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Property	System.Int32 KNE.Analysis.GraphicsFacts.Samples
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Property	System.String KNE.Analysis.GraphicsFacts.Backend
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Property	System.String KNE.Analysis.GraphicsFacts.Label
+KNE.Analysis	KNE.Analysis.GraphicsFacts	Public	Property	System.String KNE.Analysis.GraphicsFacts.Proxy
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	KNE.Analysis.NodeFacts.NodeFacts()
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	KNE.Analysis.NodeFacts.NodeFacts(System.Collections.Generic.IReadOnlyList<KNE.GraphOption>, KNE.CharacterData?, System.String?)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	KNE.CharacterData? KNE.Analysis.NodeFacts.Character.get
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	System.Boolean KNE.Analysis.NodeFacts.Equals(KNE.Analysis.NodeFacts)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.Analysis.NodeFacts.Options.get
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	System.String? KNE.Analysis.NodeFacts.Texture.get
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	override System.Boolean KNE.Analysis.NodeFacts.Equals(System.Object)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	override System.Int32 KNE.Analysis.NodeFacts.GetHashCode()
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	override System.String KNE.Analysis.NodeFacts.ToString()
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	static System.Boolean KNE.Analysis.NodeFacts.operator !=(KNE.Analysis.NodeFacts, KNE.Analysis.NodeFacts)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	static System.Boolean KNE.Analysis.NodeFacts.operator ==(KNE.Analysis.NodeFacts, KNE.Analysis.NodeFacts)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	void KNE.Analysis.NodeFacts.Character.init
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	void KNE.Analysis.NodeFacts.Deconstruct(out System.Collections.Generic.IReadOnlyList<KNE.GraphOption>, out KNE.CharacterData?, out System.String?)
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	void KNE.Analysis.NodeFacts.Options.init
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Method	void KNE.Analysis.NodeFacts.Texture.init
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Property	KNE.CharacterData? KNE.Analysis.NodeFacts.Character
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.GraphOption> KNE.Analysis.NodeFacts.Options
+KNE.Analysis	KNE.Analysis.NodeFacts	Public	Property	System.String? KNE.Analysis.NodeFacts.Texture
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	KNE.Analysis.SyntaxResult.SyntaxResult()
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	KNE.Analysis.SyntaxResult.SyntaxResult(System.String?, System.Int32?)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	System.Boolean KNE.Analysis.SyntaxResult.Equals(KNE.Analysis.SyntaxResult)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	System.Int32? KNE.Analysis.SyntaxResult.Line.get
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	System.String? KNE.Analysis.SyntaxResult.Error.get
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	override System.Boolean KNE.Analysis.SyntaxResult.Equals(System.Object)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	override System.Int32 KNE.Analysis.SyntaxResult.GetHashCode()
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	override System.String KNE.Analysis.SyntaxResult.ToString()
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	static System.Boolean KNE.Analysis.SyntaxResult.operator !=(KNE.Analysis.SyntaxResult, KNE.Analysis.SyntaxResult)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	static System.Boolean KNE.Analysis.SyntaxResult.operator ==(KNE.Analysis.SyntaxResult, KNE.Analysis.SyntaxResult)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	void KNE.Analysis.SyntaxResult.Deconstruct(out System.String?, out System.Int32?)
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	void KNE.Analysis.SyntaxResult.Error.init
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Method	void KNE.Analysis.SyntaxResult.Line.init
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Property	System.Int32? KNE.Analysis.SyntaxResult.Line
+KNE.Analysis	KNE.Analysis.SyntaxResult	Public	Property	System.String? KNE.Analysis.SyntaxResult.Error
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	KNE.Analysis.ValidationIssue KNE.Analysis.ValidationIssue.<Clone>$()
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	KNE.Analysis.ValidationIssue.ValidationIssue(System.String, System.String?, System.Boolean)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	System.Boolean KNE.Analysis.ValidationIssue.Equals(KNE.Analysis.ValidationIssue?)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	System.Boolean KNE.Analysis.ValidationIssue.IsError.get
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	System.String KNE.Analysis.ValidationIssue.Message.get
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	System.String? KNE.Analysis.ValidationIssue.NodeId.get
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	override System.Boolean KNE.Analysis.ValidationIssue.Equals(System.Object?)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	override System.Int32 KNE.Analysis.ValidationIssue.GetHashCode()
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	override System.String KNE.Analysis.ValidationIssue.ToString()
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	static System.Boolean KNE.Analysis.ValidationIssue.operator !=(KNE.Analysis.ValidationIssue?, KNE.Analysis.ValidationIssue?)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	static System.Boolean KNE.Analysis.ValidationIssue.operator ==(KNE.Analysis.ValidationIssue?, KNE.Analysis.ValidationIssue?)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	void KNE.Analysis.ValidationIssue.Deconstruct(out System.String, out System.String?, out System.Boolean)
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	void KNE.Analysis.ValidationIssue.IsError.init
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	void KNE.Analysis.ValidationIssue.Message.init
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Method	void KNE.Analysis.ValidationIssue.NodeId.init
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Property	System.Boolean KNE.Analysis.ValidationIssue.IsError
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Property	System.String KNE.Analysis.ValidationIssue.Message
+KNE.Analysis	KNE.Analysis.ValidationIssue	Public	Property	System.String? KNE.Analysis.ValidationIssue.NodeId
 Editor+Player	KNE.AnimatedBackground	Protected	Method	override void KNE.AnimatedBackground.OnRender(System.Windows.Media.DrawingContext)
 Editor+Player	KNE.AnimatedBackground	Public	Field	static readonly System.Windows.DependencyProperty KNE.AnimatedBackground.PhaseProperty
 Editor+Player	KNE.AnimatedBackground	Public	Method	KNE.AnimatedBackground.AnimatedBackground()
@@ -2320,6 +2543,28 @@ Scripting.Graph	KNE.LogicSettings	Public	Property	System.String KNE.LogicSetting
 Scripting.Graph	KNE.LogicSettings	Public	Property	System.String KNE.LogicSettings.InitialValues
 Scripting.Graph	KNE.LogicSettings	Public	Property	System.String KNE.LogicSettings.List
 Scripting.Graph	KNE.LogicSettings	Public	Property	System.String KNE.LogicSettings.OtherList
+KNE.Analysis	KNE.LuaAnalysisSyntax	Public	Method	static System.Boolean KNE.LuaAnalysisSyntax.IsGlobalCall(System.Collections.Generic.IReadOnlyList<KNE.LuaAnalysisSyntax.Lexeme>, System.Int32)
+KNE.Analysis	KNE.LuaAnalysisSyntax	Public	Method	static System.Collections.Generic.List<KNE.LuaAnalysisSyntax.Lexeme> KNE.LuaAnalysisSyntax.Lex(System.String)
+KNE.Analysis	KNE.LuaAnalysisSyntax	Public	Method	static System.Collections.Generic.List<System.String?> KNE.LuaAnalysisSyntax.LiteralArguments(System.Collections.Generic.IReadOnlyList<KNE.LuaAnalysisSyntax.Lexeme>, System.Int32)
+KNE.Analysis	KNE.LuaAnalysisSyntax	Public	NamedType	KNE.LuaAnalysisSyntax.Lexeme
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	KNE.LuaAnalysisSyntax.Lexeme KNE.LuaAnalysisSyntax.Lexeme.<Clone>$()
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	KNE.LuaAnalysisSyntax.Lexeme.Lexeme(KNE.LuaToken, System.String, System.Int32)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	KNE.LuaToken KNE.LuaAnalysisSyntax.Lexeme.Token.get
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	System.Boolean KNE.LuaAnalysisSyntax.Lexeme.Equals(KNE.LuaAnalysisSyntax.Lexeme?)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	System.Int32 KNE.LuaAnalysisSyntax.Lexeme.Line.get
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	System.String KNE.LuaAnalysisSyntax.Lexeme.Text.get
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	override System.Boolean KNE.LuaAnalysisSyntax.Lexeme.Equals(System.Object?)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	override System.Int32 KNE.LuaAnalysisSyntax.Lexeme.GetHashCode()
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	override System.String KNE.LuaAnalysisSyntax.Lexeme.ToString()
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	static System.Boolean KNE.LuaAnalysisSyntax.Lexeme.operator !=(KNE.LuaAnalysisSyntax.Lexeme?, KNE.LuaAnalysisSyntax.Lexeme?)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	static System.Boolean KNE.LuaAnalysisSyntax.Lexeme.operator ==(KNE.LuaAnalysisSyntax.Lexeme?, KNE.LuaAnalysisSyntax.Lexeme?)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	void KNE.LuaAnalysisSyntax.Lexeme.Deconstruct(out KNE.LuaToken, out System.String, out System.Int32)
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	void KNE.LuaAnalysisSyntax.Lexeme.Line.init
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	void KNE.LuaAnalysisSyntax.Lexeme.Text.init
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	void KNE.LuaAnalysisSyntax.Lexeme.Token.init
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	KNE.LuaToken KNE.LuaAnalysisSyntax.Lexeme.Token
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	System.Int32 KNE.LuaAnalysisSyntax.Lexeme.Line
+KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	System.String KNE.LuaAnalysisSyntax.Lexeme.Text
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	KNE.LuaBlockSettings KNE.LuaBlockSettings.<Clone>$()
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	KNE.LuaBlockSettings.LuaBlockSettings()
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	System.Boolean KNE.LuaBlockSettings.ElseIf.get
@@ -3942,6 +4187,58 @@ Editor+Player	KNE.SceneNavigationNode	Public	Property	System.Int32 KNE.SceneNavi
 Editor+Player	KNE.SceneNavigationNode	Public	Property	System.String KNE.SceneNavigationNode.File
 Editor+Player	KNE.SceneNavigationNode	Public	Property	System.String KNE.SceneNavigationNode.Function
 Editor+Player	KNE.SceneNavigationNode	Public	Property	System.String KNE.SceneNavigationNode.Id
+KNE.Analysis	KNE.SceneNavigationSource	Public	Method	static KNE.SceneNavigationSource.Result KNE.SceneNavigationSource.Read(System.String, System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration>)
+KNE.Analysis	KNE.SceneNavigationSource	Public	Method	static System.Collections.Generic.IEnumerable<(System.Int32 Start, System.Int32 Length, System.Boolean Quoted)> KNE.SceneNavigationSource.RenameTokens(System.String, System.String)
+KNE.Analysis	KNE.SceneNavigationSource	Public	NamedType	KNE.SceneNavigationSource.Reference
+KNE.Analysis	KNE.SceneNavigationSource	Public	NamedType	KNE.SceneNavigationSource.Result
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	KNE.SceneNavigationSource.Reference KNE.SceneNavigationSource.Reference.<Clone>$()
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	KNE.SceneNavigationSource.Reference.Reference(System.Int32?, System.String, System.String, System.Boolean, System.Boolean, System.Int32?, System.Int32, System.Boolean)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Boolean KNE.SceneNavigationSource.Reference.Equals(KNE.SceneNavigationSource.Reference?)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Boolean KNE.SceneNavigationSource.Reference.Path.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Boolean KNE.SceneNavigationSource.Reference.Quoted.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Boolean KNE.SceneNavigationSource.Reference.Required.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Int32 KNE.SceneNavigationSource.Reference.Length.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Int32? KNE.SceneNavigationSource.Reference.Owner.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.Int32? KNE.SceneNavigationSource.Reference.Start.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.String KNE.SceneNavigationSource.Reference.Kind.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	System.String KNE.SceneNavigationSource.Reference.Target.get
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	override System.Boolean KNE.SceneNavigationSource.Reference.Equals(System.Object?)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	override System.Int32 KNE.SceneNavigationSource.Reference.GetHashCode()
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	override System.String KNE.SceneNavigationSource.Reference.ToString()
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	static System.Boolean KNE.SceneNavigationSource.Reference.operator !=(KNE.SceneNavigationSource.Reference?, KNE.SceneNavigationSource.Reference?)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	static System.Boolean KNE.SceneNavigationSource.Reference.operator ==(KNE.SceneNavigationSource.Reference?, KNE.SceneNavigationSource.Reference?)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Deconstruct(out System.Int32?, out System.String, out System.String, out System.Boolean, out System.Boolean, out System.Int32?, out System.Int32, out System.Boolean)
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Kind.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Length.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Owner.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Path.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Quoted.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Required.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Start.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Method	void KNE.SceneNavigationSource.Reference.Target.init
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Boolean KNE.SceneNavigationSource.Reference.Path
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Boolean KNE.SceneNavigationSource.Reference.Quoted
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Boolean KNE.SceneNavigationSource.Reference.Required
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Int32 KNE.SceneNavigationSource.Reference.Length
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Int32? KNE.SceneNavigationSource.Reference.Owner
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.Int32? KNE.SceneNavigationSource.Reference.Start
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.String KNE.SceneNavigationSource.Reference.Kind
+KNE.Analysis	KNE.SceneNavigationSource.Reference	Public	Property	System.String KNE.SceneNavigationSource.Reference.Target
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	KNE.SceneNavigationSource.Result KNE.SceneNavigationSource.Result.<Clone>$()
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	KNE.SceneNavigationSource.Result.Result(System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationSource.Reference>, System.Int32)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	System.Boolean KNE.SceneNavigationSource.Result.Equals(KNE.SceneNavigationSource.Result?)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationSource.Reference> KNE.SceneNavigationSource.Result.References.get
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	System.Int32 KNE.SceneNavigationSource.Result.Dynamic.get
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	override System.Boolean KNE.SceneNavigationSource.Result.Equals(System.Object?)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	override System.Int32 KNE.SceneNavigationSource.Result.GetHashCode()
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	override System.String KNE.SceneNavigationSource.Result.ToString()
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	static System.Boolean KNE.SceneNavigationSource.Result.operator !=(KNE.SceneNavigationSource.Result?, KNE.SceneNavigationSource.Result?)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	static System.Boolean KNE.SceneNavigationSource.Result.operator ==(KNE.SceneNavigationSource.Result?, KNE.SceneNavigationSource.Result?)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	void KNE.SceneNavigationSource.Result.Deconstruct(out System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationSource.Reference>, out System.Int32)
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	void KNE.SceneNavigationSource.Result.Dynamic.init
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Method	void KNE.SceneNavigationSource.Result.References.init
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationSource.Reference> KNE.SceneNavigationSource.Result.References
+KNE.Analysis	KNE.SceneNavigationSource.Result	Public	Property	System.Int32 KNE.SceneNavigationSource.Result.Dynamic
 Editor+Player	KNE.SceneNavigatorView	Public	Event	System.EventHandler<KNE.SceneNavigationNode>? KNE.SceneNavigatorView.SceneRequested
 Editor+Player	KNE.SceneNavigatorView	Public	Event	System.EventHandler? KNE.SceneNavigatorView.RefreshRequested
 Editor+Player	KNE.SceneNavigatorView	Public	Method	KNE.SceneNavigationIndex? KNE.SceneNavigatorView.Index.get
