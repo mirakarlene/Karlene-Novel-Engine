@@ -89,6 +89,11 @@ public abstract partial class GraphNodeData
     /// <summary>Shader-only values and input connections.</summary>
     [JsonPropertyOrder(4)]
     public ShaderNodeSettings? Shader { get; set; }
+
+    /// <summary>Read a shader argument, falling back to the catalog for values omitted from older drafts.</summary>
+    public double ShaderValue(string key) =>
+        Shader != null && Shader.Values.TryGetValue(key, out double value)
+            ? value : ShaderCommands.Parameters(Kind).First(p => p.Key == key).Default;
     /// <summary>Operands, weighted rows, or reusable named formula steps.</summary>
     [JsonPropertyOrder(5)]
     public CalculationSettings? Calculation { get; set; }

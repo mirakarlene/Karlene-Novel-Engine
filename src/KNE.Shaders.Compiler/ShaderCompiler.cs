@@ -96,7 +96,7 @@ public static class ShaderCompiler
                 if (!active.Add(node.Id)) Fail(node, title, "цикл значений; обратные связи шейдера не поддерживаются");
                 foreach (var link in node.Shader!.Inputs.Values) Visit(map[link.Node]);
                 string N(double value) => value.ToString("0.0################", CultureInfo.InvariantCulture);
-                string P(string key) => N(ShaderCommands.Value(node, key));
+                string P(string key) => N(node.ShaderValue(key));
                 string I(string key, string uv = "uv")
                 {
                     if (node.Shader.Inputs.TryGetValue(key, out var link))
@@ -127,9 +127,9 @@ public static class ShaderCompiler
                     case ScriptNodeKind.ShaderVector:
                     case ScriptNodeKind.ShaderColor:
                         string id = identity + "::" + node.Id;
-                        double[] values = node.Kind == ScriptNodeKind.ShaderFloat ? [ShaderCommands.Value(node, "x")] : new[] { "x", "y", "z", "w" }.Select(key => ShaderCommands.Value(node, key)).ToArray();
-                        double minimum = node.Kind == ScriptNodeKind.ShaderFloat ? ShaderCommands.Value(node, "min") : node.Kind == ScriptNodeKind.ShaderColor ? 0 : -10;
-                        double maximum = node.Kind == ScriptNodeKind.ShaderFloat ? ShaderCommands.Value(node, "max") : node.Kind == ScriptNodeKind.ShaderColor ? 1 : 10;
+                        double[] values = node.Kind == ScriptNodeKind.ShaderFloat ? [node.ShaderValue("x")] : new[] { "x", "y", "z", "w" }.Select(key => node.ShaderValue(key)).ToArray();
+                        double minimum = node.Kind == ScriptNodeKind.ShaderFloat ? node.ShaderValue("min") : node.Kind == ScriptNodeKind.ShaderColor ? 0 : -10;
+                        double maximum = node.Kind == ScriptNodeKind.ShaderFloat ? node.ShaderValue("max") : node.Kind == ScriptNodeKind.ShaderColor ? 1 : 10;
                         if (exposed?.TryGetValue(id, out var replacement) == true)
                         {
                             if (replacement.Length != values.Length || replacement.Any(v => !double.IsFinite(v) || v < minimum || v > maximum)) Fail(node, title, "внешний параметр вне диапазона");
@@ -161,14 +161,14 @@ public static class ShaderCompiler
                     case ScriptNodeKind.ShaderGrayscale: body = $"vec4 c={color};return vec4(vec3(dot(c.rgb,vec3(.2126,.7152,.0722))),c.a);"; break;
                     case ScriptNodeKind.ShaderPosterize: body = $"vec4 c={color};c.rgb=floor(c.rgb*({P("levels")}-1.0)+.5)/({P("levels")}-1.0);return c;"; break;
                     case ScriptNodeKind.ShaderGaussianBlur: case ScriptNodeKind.ShaderBoxBlur: case ScriptNodeKind.ShaderBloom:
-                        int q = Math.Clamp((int)ShaderCommands.Value(node, "quality"), 1, 4); loopSamples = (2 * q + 1) * (2 * q + 1); samples += loopSamples;
+                        int q = Math.Clamp((int)node.ShaderValue("quality"), 1, 4); loopSamples = (2 * q + 1) * (2 * q + 1); samples += loopSamples;
                         string weight = node.Kind == ScriptNodeKind.ShaderBoxBlur ? "1.0" : "exp(-dot(d,d)/" + N(q * q * .5) + ")";
                         body = $"vec4 total=vec4(0);float weights=0.0;for(int x=-{q};x<={q};x++)for(int y=-{q};y<={q};y++){{vec2 d=vec2(x,y);float w={weight};vec4 c={I("Color", "uv+d*" + P("amount") + "/kneFrame.yz")};";
                         if (node.Kind == ScriptNodeKind.ShaderBloom) body += $"c.rgb=max(c.rgb-vec3({P("threshold")}),vec3(0));";
                         body += "total+=c*w;weights+=w;}vec4 c=total/weights;";
                         body += node.Kind == ScriptNodeKind.ShaderBloom ? $"return vec4(({color}).rgb+c.rgb,({color}).a);" : "return c;"; break;
                     case ScriptNodeKind.ShaderMotionBlur:
-                        int count = Math.Clamp((int)ShaderCommands.Value(node, "quality"), 2, 16); samples += count; loopSamples = count;
+                        int count = Math.Clamp((int)node.ShaderValue("quality"), 2, 16); samples += count; loopSamples = count;
                         body = $"vec4 c=vec4(0);for(int i=0;i<{count};i++)c+={I("Color", "uv+(float(i)/" + N(count - 1) + "-.5)*vec2(" + P("x") + "," + P("y") + ")/kneFrame.yz")};return c/{N(count)};"; break;
                     case ScriptNodeKind.ShaderChromatic: body = $"vec4 c={color};c.r=({I("Color", "uv+vec2(" + P("amount") + "/kneFrame.y,0)")}).r;c.b=({I("Color", "uv-vec2(" + P("amount") + "/kneFrame.y,0)")}).b;return c;"; samples += 3; break;
                     case ScriptNodeKind.ShaderVignette: body = $"vec4 c={color};c.rgb*=1.0-clamp(dot(uv-.5,uv-.5)*2.0*{P("amount")},0.0,1.0);return c;"; break;
