@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using KNE.Analysis;
 using Xunit;
 
 namespace KNE.Tests.Phase2;
@@ -29,7 +30,7 @@ public sealed class AnalysisInputTests
             ["later.lua"] = "state.flag = true create_list('items') function other() background('giant.png') end"
         }) { FailFirstCheck = true };
 
-        var result = await ProjectAnalyzer.AnalyzeInputsAsync(input, default);
+        var result = await AnalysisRules.AnalyzeAsync(input, default);
 
         Assert.Equal(["read:a.krl", "check", "read:broken.lua", "read:later.lua", "check"], input.Events);
         Assert.Contains(result.Findings, f => f.Code == "KNE007" && f.File == "a.krl");
@@ -79,6 +80,40 @@ public sealed class AnalysisInputTests
     }
 
     [Fact]
+    public async Task HostMapsPortableFindingsToTheOriginalLineAndBlockInEachScene()
+    {
+        using var fixture = new TempProject();
+        const string main = "game/scenes/main.krl";
+        fixture.Write(main, $"function main()\n d('x','{new string('a', 501)}')\n call(timed)\nend");
+        // Node IDs are local to a document. The same choice in another scene
+        // must never steal the frame of the selected diagnostic.
+        string graph = GraphBaselineTests.Input("timed.knegraph");
+        fixture.Write("game/scenes/timed.knegraph", graph);
+        fixture.Write("game/scenes/other.knegraph", graph.Replace("\"timed\"", "\"other\""));
+        var catalog = FrameCatalog.Load(await fixture.LoadAsync());
+        await using var input = new SavedAnalysisInput(fixture.ProjectPath, default);
+        var portable = await AnalysisRules.AnalyzeAsync(input);
+        var result = await ProjectAnalyzer.AnalyzeAsync(fixture.ProjectPath);
+        Assert.Equal(portable.Findings.Select(f => (f.Code, f.Severity.ToString(), f.File, f.Line, f.BlockId, f.Message)),
+            result.Findings.Select(f => (f.Code, f.Severity.ToString(), f.File, f.Line, f.BlockId, f.Message)));
+        var line = Assert.Single(result.Findings, f => f.Code == "KNE312");
+        Assert.Equal((main, 2), (line.File, line.Line));
+        Assert.StartsWith(" d(", File.ReadLines(Path.Combine(fixture.ProjectPath, line.File)).ElementAt(line.Line!.Value - 1));
+        Assert.NotNull(line.Frame);
+        Assert.Equal(catalog.Resolve(main, 2), line.Frame);
+        var blocks = result.Findings.Where(f => f.Code == "KNE309").ToArray();
+        Assert.Equal(2, blocks.Length);
+        Assert.NotEqual(blocks[0].Frame, blocks[1].Frame);
+        foreach (var block in blocks)
+        {
+            var scene = VisualScript.Parse(File.ReadAllText(Path.Combine(fixture.ProjectPath, block.File)));
+            Assert.Equal(ScriptNodeKind.TimedChoice, scene.Nodes.Single(n => n.Id == block.BlockId).Kind);
+            Assert.NotNull(block.Frame);
+            Assert.Equal(catalog.Entries.Single(e => e.File == block.File && e.NodeId == block.BlockId).Identity, block.Frame);
+        }
+    }
+
+    [Fact]
     public async Task FrameOrderMatchesRuntimeEvenWithMixedCaseAndNoReread()
     {
         using var fixture = new TempProject();
@@ -86,7 +121,7 @@ public sealed class AnalysisInputTests
         fixture.Write("a.knegraph", GraphBaselineTests.Input("timed.knegraph"));
         var expected = FrameCatalog.Load(await fixture.LoadAsync());
         await using var input = new SavedAnalysisInput(fixture.ProjectPath, default);
-        await ProjectAnalyzer.AnalyzeInputsAsync(input, default);
+        await AnalysisRules.AnalyzeAsync(input, default);
         File.WriteAllText(path, "function changed() end");
         Assert.Equal(expected.Entries, input.FinishFrames(default)!.Entries);
     }
@@ -111,37 +146,34 @@ public sealed class AnalysisInputTests
         using var cancellation = new CancellationTokenSource();
         var input = new MemoryInput(new() { ["first.lua"] = "x = 1", ["next.lua"] = "y = 1" })
         { DuringCheck = cancellation.Cancel };
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ProjectAnalyzer.AnalyzeInputsAsync(input, cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AnalysisRules.AnalyzeAsync(input, cancellation.Token));
         Assert.Equal(["read:first.lua", "check"], input.Events);
     }
 
-    internal sealed class MemoryInput(Dictionary<string, string?> documents) : IAnalysisInput
+    internal sealed class MemoryInput(Dictionary<string, string?> documents) : HostAnalysisInput
     {
         internal readonly List<string> Events = [];
         internal bool FailFirstCheck { get; set; }
         internal Action? DuringCheck { get; init; }
-        public string Name => "In-memory";
-        public IReadOnlyList<string> Warnings => [];
-        public IEnumerable<string> Documents => documents.Keys;
-        public Task<ProjectConfiguration> ReadConfigurationAsync(CancellationToken token) => Task.FromResult(new ProjectConfiguration());
-        public IEnumerable<string> EntryErrors(ProjectConfiguration configuration) => [];
-        public GraphicsFacts Graphics() => new("veldrid", "Veldrid", "", 0);
-        public Task<string?> ReadAsync(string path, CancellationToken token)
+        public override string Name => "In-memory";
+        public override IReadOnlyList<string> Warnings => [];
+        public override IEnumerable<string> Documents => documents.Keys;
+        public override Task<AnalysisProject> ReadConfigurationAsync(CancellationToken token) =>
+            Task.FromResult(new AnalysisProject(Name, null, [], []));
+        public override GraphicsFacts Graphics() => new("veldrid", "Veldrid", "", 0);
+        public override Task<string?> ReadAsync(string path, CancellationToken token)
         {
             Events.Add("read:" + path);
             return Task.FromResult<string?>(documents[path] ?? throw new IOException("unreadable"));
         }
-        public AssetFacts Asset(AssetKind kind, string resource) => new(true, 8192, 128);
-        public (string Target, string Screen) CheckShader(string path, VisualScript graph) => throw new NotSupportedException();
-        public IEnumerable<PluginDiagnostic> Validate(VisualScript graph) => [];
-        public Task<SyntaxCheckResult> CheckSyntaxAsync(string prepared, CancellationToken token)
+        public override AssetFacts Asset(AssetKind kind, string resource) => new(true, 8192, 128);
+        public override (string Target, string Screen) CheckShader(string path, GraphDocumentData graph) => throw new NotSupportedException();
+        public override Task<SyntaxResult> CheckSyntaxAsync(string path, string prepared, CancellationToken token)
         {
             Events.Add("check");
             DuringCheck?.Invoke();
             if (FailFirstCheck) { FailFirstCheck = false; throw new IOException("worker unavailable"); }
-            return Task.FromResult(new SyntaxCheckResult());
+            return Task.FromResult(new SyntaxResult());
         }
-        public void RecordCode(string path, string prepared, CancellationToken token) { }
-        public void RecordGraph(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines, CancellationToken token) { }
     }
 }

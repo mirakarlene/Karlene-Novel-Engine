@@ -3,11 +3,11 @@
 
 using System.IO;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
-    private static void AnalyzeGraphics(IAnalysisInput input, List<ProjectDiagnostic> findings)
+    private static void AnalyzeGraphics(AnalysisInput input, List<AnalysisFinding> findings)
     {
         const string path = "engine/performance.json";
         try
@@ -18,18 +18,18 @@ public static partial class ProjectAnalyzer
             string message = settings.Proxy == "skia" && settings.Backend == "cpu"
                 ? $"{label} в режиме CPU не поддерживает MSAA. Для подготовки графики будет использован Veldrid."
                 : $"{label} требует поддержки MSAA ×{settings.Samples} в OpenGL. Если драйвер её не предоставляет, KNE перейдёт на Veldrid.";
-            findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE306", path, null, message));
+            findings.Add(new(AnalysisSeverity.Warning, "KNE306", path, null, message));
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
-            findings.Add(new(ProjectDiagnosticSeverity.Error, "KNE009", path, null, error.Message));
+            findings.Add(new(AnalysisSeverity.Error, "KNE009", path, null, error.Message));
         }
     }
 
-    private static void AnalyzeShaderReachability(VisualScript graph, string path, List<ProjectDiagnostic> findings)
+    private static void AnalyzeShaderReachability(GraphDocumentData graph, string path, List<AnalysisFinding> findings)
     {
-        var nodes = graph.Nodes.Where(ShaderLibrary.IsData).ToDictionary(node => node.Id, StringComparer.Ordinal);
-        var pending = new Stack<ScriptNode>(nodes.Values.Where(node => node.Kind == ScriptNodeKind.ShaderOutput));
+        var nodes = graph.GetNodes().Where(node => IsShaderData(graph, node)).ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var pending = new Stack<GraphNodeData>(nodes.Values.Where(node => node.Kind == ScriptNodeKind.ShaderOutput));
         var reachable = new HashSet<string>(StringComparer.Ordinal);
         while (pending.TryPop(out var node))
         {
@@ -38,7 +38,7 @@ public static partial class ProjectAnalyzer
                 if (nodes.TryGetValue(link.Node, out var input)) pending.Push(input);
         }
         foreach (var node in nodes.Values.Where(node => !reachable.Contains(node.Id)))
-            findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE304", path, null,
+            findings.Add(new(AnalysisSeverity.Warning, "KNE304", path, null,
                 "Шейдерный блок не связан с выходом Fragment Output.", node.Id));
     }
 }

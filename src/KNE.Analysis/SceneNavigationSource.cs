@@ -6,12 +6,12 @@ using static KNE.LuaAnalysisSyntax;
 namespace KNE;
 
 /// <summary>Conservative static links: strings/comments/member calls never become scene transitions.</summary>
-internal static class SceneNavigationSource
+public static class SceneNavigationSource
 {
-    internal sealed record Reference(int? Owner, string Target, string Kind, bool Path = false, bool Required = true, int? Start = null, int Length = 0, bool Quoted = false);
-    internal sealed record Result(IReadOnlyList<Reference> References, int Dynamic);
+    public sealed record Reference(int? Owner, string Target, string Kind, bool Path = false, bool Required = true, int? Start = null, int Length = 0, bool Quoted = false);
+    public sealed record Result(IReadOnlyList<Reference> References, int Dynamic);
 
-    internal static Result Read(string source, IReadOnlyList<LuaFunctionDeclaration> functions)
+    public static Result Read(string source, IReadOnlyList<LuaFunctionDeclaration> functions)
         => Read(Lex(source), functions);
 
     internal static Result Read(List<Lexeme> tokens, IReadOnlyList<LuaFunctionDeclaration> functions)
@@ -183,7 +183,7 @@ internal static class SceneNavigationSource
         }
         return i;
     }
-    internal static IEnumerable<(int Start, int Length, bool Quoted)> RenameTokens(string source, string name)
+    public static IEnumerable<(int Start, int Length, bool Quoted)> RenameTokens(string source, string name)
     {
         var tokens = Lex(source);
         var locals = ShadowedNames(tokens); int tableDepth = 0;

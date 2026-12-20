@@ -3,11 +3,11 @@
 
 using System.Globalization;
 using System.Text.Json;
-using static KNE.ProjectDiagnosticSeverity;
+using static KNE.Analysis.AnalysisSeverity;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
     private static double? StaticNumber(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
         && double.IsFinite(value) ? value : null;
@@ -27,7 +27,7 @@ public static partial class ProjectAnalyzer
     private static bool IndexedListAccess(ScriptNodeKind kind) =>
         kind is ScriptNodeKind.ListGet or ScriptNodeKind.ListInsert or ScriptNodeKind.ListRemoveAt or ScriptNodeKind.ListSet;
 
-    private static string? WrittenState(ScriptNode node)
+    private static string? WrittenState(GraphNodeData node)
     {
         return node.Kind switch
         {
@@ -37,17 +37,17 @@ public static partial class ProjectAnalyzer
                 >= ScriptNodeKind.StringConcat and <= ScriptNodeKind.ConvertType => node.Variable,
             ScriptNodeKind.TextInput => node.Input is { } input ? (string.IsNullOrWhiteSpace(input.StateArray) ? input.Variable : input.StateArray)
                 : new TextInputSettings().Variable,
-            _ when CalculationCompiler.IsCalculation(node.Kind) || SystemBlocks.All.GetValueOrDefault(node.Kind)?.Result == "state" => node.Variable,
+            _ when CommandCatalog.IsCalculation(node.Kind) || SystemCommands.All.GetValueOrDefault(node.Kind)?.Result == "state" => node.Variable,
             _ => null
         };
     }
 
-    private static LogicOperand SystemArgument(ScriptNode node, string key) =>
-        node.SystemArguments?.GetValueOrDefault(key) ?? SystemBlocks.DefaultOperand(key);
+    private static LogicOperand SystemArgument(GraphNodeData node, string key) =>
+        node.SystemArguments?.GetValueOrDefault(key) ?? SystemCommands.DefaultOperand(key);
 
-    private static void AnalyzeProjectRules(Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs,
+    private static void AnalyzeProjectRules(AnalysisInput input, Dictionary<string, (GraphDocumentData Graph, HashSet<string> Reachable)> graphs,
         ScriptIndex scripts, Dictionary<string, (string Target, string Screen)> shaderLayers,
-        VariableAnalysis variables, List<ProjectDiagnostic> findings, CancellationToken token)
+        VariableAnalysis variables, List<AnalysisFinding> findings, CancellationToken token)
     {
         var lists = new HashSet<string>(StringComparer.Ordinal);
         var persistentReads = new HashSet<string>(StringComparer.Ordinal);
@@ -56,7 +56,7 @@ public static partial class ProjectAnalyzer
         foreach (var (path, scene) in graphs)
         {
             token.ThrowIfCancellationRequested();
-            foreach (var node in scene.Graph.Nodes)
+            foreach (var node in scene.Graph.GetNodes())
             {
                 if (WrittenState(node) is { } key) variables.Initialize(key);
                 if (node.Kind == ScriptNodeKind.ForEach) variables.Initialize(node.IterationKey);
@@ -108,7 +108,7 @@ public static partial class ProjectAnalyzer
         foreach (var (path, scene) in graphs)
         {
             token.ThrowIfCancellationRequested();
-            var analysis = new GraphRules(path, scene.Graph, shaderLayers, variables, unknownLists ? null : lists, findings, token);
+            var analysis = new GraphRules(input, path, scene.Graph, shaderLayers, variables, unknownLists ? null : lists, findings, token);
             analysis.Run();
         }
         AnalyzeNavigationRules(scripts.Functions, scripts.Assigned, findings, token);
@@ -131,16 +131,16 @@ public static partial class ProjectAnalyzer
             or "list_insert" or "list_remove_at" or "list_index_of" or "list_contains" or "list_remove" or "list_merge"
             or "list_copy" or "list_shuffle" or "list_sort" or "list_random";
 
-    private sealed partial class GraphRules(string path, VisualScript graph, Dictionary<string, (string Target, string Screen)> shaderLayers,
-        VariableAnalysis variables, HashSet<string>? lists, List<ProjectDiagnostic> findings, CancellationToken token)
+    private sealed partial class GraphRules(AnalysisInput input, string path, GraphDocumentData graph, Dictionary<string, (string Target, string Screen)> shaderLayers,
+        VariableAnalysis variables, HashSet<string>? lists, List<AnalysisFinding> findings, CancellationToken token)
     {
-        private readonly Dictionary<string, ScriptNode> nodes = graph.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        private readonly Dictionary<string, GraphNodeData> nodes = graph.GetNodes().ToDictionary(node => node.Id, StringComparer.Ordinal);
         private readonly Dictionary<string, object?> defaults = variables.ConstantDefaults();
 
-        private void Add(ProjectDiagnosticSeverity severity, string code, string message, ScriptNode? node = null) =>
+        private void Add(AnalysisSeverity severity, string code, string message, GraphNodeData? node = null) =>
             findings.Add(new(severity, code, path, null, message, node?.Id));
 
-        private IEnumerable<string> Successors(ScriptNode node)
+        private IEnumerable<string> Successors(GraphNodeData node)
         {
             if (node.Kind == ScriptNodeKind.SendFlow)
             {
@@ -153,30 +153,30 @@ public static partial class ProjectAnalyzer
 
         internal void Run()
         {
-            if (graph.Nodes.Count(node => node.Kind != ScriptNodeKind.Comment && !ShaderLibrary.IsData(node)) > 50 &&
-                graph.Nodes.All(node => node.Kind != ScriptNodeKind.Subsystem))
+            if (graph.GetNodes().Count(node => node.Kind != ScriptNodeKind.Comment && !IsShaderData(graph, node)) > 50 &&
+                graph.GetNodes().All(node => node.Kind != ScriptNodeKind.Subsystem))
                 Add(Information, "KNE702", "Сцена длиннее 50 блоков и не разбита на подсистемы.");
 
             AnalyzeMusicTransfers();
-            var incoming = graph.Nodes.SelectMany(Successors).ToLookup(id => id, StringComparer.Ordinal);
+            var incoming = graph.GetNodes().SelectMany(Successors).ToLookup(id => id, StringComparer.Ordinal);
             var visited = new HashSet<string>(StringComparer.Ordinal);
             // Facts live only inside a single-entry, straight-line segment. Starting
             // branches with empty facts keeps findings independent of route order.
-            foreach (var node in graph.Nodes.Where(node => incoming[node.Id].Count() != 1)
-                .Concat(graph.Nodes.Where(node => node.Outputs().Skip(1).Any()).SelectMany(Successors).Select(id => nodes[id]))
-                .Concat(graph.Nodes))
+            foreach (var node in graph.GetNodes().Where(node => incoming[node.Id].Count() != 1)
+                .Concat(graph.GetNodes().Where(node => node.Outputs().Skip(1).Any()).SelectMany(Successors).Select(id => nodes[id]))
+                .Concat(graph.GetNodes()))
             {
                 if (visited.Contains(node.Id)) continue;
                 AnalyzeSegment(node, incoming, visited);
             }
         }
 
-        private void AnalyzeSegment(ScriptNode first, ILookup<string, string> incoming, HashSet<string> visited)
+        private void AnalyzeSegment(GraphNodeData first, ILookup<string, string> incoming, HashSet<string> visited)
         {
             var facts = new Dictionary<string, object?>(defaults, StringComparer.Ordinal);
             var lengths = new Dictionary<string, int>(StringComparer.Ordinal);
             var activeShaders = new Dictionary<string, (string Target, string Screen)>(StringComparer.OrdinalIgnoreCase);
-            for (ScriptNode? node = first; node != null && visited.Add(node.Id);)
+            for (GraphNodeData? node = first; node != null && visited.Add(node.Id);)
             {
                 token.ThrowIfCancellationRequested();
                 AnalyzeNarrative(node, facts);
@@ -187,18 +187,19 @@ public static partial class ProjectAnalyzer
             }
         }
 
-        private void AnalyzeNarrative(ScriptNode node, Dictionary<string, object?> facts)
+        private void AnalyzeNarrative(GraphNodeData node, Dictionary<string, object?> facts)
         {
             if (node.Kind == ScriptNodeKind.SendFlow && (!nodes.TryGetValue(node.Target, out var target) || target.Kind != ScriptNodeKind.Anchor))
                 Add(Error, "KNE205", "Блок «Отправить поток» ссылается на несуществующий якорь.", node);
-            if (node.Kind == ScriptNodeKind.RandomBranch && node.Options.Count == 1)
+            if (node.Kind == ScriptNodeKind.RandomBranch && input.Describe(node).Options.Count == 1)
                 Add(Warning, "KNE315", "У случайной ветки только один вариант.", node);
             if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice)
             {
-                foreach (string key in node.Options.SelectMany(option => option.Lock is { } condition
+                var options = input.Describe(node).Options;
+                foreach (string key in options.SelectMany(option => option.Lock is { } condition
                     ? new[] { condition.Variable, condition.CompareVariable } : []).Where(key => key.Length > 0).Distinct(StringComparer.Ordinal))
                     variables.ReadCondition(key, path, null, node.Id, findings);
-                if (node.Options.Count > 0 && node.Options.All(option => option.Lock is { } condition &&
+                if (options.Count > 0 && options.All(option => option.Lock is { } condition &&
                     facts.TryGetValue(condition.Variable, out var left) &&
                     (condition.CompareVariable.Length == 0 ? TypedLiteral(condition.ValueType, condition.Value) : facts.GetValueOrDefault(condition.CompareVariable, Unknown)) is var right &&
                     Compare(left, right, condition.Operator) == true))
@@ -218,7 +219,7 @@ public static partial class ProjectAnalyzer
                 Add(Warning, "KNE323", "Сохранение в слот без имени.", node);
         }
 
-        private bool CanWaitAfter(ScriptNode title)
+        private bool CanWaitAfter(GraphNodeData title)
         {
             var pending = new Stack<string>(Successors(title));
             var checkedNodes = new HashSet<string>(StringComparer.Ordinal);
@@ -237,7 +238,7 @@ public static partial class ProjectAnalyzer
 
         private void AnalyzeMusicTransfers()
         {
-            foreach (var channel in graph.Nodes.Where(node => node.Kind == ScriptNodeKind.Music && node.Path.Length > 0).GroupBy(node => node.Channel))
+            foreach (var channel in graph.GetNodes().Where(node => node.Kind == ScriptNodeKind.Music && node.Path.Length > 0).GroupBy(node => node.Channel))
             {
                 var pending = new Queue<string>(channel.SelectMany(Successors));
                 var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -256,7 +257,7 @@ public static partial class ProjectAnalyzer
             }
         }
 
-        private void AnalyzeShaders(ScriptNode node, Dictionary<string, (string Target, string Screen)> active)
+        private void AnalyzeShaders(GraphNodeData node, Dictionary<string, (string Target, string Screen)> active)
         {
             if (OpaqueBlock(node.Kind) || node.Kind is ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto)
                 active.Clear();
@@ -276,10 +277,10 @@ public static partial class ProjectAnalyzer
                 Add(Information, "KNE705", $"В этой сцене шейдер применяется к неизменяемому слою «{layer.Target}».", node);
         }
 
-        private bool LayerChangesAfter(ScriptNode application, string layer)
+        private bool LayerChangesAfter(GraphNodeData application, string layer)
         {
             // A movement started before the shader may still be playing when it is applied.
-            if (graph.Nodes.Any(node => node.Kind is ScriptNodeKind.MoveBackground or ScriptNodeKind.MoveCharacter or ScriptNodeKind.Animation &&
+            if (graph.GetNodes().Any(node => node.Kind is ScriptNodeKind.MoveBackground or ScriptNodeKind.MoveCharacter or ScriptNodeKind.Animation &&
                 MayChangeLayer(node, layer))) return true;
             var pending = new Stack<string>(Successors(application));
             var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -295,7 +296,7 @@ public static partial class ProjectAnalyzer
             return false;
         }
 
-        private static bool MayChangeLayer(ScriptNode node, string layer)
+        private static bool MayChangeLayer(GraphNodeData node, string layer)
         {
             if (OpaqueBlock(node.Kind) || node.Kind is ScriptNodeKind.CallScene or ScriptNodeKind.GotoScene or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.ShowVideo)
                 return true;

@@ -7,11 +7,11 @@ namespace KNE;
 
 // Coordinates always refer to the unmasked source. Comments are skipped only
 // after LuaSyntax has paired delimiters, so strings cannot create new calls.
-internal static class LuaAnalysisSyntax
+public static class LuaAnalysisSyntax
 {
-    internal sealed record Lexeme(LuaToken Token, string Text, int Line);
+    public sealed record Lexeme(LuaToken Token, string Text, int Line);
 
-    internal static List<Lexeme> Lex(string text)
+    public static List<Lexeme> Lex(string text)
     {
         // LuaSyntax emits tokens in source order. Advance one cursor through
         // whitespace, skipped comments and multiline literals, counting CRLF once.
@@ -28,10 +28,10 @@ internal static class LuaAnalysisSyntax
         return result;
     }
 
-    internal static bool IsGlobalCall(IReadOnlyList<Lexeme> tokens, int index) => index + 1 < tokens.Count && tokens[index + 1].Text == "(" &&
+    public static bool IsGlobalCall(IReadOnlyList<Lexeme> tokens, int index) => index + 1 < tokens.Count && tokens[index + 1].Text == "(" &&
         (index == 0 || tokens[index - 1].Text is not ("function" or "." or ":"));
 
-    internal static List<string?> LiteralArguments(IReadOnlyList<Lexeme> tokens, int opening)
+    public static List<string?> LiteralArguments(IReadOnlyList<Lexeme> tokens, int opening)
     {
         var arguments = new List<string?>();
         if (tokens[opening].Token.Partner is not int end) return arguments;

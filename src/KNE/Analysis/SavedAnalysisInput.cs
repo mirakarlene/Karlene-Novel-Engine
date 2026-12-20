@@ -4,11 +4,12 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows.Media.Imaging;
+using KNE.Analysis;
 
 namespace KNE;
 
 /// <summary>One full run over saved files. Drafts are only accepted by editor consumers.</summary>
-internal sealed class SavedAnalysisInput : IAnalysisInput, IAsyncDisposable
+internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
 {
     private readonly string root;
     private readonly ProjectPerformanceSettings performance;
@@ -38,23 +39,24 @@ internal sealed class SavedAnalysisInput : IAnalysisInput, IAsyncDisposable
                 path.StartsWith("engine/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
     }
 
-    public string Name => Path.GetFileName(root);
-    public IReadOnlyList<string> Warnings { get; }
-    public IEnumerable<string> Documents { get; }
+    public override string Name => Path.GetFileName(root);
+    public override IReadOnlyList<string> Warnings { get; }
+    public override IEnumerable<string> Documents { get; }
 
-    public async Task<ProjectConfiguration> ReadConfigurationAsync(CancellationToken token)
+    public override async Task<AnalysisProject> ReadConfigurationAsync(CancellationToken token)
     {
         string config = await File.ReadAllTextAsync(PathSafety.ResolveRelative(root, "project.json"), token).ConfigureAwait(false);
-        return JsonSerializer.Deserialize<ProjectConfiguration>(config, ProjectConfiguration.JsonOptions)
+        var configuration = JsonSerializer.Deserialize<ProjectConfiguration>(config, ProjectConfiguration.JsonOptions)
             ?? throw new InvalidDataException("project.json не должен содержать null.");
-    }
 
-    public IEnumerable<string> EntryErrors(ProjectConfiguration configuration)
-    {
+        string? versionError = null;
+        try { ProjectCompatibility.CheckEngineVersion(configuration); }
+        catch (InvalidDataException error) { versionError = error.Message; }
         var errors = new List<string>();
         var project = new ProjectInfo { Path = root, Configuration = configuration };
-        foreach (string entry in new[] { configuration.EntryPoints?.InitScript, configuration.EntryPoints?.MainScene }
-                     .OfType<string>().Concat(ProjectLifecycle.Paths(configuration.EntryPoints)))
+        var entries = new[] { configuration.EntryPoints?.InitScript, configuration.EntryPoints?.MainScene }
+            .OfType<string>().Concat(ProjectLifecycle.Paths(configuration.EntryPoints)).ToArray();
+        foreach (string entry in entries)
         {
             if (string.IsNullOrWhiteSpace(entry)) continue;
             try
@@ -66,17 +68,17 @@ internal sealed class SavedAnalysisInput : IAnalysisInput, IAsyncDisposable
             catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException)
             { errors.Add(error.Message); }
         }
-        return errors;
+        return new(configuration.DisplayName(Name), configuration.Metadata?.DefaultLanguage, entries, errors, versionError);
     }
 
-    public GraphicsFacts Graphics()
+    public override GraphicsFacts Graphics()
     {
         if (performanceError != null) throw new InvalidDataException(performanceError.Message, performanceError);
         string label = ProjectPerformanceSettings.RenderProxies.Single(option => option.Value == performance.RenderProxy).Label;
         return new(performance.RenderProxy, label, performance.SkiaBackend, performance.Graphics.MsaaSamples);
     }
 
-    public async Task<string?> ReadAsync(string path, CancellationToken token)
+    public override async Task<string?> ReadAsync(string path, CancellationToken token)
     {
         // A missing executable would shift all subsequent numeric identities.
         // Count before I/O, and acknowledge only a fully indexed document.
@@ -86,11 +88,12 @@ internal sealed class SavedAnalysisInput : IAnalysisInput, IAsyncDisposable
         return await File.ReadAllTextAsync(full, token).ConfigureAwait(false);
     }
 
-    public AssetFacts Asset(AssetKind kind, string resource)
+    public override AssetFacts Asset(AssetKind kind, string resource)
     {
         string full = PathSafety.ResolveRelative(root, resource);
         if (kind == AssetKind.Script) full = PathSafety.EnsureInside(root, VisualLua.ResolveTwin(full));
         if (!File.Exists(full)) return new(false);
+        if (kind == AssetKind.Audio) return new(true, SupportedAudio: ResourcePaths.IsAudioExtension(Path.GetExtension(full)));
         if (kind != AssetKind.Image) return new(true);
         if (!dimensions.TryGetValue(full, out var size)) dimensions.Add(full, size = ReadSize(full));
         return new(true, size.Width, size.Height);
@@ -109,31 +112,30 @@ internal sealed class SavedAnalysisInput : IAnalysisInput, IAsyncDisposable
         { return default; }
     }
 
-    public (string Target, string Screen) CheckShader(string path, VisualScript graph)
+    public override (string Target, string Screen) CheckShader(string path, GraphDocumentData graph)
     {
         try
         {
-            var compiled = ShaderGraphCompiler.Compile(graph, root, PathSafety.ResolveRelative(root, path));
+            var compiled = ShaderGraphCompiler.Compile((VisualScript)graph, root, PathSafety.ResolveRelative(root, path));
             _ = compiled.ToHlsl();
             return (compiled.Target, compiled.Screen);
         }
         catch (Veldrid.SPIRV.SpirvCompilationException error) { throw new InvalidDataException(error.Message, error); }
     }
 
-    public IEnumerable<PluginDiagnostic> Validate(VisualScript graph) =>
+    public override IEnumerable<ValidationIssue> Validate(GraphDocumentData graph) =>
         PluginCatalog.Current is { } api && api.ProjectDirectory.Equals(root, StringComparison.OrdinalIgnoreCase)
-            ? api.Validate(graph) : [];
+            ? api.Validate((VisualScript)graph).Select(item => new ValidationIssue(item.Message, item.NodeId, item.IsError)) : [];
 
-    public Task<SyntaxCheckResult> CheckSyntaxAsync(string prepared, CancellationToken token) =>
-        syntax.CheckAsync(prepared, token);
-
-    public void RecordCode(string path, string prepared, CancellationToken token)
+    public override async Task<SyntaxResult> CheckSyntaxAsync(string path, string prepared, CancellationToken token)
     {
         frames.AddCode(path, prepared, token);
         pendingScripts--;
+        var result = await syntax.CheckAsync(prepared, token).ConfigureAwait(false);
+        return new(result.Error, result.Line);
     }
 
-    public void RecordGraph(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines, CancellationToken token)
+    protected override void RecordGraph(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines, CancellationToken token)
     {
         frames.AddGraph(path, graph, lines, token);
         pendingScripts--;

@@ -45,6 +45,17 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Assets", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Diagnostics", "ReferencePathWithRefAssemblies", "Transitive.dll")]
     [InlineData("KNE.Projects", "ReferencePathWithRefAssemblies", "Transitive.dll")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../KNE.Projects/KNE.Projects.csproj")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../KNE.Assets/KNE.Assets.csproj")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
+    [InlineData("KNE.Analysis", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Analysis", "PackageReference", "NLua")]
+    [InlineData("KNE.Analysis", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Analysis", "ReferencePathWithRefAssemblies", "KNE.Scripting.Graph.dll")]
+    [InlineData("KNE.Scripting.Graph", "ProjectReference", "../KNE.Analysis/KNE.Analysis.csproj")]
+    [InlineData("KNE.Scripting.Compiler", "ProjectReference", "../KNE.Analysis/KNE.Analysis.csproj")]
     [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
     [InlineData("KNE.Shaders.Compiler", "ProjectReference", "../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj")]
@@ -92,6 +103,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Diagnostics")]
     [InlineData("KNE.Projects")]
     [InlineData("KNE.Scripting.Compiler")]
+    [InlineData("KNE.Analysis")]
     [InlineData("KNE.Shaders.Compiler")]
     [InlineData("KNE.Scripting.Graph")]
     [InlineData("KNE.Scripting.Syntax")]
@@ -174,6 +186,45 @@ public sealed partial class ProjectBuildTests
             if (config.DisplayName("") != "Standalone" || config.EntryPoints?.MainScene != "start.krl")
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ProjectConfiguration).Assembly.GetName().Name);
+            """,
+            "KNE.Analysis" => """
+            using System;
+            using System.Collections.Generic;
+            using System.Linq;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using KNE;
+            using KNE.Analysis;
+
+            var report = await AnalysisRules.AnalyzeAsync(new Inputs());
+            if (!report.Findings.Any(f => f is { Code: "KNE203", File: "code.krl", Line: 4 }) ||
+                !report.Findings.Any(f => f is { Code: "KNE309", File: "main.knegraph", BlockId: "ask" }) ||
+                !report.Findings.Any(f => f is { Code: "KNE325", Line: 3 }) ||
+                report.Statistics.ScenarioBlocks != 3 || report.Statistics.Dialogues != 1 ||
+                AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or
+                    "PresentationFramework" or "NLua" or "Veldrid" or "KNE.Scripting.Compiler" or "KNE.Shaders.Compiler"))
+                throw new InvalidOperationException(string.Join(", ", report.Findings) + report.Statistics);
+            Console.WriteLine(typeof(AnalysisRules).Assembly.GetName().Name);
+
+            sealed class Inputs : AnalysisInput
+            {
+                public override string Name => "Memory";
+                public override IEnumerable<string> Documents => ["main.knegraph", "code.krl"];
+                public override Task<AnalysisProject> ReadConfigurationAsync(CancellationToken token) =>
+                    Task.FromResult(new AnalysisProject(Name, "en", ["main.knegraph"], []));
+                public override GraphicsFacts Graphics() => new("veldrid", "Veldrid", "auto", 0);
+                public override Task<string> ReadAsync(string path, CancellationToken token) => Task.FromResult(
+                    path == "code.krl" ? "function other()\n d('x','hello')\n background('big.png')\n call_scene('missing')\nend" :
+                    "{\"Version\":1,\"FunctionName\":\"main\",\"Nodes\":[{\"Id\":\"start\",\"Kind\":\"Start\",\"Next\":\"ask\"}," +
+                    "{\"Id\":\"ask\",\"Kind\":\"Choice\",\"Options\":[{\"Text\":\"\",\"Target\":\"end\"},{\"Text\":\"yes\",\"Target\":\"end\"}]}," +
+                    "{\"Id\":\"end\",\"Kind\":\"End\"}]}");
+                public override AssetFacts Asset(AssetKind kind, string resource) => new(true, 8192, 128);
+                public override string Compile(string path, GraphDocumentData graph, CancellationToken token) => "function main() end";
+                public override string CompileCalculation(GraphNodeData node) => throw new NotSupportedException();
+                public override (string Target, string Screen) CheckShader(string path, GraphDocumentData graph) => throw new NotSupportedException();
+                public override Task<SyntaxResult> CheckSyntaxAsync(string path, string prepared, CancellationToken token) =>
+                    Task.FromResult(new SyntaxResult());
+            }
             """,
             "KNE.Shaders.Compiler" => """
             using System;

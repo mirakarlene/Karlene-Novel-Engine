@@ -34,6 +34,11 @@ public sealed partial class ProjectBuildTests
             var projects = loader.LoadFromStream(projectsFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
+            using var analysisFile = File.OpenRead(Path.Combine(game, "KNE.Analysis.dll"));
+            var analysis = loader.LoadFromStream(analysisFile);
+            Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Analysis");
+            Assert.Equal(["KNE.Scripting.Graph", "KNE.Scripting.Syntax"], analysis.GetReferencedAssemblies()
+                .Select(reference => reference.Name!).Where(name => name.StartsWith("KNE", StringComparison.Ordinal)).Order());
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Diagnostics");
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "Microsoft.Extensions.DependencyInjection");
             using var diagnostics = File.OpenRead(Path.Combine(game, "KNE.Diagnostics.dll"));
@@ -95,6 +100,8 @@ public sealed partial class ProjectBuildTests
             "src/KNE.Scripting.Compiler/ScriptCompiler.FlowAnchors.cs", "src/KNE.Scripting.Compiler/SystemCallCompiler.cs",
             "src/KNE.Scripting.Compiler/VisualLuaCompiler.cs", "src/KNE.Scripting.Compiler/LuaCommentAnchors.cs",
             "src/KNE.Scripting.Compiler/VisualLuaDraft.cs",
+            "src/KNE.Analysis/KNE.Analysis.csproj", "src/KNE.Analysis/AnalysisInput.cs", "src/KNE.Analysis/AnalysisRules.cs",
+            "src/KNE.Analysis/LuaAnalysisSyntax.cs", "src/KNE.Analysis/SceneNavigationSource.cs",
             "src/KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj", "src/KNE.Shaders.Compiler/ShaderCompiler.cs",
             "src/KNE.Scripting.Graph/ChoiceRequest.cs",
             "src/KNE.Scripting.Graph/KNE.Scripting.Graph.csproj", "src/KNE.Scripting.Graph/ScriptEnums.cs",

@@ -115,7 +115,7 @@ internal static class GraphMeasurements
         Measure("D.analysis.memory", () =>
         {
             memory.Events.Clear();
-            var task = ProjectAnalyzer.AnalyzeInputsAsync(memory, default);
+            var task = Analysis.AnalysisRules.AnalyzeAsync(memory, default);
             if (!task.IsCompleted) throw new InvalidOperationException("Memory input must not switch threads.");
             return task.GetAwaiter().GetResult();
         });

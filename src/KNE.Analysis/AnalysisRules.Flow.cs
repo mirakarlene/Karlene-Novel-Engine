@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using static KNE.ProjectDiagnosticSeverity;
+using static KNE.Analysis.AnalysisSeverity;
 using static KNE.LuaAnalysisSyntax;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
     private sealed record SceneEdge(string Destination, bool PushesFrame, int? Line, string? Block, string? Command = null, bool Identifier = false);
 
-    private static void AnalyzeNavigationRules(List<Function> functions, HashSet<string> assigned, List<ProjectDiagnostic> findings, CancellationToken token)
+    private static void AnalyzeNavigationRules(List<Function> functions, HashSet<string> assigned, List<AnalysisFinding> findings, CancellationToken token)
     {
         var unique = functions.GroupBy(f => f.Name, StringComparer.Ordinal).Where(group => group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
@@ -54,11 +54,11 @@ public static partial class ProjectAnalyzer
                 $"Глубина вызовов сцен из {start}() превышает лимит 64.", site.Block));
     }
 
-    private static IEnumerable<SceneEdge> GraphTransfers(VisualScript graph)
+    private static IEnumerable<SceneEdge> GraphTransfers(GraphDocumentData graph)
     {
-        var map = graph.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var map = graph.GetNodes().ToDictionary(node => node.Id, StringComparer.Ordinal);
         var visited = new HashSet<string>(StringComparer.Ordinal);
-        for (var node = graph.Nodes.FirstOrDefault(node => node.Kind == ScriptNodeKind.Start);
+        for (var node = graph.GetNodes().FirstOrDefault(node => node.Kind == ScriptNodeKind.Start);
              node != null && visited.Add(node.Id);)
         {
             if (node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene)
@@ -98,7 +98,7 @@ public static partial class ProjectAnalyzer
         }
     }
 
-    private static void AnalyzeScriptConditions(Source source, List<(string Key, string Path, int? Line)> conditions, List<ProjectDiagnostic> findings)
+    private static void AnalyzeScriptConditions(Source source, List<(string Key, string Path, int? Line)> conditions, List<AnalysisFinding> findings)
     {
         var tokens = source.Tokens;
         int? Line(int i) => ScriptPaths.IsVisualLuaPath(source.Path) ? null : tokens[i].Line;

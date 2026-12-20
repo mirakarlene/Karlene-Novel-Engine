@@ -291,6 +291,7 @@ public sealed class PluginTests
         Assert.DoesNotContain("KNE.Assets", names);
         Assert.DoesNotContain("KNE.Scripting.Graph", names);
         Assert.DoesNotContain("KNE.Scripting.Compiler", names);
+        Assert.DoesNotContain("KNE.Analysis", names);
         Assert.DoesNotContain("KNE.Shaders.Compiler", names);
         return assembly;
     }

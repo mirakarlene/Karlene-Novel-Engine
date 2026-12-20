@@ -7,10 +7,17 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using static KNE.LuaAnalysisSyntax;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
+    // Match character payloads in the engine's snake_case command format.
+    private static readonly JsonSerializerOptions ProfileOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+    };
+
     private static readonly Regex DialogueWord = new(@"[\p{L}\p{N}\p{M}]+(?:['’\-][\p{L}\p{N}\p{M}]+)*", RegexOptions.NonBacktracking);
 
     private static int CountLines(string text)
@@ -21,7 +28,7 @@ public static partial class ProjectAnalyzer
         return count;
     }
 
-    private sealed class NarrativeAnalysis(List<ProjectDiagnostic> findings, VariableAnalysis variables)
+    private sealed class NarrativeAnalysis(List<AnalysisFinding> findings, VariableAnalysis variables)
     {
         private readonly Dictionary<string, string> profiles = new(StringComparer.Ordinal);
         private readonly HashSet<string> speakerNames = new(StringComparer.Ordinal);
@@ -31,21 +38,21 @@ public static partial class ProjectAnalyzer
         internal int Words { get; private set; }
         internal int CharacterCount => profiles.Count + speakerNames.Except(profiles.Values, StringComparer.Ordinal).Count();
 
-        internal void ReadBlock(string path, ScriptNode node)
+        internal void ReadBlock(string path, GraphNodeData node, NodeFacts details)
         {
             if (node.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice)
             {
-                if (node.Options.Any(option => string.IsNullOrWhiteSpace(option.Text)))
-                    findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE309", path, null, "Оставлен пустой вариант ответа", node.Id));
-                if (node.Options.Count >= 5)
-                    findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE310", path, null,
+                if (details.Options.Any(option => string.IsNullOrWhiteSpace(option.Text)))
+                    findings.Add(new(AnalysisSeverity.Information, "KNE309", path, null, "Оставлен пустой вариант ответа", node.Id));
+                if (details.Options.Count >= 5)
+                    findings.Add(new(AnalysisSeverity.Warning, "KNE310", path, null,
                         "Установлено 5 и более вариантов ответа. На устройствах с небольшим разрешением экрана возможны неудобства", node.Id));
-                CheckLanguage(node.Text + " " + string.Join(" ", node.Options.Select(option => option.Text)), path, null, node.Id);
+                CheckLanguage(node.Text + " " + string.Join(" ", details.Options.Select(option => option.Text)), path, null, node.Id);
             }
             if (node.Kind == ScriptNodeKind.Title) CheckLanguage(node.Text, path, null, node.Id);
             if (node.Kind == ScriptNodeKind.TextInput && node.Input is { } input)
                 CheckLanguage(input.Prompt + " " + input.Placeholder + " " + input.FailureMessage, path, null, node.Id);
-            if (node.Kind is ScriptNodeKind.RegisterCharacter or ScriptNodeKind.UpdateCharacter && node.Character is { } profile)
+            if (node.Kind is ScriptNodeKind.RegisterCharacter or ScriptNodeKind.UpdateCharacter && details.Character is { } profile)
                 AddProfile(profile.Id, profile.Name);
             if (node.Kind == ScriptNodeKind.TextPause && node.Duration > 60) LongPause(path, null, node.Id);
             if (node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue)
@@ -70,7 +77,7 @@ public static partial class ProjectAnalyzer
                     if (arguments.ElementAtOrDefault(0) is not { } json) continue;
                     try
                     {
-                        var profile = JsonSerializer.Deserialize<CharacterProfile>(json, EngineSettings.JsonOptions);
+                        var profile = JsonSerializer.Deserialize<CharacterData>(json, ProfileOptions);
                         if (profile != null) AddProfile(profile.Id, profile.Name);
                     }
                     catch (JsonException) { }
@@ -111,15 +118,15 @@ public static partial class ProjectAnalyzer
             catch (InvalidDataException) { plain = text; }
             Words += DialogueWord.Count(plain);
             if (string.IsNullOrWhiteSpace(plain))
-                findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE305", path, line, "Пустая реплика.", block));
+                findings.Add(new(AnalysisSeverity.Warning, "KNE305", path, line, "Пустая реплика.", block));
             else
             {
                 if (plain.EnumerateRunes().Count() > 500)
-                    findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE312", path, line, "Реплика длиннее 500 символов.", block));
+                    findings.Add(new(AnalysisSeverity.Warning, "KNE312", path, line, "Реплика длиннее 500 символов.", block));
                 string location = block is { } id ? path + " · " + id : line is int number ? path + ":" + number : path;
                 // Include authored markup in the key: distinct interpolations can have the same analysis placeholder.
                 if (!dialogueTexts.TryAdd(text.Trim(), location))
-                    findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE703", path, line,
+                    findings.Add(new(AnalysisSeverity.Information, "KNE703", path, line,
                         "Дублирующийся текст реплики. Первое вхождение: " + dialogueTexts[text.Trim()] + ".", block));
             }
             CheckLanguage(plain, path, line, block);
@@ -128,11 +135,11 @@ public static partial class ProjectAnalyzer
         private void CheckLanguage(string text, string path, int? line, string? block)
         {
             if (EnglishDefault && text.EnumerateRunes().Any(rune => rune.Value is >= 0x0400 and <= 0x052f or >= 0xa640 and <= 0xa69f))
-                findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE706", path, line,
+                findings.Add(new(AnalysisSeverity.Information, "KNE706", path, line,
                     "Текст содержит кириллицу, при этом язык проекта по умолчанию — английский.", block));
         }
 
         private void LongPause(string path, int? line, string? block) =>
-            findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE701", path, line, "Пауза в тексте больше 60 секунд.", block));
+            findings.Add(new(AnalysisSeverity.Information, "KNE701", path, line, "Пауза в тексте больше 60 секунд.", block));
     }
 }

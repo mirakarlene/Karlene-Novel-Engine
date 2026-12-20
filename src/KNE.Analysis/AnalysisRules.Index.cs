@@ -3,9 +3,9 @@
 
 using static KNE.LuaAnalysisSyntax;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
     // Keep token ranges and prepared source local to one document. References to
     // names assigned later and state conditions are resolved only after the scan.
@@ -25,7 +25,7 @@ public static partial class ProjectAnalyzer
         internal bool DynamicNavigation { get; private set; }
         internal bool DynamicState { get; private set; }
 
-        internal void Read(Source source, string text, string prepared, List<ProjectDiagnostic> findings, CancellationToken token)
+        internal void Read(Source source, string text, string prepared, List<AnalysisFinding> findings, CancellationToken token)
         {
             var declarations = LuaSource.Functions(text);
             foreach (var declaration in declarations)
@@ -33,7 +33,7 @@ public static partial class ProjectAnalyzer
                 token.ThrowIfCancellationRequested();
                 var body = FunctionBody(source, declaration);
                 Functions.Add(new(declaration.Name, source.Path, declaration.Line, RecursionTargets(body), ScriptTransfers(body).ToArray()));
-                if (body.Count == 0) findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE301", source.Path, declaration.Line,
+                if (body.Count == 0) findings.Add(new(AnalysisSeverity.Warning, "KNE301", source.Path, declaration.Line,
                     "Пустая функция " + declaration.Name + "()."));
             }
 

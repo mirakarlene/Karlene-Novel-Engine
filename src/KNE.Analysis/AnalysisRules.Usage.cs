@@ -5,33 +5,35 @@ using System.IO;
 using System.Text.Json;
 using static KNE.LuaAnalysisSyntax;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
-    private static readonly IReadOnlyDictionary<string, SystemBlock> SystemFunctions =
-        SystemBlocks.All.Values.ToDictionary(block => block.Function, StringComparer.Ordinal);
+    private static readonly IReadOnlyDictionary<string, ScriptNodeKind> SystemFunctions =
+        SystemCommands.All.Keys.ToDictionary(kind => LuaSystemFunctions.NamesById[kind.ToString()], StringComparer.Ordinal);
 
-    private static void AnalyzeSystemUse(SystemBlock? block, string path, int? line, string? id, List<ProjectDiagnostic> findings)
+    private static void AnalyzeSystemUse(AnalysisInput input, ScriptNodeKind kind, string path, int? line, string? id, List<AnalysisFinding> findings)
     {
-        if (block?.Function == "enable_console")
-            findings.Add(new(ProjectDiagnosticSeverity.Information, "KNE601", path, line,
+        if (!SystemCommands.All.ContainsKey(kind)) return;
+        string function = LuaSystemFunctions.NamesById[kind.ToString()];
+        if (function == "enable_console")
+            findings.Add(new(AnalysisSeverity.Information, "KNE601", path, line,
                 "Теоретическая угроза безопасности. Сценарий включает игровую консоль независимо от параметров релиза.", id));
-        else if (block?.Function is "open_browser" or "clipboard_write" or "clipboard_read" or "take_screenshot" or
+        else if (function is "open_browser" or "clipboard_write" or "clipboard_read" or "take_screenshot" or
                  "read_text_file" or "write_text_file" or "path_exists" or "file_size" or "list_files" or "create_folder")
-            findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE602", path, line,
-                $"«{block.Title}» обращается к браузеру, буферу обмена или файловой системе устройства. Проверьте разрешения проекта и необходимые пути.", id));
+            findings.Add(new(AnalysisSeverity.Warning, "KNE602", path, line,
+                $"«{input.SystemTitle(kind)}» обращается к браузеру, буферу обмена или файловой системе устройства. Проверьте разрешения проекта и необходимые пути.", id));
     }
 
-    private static void AnalyzeSceneReachability(EntryPoints? entries, ScriptIndex scripts,
-        Dictionary<string, (VisualScript Graph, HashSet<string> Reachable)> graphs, List<ProjectDiagnostic> findings, CancellationToken token)
+    private static void AnalyzeSceneReachability(IReadOnlyList<string> entries, ScriptIndex scripts,
+        Dictionary<string, (GraphDocumentData Graph, HashSet<string> Reachable)> graphs, List<AnalysisFinding> findings, CancellationToken token)
     {
         // A computed dispatch can reach any scene.
         if (scripts.DynamicNavigation) return;
         var functions = scripts.Functions;
         var byName = functions.ToLookup(function => function.Name, StringComparer.Ordinal);
         var byFile = functions.ToLookup(function => function.Path, StringComparer.OrdinalIgnoreCase);
-        var entryFiles = ProjectLifecycle.Paths(entries).Concat(new[] { entries?.MainScene, entries?.InitScript }.OfType<string>())
+        var entryFiles = entries
             .Select(NormalizeReferencePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var roots = functions.Where(function => function.Name == "main" || entryFiles.Contains(function.Path)).ToHashSet();
         var links = new Dictionary<Function, HashSet<Function>>();
@@ -46,7 +48,7 @@ public static partial class ProjectAnalyzer
         {
             token.ThrowIfCancellationRequested();
             var owner = byFile[path].Single();
-            foreach (var block in graph.Graph.Nodes.Where(block => graph.Reachable.Contains(block.Id)))
+            foreach (var block in graph.Graph.GetNodes().Where(block => graph.Reachable.Contains(block.Id)))
             {
                 if (block.Kind is ScriptNodeKind.CallScene or ScriptNodeKind.GotoScene or ScriptNodeKind.ConditionalGoto)
                     Link(owner, byName[block.Path]);
@@ -72,7 +74,7 @@ public static partial class ProjectAnalyzer
 
         foreach (var function in functions.Where(function => !reachable.Contains(function) &&
                      (ScriptPaths.IsVisualPath(function.Path) || Path.GetExtension(function.Path).Equals(".krl", StringComparison.OrdinalIgnoreCase))))
-            findings.Add(new(ProjectDiagnosticSeverity.Warning, "KNE307", function.Path, function.Line,
+            findings.Add(new(AnalysisSeverity.Warning, "KNE307", function.Path, function.Line,
                 $"Сцена {function.Name}() недостижима из точек входа проекта."));
     }
 
@@ -84,8 +86,8 @@ public static partial class ProjectAnalyzer
 
     private sealed class VariableAnalysis
     {
-        private readonly Dictionary<string, ProjectDiagnostic> assignments = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, ProjectDiagnostic> reads = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, AnalysisFinding> assignments = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, AnalysisFinding> reads = new(StringComparer.Ordinal);
         private readonly HashSet<string> initial = new(StringComparer.Ordinal);
         private readonly Dictionary<string, object?> projectDefaults = new(StringComparer.Ordinal);
         private readonly HashSet<string> otherWrites = new(StringComparer.Ordinal);
@@ -113,16 +115,16 @@ public static partial class ProjectAnalyzer
             : projectDefaults.Where(pair => !otherWrites.Contains(pair.Key) && !assignments.ContainsKey(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
-        internal void ReadCondition(string name, string path, int? line, string? block, List<ProjectDiagnostic> findings)
+        internal void ReadCondition(string name, string path, int? line, string? block, List<AnalysisFinding> findings)
         {
             ReadKey(name, path, line, block);
             if (!dynamic && !initial.Contains(name) && !assignments.ContainsKey(name))
-                findings.Add(new(ProjectDiagnosticSeverity.Error, "KNE207", path, line,
+                findings.Add(new(AnalysisSeverity.Error, "KNE207", path, line,
                     $"В условии используется переменная state.{name}, которой нигде не присваивается значение.", block));
         }
 
         internal void ReadKey(string name, string path, int? line, string? block) =>
-            reads.TryAdd(name, new(ProjectDiagnosticSeverity.Warning, "KNE316", path, line,
+            reads.TryAdd(name, new(AnalysisSeverity.Warning, "KNE316", path, line,
                 $"Переменная state.{name} читается без найденной инициализации и может содержать nil.", block));
 
         internal void Read(IReadOnlyList<Lexeme> tokens, string path, bool graph = false, bool generatedCode = false)
@@ -155,11 +157,11 @@ public static partial class ProjectAnalyzer
                 else ReadKey(name, path, graph || generatedCode ? null : tokens[i].Line, block);
             }
 
-            void Assign(string name, int line) => assignments.TryAdd(name, new(ProjectDiagnosticSeverity.Warning,
+            void Assign(string name, int line) => assignments.TryAdd(name, new(AnalysisSeverity.Warning,
                 "KNE308", path, graph || generatedCode ? null : line, $"Значение переменной state.{name} записывается, но нигде явно не читается.", block));
         }
 
-        internal void AddFindings(List<ProjectDiagnostic> findings)
+        internal void AddFindings(List<AnalysisFinding> findings)
         {
             if (dynamic) return;
             var conditionalErrors = findings.Where(item => item.Code == "KNE207")

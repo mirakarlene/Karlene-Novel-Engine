@@ -3,12 +3,12 @@
 
 using System.Text;
 using System.Text.Json;
-using static KNE.ProjectDiagnosticSeverity;
+using static KNE.Analysis.AnalysisSeverity;
 using static KNE.LuaAnalysisSyntax;
 
-namespace KNE;
+namespace KNE.Analysis;
 
-public static partial class ProjectAnalyzer
+public static partial class AnalysisRules
 {
     private static readonly object Unknown = new();
 
@@ -50,7 +50,7 @@ public static partial class ProjectAnalyzer
 
     private sealed partial class GraphRules
     {
-        private void AnalyzeLogic(ScriptNode node, Dictionary<string, object?> facts, Dictionary<string, int> lengths)
+        private void AnalyzeLogic(GraphNodeData node, Dictionary<string, object?> facts, Dictionary<string, int> lengths)
         {
             if (HasCondition(node.Kind) || node.Kind == ScriptNodeKind.Switch)
             {
@@ -115,7 +115,7 @@ public static partial class ProjectAnalyzer
                     ScriptNodeKind.SetVariable => TypedLiteral(node.ValueKind.ToString().ToLowerInvariant(), node.Value),
                     ScriptNodeKind.SetFlag => TypedLiteral("boolean", node.Value),
                     ScriptNodeKind.CopyVariable => Operand(logic.A, facts),
-                    _ when CalculationCompiler.IsCalculation(node.Kind) => AnalyzeCalculation(node, facts),
+                    _ when CommandCatalog.IsCalculation(node.Kind) => AnalyzeCalculation(node, facts),
                     _ => Unknown
                 };
                 facts[destination] = result;
@@ -134,7 +134,7 @@ public static partial class ProjectAnalyzer
             }
         }
 
-        private static HashSet<string> ConditionVariables(ScriptNode node, out int depth)
+        private static HashSet<string> ConditionVariables(GraphNodeData node, out int depth)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
             depth = 1;
@@ -162,7 +162,7 @@ public static partial class ProjectAnalyzer
         private static object? Operand(LogicOperand operand, Dictionary<string, object?> facts) =>
             operand.Kind == "variable" ? facts.GetValueOrDefault(operand.Value, Unknown) : TypedLiteral(operand.Kind, operand.Value);
 
-        private static bool? EvaluateCondition(ScriptNode node, Dictionary<string, object?> facts)
+        private static bool? EvaluateCondition(GraphNodeData node, Dictionary<string, object?> facts)
         {
             if (node.Kind == ScriptNodeKind.CompoundCondition) return Evaluate((node.Logic ?? new()).Condition);
             return Compare(facts.GetValueOrDefault(node.Variable, Unknown),
@@ -185,7 +185,7 @@ public static partial class ProjectAnalyzer
             }
         }
 
-        private bool LoopCanChange(ScriptNode loop, HashSet<string> keys)
+        private bool LoopCanChange(GraphNodeData loop, HashSet<string> keys)
         {
             if (loop.True == null || !nodes.ContainsKey(loop.True)) return true;
             var pending = new Stack<string>();
@@ -197,7 +197,7 @@ public static partial class ProjectAnalyzer
                 if (id == loop.Next || !visited.Add(id)) continue;
                 var node = nodes[id];
                 if (OpaqueBlock(node.Kind) || node.Kind is ScriptNodeKind.CallScene or ScriptNodeKind.GotoScene or ScriptNodeKind.ConditionalGoto
-                    or ScriptNodeKind.SendFlow or ScriptNodeKind.End || SystemBlocks.EndsSession(node.Kind)
+                    or ScriptNodeKind.SendFlow or ScriptNodeKind.End || SystemCommands.EndsSession(node.Kind)
                     || node.Kind == ScriptNodeKind.ForEach && keys.Contains(node.IterationKey)
                     || WrittenState(node) is { } key && keys.Contains(key)) return true;
                 foreach (string next in Successors(node)) pending.Push(next);
@@ -205,11 +205,11 @@ public static partial class ProjectAnalyzer
             return false;
         }
 
-        private object? AnalyzeCalculation(ScriptNode node, Dictionary<string, object?> facts)
+        private object? AnalyzeCalculation(GraphNodeData node, Dictionary<string, object?> facts)
         {
             // Interpret just the bounded compiler's vocabulary. This shares its precedence,
             // formula locals and operand selection without opening a Lua state or running scripts.
-            var code = Lex(CalculationCompiler.Compile(node.Kind, node.Calculation ?? new CalculationSettings(), node.Variable));
+            var code = Lex(input.CompileCalculation(node));
             var locals = new Dictionary<string, object?>(StringComparer.Ordinal);
             var errors = new HashSet<string>(StringComparer.Ordinal);
             object? result = Unknown;
