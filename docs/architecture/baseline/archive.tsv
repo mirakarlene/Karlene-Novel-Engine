@@ -59,17 +59,19 @@ Player	src/KNE.Scripting.Syntax/LuaSyntax.cs
 Player	src/KNE.Scripting.Syntax/LuaSystemFunctions.cs
 Player	src/KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj
 Player	src/KNE.Shaders.Compiler/ShaderCompiler.cs
+Player	src/KNE/Analysis/IAnalysisInput.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Assets.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Flow.cs
-Player	src/KNE/Analysis/ProjectAnalyzer.GameText.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Graphics.cs
+Player	src/KNE/Analysis/ProjectAnalyzer.Host.cs
+Player	src/KNE/Analysis/ProjectAnalyzer.Index.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Logic.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Narrative.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Rules.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.Usage.cs
 Player	src/KNE/Analysis/ProjectAnalyzer.cs
 Player	src/KNE/Analysis/ProjectSystemScan.cs
-Player	src/KNE/Analysis/SceneNavigationSource.cs
+Player	src/KNE/Analysis/SavedAnalysisInput.cs
 Player	src/KNE/Analysis/SceneNavigatorIndex.cs
 Player	src/KNE/Analysis/SyntaxCheckWorker.cs
 Player	src/KNE/App.xaml
@@ -247,6 +249,8 @@ Player	src/KNE/KNE.csproj
 Player	src/KNE/Language/Calculations/FormulaLibrary.cs
 Player	src/KNE/Language/KrlCodeEditor.cs
 Player	src/KNE/Language/Logic/SystemBlocks.cs
+Player	src/KNE/Language/LuaAnalysisSyntax.cs
+Player	src/KNE/Language/SceneNavigationSource.cs
 Player	src/KNE/Language/Shaders/ShaderGraphCompiler.cs
 Player	src/KNE/Language/Shaders/ShaderLibrary.cs
 Player	src/KNE/Language/Visual/ScriptNodeFactory.cs
@@ -297,6 +301,7 @@ Player	src/KNE/Player/VideoSkipShortcut.cs
 Player	src/KNE/Projects/EngineSettings.cs
 Player	src/KNE/Projects/GamePalette.cs
 Player	src/KNE/Projects/GameTextCatalog.cs
+Player	src/KNE/Projects/GameTextSource.cs
 Player	src/KNE/Projects/MenuTransitionSettings.cs
 Player	src/KNE/Projects/ProjectBrowserEntry.cs
 Player	src/KNE/Projects/ProjectChangeMonitor.cs
@@ -318,6 +323,7 @@ Player	src/KNE/Projects/ProjectScriptFiles.cs
 Player	src/KNE/Projects/ProjectSecuritySettings.cs
 Player	src/KNE/Projects/ProjectSettingsTransaction.cs
 Player	src/KNE/Projects/ProjectShaderPaths.cs
+Player	src/KNE/Projects/ProjectSources.cs
 Player	src/KNE/Projects/ProjectStorage.cs
 Player	src/KNE/Projects/ProjectTranslations.cs
 Player	src/KNE/Projects/ProjectTree.cs

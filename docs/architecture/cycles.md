@@ -6,9 +6,11 @@
 
 В [2.4](script-compiler.md) устранено направление `Language → Editor`. `FormulaLibrary` получает сцены из `ProjectGraphSource`. Хост по-прежнему проверяет файлы через `ScriptDocument` в существующем направлении `Projects → Editor`. Библиотека компилятора зависит только от Graph и Syntax. Число направлений для разделения уменьшилось с 33 до 32.
 
+В [2.7](analysis-inputs.md) исчезли направления `Analysis → Editor` и `Projects → Analysis`. Проверки расширений перешли на `ScriptPaths`, поиск ссылок и токенизация находятся в Language. Каталог переводов получает строки из `GameTextSource`. В плеере пять типов анализатора выделились в отдельную компоненту внутри Analysis. В редакторе они пока входят в крупнейшую компоненту.
+
 На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
 
-В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Scripting.Compiler`, `Shaders.Compiler`, `Diagnostics`, `KNE.Projects` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Assets → Core → Diagnostics → KNE.Projects → Scripting.Compiler → Shaders.Compiler → Scripting.Graph → Scripting.Syntax. В обеих сборках 32 из 135 направлений между областями с учётом пяти направлений между библиотеками идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 32 направления, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
+В редакторе и плеере 11 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Scripting.Compiler`, `Shaders.Compiler`, `Diagnostics`, `KNE.Projects` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Assets → Core → Diagnostics → KNE.Projects → Scripting.Compiler → Shaders.Compiler → Scripting.Graph → Scripting.Syntax. В обеих сборках 30 из 133 направлений между областями с учётом пяти направлений между библиотеками идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 30 направлений, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
 
 После выделения [KNE.Projects](projects.md) исчезло направление `Infrastructure → Projects` внутри хоста. `UserSettingsStore` по-прежнему использует `ProjectConfiguration.JsonOptions`, но получает их из независимой библиотеки. В папке `Projects` остались загрузчик, настройки движка и операции с файлами.
 
@@ -22,7 +24,6 @@
 
 | Владелец → цель | Зависимость | Первый шаг |
 | --- | --- | --- |
-| Analysis → Editor | ScriptDocument | Передавать анализатору исходный текст, путь и представление графа без открытия документа |
 | Analysis → Host | SyntaxCheckSession → App | Передавать фабрику запуска процесса проверки синтаксиса |
 | Build → Host | GameBuildExporter → App | Источник потока с архивом сборки предоставить из хоста |
 | Graphics → Editor | GraphicsAtlas → WelcomeArtCache | Оставить подбор графики приветствия в редакторе, передавать слою уже подготовленные данные |
@@ -39,9 +40,8 @@
 | Player → Build | StandalonePlayer → GameBuildExporter | Выделить безопасную распаковку контента. Проверять обход путей и повторяющиеся записи |
 | Player → Editor | GameConsoleShortcut → EditorHotkeys | Отделить разбор сочетаний. Позиции, метрики и запросы игроку передавать через контракты плеера |
 | Player → Host | StandalonePlayer → App | Источник манифеста и контента задавать при запуске |
-| Projects → Analysis | SceneRenaming → SceneNavigationSource | Перенести поиск ссылок в общий разбор сценария. Проверки текста оставить анализатору |
 | Projects → Build | ProjectSettingsTransaction → ProjectBuildMetadata | Формат метаданных отдать модели проекта, операции публикации оставить экспортёру |
-| Projects → Editor | GameTextCatalog → ScriptDocument | Читать снимки исходников. Запросы значков Windows оставить браузеру файлов |
+| Projects → Editor | ProjectBrowserEntry → WindowsFileIcons | Передавать поставщика значков из платформенного адаптера |
 | Projects → Graphics | EngineSettings → PerformanceSettingsStore | Выделить сериализуемые настройки производительности и адаптер загрузки |
 | Projects → Language | ProjectInfo → VisualLua | Контракт project.json вынести первым. Выбор парного файла и чтение графов оставить в службе загрузки |
 | Projects → Player | ProjectChangeMonitor → RuntimeStartupLog | Передавать правило обработки служебных файлов, сохранить видимость log.txt |
@@ -49,7 +49,7 @@
 | Projects → Runtime | EngineSettings → RuntimeWindowSettings | Отделить описание параметров окна от их применения в запущенной сессии |
 | Rendering → Editor | SceneShaderPresenter → ScriptDocument | Передавать подготовленную программу шейдера. Поставщика темы задавать на уровне приложения |
 | Rendering → Player | SceneShaderPresenter → GameWindow | Заменить зависимость от окна параметрами области вывода и событиями жизненного цикла |
-| Runtime → Analysis | GameScripts → SceneNavigationSource | Передать общий индекс переходов и сведений о системных вызовах. Сохранить порядок предзагрузки |
+| Runtime → Analysis | LuaRuntime → ProjectSystemScan | Передавать вызов системной проверки через службу хоста, сохранять формат отчёта |
 | Runtime → Editor | ProcessGameSession → EditorPreviewSource | Отделить DTO предпросмотра, позиции и поиска от UI. Затем выделить общие правила чтения скриптов и адаптеры блоков плагинов |
 | Runtime → Graphics | GameSaveStore → PerformanceSettingsStore | Передавать согласованную политику сохранений и снимок настроек сцены |
 | Runtime → Player | GameSystemServices → StandalonePlayer | Передать данные запуска, интерфейс запросов и приёмник диагностики. Исключить прямой доступ к GameWindow |
@@ -57,11 +57,11 @@
 
 ## Компоненты внутри областей
 
-Крупнейшая компонента `KNE.AnimatedBackground` охватывает 193 типа редактора и 140 типов плеера. В [2.5](visual-lua.md) из неё вышли `VisualLua.Reader` и `LuaCommentAnchors`. В 2.4 из компоненты обоих хостов вышел `LogicCompiler`, добавился `VisualScript.HostCompiler`. В редакторе также добавился `ProjectGraphSource`. Начальная связь для проверки в обеих сборках — `EngineLaunch → App`. После её отделения нужно повторно проверить пути через `GameBuildExporter`, `StandalonePlayer` и `SyntaxCheckSession`. Начинать выделение библиотек можно с групп, не требующих полного разрыва этой компоненты.
+Крупнейшая компонента `KNE.AnimatedBackground` охватывает 199 типов редактора и 137 типов плеера. В [2.5](visual-lua.md) из неё вышли `VisualLua.Reader` и `LuaCommentAnchors`. В 2.4 из компоненты обоих хостов вышел `LogicCompiler`, добавился `VisualScript.HostCompiler`. В редакторе также добавился `ProjectGraphSource`. Начальная связь для проверки в обеих сборках — `EngineLaunch → App`. После её отделения нужно повторно проверить пути через `GameBuildExporter`, `StandalonePlayer` и `SyntaxCheckSession`. Начинать выделение библиотек можно с групп, не требующих полного разрыва этой компоненты.
 
 Остальные компоненты локальны для одной области. Их можно переносить вместе до появления реального требования разделять типы. После выделения синтаксиса группы `CalculationCompiler` и `KrlCodeEditor` вышли из крупнейшей компоненты редактора. В [KNE.Diagnostics](diagnostics.md) сохранилась взаимная связь `StartupTrace` и `StartupScope`. Этап создаёт трассу дочерних операций, а трасса открывает следующий этап. Обратная ссылка `Timing` на `RuntimeProfile` устранена. Завершение замера передаёт событие внутреннему провайдеру `RuntimeEvents`.
 
-В первых семи строках ниже компоненты совпадают в обеих сборках. Последние четыре выделяются отдельно в плеере, в редакторе их типы входят в большую компоненту.
+В первых семи строках ниже компоненты совпадают в обеих сборках. Последние пять выделяются отдельно в плеере, в редакторе их типы входят в большую компоненту.
 
 | Владелец | Пример пары или группы | Граница переноса |
 | --- | --- | --- |
@@ -77,5 +77,6 @@
 | Editor | ProjectLifecycleEditor ↔ ProjectMetadataEditor | Общие проверки и привязки полей отделить от контролов |
 | Editor | ProjectTranslationsWindow ↔ Row | Оставить модель строки с редактором переводов |
 | Editor | ScriptEditor ↔ ChoiceDrag | Сохранить состояние перетаскивания в UI, в граф передавать операцию смены порядка |
+| Analysis | ProjectAnalyzer ↔ GraphRules | В 2.8 отделить правила от фасада, сохраняя разрешение номеров фреймов в хосте |
 
 Результат разделения проверять одновременно на двух уровнях. У нового проекта нет цикла ссылок MSBuild. У перенесённой группы типов нет обратного пути в приложении через конкретные классы, строки имён, XAML и загрузку ресурсов.

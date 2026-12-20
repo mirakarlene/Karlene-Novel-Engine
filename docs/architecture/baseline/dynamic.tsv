@@ -1,5 +1,5 @@
 Build	At	Symbol	Expression
-Editor+Player	Analysis/SyntaxCheckWorker.cs:61	Type.Assembly	typeof(App).Assembly
+Editor+Player	Analysis/SyntaxCheckWorker.cs:63	Type.Assembly	typeof(App).Assembly
 Editor+Player	Build/GameBuildExporter.cs:21	Assembly.GetManifestResourceStream	typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
 Editor+Player	Build/GameBuildExporter.cs:21	Type.Assembly	typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
 Editor+Player	Editor/Dialogs/HelpChoicesWindow.xaml.cs:33	Type.Assembly	typeof(HelpChoicesWindow).Assembly

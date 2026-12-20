@@ -2,17 +2,19 @@ Build	File
 Tests	AccessibilityPresentationTests.cs
 Tests	AccessibilitySettingsTests.cs
 Tests	AccessibilityUiTests.cs
+Editor+Player	Analysis/IAnalysisInput.cs
 Editor+Player	Analysis/ProjectAnalyzer.Assets.cs
 Editor+Player	Analysis/ProjectAnalyzer.Flow.cs
-Editor+Player	Analysis/ProjectAnalyzer.GameText.cs
 Editor+Player	Analysis/ProjectAnalyzer.Graphics.cs
+Editor+Player	Analysis/ProjectAnalyzer.Host.cs
+Editor+Player	Analysis/ProjectAnalyzer.Index.cs
 Editor+Player	Analysis/ProjectAnalyzer.Logic.cs
 Editor+Player	Analysis/ProjectAnalyzer.Narrative.cs
 Editor+Player	Analysis/ProjectAnalyzer.Rules.cs
 Editor+Player	Analysis/ProjectAnalyzer.Usage.cs
 Editor+Player	Analysis/ProjectAnalyzer.cs
 Editor+Player	Analysis/ProjectSystemScan.cs
-Editor+Player	Analysis/SceneNavigationSource.cs
+Editor+Player	Analysis/SavedAnalysisInput.cs
 Editor+Player	Analysis/SceneNavigatorIndex.cs
 Editor+Player	Analysis/SyntaxCheckWorker.cs
 Editor+Player	App.xaml.cs
@@ -242,6 +244,8 @@ Tests	KrlCodeEditorTests.cs
 Editor+Player	Language/Calculations/FormulaLibrary.cs
 Editor+Player	Language/KrlCodeEditor.cs
 Editor+Player	Language/Logic/SystemBlocks.cs
+Editor+Player	Language/LuaAnalysisSyntax.cs
+Editor+Player	Language/SceneNavigationSource.cs
 Editor+Player	Language/Shaders/ShaderGraphCompiler.cs
 Editor+Player	Language/Shaders/ShaderLibrary.cs
 Editor+Player	Language/Visual/ScriptNodeFactory.cs
@@ -287,6 +291,7 @@ Core	PathSafety.cs
 Tests	PathSafetyTests.cs
 Tests	PerformanceSettingsTests.cs
 Tests	PerformanceWindowsTests.cs
+Tests	Phase2/AnalysisInputTests.cs
 Tests	Phase2/CommandCatalogTests.cs
 Tests	Phase2/GraphBaselineTests.cs
 Tests	Phase2/GraphBoundaryTests.cs
@@ -375,6 +380,7 @@ Tests	ProjectTranslationsTests.cs
 Editor+Player	Projects/EngineSettings.cs
 Editor+Player	Projects/GamePalette.cs
 Editor+Player	Projects/GameTextCatalog.cs
+Editor+Player	Projects/GameTextSource.cs
 Editor+Player	Projects/MenuTransitionSettings.cs
 Editor+Player	Projects/ProjectBrowserEntry.cs
 Editor+Player	Projects/ProjectChangeMonitor.cs
@@ -396,6 +402,7 @@ Editor+Player	Projects/ProjectScriptFiles.cs
 Editor+Player	Projects/ProjectSecuritySettings.cs
 Editor+Player	Projects/ProjectSettingsTransaction.cs
 Editor+Player	Projects/ProjectShaderPaths.cs
+Editor+Player	Projects/ProjectSources.cs
 Editor+Player	Projects/ProjectStorage.cs
 Editor+Player	Projects/ProjectTranslations.cs
 Editor+Player	Projects/ProjectTree.cs
