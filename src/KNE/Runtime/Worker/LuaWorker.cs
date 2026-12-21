@@ -10,24 +10,6 @@ using System.Threading.Channels;
 
 namespace KNE;
 
-internal sealed record WorkerRequest(long Id, string Command, int Option = 0, string? Text = null, GameCheckpoint? Checkpoint = null,
-    EditorPreviewSource? EditorSource = null, double Seconds = 0, bool Cancel = false, string[]? ApplicationPlugins = null,
-    SystemReply? SystemReply = null, double PlayedSeconds = 0, int? DialogueSpeed = null, bool ConfirmedDialogueSpeed = false, string? Language = null,
-    string? PluginSandboxMode = null, string[]? DisabledApplicationPlugins = null, bool TraceStartup = false);
-internal sealed record SessionSnapshot(RuntimeWindowSettings Window, StoryFrame Story, SceneVisuals Visuals,
-    PreviewLocation? Location = null, JsonElement Variables = default, bool TransitionInProgress = false, double LogicMilliseconds = 0,
-    IReadOnlyList<string>? PluginScreens = null, int? DialogueSpeed = null);
-internal sealed record ProjectOpening(string EntryPath, bool UsesFiles);
-internal sealed record WorkerMessage(string Type, long Id = 0, string? Text = null, SessionSnapshot? Snapshot = null,
-    GameCheckpoint? Checkpoint = null, string? Error = null, string? ErrorType = null, GameErrorReport? Report = null, bool InputHandled = false,
-    SystemCall? SystemCall = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    DialogueJournalSnapshot? DialogueJournal = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    ProjectOpening? Opening = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    StartupTiming[]? StartupTimings = null);
-
 internal static class LuaWorker
 {
     public static async Task<int> RunAsync(string projectPath, string? scenePath = null, bool preview = false)
@@ -44,7 +26,7 @@ internal static class LuaWorker
             {
                 string payload;
                 using (RuntimeProfile.Measure("worker.serialize", message.Type, requestId: message.Id))
-                    payload = JsonSerializer.Serialize(message);
+                    payload = EncodeMessage(message);
                 using (RuntimeProfile.MeasureMessage(message.Type, message.Id, payload))
                     output.WriteLine(payload);
             }
@@ -52,8 +34,7 @@ internal static class LuaWorker
         try
         {
             if (await requests.ReadLineAsync().ConfigureAwait(false) is not { } firstLine) return 0;
-            var first = JsonSerializer.Deserialize<WorkerRequest>(firstLine)
-                ?? throw new InvalidDataException("Пустой запрос рабочего процесса.");
+            var first = DecodeRequest(firstLine);
             var stages = new List<StartupTiming>();
             StartupTrace? CreateTrace(bool enabled) => enabled ? new StartupTrace(stage =>
             {
@@ -100,8 +81,7 @@ internal static class LuaWorker
                 {
                     while (await requests.ReadLineAsync().ConfigureAwait(false) is { } line)
                     {
-                        var request = JsonSerializer.Deserialize<WorkerRequest>(line)
-                            ?? throw new InvalidDataException("Пустой запрос рабочего процесса.");
+                        var request = DecodeRequest(line);
                         await queue.Writer.WriteAsync(request).ConfigureAwait(false);
                     }
                     // The UI disappeared or closed its pipe. Exit even if Lua disabled its hook.

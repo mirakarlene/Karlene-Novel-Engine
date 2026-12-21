@@ -14,6 +14,7 @@
   <Project Path="KNE.Persistence/KNE.Persistence.csproj" />
   <Project Path="KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
   <Project Path="KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
+  <Project Path="KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
   <Project Path="KNE.Projects/KNE.Projects.csproj" />
   <Project Path="KNE.Analysis/KNE.Analysis.csproj" />

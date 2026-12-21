@@ -10,13 +10,6 @@ using System.Text.Json;
 
 namespace KNE;
 
-internal sealed record SystemCall(string Operation, JsonElement Arguments);
-internal sealed record SystemReply(JsonElement Value, string? Error = null)
-{
-    internal static SystemReply From<T>(T value) => new(JsonSerializer.SerializeToElement(value));
-    internal static SystemReply Failure(string error) => new(JsonSerializer.SerializeToElement<object?>(null), error);
-}
-
 internal sealed class GameSystemServices
 {
     private readonly ProjectInfo project;

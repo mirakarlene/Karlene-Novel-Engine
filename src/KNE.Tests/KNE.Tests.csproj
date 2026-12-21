@@ -17,6 +17,7 @@
     <!-- Compile the fixture through KNE's plugin loader only. -->
     <Compile Remove="Compatibility/Fixtures/**/*.cs" />
     <ProjectReference Include="../KNE/KNE.csproj" />
+    <Compile Include="../KNE/Runtime/Worker/WorkerProtocolTypes.cs" Link="Phase3/WorkerProtocolTypes.cs" />
     <EmbeddedResource Include="../examples/plugins/*" LogicalName="SdkExamples.%(Filename)%(Extension)" />
     <EmbeddedResource Include="PathSafetyContract/*" WithCulture="false" LogicalName="PathSafetyContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SyntaxContract/*" WithCulture="false" LogicalName="SyntaxContract.%(Filename)%(Extension)" />

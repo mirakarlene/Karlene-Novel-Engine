@@ -8,7 +8,7 @@ using System.Text;
 namespace KNE;
 
 /// <summary>Reads a fresh worker stream in bounded chunks without waiting beyond a complete line.</summary>
-internal sealed class BoundedLineReader(StreamReader reader)
+public sealed class BoundedLineReader(StreamReader reader)
 {
     // StreamReader.ReadAsync(char[4096]) can wait to fill the requested characters when a
     // pipe ends exactly at its internal byte-buffer boundary, even after receiving '\n'.

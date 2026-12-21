@@ -62,9 +62,9 @@ internal sealed partial class Report
                         ("Assets" or "Persistence", "../KNE.Core/KNE.Core.csproj") or
                         ("Persistence", "../KNE.Projects/KNE.Projects.csproj") or
                         ("Scripting.Lua", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj") or
-                        ("Scripting.Lua" or "Runtime.Core" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
-                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
-                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
+                        ("Scripting.Lua" or "Runtime.Core" or "Runtime.Ipc" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
+                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
+                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }

@@ -321,7 +321,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         using var exchange = request.TraceStartup ? StartupLog?.Stage("IPC · " + request.Command) : null;
         using (exchange?.Children.Stage("Сериализация и отправка запроса"))
         {
-            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(), token).ConfigureAwait(false);
+            await process.StandardInput.WriteLineAsync(EncodeRequest(request).AsMemory(), token).ConfigureAwait(false);
             await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
         }
         using var incoming = exchange?.Children.Stage("Ожидание и чтение ответа Lua-worker");
@@ -329,8 +329,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         {
             string? line = await reader.ReadLineAsync(token).ConfigureAwait(false);
             if (line == null) throw new IOException("Рабочий процесс Lua завершился неожиданно.");
-            var message = JsonSerializer.Deserialize<WorkerMessage>(line)
-                ?? throw new InvalidDataException("Некорректный ответ Lua.");
+            var message = DecodeMessage(line);
             if (message.Type == "log") { output(message.Text ?? ""); continue; }
             if (message.Type is "debug_paused" or "debug_running") { debuggerPaused = message.Type == "debug_paused"; continue; }
             if (message.Type == "variables")
@@ -363,7 +362,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
                 catch (Exception error) when (error is not OperationCanceledException) { reply = SystemReply.Failure("Мета и система: " + error.Message); }
                 finally { systemHostWaiting = false; }
                 var response = new WorkerRequest(request.Id, "system_result", SystemReply: reply);
-                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(response).AsMemory(), token).ConfigureAwait(false);
+                await process.StandardInput.WriteLineAsync(EncodeRequest(response).AsMemory(), token).ConfigureAwait(false);
                 await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
                 continue;
             }

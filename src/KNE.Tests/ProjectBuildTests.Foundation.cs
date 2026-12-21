@@ -42,6 +42,16 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Projects.dll")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../Other/KNE.Runtime.Contracts.csproj")]
+    [InlineData("KNE.Runtime.Ipc", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Runtime.Ipc", "PackageReference", "NLua")]
+    [InlineData("KNE.Runtime.Ipc", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Runtime.Ipc", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
@@ -141,6 +151,7 @@ public sealed partial class ProjectBuildTests
     [Theory]
     [InlineData("KNE.Scripting.Lua")]
     [InlineData("KNE.Persistence")]
+    [InlineData("KNE.Runtime.Ipc")]
     [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
     [InlineData("KNE.Core")]
@@ -196,6 +207,15 @@ public sealed partial class ProjectBuildTests
             """);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
         {
+            "KNE.Runtime.Ipc" => """
+            using KNE;
+            using static KNE.WorkerProtocol<string, string, string, string, string>;
+            var request = new WorkerRequest(7, "start", EditorSource: "Черновик");
+            if (DecodeRequest(EncodeRequest(request)) != request) throw new InvalidDataException();
+            var response = new WorkerMessage("result", 7, Snapshot: "Мира");
+            if (DecodeMessage(EncodeMessage(response)) != response) throw new InvalidDataException();
+            Console.WriteLine(typeof(WorkerRequest).Assembly.GetName().Name);
+            """,
             "KNE.Scripting.Lua" => Phase3.LuaMachineTests.Consumer,
             "KNE.Assets" => """
             using KNE;

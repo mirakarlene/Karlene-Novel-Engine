@@ -8,6 +8,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Persistence/KNE.Persistence.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Assets/KNE.Assets.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Diagnostics/KNE.Diagnostics.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Projects/KNE.Projects.csproj" />

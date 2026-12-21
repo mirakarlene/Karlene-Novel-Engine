@@ -9,7 +9,7 @@
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
+          Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'
@@ -17,7 +17,7 @@
     <PropertyGroup>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
-      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Core' or '$(MSBuildProjectName)' == 'KNE.Persistence'">KNE.Runtime.Contracts</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core' or '$(MSBuildProjectName)' == 'KNE.Persistence'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_LuaCore Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Runtime.Core', 'KNE.Runtime.Core.csproj'))</_LuaCore>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
