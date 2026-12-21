@@ -76,7 +76,7 @@ public sealed class GameScripts
                     }
                     var declaration = StartupScripts.Declaration(source);
                     var opening = LuaSource.InspectOpening(declaration.Source);
-                    files.Add(new(path, opening.Executable, declaration.Priority ?? (full.Equals(project.InitScriptPath, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
+                    files.Add(new(path, opening.Executable, declaration.Priority ?? (full.Equals(inputs.InitPath, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
                     functions.AddRange(opening.Functions.Select(f => new GameFunction(f.Name, path, f.Line)));
                     usesFileSystem |= opening.UsesFiles;
                 }

@@ -13,12 +13,15 @@ internal sealed class ScriptCatalogInputs
     private readonly EditorPreviewSource? draft;
     private readonly string? draftPath;
     internal IEnumerable<string> Paths { get; }
+    internal string InitPath { get; }
 
     internal ScriptCatalogInputs(ProjectInfo project, EditorPreviewSource? editorSource, bool pluginsEnabled,
         IEnumerable<string>? loadedFiles)
     {
         pluginsEnabled = pluginsEnabled && project.Engine.Security.AllowPlugins;
-        string init = project.InitScriptPath;
+        // ResolveEntry checks the disk and legacy aliases. Resolve once so every
+        // declaration in this scan uses the same initializer as the path list.
+        InitPath = project.InitScriptPath;
         extensionSources = pluginsEnabled ? PluginHost.ManifestSourcePaths(project.Path) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var applicationSources = ApplicationPluginFiles.Normalize(project.ApplicationPlugins).ToHashSet(StringComparer.OrdinalIgnoreCase);
         extensionSources.UnionWith(applicationSources);
@@ -27,7 +30,7 @@ internal sealed class ScriptCatalogInputs
         Paths = (loadedFiles ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files)
             .Where(ScriptDocument.IsExecutablePath)
             .Where(p => pluginsEnabled || !EngineLaunch.IsPluginPath(Path.GetRelativePath(project.Path, p)) && !applicationSources.Contains(p))
-            .Append(init).Append(project.MainScenePath).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Append(InitPath).Append(project.MainScenePath).Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(p => Path.GetRelativePath(project.Path, p), StringComparer.Ordinal);
     }
 
