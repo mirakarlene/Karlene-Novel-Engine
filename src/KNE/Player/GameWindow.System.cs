@@ -22,6 +22,9 @@ public partial class GameWindow
     private string? startupStorageNotice;
     private bool SaveStorageWritable => saveStorage?.Writable != false;
     internal bool CountSystemLaunch { get; init; } = true;
+    // The WPF owner decides how to transfer the primary window and when
+    // to shut down. Embedded windows can run without a KNE application.
+    internal Action<GameWindow>? AdoptReplacement { get; set; }
     private bool systemFrozen;
     private Action<string>? scanInput;
     private readonly object playClockLock = new();
@@ -354,7 +357,7 @@ public partial class GameWindow
                 sessions => new GameWindow(loadedProject, null, preview, deferOpeningBackground, sessions) { CountSystemLaunch = false });
             if (Application.Current?.MainWindow == this)
             {
-                if (Application.Current is App app) app.OwnPlayer(replacement);
+                if (AdoptReplacement != null) AdoptReplacement(replacement);
                 else Application.Current.MainWindow = replacement;
             }
             try

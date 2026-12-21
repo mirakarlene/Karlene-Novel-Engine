@@ -40,8 +40,10 @@ public sealed class LaunchTests
         trace.Verify();
     }
 
-    [Fact]
-    public async Task ClosingPlaytestDoesNotWaitForEditorEof()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PlaytestClosesWithEditorPipeStillOpen(bool restart)
     {
         using var copy = new CompatibilityProject("A");
         string hook = Path.Combine(copy.Root, "LaunchHook.dll");
@@ -49,20 +51,34 @@ public sealed class LaunchTests
         var info = ProjectPlaytest.CreateStartInfo(copy.Root, new System.Windows.Rect(0, 0, 1280, 720));
         info.Environment["DOTNET_STARTUP_HOOKS"] = hook;
         info.Environment["KNE_ROLE_TRACE"] = copy.Root;
-        // The observer closes the real GameWindow on Loaded, just like the Game probe.
-        info.Environment["KNE_ROLE_GAME"] = "1";
+        // Close from the window itself, or restart then use the same editor
+        // channel to close the replacement without sending EOF.
+        info.Environment["KNE_ROLE_GAME"] = restart ? "restart" : "1";
         info.Environment[EngineLaunch.PluginsEnvironment] = "1";
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         using var process = Process.Start(info)!;
         try
         {
+            string marker = Path.Combine(copy.Root, process.Id + ".trace");
+            if (restart)
+            {
+                while (!File.Exists(marker) || !File.ReadAllLines(marker).Contains("original closed"))
+                {
+                    Assert.False(process.HasExited);
+                    await Task.Delay(50, timeout.Token);
+                }
+                await process.StandardInput.WriteLineAsync("close");
+            }
             await process.WaitForExitAsync(timeout.Token);
             Assert.Equal(0, process.ExitCode);
-            string marker = Path.Combine(copy.Root, process.Id + ".trace");
             // The watchdog exits after the parent and still holds LaunchHook.dll.
-            await WaitForHelpersAsync(copy.Root, marker, 3, timeout.Token);
-            Assert.Contains("App/GameWindow", File.ReadAllLines(marker));
-            Assert.Equal(new[] { "1", "0" }, File.ReadAllLines(marker + ".subscriptions"));
+            await WaitForHelpersAsync(copy.Root, marker, restart ? 4 : 3, timeout.Token);
+            var events = File.ReadAllLines(marker);
+            Assert.Equal(restart ? 2 : 1, events.Count(e => e == "App/GameWindow"));
+            Assert.Equal(restart ? new[] { "count=True", "count=False" } : new[] { "count=True" },
+                events.Where(e => e.StartsWith("count=", StringComparison.Ordinal)));
+            Assert.Equal(restart ? new[] { "1", "1", "0" } : new[] { "1", "0" },
+                File.ReadAllLines(marker + ".subscriptions"));
         }
         finally
         {

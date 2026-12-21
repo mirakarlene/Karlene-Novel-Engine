@@ -21,11 +21,13 @@ namespace KNE
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             MainWindow = player;
             players++;
+            player.AdoptReplacement = OwnPlayer;
             player.Closed += Released;
 
             async void Released(object? sender, EventArgs args)
             {
                 player.Closed -= Released;
+                player.AdoptReplacement = null;
                 // The XAML Closed handler runs first and publishes the same task
                 // awaited by the editor's project deletion path.
                 try { await player.WhenReleased; }

@@ -62,6 +62,7 @@ public static class StartupHook
 
     private static void ObserveWindow()
     {
+        bool observed = false;
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((sender, args) =>
             {
@@ -69,8 +70,21 @@ public static class StartupHook
                 var window = (Window)sender;
                 var app = Application.Current;
                 CountFailureHandlers(app);
-                app.Exit += (_, _) => CountFailureHandlers(app);
+                if (!observed) app.Exit += (_, _) => CountFailureHandlers(app);
+                observed = true;
                 Write(Application.Current.GetType().Name + "/" + window.GetType().Name);
+                if (window.GetType().Name == "GameWindow" && Environment.GetEnvironmentVariable("KNE_ROLE_GAME") == "restart")
+                {
+                    var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                    bool first = (bool)window.GetType().GetProperty("CountSystemLaunch", flags).GetValue(window);
+                    Write("count=" + first);
+                    if (first)
+                    {
+                        window.Closed += (_, _) => Write("original closed");
+                        window.Dispatcher.BeginInvoke(new Action(() =>
+                            window.GetType().GetMethod("ResetSystemSessionAsync", flags).Invoke(window, new object[] { true })));
+                    }
+                }
                 if (window.GetType().Name == "GameWindow" && Environment.GetEnvironmentVariable("KNE_ROLE_GAME") == "1")
                 {
                     var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
