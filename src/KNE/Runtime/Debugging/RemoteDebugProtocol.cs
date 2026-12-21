@@ -77,13 +77,14 @@ internal sealed class RemoteDebugConnection : IAsyncDisposable
     }
 }
 
-internal sealed class WorkerDebugConnection : IDisposable
+internal sealed class WorkerDebugConnection : IAsyncDisposable
 {
     private readonly NamedPipeClientStream pipe;
     private readonly StreamWriter writer;
     private readonly CancellationTokenSource lifetime = new();
     private readonly object writing = new();
     private readonly Action<bool> paused;
+    private readonly Task readerTask;
     internal RuntimeDebugger Debugger { get; }
     private WorkerDebugConnection(string name, Action<bool> paused)
     {
@@ -96,7 +97,7 @@ internal sealed class WorkerDebugConnection : IDisposable
         // Receive initial breakpoints before executing the first authored line.
         var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true); var lines = new BoundedLineReader(reader);
         Apply(lines.ReadLineAsync(lifetime.Token).GetAwaiter().GetResult() ?? throw new IOException("Редактор отключён."));
-        _ = Task.Run(async () =>
+        readerTask = Task.Run(async () =>
         {
             try { using (reader) { while (await lines.ReadLineAsync(lifetime.Token).ConfigureAwait(false) is { } line) Apply(line); } }
             catch (Exception error) when (error is IOException or OperationCanceledException or ObjectDisposedException or InvalidDataException or JsonException) { }
@@ -122,5 +123,14 @@ internal sealed class WorkerDebugConnection : IDisposable
         try { lock (writing) writer.WriteLine(JsonSerializer.Serialize(snapshot)); }
         catch (Exception error) when (error is IOException or ObjectDisposedException) { Debugger.Control("detach"); }
     }
-    public void Dispose() { Debugger.Dispose(); lifetime.Cancel(); pipe.Dispose(); /* The reader finishes on pipe close. */ }
+    public async ValueTask DisposeAsync()
+    {
+        // Detach first to release any paused execution. Wait for the last
+        // control message before disposing the token used by the reader.
+        Debugger.Dispose();
+        lifetime.Cancel();
+        pipe.Dispose();
+        try { await readerTask.ConfigureAwait(false); }
+        finally { lifetime.Dispose(); }
+    }
 }

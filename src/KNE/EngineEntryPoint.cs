@@ -24,7 +24,7 @@ internal static class EngineEntryPoint
             // Both the editor and an exported game use this executable for Lua.
             // The pipe worker does not need an Application or its WPF resources.
             WineCompatibility.ApplyOverride(args);
-            Environment.ExitCode = LuaWorker.RunAsync(args[1], args.Length >= 3 ? args[2] : null,
+            Environment.ExitCode = WorkerComposition.RunAsync(args[1], args.Length >= 3 ? args[2] : null,
                 args.Length == 4 && args[3] == "--preview").GetAwaiter().GetResult();
             return;
         }

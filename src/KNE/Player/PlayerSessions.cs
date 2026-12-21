@@ -6,21 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace KNE;
 
-// Snapshot the window options at creation. Creating a session does not start
-// the worker, inspect files or ask the player for permissions.
-internal sealed record SessionRequest(ProjectInfo Project, Action<string> Output, bool Preview = false,
-    Func<SystemCall, CancellationToken, Task<SystemReply>>? SystemHost = null, Func<double>? PlayClock = null,
-    int? DialogueSpeed = null, string? Language = null, RuntimeStartupLog? Log = null, bool ErrorHandler = false)
-{
-    internal IGameSession CreateWorker() => ErrorHandler
-        ? new ProcessGameSession(Project, Output, executionLimit: TimeSpan.FromSeconds(4), pluginsEnabled: false)
-        : new ProcessGameSession(Project, Output, preview: Preview)
-        {
-            SystemHost = SystemHost, PlayClock = PlayClock, InitialDialogueSpeed = DialogueSpeed,
-            PresentationLanguage = Language, StartupLog = Log
-        };
-}
-
 internal static class PlayerComposition
 {
     private sealed class SessionInput

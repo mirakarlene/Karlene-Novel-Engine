@@ -24,8 +24,8 @@ internal static class PluginTestSession
             var project = await ProjectLoader.LoadProjectAsync(projectPath, token).ConfigureAwait(false);
             project.ApplicationPlugins = [source];
             project.PluginSandboxMode = mode;
-            await using var session = new ProcessGameSession(project, _ => { }, TimeSpan.FromSeconds(15), preview: true)
-                { ReportPluginFailuresToEditor = false };
+            await using var session = new SessionRequest(project, _ => { }, Preview: true,
+                ExecutionLimit: TimeSpan.FromSeconds(15), ReportPluginFailuresToEditor: false).CreateWorker();
             await session.StartAsync(token).ConfigureAwait(false);
         }
         finally

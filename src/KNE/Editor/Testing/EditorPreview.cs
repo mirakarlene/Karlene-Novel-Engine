@@ -55,8 +55,8 @@ public sealed class EditorPreview : IAsyncDisposable
         var previewProject = new ProjectInfo { Path = project.Path, Configuration = configuration, Engine = project.Engine,
             ApplicationPlugins = project.ApplicationPlugins, PluginSandboxMode = project.PluginSandboxMode,
             DisabledApplicationPlugins = project.DisabledApplicationPlugins };
-        session = new ProcessGameSession(previewProject, output, preview: !selection.FromMain,
-            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.FromMain ? null : selection.Function));
+        session = new SessionRequest(previewProject, output, Preview: !selection.FromMain,
+            EditorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.FromMain ? null : selection.Function)).CreateWorker();
         int steps = await session.StartPreviewAsync(seek, token).ConfigureAwait(false);
         await ReachAsync(token, steps).ConfigureAwait(false);
     }

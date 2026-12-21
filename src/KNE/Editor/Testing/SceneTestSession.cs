@@ -102,8 +102,8 @@ public sealed class SceneTestSession : IAsyncDisposable
         var isolated = new ProjectInfo { Path = project.Path, Configuration = configuration, Engine = project.Engine,
             ApplicationPlugins = project.ApplicationPlugins, PluginSandboxMode = project.PluginSandboxMode,
             DisabledApplicationPlugins = project.DisabledApplicationPlugins };
-        session = new ProcessGameSession(isolated, _ => { }, preview: true,
-            editorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.Function, StepCommands: false, SceneTest: true, Seed: seed));
+        session = new SessionRequest(isolated, _ => { }, Preview: true,
+            EditorSource: new EditorPreviewSource(selection.FilePath, selection.Source, selection.Function, StepCommands: false, SceneTest: true, Seed: seed)).CreateWorker();
         await session.StartAsync(token).ConfigureAwait(false);
     }
     private Task<string> ReadSourceSignatureAsync(CancellationToken token) => Task.Run(() =>

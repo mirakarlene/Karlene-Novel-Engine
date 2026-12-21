@@ -32,11 +32,11 @@ internal static class VisualLuaDebug
 
             var copy = await ProjectLoader.LoadProjectAsync(root, token);
             var draft = new EditorPreviewSource(relative, source, StepCommands: false, LuaDebug: true);
-            await using var session = new ProcessGameSession(copy, line =>
+            await using var session = new SessionRequest(copy, line =>
                 {
                     if (output.Count == 500) output.Dequeue();
                     output.Enqueue(line);
-                }, executionLimit: TimeSpan.FromSeconds(20), editorSource: draft, pluginsEnabled: false);
+                }, ExecutionLimit: TimeSpan.FromSeconds(20), EditorSource: draft, PluginsEnabled: false).CreateWorker();
             await session.StartAsync(token);
             return new(session.Story.Kind is "empty" or "completed" or "end" ? "Скрипт выполнен."
                 : "Скрипт дошёл до ожидания игрового ввода или таймера (" + session.Story.Kind + ").", output.ToArray());
