@@ -16,7 +16,12 @@ namespace KNE.Tests.Phase4;
 public sealed class OverlayTests
 {
     [Fact]
-    public Task E_ScreenOrder() => WorkspaceTabsTests.Sta(async () =>
+    public Task E_ScreenOrder() => CheckOrder(false);
+
+    [Fact]
+    public Task E_ScreenOrderThroughAdapter() => CheckOrder(true);
+
+    private static Task CheckOrder(bool throughAdapter) => WorkspaceTabsTests.Sta(async () =>
     {
         using var copy = new CompatibilityProject("E");
         var project = await copy.LoadAsync();
@@ -36,7 +41,7 @@ public sealed class OverlayTests
             var api = Field<PluginHost>(window, "playerPlugins").Api;
             api.RegisterScreen(new("live", _ => { factories++; return new Live(); }));
             var overlay = Field<Grid>(window, "pluginOverlay");
-            var render = typeof(GameWindow).GetMethod("RenderPluginScreens",
+            var render = typeof(GameWindow).GetMethod(throughAdapter ? "RenderOutput" : "RenderPluginScreens",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.CreateDelegate<Action>(window);
             Show(1, ["screen", "unknown", "live"], "activate");
             var first = overlay.Children.OfType<Live>().Single();
@@ -49,6 +54,7 @@ public sealed class OverlayTests
             Assert.NotSame(first, overlay.Children.OfType<Live>().Single());
             Show(5, [], "clear");
             Assert.Equal(2, factories);
+            Assert.Null(window.PresentationMismatch);
             trace.Verify();
 
             void Show(int hp, string[] ids, string action)
@@ -72,7 +78,7 @@ public sealed class OverlayTests
             samples.Add(FormattableString.Invariant($"dispose\t{Stopwatch.GetElapsedTime(start).TotalMicroseconds:F3}\t"));
             await window.CloseForProjectDeletionAsync();
         }
-        if (Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") is { Length: > 0 } path)
+        if (!throughAdapter && Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") is { Length: > 0 } path)
         {
             using var stream = new StreamWriter(new FileStream(Path.Combine(path, "overlay.tsv"), FileMode.CreateNew));
             foreach (var row in samples) stream.WriteLine(row);

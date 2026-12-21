@@ -39,6 +39,7 @@ public sealed class PlayerTests
                 Assert.True(Find<Border>(window, "MenuOverlay").IsVisible);
                 Assert.False(Find<Border>(window, "DialoguePanel").IsVisible);
                 Assert.True(Find<Button>(window, "StartButton").IsEnabled);
+                Assert.Null(window.PresentationMismatch);
             }
             // The final return prepares another worker even when the player never clicks again.
             await Field<Task>(window, "openingPreparation").WaitAsync(TimeSpan.FromSeconds(20));
@@ -135,6 +136,7 @@ public sealed class PlayerTests
             Assert.Null(Find<Image>(window, "BackgroundImage").Source);
             Capture(window, $"{width}-menu");
             trace.Record("menu", new { overlay.IsVisible, start.IsEnabled, Cleared = actor.Source == null }, 3);
+            Assert.Null(window.PresentationMismatch);
             trace.Verify();
         }
         finally { await window.CloseForProjectDeletionAsync(); }

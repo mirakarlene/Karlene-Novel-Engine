@@ -59,6 +59,7 @@ public sealed class PresentationTests
             await Start(window);
             Assert.NotSame(session, Session(window));
             trace.Record("restart", new { window.DialogueText.Text }, 1, 2);
+            Assert.Null(window.PresentationMismatch);
         }
         finally { await window.CloseForProjectDeletionAsync(); }
         trace.Verify();
@@ -95,6 +96,7 @@ public sealed class PresentationTests
             trace.Record("input", new { runtime.Snapshot.Story.Text, Applied = window.DialogueText.Text,
                 input.IsVisible }, 3);
             BenchmarkReplay(window);
+            Assert.Null(window.PresentationMismatch);
         }
         finally { await window.CloseForProjectDeletionAsync(); }
         trace.Verify();

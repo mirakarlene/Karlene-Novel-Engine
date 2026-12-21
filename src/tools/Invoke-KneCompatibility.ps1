@@ -27,6 +27,7 @@ $required = @{
         'Phase4.LaunchTests'
         'Phase4.PresentationTests'
         'Phase4.ReceiverTests'
+        'Phase4.WpfAdapterTests'
         'Phase4.OverlayTests.E_ScreenOrder'
         'Phase4.ShellPluginTests.E_SourceAndBinary'
         'Phase4.DivergenceTests.FirstDivergence'
@@ -122,6 +123,8 @@ try {
                 '\.SessionCompositionTests$' { 5 }
                 '\.PresentationTests$' { 4 }
                 '\.ReceiverTests$' { 6 }
+                '\.WpfAdapterTests$' { 9 }
+                '\.E_ScreenOrder$' { 2 }
                 '\.LaunchTests$' { 10 }
                 '\.FirstDivergence$' { 4 }
                 '\.PlayerSessionTests\.$' { 14 }
