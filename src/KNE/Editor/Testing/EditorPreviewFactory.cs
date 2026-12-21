@@ -6,11 +6,16 @@ using System.Windows.Controls;
 
 namespace KNE;
 
-internal sealed class EditorPreviewFactory(TabControl tabs, Action<Window> show)
+// The controls can create their sessions without depending on the command that opens them.
+internal static class EditorPreviewFactory
 {
     internal static PreviewAdapter CreateAdapter() => new();
     internal static EditorPreview CreateFrame(ProjectInfo project) => new(project, _ => { });
     internal static SceneTestSession CreateScene(ProjectInfo project, EditorSelection selection) => new(project, selection);
+}
+
+internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show)
+{
     internal static ProjectPlaytest StartProject(string path, Window owner) =>
         ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
 
@@ -29,13 +34,20 @@ internal sealed class EditorPreviewFactory(TabControl tabs, Action<Window> show)
         // Two launch clicks on the same draft are independent. Changing tabs, even
         // away and back, permanently invalidates the captures that were in flight.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        SceneTestingWindow? waiting = null;
+        void CancelPending()
+        {
+            request.Cancel();
+            // Cancel on the Dispatcher before any queued result can paint a stale frame.
+            waiting?.CancelPendingOpening();
+        }
         void TabChanged(object sender, SelectionChangedEventArgs args)
         {
-            if (args.Source == tabs) request.Cancel();
+            if (args.Source == tabs) CancelPending();
         }
         void DocumentChanged(object? sender, EventArgs args)
         {
-            if (!ReferenceEquals(document, editor.Document)) request.Cancel();
+            if (!ReferenceEquals(document, editor.Document)) CancelPending();
         }
         tabs.SelectionChanged += TabChanged;
         editor.DocumentStateChanged += DocumentChanged;
@@ -44,7 +56,11 @@ internal sealed class EditorPreviewFactory(TabControl tabs, Action<Window> show)
             var selection = await editor.CapturePreviewAsync(sceneTest, request.Token);
             if (request.IsCancellationRequested || selection == null || !isCurrent() ||
                 !ReferenceEquals(document, editor.Document)) return;
-            show(new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest));
+            waiting = new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest);
+            show(waiting);
+            // Loaded and the launcher await the same task. A host may also capture
+            // an unopened window and initialize it later on its own schedule.
+            if (waiting.IsVisible) await waiting.InitializeAsync();
         }
         catch (Exception) when (request.IsCancellationRequested || !isCurrent())
         {

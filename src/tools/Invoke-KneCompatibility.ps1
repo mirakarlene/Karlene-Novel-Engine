@@ -122,7 +122,8 @@ try {
                 '\.(C_GpuWindow|CloseWithActiveShader|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
                 '\.SessionCompositionTests$' { 5 }
-                '\.(PresentationTests|PreviewAdapterTests)$' { 4 }
+                '\.PresentationTests$' { 4 }
+                '\.PreviewAdapterTests$' { 6 }
                 '\.ReceiverTests$' { 6 }
                 '\.WpfAdapterTests$' { 9 }
                 '\.E_ScreenOrder$' { 2 }

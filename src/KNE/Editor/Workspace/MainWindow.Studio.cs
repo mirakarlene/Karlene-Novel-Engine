@@ -10,7 +10,7 @@ namespace KNE;
 
 public partial class MainWindow
 {
-    private readonly EditorPreviewFactory previews;
+    private readonly EditorPreviewLauncher previews;
     private readonly Action<string> presentAnalysisReport;
     private async void OpenTestingWindow(bool sceneTest)
     {

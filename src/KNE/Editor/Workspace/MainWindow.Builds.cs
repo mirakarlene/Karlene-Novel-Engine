@@ -54,7 +54,7 @@ public partial class MainWindow
         if (options.TestMode == "vm")
         {
             RemoveExitedPlaytests();
-            projectPlaytests.Add(EditorPreviewFactory.StartProject(project.Path, this));
+            projectPlaytests.Add(EditorPreviewLauncher.StartProject(project.Path, this));
             return;
         }
         RemoteDebugView? debug = null;

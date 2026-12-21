@@ -16,7 +16,8 @@ public partial class SceneTestingWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private SceneTestSession? scene;
     private EditorPreview? frame;
-    private bool busy, started, closed;
+    private bool busy, closed;
+    private Task? opening;
     private bool snapshotReady;
     private readonly DispatcherTimer sceneClock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private long lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -25,7 +26,7 @@ public partial class SceneTestingWindow : Window
     internal string ProjectPath => project.Path;
     internal async Task CloseForProjectDeletionAsync()
     {
-        Close();
+        if (!closed) Close();
         if (closingResources != null) await closingResources;
     }
     public SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest)
@@ -60,10 +61,15 @@ public partial class SceneTestingWindow : Window
                 await ExecuteAsync(() => scene.TickAsync(seconds, lifetime.Token));
         };
     }
-    public Task InitializeAsync() => ExecuteAsync(async () =>
+    // Once the first frame (or an error) is visible the standalone window
+    // belongs to the player of this draft and survives later editor navigation.
+    internal void CancelPendingOpening()
     {
-        if (started) return;
-        started = true;
+        if (!closed && opening?.IsCompleted != true) Close();
+    }
+
+    public Task InitializeAsync() => opening ??= ExecuteAsync(async () =>
+    {
         if (sceneMode)
         {
             scene = EditorPreviewFactory.CreateScene(project, selection);
@@ -113,6 +119,9 @@ public partial class SceneTestingWindow : Window
     }
     private async Task DisposeClosedSessionsAsync()
     {
+        // A cancelled seek may still be constructing its worker. Let it unwind
+        // before disposing the session and its token source.
+        if (opening != null) await opening;
         await SceneSurface.WaitForShaderShutdownAsync();
         if (scene != null) await scene.DisposeAsync(); if (frame != null) await frame.DisposeAsync();
         lifetime.Dispose();

@@ -134,6 +134,59 @@ public sealed class PreviewAdapterTests
         Assert.Equal(original, File.ReadAllText(project.MainScenePath));
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task SwitchingTabsClosesOnlyThePendingWindow(bool sceneTest) => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("D");
+        var project = await copy.LoadAsync();
+        var original = File.ReadAllBytes(project.MainScenePath);
+        var editor = new ScriptEditor();
+        await editor.OpenAsync(project.Path, project.MainScenePath);
+        editor.SelectGraphBlocks(["line101"]);
+        var tabs = new TabControl { Items = { new TabItem(), new TabItem() }, SelectedIndex = 0 };
+        var opened = new List<SceneTestingWindow>();
+        var launcher = new EditorPreviewLauncher(tabs, view =>
+        {
+            var window = Assert.IsType<SceneTestingWindow>(view);
+            opened.Add(window);
+            window.ShowInTaskbar = false;
+            window.Show();
+            if (opened.Count == 2)
+            {
+                // Invalidate while the worker is still seeking. The first window
+                // already has an interactive choice, so it must remain independent.
+                Assert.False(window.InitializeAsync().IsCompleted);
+                tabs.SelectedIndex = 1;
+            }
+        });
+        try
+        {
+            await launcher.OpenAsync(project, editor, sceneTest, "dark", () => tabs.SelectedIndex == 0, default);
+            var ready = Assert.Single(opened);
+            var previous = Assert.IsType<PresentedState>(ready.SceneSurface.Presentation);
+            Assert.Equal(2, previous.Answers.Length);
+            await launcher.OpenAsync(project, editor, sceneTest, "dark", () => tabs.SelectedIndex == 0, default);
+            Assert.Equal(2, opened.Count);
+            var cancelled = opened[1];
+            Assert.False(cancelled.IsVisible);
+            await cancelled.CloseForProjectDeletionAsync();
+            Assert.Null(cancelled.SceneSurface.Presentation);
+            Assert.Empty(cancelled.SceneSurface.ChoicePanel.Children);
+            Assert.True(ready.IsVisible);
+            Assert.Same(previous.Snapshot, ready.SceneSurface.Presentation!.Snapshot);
+            Click((Button)ready.SceneSurface.ChoicePanel.Children[1]);
+            await Until(() => ready.SceneSurface.DialogueText.Text == "Строка 101");
+        }
+        finally
+        {
+            foreach (var window in opened) await window.CloseForProjectDeletionAsync();
+            editor.Clear();
+        }
+        Assert.Equal(original, File.ReadAllBytes(project.MainScenePath));
+    });
+
     [Fact]
     public Task SwitchAwayAndBackInvalidatesPendingCapture() => WorkspaceTabsTests.Sta(async () =>
     {
@@ -143,15 +196,15 @@ public sealed class PreviewAdapterTests
         await editor.OpenAsync(project.Path, project.MainScenePath);
         var tabs = new TabControl { Items = { new TabItem(), new TabItem() }, SelectedIndex = 0 };
         var opened = new List<Window>();
-        var factory = new EditorPreviewFactory(tabs, opened.Add);
+        var launcher = new EditorPreviewLauncher(tabs, opened.Add);
         try
         {
-            var pending = factory.OpenAsync(project, editor, false, "dark", () => tabs.SelectedIndex == 0, default);
+            var pending = launcher.OpenAsync(project, editor, false, "dark", () => tabs.SelectedIndex == 0, default);
             tabs.SelectedIndex = 1;
             tabs.SelectedIndex = 0;
             await pending;
             Assert.Empty(opened);
-            await factory.OpenAsync(project, editor, true, "dark", () => true, default);
+            await launcher.OpenAsync(project, editor, true, "dark", () => true, default);
             Assert.IsType<SceneTestingWindow>(Assert.Single(opened));
         }
         finally
