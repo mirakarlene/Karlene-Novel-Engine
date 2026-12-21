@@ -325,7 +325,9 @@ public sealed class SceneTestingTests
                 await InvokeAsync(window, "OpenScriptAsync", path);
                 Find<KrlCodeEditor>(editor, "CodeEditor").Text = "function main() d(nil,'saved all') end";
                 Find<WrapPanel>(window, "ExitActionsGroup").Children.OfType<Button>().Last().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Until(() => !editor.HasUnsavedChanges);
+                // The script becomes clean before frame-ids.json is committed.
+                // Keep the project alive through the rest of the save operation.
+                await Until(() => !editor.HasUnsavedChanges && !editor.IsSaving);
                 Assert.False(closed);
                 Assert.NotNull(window.Project);
                 Assert.Same(editor, Assert.IsType<TabItem>(Find<TabControl>(window, "DocumentTabs").SelectedItem).Tag);

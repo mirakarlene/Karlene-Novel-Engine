@@ -28,6 +28,7 @@ $required = @{
         'Phase4.PresentationTests'
         'Phase4.ReceiverTests'
         'Phase4.WpfAdapterTests'
+        'Phase4.PreviewAdapterTests'
         'Phase4.OverlayTests.E_ScreenOrder'
         'Phase4.ShellPluginTests.E_SourceAndBinary'
         'Phase4.DivergenceTests.FirstDivergence'
@@ -57,7 +58,7 @@ $required = @{
         'MetaSystemRuntimeTests.ConsentRemembersBothDenialsAndApprovals'
         'ProjectBuildTests.ContentCopy_ExcludesProgressAndPrivateConfiguration'
     )
-    GPU = @('Compatibility.PlayerTests.C_GpuWindow')
+    GPU = @('Compatibility.PlayerTests.C_GpuWindow', 'Phase4.PreviewGpuTests.CloseWithActiveShader')
     Export = @('Compatibility.ExportTests.E_StandaloneLoadsSourcePlugin', 'Phase4.GameLaunchTests.GameExecutable')
 }
 
@@ -118,10 +119,10 @@ try {
             @($cases | Where-Object outcome -NE 'Passed').Count) { throw "Incomplete $mode run" }
         foreach ($name in $names) {
             $minimum = switch -Regex ($name) {
-                '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
+                '\.(C_GpuWindow|CloseWithActiveShader|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
                 '\.SessionCompositionTests$' { 5 }
-                '\.PresentationTests$' { 4 }
+                '\.(PresentationTests|PreviewAdapterTests)$' { 4 }
                 '\.ReceiverTests$' { 6 }
                 '\.WpfAdapterTests$' { 9 }
                 '\.E_ScreenOrder$' { 2 }
