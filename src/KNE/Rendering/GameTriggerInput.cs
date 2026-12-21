@@ -47,8 +47,11 @@ internal sealed class GameTriggerInput
         return false;
     }
     private static DependencyObject? Parent(DependencyObject current) => current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current);
-    internal static TriggerSignal Hotspot(Point position, Size size) => new("hotspot", X: size.Width > 0 ? position.X * 1280 / size.Width : position.X,
-        Y: size.Height > 0 ? position.Y * 720 / size.Height : position.Y);
+    internal static TriggerSignal Hotspot(Point position, Size size)
+    {
+        var point = GameViewport.FromStage(position.X, position.Y, size.Width, size.Height);
+        return new("hotspot", X: point.X, Y: point.Y);
+    }
     internal static TriggerSignal PointerSignal(StoryFrame story, Button? button, ScreenLayouts screens, Point position, Size size)
     {
         string? id = ButtonId(button, screens);

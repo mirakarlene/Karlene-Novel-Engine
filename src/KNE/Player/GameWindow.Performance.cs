@@ -89,7 +89,7 @@ public partial class GameWindow
     private void PerformanceRendering(object? sender, EventArgs args)
     {
         if (!IsVisible || WindowState == WindowState.Minimized || systemFrozen) return;
-        RenderGlobalTimer();
+        RenderGlobalTimer(renderedVisuals ?? SceneVisuals.Empty);
         // This is the WPF compositor's cadence. A second frame cap here discarded
         // valid presentations on top of the caps already used by the render layers.
         if (performanceOverlay?.IsVisible == true && args is RenderingEventArgs frame && lastCompositionFrame != frame.RenderingTime)
@@ -158,29 +158,32 @@ public partial class GameWindow
     }
     private int lastPresentedObjectCount;
 
-    private void UpdatePerformance()
+    private void UpdatePerformance() =>
+        ApplyPerformance(runtime.Visuals, (runtime as ProcessGameSession)?.Location?.File, runtime.LogicMilliseconds);
+
+    private void ApplyPerformance(SceneVisuals visuals, string? location, double logicMilliseconds)
     {
-        string? path = runtime.Visuals.Scene?.File ?? (runtime as ProcessGameSession)?.Location?.File;
-        string? function = runtime.Visuals.Scene?.Function;
+        string? path = visuals.Scene?.File ?? location;
+        string? function = visuals.Scene?.Function;
         if (path != null && Path.IsPathFullyQualified(path)) path = Path.GetRelativePath(project.Path, path);
         path = path?.Replace('\\', '/');
         shaders?.SetScene(path, function);
-        if (shaders != null) _ = shaders.SetActiveAsync(runtime.Visuals.ShaderSuppressions.Length == 0 ? runtime.Visuals.Shaders : []);
+        if (shaders != null) _ = shaders.SetActiveAsync(visuals.ShaderSuppressions.Length == 0 ? visuals.Shaders : []);
         if (path != performanceScene || function != performanceFunction)
         {
             // Some callers publish a session snapshot directly. Preserve the unload policy
             // even if the snapshot did not pass through the asynchronous scene preparation.
             if (performanceScene != null && project.Engine.Performance.UnloadPreviousScene &&
-                runtime.Visuals.Scene is { } scene && preparedImageScene != (scene.File, scene.Function))
-                assets.RetainForScene(project, runtime.Visuals);
+                visuals.Scene is { } scene && preparedImageScene != (scene.File, scene.Function))
+                assets.RetainForScene(project, visuals);
             performanceScene = path; performanceFunction = function; activeScenePerformance = project.Engine.ScenePerformance.For(path, function);
             AnimatedBackdrop.SetQuality(activeScenePerformance.EffectsQuality);
             sceneEffects?.Stop(); scenePolicyChanged = true;
         }
         var telemetry = GraphicsEnvironment.For(this);
-        int objects = (runtime.Visuals.Background == null ? 0 : 1) + (runtime.Visuals.Character == null ? 0 : 1) + ScriptScreenCanvas.Children.Count + MainScriptScreenCanvas.Children.Count;
+        int objects = (visuals.Background == null ? 0 : 1) + (visuals.Character == null ? 0 : 1) + ScriptScreenCanvas.Children.Count + MainScriptScreenCanvas.Children.Count;
         lastPresentedObjectCount = objects;
-        if (path != null) SceneMetrics.Record(project.Path, path, runtime.LogicMilliseconds, telemetry.DrawCalls, objects);
+        if (path != null) SceneMetrics.Record(project.Path, path, logicMilliseconds, telemetry.DrawCalls, objects);
         UpdatePerformanceOverlay(path, function, objects);
     }
 

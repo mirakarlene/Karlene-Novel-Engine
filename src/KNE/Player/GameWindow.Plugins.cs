@@ -49,20 +49,21 @@ public partial class GameWindow
         try { await runtime.NotifyPluginInputAsync(input); }
         catch (Exception error) { if (!closed) ShowStartupError(error, "Событие ввода плагина"); }
     }
-    private void RenderPluginScreens()
+    private void RenderPluginScreens() => ApplyPluginScreens(runtime.PluginScreens, runtime.Variables);
+
+    private void ApplyPluginScreens(IReadOnlyList<string> active, System.Text.Json.JsonElement variables)
     {
         if (playerPlugins == null || startupFailed) { pluginOverlay.Visibility = Visibility.Collapsed; return; }
-        var active = runtime.PluginScreens;
         foreach (string id in pluginViews.Keys.Where(id => !active.Contains(id)).ToArray()) { pluginOverlay.Children.Remove(pluginViews[id]); pluginViews.Remove(id); }
         foreach (string id in active)
         {
             if (!pluginViews.TryGetValue(id, out var view))
             {
                 var definition = playerPlugins.Api.screens.FirstOrDefault(s => s.Id == id); if (definition == null) continue;
-                view = definition.Create(runtime.Variables); pluginViews.Add(id, view); pluginOverlay.Children.Add(view);
+                view = definition.Create(variables); pluginViews.Add(id, view); pluginOverlay.Children.Add(view);
             }
             if (view is IPluginScreenView live)
-                PluginFailure.Invoke(id, "Обновление игрового экрана", () => { live.UpdateState(runtime.Variables); return true; });
+                PluginFailure.Invoke(id, "Обновление игрового экрана", () => { live.UpdateState(variables); return true; });
         }
         pluginOverlay.Visibility = pluginViews.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

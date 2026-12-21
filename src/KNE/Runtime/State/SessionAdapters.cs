@@ -7,8 +7,73 @@ using System.Text.Json;
 
 namespace KNE;
 
-// Adapters own the wrapped session. The current player still uses its worker directly,
-// so the transitional projections do not add a second copy to the normal IPC path.
+// Borrowed only for one serialized host operation. The session owner alone disposes the source.
+internal readonly record struct SessionView(RuntimeWindowSettings Window, StoryFrame Story, SceneVisuals Visuals,
+    DialogueJournalSnapshot? Journal, JsonElement Variables, IReadOnlyList<string> Screens,
+    string? Location, double LogicMilliseconds)
+{
+    internal SessionSnapshot? Publication { get; init; }
+
+    internal static SessionView Read(IGameSession source) => source is ProcessGameSession worker
+        ? worker.ReadView()
+        : new(source.WindowSettings, source.Story, source.Visuals, source.DialogueJournal,
+            source.Variables, source.PluginScreens, null, source.LogicMilliseconds);
+}
+
+// Both the owning adapter and the window can project a single captured view. Never
+// wrap the active player in a second owning session or round-trip it through JSON.
+internal sealed class SessionSnapshotReader
+{
+    private RuntimeSnapshot? published;
+    private SessionSnapshot? publication;
+    private StoryFrame? story;
+    private SceneVisuals? visuals;
+    private DialogueJournalSnapshot? journal;
+    private JsonElement variables;
+
+    private static bool SameScreens(ImmutableArray<string> before, IReadOnlyList<string> screens)
+    {
+        if (before.Length != screens.Count) return false;
+        for (int i = 0; i < before.Length; i++)
+            if (before[i] != screens[i]) return false;
+        return true;
+    }
+
+    internal RuntimeSnapshot Publish(in SessionView view, LuaRuntime? localized = null)
+    {
+        // The worker replaces its transport object rather than editing it. On a
+        // repeated paint skip even JsonElement.Equals (boxing). A journal may arrive
+        // separately, and legacy sessions have no such identity guarantee.
+        if (view.Publication != null && ReferenceEquals(publication, view.Publication) &&
+            ReferenceEquals(journal, view.Journal)) return published!;
+
+        var (window, frame, scene, log, state, screens, _, _) = view;
+        var prior = published;
+        bool sameStory = prior != null && ReferenceEquals(story, frame);
+        bool sameScene = prior != null && ReferenceEquals(visuals, scene);
+        bool sameLog = prior != null && ReferenceEquals(journal, log);
+        bool sameState = prior != null && variables.Equals(state);
+        bool sameScreens = prior != null && SameScreens(prior.PluginScreens, screens);
+        if (sameStory && sameScene && sameLog && sameState && sameScreens && prior!.Window == window)
+        {
+            publication = view.Publication;
+            return prior;
+        }
+
+        var next = new RuntimeSnapshot(window,
+            sameStory ? prior!.Story : SessionProjection.ToPortable(localized?.DisplayStory ?? frame),
+            sameScene ? prior!.Visuals : SessionProjection.ToPortable(scene),
+            sameLog ? prior!.DialogueJournal : SessionProjection.Own(log),
+            sameState ? prior!.Variables : SessionProjection.Own(state))
+        {
+            PluginScreens = sameScreens ? prior!.PluginScreens : screens.ToImmutableArray()
+        };
+        (story, visuals, journal, variables) = (frame, scene, log, state);
+        publication = view.Publication;
+        return published = next;
+    }
+}
+
 internal static class SessionAdapters
 {
     internal static IRuntimeSession AsRuntimeSession(this IGameSession source) => new Portable(source);
@@ -16,45 +81,8 @@ internal static class SessionAdapters
 
     private sealed class Portable(IGameSession source) : IRuntimeSession, IRuntimePluginInput
     {
-        private RuntimeSnapshot? published;
-        private StoryFrame? story;
-        private SceneVisuals? visuals;
-        private DialogueJournalSnapshot? journal;
-        private JsonElement variables;
-
-        public RuntimeSnapshot Snapshot
-        {
-            get
-            {
-                // Publishers replace these records independently. A timer can change the
-                // frame without touching the scene or the entire dialogue history.
-                var frame = source.Story;
-                var scene = source.Visuals;
-                var log = source.DialogueJournal;
-                var state = source.Variables;
-                var screens = source.PluginScreens;
-                var window = source.WindowSettings;
-                var prior = published;
-                bool sameStory = prior != null && ReferenceEquals(story, frame);
-                bool sameScene = prior != null && ReferenceEquals(visuals, scene);
-                bool sameLog = prior != null && ReferenceEquals(journal, log);
-                bool sameState = prior != null && variables.Equals(state);
-                bool sameScreens = prior != null && prior.PluginScreens.SequenceEqual(screens);
-                if (sameStory && sameScene && sameLog && sameState && sameScreens && prior!.Window == window)
-                    return prior;
-
-                var next = new RuntimeSnapshot(window,
-                    sameStory ? prior!.Story : SessionProjection.ToPortable(source is LuaRuntime lua ? lua.DisplayStory : frame),
-                    sameScene ? prior!.Visuals : SessionProjection.ToPortable(scene),
-                    sameLog ? prior!.DialogueJournal : SessionProjection.Own(log),
-                    sameState ? prior!.Variables : SessionProjection.Own(state))
-                {
-                    PluginScreens = sameScreens ? prior!.PluginScreens : screens.ToImmutableArray()
-                };
-                (story, visuals, journal, variables) = (frame, scene, log, state);
-                return published = next;
-            }
-        }
+        private readonly SessionSnapshotReader reader = new();
+        public RuntimeSnapshot Snapshot => reader.Publish(SessionView.Read(source), source as LuaRuntime);
 
         public Task ExecuteAsync(SessionCommand command, CancellationToken token) => command switch
         {

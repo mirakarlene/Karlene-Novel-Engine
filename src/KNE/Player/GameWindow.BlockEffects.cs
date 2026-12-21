@@ -42,10 +42,10 @@ public partial class GameWindow
         return player;
     }
 
-    private void RenderBlockEffects(SceneVisuals scene)
+    private void RenderBlockEffects(SceneVisuals scene, bool updateScreen)
     {
         sceneEffects!.Apply(scene, preferences.Animate && project.Engine.Theme.AnimationEnabled && activeScenePerformance.EffectsQuality != "low", activeScenePerformance.PostProcessing);
-        if (refreshScreenResources || scene.ScreenVersion != renderedVisuals?.ScreenVersion || scene.OverlayScreen != renderedVisuals?.OverlayScreen)
+        if (updateScreen)
         {
             ScriptScreenCanvas.Children.Clear();
             MainScriptScreenCanvas.Children.Clear();

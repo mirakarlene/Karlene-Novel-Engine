@@ -41,14 +41,13 @@ public partial class GameWindow : Window
     private bool startupFailed;
     private bool fullscreen;
     private WindowState previousWindowState;
-    private double sceneViewportScale = 1;
     private DateTime noticeUntil;
     private readonly bool preview;
     private readonly bool deferOpeningBackground;
     private readonly RuntimeStartupLog? startupLog;
     internal StartupTrace? OpeningTrace => startupLog?.Trace;
 
-    private double SceneRasterScale => sceneViewportScale * VisualTreeHelper.GetDpi(GameStage).DpiScaleX;
+    private double SceneRasterScale => Viewport(SceneViewport.RenderSize).RasterScale;
 
     public GameWindow(ProjectInfo project, GameSaveStore? saves = null, bool preview = false) : this(project, saves, preview, false) { }
 
@@ -382,10 +381,8 @@ public partial class GameWindow : Window
 
     private void SceneViewport_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double scale = Math.Min(e.NewSize.Width / GameStage.Width, e.NewSize.Height / GameStage.Height);
-        if (scale <= 0 || scale == sceneViewportScale) return;
-        sceneViewportScale = scale;
-        AnimatedBackdrop.SetViewportScale(scale);
+        if (e.NewSize.Width > 0 && e.NewSize.Height > 0)
+            AnimatedBackdrop.SetViewportScale(Viewport(e.NewSize).Scale);
     }
 
     private async Task StartGameAsync()
@@ -872,10 +869,6 @@ public partial class GameWindow : Window
         pendingOutput.Enqueue(text);
     }
 
-    private StoryFrame? lastPresentedStory;
-    private SceneVisuals? lastPresentedVisuals;
-    private RuntimeWindowSettings? lastPresentedWindow;
-
     private void RefreshPlayerStatus(bool refreshDiagnostics = true)
     {
         FlushPreferences();
@@ -883,65 +876,6 @@ public partial class GameWindow : Window
             NoticePanel.Visibility = Visibility.Collapsed;
         RenderConsole();
         if (refreshDiagnostics && !startupFailed) UpdatePerformanceOverlay(performanceScene, performanceFunction, lastPresentedObjectCount);
-    }
-
-    private void RenderOutput()
-    {
-        if (closed || startupFailed || systemFrozen) return;
-        if ((execution != null || pumpingSceneTime) && !presentDuringOperation) { RenderConsole(); return; }
-        using var timing = RuntimeProfile.Measure("wpf.scene.apply");
-        try { RenderPluginScreens(); }
-        catch (Exception error) { ShowStartupError(error, "Экран плагина"); return; }
-        RefreshPlayerStatus(refreshDiagnostics: false);
-        if (scenePresentationSuspended || returningToMenu)
-        {
-            UpdatePerformanceOverlay(null, null, 0);
-            UpdateScreenButtons();
-            return;
-        }
-        // A terminal menu action owns presentation before this snapshot can reopen
-        // scene media or overwrite the menu with a completed dialogue frame.
-        if (!preview && runtime.Story is { EndAction: "menu" } menuEnd)
-        {
-            HandleSceneEnd(menuEnd);
-            return;
-        }
-        var settings = runtime.WindowSettings;
-        if (settings != renderedSettings)
-        {
-            Title = translations.Translate(GameTextCategory.MainMenu, settings.Title);
-            // Presentation resets must not reapply the same story dimensions to a resized window.
-            if (appliedStoryWindowSize != (settings.Width, settings.Height))
-            {
-                if (renderedSettings == null && vmInitialArea is { } area && WindowState == WindowState.Normal && !fullscreen)
-                    ApplyVmBounds(area, settings.Width, settings.Height);
-                else
-                {
-                    if (settings.Width != appliedStoryWindowSize.Width) Width = settings.Width;
-                    if (settings.Height != appliedStoryWindowSize.Height) Height = settings.Height;
-                }
-                appliedStoryWindowSize = (settings.Width, settings.Height);
-            }
-            Background = Brush(settings.Background);
-            bool defaultBackground = settings.Background == project.Engine.Theme.BackgroundColor;
-            DefaultBackground.Background = defaultBackground ? EnginePresentation.CreateBackground(project.Engine.Theme) : Background;
-            DefaultBackgroundImage.Visibility = defaultBackground ? Visibility.Visible : Visibility.Collapsed;
-            UpdateDefaultBackdropVisibility(defaultBackground);
-            renderedSettings = settings;
-        }
-        UpdatePerformance();
-        RenderStory();
-        RenderVisuals();
-        ApplyGameplayUi(runtime.Visuals);
-        RenderNarrative();
-        RenderScriptHud();
-        shaders?.SetFrame(runtime.WindowSettings, runtime.Visuals, runtime.Story);
-        // The player clock still services timers and diagnostics between Lua snapshots.
-        // Reapplying an unchanged snapshot would dirty WPF layout during animation.
-        lastPresentedStory = runtime.Story;
-        lastPresentedVisuals = runtime.Visuals;
-        lastPresentedWindow = settings;
-        HandleSceneEnd(lastPresentedStory);
     }
 
     private void RenderConsole()
@@ -966,25 +900,27 @@ public partial class GameWindow : Window
         RenderVariables();
     }
 
-    private void RenderStory()
+    private void RenderStory(in SessionView view, PresentedState? state, bool updateText)
     {
-        var frame = runtime.Story;
-        if (renderedStory is null || frame.Kind != renderedStory.Kind || frame.Speaker != renderedStory.Speaker ||
-            frame.Text != renderedStory.Text || !frame.Options.SequenceEqual(renderedStory.Options))
+        var frame = view.Story;
+        var story = state?.Snapshot.Story;
+        if (updateText)
         {
-            SpeakerText.Text = frame.Speaker;
-            SpeakerText.Visibility = frame.Speaker.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            DialogueText.Text = frame.Text;
+            string speaker = story?.Speaker ?? frame.Speaker;
+            SpeakerText.Text = speaker;
+            SpeakerText.Visibility = speaker.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            DialogueText.Text = story?.Text ?? frame.Text;
         }
         choicePresentation ??= new(ChoicePanel, ChoiceTimer, button => button.Style = (Style)FindResource(typeof(Button)), ChoiceButton_Click);
         choicePresentation.Display(frame, preferences.Animate && project.Engine.Theme.AnimationEnabled && !clockSuspended &&
-            MenuOverlay.Visibility != Visibility.Visible, Brush(project.Engine.Theme.AccentColor));
-        PlayerInput.Display(frame);
-        PlayerInput.Feedback.Visibility = frame.InputFeedback.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            MenuOverlay.Visibility != Visibility.Visible, Brush(project.Engine.Theme.AccentColor), state);
+        if (story != null) PlayerInput.DisplaySnapshot(story);
+        else PlayerInput.Display(frame);
+        PlayerInput.Feedback.Visibility = (story?.InputFeedback ?? frame.InputFeedback).Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         PlayerInput.SubmitButton.IsEnabled = PlayerInput.CancelButton.IsEnabled = execution == null;
         renderedStory = frame;
         RollbackButton.IsEnabled = execution == null && ready && rollback.Count > 0;
-        HistoryButton.IsEnabled = execution == null && ready && runtime.DialogueJournal is { Limit: > 0 };
+        HistoryButton.IsEnabled = execution == null && ready && view.Journal is { Limit: > 0 };
         AutoDialogueButton.IsEnabled = execution == null && ready;
         ChoicePanel.IsEnabled = execution == null && frame.Kind == "choice";
         ChoicePanel.Visibility = frame.Kind == "choice" ? Visibility.Visible : Visibility.Collapsed;
@@ -997,23 +933,22 @@ public partial class GameWindow : Window
             StatusText.Text = frame.Kind switch { "dialogue" => "Ожидание продолжения", "choice" => "Выберите ответ", "input" => "Введите ответ", "completed" when frame.EndAction != "menu" => "История завершена", _ => "Готово" };
     }
 
-    private void RenderVisuals()
+    private void RenderVisuals(SceneVisuals scene, RuntimeWindowSettings settings, PlayerChanges changes)
     {
-        var scene = runtime.Visuals;
         bool restore = restoreSceneImages;
         restoreSceneImages = false;
         if (scene == renderedVisuals && !restore)
         {
-            if (scenePolicyChanged) { RenderBlockEffects(scene); scenePolicyChanged = false; }
+            if (scenePolicyChanged || refreshScreenResources) { RenderBlockEffects(scene, changes.Screen); scenePolicyChanged = false; }
             return;
         }
-        if (restore || scene.Background != renderedVisuals?.Background) BackgroundImage.Source = LoadImage(scene.Background);
-        if (restore || scene.Character != renderedVisuals?.Character) CharacterImage.Source = LoadImage(scene.Character);
+        if (changes.Background) BackgroundImage.Source = LoadImage(scene.Background);
+        if (changes.Character) CharacterImage.Source = LoadImage(scene.Character);
         if (restore && project.Engine.Theme.BackgroundImage is { } image) DefaultBackgroundImage.Source = LoadImage(ResourcePaths.Resolve(project.Path, image));
         CharacterImage.HorizontalAlignment = scene.Position switch { "left" => HorizontalAlignment.Left, "right" => HorizontalAlignment.Right, _ => HorizontalAlignment.Center };
         try
         {
-            if (!scene.AudioChannels.Any(c => c.Channel == "music") && scene.MusicVersion != renderedVisuals?.MusicVersion)
+            if (changes.Music)
             {
                 if (audioPlayers.TryGetValue("music", out var current)) current.Close();
                 activeAudioChannels.Remove("music");
@@ -1030,16 +965,16 @@ public partial class GameWindow : Window
         catch (Exception ex) { QueueOutput("Ошибка музыки: " + ex.Message); }
         try
         {
-            if (!scene.AudioChannels.Any(c => c.Channel == "sfx") && scene.Sound != null && scene.SoundVersion != renderedVisuals?.SoundVersion)
+            if (changes.Sound && scene.Sound != null)
             {
                 var sound = GetAudioPlayer("sfx");
                 sound.BufferProfile = project.Engine.Performance.AudioBuffer; sound.Open(new Uri(scene.Sound), OpeningTrace); sound.Play(); if (sound.Source != null) activeAudioChannels.Add("sfx");
             }
         }
         catch (Exception ex) { QueueOutput("Ошибка звука: " + ex.Message); }
-        RenderBlockEffects(scene);
+        RenderBlockEffects(scene, changes.Screen);
         scenePolicyChanged = false;
-        bool showDefaultBackground = !scene.BackgroundsCleared && runtime.WindowSettings.Background == project.Engine.Theme.BackgroundColor;
+        bool showDefaultBackground = !scene.BackgroundsCleared && settings.Background == project.Engine.Theme.BackgroundColor;
         DefaultBackground.Visibility = DefaultBackgroundImage.Visibility = showDefaultBackground ? Visibility.Visible : Visibility.Collapsed;
         UpdateDefaultBackdropVisibility(showDefaultBackground);
         renderedVisuals = scene;

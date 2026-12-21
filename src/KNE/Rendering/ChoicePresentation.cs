@@ -136,7 +136,7 @@ internal sealed class ChoicePresentation
         panel.Loaded += (_, _) => UpdateClock();
     }
 
-    internal void Display(StoryFrame story, bool animate, Brush accent)
+    internal void Display(StoryFrame story, bool animate, Brush accent, PresentedState? projected = null)
     {
         this.animate = animate;
         bool same = rendered is { } before && before.PresentationId == story.PresentationId && before.Kind == story.Kind &&
@@ -147,15 +147,17 @@ internal sealed class ChoicePresentation
             if (story.Kind == "choice")
                 for (int index = 0; index < story.Options.Count; index++)
                 {
-                    var state = story.ChoiceOptions is { } states && index < states.Count ? states[index] : new ChoiceOptionState(story.Options[index], true);
-                    var button = new ChoiceOptionButton(state, index + 1); configure(button);
+                    var row = projected?.Answers[index];
+                    var state = row?.Option ?? (story.ChoiceOptions is { } states && index < states.Count
+                        ? states[index] : new ChoiceOptionState(story.Options[index], true));
+                    var button = new ChoiceOptionButton(state, row?.Index ?? index + 1); configure(button);
                     button.Click += (sender, args) => { if (button.IsAvailable && button.IsEnabled && panel.IsEnabled && panel.IsHitTestVisible) clicked(sender, args); else args.Handled = true; };
                     panel.Children.Add(button);
                 }
         }
         rendered = story;
         panel.Visibility = story.Kind == "choice" ? Visibility.Visible : Visibility.Collapsed;
-        timer.Display(story.Kind == "choice" ? story.ChoiceTimer : null, accent);
+        timer.Display(story.Kind == "choice" ? projected?.Snapshot.Story.ChoiceTimer ?? story.ChoiceTimer : null, accent);
         AdvanceAnimation(phase); UpdateClock();
     }
     private static bool EqualOptions(IReadOnlyList<ChoiceOptionState>? left, IReadOnlyList<ChoiceOptionState>? right) =>

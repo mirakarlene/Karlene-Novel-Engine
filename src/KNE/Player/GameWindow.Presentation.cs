@@ -11,9 +11,8 @@ public partial class GameWindow
 {
     private string lastScriptInput = "";
 
-    private void RenderScriptHud()
+    private void RenderScriptHud(SceneVisuals visuals)
     {
-        var visuals = runtime.Visuals;
         bool show = ready && !startupFailed && MenuOverlay.Visibility != Visibility.Visible;
         ScriptHud.Visibility = show && (visuals.Watermark != null || visuals.InputVisible || visuals.GlobalTimer?.Visible == true)
             ? Visibility.Visible : Visibility.Collapsed;
@@ -23,7 +22,7 @@ public partial class GameWindow
         LastInputText.Visibility = visuals.InputVisible ? Visibility.Visible : Visibility.Collapsed;
         LastInputText.Text = lastScriptInput;
         GlobalTimerText.Visibility = visuals.GlobalTimer?.Visible == true ? Visibility.Visible : Visibility.Collapsed;
-        RenderGlobalTimer();
+        RenderGlobalTimer(visuals);
         WatermarkText.Visibility = visuals.Watermark == null ? Visibility.Collapsed : Visibility.Visible;
         if (visuals.Watermark is not { } watermark) return;
         WatermarkText.Opacity = watermark.Opacity;
@@ -34,9 +33,9 @@ public partial class GameWindow
         InlineTextPresentation.Apply(WatermarkText, watermark.Text);
     }
 
-    private void RenderGlobalTimer()
+    private void RenderGlobalTimer(SceneVisuals visuals)
     {
-        if (ScriptHud.Visibility != Visibility.Visible || runtime.Visuals.GlobalTimer is not { Visible: true } timer) return;
+        if (ScriptHud.Visibility != Visibility.Visible || visuals.GlobalTimer is not { Visible: true } timer) return;
         var elapsed = TimeSpan.FromSeconds(Math.Max(0, ReadPlayTime() - timer.StartSeconds));
         string text = timer.Format == "mm:ss:fff"
             ? FormattableString.Invariant($"{(long)elapsed.TotalMinutes:D2}:{elapsed.Seconds:D2}:{elapsed.Milliseconds:D3}")

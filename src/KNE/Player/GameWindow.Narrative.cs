@@ -19,7 +19,7 @@ public partial class GameWindow
 
     private double RevealElapsed => heldRevealSeconds + (dialogueRevealSample == 0 ? 0 : Stopwatch.GetElapsedTime(dialogueRevealSample).TotalSeconds);
 
-    private void RenderNarrative()
+    private void RenderNarrative(StoryFrame story, SceneVisuals visuals)
     {
         if (clockSuspended || closed || startupFailed || systemFrozen || historyOpen || confirmation != null || MenuOverlay.Visibility == Visibility.Visible)
         {
@@ -28,9 +28,8 @@ public partial class GameWindow
             return;
         }
         animateDialogue = activeScenePerformance.EffectsQuality != "low" && preferences.Animate && project.Engine.Theme.AnimationEnabled && ready;
-        InlineTextPresentation.SetFonts(this, project.Path, runtime.Visuals.Fonts);
+        InlineTextPresentation.SetFonts(this, project.Path, visuals.Fonts);
         DialogueText.Visibility = Visibility.Visible;
-        var story = runtime.Story;
         if (story.Reveal is { } reveal && (story.VisibleSuffix ?? story.VisiblePrefix) is int visible)
         {
             if (dialogueRevealFrame is not { } previous || previous.PresentationId != story.PresentationId ||
@@ -53,9 +52,9 @@ public partial class GameWindow
             if (displayedCharacters < reveal.Last) dialogueRevealTimer.Start();
         }
         else StopDialogueReveal();
-        NarrativePresentation.Apply(SpeakerText, DialogueText, DialogueEffects, story, project.Engine.Theme, runtime.Visuals, animateDialogue);
+        NarrativePresentation.Apply(SpeakerText, DialogueText, DialogueEffects, story, project.Engine.Theme, visuals, animateDialogue);
         PlayerInput.ApplyAppearance(DialogueText, themedHints: true);
-        if (runtime.Story.Kind == "input") { DialogueText.Visibility = Visibility.Collapsed; DialogueEffects.Stop(); }
+        if (story.Kind == "input") { DialogueText.Visibility = Visibility.Collapsed; DialogueEffects.Stop(); }
     }
 
     private void DialogueRevealTick(object? sender, EventArgs args)

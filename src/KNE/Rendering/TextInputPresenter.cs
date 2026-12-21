@@ -54,14 +54,20 @@ public sealed class TextInputPresenter : StackPanel
     public string Draft => settings?.IsPassword == true ? Password.Password : Answer.Text;
     public bool CanCancel => settings is { BranchOnResult: true, HasCancelOutput: true };
 
-    public void Display(StoryFrame frame, bool interactive = true)
+    public void Display(StoryFrame frame, bool interactive = true) =>
+        ApplyInput(frame.Kind == "input" ? frame.Input : null, frame.PresentationId, frame.Identity, frame.InputFeedback, interactive);
+
+    internal void DisplaySnapshot(StorySnapshot frame) =>
+        ApplyInput(frame.HasTextInput() ? frame.Input : null, frame.PresentationId, frame.Identity, frame.InputFeedback, true);
+
+    private void ApplyInput(TextInputSettings? input, long id, FrameIdentity? block, string feedback, bool interactive)
     {
-        if (frame.Kind != "input" || frame.Input is null) { Reset(); return; }
-        bool fresh = settings is null || presentation != frame.PresentationId || identity != frame.Identity || settings != frame.Input;
-        settings = frame.Input; presentation = frame.PresentationId; identity = frame.Identity;
+        if (input is null) { Reset(); return; }
+        bool fresh = settings is null || presentation != id || identity != block || settings != input;
+        settings = input; presentation = id; identity = block;
         Visibility = Visibility.Visible; IsEnabled = interactive;
         InlineTextPresentation.Apply(prompt, settings.Prompt); InlineTextPresentation.Apply(Placeholder, settings.Placeholder);
-        InlineTextPresentation.Apply(Feedback, frame.InputFeedback);
+        InlineTextPresentation.Apply(Feedback, feedback);
         maskHint.Text = settings.InputMask.Length == 0 ? "" : "Формат: " + settings.InputMask;
         maskHint.Visibility = settings.InputMask.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Answer.Visibility = settings.IsPassword ? Visibility.Collapsed : Visibility.Visible;

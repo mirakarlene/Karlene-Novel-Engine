@@ -34,6 +34,9 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
     private Task stderr = Task.CompletedTask;
     private TaskCompletionSource? disposal;
     private SessionSnapshot snapshot;
+    // Console/debug notifications can temporarily replace snapshot during a turn.
+    // The WPF projection only advances on the final successful reply.
+    private SessionSnapshot confirmed;
     private GameCheckpoint? recovery;
     private DialogueJournalSnapshot? dialogueJournal;
     private bool started;
@@ -82,6 +85,16 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
             }
         }
     }
+    // A worker can publish variables separately. Capture the transport state, the journal
+    // and local diagnostics under the same lock, then project outside the IPC lock.
+    internal SessionView ReadView()
+    {
+        lock (sync)
+            return new(confirmed.Window, confirmed.Story, confirmed.Visuals, dialogueJournal,
+                confirmed.Variables, confirmed.PluginScreens ?? [], confirmed.Location?.File,
+                lastLogicMeasurement?.Milliseconds ?? 0) { Publication = confirmed };
+    }
+
     public RuntimeWindowSettings WindowSettings { get { lock (sync) return snapshot.Window; } }
     public StoryFrame Story { get { lock (sync) return snapshot.Story; } }
     public DialogueJournalSnapshot? DialogueJournal { get { lock (sync) return dialogueJournal; } }
@@ -109,7 +122,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         ExecutionLimit = executionLimit ?? TimeSpan.FromSeconds(project.Engine.Game.ExecutionTimeoutSeconds);
         if (ExecutionLimit <= TimeSpan.Zero || ExecutionLimit > TimeSpan.FromHours(1))
             throw new ArgumentOutOfRangeException(nameof(executionLimit));
-        snapshot = new(project.Engine.RuntimeDefaults(project.Title), StoryFrame.Empty, SceneVisuals.Empty,
+        confirmed = snapshot = new(project.Engine.RuntimeDefaults(project.Title), StoryFrame.Empty, SceneVisuals.Empty,
             Variables: JsonSerializer.SerializeToElement(new { Globals = new { }, Frames = new { } }));
     }
 
@@ -229,7 +242,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
             }
             lock (sync)
             {
-                if (message.Snapshot != null) snapshot = message.Snapshot;
+                if (message.Snapshot != null) confirmed = snapshot = message.Snapshot;
                 if (command is not ("checkpoint" or "capture" or "prepare_opening") && message.Snapshot is { } result)
                     lastLogicMeasurement = new(command, result.LogicMilliseconds, Stopwatch.GetTimestamp());
                 if (message.DialogueJournal != null) dialogueJournal = message.DialogueJournal;
