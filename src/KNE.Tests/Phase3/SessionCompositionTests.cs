@@ -18,6 +18,47 @@ public sealed class SessionCompositionTests
         return handle;
     }
 
+    [Fact]
+    public async Task ReplacingAndDisposingWorkerClosesAllRedirectedPipes()
+    {
+        using var copy = new CompatibilityProject("B");
+        var project = await copy.LoadAsync();
+        await using var session = new ProcessGameSession(project, _ => { });
+        await session.RestoreAsync(await SessionTests.Initial(project));
+        await session.TickAsync(1.75);
+
+        // Hold the original streams strongly so a finalizer cannot hide a leak.
+        // Track() opens another OS handle and has no access to the actual pipes.
+        Process Current() => Assert.IsType<Process>(typeof(ProcessGameSession)
+            .GetField("worker", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session));
+        static Action CheckClosed(Process process)
+        {
+            var input = process.StandardInput.BaseStream;
+            var output = process.StandardOutput.BaseStream;
+            var errors = process.StandardError.BaseStream;
+            Assert.True(input.CanWrite && output.CanRead && errors.CanRead);
+            return () =>
+            {
+                Assert.False(input.CanWrite);
+                Assert.False(output.CanRead);
+                Assert.False(errors.CanRead);
+            };
+        }
+
+        var first = Current();
+        var checkFirst = CheckClosed(first);
+        first.Kill();
+        await first.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await session.TickAsync(0.25);
+        Assert.Equal("input", session.Story.Kind);
+        Assert.NotSame(first, Current());
+        checkFirst();
+
+        var checkReplacement = CheckClosed(Current());
+        await session.DisposeAsync();
+        checkReplacement();
+    }
+
     private static Task Invoke(GameWindow window, string name, params object[] args) =>
         (Task)typeof(GameWindow).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
 

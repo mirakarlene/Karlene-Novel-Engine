@@ -224,9 +224,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
                 // The gate belongs to this turn until the old connection and its
                 // callbacks are finished. A recovered worker must never receive
                 // a late variables/debug notification from its predecessor.
-                await StopWorkerAsync().ConfigureAwait(false);
-                try { await exchange.ConfigureAwait(false); }
-                catch { /* Preserve the original cancellation, timeout or protocol failure. */ }
+                await StopWorkerAsync(exchange).ConfigureAwait(false);
                 throw;
             }
             lock (sync)
@@ -416,7 +414,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
 
     // Only the gate holder can detach the connection. Do not hold sync while
     // awaiting pipe readers: notifications may themselves take the snapshot lock.
-    private async Task StopWorkerAsync()
+    private async Task StopWorkerAsync(Task? interrupted = null)
     {
         Process? process;
         Task drain;
@@ -432,10 +430,31 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         }
         using (process)
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) when (process.HasExited) { }
-            await process.WaitForExitAsync().ConfigureAwait(false);
-            await drain.ConfigureAwait(false);
+            // Accessing the redirected readers and writer transfers ownership
+            // to us. Process.Dispose alone leaves their pipe handles open.
+            using var output = process.StandardOutput;
+            using var errors = process.StandardError;
+            var input = process.StandardInput;
+            try
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) when (process.HasExited) { }
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                await drain.ConfigureAwait(false);
+                if (interrupted != null)
+                {
+                    // Let the last read or callback unwind before closing the
+                    // streams. The caller rethrows the original turn failure.
+                    try { await interrupted.ConfigureAwait(false); }
+                    catch { }
+                }
+            }
+            finally
+            {
+                // A failed send can leave buffered data for a dead worker.
+                try { input.Dispose(); }
+                catch (IOException) { }
+            }
         }
     }
 
