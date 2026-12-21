@@ -109,17 +109,24 @@ public sealed class SlotStore<T> where T : class
         string target = SlotPath(slot);
         var bytes = SlotCodec<T>.EncodeValidated(checkpoint);
         Directory.CreateDirectory(DirectoryPath);
-        string temporary = PathSafety.ResolveRelative(DirectoryPath, Guid.NewGuid().ToString("N") + ".tmp");
+        token.ThrowIfCancellationRequested();
+        // SlotPath already checked the target and its parents. The sibling name is
+        // generated here. CreateNew rejects a collision without opening an existing file.
+        string temporary = Path.Combine(DirectoryPath, Guid.NewGuid().ToString("N") + ".tmp");
+        var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+            bufferSize: 1, FileOptions.Asynchronous);
+        bool committed = false;
         try
         {
-            await File.WriteAllBytesAsync(temporary, bytes, token).ConfigureAwait(false);
+            await using (stream.ConfigureAwait(false))
+                await stream.WriteAsync(bytes, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             // The same-directory replacement is the commit point. Never truncate the
             // previous slot if writing the temporary file fails or is cancelled.
-            PathSafety.RejectLinks(target);
             File.Move(temporary, target, true);
+            committed = true;
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { if (!committed) File.Delete(temporary); }
     }
 
     public async Task<T> LoadAsync(string slot, CancellationToken token = default)
