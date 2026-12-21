@@ -21,8 +21,8 @@ public sealed partial class LuaRuntime : IGameSession
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly CancellationTokenSource lifetime = new();
     private readonly object stateLock = new();
-    private Lua? lua;
-    private Lua? openingVm;
+    private LuaMachine? lua;
+    private LuaMachine? openingVm;
     private CancellationToken executionToken;
     private long deadline;
     private bool initialized;
@@ -131,7 +131,7 @@ public sealed partial class LuaRuntime : IGameSession
         InitializeVm(next, prepared, prepareScenes, trace);
     }
 
-    private void InitializeVm(Lua next, StoryProgram program, bool prepareScenes, StartupTrace? trace)
+    private void InitializeVm(LuaMachine next, StoryProgram program, bool prepareScenes, StartupTrace? trace)
     {
         this.program = program;
         lua?.Dispose();
@@ -295,7 +295,7 @@ public sealed partial class LuaRuntime : IGameSession
         initialized = true;
     }
 
-    private (Lua Vm, StoryProgram Program) PrepareLuaAndProgram(bool parallelStartup, StartupTrace? trace)
+    private (LuaMachine Vm, StoryProgram Program) PrepareLuaAndProgram(bool parallelStartup, StartupTrace? trace)
     {
         if (openingVm is { } inspected)
         {
@@ -312,7 +312,7 @@ public sealed partial class LuaRuntime : IGameSession
 
         // Preparing sources and creating the VM are independent. Ownership transfers
         // only after both succeed, so a failed scan cannot leak the native state.
-        Lua? vm = null;
+        LuaMachine? vm = null;
         StoryProgram? prepared = null;
         try { Parallel.Invoke(() => prepared = Source.Prepare(trace), () => vm = CreateVm(trace)); }
         catch (AggregateException error)
@@ -324,15 +324,10 @@ public sealed partial class LuaRuntime : IGameSession
         return (vm!, prepared!);
     }
 
-    private static Lua CreateVm(StartupTrace? trace)
+    private static LuaMachine CreateVm(StartupTrace? trace)
     {
         using var library = trace?.Stage("NLua / KeraLua · Lua 5.4");
-        Lua vm;
-        using (library?.Children.Stage("Создание VM и открытие стандартных библиотек"))
-            vm = new Lua();
-        using (library?.Children.Stage("Настройка UTF-8"))
-            vm.State.Encoding = Encoding.UTF8;
-        return vm;
+        return LuaMachine.Create(library == null ? null : name => library.Children.Stage(name));
     }
 
     private void DeclareSceneFunctions(StoryProgram program)
@@ -696,11 +691,8 @@ public sealed partial class LuaRuntime : IGameSession
         finally { gate.Release(); }
     }
 
-    private void Register(string method, string name)
-    {
-        if (project.Engine.Security.Restricted) LuaExecutionPolicy.Register(lua!, this, GetType().GetMethod(method)!, name);
-        else { using var function = lua!.RegisterFunction(name, this, GetType().GetMethod(method)!); }
-    }
+    private void Register(string method, string name) =>
+        lua!.Register(this, method, name, project.Engine.Security.Restricted);
 
     private void AttachScriptReport(Exception error, string operation)
     {

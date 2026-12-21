@@ -9,7 +9,7 @@
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
+          Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'
@@ -18,23 +18,34 @@
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Core' or '$(MSBuildProjectName)' == 'KNE.Persistence'">KNE.Runtime.Contracts</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">KNE.Runtime.Contracts</_AllowedLibrary>
+      <_LuaCore Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Runtime.Core', 'KNE.Runtime.Core.csproj'))</_LuaCore>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
       <_StorageCore Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_StorageCore>
       <_StorageProjects Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Projects', 'KNE.Projects.csproj'))</_StorageProjects>
       <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>
     <ItemGroup>
+      <_UnexpectedPackage Include="@(PackageReference)" Condition="'$(_LuaCore)' == '' or '%(PackageReference.Identity)' != 'NLua' or '%(PackageReference.VersionOverride)' != ''" />
       <_UnexpectedProject Include="@(ProjectReference)"
                           Condition="'%(ProjectReference.FullPath)' != '$(_AllowedProject)' and '%(ProjectReference.FullPath)' != '$(_GraphProject)'
-                                     and '%(ProjectReference.FullPath)' != '$(_StorageCore)' and '%(ProjectReference.FullPath)' != '$(_StorageProjects)'" />
+                                     and '%(ProjectReference.FullPath)' != '$(_LuaCore)' and '%(ProjectReference.FullPath)' != '$(_StorageCore)' and '%(ProjectReference.FullPath)' != '$(_StorageProjects)'" />
       <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
       <!-- Match the source project as well as the file. A local DLL with
            the same name must not count as a reference to the allowed project. -->
       <_UnexpectedAssembly Include="@(ReferencePathWithRefAssemblies)"
                            Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'
+                               and !('$(_LuaCore)' != '' and
+                                   (('%(ReferencePathWithRefAssemblies.NuGetPackageId)' == 'NLua'
+                                     and '%(ReferencePathWithRefAssemblies.FullPath)' == '$([MSBuild]::NormalizePath($(NuGetPackageRoot), nlua, 1.7.9, lib, net8.0, NLua.dll))')
+                                    or ('%(ReferencePathWithRefAssemblies.NuGetPackageId)' == 'KeraLua'
+                                     and '%(ReferencePathWithRefAssemblies.FullPath)' == '$([MSBuild]::NormalizePath($(NuGetPackageRoot), keralua, 1.4.9, lib, net8.0, KeraLua.dll))')))
                                and ('%(ReferencePathWithRefAssemblies.ReferenceSourceTarget)' != 'ProjectReference'
                                     or (('%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_AllowedProject)'
                                          or '%(ReferencePathWithRefAssemblies.Filename)' != '$(_AllowedLibrary)')
+                                        and ('$(_LuaCore)' == ''
+                                             or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_LuaCore)'
+                                             or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Runtime.Core')
                                         and ('$(_StorageCore)' == ''
                                              or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_StorageCore)'
                                              or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Core')
@@ -47,7 +58,7 @@
     </ItemGroup>
     <Error Code="KNE1201" Condition="'$(TargetFramework)' != 'net11.0' or '$(UseWPF)' == 'true' or '$(UseWindowsForms)' == 'true'"
            Text="$(MSBuildProjectName) requires net11.0 without a desktop UI framework." />
-    <Error Code="KNE1202" Condition="'@(_UnexpectedProject)@(PackageReference)@(_UnexpectedFramework)@(_UnexpectedAssembly)' != ''"
-           Text="$(MSBuildProjectName) has unexpected dependencies: @(_UnexpectedProject) @(PackageReference) @(_UnexpectedFramework) @(_UnexpectedAssembly)" />
+    <Error Code="KNE1202" Condition="'@(_UnexpectedProject)@(_UnexpectedPackage)@(_UnexpectedFramework)@(_UnexpectedAssembly)' != ''"
+           Text="$(MSBuildProjectName) has unexpected dependencies: @(_UnexpectedProject) @(_UnexpectedPackage) @(_UnexpectedFramework) @(_UnexpectedAssembly)" />
   </Target>
 </Project>

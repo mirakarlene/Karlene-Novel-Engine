@@ -26,6 +26,7 @@
     <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
     <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
     <ProjectReference Include="../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
     <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />

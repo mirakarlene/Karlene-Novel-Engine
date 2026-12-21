@@ -53,14 +53,18 @@ internal sealed partial class Report
         {
             foreach (var library in assets.RootElement.GetProperty("libraries").EnumerateObject())
             {
+                if (role == "Scripting.Lua" && library.Value.GetProperty("type").GetString() == "package" &&
+                    library.Name is "NLua/1.7.9" or "KeraLua/1.4.9")
+                    continue;
                 // Match paths in the restored graph as well as assembly names.
                 if (library.Value.GetProperty("type").GetString() == "project" &&
                     (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
                         ("Assets" or "Persistence", "../KNE.Core/KNE.Core.csproj") or
                         ("Persistence", "../KNE.Projects/KNE.Projects.csproj") or
-                        ("Runtime.Core" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
-                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
-                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
+                        ("Scripting.Lua", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj") or
+                        ("Scripting.Lua" or "Runtime.Core" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
+                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
+                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }

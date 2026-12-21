@@ -38,8 +38,9 @@ internal sealed class LuaPluginSandbox : IDisposable
         try
         {
             lua.State.Encoding = Encoding.UTF8;
-            new LuaPluginModule(api, lua, restricted: true, sandbox: this).Install();
-            LuaExecutionPolicy.Apply(lua, new ProjectSecuritySettings { AllowNetwork = false });
+            var bindings = new LuaBindings(lua);
+            new LuaPluginModule(api, bindings, restricted: true, sandbox: this).Install();
+            bindings.ApplyPolicy(restricted: true);
             lua.DoString("""
                 local hook, raise = debug.sethook, error
                 function kne_begin_budget()

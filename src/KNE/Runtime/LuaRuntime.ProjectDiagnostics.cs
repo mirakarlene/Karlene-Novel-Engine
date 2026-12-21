@@ -4,9 +4,7 @@
 
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
-using NLua;
 
 namespace KNE;
 
@@ -71,8 +69,7 @@ public sealed partial class LuaRuntime
         string context = "Настройки проекта";
         ProjectSystemScan.CheckConfiguredAssets(project, CheckAsset);
         int checkedScripts = 0;
-        using var compiler = new Lua();
-        compiler.State.Encoding = Encoding.UTF8;
+        using var compiler = LuaMachine.Create();
         foreach (var script in scripts?.Files ?? [])
         {
             token.ThrowIfCancellationRequested();

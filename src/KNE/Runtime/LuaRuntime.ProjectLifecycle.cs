@@ -3,8 +3,8 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.IO;
-using System.Text;
 using System.Text.Json;
+
 using NLua;
 
 namespace KNE;
@@ -72,9 +72,8 @@ public sealed partial class LuaRuntime
     private string RunErrorHook(string message)
     {
         var source = ReadProjectEventForLua("error");
-        using var errorLua = new Lua();
-        errorLua.State.Encoding = Encoding.UTF8;
-        using var check = errorLua.RegisterFunction("kne_event_timeout", this, GetType().GetMethod(nameof(ShouldStop))!);
+        using var errorLua = LuaMachine.Create();
+        errorLua.Register(this, nameof(ShouldStop), "kne_event_timeout", guarded: false);
         errorLua["kne_error_script"] = source[0];
         errorLua["kne_error_file"] = source[1];
         errorLua["kne_error_message"] = message;

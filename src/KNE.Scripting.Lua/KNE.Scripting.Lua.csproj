@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>KNE</RootNamespace>
+    <DebugType>embedded</DebugType>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
+    <ProjectReference Include="../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
+    <PackageReference Include="NLua" />
+  </ItemGroup>
+</Project>

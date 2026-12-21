@@ -186,7 +186,10 @@ internal sealed class PluginHost : IDisposable
             else
             {
                 editorLua ??= new NLua.Lua(); editorLua.State.Encoding = System.Text.Encoding.UTF8;
-                new LuaPluginModule(Api, editorLua, policy.Restricted).Install(); LuaExecutionPolicy.Apply(editorLua, policy); editorLua.DoString(code, "@" + diagnosticPath);
+                var bindings = new LuaBindings(editorLua);
+                new LuaPluginModule(Api, bindings, policy.Restricted).Install();
+                bindings.ApplyPolicy(policy.Restricted);
+                editorLua.DoString(code, "@" + diagnosticPath);
             }
             return;
         }

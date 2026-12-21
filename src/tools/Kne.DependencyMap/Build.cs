@@ -18,6 +18,7 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
         ["KNE.Persistence"] = "Persistence",
         ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
+        ["KNE.Scripting.Lua"] = "Scripting.Lua",
         ["KNE.Runtime.Core"] = "Runtime.Core",
         ["KNE.Runtime.Contracts"] = "Runtime.Contracts",
         ["KNE.Diagnostics"] = "Diagnostics",

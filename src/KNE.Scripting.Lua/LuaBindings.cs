@@ -8,14 +8,29 @@ using NLua;
 
 namespace KNE;
 
-/// <summary>Removes native/CLR escape routes and keeps managed results and exceptions out of restricted Lua.</summary>
-internal static class LuaExecutionPolicy
+/// <summary>A borrowed interface for binding host callbacks, also used by editor plugin states.</summary>
+public class LuaBindings(Lua borrowed)
 {
-    internal static void Register(Lua lua, object owner, System.Reflection.MethodInfo method, string name)
+    private protected Lua? state = borrowed;
+    private Lua State => state ?? throw new ObjectDisposedException(nameof(LuaMachine));
+
+    public object this[string key] { get => State[key]; set => State[key] = value; }
+    public object[] DoString(string code, string name) => State.DoString(code, name);
+    public LuaFunction LoadString(string code, string name) => State.LoadString(code, name);
+    public LuaFunction GetFunction(string name) => State.GetFunction(name);
+
+    public void Register(object owner, string methodName, string name, bool guarded)
     {
+        var method = owner.GetType().GetMethod(methodName) ?? throw new MissingMethodException(owner.GetType().Name, methodName);
+        if (!guarded)
+        {
+            using var function = State.RegisterFunction(name, owner, method);
+            return;
+        }
+        // Restricted callbacks expose only serialized results, never a CLR object or exception.
         var bridge = new GuardedCallback(owner, method);
-        using var callback = lua.RegisterFunction(name, bridge, typeof(GuardedCallback).GetMethod(nameof(GuardedCallback.Invoke))!);
-        lua.DoString("""
+        using var callback = State.RegisterFunction(name, bridge, typeof(GuardedCallback).GetMethod(nameof(GuardedCallback.Invoke))!);
+        State.DoString("""
             do
                 local raw, pack, textload, raise = _G[NAME], table.pack, load, error
                 _G[NAME] = function(...)
@@ -64,10 +79,10 @@ internal static class LuaExecutionPolicy
             return result.Append('"').ToString();
         }
     }
-    internal static void Apply(Lua lua, ProjectSecuritySettings policy)
+    public void ApplyPolicy(bool restricted)
     {
-        if (!policy.Restricted) return;
-        lua.DoString("""
+        if (!restricted) return;
+        State.DoString("""
             do
                 local textload, raise = load, error
                 function load(source, name, mode, environment)
