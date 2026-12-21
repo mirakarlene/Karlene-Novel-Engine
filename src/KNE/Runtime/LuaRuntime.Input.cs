@@ -63,9 +63,7 @@ public sealed partial class LuaRuntime
         {
             if (!initialized || Story.Kind != "input") throw new InvalidOperationException("Сценарий не ожидает ввода текста.");
             InstallHook();
-            string before = FrameSignature(Story);
-            SubmitInputCore(text, cancel);
-            if (!replaying) history.Add(new StoryAction("input", before, Command: text, Cancel: cancel));
+            history.Execute("input", command: text, cancel: cancel);
         }, cancellationToken, "Ввод ответа игрока");
     }
 

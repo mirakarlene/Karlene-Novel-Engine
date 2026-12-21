@@ -34,8 +34,8 @@ public sealed partial class LuaRuntime : IGameSession
     private readonly bool pluginsEnabled;
     private StoryFrame story = StoryFrame.Empty;
     private SceneVisuals visuals = SceneVisuals.Empty;
-    private readonly List<StoryAction> history = [];
-    private bool replaying;
+    private readonly StoryHistory history;
+    private bool replaying => history.IsReplaying;
     private int seed = Random.Shared.Next(1, int.MaxValue);
     private string fingerprint = "";
     private GameScripts? scripts;
@@ -62,6 +62,7 @@ public sealed partial class LuaRuntime : IGameSession
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(output);
+        history = new StoryHistory(new LuaStoryExecutor(this));
         this.project = project;
         this.output = output;
         this.interactive = interactive;
@@ -89,7 +90,7 @@ public sealed partial class LuaRuntime : IGameSession
     public JsonElement Variables { get { lock (stateLock) return variables; } }
     public bool TransitionInProgress { get { lock (stateLock) return transitionPending; } }
 
-    public Task StartAsync(CancellationToken cancellationToken = default) => RunAsync(() => StartCore(), cancellationToken, "Запуск игры");
+    public Task StartAsync(CancellationToken cancellationToken = default) => RunAsync(history.Start, cancellationToken, "Запуск игры");
 
     private bool entryStarted;
 
@@ -457,10 +458,7 @@ public sealed partial class LuaRuntime : IGameSession
             InstallHook();
             using var function = lua["process_command"] as LuaFunction
                 ?? throw new InvalidOperationException("Скрипт не объявляет process_command(command).");
-            string before = FrameSignature(Story);
-            using var invoke = (LuaFunction)lua["kne_invoke_command"];
-            invoke.Call(command);
-            if (!replaying) history.Add(new StoryAction("command", before, Command: command));
+            history.Execute("command", command: command);
         }, cancellationToken, "Команда отладки");
     }
 
@@ -468,9 +466,7 @@ public sealed partial class LuaRuntime : IGameSession
     {
         if (!initialized || !Story.CanAdvance) throw new InvalidOperationException("Сейчас нельзя продолжить реплику или пропустить ожидание.");
         InstallHook();
-        string before = FrameSignature(Story);
-        ResumeStory(null);
-        if (!replaying) history.Add(new StoryAction("advance", before));
+        history.Execute("advance");
     }, cancellationToken, "Продолжение сценария");
 
     public Task ChooseAsync(int option, CancellationToken cancellationToken = default) => RunAsync(() =>
@@ -479,9 +475,7 @@ public sealed partial class LuaRuntime : IGameSession
         if (option < 1 || option > Story.Options.Count) throw new ArgumentOutOfRangeException(nameof(option));
         if (!IsChoiceEnabled(Story, option)) throw new InvalidOperationException("Этот вариант выбора заблокирован.");
         InstallHook();
-        string before = FrameSignature(Story);
-        ResumeStory(option);
-        if (!replaying) history.Add(new StoryAction("choose", before, option));
+        history.Execute("choose", option);
     }, cancellationToken, "Выбор ответа");
 
     public Task TickAsync(double seconds, CancellationToken cancellationToken = default)
@@ -491,9 +485,7 @@ public sealed partial class LuaRuntime : IGameSession
         {
             if (!initialized || !Story.NeedsTick) return;
             InstallHook();
-            string before = FrameSignature(Story);
-            ResumeStory(null, seconds, tick: true);
-            if (!replaying) history.Add(new StoryAction("tick", before, Command: seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+            history.Execute("tick", command: seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         }, cancellationToken, "Фоновая ветка сценария");
     }
 
@@ -566,15 +558,15 @@ public sealed partial class LuaRuntime : IGameSession
     {
         if (!initialized || !interactive) throw new InvalidOperationException("Нет запущенной интерактивной сцены.");
         if (saving && Visuals.Scene?.Settings.AllowSaves == false) throw new InvalidOperationException("Сохранения в этой сцене запрещены.");
-        if (history.Count > 10_000) throw new InvalidDataException("История игры слишком длинная для сохранения.");
+        if (history.Count > StoryHistory.MaximumActions) throw new InvalidDataException("История игры слишком длинная для сохранения.");
         using var table = lua!["state"] as LuaTable ?? throw new InvalidDataException("state должен оставаться таблицей.");
         if (saving) PublishPluginEvent("on_save");
         JsonElement state = JsonSerializer.SerializeToElement(ReadState(table, 0));
         var journal = DialogueJournal;
-        return new(1, StandalonePlayer.SaveIdentity(project.Path), fingerprint, seed, history.ToArray(), Story, state)
+        return new(1, StandalonePlayer.SaveIdentity(project.Path), fingerprint, seed, history.Snapshot(), Story, state)
         {
             Lists = CaptureLists(),
-            SystemResults = systemHistory.Count == 0 ? null : systemHistory.ToArray(),
+            SystemResults = history.SystemResults(),
             PlayedSeconds = PlayedSeconds,
             InitialDialogueSpeed = initialDialogueSpeed,
             DialoguePosition = journal.Position,
@@ -585,7 +577,7 @@ public sealed partial class LuaRuntime : IGameSession
     public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken cancellationToken = default) => RunAsync(() =>
     {
         if (checkpoint.Version != 1 || !StandalonePlayer.SaveIdentity(project.Path).Equals(checkpoint.ProjectPath, StringComparison.OrdinalIgnoreCase) ||
-            checkpoint.Fingerprint != ComputeFingerprint() || checkpoint.History == null || checkpoint.History.Count > 10_000 ||
+            checkpoint.Fingerprint != ComputeFingerprint() || checkpoint.History == null || checkpoint.History.Count > StoryHistory.MaximumActions ||
             checkpoint.State.ValueKind != JsonValueKind.Object || checkpoint.Lists is { ValueKind: not JsonValueKind.Object })
             throw new InvalidDataException("Сохранение относится к другому проекту или сценарии изменились.");
         if (checkpoint.Lists is { } savedLists)
@@ -595,60 +587,16 @@ public sealed partial class LuaRuntime : IGameSession
                 EngineSettings.ValidateState(pair.Value, 0);
             }
         checkpoint.DialogueJournal?.Validate();
-        PrepareSystemReplay(checkpoint);
+        ValidateSystemReplay(checkpoint);
         initialDialogueSpeed = checkpoint.InitialDialogueSpeed is { } speed ? DialogueSpeed.Validate(speed) : null;
-        int? replayedPlayerSpeed = initialDialogueSpeed;
-        replaying = true;
         initialized = false;
         entryStarted = false;
         scripts = null;
         seed = checkpoint.Seed;
-        history.Clear();
         lock (stateLock) { visuals = SceneVisuals.Empty; story = StoryFrame.Empty; }
-        try
+        int? replayedPlayerSpeed = history.Replay(checkpoint.History, checkpoint.SystemResults,
+            FrameSignature(checkpoint.Frame), initialDialogueSpeed, () =>
         {
-            StartCore();
-            foreach (var action in checkpoint.History)
-            {
-                executionToken.ThrowIfCancellationRequested();
-                if (ShouldStop()) throw new TimeoutException("Превышено время восстановления игры.");
-                if (action.ExpectedFrame != FrameSignature(Story)) throw new InvalidDataException("Сценарий изменился или недетерминирован: позиция сохранения не совпадает.");
-                InstallHook();
-                switch (action.Kind)
-                {
-                    case "plugin_input" when action.Command != null:
-                        var pluginInput = JsonSerializer.Deserialize<PluginInput>(action.Command) ?? throw new InvalidDataException("Пустое событие плагина.");
-                        PublishPluginInputEvent(pluginInput);
-                        pluginHost!.Api.Input(pluginInput); break;
-                    case "plugin_event_input" when action.Command != null:
-                        PublishPluginInputEvent(JsonSerializer.Deserialize<PluginInput>(action.Command) ?? throw new InvalidDataException("Пустое событие плагина.")); break;
-                    case "advance" when Story.CanAdvance: ResumeStory(null); break;
-                    case "text_speed":
-                        replayedPlayerSpeed = currentDialogueSpeed = DialogueSpeed.Validate(action.Option);
-                        break;
-                    case "system_continue" when Story.Kind == "system_save": ResumeStory(null); break;
-                    case "project_event" when action.Command != null:
-                        InvokeProjectEvent(JsonSerializer.Deserialize<ProjectLifecycleEvent>(action.Command)
-                            ?? throw new InvalidDataException("Не указано событие проекта.")); break;
-                    case "choose" when Story.Kind == "choice" && action.Option >= 1 && action.Option <= Story.Options.Count && IsChoiceEnabled(Story, action.Option): ResumeStory(action.Option); break;
-                    case "input" when Story.Kind == "input" && action.Command != null: SubmitInputCore(action.Command, action.Cancel); break;
-                    case "command" when !string.IsNullOrWhiteSpace(action.Command):
-                        using (var command = lua!["kne_invoke_command"] as LuaFunction) command!.Call(action.Command);
-                        break;
-                    case "trigger" when action.Command != null:
-                        var signal = JsonSerializer.Deserialize<TriggerSignal>(action.Command, EngineSettings.JsonOptions) ?? throw new InvalidDataException("Пустое событие сохранения.");
-                        signal.Validate();
-                        if (!Story.Triggers.Any(trigger => trigger.Matches(signal))) throw new InvalidDataException("Сохранение содержит событие без активного триггера.");
-                        ResumeStory(null, signal: action.Command); break;
-                    case "tick" when Story.NeedsTick && double.TryParse(action.Command, System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out double seconds) && double.IsFinite(seconds) && seconds > 0 && seconds <= 60:
-                        ResumeStory(null, seconds, tick: true); break;
-                    default: throw new InvalidDataException("Некорректная последовательность действий в сохранении.");
-                }
-            }
-            if (FrameSignature(Story) != FrameSignature(checkpoint.Frame)) throw new InvalidDataException("Реплика сохранения не совпадает со сценарием.");
-            if (systemReplayMismatch || systemReplayIndex != systemReplay.Count)
-                throw new InvalidDataException("Журнал системных команд не совпадает с сохранением.");
             lua!.DoString("for k in pairs(state) do state[k] = nil end; local restored = " + StateLiteral(checkpoint.State) + "; for k,v in pairs(restored) do state[k] = v end", "KNE restore state");
             if (checkpoint.Lists is { } lists) lua.DoString("kne_list_restore(" + StateLiteral(lists) + ")", "KNE restore lists");
             if (checkpoint.DialogueJournal is { } journal)
@@ -657,17 +605,13 @@ public sealed partial class LuaRuntime : IGameSession
                     dialogueJournal.Restore(journal);
                     lastJournalPresentation = story.Kind == "dialogue" ? story.PresentationId : 0;
                 }
-            history.AddRange(checkpoint.History);
-            systemHistory.AddRange(systemReplay);
-            systemHistoryCharacters = systemHistory.Sum(item => item.Arguments.GetRawText().Length + item.Value.GetRawText().Length);
             PlayedSeconds = checkpoint.PlayedSeconds;
             lock (stateLock) visuals = visuals with
             {
                 Sound = null,
                 AudioChannels = visuals.AudioChannels.Select(channel => channel.Channel is "sfx" or "voice" && !channel.Loop ? channel with { Path = null } : channel).ToArray()
             };
-        }
-        finally { replaying = false; systemReplay = []; }
+        }, executionToken);
         if (playerDialogueSpeed is int preferred && preferred != replayedPlayerSpeed) ApplyPlayerDialogueSpeed(preferred);
         if (pluginHost != null) { using var context = new PluginContext(this); pluginHost.Api.RestoreScreens(context); }
         PublishPluginEvent("on_load");

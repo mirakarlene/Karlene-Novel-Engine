@@ -19,6 +19,16 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj")]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj")]
+    [InlineData("KNE.Runtime.Core", "ProjectReference", "../Other/KNE.Runtime.Contracts.csproj")]
+    [InlineData("KNE.Runtime.Core", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Runtime.Core", "PackageReference", "NLua")]
+    [InlineData("KNE.Runtime.Core", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Runtime.Core", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
@@ -106,6 +116,7 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
     [InlineData("KNE.Core")]
     [InlineData("KNE.Assets")]
@@ -153,6 +164,37 @@ public sealed partial class ProjectBuildTests
             if (ResourcePaths.Resolve(root, "voice.M4A", audio: true) != Path.Combine(root, "voice.M4A"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ResourcePaths).Assembly.GetName().Name);
+            """,
+            "KNE.Runtime.Core" => """
+            using KNE;
+            using System.Text.Json;
+
+            var history = new StoryHistory(new Executor());
+            history.Start();
+            history.Execute("choose", 1);
+            var steps = history.Snapshot();
+            history.Replay(steps, [], "1", null, () => { });
+            if (history.Count != 1 || steps[0].ExpectedFrame != "start") throw new InvalidDataException();
+            var journal = new DialogueJournal();
+            journal.Record("", "answer", true);
+            if (!journal.Snapshot.Entries.Single().Choice) throw new InvalidDataException();
+            if (typeof(StoryHistory).Assembly.GetReferencedAssemblies().Any(r =>
+                !r.Name!.StartsWith("System.", StringComparison.Ordinal) && r.Name != "KNE.Runtime.Contracts"))
+                throw new InvalidDataException();
+            Console.WriteLine(typeof(StoryHistory).Assembly.GetName().Name);
+
+            sealed class Executor : IStoryExecutor
+            {
+                public bool TimedOut => false;
+                public string FrameSignature { get; private set; } = "";
+                public void Start() => FrameSignature = "start";
+                public bool Execute(StoryAction action, StoryExecutionMode mode, PluginInput? input)
+                {
+                    FrameSignature = action.Option.ToString();
+                    return false;
+                }
+                public SystemReplayEntry CallSystem(string op, JsonElement arguments) => throw new NotSupportedException();
+            }
             """,
             "KNE.Runtime.Contracts" => """
             using KNE;

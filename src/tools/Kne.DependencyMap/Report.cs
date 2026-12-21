@@ -57,8 +57,9 @@ internal sealed partial class Report
                 if (library.Value.GetProperty("type").GetString() == "project" &&
                     (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
                         ("Assets", "../KNE.Core/KNE.Core.csproj") or
-                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
-                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
+                        ("Runtime.Core", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
+                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
+                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }

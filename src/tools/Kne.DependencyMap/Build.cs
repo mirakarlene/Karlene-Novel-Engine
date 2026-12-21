@@ -16,6 +16,8 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
     {
         ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
+        // Cycles.Order lists consumers before their dependencies.
+        ["KNE.Runtime.Core"] = "Runtime.Core",
         ["KNE.Runtime.Contracts"] = "Runtime.Contracts",
         ["KNE.Diagnostics"] = "Diagnostics",
         // "Projects" already denotes the host folder with ProjectInfo and the loader.

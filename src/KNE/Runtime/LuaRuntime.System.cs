@@ -4,18 +4,12 @@
 
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using NLua;
 
 namespace KNE;
 
 public sealed partial class LuaRuntime
 {
-    private readonly List<SystemReplayEntry> systemHistory = [];
-    private IReadOnlyList<SystemReplayEntry> systemReplay = [];
-    private int systemReplayIndex;
-    private int systemHistoryCharacters;
-    private bool systemReplayMismatch;
     private GameSystemServices? localSystem;
     internal Func<SystemCall, CancellationToken, Task<SystemReply>>? SystemHost { get; init; }
     internal double PlayedSeconds { get; set; }
@@ -89,28 +83,7 @@ public sealed partial class LuaRuntime
                     };
                 }
                 var args = JsonSerializer.SerializeToElement(values);
-                SystemReplayEntry entry;
-                if (replaying)
-                {
-                    if (systemReplayIndex >= systemReplay.Count ||
-                        systemReplay[systemReplayIndex] is not { } saved || saved.Operation != operation ||
-                        !JsonNode.DeepEquals(JsonNode.Parse(saved.Arguments.GetRawText()), JsonNode.Parse(args.GetRawText())))
-                    {
-                        systemReplayMismatch = true;
-                        throw new InvalidDataException("Последовательность системных команд не совпадает с сохранением.");
-                    }
-                    entry = saved;
-                    systemReplayIndex++;
-                }
-                else
-                {
-                    if (systemHistory.Count >= 4096 || systemHistoryCharacters + args.GetRawText().Length > 4_000_000)
-                        throw new InvalidDataException("Журнал системных команд заполнен.");
-                    SystemReply result = CallSystem(new(operation, args));
-                    entry = new(operation, args, result.Value, result.Error);
-                    systemHistoryCharacters += args.GetRawText().Length + result.Value.GetRawText().Length;
-                    systemHistory.Add(entry);
-                }
+                var entry = history.CallSystem(operation, args);
                 return entry.Error == null ? [StateLiteral(entry.Value), ""] : ["", entry.Error];
             }
             catch (Exception error) when (error is not OperationCanceledException)
@@ -145,7 +118,7 @@ public sealed partial class LuaRuntime
     {
         while (Story.Kind == "system_save")
         {
-            if (history.Count >= 10_000) throw new InvalidDataException("История игры слишком длинная для сохранения.");
+            if (history.Count >= StoryHistory.MaximumActions) throw new InvalidDataException("История игры слишком длинная для сохранения.");
             if (write)
             {
                 var checkpoint = CaptureCheckpoint(saving: true);
@@ -155,16 +128,14 @@ public sealed partial class LuaRuntime
                 if (!string.IsNullOrWhiteSpace(project.Configuration.EntryPoints?.SaveScript))
                     RecordProjectEvent(new("save", Story.Text));
             }
-            string before = FrameSignature(Story);
-            ResumeStory(null);
-            history.Add(new("system_continue", before));
+            history.Execute("system_continue");
             write = true;
         }
     }
 
-    private void PrepareSystemReplay(GameCheckpoint checkpoint)
+    private static void ValidateSystemReplay(GameCheckpoint checkpoint)
     {
-        if (!double.IsFinite(checkpoint.PlayedSeconds) || checkpoint.PlayedSeconds < 0 || checkpoint.SystemResults is { Count: > 4096 })
+        if (!double.IsFinite(checkpoint.PlayedSeconds) || checkpoint.PlayedSeconds < 0 || checkpoint.SystemResults is { Count: > StoryHistory.MaximumSystemResults })
             throw new InvalidDataException("Некорректный журнал или время игры.");
         var entries = checkpoint.SystemResults ?? [];
         foreach (var entry in entries)
@@ -175,10 +146,5 @@ public sealed partial class LuaRuntime
                 throw new InvalidDataException("Повреждена запись журнала системных команд.");
             EngineSettings.ValidateState(entry.Value, 0, allowNull: true);
         }
-        systemReplay = entries;
-        systemReplayIndex = 0;
-        systemReplayMismatch = false;
-        systemHistory.Clear();
-        systemHistoryCharacters = 0;
     }
 }

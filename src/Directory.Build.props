@@ -9,7 +9,7 @@
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts'
+          Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'
@@ -17,6 +17,7 @@
     <PropertyGroup>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Core'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
       <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>

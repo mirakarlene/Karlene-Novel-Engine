@@ -50,10 +50,7 @@ public sealed partial class LuaRuntime
         {
             if (!initialized || Story.Completed || !Story.Triggers.Any(trigger => trigger.Matches(signal))) return;
             InstallHook();
-            string before = FrameSignature(Story);
-            string json = JsonSerializer.Serialize(signal, EngineSettings.JsonOptions);
-            ResumeStory(null, signal: json);
-            if (!replaying) history.Add(new StoryAction("trigger", before, Command: json));
+            history.Execute("trigger", command: JsonSerializer.Serialize(signal, EngineSettings.JsonOptions));
         }, cancellationToken, "Событие триггера");
     }
 

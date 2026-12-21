@@ -33,9 +33,7 @@ public sealed partial class LuaRuntime
 
     private void RecordProjectEvent(ProjectLifecycleEvent invocation, bool record = true)
     {
-        string before = FrameSignature(Story);
-        InvokeProjectEvent(invocation);
-        if (record && !replaying) history.Add(new StoryAction("project_event", before, Command: JsonSerializer.Serialize(invocation)));
+        history.Execute("project_event", command: JsonSerializer.Serialize(invocation), record: record);
     }
 
     private void InvokeProjectEvent(ProjectLifecycleEvent invocation)

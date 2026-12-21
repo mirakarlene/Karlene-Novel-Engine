@@ -15,8 +15,7 @@ public sealed partial class LuaRuntime
     public Task NotifyPluginInputAsync(PluginInput input, CancellationToken cancellationToken = default) => RunAsync(() =>
     {
         if (!initialized || !pluginsEnabled) return;
-        string before = FrameSignature(Story); PublishPluginInputEvent(input);
-        if (!replaying) history.Add(new("plugin_event_input", before, Command: JsonSerializer.Serialize(input)));
+        history.Execute("plugin_event_input", input: input);
     }, cancellationToken, "Событие ввода плагина");
     private void PublishPluginInputEvent(PluginInput input) => PublishPluginEvent(input.Kind == "key" ? "on_key_press" : "on_mouse_click", new { input.Kind, input.Key, input.X, input.Y });
     public async Task<bool> InterceptInputAsync(PluginInput input, CancellationToken cancellationToken = default)
@@ -25,10 +24,7 @@ public sealed partial class LuaRuntime
         await RunAsync(() =>
         {
             if (!initialized || !pluginsEnabled) return;
-            string before = FrameSignature(Story);
-            PublishPluginInputEvent(input);
-            handled = pluginHost!.Api.Input(input);
-            if (!replaying) history.Add(new("plugin_input", before, Command: JsonSerializer.Serialize(input)));
+            handled = history.Execute("plugin_input", input: input);
         }, cancellationToken, "Ввод плагина").ConfigureAwait(false);
         return handled;
     }

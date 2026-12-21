@@ -5,6 +5,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)KNE.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Core/KNE.Core.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Assets/KNE.Assets.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Diagnostics/KNE.Diagnostics.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Projects/KNE.Projects.csproj" />

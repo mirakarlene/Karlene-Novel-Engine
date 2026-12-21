@@ -23,7 +23,7 @@ public sealed partial class LuaRuntime
         {
             lock (stateLock)
             {
-                dialogueJournal.SetLimit(KNE.DialogueJournal.ValidateLimit(size));
+                dialogueJournal.SetLimit(DialogueJournalRules.ValidateLimit(size));
                 if (size == 0) lastJournalPresentation = 0;
             }
             return "";
@@ -52,8 +52,7 @@ public sealed partial class LuaRuntime
 
     private void ApplyPlayerDialogueSpeed(int speed)
     {
-        history.Add(new StoryAction("text_speed", FrameSignature(Story), Option: speed));
-        currentDialogueSpeed = speed;
+        history.Execute("text_speed", speed);
     }
 
     public int ReadDialogueSpeedForLua() => currentDialogueSpeed ?? -1;
