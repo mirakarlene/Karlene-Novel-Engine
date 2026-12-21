@@ -343,7 +343,9 @@ Tests	Phase4/FrameCoordinates.cs
 Tests	Phase4/GameLaunchTests.cs
 Tests	Phase4/LaunchTests.cs
 Tests	Phase4/OverlayTests.cs
+Tests	Phase4/PresentationReceiver.cs
 Tests	Phase4/PresentationTests.cs
+Tests	Phase4/ReceiverTests.cs
 Tests	Phase4/ShellPluginTests.cs
 Tests	Phase4/ShellTrace.cs
 Editor+Player	Player/GameAudioPlayer.cs
@@ -554,6 +556,7 @@ Editor+Player	Runtime/Worker/WorkerComposition.cs
 Editor+Player	Runtime/Worker/WorkerProtocolTypes.cs
 Scripting.Lua	RuntimeDiagnosticsLua.cs
 Tests	RuntimeErrorUiTests.cs
+Runtime.Presentation	RuntimePresenter.cs
 Tests	RuntimePreviewDiagnosticsTests.cs
 Diagnostics	RuntimeProfile.cs
 Runtime.Contracts	RuntimeSnapshot.cs

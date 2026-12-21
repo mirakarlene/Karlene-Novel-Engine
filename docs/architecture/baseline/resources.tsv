@@ -37,6 +37,8 @@ Tests	EmbeddedResource	Phase4/Baseline/launch-Game.json	Phase4.launch-Game.json
 Tests	EmbeddedResource	Phase4/Baseline/launch-KNE.json	Phase4.launch-KNE.json
 Tests	EmbeddedResource	Phase4/Baseline/overlay.json	Phase4.overlay.json
 Tests	EmbeddedResource	Phase4/Baseline/timer.json	Phase4.timer.json
+Tests	EmbeddedResource	Phase4/PresentationConsole.cs.txt	Phase4.PresentationConsole.cs.txt
+Tests	EmbeddedResource	Phase4/PresentationReceiver.cs	Phase4.PresentationReceiver.cs
 Tests	EmbeddedResource	ProjectsContract/LegacyGame.dll.b64	ProjectsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	ProjectsContract/LegacyKNE.dll.b64	ProjectsContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	ProjectsContract/LegacyProjects.cs.txt	ProjectsContract.LegacyProjects.cs.txt
@@ -113,6 +115,8 @@ Tests	Manifest	KNE.Tests	Phase4.E.json
 Tests	Manifest	KNE.Tests	Phase4.LegacyShell.cs.txt
 Tests	Manifest	KNE.Tests	Phase4.LegacyShellGame.dll.b64
 Tests	Manifest	KNE.Tests	Phase4.LegacyShellKNE.dll.b64
+Tests	Manifest	KNE.Tests	Phase4.PresentationConsole.cs.txt
+Tests	Manifest	KNE.Tests	Phase4.PresentationReceiver.cs
 Tests	Manifest	KNE.Tests	Phase4.Roles.json
 Tests	Manifest	KNE.Tests	Phase4.StartupHook.cs.txt
 Tests	Manifest	KNE.Tests	Phase4.admission.json

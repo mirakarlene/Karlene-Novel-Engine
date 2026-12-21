@@ -1713,6 +1713,8 @@ Tests	Phase4/OverlayTests.cs	System.Text.Json
 Tests	Phase4/OverlayTests.cs	WindowsBase
 Tests	Phase4/OverlayTests.cs	xunit.assert
 Tests	Phase4/OverlayTests.cs	xunit.core
+Tests	Phase4/PresentationReceiver.cs	System.Runtime
+Tests	Phase4/PresentationReceiver.cs	System.Threading
 Tests	Phase4/PresentationTests.cs	PresentationCore
 Tests	Phase4/PresentationTests.cs	PresentationFramework
 Tests	Phase4/PresentationTests.cs	System.Collections
@@ -1722,6 +1724,13 @@ Tests	Phase4/PresentationTests.cs	System.Runtime
 Tests	Phase4/PresentationTests.cs	WindowsBase
 Tests	Phase4/PresentationTests.cs	xunit.assert
 Tests	Phase4/PresentationTests.cs	xunit.core
+Tests	Phase4/ReceiverTests.cs	System.Collections.Immutable
+Tests	Phase4/ReceiverTests.cs	System.Linq
+Tests	Phase4/ReceiverTests.cs	System.Runtime
+Tests	Phase4/ReceiverTests.cs	System.Runtime.Loader
+Tests	Phase4/ReceiverTests.cs	System.Text.Json
+Tests	Phase4/ReceiverTests.cs	xunit.assert
+Tests	Phase4/ReceiverTests.cs	xunit.core
 Tests	Phase4/ShellPluginTests.cs	PresentationCore
 Tests	Phase4/ShellPluginTests.cs	PresentationFramework
 Tests	Phase4/ShellPluginTests.cs	System.Collections
@@ -2764,6 +2773,8 @@ Tests	RuntimeErrorUiTests.cs	System.Threading.Thread
 Tests	RuntimeErrorUiTests.cs	WindowsBase
 Tests	RuntimeErrorUiTests.cs	xunit.assert
 Tests	RuntimeErrorUiTests.cs	xunit.core
+Runtime.Presentation	RuntimePresenter.cs	System.Collections.Immutable
+Runtime.Presentation	RuntimePresenter.cs	System.Runtime
 Tests	RuntimePreviewDiagnosticsTests.cs	System.Collections.Concurrent
 Tests	RuntimePreviewDiagnosticsTests.cs	System.Diagnostics.Tracing
 Tests	RuntimePreviewDiagnosticsTests.cs	System.Linq
@@ -2931,6 +2942,7 @@ Editor+Player	ServiceRoles.cs	System.Diagnostics.TraceSource
 Editor+Player	ServiceRoles.cs	System.Runtime
 Runtime.Contracts	SessionStateRules.cs	System.Runtime
 Runtime.Contracts	SessionStateRules.cs	System.Text.Json
+Runtime.Contracts	SessionValues.cs	System.Runtime
 Runtime.Contracts	SessionValues.cs	System.Text.Json
 Tests	SettingsAndEditorTests.cs	System.Collections
 Tests	SettingsAndEditorTests.cs	System.Diagnostics.Process

@@ -51,6 +51,8 @@ Player	src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj
 Player	src/KNE.Runtime.Ipc/WorkerClient.cs
 Player	src/KNE.Runtime.Ipc/WorkerProtocol.cs
 Player	src/KNE.Runtime.Ipc/WorkerServer.cs
+Player	src/KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj
+Player	src/KNE.Runtime.Presentation/RuntimePresenter.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs

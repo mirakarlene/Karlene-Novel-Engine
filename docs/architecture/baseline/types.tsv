@@ -516,7 +516,6 @@ Editor+Player	Runtime	KNE.CharacterProfile	Public	-	Runtime/Narrative/NarrativeM
 Editor+Player	Runtime	KNE.DebugBreakpoint	Public	-	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime	KNE.DebugCommand	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.DebugSnapshot	Public	-	Runtime/Debugging/RuntimeDebugger.cs
-Editor+Player	Runtime	KNE.DialogueRevealTiming	Internal	-	Runtime/Narrative/StoryFrame.cs
 Editor+Player	Runtime	KNE.DialogueSpeed	Internal	-	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime	KNE.EditorPluginContext	Internal	-	Runtime/Plugins/PluginHost.cs
 Editor+Player	Runtime	KNE.FrameCatalog	Public	-	Runtime/Diagnostics/FrameCatalog.cs
@@ -695,6 +694,13 @@ Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TRepo
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	-	WorkerProtocol.cs
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	-	WorkerProtocol.cs
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	-	WorkerServer.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentationArea	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentationEffects	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentationFrame	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentationUpdate	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentedAnswer	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PresentedState	Public	-	RuntimePresenter.cs
+Runtime.Presentation	Runtime.Presentation	KNE.RuntimePresenter	Public	-	RuntimePresenter.cs
 Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	Internal	-	LuaCommentAnchors.cs
@@ -951,7 +957,10 @@ Tests	Tests	KNE.Tests.Phase4.LaunchTests	Public	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.LaunchTests.Role	Private	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests	Public	-	Phase4/OverlayTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests.Live	Private	-	Phase4/OverlayTests.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
+Tests	Tests	KNE.Tests.Phase4.ReceiverTests	Public	-	Phase4/ReceiverTests.cs
+Tests	Tests	KNE.Tests.Phase4.ReceiverTests.DelayedSession	Private	-	Phase4/ReceiverTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests	Public	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests.Context	Private	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellTrace	Internal	-	Phase4/ShellTrace.cs

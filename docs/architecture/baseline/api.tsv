@@ -941,6 +941,7 @@ Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Boolean KNE.DialogueRe
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Double KNE.DialogueReveal.Duration.get
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.First.get
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.Last.get
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.VisibleAt(System.Double)
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.Boolean KNE.DialogueReveal.Equals(System.Object?)
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.Int32 KNE.DialogueReveal.GetHashCode()
 Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.String KNE.DialogueReveal.ToString()
@@ -3743,6 +3744,116 @@ Editor+Player	KNE.PluginPermission	Public	Method	KNE.PluginPermission.PluginPerm
 Editor+Player	KNE.PluginPrivileges	Public	Method	static System.Boolean KNE.PluginPrivileges.IsElevated.get
 Editor+Player	KNE.PluginPrivileges	Public	Method	static System.Boolean KNE.PluginPrivileges.RequestAdministrator(System.String, System.Collections.Generic.IReadOnlyList<System.String>, System.String)
 Editor+Player	KNE.PluginPrivileges	Public	Property	static System.Boolean KNE.PluginPrivileges.IsElevated
+Runtime.Presentation	KNE.PresentationArea	Public	Method	KNE.PresentationArea.PresentationArea()
+Runtime.Presentation	KNE.PresentationArea	Public	Method	KNE.PresentationArea.PresentationArea(System.String, System.Double, System.Double, System.Double)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	System.Boolean KNE.PresentationArea.Equals(KNE.PresentationArea)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	System.Double KNE.PresentationArea.Height.get
+Runtime.Presentation	KNE.PresentationArea	Public	Method	System.Double KNE.PresentationArea.Scale.get
+Runtime.Presentation	KNE.PresentationArea	Public	Method	System.Double KNE.PresentationArea.Width.get
+Runtime.Presentation	KNE.PresentationArea	Public	Method	System.String KNE.PresentationArea.Language.get
+Runtime.Presentation	KNE.PresentationArea	Public	Method	override System.Boolean KNE.PresentationArea.Equals(System.Object)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	override System.Int32 KNE.PresentationArea.GetHashCode()
+Runtime.Presentation	KNE.PresentationArea	Public	Method	override System.String KNE.PresentationArea.ToString()
+Runtime.Presentation	KNE.PresentationArea	Public	Method	static System.Boolean KNE.PresentationArea.operator !=(KNE.PresentationArea, KNE.PresentationArea)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	static System.Boolean KNE.PresentationArea.operator ==(KNE.PresentationArea, KNE.PresentationArea)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	void KNE.PresentationArea.Deconstruct(out System.String, out System.Double, out System.Double, out System.Double)
+Runtime.Presentation	KNE.PresentationArea	Public	Method	void KNE.PresentationArea.Height.init
+Runtime.Presentation	KNE.PresentationArea	Public	Method	void KNE.PresentationArea.Language.init
+Runtime.Presentation	KNE.PresentationArea	Public	Method	void KNE.PresentationArea.Scale.init
+Runtime.Presentation	KNE.PresentationArea	Public	Method	void KNE.PresentationArea.Width.init
+Runtime.Presentation	KNE.PresentationArea	Public	Property	System.Double KNE.PresentationArea.Height
+Runtime.Presentation	KNE.PresentationArea	Public	Property	System.Double KNE.PresentationArea.Scale
+Runtime.Presentation	KNE.PresentationArea	Public	Property	System.Double KNE.PresentationArea.Width
+Runtime.Presentation	KNE.PresentationArea	Public	Property	System.String KNE.PresentationArea.Language
+Runtime.Presentation	KNE.PresentationEffects	Public	Field	KNE.PresentationEffects.Clear
+Runtime.Presentation	KNE.PresentationEffects	Public	Field	KNE.PresentationEffects.FocusInput
+Runtime.Presentation	KNE.PresentationEffects	Public	Field	KNE.PresentationEffects.None
+Runtime.Presentation	KNE.PresentationEffects	Public	Field	KNE.PresentationEffects.SyncAudio
+Runtime.Presentation	KNE.PresentationEffects	Public	Field	KNE.PresentationEffects.SyncScreen
+Runtime.Presentation	KNE.PresentationEffects	Public	Method	KNE.PresentationEffects.PresentationEffects()
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	KNE.PresentationFrame.PresentationFrame()
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	KNE.PresentationFrame.PresentationFrame(System.TimeSpan, System.Int32?, System.String, System.Boolean)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	System.Boolean KNE.PresentationFrame.Equals(KNE.PresentationFrame)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	System.Boolean KNE.PresentationFrame.InTransition.get
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	System.Int32? KNE.PresentationFrame.VisibleCharacters.get
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	System.String KNE.PresentationFrame.Draft.get
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	System.TimeSpan KNE.PresentationFrame.Elapsed.get
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	override System.Boolean KNE.PresentationFrame.Equals(System.Object)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	override System.Int32 KNE.PresentationFrame.GetHashCode()
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	override System.String KNE.PresentationFrame.ToString()
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	static System.Boolean KNE.PresentationFrame.operator !=(KNE.PresentationFrame, KNE.PresentationFrame)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	static System.Boolean KNE.PresentationFrame.operator ==(KNE.PresentationFrame, KNE.PresentationFrame)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	void KNE.PresentationFrame.Deconstruct(out System.TimeSpan, out System.Int32?, out System.String, out System.Boolean)
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	void KNE.PresentationFrame.Draft.init
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	void KNE.PresentationFrame.Elapsed.init
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	void KNE.PresentationFrame.InTransition.init
+Runtime.Presentation	KNE.PresentationFrame	Public	Method	void KNE.PresentationFrame.VisibleCharacters.init
+Runtime.Presentation	KNE.PresentationFrame	Public	Property	System.Boolean KNE.PresentationFrame.InTransition
+Runtime.Presentation	KNE.PresentationFrame	Public	Property	System.Int32? KNE.PresentationFrame.VisibleCharacters
+Runtime.Presentation	KNE.PresentationFrame	Public	Property	System.String KNE.PresentationFrame.Draft
+Runtime.Presentation	KNE.PresentationFrame	Public	Property	System.TimeSpan KNE.PresentationFrame.Elapsed
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	KNE.PresentationEffects KNE.PresentationUpdate.Effects.get
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	KNE.PresentationUpdate.PresentationUpdate()
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	KNE.PresentationUpdate.PresentationUpdate(KNE.PresentedState, KNE.PresentationEffects)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	KNE.PresentedState KNE.PresentationUpdate.State.get
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	System.Boolean KNE.PresentationUpdate.Equals(KNE.PresentationUpdate)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	override System.Boolean KNE.PresentationUpdate.Equals(System.Object)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	override System.Int32 KNE.PresentationUpdate.GetHashCode()
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	override System.String KNE.PresentationUpdate.ToString()
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	static System.Boolean KNE.PresentationUpdate.operator !=(KNE.PresentationUpdate, KNE.PresentationUpdate)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	static System.Boolean KNE.PresentationUpdate.operator ==(KNE.PresentationUpdate, KNE.PresentationUpdate)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	void KNE.PresentationUpdate.Deconstruct(out KNE.PresentedState, out KNE.PresentationEffects)
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	void KNE.PresentationUpdate.Effects.init
+Runtime.Presentation	KNE.PresentationUpdate	Public	Method	void KNE.PresentationUpdate.State.init
+Runtime.Presentation	KNE.PresentationUpdate	Public	Property	KNE.PresentationEffects KNE.PresentationUpdate.Effects
+Runtime.Presentation	KNE.PresentationUpdate	Public	Property	KNE.PresentedState KNE.PresentationUpdate.State
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	KNE.ChoiceOptionState KNE.PresentedAnswer.Option.get
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	KNE.PresentedAnswer KNE.PresentedAnswer.<Clone>$()
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	KNE.PresentedAnswer.PresentedAnswer(System.Int32, KNE.ChoiceOptionState)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	KNE.SessionCommand.Choose? KNE.PresentedAnswer.Select()
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	System.Boolean KNE.PresentedAnswer.Equals(KNE.PresentedAnswer?)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	System.Int32 KNE.PresentedAnswer.Index.get
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	override System.Boolean KNE.PresentedAnswer.Equals(System.Object?)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	override System.Int32 KNE.PresentedAnswer.GetHashCode()
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	override System.String KNE.PresentedAnswer.ToString()
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	static System.Boolean KNE.PresentedAnswer.operator !=(KNE.PresentedAnswer?, KNE.PresentedAnswer?)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	static System.Boolean KNE.PresentedAnswer.operator ==(KNE.PresentedAnswer?, KNE.PresentedAnswer?)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	void KNE.PresentedAnswer.Deconstruct(out System.Int32, out KNE.ChoiceOptionState)
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	void KNE.PresentedAnswer.Index.init
+Runtime.Presentation	KNE.PresentedAnswer	Public	Method	void KNE.PresentedAnswer.Option.init
+Runtime.Presentation	KNE.PresentedAnswer	Public	Property	KNE.ChoiceOptionState KNE.PresentedAnswer.Option
+Runtime.Presentation	KNE.PresentedAnswer	Public	Property	System.Int32 KNE.PresentedAnswer.Index
+Runtime.Presentation	KNE.PresentedState	Public	Method	KNE.PresentationArea KNE.PresentedState.Area.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	KNE.PresentationFrame KNE.PresentedState.Frame(System.TimeSpan, System.String, System.Boolean)
+Runtime.Presentation	KNE.PresentedState	Public	Method	KNE.PresentedState KNE.PresentedState.<Clone>$()
+Runtime.Presentation	KNE.PresentedState	Public	Method	KNE.PresentedState.PresentedState(System.Int64, System.Int64, KNE.RuntimeSnapshot, KNE.PresentationArea, System.Collections.Immutable.ImmutableArray<KNE.PresentedAnswer>)
+Runtime.Presentation	KNE.PresentedState	Public	Method	KNE.RuntimeSnapshot KNE.PresentedState.Snapshot.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Boolean KNE.PresentedState.Equals(KNE.PresentedState?)
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Boolean KNE.PresentedState.ReturnToMenu.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Boolean KNE.PresentedState.ShowDialogue.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Boolean KNE.PresentedState.ShowInput.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.PresentedAnswer> KNE.PresentedState.Answers.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Int64 KNE.PresentedState.Generation.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	System.Int64 KNE.PresentedState.Version.get
+Runtime.Presentation	KNE.PresentedState	Public	Method	override System.Boolean KNE.PresentedState.Equals(System.Object?)
+Runtime.Presentation	KNE.PresentedState	Public	Method	override System.Int32 KNE.PresentedState.GetHashCode()
+Runtime.Presentation	KNE.PresentedState	Public	Method	override System.String KNE.PresentedState.ToString()
+Runtime.Presentation	KNE.PresentedState	Public	Method	static System.Boolean KNE.PresentedState.operator !=(KNE.PresentedState?, KNE.PresentedState?)
+Runtime.Presentation	KNE.PresentedState	Public	Method	static System.Boolean KNE.PresentedState.operator ==(KNE.PresentedState?, KNE.PresentedState?)
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Answers.init
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Area.init
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Deconstruct(out System.Int64, out System.Int64, out KNE.RuntimeSnapshot, out KNE.PresentationArea, out System.Collections.Immutable.ImmutableArray<KNE.PresentedAnswer>)
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Generation.init
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Snapshot.init
+Runtime.Presentation	KNE.PresentedState	Public	Method	void KNE.PresentedState.Version.init
+Runtime.Presentation	KNE.PresentedState	Public	Property	KNE.PresentationArea KNE.PresentedState.Area
+Runtime.Presentation	KNE.PresentedState	Public	Property	KNE.RuntimeSnapshot KNE.PresentedState.Snapshot
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Boolean KNE.PresentedState.ReturnToMenu
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Boolean KNE.PresentedState.ShowDialogue
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Boolean KNE.PresentedState.ShowInput
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.PresentedAnswer> KNE.PresentedState.Answers
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Int64 KNE.PresentedState.Generation
+Runtime.Presentation	KNE.PresentedState	Public	Property	System.Int64 KNE.PresentedState.Version
 Editor+Player	KNE.PreviewLocation	Public	Method	KNE.PreviewLocation KNE.PreviewLocation.<Clone>$()
 Editor+Player	KNE.PreviewLocation	Public	Method	KNE.PreviewLocation.PreviewLocation(System.String, System.Int32, System.String?, System.Int32?)
 Editor+Player	KNE.PreviewLocation	Public	Method	System.Boolean KNE.PreviewLocation.Equals(KNE.PreviewLocation?)
@@ -4323,6 +4434,11 @@ Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Configu
 Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Control(System.String)
 Editor+Player	KNE.RuntimeDebugger	Public	Method	void KNE.RuntimeDebugger.Dispose()
 Editor+Player	KNE.RuntimeDebugger	Public	Property	System.Boolean KNE.RuntimeDebugger.Paused
+Runtime.Presentation	KNE.RuntimePresenter	Public	Method	KNE.PresentationUpdate? KNE.RuntimePresenter.Apply(System.Int64, System.Int64, KNE.RuntimeSnapshot, KNE.PresentationArea)
+Runtime.Presentation	KNE.RuntimePresenter	Public	Method	KNE.PresentedState? KNE.RuntimePresenter.Current.get
+Runtime.Presentation	KNE.RuntimePresenter	Public	Method	KNE.RuntimePresenter.RuntimePresenter()
+Runtime.Presentation	KNE.RuntimePresenter	Public	Method	System.Int64 KNE.RuntimePresenter.BeginSession()
+Runtime.Presentation	KNE.RuntimePresenter	Public	Property	KNE.PresentedState? KNE.RuntimePresenter.Current
 Diagnostics	KNE.RuntimeProfile	Public	Method	static KNE.RuntimeProfile.Timing KNE.RuntimeProfile.Measure(System.String, System.String, System.Int64, System.Int64, System.Int32)
 Diagnostics	KNE.RuntimeProfile	Public	Method	static KNE.RuntimeProfile.Timing KNE.RuntimeProfile.MeasureMessage(System.String, System.Int64, System.String)
 Diagnostics	KNE.RuntimeProfile	Public	Method	static System.Boolean KNE.RuntimeProfile.Enabled.get
@@ -6321,8 +6437,10 @@ Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapsh
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.Completed.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.Equals(KNE.StorySnapshot?)
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.HasBackgroundTasks.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.HasTextInput()
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.IsSkippable.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.NeedsTick.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.ShouldFocusInput(KNE.StorySnapshot?)
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.WaitForKey.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.ChoiceOptionState>? KNE.StorySnapshot.ChoiceOptions.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.TriggerData> KNE.StorySnapshot.Triggers.get

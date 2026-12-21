@@ -2,7 +2,7 @@
 
 [Порядок работ](phase-4.md) · [Наблюдения на 3.9](phase-3-results.md) · [Контрольные проекты](compatibility.md)
 
-[Результаты 4.0 и команды повтора](phase-4-baseline.md) · [Результаты 4.1](launch-selection.md) · [Результаты 4.2](launch-roles.md) · [Входы распознавателя](../../src/KNE.Tests/Phase4/Baseline/Dispatch.json)
+[Результаты 4.0 и команды повтора](phase-4-baseline.md) · [Результаты 4.1](launch-selection.md) · [Результаты 4.2](launch-roles.md) · [Результаты 4.3](runtime-presentation.md) · [Входы распознавателя](../../src/KNE.Tests/Phase4/Baseline/Dispatch.json)
 
 ## Исходная проверка перед 4.0
 
