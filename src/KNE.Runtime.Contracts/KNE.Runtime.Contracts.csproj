@@ -4,5 +4,10 @@
     <RootNamespace>KNE</RootNamespace>
     <!-- A single-file player must not require a separate symbols file. -->
     <DebugType>embedded</DebugType>
+    <!-- Graph owns the plain narrative values. Syntax stays transitive only. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
+  </ItemGroup>
 </Project>

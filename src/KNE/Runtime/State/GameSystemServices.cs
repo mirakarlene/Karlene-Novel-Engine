@@ -16,7 +16,6 @@ internal sealed record SystemReply(JsonElement Value, string? Error = null)
     internal static SystemReply From<T>(T value) => new(JsonSerializer.SerializeToElement(value));
     internal static SystemReply Failure(string error) => new(JsonSerializer.SerializeToElement<object?>(null), error);
 }
-public sealed record SystemReplayEntry(string Operation, JsonElement Arguments, JsonElement Value, string? Error);
 
 internal sealed class GameSystemServices
 {

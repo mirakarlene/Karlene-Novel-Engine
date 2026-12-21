@@ -1109,5 +1109,3 @@ public sealed partial class LuaRuntime : IGameSession
         finally { gate.Release(); }
     }
 }
-
-public sealed record RuntimeWindowSettings(string Title, int Width, int Height, string Background);

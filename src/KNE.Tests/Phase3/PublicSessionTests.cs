@@ -15,7 +15,9 @@ public sealed class PublicSessionTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task B_ActionSequence(bool local)
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task B_ActionSequence(bool local, bool portable = false)
     {
         using var copy = new CompatibilityProject("B");
         var project = await copy.LoadAsync();
@@ -30,7 +32,8 @@ public sealed class PublicSessionTests
             effects.Add(call);
             return host.InvokeAsync(call, token);
         }
-        IGameSession Open() => local
+        IGameSession Open() => portable ? Create().AsRuntimeSession().AsGameSession() : Create();
+        IGameSession Create() => local
             ? new LuaRuntime(project, _ => { }, interactive: true) { SystemHost = Invoke }
             : new ProcessGameSession(project, _ => { }) { SystemHost = Invoke, PlayClock = () => 0 };
 

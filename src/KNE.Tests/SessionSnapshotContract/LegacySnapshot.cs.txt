@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Built twice against the unmodified host binaries at 057262c, without a reference
+// to the new snapshot types. Deliberately omit the default interface methods.
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using KNE;
+
+public sealed class LegacySnapshot : IGameSession
+{
+    public RuntimeWindowSettings WindowSettings => new("legacy", 800, 600, "black");
+    public StoryFrame Story => StoryFrame.Empty;
+    public SceneVisuals Visuals => SceneVisuals.Empty;
+    public Task StartAsync(CancellationToken token) => Task.CompletedTask;
+    public Task AdvanceAsync(CancellationToken token) => Task.CompletedTask;
+    public Task ChooseAsync(int option, CancellationToken token) => Task.CompletedTask;
+    public Task ProcessCommandAsync(string command, CancellationToken token) => Task.CompletedTask;
+    public Task<GameCheckpoint> GetCheckpointAsync(CancellationToken token) =>
+        Task.FromException<GameCheckpoint>(new NotSupportedException("capture"));
+    public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken token) => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    public static bool Check()
+    {
+        IGameSession session = new LegacySnapshot();
+        var input = new PluginInput("keyboard", "enter");
+        session.TickAsync(0.1).GetAwaiter().GetResult();
+        session.TriggerAsync(new TriggerSignal("key")).GetAwaiter().GetResult();
+        session.NotifyPluginInputAsync(input).GetAwaiter().GetResult();
+        if (session.InterceptInputAsync(input).Result || session.DialogueJournal != null ||
+            session.LogicMilliseconds != 0 || session.PluginScreens.Count != 0 ||
+            session.Variables.ValueKind != System.Text.Json.JsonValueKind.Undefined ||
+            session.WindowSettings.Width != 800 || session.Visuals.Camera.Zoom != 1 ||
+            session.Story.ChoiceTimer != null) return false;
+        try { session.SubmitInputAsync("").GetAwaiter().GetResult(); return false; }
+        catch (InvalidOperationException) { }
+        try { session.CaptureCheckpointAsync().GetAwaiter().GetResult(); return false; }
+        catch (NotSupportedException error) when (error.Message == "capture") { }
+        session.DisposeAsync().GetAwaiter().GetResult();
+        return true;
+    }
+}

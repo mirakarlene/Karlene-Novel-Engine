@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- The shader compiler references Graph directly and receives Syntax only
+  <!-- The shader compiler and runtime contracts reference Graph directly and receive Syntax only
        transitively. Analysis and the script compiler need both. Check declared dependencies even
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
@@ -18,7 +18,7 @@
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
-      <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
+      <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>
     <ItemGroup>
       <_UnexpectedProject Include="@(ProjectReference)"

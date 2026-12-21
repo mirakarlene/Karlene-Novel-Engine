@@ -52,12 +52,11 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     public bool Completed => Kind == "completed";
 }
 
-/// <summary>Timing of a text fragment in Unicode text elements.</summary>
-public sealed record DialogueReveal(int First, int Last, double Duration, bool FromEnd = true)
+internal static class DialogueRevealTiming
 {
-    internal int VisibleAt(double remaining)
+    internal static int VisibleAt(this DialogueReveal reveal, double remaining)
     {
-        double progress = Math.Clamp(1 - remaining / Duration, 0, 1);
-        return First + (int)Math.Floor(progress * (Last - First));
+        double progress = Math.Clamp(1 - remaining / reveal.Duration, 0, 1);
+        return reveal.First + (int)Math.Floor(progress * (reveal.Last - reveal.First));
     }
 }

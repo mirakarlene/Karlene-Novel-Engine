@@ -56,16 +56,6 @@ public sealed class PluginExecution(IPluginContext context, string kind, string 
 /// <summary>One runtime notification, delivered synchronously on the serialized Lua thread.</summary>
 public sealed record PluginEvent(string Name, JsonElement Data, IPluginContext Context);
 
-/// <summary>Input is offered to plugins before the engine. Mark Handled to consume it.</summary>
-public sealed class PluginInput(string kind, string key, double x = 0, double y = 0)
-{
-    public string Kind { get; } = kind;
-    public string Key { get; } = key;
-    public double X { get; } = x;
-    public double Y { get; } = y;
-    public bool Handled { get; set; }
-}
-
 /// <summary>Colors available through DynamicResource, including optional block category overrides.</summary>
 public sealed record PluginPalette(string Id, string Title, string Background, string Surface, string Text,
     string Accent, string Muted, Dictionary<string, string>? Groups = null);

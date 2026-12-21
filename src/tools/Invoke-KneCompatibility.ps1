@@ -17,6 +17,7 @@ $required = @{
         'Compatibility.PlayerTests.A_MenuAcceptsFirstClickTwiceAndWorkersExit'
         'Phase3.SessionTests.RecordedWorker'
         'Phase3.PublicSessionTests.B_ActionSequence'
+        'Phase3.SnapshotTests'
         'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
         'Phase3.SessionTests.MismatchIncludesFirstChangedField'
         'Compatibility.ReplayTests.B_TimedChoiceInputAndGraph'

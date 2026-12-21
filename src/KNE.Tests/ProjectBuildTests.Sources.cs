@@ -41,6 +41,8 @@ public sealed partial class ProjectBuildTests
                 Assert.Same(contracts.GetType(type, true), host.GetType(type, true));
             var session = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SessionContract");
             Assert.Equal("choose:2:answer:5", session.GetType("LegacySession", true)!.GetMethod("Check")!.Invoke(null, null));
+            var snapshot = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SessionSnapshotContract");
+            Assert.True((bool)snapshot.GetType("LegacySnapshot", true)!.GetMethod("Check")!.Invoke(null, null)!);
             using var analysisFile = File.OpenRead(Path.Combine(game, "KNE.Analysis.dll"));
             var analysis = loader.LoadFromStream(analysisFile);
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Analysis");
@@ -100,7 +102,11 @@ public sealed partial class ProjectBuildTests
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj",
             "src/KNE.Runtime.Contracts/StoryAction.cs", "src/KNE.Runtime.Contracts/FrameIdentity.cs",
+            "src/KNE.Runtime.Contracts/DialogueJournalSnapshot.cs", "src/KNE.Runtime.Contracts/SessionValues.cs",
+            "src/KNE.Runtime.Contracts/VisualState.cs", "src/KNE.Runtime.Contracts/RuntimeSnapshot.cs",
+            "src/KNE.Runtime.Contracts/IRuntimeSession.cs",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
+            "src/KNE/Runtime/State/SessionAdapters.cs", "src/KNE/Runtime/State/SessionProjection.cs",
             "src/KNE/Player/PlayerSessions.cs",
             "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",
             "src/KNE.Projects/KNE.Projects.csproj", "src/KNE.Projects/ProjectConfiguration.cs",

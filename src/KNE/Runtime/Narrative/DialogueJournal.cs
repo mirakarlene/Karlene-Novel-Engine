@@ -6,35 +6,28 @@ using System.IO;
 
 namespace KNE;
 
-/// <summary>A line or chosen answer retained for display in the game's history.</summary>
-public sealed record DialogueHistoryEntry(long Id, string Speaker, string Text, bool Choice, bool RolledBack = false);
-
-/// <summary>The active position and configured size of the journal at a checkpoint.</summary>
-public sealed record DialogueJournalPosition(long Id, int Limit);
-
-/// <summary>The saved journal includes entries from branches the player rolled back.</summary>
-public sealed record DialogueJournalSnapshot(DialogueJournalPosition Position, long LastId, IReadOnlyList<DialogueHistoryEntry> Entries)
+// Validation limits and rollback rules belong to the journal, not to the wire values.
+internal static class DialogueJournalOperations
 {
-    [System.Text.Json.Serialization.JsonIgnore]
-    public int Limit => Position.Limit;
+    internal static DialogueJournalSnapshot Rewind(this DialogueJournalSnapshot snapshot, DialogueJournalPosition position) =>
+        new(position, Math.Max(snapshot.LastId, position.Id), snapshot.Entries
+            .TakeLast(position.Limit)
+            .Select(entry => entry.Id > position.Id ? entry with { RolledBack = true } : entry)
+            .ToArray());
 
-    internal DialogueJournalSnapshot Rewind(DialogueJournalPosition position) => new(position, Math.Max(LastId, position.Id), Entries
-        .TakeLast(position.Limit)
-        .Select(entry => entry.Id > position.Id ? entry with { RolledBack = true } : entry)
-        .ToArray());
-
-    internal void Validate()
+    internal static void Validate(this DialogueJournalSnapshot snapshot)
     {
-        if (Position is null || Position.Id < 0 || Position.Id > LastId || Entries is null ||
-            Entries.Count > DialogueJournal.ValidateLimit(Position.Limit))
+        var (position, lastId, entries) = snapshot;
+        if (position is null || position.Id < 0 || position.Id > lastId || entries is null ||
+            entries.Count > DialogueJournal.ValidateLimit(position.Limit))
             throw new InvalidDataException("Повреждена история реплик сохранения.");
         long prior = 0;
         long characters = 0;
-        foreach (var entry in Entries)
+        foreach (var entry in entries)
         {
-            if (entry == null || entry.Id <= prior || entry.Id > LastId || entry.Speaker == null || entry.Text == null ||
+            if (entry == null || entry.Id <= prior || entry.Id > lastId || entry.Speaker == null || entry.Text == null ||
                 entry.Speaker.Length > DialogueJournal.MaxText || entry.Text.Length > DialogueJournal.MaxText ||
-                !entry.RolledBack && entry.Id > Position.Id)
+                !entry.RolledBack && entry.Id > position.Id)
                 throw new InvalidDataException("Повреждена запись истории реплик.");
             prior = entry.Id;
             characters += entry.Speaker.Length + entry.Text.Length;

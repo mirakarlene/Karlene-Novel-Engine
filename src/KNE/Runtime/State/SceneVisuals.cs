@@ -40,12 +40,3 @@ public sealed record SceneRuntimeState(string File, string Function, long Visit,
     public bool Exited { get; init; }
     public long LastVisit { get; init; }
 }
-
-public sealed record VisualMotion(double X = 0, double Y = 0, double Duration = 0, long Version = 0);
-public sealed record SceneWatermark(string Text, string Position, double Opacity);
-public sealed record SceneTimer(bool Visible, string Format, double StartSeconds);
-public sealed record VisualAnimation(string Kind = "none", double Duration = 0, double Amount = 1, long Version = 0);
-public sealed record SceneCamera(double Zoom = 1, double X = 0, double Y = 0, double Duration = 0, long Version = 0);
-public sealed record SceneShake(double Amount = 0, double Duration = 0, long Version = 0);
-public sealed record SceneFlash(string Color = "#FFFFFF", double Duration = 0, long Version = 0);
-public sealed record AudioChannelState(string Channel, string? Path = null, bool Loop = false, double Volume = 1, long Version = 0);

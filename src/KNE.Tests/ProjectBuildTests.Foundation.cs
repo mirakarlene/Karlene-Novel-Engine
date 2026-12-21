@@ -20,7 +20,9 @@ public sealed partial class ProjectBuildTests
 
     [Theory]
     [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE/KNE.csproj")]
-    [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../Other/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Runtime.Contracts", "ReferencePathWithRefAssemblies", "KNE.Scripting.Graph.dll")]
     [InlineData("KNE.Runtime.Contracts", "PackageReference", "NLua")]
     [InlineData("KNE.Runtime.Contracts", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
     [InlineData("KNE.Runtime.Contracts", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
@@ -120,7 +122,12 @@ public sealed partial class ProjectBuildTests
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
         if (module == "KNE.Runtime.Contracts")
+        {
             File.WriteAllText(Path.Combine(consumer, "quick.json"), Compatibility.CompatibilityProject.Baseline("quick.json"));
+            using var source = typeof(ProjectBuildTests).Assembly.GetManifestResourceStream("DeterministicSession.cs")!;
+            using var file = File.Create(Path.Combine(consumer, "DeterministicSession.cs"));
+            source.CopyTo(file);
+        }
         if (module == "KNE.Shaders.Compiler")
         {
             using var copy = new Compatibility.CompatibilityProject("C");
@@ -150,7 +157,16 @@ public sealed partial class ProjectBuildTests
             "KNE.Runtime.Contracts" => """
             using KNE;
             using System.Text.Json;
-            // Bind the original v1 objects without loading either host or any other KNE module.
+            await using IRuntimeSession session = new KNE.Tests.Phase3.DeterministicSession();
+            await session.ExecuteAsync(new SessionCommand.Start());
+            var first = session.Snapshot;
+            var saved = await session.GetCheckpointAsync();
+            await session.ExecuteAsync(new SessionCommand.Advance());
+            if (first.Story.Text != "First" || session.Snapshot.Story.Text != "Next") throw new InvalidDataException();
+            await session.RestoreAsync(saved);
+            if (session.Snapshot.Story.Character?.Name != "Mira" || session.Snapshot.Story != first.Story)
+                throw new InvalidDataException();
+            // Bind the original v1 objects without loading either host.
             using var slot = JsonDocument.Parse(File.ReadAllText("quick.json"));
             var input = slot.RootElement.GetProperty("History")[2];
             var position = slot.RootElement.GetProperty("Frame").GetProperty("Identity");
