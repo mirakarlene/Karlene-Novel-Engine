@@ -1,0 +1,17 @@
+{
+  "revision": "42cfe57f8886c1b3d04a5947860b9938732d8483",
+  "sdk": "11.0.101",
+  "source": "D3D8F4335C14FA73C1BA9E1F3772BEE75BF2109F19FFBBE0E83EE888A7DCA9FF",
+  "KNE": {
+    "host": "KNE, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+    "hostSha256": "DCDF88F48A68E09B5A953A56F04C4CF15555F2411BB9109BF5FD7A1A3215F3ED",
+    "plugin": "LegacyShellKNE, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+    "sha256": "F25ABEC4FA85F4112FEC38E9BE0B283D13404CEDED3159F51B3992823B81FEF5"
+  },
+  "Game": {
+    "host": "Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+    "hostSha256": "72C176576459DE8855505728A407434CE0DB2361E406E673C34ADD824FD34FAB",
+    "plugin": "LegacyShellGame, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+    "sha256": "BFAE02762FCA86D0D24CFAC8883E2A52051B36DD33EB1C6EEAEBE7191BE4BF07"
+  }
+}

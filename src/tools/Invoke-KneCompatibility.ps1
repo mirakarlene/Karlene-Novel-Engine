@@ -24,6 +24,11 @@ $required = @{
         'Phase3.LuaMachineTests'
         'Phase3.IpcTests'
         'Phase3.SessionCompositionTests'
+        'Phase4.LaunchTests'
+        'Phase4.PresentationTests'
+        'Phase4.OverlayTests.E_ScreenOrder'
+        'Phase4.ShellPluginTests.E_SourceAndBinary'
+        'Phase4.DivergenceTests.FirstDivergence'
         'PlayerSessionTests.'
         'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
         'Phase3.SessionTests.MismatchIncludesFirstChangedField'
@@ -51,7 +56,7 @@ $required = @{
         'ProjectBuildTests.ContentCopy_ExcludesProgressAndPrivateConfiguration'
     )
     GPU = @('Compatibility.PlayerTests.C_GpuWindow')
-    Export = @('Compatibility.ExportTests.E_StandaloneLoadsSourcePlugin')
+    Export = @('Compatibility.ExportTests.E_StandaloneLoadsSourcePlugin', 'Phase4.GameLaunchTests.GameExecutable')
 }
 
 # Check the complete input inventory before any scenario, even when running just one profile.
@@ -89,6 +94,7 @@ $previous = @{}
 foreach ($key in $variables) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
 try {
     # A compatibility run must compare with the committed traces, never record new ones.
+    if ($env:KNE_PHASE4_CAPTURE) { throw 'Unset KNE_PHASE4_CAPTURE before running compatibility checks.' }
     if ($env:KNE_PHASE3_CAPTURE) { throw 'Unset KNE_PHASE3_CAPTURE before running compatibility checks.' }
     $build = @()
     foreach ($mode in $profiles) {
@@ -113,6 +119,9 @@ try {
                 '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
                 '\.SessionCompositionTests$' { 5 }
+                '\.PresentationTests$' { 4 }
+                '\.LaunchTests$' { 3 }
+                '\.FirstDivergence$' { 4 }
                 '\.PlayerSessionTests\.$' { 14 }
                 default { 1 }
             }

@@ -1,0 +1,125 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 1,
+    "Action": "activate",
+    "Observed": {
+      "PluginScreens": [
+        "screen",
+        "unknown",
+        "live"
+      ],
+      "factories": 1,
+      "Visibility": "Visible",
+      "Views": [
+        {
+          "Text": "player",
+          "Updates": null
+        },
+        {
+          "Text": "1",
+          "Updates": 1
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 2,
+    "Action": "update",
+    "Observed": {
+      "PluginScreens": [
+        "screen",
+        "live"
+      ],
+      "factories": 1,
+      "Visibility": "Visible",
+      "Views": [
+        {
+          "Text": "player",
+          "Updates": null
+        },
+        {
+          "Text": "2",
+          "Updates": 2
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 3,
+    "Action": "repeat",
+    "Observed": {
+      "PluginScreens": [
+        "screen",
+        "live"
+      ],
+      "factories": 1,
+      "Visibility": "Visible",
+      "Views": [
+        {
+          "Text": "player",
+          "Updates": null
+        },
+        {
+          "Text": "2",
+          "Updates": 3
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 3,
+    "Event": 4,
+    "Action": "missing",
+    "Observed": {
+      "PluginScreens": [
+        "unknown"
+      ],
+      "factories": 1,
+      "Visibility": "Collapsed",
+      "Views": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 4,
+    "Event": 5,
+    "Action": "recreate",
+    "Observed": {
+      "PluginScreens": [
+        "live",
+        "screen"
+      ],
+      "factories": 2,
+      "Visibility": "Visible",
+      "Views": [
+        {
+          "Text": "4",
+          "Updates": 1
+        },
+        {
+          "Text": "player",
+          "Updates": null
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 5,
+    "Event": 6,
+    "Action": "clear",
+    "Observed": {
+      "PluginScreens": [],
+      "factories": 2,
+      "Visibility": "Collapsed",
+      "Views": []
+    }
+  }
+]

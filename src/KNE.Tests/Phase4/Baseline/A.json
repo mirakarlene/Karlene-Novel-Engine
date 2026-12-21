@@ -1,0 +1,90 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 1,
+    "Action": "menu",
+    "Observed": {
+      "IsVisible": true,
+      "IsEnabled": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 2,
+    "Action": "start",
+    "Observed": {
+      "Text": "first|second",
+      "Applied": "first|second",
+      "IsVisible": true,
+      "Audio": 0
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 3,
+    "Action": "key",
+    "Observed": {
+      "Key": "F3",
+      "Modifiers": "None",
+      "Source": "GameWindow",
+      "Focus": "Border",
+      "ready": true,
+      "Handled": true,
+      "Console": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 4,
+    "Action": "key",
+    "Observed": {
+      "Key": "F3",
+      "Modifiers": "None",
+      "Source": "TextBox",
+      "Focus": "TextBox",
+      "ready": true,
+      "Handled": true,
+      "Console": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 5,
+    "Action": "key",
+    "Observed": {
+      "Key": "Space",
+      "Modifiers": "None",
+      "Source": "GameWindow",
+      "Focus": "Border",
+      "ready": true,
+      "Handled": true,
+      "Console": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 6,
+    "Action": "return",
+    "Observed": {
+      "IsVisible": true,
+      "Dialogue": false,
+      "Audio": 0,
+      "Retained": "first|second"
+    }
+  },
+  {
+    "Generation": 2,
+    "Turn": 1,
+    "Event": 7,
+    "Action": "restart",
+    "Observed": {
+      "Text": "first|second"
+    }
+  }
+]

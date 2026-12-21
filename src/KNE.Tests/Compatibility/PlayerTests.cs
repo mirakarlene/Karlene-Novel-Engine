@@ -104,6 +104,7 @@ public sealed class PlayerTests
             Assert.True(window.InputHitTest(center) is DependencyObject hit && (hit == menu || menu.IsAncestorOf(hit)));
             var presenter = Field<SceneShaderPresenter>(window, "shaders");
             Assert.Equal(0, presenter.RenderCount);
+            var trace = Phase4.FrameCoordinates.Observe(window, width, height);
             var before = Capture(window, $"{width}-dialogue");
             await window.ContinueDialogueAsync();
             await Until(() => presenter.RenderCount > 0);
@@ -114,6 +115,7 @@ public sealed class PlayerTests
             await Until(() => window.CanContinueDialogue);
             Assert.Equal("Инверсия", text.Text);
             window.UpdateLayout();
+            trace.Record("effect", new { text.Text, Paths = presenter.ActiveProgramPaths.Select(Path.GetFileName) }, 2);
             var after = Capture(window, $"{width}-effect");
             // The upper background contains neither text nor sprites. Check actual RGB inversion
             // with a small tolerance for GPU filtering, without comparing machine-specific glyphs.
@@ -132,18 +134,20 @@ public sealed class PlayerTests
             Assert.Null(actor.Source);
             Assert.Null(Find<Image>(window, "BackgroundImage").Source);
             Capture(window, $"{width}-menu");
+            trace.Record("menu", new { overlay.IsVisible, start.IsEnabled, Cleared = actor.Source == null }, 3);
+            trace.Verify();
         }
         finally { await window.CloseForProjectDeletionAsync(); }
     });
 
-    private static GameWindow CreateWindow(ProjectInfo project) =>
+    internal static GameWindow CreateWindow(ProjectInfo project) =>
         new(project, new GameSaveStore(project.Path).WithInstantDialogue())
         {
             ShowInTaskbar = false, ShowActivated = false,
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
         };
 
-    private static async Task Start(GameWindow window)
+    internal static async Task Start(GameWindow window)
     {
         var button = Find<Button>(window, "StartButton");
         await Until(() => button.IsVisible && button.IsEnabled);
@@ -151,10 +155,10 @@ public sealed class PlayerTests
         await Until(() => window.CanContinueDialogue);
     }
 
-    private static T Field<T>(GameWindow window, string name) =>
+    internal static T Field<T>(GameWindow window, string name) =>
         (T)typeof(GameWindow).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
 
-    private static async Task Until(Func<bool> ready)
+    internal static async Task Until(Func<bool> ready)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         while (!ready()) await Task.Delay(15, timeout.Token);

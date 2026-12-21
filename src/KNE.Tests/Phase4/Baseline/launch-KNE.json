@@ -1,0 +1,267 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 1,
+    "Action": "watchdog",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--engine-watchdog",
+        "$PID",
+        "0",
+        "$journal"
+      ],
+      "Channel": "pid",
+      "ExitCode": 0,
+      "lines": [],
+      "events": [
+        "--engine-watchdog",
+        "PresentationFramework",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 2,
+    "Action": "invalid",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--engine-watchdog",
+        "bad",
+        "bad",
+        "$journal"
+      ],
+      "Channel": "pid",
+      "ExitCode": 0,
+      "lines": [],
+      "events": [
+        "--engine-watchdog",
+        "PresentationFramework",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 3,
+    "Action": "worker",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--lua-worker",
+        "$project"
+      ],
+      "Channel": "stdio",
+      "ExitCode": 0,
+      "lines": [
+        "first|second"
+      ],
+      "events": [
+        "--lua-worker",
+        "PresentationFramework",
+        "NLua",
+        "KeraLua",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 4,
+    "Action": "scene",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--lua-worker",
+        "$project",
+        "game/scenes/main.krl"
+      ],
+      "Channel": "stdio",
+      "ExitCode": 0,
+      "lines": [
+        "first|second"
+      ],
+      "events": [
+        "--lua-worker",
+        "PresentationFramework",
+        "NLua",
+        "KeraLua",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 5,
+    "Action": "preview",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--lua-worker",
+        "$project",
+        "game/scenes/main.krl",
+        "--preview"
+      ],
+      "Channel": "stdio",
+      "ExitCode": 0,
+      "lines": [
+        "first|second"
+      ],
+      "events": [
+        "--lua-worker",
+        "PresentationFramework",
+        "NLua",
+        "KeraLua",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 6,
+    "Action": "fourth",
+    "Observed": {
+      "Owner": "EngineEntryPoint",
+      "Args": [
+        "--lua-worker",
+        "$project",
+        "game/scenes/main.krl",
+        "--disable-plugins"
+      ],
+      "Channel": "stdio",
+      "ExitCode": 0,
+      "lines": [
+        "first|second"
+      ],
+      "events": [
+        "--lua-worker",
+        "PresentationFramework",
+        "NLua",
+        "KeraLua",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 7,
+    "Action": "syntax",
+    "Observed": {
+      "Owner": "App",
+      "Args": [
+        "--analyze-syntax"
+      ],
+      "Channel": "syntax",
+      "ExitCode": 0,
+      "lines": [
+        "ok",
+        "bad",
+        "ok"
+      ],
+      "events": [
+        "--analyze-syntax",
+        "PresentationFramework",
+        "NLua",
+        "KeraLua",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 8,
+    "Action": "console",
+    "Observed": {
+      "Owner": "App",
+      "Args": [
+        "--game-console",
+        "invalid",
+        "F3"
+      ],
+      "Channel": "pipe",
+      "ExitCode": 1,
+      "lines": [],
+      "events": [
+        "--game-console",
+        "PresentationFramework",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 9,
+    "Action": "recovery",
+    "Observed": {
+      "Owner": "App",
+      "Args": [
+        "--engine-recovery",
+        "$journal"
+      ],
+      "Channel": "file",
+      "ExitCode": 0,
+      "lines": [],
+      "events": [
+        "--engine-recovery",
+        "PresentationFramework",
+        "App/EngineRecoveryWindow",
+        "exit"
+      ],
+      "Children": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 10,
+    "Action": "playtest",
+    "Observed": {
+      "Owner": "App",
+      "Args": [
+        "--play-project",
+        "$project",
+        "0,0,1280,720"
+      ],
+      "Channel": "stdin",
+      "ExitCode": 0,
+      "lines": [],
+      "events": [
+        "--play-project",
+        "PresentationFramework",
+        "App/GameWindow",
+        "exit"
+      ],
+      "Children": [
+        [
+          "--engine-watchdog",
+          "PresentationFramework"
+        ],
+        [
+          "--lua-worker",
+          "PresentationFramework",
+          "NLua",
+          "KeraLua"
+        ]
+      ]
+    }
+  }
+]

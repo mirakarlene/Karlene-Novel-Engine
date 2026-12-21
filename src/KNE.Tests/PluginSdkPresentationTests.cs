@@ -219,7 +219,7 @@ public sealed class PluginSdkPresentationTests
         Assert.ThrowsAny<ArgumentException>(() => PluginPrivileges.RequestAdministrator(typeof(App).Assembly.Location, [], " "));
     }
 
-    private sealed class ScreenSession(RuntimeWindowSettings settings) : IGameSession
+    internal sealed class ScreenSession(RuntimeWindowSettings settings) : IGameSession
     {
         public RuntimeWindowSettings WindowSettings => settings;
         public StoryFrame Story => StoryFrame.Empty;
@@ -237,8 +237,8 @@ public sealed class PluginSdkPresentationTests
     }
     private static T Find<T>(FrameworkElement owner, string name) where T : class => WorkspaceTabsTests.Find<T>(owner, name);
     private static object? GetField(object owner, string name) => owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner);
-    private static void SetField(object owner, string name, object value) => owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(owner, value);
-    private static object? Invoke(object owner, string method, params object[] arguments) => owner.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(owner, arguments);
+    internal static void SetField(object owner, string name, object value) => owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(owner, value);
+    internal static object? Invoke(object owner, string method, params object[] arguments) => owner.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(owner, arguments);
     private static void WritePng(string path, Color color)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

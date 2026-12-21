@@ -1,0 +1,106 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 1,
+    "Action": "frame",
+    "Observed": {
+      "Kind": "choice",
+      "Text": "Маршрут?",
+      "Block": "answer",
+      "Options": [
+        "Начало",
+        "Середина"
+      ],
+      "Width": 1280,
+      "Height": 720,
+      "Applied": "Маршрут?",
+      "Stage": {
+        "Width": 1280,
+        "Height": 720
+      },
+      "Buttons": [
+        {
+          "Tag": 1,
+          "Text": "Начало"
+        },
+        {
+          "Tag": 2,
+          "Text": "Середина"
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 2,
+    "Action": "frame",
+    "Observed": {
+      "Kind": "dialogue",
+      "Text": "Черновик 101",
+      "Block": "line101",
+      "Options": [],
+      "Width": 1280,
+      "Height": 720,
+      "Applied": "Черновик 101",
+      "Stage": {
+        "Width": 1280,
+        "Height": 720
+      },
+      "Buttons": []
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 3,
+    "Action": "scene",
+    "Observed": {
+      "Kind": "choice",
+      "Text": "Маршрут?",
+      "Block": "answer",
+      "Options": [
+        "Начало",
+        "Середина"
+      ],
+      "Width": 1280,
+      "Height": 720,
+      "Applied": "Маршрут?",
+      "Stage": {
+        "Width": 1280,
+        "Height": 720
+      },
+      "Buttons": [
+        {
+          "Tag": 1,
+          "Text": "Начало"
+        },
+        {
+          "Tag": 2,
+          "Text": "Середина"
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 4,
+    "Action": "scene",
+    "Observed": {
+      "Kind": "dialogue",
+      "Text": "Черновик 101",
+      "Block": "line101",
+      "Options": [],
+      "Width": 1280,
+      "Height": 720,
+      "Applied": "Черновик 101",
+      "Stage": {
+        "Width": 1280,
+        "Height": 720
+      },
+      "Buttons": []
+    }
+  }
+]

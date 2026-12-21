@@ -6,13 +6,14 @@
 [CmdletBinding()]
 param(
     [string] $Candidate = (Join-Path $PSScriptRoot '../../docs/architecture/baseline'),
-    [ValidateSet(2, 3)] [int] $Phase = 2
+    [ValidateSet(2, 3, 4)] [int] $Phase = 2
 )
 
 $ErrorActionPreference = 'Stop'
 # Preserve the original invocation for phase 2 reports. Phase 3 starts
 # after the portable graph base classes were introduced.
-$revision = if ($Phase -eq 3) { 'ed975272d12ebecd1935874dd0150f7b2c8a5529' }
+$revision = if ($Phase -eq 4) { '42cfe57f8886c1b3d04a5947860b9938732d8483' }
+            elseif ($Phase -eq 3) { 'ed975272d12ebecd1935874dd0150f7b2c8a5529' }
             else { 'b90ad8705dffa636f9e3786db82a242cd0a44ed5' }
 function Read-OriginalTable([string] $Name) {
     $rows = git -C $PSScriptRoot show "${revision}:docs/architecture/baseline/$Name.tsv"

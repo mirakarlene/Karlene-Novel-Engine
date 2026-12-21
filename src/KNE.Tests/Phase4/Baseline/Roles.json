@@ -1,0 +1,176 @@
+[
+  {
+    "Id": "watchdog",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--engine-watchdog",
+      "$PID",
+      "0",
+      "$journal"
+    ],
+    "Processes": 1,
+    "Channel": "pid",
+    "Exit": 0,
+    "Effect": "stale"
+  },
+  {
+    "Id": "invalid",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--engine-watchdog",
+      "bad",
+      "bad",
+      "$journal"
+    ],
+    "Processes": 1,
+    "Channel": "pid",
+    "Exit": 0,
+    "Effect": "ignore"
+  },
+  {
+    "Id": "worker",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--lua-worker",
+      "$project"
+    ],
+    "Processes": 1,
+    "Channel": "stdio",
+    "Exit": 0,
+    "Effect": "first|second"
+  },
+  {
+    "Id": "scene",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--lua-worker",
+      "$project",
+      "game/scenes/main.krl"
+    ],
+    "Processes": 1,
+    "Channel": "stdio",
+    "Exit": 0,
+    "Effect": "first|second"
+  },
+  {
+    "Id": "preview",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--lua-worker",
+      "$project",
+      "game/scenes/main.krl",
+      "--preview"
+    ],
+    "Processes": 1,
+    "Channel": "stdio",
+    "Exit": 0,
+    "Effect": "first|second"
+  },
+  {
+    "Id": "fourth",
+    "Build": "both",
+    "Owner": "EngineEntryPoint",
+    "Args": [
+      "--lua-worker",
+      "$project",
+      "game/scenes/main.krl",
+      "--disable-plugins"
+    ],
+    "Processes": 1,
+    "Channel": "stdio",
+    "Exit": 0,
+    "Effect": "first|second"
+  },
+  {
+    "Id": "syntax",
+    "Build": "both",
+    "Owner": "App",
+    "Args": [
+      "--analyze-syntax"
+    ],
+    "Processes": 1,
+    "Channel": "syntax",
+    "Exit": 0,
+    "Effect": "ok,bad,ok"
+  },
+  {
+    "Id": "console",
+    "Build": "both",
+    "Owner": "App",
+    "Args": [
+      "--game-console",
+      "invalid",
+      "F3"
+    ],
+    "Processes": 1,
+    "Channel": "pipe",
+    "Exit": 1,
+    "Effect": "reject"
+  },
+  {
+    "Id": "recovery",
+    "Build": "both",
+    "Owner": "App",
+    "Args": [
+      "--engine-recovery",
+      "$journal"
+    ],
+    "Processes": 1,
+    "Channel": "file",
+    "Exit": 0,
+    "Effect": "App/EngineRecoveryWindow"
+  },
+  {
+    "Id": "playtest",
+    "Build": "KNE",
+    "Owner": "App",
+    "Args": [
+      "--play-project",
+      "$project",
+      "0,0,1280,720"
+    ],
+    "Processes": 3,
+    "Channel": "stdin",
+    "Exit": 0,
+    "Effect": "App/GameWindow"
+  },
+  {
+    "Id": "verify",
+    "Build": "Game",
+    "Owner": "App",
+    "Args": [
+      "--verify-player"
+    ],
+    "Processes": 2,
+    "Channel": "json",
+    "Exit": 0,
+    "Effect": "checkpoint"
+  },
+  {
+    "Id": "game",
+    "Build": "Game",
+    "Owner": "App",
+    "Args": [],
+    "Processes": 3,
+    "Channel": "window",
+    "Exit": 0,
+    "Effect": "count=True"
+  },
+  {
+    "Id": "restart",
+    "Build": "Game",
+    "Owner": "App",
+    "Args": [
+      "--system-restart"
+    ],
+    "Processes": 3,
+    "Channel": "window",
+    "Exit": 0,
+    "Effect": "count=False"
+  }
+]

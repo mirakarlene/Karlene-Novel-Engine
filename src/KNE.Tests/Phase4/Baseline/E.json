@@ -1,0 +1,151 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 1,
+    "Action": "tab",
+    "Observed": {
+      "Id": "shell",
+      "Width": 4,
+      "Graph": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 2,
+    "Action": "dispose",
+    "Observed": {
+      "editor": true,
+      "Handled": true,
+      "HasInputListeners": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 3,
+    "Action": "screen",
+    "Observed": {
+      "Id": "shell",
+      "Text": "one",
+      "Width": 4
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 4,
+    "Action": "screen",
+    "Observed": {
+      "Id": "shell",
+      "Text": "two",
+      "Width": 4
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 5,
+    "Action": "dispose",
+    "Observed": {
+      "editor": false,
+      "Handled": true,
+      "HasInputListeners": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 6,
+    "Action": "tab",
+    "Observed": {
+      "Id": "shell",
+      "Width": 4,
+      "Graph": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 7,
+    "Action": "dispose",
+    "Observed": {
+      "editor": true,
+      "Handled": true,
+      "HasInputListeners": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 8,
+    "Action": "screen",
+    "Observed": {
+      "Id": "shell",
+      "Text": "one",
+      "Width": 4
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 9,
+    "Action": "screen",
+    "Observed": {
+      "Id": "shell",
+      "Text": "two",
+      "Width": 4
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 10,
+    "Action": "dispose",
+    "Observed": {
+      "editor": false,
+      "Handled": true,
+      "HasInputListeners": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 11,
+    "Action": "unload",
+    "Observed": {
+      "cycle": 1,
+      "Contexts": 1,
+      "WithoutCustomView": 0,
+      "Views": 0,
+      "Owners": 0
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 12,
+    "Action": "unload",
+    "Observed": {
+      "cycle": 5,
+      "Contexts": 5,
+      "WithoutCustomView": 0,
+      "Views": 0,
+      "Owners": 0
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 0,
+    "Event": 13,
+    "Action": "unload",
+    "Observed": {
+      "cycle": 10,
+      "Contexts": 10,
+      "WithoutCustomView": 0,
+      "Views": 0,
+      "Owners": 0
+    }
+  }
+]

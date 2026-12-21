@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+
+// This assembly is injected only into the child process tree owned by the test.
+// It references neither KNE nor xUnit. Never touch the dispatcher of a worker.
+public static class StartupHook
+{
+    private static readonly string FileName = Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"),
+        Environment.ProcessId + ".trace");
+    private static readonly object Gate = new();
+    private static readonly Stopwatch Clock = Stopwatch.StartNew();
+
+    public static void Initialize()
+    {
+        string mode = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault() ?? "default";
+        Write(mode);
+        AppDomain.CurrentDomain.AssemblyLoad += (_, args) =>
+        {
+            string name = args.LoadedAssembly.GetName().Name;
+            if (name is "PresentationFramework" or "KeraLua" or "NLua") Write(name);
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Write("exit");
+        if (mode is "--engine-recovery" or "--play-project" or "default" or "--system-restart")
+            ObserveWindow();
+    }
+
+    private static void ObserveWindow()
+    {
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, args) =>
+            {
+                if (sender != args.OriginalSource) return;
+                var window = (Window)sender;
+                Write(Application.Current.GetType().Name + "/" + window.GetType().Name);
+                if (window.GetType().Name == "GameWindow" && Environment.GetEnvironmentVariable("KNE_ROLE_GAME") == "1")
+                {
+                    var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                    Write("count=" + window.GetType().GetProperty("CountSystemLaunch", flags).GetValue(window));
+                    window.Dispatcher.BeginInvoke(new Action(() =>
+                        window.GetType().GetMethod("CloseForProjectDeletionAsync", flags).Invoke(window, null)));
+                }
+                if (window.GetType().Name == "EngineRecoveryWindow")
+                    window.Dispatcher.BeginInvoke(new Action(window.Close));
+            }));
+    }
+
+    private static void Write(string value)
+    {
+        lock (Gate)
+        {
+            long ticks = Clock.Elapsed.Ticks;
+            File.AppendAllText(FileName, value + "\n");
+            if (Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") != null)
+                File.AppendAllText(FileName + ".ticks", ticks + "\t" + value + "\n");
+        }
+    }
+}

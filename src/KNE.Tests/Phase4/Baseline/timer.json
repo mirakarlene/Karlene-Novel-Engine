@@ -1,0 +1,47 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 1,
+    "Action": "restore",
+    "Observed": {
+      "Seed": 1729,
+      "Kind": "choice",
+      "Text": "Выход",
+      "Remaining": 2,
+      "Options": 2,
+      "Timer": "Visible",
+      "Input": "Collapsed"
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 2,
+    "Action": "tick 1.75",
+    "Observed": {
+      "Seed": 1729,
+      "Kind": "choice",
+      "Text": "Выход",
+      "Remaining": 0.25,
+      "Options": 2,
+      "Timer": "Visible",
+      "Input": "Collapsed"
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 3,
+    "Event": 3,
+    "Action": "tick 0.25",
+    "Observed": {
+      "Seed": 1729,
+      "Kind": "input",
+      "Text": "Имя",
+      "Remaining": null,
+      "Options": 0,
+      "Timer": "Collapsed",
+      "Input": "Visible"
+    }
+  }
+]

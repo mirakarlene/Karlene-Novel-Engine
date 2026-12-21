@@ -1,0 +1,68 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 1,
+    "Action": "choice",
+    "Observed": {
+      "Options": [
+        "",
+        "Дальше"
+      ],
+      "ChoicePlacement": null,
+      "ChoiceTextAlignment": null,
+      "Applied": [
+        {
+          "Tag": 1,
+          "Text": "",
+          "Alignment": "Left",
+          "IsEnabled": true
+        },
+        {
+          "Tag": 2,
+          "Text": "Дальше",
+          "Alignment": "Left",
+          "IsEnabled": true
+        }
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 2,
+    "Action": "choose",
+    "Observed": {
+      "Index": 1,
+      "Kind": "input",
+      "Original": "",
+      "IsVisible": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 3,
+    "Action": "key",
+    "Observed": {
+      "Key": "Space",
+      "Modifiers": "None",
+      "Source": "TextBox",
+      "Focus": "TextBox",
+      "ready": true,
+      "Handled": false,
+      "Console": false
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 3,
+    "Event": 4,
+    "Action": "input",
+    "Observed": {
+      "Text": "Lua:1:Мира",
+      "Applied": "Lua:1:Мира",
+      "IsVisible": false
+    }
+  }
+]

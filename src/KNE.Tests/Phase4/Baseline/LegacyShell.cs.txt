@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System;
+using System.Text.Json;
+using System.Windows.Controls;
+using KNE;
+
+public sealed class LegacyShell : IKnePlugin
+{
+    public void Execute(IPluginContext context)
+    {
+        var api = context.Api;
+        if (api.Engine is LuaRuntime)
+        {
+            context.SetJson("probe", JsonSerializer.SerializeToElement("LuaRuntime"));
+            context.Set("contract", context.GetJson("probe").GetString() + ":" + context.InvokeLua("phase_probe", "{}"));
+            return;
+        }
+
+        // Exercise the default JSON methods of a v1 context before its lifetime expires.
+        context.SetJson("id", JsonSerializer.SerializeToElement("shell"));
+        string id = context.GetJson("id").GetString() ?? throw new InvalidOperationException();
+        var image = api.Assets.LoadImage("game/bg.png");
+        var lifetime = api.Own(new Lifetime());
+        api.InterceptInput(key =>
+        {
+            if (key.Kind == "key" && key.Key == "F3") key.Handled = true;
+            if (key.Kind == "probe") lifetime.Marker = key;
+        });
+        if (api.IsEditor)
+        {
+            api.RegisterTab(new PluginEditorTab(id, "E", () => new Image { Source = image }));
+            api.RegisterCommand(new PluginEditorCommand(id, "E", editor => editor.ReplaceGraph(editor.GetGraph() ?? throw new InvalidOperationException())));
+        }
+        else if (api.Engine is GameWindow)
+            api.RegisterScreen(new PluginGameScreen(id, _ => new View { Tag = image }));
+    }
+
+    private sealed class View : TextBlock, IPluginScreenView
+    {
+        public void UpdateState(JsonElement variables)
+        {
+            Dispatcher.VerifyAccess();
+            Text = variables.GetProperty("value").GetString();
+        }
+    }
+
+    private sealed class Lifetime : IDisposable
+    {
+        public PluginInput Marker = null!;
+        public void Dispose() { if (Marker != null) Marker.Handled = true; }
+    }
+}

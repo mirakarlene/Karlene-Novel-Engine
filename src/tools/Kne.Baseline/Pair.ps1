@@ -8,13 +8,16 @@ param(
     [string] $After = 'HEAD',
     [switch] $Smoke,
     [switch] $FollowUp,
-    [switch] $Session
+    [switch] $Session,
+    [string] $SessionReference
 )
 
 $ErrorActionPreference = 'Stop'
 if (@($Smoke, $FollowUp, $Session).Where({ $_.IsPresent }).Count -gt 1) {
     throw 'Choose only one of Smoke, FollowUp or Session.'
 }
+if ($SessionReference -and !$Session) { throw 'SessionReference requires -Session' }
+if ($SessionReference) { $SessionReference = (Resolve-Path -LiteralPath $SessionReference).Path }
 $root = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if (Test-Path -LiteralPath $root) { throw 'Choose a new directory.' }
 if (Get-Process KNE -ErrorAction SilentlyContinue) { throw 'Close KNE first.' }
@@ -136,7 +139,10 @@ foreach ($name in $builds.Keys) {
     & "$PSScriptRoot/Verify.ps1" -Report "$folder/report" -Series $profile
 }
 $reference = "$repo/docs/architecture/performance"
-if ($Session) {
+if ($SessionReference) {
+    # Phase 4 has complete .NET 11 A/A launch samples for B as well.
+    $reference = $SessionReference
+} elseif ($Session) {
     # Use the .NET 11 launch spread, including the 10-second motion profile.
     # B had no host timing in 3.0. Check its inputs against the original fixture
     # but leave the A/A span unknown rather than mixing runtime versions.

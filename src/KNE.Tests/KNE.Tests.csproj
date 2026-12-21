@@ -29,6 +29,7 @@
     <EmbeddedResource Include="ShaderContract/*" WithCulture="false" LogicalName="ShaderContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SessionContract/*" WithCulture="false" LogicalName="SessionContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SessionSnapshotContract/*" WithCulture="false" LogicalName="SessionSnapshotContract.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Phase4/Baseline/*" WithCulture="false" LogicalName="Phase4.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Phase3/DeterministicSession.cs" LogicalName="DeterministicSession.cs" />
   </ItemGroup>
 </Project>

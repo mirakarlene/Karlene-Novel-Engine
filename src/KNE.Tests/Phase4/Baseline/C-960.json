@@ -1,0 +1,74 @@
+[
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 1,
+    "Action": "dialogue",
+    "Observed": {
+      "width": 960,
+      "height": 540,
+      "Text": "{b}Первый{/b}\nВторой",
+      "Applied": "Первый\nВторой",
+      "FontSize": 28,
+      "ActualWidth": 1280,
+      "ActualHeight": 720,
+      "Width": 320,
+      "Side": "Right",
+      "Height": 220,
+      "ClipToBounds": true
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 2,
+    "Action": "raster",
+    "Observed": {
+      "target": 96,
+      "PixelWidth": 1280,
+      "PixelHeight": 720,
+      "x": 807,
+      "y": 663,
+      "PanelX": 160,
+      "PanelY": 480
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 1,
+    "Event": 3,
+    "Action": "raster",
+    "Observed": {
+      "target": 144,
+      "PixelWidth": 1920,
+      "PixelHeight": 1080,
+      "x": 1211,
+      "y": 995,
+      "PanelX": 240,
+      "PanelY": 720
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 2,
+    "Event": 4,
+    "Action": "effect",
+    "Observed": {
+      "Text": "Инверсия",
+      "Paths": [
+        "negative.kneshader"
+      ]
+    }
+  },
+  {
+    "Generation": 1,
+    "Turn": 3,
+    "Event": 5,
+    "Action": "menu",
+    "Observed": {
+      "IsVisible": true,
+      "IsEnabled": true,
+      "Cleared": true
+    }
+  }
+]
