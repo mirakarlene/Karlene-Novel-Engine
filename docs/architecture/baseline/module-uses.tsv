@@ -1375,6 +1375,21 @@ Tests	KNE.Tests.Phase3.WireSession	KNE.Runtime.Ipc	KNE.SystemReply	Phase3/WireSe
 Tests	KNE.Tests.Phase3.WireSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:60
 Tests	KNE.Tests.Phase3.WireSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/WireSession.cs:39
 Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:37
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.IRuntimeSession	Phase4/FrameCoordinates.cs:22
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.RuntimeSnapshot	Phase4/FrameCoordinates.cs:22
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.StorySnapshot	Phase4/FrameCoordinates.cs:31
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:116
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:113
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTiming	Phase4/OverlayTests.cs:28
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTrace	Phase4/OverlayTests.cs:33
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.ChoiceTimerState	Phase4/PresentationTests.cs:163
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.FrameIdentity	Phase4/PresentationTests.cs:206
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.IRuntimeSession	Phase4/PresentationTests.cs:47
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.RuntimeSnapshot	Phase4/PresentationTests.cs:47
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.RuntimeWindowSettings	Phase4/PresentationTests.cs:201
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.StorySnapshot	Phase4/PresentationTests.cs:48
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.Scripting.Graph	KNE.GraphDocumentData	Phase4/PresentationTests.cs:178
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.Runtime.Contracts	KNE.PluginInput	Phase4/ShellPluginTests.cs:125
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.Core	KNE.PathSafety	PlayerProgressOptionsTests.cs:346
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.Runtime.Contracts	KNE.DialogueHistoryEntry	PlayerProgressOptionsTests.cs:55
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.Runtime.Contracts	KNE.DialogueJournalSnapshot	PlayerProgressOptionsTests.cs:52

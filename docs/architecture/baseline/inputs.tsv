@@ -335,6 +335,13 @@ Tests	Phase3/SessionTests.cs
 Tests	Phase3/SessionTrace.cs
 Tests	Phase3/SnapshotTests.cs
 Tests	Phase3/WireSession.cs
+Tests	Phase4/FrameCoordinates.cs
+Tests	Phase4/GameLaunchTests.cs
+Tests	Phase4/LaunchTests.cs
+Tests	Phase4/OverlayTests.cs
+Tests	Phase4/PresentationTests.cs
+Tests	Phase4/ShellPluginTests.cs
+Tests	Phase4/ShellTrace.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs

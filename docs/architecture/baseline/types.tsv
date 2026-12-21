@@ -926,6 +926,17 @@ Tests	Tests	KNE.Tests.Phase3.SnapshotTests	Public	-	Phase3/SnapshotTests.cs
 Tests	Tests	KNE.Tests.Phase3.SnapshotTests.Producer	Private	-	Phase3/SnapshotTests.cs
 Tests	Tests	KNE.Tests.Phase3.WireSession	Internal	-	Phase3/WireSession.cs
 Tests	Tests	KNE.Tests.Phase3.WireSession.Exchange	Internal	-	Phase3/WireSession.cs
+Tests	Tests	KNE.Tests.Phase4.DivergenceTests	Public	-	Phase4/ShellTrace.cs
+Tests	Tests	KNE.Tests.Phase4.FrameCoordinates	Internal	-	Phase4/FrameCoordinates.cs
+Tests	Tests	KNE.Tests.Phase4.GameLaunchTests	Public	-	Phase4/GameLaunchTests.cs
+Tests	Tests	KNE.Tests.Phase4.LaunchTests	Public	-	Phase4/LaunchTests.cs
+Tests	Tests	KNE.Tests.Phase4.LaunchTests.Role	Private	-	Phase4/LaunchTests.cs
+Tests	Tests	KNE.Tests.Phase4.OverlayTests	Public	-	Phase4/OverlayTests.cs
+Tests	Tests	KNE.Tests.Phase4.OverlayTests.Live	Private	-	Phase4/OverlayTests.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
+Tests	Tests	KNE.Tests.Phase4.ShellPluginTests	Public	-	Phase4/ShellPluginTests.cs
+Tests	Tests	KNE.Tests.Phase4.ShellPluginTests.Context	Private	-	Phase4/ShellPluginTests.cs
+Tests	Tests	KNE.Tests.Phase4.ShellTrace	Internal	-	Phase4/ShellTrace.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs
@@ -942,7 +953,7 @@ Tests	Tests	KNE.Tests.PluginSdkIntegrationTests.Handler	Private	-	PluginSdkInteg
 Tests	Tests	KNE.Tests.PluginSdkIntegrationTests.Samples	Private	-	PluginSdkIntegrationTests.cs
 Tests	Tests	KNE.Tests.PluginSdkIntegrationTests.TrackedContent	Private	-	PluginSdkIntegrationTests.cs
 Tests	Tests	KNE.Tests.PluginSdkPresentationTests	Public	-	PluginSdkPresentationTests.cs
-Tests	Tests	KNE.Tests.PluginSdkPresentationTests.ScreenSession	Private	-	PluginSdkPresentationTests.cs
+Tests	Tests	KNE.Tests.PluginSdkPresentationTests.ScreenSession	Internal	-	PluginSdkPresentationTests.cs
 Tests	Tests	KNE.Tests.PluginSdkRuntimeTests	Public	-	PluginSdkRuntimeTests.cs
 Tests	Tests	KNE.Tests.PluginSdkTests	Public	-	PluginSdkTests.cs
 Tests	Tests	KNE.Tests.PluginSdkTests.Owned	Private	-	PluginSdkTests.cs

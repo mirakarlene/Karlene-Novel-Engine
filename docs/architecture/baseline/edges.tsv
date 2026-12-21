@@ -3284,7 +3284,7 @@ Tests	KNE.Tests.Compatibility.ExportTests	KNE.ProjectBuildSettings	Compatibility
 Tests	KNE.Tests.Compatibility.ExportTests	KNE.RemoteDebugConnection	Compatibility/ExportTests.cs:55	Compatibility/ExportTests.cs:55
 Tests	KNE.Tests.Compatibility.PlayerTests	KNE.EngineSettings	Compatibility/PlayerTests.cs:61	-
 Tests	KNE.Tests.Compatibility.PlayerTests	KNE.GameDefaults	Compatibility/PlayerTests.cs:61	-
-Tests	KNE.Tests.Compatibility.PlayerTests	KNE.GameSaveStore	Compatibility/PlayerTests.cs:140	-
+Tests	KNE.Tests.Compatibility.PlayerTests	KNE.GameSaveStore	Compatibility/PlayerTests.cs:144	-
 Tests	KNE.Tests.Compatibility.PlayerTests	KNE.GameWindow	Compatibility/PlayerTests.cs:23	Compatibility/PlayerTests.cs:38
 Tests	KNE.Tests.Compatibility.PlayerTests	KNE.IGameSession	Compatibility/PlayerTests.cs:33	-
 Tests	KNE.Tests.Compatibility.PlayerTests	KNE.MenuTransitionSettings	Compatibility/PlayerTests.cs:61	-
@@ -4471,6 +4471,67 @@ Tests	KNE.Tests.Phase3.WireSession	KNE.SystemReply	Phase3/WireSession.cs:69	-
 Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:60	-
 Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/WireSession.cs:39	-
 Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:37	-
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.GameWindow	Phase4/FrameCoordinates.cs:15	Phase4/FrameCoordinates.cs:18
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.IRuntimeSession	Phase4/FrameCoordinates.cs:22	-
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.RuntimeSnapshot	Phase4/FrameCoordinates.cs:22	-
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.SessionAdapters	Phase4/FrameCoordinates.cs:22	Phase4/FrameCoordinates.cs:22
+Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.StorySnapshot	Phase4/FrameCoordinates.cs:31	-
+Tests	KNE.Tests.Phase4.GameLaunchTests	KNE.GameBuildExporter	Phase4/GameLaunchTests.cs:44	-
+Tests	KNE.Tests.Phase4.GameLaunchTests	KNE.GameBuildResult	Phase4/GameLaunchTests.cs:44	-
+Tests	KNE.Tests.Phase4.GameLaunchTests	KNE.ProjectBuildSettings	Phase4/GameLaunchTests.cs:38	-
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.EditorInstance	Phase4/LaunchTests.cs:31	Phase4/LaunchTests.cs:31
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.EngineDiagnostics	Phase4/LaunchTests.cs:73	Phase4/LaunchTests.cs:73
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.EngineLaunch	Phase4/LaunchTests.cs:85	Phase4/LaunchTests.cs:85
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.RemoteDebugConnection	Phase4/LaunchTests.cs:94	Phase4/LaunchTests.cs:94
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.SessionSnapshot	Phase4/LaunchTests.cs:120	Phase4/LaunchTests.cs:120
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.StoryFrame	Phase4/LaunchTests.cs:120	-
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.SyntaxCheckResult	Phase4/LaunchTests.cs:129	Phase4/LaunchTests.cs:129
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:116	-
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:113	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.EngineSettings	Phase4/OverlayTests.cs:25	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.GameWindow	Phase4/OverlayTests.cs:24	Phase4/OverlayTests.cs:73
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.PluginApi	Phase4/OverlayTests.cs:36	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.PluginGameScreen	Phase4/OverlayTests.cs:37	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.PluginHost	Phase4/OverlayTests.cs:36	Phase4/OverlayTests.cs:36
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.ProjectInfo	Phase4/OverlayTests.cs:22	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.StartupTiming	Phase4/OverlayTests.cs:28	-
+Tests	KNE.Tests.Phase4.OverlayTests	KNE.StartupTrace	Phase4/OverlayTests.cs:33	-
+Tests	KNE.Tests.Phase4.OverlayTests.Live	KNE.IPluginScreenView	Phase4/OverlayTests.cs:82	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.ChoiceTimerState	Phase4/PresentationTests.cs:163	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.EditorPreview	Phase4/PresentationTests.cs:180	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.EditorSelection	Phase4/PresentationTests.cs:177	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.FrameIdentity	Phase4/PresentationTests.cs:206	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.GameCheckpoint	Phase4/PresentationTests.cs:139	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.GameWindow	Phase4/PresentationTests.cs:18	Phase4/PresentationTests.cs:31
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.GraphDocumentData	Phase4/PresentationTests.cs:178	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.IGameSession	Phase4/PresentationTests.cs:18	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.IRuntimeSession	Phase4/PresentationTests.cs:47	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.ProcessGameSession	Phase4/PresentationTests.cs:140	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.ProjectInfo	Phase4/PresentationTests.cs:137	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.RuntimeSnapshot	Phase4/PresentationTests.cs:47	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.RuntimeWindowSettings	Phase4/PresentationTests.cs:201	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.ScenePreview	Phase4/PresentationTests.cs:141	Phase4/PresentationTests.cs:143
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.SceneTestSession	Phase4/PresentationTests.cs:181	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.SceneVisuals	Phase4/PresentationTests.cs:49	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.SessionAdapters	Phase4/PresentationTests.cs:47	Phase4/PresentationTests.cs:47
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.StoryFrame	Phase4/PresentationTests.cs:154	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.StorySnapshot	Phase4/PresentationTests.cs:48	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.TextInputPresenter	Phase4/PresentationTests.cs:84	-
+Tests	KNE.Tests.Phase4.PresentationTests	KNE.VisualScript	Phase4/PresentationTests.cs:176	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.CSharpPluginCompiler	Phase4/ShellPluginTests.cs:40	Phase4/ShellPluginTests.cs:40
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.GameWindow	Phase4/ShellPluginTests.cs:36	Phase4/ShellPluginTests.cs:66
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.IKnePlugin	Phase4/ShellPluginTests.cs:82	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.IPluginContext	Phase4/ShellPluginTests.cs:89	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.IPluginScreenView	Phase4/ShellPluginTests.cs:119	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginApi	Phase4/ShellPluginTests.cs:94	Phase4/ShellPluginTests.cs:102
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginEditorCommand	Phase4/ShellPluginTests.cs:107	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginEditorContext	Phase4/ShellPluginTests.cs:107	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginEditorTab	Phase4/ShellPluginTests.cs:102	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginGameScreen	Phase4/ShellPluginTests.cs:113	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.PluginInput	Phase4/ShellPluginTests.cs:125	-
+Tests	KNE.Tests.Phase4.ShellPluginTests	KNE.VisualScript	Phase4/ShellPluginTests.cs:105	-
+Tests	KNE.Tests.Phase4.ShellPluginTests.Context	KNE.IPluginContext	Phase4/ShellPluginTests.cs:140	-
+Tests	KNE.Tests.Phase4.ShellPluginTests.Context	KNE.PluginApi	Phase4/ShellPluginTests.cs:140	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.BlockLibrary	PlayerProgressOptionsTests.cs:172	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.DialogueHistoryEntry	PlayerProgressOptionsTests.cs:55	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.DialogueJournalSnapshot	PlayerProgressOptionsTests.cs:52	-

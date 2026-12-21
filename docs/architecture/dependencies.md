@@ -2,7 +2,7 @@
 
 [План](README.md) · [Этап 0](phase-0.md) · [Первые библиотеки](phase-1.md) · [Циклы и способы разделения](cycles.md) · [Индекс данных](baseline/index.tsv)
 
-Актуальный срез для [этапа 3.9](phase-3-results.md) по `f772ab5`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua` и `KNE.Runtime.Ipc`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
+Актуальный срез для [этапа 4.0](phase-4-baseline.md) по `44999f4`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua` и `KNE.Runtime.Ipc`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
 
 **Главное ограничение.** Для `Game.dll` и `KNE.dll` компилируется один набор исходников из 327 файлов C# и 21 файла XAML. В него входят 115 файлов C# из Editor. Даже при запуске без редактора остаётся зависимость от его типов и ресурсов. Количество скомпилированных типов не показывает, сколько из них загружается в память или исполняется.
 
@@ -11,12 +11,12 @@
 | Что проверено | Редактор | Плеер | Тесты |
 | --- | ---: | ---: | ---: |
 | Сборка | KNE | Game | KNE.Tests |
-| Входные файлы C# проекта | 327 | 327 | 203 |
-| Объявленные типы, включая вложенные | 452 | 452 | 257 |
+| Входные файлы C# проекта | 327 | 327 | 210 |
+| Объявленные типы, включая вложенные | 452 | 452 | 268 |
 | Публично доступные типы приложения | 180 | 180 | — |
 | Прямые пакеты / всего разрешено | 18 / 44 | 18 / 44 | 3 / 56 |
-| Пары типов с зависимостью | 2 557 | 2 557 | 2 874 |
-| Из них с обращением к внутреннему API | 883 | 881 | 500 |
+| Пары типов с зависимостью | 2 557 | 2 557 | 2 935 |
+| Из них с обращением к внутреннему API | 883 | 881 | 516 |
 | Между областями приложения | 1 683 | 1 683 | — |
 | Циклические компоненты типов | 6 | 10 | — |
 | Типы в крупнейшей компоненте | 192 | 135 | — |
@@ -67,7 +67,7 @@
 
 ## Библиотеки этапов 1–3
 
-В [3.9](phase-3-results.md) сохранились зависимости [3.8](session-composition.md). Каждый хост обращается к Runtime.Contracts в 140 парах, к Runtime.Core в 12, к Persistence в семи, к Scripting.Lua в 15 и к Runtime.Ipc в 33. Для тестов соответственно 115, 15, девять, четыре и 32 пары. На Graph в каждом хосте приходится 213 пар, на Scripting.Compiler — 20, на Shaders.Compiler — шесть, на KNE.Analysis — 24. В тестах соответственно 393, девять, пять и 15. Список сцен для библиотеки формул читает `ProjectGraphSource` в области Projects.
+В [4.0](phase-4-baseline.md) сохранились зависимости хостов [3.9](phase-3-results.md). Тесты получили 61 дополнительную пару обращений, из них 16 с внутренним API. Прямое использование Roslyn для наблюдателя процессов изменило отметку тестов в двух строках `assemblies.tsv`. Состав пакетов и экспортного архива остался прежним. Каждый хост обращается к Runtime.Contracts в 140 парах, к Runtime.Core в 12, к Persistence в семи, к Scripting.Lua в 15 и к Runtime.Ipc в 33. Для тестов соответственно 125, 15, девять, четыре и 34 пары. На Graph в каждом хосте приходится 213 пар, на Scripting.Compiler — 20, на Shaders.Compiler — шесть, на KNE.Analysis — 24. В тестах соответственно 394, девять, пять и 15. Список сцен для библиотеки формул читает `ProjectGraphSource` в области Projects.
 
 Все типы из [последнего списка кандидатов](https://github.com/mirakarlene/Karlene-Novel-Engine/blob/3bbb5fa55af2114da7bcd1ff1fef2188b7e5b633/docs/architecture/baseline/candidates.tsv) перенесены. Фактических потребителей показывает [таблица обращений](baseline/module-uses.tsv). На `KNE.Assets` приходятся 19 пар в каждом хосте и четыре пары в тестах. `ResourcePaths` использует `PathSafety`.
 
