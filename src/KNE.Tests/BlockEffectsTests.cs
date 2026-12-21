@@ -281,11 +281,17 @@ public sealed class BlockEffectsTests
         await Sta(() =>
         {
             var window = new GameWindow(project);
-            typeof(GameWindow).GetMethod("RenderBlockEffects", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window,
-                [SceneVisuals.Empty with { OverlayScreen = "settings", ScreenVersion = 1 }]);
+            var render = typeof(GameWindow).GetMethod("RenderBlockEffects", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var scene = SceneVisuals.Empty with { OverlayScreen = "settings", ScreenVersion = 1 };
+            render.Invoke(window, [scene, true]);
             var layer = Find<Viewbox>(window, "ScriptScreenViewbox"); Assert.Equal(Visibility.Visible, layer.Visibility);
             var back = Find<Canvas>(window, "ScriptScreenCanvas").Children.OfType<Button>().Single(button => ((ScreenElement)button.Tag).Action == "back");
-            back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.Equal(Visibility.Collapsed, layer.Visibility); window.Close();
+            back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(Visibility.Collapsed, layer.Visibility);
+            // Without a new screen command, a repaint must preserve the player's dismissal.
+            render.Invoke(window, [scene, false]);
+            Assert.Equal(Visibility.Collapsed, layer.Visibility);
+            window.Close();
         });
     }
 
