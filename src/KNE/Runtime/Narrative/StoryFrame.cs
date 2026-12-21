@@ -51,12 +51,3 @@ public sealed record StoryFrame(string Kind, string Speaker, string Text, IReadO
     public static StoryFrame Empty { get; } = new("idle", "", "", Array.Empty<string>());
     public bool Completed => Kind == "completed";
 }
-
-internal static class DialogueRevealTiming
-{
-    internal static int VisibleAt(this DialogueReveal reveal, double remaining)
-    {
-        double progress = Math.Clamp(1 - remaining / reveal.Duration, 0, 1);
-        return reveal.First + (int)Math.Floor(progress * (reveal.Last - reveal.First));
-    }
-}

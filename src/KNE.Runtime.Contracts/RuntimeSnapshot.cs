@@ -57,6 +57,13 @@ public sealed record StorySnapshot(string Kind, string Speaker, string Text, Imm
     public string? EndScreen { get; init; }
     public static StorySnapshot Empty { get; } = new("idle", "", "", []);
     public bool Completed => Kind == "completed";
+
+    // Keep the Graph-owned input settings behind the contract. Methods add no JSON fields.
+    public bool HasTextInput() => Kind == "input" && Input != null;
+
+    public bool ShouldFocusInput(StorySnapshot? previous) =>
+        HasTextInput() && Input!.AutoFocus && (previous?.Kind != "input" ||
+            previous.PresentationId != PresentationId || previous.Identity != Identity || previous.Input != Input);
 }
 
 public sealed record SceneSnapshot(string? Background, string? Character, string Position,

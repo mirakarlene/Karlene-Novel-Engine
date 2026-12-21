@@ -26,4 +26,11 @@ public sealed record ChoiceOptionState(string Text, bool IsEnabled, string Effec
 public sealed record ChoiceTimerState(double Seconds, double RemainingSeconds, string Display);
 
 /// <summary>Timing of a text fragment in Unicode text elements.</summary>
-public sealed record DialogueReveal(int First, int Last, double Duration, bool FromEnd = true);
+public sealed record DialogueReveal(int First, int Last, double Duration, bool FromEnd = true)
+{
+    public int VisibleAt(double remaining)
+    {
+        double progress = Math.Clamp(1 - remaining / Duration, 0, 1);
+        return First + (int)Math.Floor(progress * (Last - First));
+    }
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>KNE</RootNamespace>
+    <!-- A single-file player must not require a separate symbols file. -->
+    <DebugType>embedded</DebugType>
+    <!-- Keep Graph and Syntax out of the presentation layer. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
+  </ItemGroup>
+</Project>
