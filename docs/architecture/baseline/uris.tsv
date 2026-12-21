@@ -8,9 +8,9 @@ Editor+Player	Editor/Workspace/WindowsFileIcons.cs	shell32.dll
 Editor+Player	Editor/Workspace/WindowsFileIcons.cs	user32.dll
 Editor+Player	Graphics/Direct3D9Surface.cs	d3d9.dll
 Editor+Player	Graphics/Direct3D9Surface.cs	user32.dll
+Editor+Player	Infrastructure/WindowMonitor.cs	user32.dll
 Editor+Player	Infrastructure/WineCompatibility.cs	ntdll.dll
 Editor+Player	Player/GameTerminal.cs	kernel32.dll
-Editor+Player	Player/GameWindow.VmPlacement.cs	user32.dll
 Editor+Player	Player/TestPauseShortcut.cs	kernel32.dll
 Editor+Player	Player/TestPauseShortcut.cs	user32.dll
 Editor+Player	Runtime/Diagnostics/GameStartupDiagnostics.cs	ntdll.dll

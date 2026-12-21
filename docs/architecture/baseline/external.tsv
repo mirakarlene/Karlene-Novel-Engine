@@ -573,10 +573,13 @@ Editor+Player	Editor/Testing/EditorPreview.cs	System.Collections
 Editor+Player	Editor/Testing/EditorPreview.cs	System.Linq
 Editor+Player	Editor/Testing/EditorPreview.cs	System.Runtime
 Editor+Player	Editor/Testing/EditorPreview.cs	System.Text.Json
+Editor+Player	Editor/Testing/EditorPreviewFactory.cs	PresentationCore
+Editor+Player	Editor/Testing/EditorPreviewFactory.cs	PresentationFramework
+Editor+Player	Editor/Testing/EditorPreviewFactory.cs	System.Runtime
 Editor+Player	Editor/Testing/EditorPreviewSource.cs	System.Runtime
 Editor+Player	Editor/Testing/PluginTestSession.cs	System.Runtime
+Editor+Player	Editor/Testing/PreviewAdapter.cs	System.Runtime
 Editor+Player	Editor/Testing/ProjectPlaytest.cs	System.ComponentModel.Primitives
-Editor+Player	Editor/Testing/ProjectPlaytest.cs	System.Console
 Editor+Player	Editor/Testing/ProjectPlaytest.cs	System.Diagnostics.Process
 Editor+Player	Editor/Testing/ProjectPlaytest.cs	System.Runtime
 Editor+Player	Editor/Testing/ProjectPlaytest.cs	WindowsBase
@@ -599,6 +602,7 @@ Editor+Player	Editor/Testing/ScenePreview.Ui.cs	System.Runtime
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	PresentationCore
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	PresentationFramework
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	System.Collections
+Editor+Player	Editor/Testing/ScenePreview.xaml.cs	System.Collections.Immutable
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	System.Diagnostics.Process
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	System.Linq
 Editor+Player	Editor/Testing/ScenePreview.xaml.cs	System.Runtime
@@ -1243,6 +1247,7 @@ Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Linq
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Runtime
 Editor+Player	Infrastructure/HostBinary.cs	System.Diagnostics.Process
 Editor+Player	Infrastructure/HostBinary.cs	System.Runtime
+Editor+Player	Infrastructure/IPlayerWindow.cs	System.Runtime
 Editor+Player	Infrastructure/LaunchSelection.cs	System.Memory
 Editor+Player	Infrastructure/LaunchSelection.cs	System.Runtime
 Editor+Player	Infrastructure/LogBuffer.cs	System.Collections
@@ -1263,6 +1268,11 @@ Editor+Player	Infrastructure/UserSettings.cs	System.Linq
 Editor+Player	Infrastructure/UserSettings.cs	System.Runtime
 Editor+Player	Infrastructure/UserSettings.cs	System.Text.Json
 Editor+Player	Infrastructure/UserSettings.cs	System.Xml.XDocument
+Editor+Player	Infrastructure/WindowMonitor.cs	PresentationCore
+Editor+Player	Infrastructure/WindowMonitor.cs	PresentationFramework
+Editor+Player	Infrastructure/WindowMonitor.cs	System.Runtime
+Editor+Player	Infrastructure/WindowMonitor.cs	System.Runtime.InteropServices
+Editor+Player	Infrastructure/WindowMonitor.cs	WindowsBase
 Editor+Player	Infrastructure/WineCompatibility.cs	System.Linq
 Editor+Player	Infrastructure/WineCompatibility.cs	System.Runtime
 Editor+Player	Infrastructure/WineCompatibility.cs	System.Runtime.InteropServices
@@ -1724,6 +1734,14 @@ Tests	Phase4/PresentationTests.cs	System.Runtime
 Tests	Phase4/PresentationTests.cs	WindowsBase
 Tests	Phase4/PresentationTests.cs	xunit.assert
 Tests	Phase4/PresentationTests.cs	xunit.core
+Tests	Phase4/PreviewAdapterTests.cs	PresentationCore
+Tests	Phase4/PreviewAdapterTests.cs	PresentationFramework
+Tests	Phase4/PreviewAdapterTests.cs	System.Collections
+Tests	Phase4/PreviewAdapterTests.cs	System.Collections.Immutable
+Tests	Phase4/PreviewAdapterTests.cs	System.Runtime
+Tests	Phase4/PreviewAdapterTests.cs	WindowsBase
+Tests	Phase4/PreviewAdapterTests.cs	xunit.assert
+Tests	Phase4/PreviewAdapterTests.cs	xunit.core
 Tests	Phase4/ReceiverTests.cs	System.Collections.Immutable
 Tests	Phase4/ReceiverTests.cs	System.Linq
 Tests	Phase4/ReceiverTests.cs	System.Runtime
@@ -1892,7 +1910,6 @@ Editor+Player	Player/GameWindow.Video.cs	WindowsBase
 Editor+Player	Player/GameWindow.VmPlacement.cs	PresentationCore
 Editor+Player	Player/GameWindow.VmPlacement.cs	PresentationFramework
 Editor+Player	Player/GameWindow.VmPlacement.cs	System.Runtime
-Editor+Player	Player/GameWindow.VmPlacement.cs	System.Runtime.InteropServices
 Editor+Player	Player/GameWindow.VmPlacement.cs	WindowsBase
 Editor+Player	Player/GameWindow.WpfAdapter.cs	PresentationCore
 Editor+Player	Player/GameWindow.WpfAdapter.cs	PresentationFramework
@@ -1955,7 +1972,7 @@ Tests	PlayerProgressOptionsTests.cs	xunit.assert
 Tests	PlayerProgressOptionsTests.cs	xunit.core
 Editor+Player	PlayerRoles.cs	PresentationFramework
 Editor	PlayerRoles.cs	System.Collections
-Player	PlayerRoles.cs	System.Console
+Editor+Player	PlayerRoles.cs	System.Console
 Editor	PlayerRoles.cs	System.Diagnostics.TraceSource
 Editor	PlayerRoles.cs	System.Linq
 Editor+Player	PlayerRoles.cs	System.Runtime
@@ -2460,6 +2477,10 @@ Editor+Player	Rendering/WindowTriggerInput.cs	System.Collections
 Editor+Player	Rendering/WindowTriggerInput.cs	System.Linq
 Editor+Player	Rendering/WindowTriggerInput.cs	System.Runtime
 Editor+Player	Rendering/WindowTriggerInput.cs	WindowsBase
+Editor+Player	Rendering/WpfScenePresentation.cs	PresentationCore
+Editor+Player	Rendering/WpfScenePresentation.cs	PresentationFramework
+Editor+Player	Rendering/WpfScenePresentation.cs	System.Runtime
+Editor+Player	Rendering/WpfScenePresentation.cs	WindowsBase
 Tests	RenderingSettingsUiRegressionTests.cs	PresentationCore
 Tests	RenderingSettingsUiRegressionTests.cs	PresentationFramework
 Tests	RenderingSettingsUiRegressionTests.cs	System.Linq

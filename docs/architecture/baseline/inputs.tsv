@@ -113,8 +113,10 @@ Editor+Player	Editor/Script/ScriptEditor.UiConfiguration.cs
 Editor+Player	Editor/Script/ScriptEditor.xaml.cs
 Editor+Player	Editor/Script/SpeakerColorPicker.xaml.cs
 Editor+Player	Editor/Testing/EditorPreview.cs
+Editor+Player	Editor/Testing/EditorPreviewFactory.cs
 Editor+Player	Editor/Testing/EditorPreviewSource.cs
 Editor+Player	Editor/Testing/PluginTestSession.cs
+Editor+Player	Editor/Testing/PreviewAdapter.cs
 Editor+Player	Editor/Testing/ProjectPlaytest.cs
 Editor+Player	Editor/Testing/RemoteDebugView.cs
 Editor+Player	Editor/Testing/ScenePreview.Input.cs
@@ -245,11 +247,13 @@ Editor+Player	Infrastructure/EditorSaveSchedule.cs
 Editor+Player	Infrastructure/EditorSessionClock.cs
 Editor+Player	Infrastructure/GraphMinimapSettings.cs
 Editor+Player	Infrastructure/HostBinary.cs
+Editor+Player	Infrastructure/IPlayerWindow.cs
 Editor+Player	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure/LogBuffer.cs
 Editor+Player	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure/StaTask.cs
 Editor+Player	Infrastructure/UserSettings.cs
+Editor+Player	Infrastructure/WindowMonitor.cs
 Editor+Player	Infrastructure/WineCompatibility.cs
 Scripting.Syntax	InlineText.cs
 Tests	InlineTextFormattingTests.cs
@@ -345,6 +349,7 @@ Tests	Phase4/LaunchTests.cs
 Tests	Phase4/OverlayTests.cs
 Tests	Phase4/PresentationReceiver.cs
 Tests	Phase4/PresentationTests.cs
+Tests	Phase4/PreviewAdapterTests.cs
 Tests	Phase4/ReceiverTests.cs
 Tests	Phase4/ShellPluginTests.cs
 Tests	Phase4/ShellTrace.cs
@@ -483,6 +488,7 @@ Editor+Player	Rendering/TextInputPresenter.cs
 Editor+Player	Rendering/TriggerSignalQueue.cs
 Editor+Player	Rendering/WindowTriggerInput.Clicks.cs
 Editor+Player	Rendering/WindowTriggerInput.cs
+Editor+Player	Rendering/WpfScenePresentation.cs
 Tests	RenderingSettingsUiRegressionTests.cs
 Tests	ResourceCacheBoundsTests.cs
 Tests	ResourceCacheSettingsTests.cs

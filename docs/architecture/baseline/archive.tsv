@@ -192,8 +192,10 @@ Player	src/KNE/Editor/Script/ScriptEditor.xaml.cs
 Player	src/KNE/Editor/Script/SpeakerColorPicker.xaml
 Player	src/KNE/Editor/Script/SpeakerColorPicker.xaml.cs
 Player	src/KNE/Editor/Testing/EditorPreview.cs
+Player	src/KNE/Editor/Testing/EditorPreviewFactory.cs
 Player	src/KNE/Editor/Testing/EditorPreviewSource.cs
 Player	src/KNE/Editor/Testing/PluginTestSession.cs
+Player	src/KNE/Editor/Testing/PreviewAdapter.cs
 Player	src/KNE/Editor/Testing/ProjectPlaytest.cs
 Player	src/KNE/Editor/Testing/RemoteDebugView.cs
 Player	src/KNE/Editor/Testing/ScenePreview.Input.cs
@@ -290,11 +292,13 @@ Player	src/KNE/Infrastructure/EditorSaveSchedule.cs
 Player	src/KNE/Infrastructure/EditorSessionClock.cs
 Player	src/KNE/Infrastructure/GraphMinimapSettings.cs
 Player	src/KNE/Infrastructure/HostBinary.cs
+Player	src/KNE/Infrastructure/IPlayerWindow.cs
 Player	src/KNE/Infrastructure/LaunchSelection.cs
 Player	src/KNE/Infrastructure/LogBuffer.cs
 Player	src/KNE/Infrastructure/ProjectSnapshots.cs
 Player	src/KNE/Infrastructure/StaTask.cs
 Player	src/KNE/Infrastructure/UserSettings.cs
+Player	src/KNE/Infrastructure/WindowMonitor.cs
 Player	src/KNE/Infrastructure/WineCompatibility.cs
 Player	src/KNE/KNE.csproj
 Player	src/KNE/Language/Calculations/FormulaLibrary.cs
@@ -402,6 +406,7 @@ Player	src/KNE/Rendering/TextInputPresenter.cs
 Player	src/KNE/Rendering/TriggerSignalQueue.cs
 Player	src/KNE/Rendering/WindowTriggerInput.Clicks.cs
 Player	src/KNE/Rendering/WindowTriggerInput.cs
+Player	src/KNE/Rendering/WpfScenePresentation.cs
 Player	src/KNE/Resources/KneLogo.png
 Player	src/KNE/Resources/ProjectLicenses/AGPL-3.0-only.txt
 Player	src/KNE/Resources/ProjectLicenses/Apache-2.0.txt

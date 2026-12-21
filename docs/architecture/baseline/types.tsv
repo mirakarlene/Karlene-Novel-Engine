@@ -66,6 +66,8 @@ Editor+Player	Editor	KNE.EditorMinimap	Public	-	Editor/Script/EditorMinimap.cs
 Editor+Player	Editor	KNE.EditorPreview	Public	-	Editor/Testing/EditorPreview.cs
 Editor+Player	Editor	KNE.EditorPreview.PreviewChoice	Private	-	Editor/Testing/EditorPreview.cs
 Editor+Player	Editor	KNE.EditorPreview.PreviewInput	Private	-	Editor/Testing/EditorPreview.cs
+Editor+Player	Editor	KNE.EditorPreviewFactory	Internal	-	Editor/Testing/EditorPreviewFactory.cs
+Editor+Player	Editor	KNE.EditorPreviewLauncher	Internal	-	Editor/Testing/EditorPreviewFactory.cs
 Editor+Player	Editor	KNE.EditorPreviewSource	Public	-	Editor/Testing/EditorPreviewSource.cs
 Editor+Player	Editor	KNE.EditorPromptWindow	Internal	-	Editor/Dialogs/EditorPromptWindow.cs
 Editor+Player	Editor	KNE.EditorSelection	Public	-	Editor/Testing/EditorPreview.cs
@@ -108,6 +110,7 @@ Editor+Player	Editor	KNE.MainWindow.SceneNavigatorTab	Private	-	Editor/Workspace
 Editor+Player	Editor	KNE.MinimapNode	Internal	-	Editor/Script/EditorMinimap.cs
 Editor+Player	Editor	KNE.ParameterLayout	Internal	-	Editor/Workspace/ParameterLayout.cs
 Editor+Player	Editor	KNE.PluginTestSession	Internal	-	Editor/Testing/PluginTestSession.cs
+Editor+Player	Editor	KNE.PreviewAdapter	Internal	-	Editor/Testing/PreviewAdapter.cs
 Editor+Player	Editor	KNE.PreviewLocation	Public	-	Editor/Testing/EditorPreviewSource.cs
 Editor+Player	Editor	KNE.PreviewSeek	Internal	-	Editor/Testing/EditorPreviewSource.cs
 Editor+Player	Editor	KNE.ProjectBuildSettingsEditor	Internal	-	Editor/Workspace/ProjectBuildSettingsEditor.cs
@@ -264,6 +267,7 @@ Editor+Player	Infrastructure	KNE.EngineRecoveryWindow	Internal	-	Infrastructure/
 Editor+Player	Infrastructure	KNE.EngineTraceEntry	Internal	-	Infrastructure/Diagnostics/EngineDiagnostics.cs
 Editor+Player	Infrastructure	KNE.GraphMinimapSettings	Public	-	Infrastructure/GraphMinimapSettings.cs
 Editor+Player	Infrastructure	KNE.HostBinary	Internal	-	Infrastructure/HostBinary.cs
+Editor+Player	Infrastructure	KNE.IPlayerWindow	Internal	-	Infrastructure/IPlayerWindow.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection	Internal	-	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection.Build	Internal	-	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection.EarlyRole	Internal	-	Infrastructure/LaunchSelection.cs
@@ -285,6 +289,9 @@ Editor+Player	Infrastructure	KNE.SnapshotManifest	Internal	-	Infrastructure/Proj
 Editor+Player	Infrastructure	KNE.StaTask	Internal	-	Infrastructure/StaTask.cs
 Editor+Player	Infrastructure	KNE.UserSettings	Public	-	Infrastructure/UserSettings.cs
 Editor+Player	Infrastructure	KNE.UserSettingsStore	Public	-	Infrastructure/UserSettings.cs
+Editor+Player	Infrastructure	KNE.WindowMonitor	Internal	-	Infrastructure/WindowMonitor.cs
+Editor+Player	Infrastructure	KNE.WindowMonitor.MonitorInfo	Private	-	Infrastructure/WindowMonitor.cs
+Editor+Player	Infrastructure	KNE.WindowMonitor.NativeRect	Private	-	Infrastructure/WindowMonitor.cs
 Editor+Player	Infrastructure	KNE.WindowsEditorNotifications	Internal	-	Infrastructure/EditorNotifications.cs
 Editor+Player	Infrastructure	KNE.WineCompatibility	Internal	-	Infrastructure/WineCompatibility.cs
 KNE.Analysis	KNE.Analysis	KNE.Analysis.AnalysisFinding	Public	-	AnalysisInput.cs
@@ -398,8 +405,6 @@ Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.VmPlacement.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.xaml.cs
 Editor+Player	Player	KNE.GameWindow.GameLanguageOption	Private	-	Player/GameWindow.Screens.cs
-Editor+Player	Player	KNE.GameWindow.MonitorInfo	Private	-	Player/GameWindow.VmPlacement.cs
-Editor+Player	Player	KNE.GameWindow.NativeRect	Private	-	Player/GameWindow.VmPlacement.cs
 Editor+Player	Player	KNE.GameWindow.WpfPlayerAdapter	Private	-	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player	KNE.IGameAudioTrack	Internal	-	Player/SdlMixerTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack	Internal	yes	Player/OpenAlTrack.cs
@@ -509,6 +514,7 @@ Editor+Player	Rendering	KNE.WindowTriggerInput	Internal	yes	Rendering/WindowTrig
 Editor+Player	Rendering	KNE.WindowTriggerInput.Click	Private	-	Rendering/WindowTriggerInput.Clicks.cs
 Editor+Player	Rendering	KNE.WindowTriggerInput.Hold	Private	-	Rendering/WindowTriggerInput.cs
 Editor+Player	Rendering	KNE.WindowTriggerScope	Internal	-	Rendering/WindowTriggerInput.cs
+Editor+Player	Rendering	KNE.WpfScenePresentation	Internal	-	Rendering/WpfScenePresentation.cs
 Editor+Player	Runtime	KNE.ApplicationPluginFiles	Internal	-	Runtime/Plugins/ApplicationPluginFiles.cs
 Editor+Player	Runtime	KNE.ApplicationPluginLoad	Internal	-	Runtime/Plugins/PluginHost.cs
 Editor+Player	Runtime	KNE.CSharpPluginCompiler	Internal	-	Runtime/Plugins/CSharpPluginCompiler.cs
@@ -965,6 +971,8 @@ Tests	Tests	KNE.Tests.Phase4.OverlayTests	Public	-	Phase4/OverlayTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests.Live	Private	-	Phase4/OverlayTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
+Tests	Tests	KNE.Tests.Phase4.PreviewAdapterTests	Public	-	Phase4/PreviewAdapterTests.cs
+Tests	Tests	KNE.Tests.Phase4.PreviewGpuTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests	Public	-	Phase4/ReceiverTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests.DelayedSession	Private	-	Phase4/ReceiverTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests	Public	-	Phase4/ShellPluginTests.cs

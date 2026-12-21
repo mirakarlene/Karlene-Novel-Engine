@@ -25,6 +25,8 @@ Editor+Player	Graphics/SilkLayerContext.cs:90	LibraryImportAttribute..ctor	Libra
 Editor+Player	Infrastructure/HostBinary.cs:15	Type.Assembly	typeof(HostBinary).Assembly
 Editor	Infrastructure/HostBinary.cs:22	HostBinary.Assembly	ManagedStartInfo(Assembly.Location, arguments)
 Editor+Player	Infrastructure/HostBinary.cs:34	HostBinary.Assembly	ManagedStartInfo(Assembly.Location, arguments)
+Editor+Player	Infrastructure/WindowMonitor.cs:34	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true)
+Editor+Player	Infrastructure/WindowMonitor.cs:37	DllImportAttribute..ctor	DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", ExactSpelling = true)
 Editor+Player	Infrastructure/WineCompatibility.cs:24	NativeLibrary.TryLoad	NativeLibrary.TryLoad("ntdll.dll", typeof(WineCompatibility).Assembly,                  DllImportSearchPath.System32, out var module)
 Editor+Player	Infrastructure/WineCompatibility.cs:24	Type.Assembly	NativeLibrary.TryLoad("ntdll.dll", typeof(WineCompatibility).Assembly,                  DllImportSearchPath.System32, out var module)
 Editor+Player	Infrastructure/WineCompatibility.cs:26	NativeLibrary.TryGetExport	NativeLibrary.TryGetExport(module, "wine_get_version", out _)
@@ -38,8 +40,6 @@ Editor+Player	Player/GameTerminal.cs:118	DllImportAttribute..ctor	DllImport("ker
 Editor+Player	Player/GameTerminal.cs:121	DllImportAttribute..ctor	DllImport("kernel32.dll", ExactSpelling = true)
 Editor+Player	Player/GameTerminal.cs:124	DllImportAttribute..ctor	DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)
 Editor+Player	Player/GameTerminal.cs:128	DllImportAttribute..ctor	DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)
-Editor+Player	Player/GameWindow.VmPlacement.cs:104	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true)
-Editor+Player	Player/GameWindow.VmPlacement.cs:107	DllImportAttribute..ctor	DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", ExactSpelling = true)
 Editor+Player	Player/OpenAlTrack.cs:264	LibraryImportAttribute..ctor	LibraryImport(Library, EntryPoint = "alcOpenDevice")
 Editor+Player	Player/OpenAlTrack.cs:268	LibraryImportAttribute..ctor	LibraryImport(Library, EntryPoint = "alcCloseDevice")
 Editor+Player	Player/OpenAlTrack.cs:272	LibraryImportAttribute..ctor	LibraryImport(Library, EntryPoint = "alcCreateContext")

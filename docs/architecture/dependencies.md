@@ -2,22 +2,22 @@
 
 [План](README.md) · [Этап 0](phase-0.md) · [Первые библиотеки](phase-1.md) · [Циклы и способы разделения](cycles.md) · [Индекс данных](baseline/index.tsv)
 
-Актуальный срез для [этапа 4.4](wpf-player.md) по `527e168`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua`, `KNE.Runtime.Ipc` и `KNE.Runtime.Presentation`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
+Актуальный срез для [этапа 4.5](editor-preview.md) по `2bd3759`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua`, `KNE.Runtime.Ipc` и `KNE.Runtime.Presentation`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
 
-**Главное ограничение.** Для `Game.dll` и `KNE.dll` компилируется один набор исходников из 334 файлов C# и 21 файла XAML. В него входят 115 файлов C# из Editor. Даже при запуске без редактора остаётся зависимость от его типов и ресурсов. Количество скомпилированных типов не показывает, сколько из них загружается в память или исполняется.
+**Главное ограничение.** Для `Game.dll` и `KNE.dll` компилируется один набор исходников из 339 файлов C# и 21 файла XAML. В него входят 117 файлов C# из Editor. Даже при запуске без редактора остаётся зависимость от его типов и ресурсов. Количество скомпилированных типов не показывает, сколько из них загружается в память или исполняется.
 
 ## Состав сборок
 
 | Что проверено | Редактор | Плеер | Тесты |
 | --- | ---: | ---: | ---: |
 | Сборка | KNE | Game | KNE.Tests |
-| Входные файлы C# проекта | 334 | 334 | 213 |
-| Объявленные типы, включая вложенные | 472 | 471 | 272 |
+| Входные файлы C# проекта | 339 | 339 | 214 |
+| Объявленные типы, включая вложенные | 478 | 477 | 274 |
 | Публично доступные типы приложения | 180 | 180 | — |
 | Прямые пакеты / всего разрешено | 18 / 44 | 18 / 44 | 3 / 56 |
-| Пары типов с зависимостью | 2 657 | 2 651 | 3 024 |
-| Из них с обращением к внутреннему API | 946 | 942 | 544 |
-| Между областями приложения | 1 744 | 1 739 | — |
+| Пары типов с зависимостью | 2 695 | 2 690 | 3 045 |
+| Из них с обращением к внутреннему API | 968 | 965 | 552 |
+| Между областями приложения | 1 768 | 1 764 | — |
 | Циклические компоненты типов | 12 | 12 | — |
 | Типы в крупнейшей компоненте | 131 | 131 | — |
 
@@ -37,17 +37,17 @@
 
 | Откуда ↓ / куда → | Host | Editor | Build | Player | Analysis | Rendering | Graphics | Runtime | Language | Projects | Infrastructure | Core | Scripting.Syntax | Diagnostics | KNE.Projects | Assets | Scripting.Graph | Scripting.Compiler | Shaders.Compiler | KNE.Analysis | Runtime.Contracts | Runtime.Core | Persistence | Scripting.Lua | Runtime.Ipc | Runtime.Presentation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Host | 5 / 4 | 5 / 1 | · | 6 / 10 | 1 | · | · | 3 / 6 | · | 2 | 40 / 32 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Editor | · | 240 | 15 | 4 | 10 | 28 | 49 | 86 | 46 | 110 | 36 | 14 | 13 | · | 15 | 3 | 60 | 6 | 1 | · | 11 | · | 1 | · | · | · |
+| Host | 5 / 4 | 4 / 1 | · | 6 / 10 | 1 | · | · | 3 / 6 | · | 2 | 40 / 32 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Editor | · | 254 | 15 | 2 | 10 | 29 | 49 | 92 | 46 | 112 | 38 | 14 | 13 | · | 15 | 3 | 61 | 6 | 1 | · | 14 | · | 1 | · | · | 9 |
 | Build | · | · | 12 | 3 | · | · | 3 | 3 | · | 7 | 2 | 4 | · | · | 4 | · | · | · | · | · | · | · | · | · | · | · |
-| Player | · | 5 | 1 | 39 | 1 | 17 | 13 | 44 | 2 | 24 | 5 | 3 | 2 | 9 | 3 | 1 | 4 | · | · | · | 16 | 2 | · | · | 4 | 10 |
+| Player | · | 5 | 1 | 36 | 1 | 18 | 13 | 44 | 2 | 24 | 7 | 3 | 2 | 9 | 3 | 1 | 4 | · | · | · | 16 | 2 | · | · | 4 | 10 |
 | Analysis | · | · | · | · | 26 | · | 6 | 11 | 14 | 16 | 1 | 3 | 6 | · | 5 | 2 | 15 | 2 | · | 16 | 3 | · | · | · | 2 | · |
-| Rendering | · | 3 | · | 1 | · | 40 | 25 | 22 | 5 | 21 | 1 | 2 | 10 | 6 | · | 3 | 9 | · | · | · | 15 | · | · | · | · | 3 |
+| Rendering | · | 3 | · | · | · | 40 | 25 | 22 | 5 | 21 | 1 | 2 | 10 | 6 | · | 3 | 9 | · | · | · | 15 | · | · | · | · | 4 |
 | Graphics | · | 3 | · | 4 | · | 1 | 98 | 1 | 5 | 11 | 3 | 4 | 6 | 14 | · | 2 | 4 | · | · | · | · | · | · | · | · | · |
 | Runtime | · | 35 | · | 11 | 1 | 5 | 12 | 258 | 24 | 59 | 9 | 18 | 18 | 31 | 13 | 2 | 38 | 3 | 1 | 3 | 106 | 10 | 6 | 15 | 27 | · |
 | Language | · | · | · | 2 | · | 3 | 1 | 11 | 36 | 1 | 1 | 1 | 9 | · | · | · | 59 | 9 | 4 | · | · | · | · | · | · | · |
 | Projects | · | 6 | 1 | 1 | · | 3 | 12 | 5 | 16 | 109 | 1 | 23 | 5 | 1 | 24 | 6 | 27 | · | · | 5 | 1 | · | · | · | · | · |
-| Infrastructure | · | 4 | · | · | · | · | 3 | 5 | · | · | 50 | 3 | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · |
+| Infrastructure | · | 4 | · | · | · | · | 3 | 5 | · | · | 53 | 3 | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · |
 | Core | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | Scripting.Syntax | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | Diagnostics | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -64,13 +64,13 @@
 | Runtime.Ipc | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | 19 | · |
 | Runtime.Presentation | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | 11 |
 
-10 областей приложения входят в одну сильно связную компоненту. Из приложения Core получает ссылки из 10 областей, Scripting.Syntax из восьми, Diagnostics из пяти, Scripting.Lua из одной, Runtime.Ipc из трёх, Runtime.Contracts из шести, Runtime.Core и Persistence из двух каждая, KNE.Projects и Assets из семи каждая, Scripting.Graph из восьми, Scripting.Compiler из четырёх, Shaders.Compiler и KNE.Analysis из трёх каждая. Между библиотеками есть одна пара `Assets → Core`, девять пар `Scripting.Graph → Scripting.Syntax`, 74 пары `Scripting.Compiler → Scripting.Graph`, 11 пар `Scripting.Compiler → Scripting.Syntax`, 14 пар `Shaders.Compiler → Scripting.Graph`, 40 пар `KNE.Analysis → Scripting.Graph` и 20 пар `KNE.Analysis → Scripting.Syntax`. Девять пар связывают `Runtime.Contracts → Scripting.Graph`, ещё 15 — `Runtime.Core → Runtime.Contracts`. У Persistence две пары обращений к Core, семь к Runtime.Contracts и одна к KNE.Projects. У Scripting.Lua пять пар обращений к Runtime.Core и три к Runtime.Contracts. У Runtime.Ipc две пары обращений к Runtime.Contracts. Из Runtime.Presentation в Runtime.Contracts идут 15 пар. Player и Rendering используют Runtime.Presentation для представления и координат. Обратных ссылок нет. Простое превращение каждой папки в проект создаст циклы `ProjectReference`. Например, `ProcessGameSession` использует `EditorPreviewSource`, а редактор запускает сессии. Сначала выделяем данные предпросмотра, оставляя создание и управление окнами в приложении.
+10 областей приложения входят в одну сильно связную компоненту. Из приложения Core получает ссылки из 10 областей, Scripting.Syntax из восьми, Diagnostics из пяти, Scripting.Lua из одной, Runtime.Ipc из трёх, Runtime.Contracts из шести, Runtime.Core и Persistence из двух каждая, KNE.Projects и Assets из семи каждая, Scripting.Graph из восьми, Scripting.Compiler из четырёх, Shaders.Compiler и KNE.Analysis из трёх каждая. Между библиотеками есть одна пара `Assets → Core`, девять пар `Scripting.Graph → Scripting.Syntax`, 74 пары `Scripting.Compiler → Scripting.Graph`, 11 пар `Scripting.Compiler → Scripting.Syntax`, 14 пар `Shaders.Compiler → Scripting.Graph`, 40 пар `KNE.Analysis → Scripting.Graph` и 20 пар `KNE.Analysis → Scripting.Syntax`. Девять пар связывают `Runtime.Contracts → Scripting.Graph`, ещё 15 — `Runtime.Core → Runtime.Contracts`. У Persistence две пары обращений к Core, семь к Runtime.Contracts и одна к KNE.Projects. У Scripting.Lua пять пар обращений к Runtime.Core и три к Runtime.Contracts. У Runtime.Ipc две пары обращений к Runtime.Contracts. Из Runtime.Presentation в Runtime.Contracts идут 15 пар. Editor, Player и Rendering используют Runtime.Presentation для представления и координат. Обратных ссылок нет. Простое превращение каждой папки в проект создаст циклы `ProjectReference`. Например, `ProcessGameSession` использует `EditorPreviewSource`, а редактор запускает сессии. Сначала выделяем данные предпросмотра, оставляя создание и управление окнами в приложении.
 
 ## Библиотеки этапов 1–4
 
 В [4.2](launch-roles.md) четыре группы исполнителей и `HostBinary` вошли в архив экспорта. `EditorRole` компилируется только для KNE. В сторону Host больше нет ссылок из других областей. Состав пакетов и связи с библиотеками сохранились.
 
-В [4.3](runtime-presentation.md) расчёт видимых символов переехал в `DialogueReveal`. В [4.4](wpf-player.md) от каждого хоста в Runtime.Presentation идут 13 пар, из тестов ещё 15. Каждый хост обращается к Runtime.Contracts в 152 парах, к Runtime.Core в 12, к Persistence в семи, к Scripting.Lua в 15 и к Runtime.Ipc в 33. Для тестов соответственно 159, 15, девять, четыре и 34 пары. На Graph в каждом хосте приходится 216 пар, на Scripting.Compiler — 20, на Shaders.Compiler — шесть, на KNE.Analysis — 24. В тестах соответственно 396, девять, пять и 15. Список сцен для библиотеки формул читает `ProjectGraphSource` в области Projects.
+В [4.3](runtime-presentation.md) расчёт видимых символов переехал в `DialogueReveal`. После [подключения плеера](wpf-player.md) и [предпросмотра](editor-preview.md) от каждого хоста в Runtime.Presentation идут 23 пары, из тестов ещё 18. Каждый хост обращается к Runtime.Contracts в 155 парах, к Runtime.Core в 12, к Persistence в семи, к Scripting.Lua в 15 и к Runtime.Ipc в 33. Для тестов соответственно 163, 15, девять, четыре и 34 пары. На Graph в каждом хосте приходится 217 пар, на Scripting.Compiler — 20, на Shaders.Compiler — шесть, на KNE.Analysis — 24. В тестах соответственно 397, девять, пять и 15. Список сцен для библиотеки формул читает `ProjectGraphSource` в области Projects.
 
 Все типы из [последнего списка кандидатов](https://github.com/mirakarlene/Karlene-Novel-Engine/blob/3bbb5fa55af2114da7bcd1ff1fef2188b7e5b633/docs/architecture/baseline/candidates.tsv) перенесены. Фактических потребителей показывает [таблица обращений](baseline/module-uses.tsv). На `KNE.Assets` приходятся 19 пар в каждом хосте и четыре пары в тестах. `ResourcePaths` использует `PathSafety`.
 
@@ -84,7 +84,7 @@
 | Роли процесса | [LaunchSelection](launch-selection.md) выбирает роль. [Исполнители](launch-roles.md) получают решения в прежних точках входа. `HostBinary` определяет исполняемый файл и сборку ресурсов. WPF-хост владеет завершением и принимает новое окно при перезапуске |
 | IPC | [KNE.Runtime.Ipc](runtime-ipc.md) обменивается строками JSON в UTF-8 по потокам хоста и worker. Сохранять `WorkerRequest`, `WorkerMessage`, `SessionSnapshot`, корреляцию Id и вложенный ответ `system_result`. Проверять последовательность inspect_opening → prepare_opening → start, отмену и restore. Логи не должны повредить канал |
 | Данные | Проверять неизвестные JSON-поля, версию формата, порядок init, сопоставление Lua/KRL с графом, значения перечислений, отпечаток, replay, откат и `GameCheckpoint`. Разделить интерфейс `IGameSession`, данные и `GameSaveStore` до переноса хранилища |
-| Экспорт | `BuildSource.targets` упаковывает 482 файла и опись `kne-source.files` в `KNE.BuildSource.zip`. `GameBuildExporter` проверяет опись и создаёт `KnePlayer.props` в `src/KNE`. Для новой библиотеки нужно [зарегистрировать проект и его дополнительные входы](phase-1.md#11-сначала-научить-экспорт-собирать-несколько-проектов). В `Game.dll` остаются `KNE.Player.json`, а по профилю также ключ, кеш и архив игры. Сохранить раздельную поставку исходников движка и игровых данных |
+| Экспорт | `BuildSource.targets` упаковывает 487 файлов и опись `kne-source.files` в `KNE.BuildSource.zip`. `GameBuildExporter` проверяет опись и создаёт `KnePlayer.props` в `src/KNE`. Для новой библиотеки нужно [зарегистрировать проект и его дополнительные входы](phase-1.md#11-сначала-научить-экспорт-собирать-несколько-проектов). В `Game.dll` остаются `KNE.Player.json`, а по профилю также ключ, кеш и архив игры. Сохранить раздельную поставку исходников движка и игровых данных |
 | Ресурсы | `App.xaml` и `Player/GameWindow.xaml` используют `Editor/Themes/ScrollChrome.xaml`. Плеер и предпросмотр используют `Rendering/RuntimeTextInputStyles.xaml`. В C# есть абсолютные `/KNE;component/`. Перед сменой сборки проверить относительные URI, BAML, словари, локализацию и чтение встроенных ресурсов по типу владельца |
 | Плагины | `CSharpPluginCompiler` добавляет ссылки на сборки `IKnePlugin`, `PathSafety`, `LuaSource`, `ProjectConfiguration`, `ResourcePaths`, `ScriptNodeKind` и `ScriptCompiler` и загружает результат Roslyn через выгружаемый `AssemblyLoadContext`. `PluginDeclarations` читает версию сборки. `PluginEditorTab` и `PluginGameScreen` возвращают `FrameworkElement`. Для нового UI сохранить WPF-адаптер. Проверить идентичность типов, конструктор, регистрацию и выгрузку |
 | Вызовы по имени | `LuaRuntime` и `LuaPluginModule` передают имена части методов в `LuaBindings.Register`. `LuaMachine.BindScript` получает делегаты. Инспектор стилей использует `GetProperty`. До переименований проверить строки, имена методов и сигнатуры на рабочих сценариях |
