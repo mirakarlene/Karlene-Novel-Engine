@@ -2301,6 +2301,13 @@ Runtime.Core	KNE.IStoryExecutor	Public	Method	System.String KNE.IStoryExecutor.F
 Runtime.Core	KNE.IStoryExecutor	Public	Method	void KNE.IStoryExecutor.Start()
 Runtime.Core	KNE.IStoryExecutor	Public	Property	System.Boolean KNE.IStoryExecutor.TimedOut
 Runtime.Core	KNE.IStoryExecutor	Public	Property	System.String KNE.IStoryExecutor.FrameSignature
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	KNE.FrameIdentity? KNE.IStoryProgramSource.ResolveFrame(System.String?, System.Int32?, System.String?, System.Int32?, System.String?)
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.Collections.Generic.IEnumerable<System.String> KNE.IStoryProgramSource.OpeningScenes()
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.String KNE.IStoryProgramSource.ChunkPath(System.String)
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.String KNE.IStoryProgramSource.EntryFunction(System.String, System.Boolean)
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.String KNE.IStoryProgramSource.PreMenuPath()
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.String KNE.IStoryProgramSource.SceneCode(System.String)
+Runtime.Core	KNE.IStoryProgramSource	Public	Method	System.String KNE.IStoryProgramSource.SubsystemCode(System.String)
 Editor+Player	KNE.ImportReviewWindow	Public	Method	KNE.ImportReviewWindow.ImportReviewWindow(KNE.ScriptImportResult, System.String)
 Editor+Player	KNE.ImportReviewWindow	Public	Method	System.String KNE.ImportReviewWindow.EditedCode.get
 Editor+Player	KNE.ImportReviewWindow	Public	Method	void KNE.ImportReviewWindow.InitializeComponent()
@@ -6020,6 +6027,24 @@ Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndAc
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndScreen
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.SpeakerColorOverride
 Editor+Player	KNE.StoryFrame	Public	Property	static KNE.StoryFrame KNE.StoryFrame.Empty
+Runtime.Core	KNE.StoryFunction	Public	Method	KNE.StoryFunction.StoryFunction()
+Runtime.Core	KNE.StoryFunction	Public	Method	KNE.StoryFunction.StoryFunction(System.String, System.String, System.Int32)
+Runtime.Core	KNE.StoryFunction	Public	Method	System.Boolean KNE.StoryFunction.Equals(KNE.StoryFunction)
+Runtime.Core	KNE.StoryFunction	Public	Method	System.Int32 KNE.StoryFunction.Line.get
+Runtime.Core	KNE.StoryFunction	Public	Method	System.String KNE.StoryFunction.Name.get
+Runtime.Core	KNE.StoryFunction	Public	Method	System.String KNE.StoryFunction.Path.get
+Runtime.Core	KNE.StoryFunction	Public	Method	override System.Boolean KNE.StoryFunction.Equals(System.Object)
+Runtime.Core	KNE.StoryFunction	Public	Method	override System.Int32 KNE.StoryFunction.GetHashCode()
+Runtime.Core	KNE.StoryFunction	Public	Method	override System.String KNE.StoryFunction.ToString()
+Runtime.Core	KNE.StoryFunction	Public	Method	static System.Boolean KNE.StoryFunction.operator !=(KNE.StoryFunction, KNE.StoryFunction)
+Runtime.Core	KNE.StoryFunction	Public	Method	static System.Boolean KNE.StoryFunction.operator ==(KNE.StoryFunction, KNE.StoryFunction)
+Runtime.Core	KNE.StoryFunction	Public	Method	void KNE.StoryFunction.Deconstruct(out System.String, out System.String, out System.Int32)
+Runtime.Core	KNE.StoryFunction	Public	Method	void KNE.StoryFunction.Line.init
+Runtime.Core	KNE.StoryFunction	Public	Method	void KNE.StoryFunction.Name.init
+Runtime.Core	KNE.StoryFunction	Public	Method	void KNE.StoryFunction.Path.init
+Runtime.Core	KNE.StoryFunction	Public	Property	System.Int32 KNE.StoryFunction.Line
+Runtime.Core	KNE.StoryFunction	Public	Property	System.String KNE.StoryFunction.Name
+Runtime.Core	KNE.StoryFunction	Public	Property	System.String KNE.StoryFunction.Path
 Runtime.Core	KNE.StoryHistory	Public	Field	const System.Int32 KNE.StoryHistory.MaximumActions
 Runtime.Core	KNE.StoryHistory	Public	Field	const System.Int32 KNE.StoryHistory.MaximumSystemResults
 Runtime.Core	KNE.StoryHistory	Public	Method	KNE.StoryAction[] KNE.StoryHistory.Snapshot()
@@ -6033,6 +6058,42 @@ Runtime.Core	KNE.StoryHistory	Public	Method	System.Int32? KNE.StoryHistory.Repla
 Runtime.Core	KNE.StoryHistory	Public	Method	void KNE.StoryHistory.Start()
 Runtime.Core	KNE.StoryHistory	Public	Property	System.Boolean KNE.StoryHistory.IsReplaying
 Runtime.Core	KNE.StoryHistory	Public	Property	System.Int32 KNE.StoryHistory.Count
+Runtime.Core	KNE.StoryProgram	Public	Method	KNE.IStoryProgramSource KNE.StoryProgram.Source.get
+Runtime.Core	KNE.StoryProgram	Public	Method	KNE.StoryProgram KNE.StoryProgram.<Clone>$()
+Runtime.Core	KNE.StoryProgram	Public	Method	KNE.StoryProgram.StoryProgram(System.Collections.Generic.IReadOnlyList<KNE.StoryFunction>, System.Collections.Generic.IReadOnlyList<System.String>, System.String, System.String?, System.String, System.Boolean, System.Boolean, System.String, KNE.IStoryProgramSource)
+Runtime.Core	KNE.StoryProgram	Public	Method	System.Boolean KNE.StoryProgram.Equals(KNE.StoryProgram?)
+Runtime.Core	KNE.StoryProgram	Public	Method	System.Boolean KNE.StoryProgram.SceneTest.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.Boolean KNE.StoryProgram.StepCommands.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.StoryFunction> KNE.StoryProgram.Functions.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.Collections.Generic.IReadOnlyList<System.String> KNE.StoryProgram.Initialization.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.String KNE.StoryProgram.EntryPath.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.String KNE.StoryProgram.Fingerprint.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.String KNE.StoryProgram.ModulePath.get
+Runtime.Core	KNE.StoryProgram	Public	Method	System.String? KNE.StoryProgram.DebugFile.get
+Runtime.Core	KNE.StoryProgram	Public	Method	override System.Boolean KNE.StoryProgram.Equals(System.Object?)
+Runtime.Core	KNE.StoryProgram	Public	Method	override System.Int32 KNE.StoryProgram.GetHashCode()
+Runtime.Core	KNE.StoryProgram	Public	Method	override System.String KNE.StoryProgram.ToString()
+Runtime.Core	KNE.StoryProgram	Public	Method	static System.Boolean KNE.StoryProgram.operator !=(KNE.StoryProgram?, KNE.StoryProgram?)
+Runtime.Core	KNE.StoryProgram	Public	Method	static System.Boolean KNE.StoryProgram.operator ==(KNE.StoryProgram?, KNE.StoryProgram?)
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.DebugFile.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.Deconstruct(out System.Collections.Generic.IReadOnlyList<KNE.StoryFunction>, out System.Collections.Generic.IReadOnlyList<System.String>, out System.String, out System.String?, out System.String, out System.Boolean, out System.Boolean, out System.String, out KNE.IStoryProgramSource)
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.EntryPath.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.Fingerprint.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.Functions.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.Initialization.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.ModulePath.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.SceneTest.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.Source.init
+Runtime.Core	KNE.StoryProgram	Public	Method	void KNE.StoryProgram.StepCommands.init
+Runtime.Core	KNE.StoryProgram	Public	Property	KNE.IStoryProgramSource KNE.StoryProgram.Source
+Runtime.Core	KNE.StoryProgram	Public	Property	System.Boolean KNE.StoryProgram.SceneTest
+Runtime.Core	KNE.StoryProgram	Public	Property	System.Boolean KNE.StoryProgram.StepCommands
+Runtime.Core	KNE.StoryProgram	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.StoryFunction> KNE.StoryProgram.Functions
+Runtime.Core	KNE.StoryProgram	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.StoryProgram.Initialization
+Runtime.Core	KNE.StoryProgram	Public	Property	System.String KNE.StoryProgram.EntryPath
+Runtime.Core	KNE.StoryProgram	Public	Property	System.String KNE.StoryProgram.Fingerprint
+Runtime.Core	KNE.StoryProgram	Public	Property	System.String KNE.StoryProgram.ModulePath
+Runtime.Core	KNE.StoryProgram	Public	Property	System.String? KNE.StoryProgram.DebugFile
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.CharacterData? KNE.StorySnapshot.Character.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoicePlacement? KNE.StorySnapshot.ChoicePlacement.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoiceTextAlignment? KNE.StorySnapshot.ChoiceTextAlignment.get

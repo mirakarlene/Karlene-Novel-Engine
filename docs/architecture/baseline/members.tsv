@@ -186,11 +186,13 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginHost
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginMetadata
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginPrivileges
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ProcessGameSession
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ProjectProgramSource
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.RemoteDebugConnection
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.RuntimeDebugger
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneCompilationCache
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneRuntimeState
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneVisuals
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptCatalogInputs
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptProtection
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionSnapshot
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StartupScripts

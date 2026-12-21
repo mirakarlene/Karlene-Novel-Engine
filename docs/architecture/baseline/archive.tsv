@@ -45,6 +45,7 @@ Player	src/KNE.Runtime.Core/GameAutosavePolicy.cs
 Player	src/KNE.Runtime.Core/GameRollbackHistory.cs
 Player	src/KNE.Runtime.Core/KNE.Runtime.Core.csproj
 Player	src/KNE.Runtime.Core/StoryHistory.cs
+Player	src/KNE.Runtime.Core/StoryProgram.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs
@@ -435,9 +436,11 @@ Player	src/KNE/Runtime/Plugins/PluginMetadata.cs
 Player	src/KNE/Runtime/Plugins/PluginPrivileges.cs
 Player	src/KNE/Runtime/Plugins/PluginSandbox.cs
 Player	src/KNE/Runtime/Plugins/PluginTemplates.cs
+Player	src/KNE/Runtime/ProjectProgramSource.cs
 Player	src/KNE/Runtime/RuntimeDiagnosticsLua.cs
 Player	src/KNE/Runtime/SceneCompilationCache.cs
 Player	src/KNE/Runtime/SceneRuntimeLua.cs
+Player	src/KNE/Runtime/ScriptCatalogInputs.cs
 Player	src/KNE/Runtime/ScriptProtection.cs
 Player	src/KNE/Runtime/StartupScripts.cs
 Player	src/KNE/Runtime/State/GameCheckpoint.cs

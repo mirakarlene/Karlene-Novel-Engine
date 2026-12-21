@@ -312,6 +312,8 @@ Tests	Phase2/VisualLuaCompilerTests.cs
 Tests	Phase3/DeterministicSession.cs
 Tests	Phase3/HistoryTests.cs
 Tests	Phase3/PersistenceTests.cs
+Tests	Phase3/ProgramMeasurements.cs
+Tests	Phase3/ProgramPreparationTests.cs
 Tests	Phase3/PublicSessionTests.cs
 Tests	Phase3/SessionMeasurements.cs
 Tests	Phase3/SessionTests.cs
@@ -507,9 +509,11 @@ Editor+Player	Runtime/Plugins/PluginMetadata.cs
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs
 Editor+Player	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime/Plugins/PluginTemplates.cs
+Editor+Player	Runtime/ProjectProgramSource.cs
 Editor+Player	Runtime/RuntimeDiagnosticsLua.cs
 Editor+Player	Runtime/SceneCompilationCache.cs
 Editor+Player	Runtime/SceneRuntimeLua.cs
+Editor+Player	Runtime/ScriptCatalogInputs.cs
 Editor+Player	Runtime/ScriptProtection.cs
 Editor+Player	Runtime/StartupScripts.cs
 Editor+Player	Runtime/State/GameCheckpoint.cs
@@ -575,6 +579,7 @@ Tests	StateArrayTests.cs
 Scripting.Graph	StateValueRules.cs
 Runtime.Contracts	StoryAction.cs
 Runtime.Core	StoryHistory.cs
+Runtime.Core	StoryProgram.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs

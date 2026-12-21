@@ -440,8 +440,11 @@ Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.DialogueJournalOperations
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.GameAutosavePolicy
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.GameRollbackHistory<T>
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.IStoryExecutor
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.IStoryProgramSource
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryExecutionMode
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryFunction
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryHistory
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryProgram
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral
