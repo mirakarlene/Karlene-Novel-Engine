@@ -3,7 +3,6 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Windows;
-using System.Windows.Media;
 
 namespace KNE;
 
@@ -12,11 +11,7 @@ public partial class GameWindow
     private readonly WpfPlayerAdapter playerView = new();
     private void RenderOutput() => playerView.Present(this, clock: false);
 
-    private GameViewport Viewport(Size size)
-    {
-        var dpi = VisualTreeHelper.GetDpi(GameStage);
-        return new(size.Width, size.Height, dpi.DpiScaleX, dpi.DpiScaleY, GameStage.Width, GameStage.Height);
-    }
+    private GameViewport Viewport(Size size) => WpfScenePresentation.Viewport(GameStage, size);
 
     // One receiver per window. It borrows the active session and its host-specific
     // drawing resources. GameSessionOwner remains the sole owner of its lifetime.

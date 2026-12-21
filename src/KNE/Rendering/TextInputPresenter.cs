@@ -57,8 +57,8 @@ public sealed class TextInputPresenter : StackPanel
     public void Display(StoryFrame frame, bool interactive = true) =>
         ApplyInput(frame.Kind == "input" ? frame.Input : null, frame.PresentationId, frame.Identity, frame.InputFeedback, interactive);
 
-    internal void DisplaySnapshot(StorySnapshot frame) =>
-        ApplyInput(frame.HasTextInput() ? frame.Input : null, frame.PresentationId, frame.Identity, frame.InputFeedback, true);
+    internal void DisplaySnapshot(StorySnapshot frame, bool interactive = true) =>
+        ApplyInput(frame.HasTextInput() ? frame.Input : null, frame.PresentationId, frame.Identity, frame.InputFeedback, interactive);
 
     private void ApplyInput(TextInputSettings? input, long id, FrameIdentity? block, string feedback, bool interactive)
     {

@@ -84,14 +84,18 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     internal long Captures { get; private set; }
     internal long CaptureAllocations { get; private set; }
     internal long RenderCount { get; private set; }
+    private readonly Func<StartupTrace?>? openingTrace;
+
     internal SceneShaderPresenter(ProjectInfo project, FrameworkElement host, Func<CompiledShaderGraph, FrameworkElement?> resolve,
-        Action<Exception> fail, Panel? waveLayer = null, Panel? sceneLayer = null, Func<double>? rasterScale = null, bool preferSharedOutput = false)
+        Action<Exception> fail, Panel? waveLayer = null, Panel? sceneLayer = null, Func<double>? rasterScale = null,
+        bool preferSharedOutput = false, Func<StartupTrace?>? openingTrace = null)
     {
         this.project = project; this.host = host; this.resolve = resolve; this.fail = fail;
         this.waveLayer = waveLayer;
         this.sceneLayer = sceneLayer;
         this.rasterScale = rasterScale;
         this.preferSharedOutput = preferSharedOutput;
+        this.openingTrace = openingTrace;
         timer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher);
         timer.Tick += TimerTick;
         host.Loaded += Loaded; host.Unloaded += Unloaded;
@@ -141,7 +145,9 @@ internal sealed class SceneShaderPresenter : IAsyncDisposable
     {
         try
         {
-            var trace = (Window.GetWindow(host) as GameWindow)?.OpeningTrace;
+            // The player owns the optional startup trace. Resolve it at activation
+            // because the same presenter outlives startup and is also used in previews.
+            var trace = openingTrace?.Invoke();
             var loaded = paths.Length == 0 ? [] : await Task.Run(() => LoadPrograms(project, paths, trace), lifetime.Token);
             if (disposed || version != generation) return;
             programs = loaded; resolvedTargets = new FrameworkElement?[loaded.Length]; NotifyContentChanged();

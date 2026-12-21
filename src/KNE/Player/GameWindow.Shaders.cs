@@ -12,7 +12,8 @@ public partial class GameWindow
     private void InitializeShaders()
     {
         shaders = new(project, (FrameworkElement)Content, ResolveShaderTarget,
-            error => ShowStartupError(error, "Шейдеры GLSL/HLSL"), ShaderBackgroundLayer, SceneArea, () => SceneRasterScale, preferSharedOutput: true);
+            error => ShowStartupError(error, "Шейдеры GLSL/HLSL"), ShaderBackgroundLayer, SceneArea, () => SceneRasterScale,
+            preferSharedOutput: true, openingTrace: () => OpeningTrace);
         Loaded += async (_, _) => { if (!closed) await shaders.InitializeAsync(); };
     }
     private FrameworkElement? ResolveShaderTarget(CompiledShaderGraph shader) => shader.Target switch

@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         UpdateDesignPreferences();
         SceneEditor.ProjectScriptRequested += SceneEditor_ProjectScriptRequested;
         SceneEditor.SubsystemRequested += SceneEditor_SubsystemRequested;
-        presentTestingWindow = showTestingWindow ?? (window => { window.Owner = this; window.Show(); });
+        previews = new(DocumentTabs, showTestingWindow ?? (window => { window.Owner = this; window.Show(); }));
         presentAnalysisReport = openAnalysisReport ?? (path => { using (Process.Start(EditorLauncher.CreateStartInfo(settings.EditorPath, path))) { } });
         chooseProjectScript = selectProjectScript ?? ShowProjectScriptDialog;
         launchProjectScript = openProjectScript ?? (info => { using (Process.Start(info)) { } });

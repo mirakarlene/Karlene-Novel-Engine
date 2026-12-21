@@ -74,7 +74,7 @@ internal static class PlayerRoles
         // A restart replaces the window, not the editor pipe. Resolve its
         // recipient for every command and cancel the reader if opening fails.
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var controls = ProjectPlaytest.ReceiveAsync(current, lifetime.Token);
+        var controls = ReceivePlaytestCommandsAsync(current, lifetime.Token);
         try
         {
             if (!lifetime.IsCancellationRequested)
@@ -91,6 +91,30 @@ internal static class PlayerRoles
             throw;
         }
         await controls;
+    }
+
+    private static async Task ReceivePlaytestCommandsAsync(Func<GameWindow?> activePlayer, CancellationToken token)
+    {
+        using var input = new StreamReader(Console.OpenStandardInput());
+        while (!token.IsCancellationRequested)
+        {
+            string? command;
+            // Windows stdin can leave a read pending after cancellation. Stop
+            // dispatching immediately, even when the editor still holds its pipe.
+            try { command = await input.ReadLineAsync(token).AsTask().WaitAsync(token); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (IOException) { command = null; }
+            if (token.IsCancellationRequested) return;
+            var window = activePlayer();
+            // EOF means the editor closed, including an unexpected exit.
+            if (command is null or "close")
+            {
+                if (window != null) await window.CloseForProjectDeletionAsync();
+                return;
+            }
+            if (command == "performance") window?.ReloadPerformanceSettings();
+            if (command == "clear-cache") window?.ClearResourceCache();
+        }
     }
 #endif
 }

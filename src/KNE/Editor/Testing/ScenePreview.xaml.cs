@@ -13,6 +13,8 @@ namespace KNE;
 /// <summary>Scaled rendering of an editor worker, with coalesced selection changes and explicit branch choices.</summary>
 public partial class ScenePreview : UserControl
 {
+    private readonly PreviewAdapter adapter = EditorPreviewFactory.CreateAdapter();
+    internal PresentedState? Presentation => adapter.Current;
     private EditorPreview? preview;
     private ProjectInfo? project;
     private EditorSelection? pendingSelection;
@@ -53,29 +55,22 @@ public partial class ScenePreview : UserControl
         DialogueEffects.Reset();
         sceneEffects?.Stop();
         AnimatedBackdrop.Configure(project?.Engine.Theme ?? new(), false);
-        renderedBackdropAnimate = null; renderedSceneStory = null;
-        renderedOverlay = null; renderedOverlayVersion = -1;
+        renderedBackdropAnimate = null;
+        adapter.Reset();
+        renderedOverlay = null;
     }
     private bool standalone;
     private SceneEffectsPresenter? sceneEffects;
     private string? renderedOverlay;
-    private long renderedOverlayVersion = -1;
     private string? renderedBackgroundPath;
     private string? renderedCharacterPath;
     private string? renderedWindowBackground;
     private string? resourceScene;
     private bool? renderedBackdropAnimate;
-    private StoryFrame? renderedSceneStory;
     private ChoicePresentation? choicePresentation;
     private ProjectInfo? assetProject;
-    private double PreviewRasterScale
-    {
-        get
-        {
-            double scale = Math.Min(SceneViewbox.ActualWidth / PreviewStage.Width, SceneViewbox.ActualHeight / PreviewStage.Height);
-            return (scale > 0 ? scale : 1) * VisualTreeHelper.GetDpi(SceneArea).DpiScaleX;
-        }
-    }
+    private GameViewport Viewport => WpfScenePresentation.Viewport(PreviewStage, ViewportContent.RenderSize);
+    private double PreviewRasterScale => Viewport.RasterScale;
 
     internal void UseStandaloneSurface()
     {
@@ -88,12 +83,13 @@ public partial class ScenePreview : UserControl
 
     private void UpdateViewportFill(Size viewport)
     {
+        adapter.Resize(WpfScenePresentation.Viewport(PreviewStage, viewport));
         if (!standalone) return;
         var stage = new Size(PreviewStage.Width, PreviewStage.Height);
         var margin = EnginePresentation.BackgroundFillMargin(viewport, stage);
         DefaultBackground.Margin = DefaultBackgroundImage.Margin = BackgroundImage.Margin = margin;
-        double scale = Math.Min(viewport.Width / stage.Width, viewport.Height / stage.Height);
-        if (scale > 0) AnimatedBackdrop.SetViewportScale(scale);
+        if (viewport.Width > 0 && viewport.Height > 0)
+            AnimatedBackdrop.SetViewportScale(Viewport.Scale);
     }
 
     internal Task PrepareImagesAsync(ProjectInfo value, SceneVisuals visuals, CancellationToken token)
@@ -121,10 +117,14 @@ public partial class ScenePreview : UserControl
     }
 
     public void DisplayScene(ProjectInfo value, RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate, bool allowChoices)
+        => DisplayView(value, new(window, story, visuals, null, default, [], null, 0), animate, allowChoices);
+
+    internal void DisplayView(ProjectInfo value, in SessionView view, bool animate, bool allowChoices)
     {
+        var story = view.Story;
         UseStandaloneSurface();
         if (!ReferenceEquals(project, value)) { ConfigureAssets(value); project = value; ApplyTheme(); ConfigureShaders(); }
-        RenderScene(window, visuals, story, animate, allowChoices);
+        RenderScene(view, animate, allowChoices);
         ChoicePanel.IsHitTestVisible = allowChoices;
         ScriptScreenCanvas.IsHitTestVisible = MainScriptScreenCanvas.IsHitTestVisible = allowChoices && story.Triggers.Any(trigger => trigger.Kind is "button" or "hotspot");
         foreach (var entry in previewUiButtons)
@@ -150,7 +150,12 @@ public partial class ScenePreview : UserControl
             debounce.Stop();
             try
             {
-                if (captureSelection) { pendingSelection = SelectionProvider?.Invoke(); captureSelection = false; }
+                if (captureSelection)
+                {
+                    captureSelection = false;
+                    pendingSelection = SelectionProvider?.Invoke();
+                    if (pendingSelection == null) { Select(null); return; }
+                }
                 await RunAsync(reset: true);
             }
             catch (Exception error) { ClearScene(); PreviewStatus.Text = error.Message; }
@@ -160,13 +165,20 @@ public partial class ScenePreview : UserControl
     public void Open(ProjectInfo value)
     {
         Stop(); project = value; assets.Configure(value.Engine.Performance.Graphics); active = true; ConfigureShaders();
-        preview = new EditorPreview(value, _ => { });
+        preview = EditorPreviewFactory.CreateFrame(value);
         ApplyTheme();
     }
 
     public void Select(EditorSelection? selection)
     {
-        if (!active || selection == null) return;
+        if (!active) return;
+        if (selection == null)
+        {
+            revision++; debounce.Stop(); operation?.Cancel();
+            pendingSelection = null; captureSelection = false;
+            ClearScene();
+            return;
+        }
         captureSelection = false; pendingSelection = selection; revision++;
         operation?.Cancel();
         debounce.Stop(); debounce.Start();
@@ -182,6 +194,7 @@ public partial class ScenePreview : UserControl
     public void Stop()
     {
         active = false; revision++; debounce.Stop(); operation?.Cancel();
+        captureSelection = resetChoices = false;
         ResetPresentation();
         assets.Clear(); BackgroundImage.Source = CharacterImage.Source = DefaultBackgroundImage.Source = null;
         assetProject = null;
@@ -203,7 +216,7 @@ public partial class ScenePreview : UserControl
 
     private async Task RunAsync(bool reset, int? choice = null, TextInputSubmission? input = null)
     {
-        if (!active || preview == null || pendingSelection == null) return;
+        if (!active || preview == null || pendingSelection == null || (!reset && (captureSelection || debounce.IsEnabled))) return;
         var current = preview; var selected = pendingSelection with { FromMain = FromMainInput.IsChecked == true }; int version = revision;
         operation?.Cancel();
         var cancellation = new CancellationTokenSource(); operation = cancellation;
@@ -211,6 +224,7 @@ public partial class ScenePreview : UserControl
         try
         {
             await gate.WaitAsync(cancellation.Token); entered = true;
+            cancellation.Token.ThrowIfCancellationRequested();
             SetBusy(true); PreviewStatus.Text = "Подготовка кадра…";
             if (reset)
             {
@@ -220,12 +234,18 @@ public partial class ScenePreview : UserControl
             else if (choice != null) await current.ChooseAsync(choice.Value, cancellation.Token);
             else if (input != null) await current.SubmitInputAsync(input.Text, input.Cancel, cancellation.Token);
             else await current.StepAsync(cancellation.Token);
-            if (version == revision && active) RenderSnapshot(current, selected.Animate);
+            // The worker can finish after cancellation, including a second request
+            // for the same selection. Only the current operation may touch the surface.
+            if (!cancellation.IsCancellationRequested && version == revision && active)
+            {
+                if (reset) adapter.Reset();
+                RenderSnapshot(current, selected.Animate);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception error)
         {
-            if (version == revision && active)
+            if (!cancellation.IsCancellationRequested && version == revision && active)
             {
                 ClearScene();
                 var report = GameErrorReport.TryGet(error);
@@ -248,7 +268,7 @@ public partial class ScenePreview : UserControl
 
     private void SetBusy(bool value)
     {
-        StepButton.IsEnabled = !value && preview != null && !preview.NeedsChoice && preview.Story.CanAdvance;
+        StepButton.IsEnabled = !value && pendingSelection != null && !captureSelection && preview != null && !preview.NeedsChoice && preview.Story.CanAdvance;
         ChoicePanel.IsEnabled = !value;
         PlayerInput.IsEnabled = !value;
     }
@@ -281,10 +301,12 @@ public partial class ScenePreview : UserControl
         choicePresentation?.Reset();
         sceneEffects?.Stop();
         ScriptScreenCanvas.Children.Clear(); ScriptScreenViewbox.Visibility = Visibility.Collapsed;
-        renderedOverlay = null; renderedOverlayVersion = -1;
+        MainScriptScreenCanvas.Children.Clear(); MainScriptScreenViewbox.Visibility = Visibility.Collapsed;
+        renderedOverlay = null;
         BackgroundImage.Source = CharacterImage.Source = null;
         renderedBackgroundPath = renderedCharacterPath = null;
-        renderedBackdropAnimate = null; renderedSceneStory = null;
+        renderedBackdropAnimate = null;
+        adapter.Reset();
         PlayerInput.Reset();
         choicePresentation?.Reset();
         DialoguePanel.Visibility = Visibility.Collapsed; ChoicePanel.Children.Clear();
@@ -294,14 +316,19 @@ public partial class ScenePreview : UserControl
 
     private void RenderSnapshot(EditorPreview value, bool animate)
     {
-        RenderScene(value.Window, value.Visuals, value.Story, animate);
+        RenderScene(value.ReadView(), animate);
         PreviewStatus.Text = value.Status; PreviewStatus.ToolTip = null;
         StepButton.IsEnabled = !value.NeedsChoice && value.Story.CanAdvance;
     }
 
-    private void RenderScene(RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate, bool allowChoices = true)
+    private void RenderScene(in SessionView captured, bool animate, bool allowChoices = true)
     {
         if (project == null) return;
+        var (state, changes) = adapter.Project(captured, Viewport);
+        var window = state.Snapshot.Window;
+        var frame = state.Snapshot.Story;
+        var visuals = captured.Visuals;
+        var story = captured.Story;
         var theme = project.Engine.Theme;
         string? scenePath = visuals.Scene?.File ?? story.Identity?.Scene.Split("::", StringSplitOptions.None)[0];
         shaders?.SetScene(scenePath, visuals.Scene?.Function);
@@ -341,7 +368,7 @@ public partial class ScenePreview : UserControl
         if (renderedBackdropAnimate != animateBackdrop) { AnimatedBackdrop.Configure(theme, animateBackdrop); renderedBackdropAnimate = animateBackdrop; }
         CharacterImage.HorizontalAlignment = visuals.Position switch { "left" => HorizontalAlignment.Left, "right" => HorizontalAlignment.Right, _ => HorizontalAlignment.Center };
         sceneEffects!.Apply(visuals, animate, performance.PostProcessing);
-        if (renderedOverlay != visuals.OverlayScreen || renderedOverlayVersion != visuals.ScreenVersion)
+        if (changes.Screen)
         {
             ScriptScreenCanvas.Children.Clear();
             MainScriptScreenCanvas.Children.Clear();
@@ -360,9 +387,9 @@ public partial class ScenePreview : UserControl
                     GameTriggerInput.SetButtonId(view, "screen:" + layout.Name + "/" + element.Id);
                     targetCanvas.Children.Add(view); ScreenRenderer.Animate(view, element, animate);
                 }
-            renderedOverlay = visuals.OverlayScreen; renderedOverlayVersion = visuals.ScreenVersion;
+            renderedOverlay = visuals.OverlayScreen;
         }
-        PlayerInput.Display(story, allowChoices);
+        PlayerInput.DisplaySnapshot(frame, allowChoices);
         choicePresentation ??= new(ChoicePanel, ChoiceTimer, button =>
         {
             button.FontSize = 16;
@@ -374,18 +401,13 @@ public partial class ScenePreview : UserControl
             else await RunAsync(reset: false, choice: option);
             args.Handled = true;
         });
-        choicePresentation.Display(story, animate && theme.AnimationEnabled, Brush(theme.AccentColor));
-        if (renderedSceneStory is { } previousStory && previousStory.Kind == story.Kind && previousStory.Speaker == story.Speaker &&
-            previousStory.Text == story.Text && previousStory.Options.SequenceEqual(story.Options))
+        choicePresentation.Display(story, animate && theme.AnimationEnabled, Brush(theme.AccentColor), state);
+        if (changes.Dialogue)
         {
-            ApplyGameplayUi(visuals, story);
-            RenderNarrative(story, visuals, animate);
-            return;
+            DialoguePanel.Visibility = frame.Text.Length > 0 || frame.Options.Length > 0 || state.ShowInput
+                ? Visibility.Visible : Visibility.Collapsed;
+            WpfScenePresentation.SetDialogue(SpeakerText, DialogueText, frame.Speaker, frame.Text);
         }
-        renderedSceneStory = story;
-        DialoguePanel.Visibility = story.Text.Length > 0 || story.Options.Count > 0 || story.Kind == "input" ? Visibility.Visible : Visibility.Collapsed;
-        SpeakerText.Text = story.Speaker; SpeakerText.Visibility = story.Speaker.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        DialogueText.Text = story.Text;
         ApplyGameplayUi(visuals, story);
         RenderNarrative(story, visuals, animate);
     }

@@ -20,7 +20,7 @@ public partial class MainWindow
         RemoveExitedPlaytests();
         foreach (var test in projectPlaytests) test.Send("clear-cache");
         if (Application.Current is { } app)
-            foreach (var game in app.Windows.OfType<GameWindow>()) game.ClearResourceCache();
+            foreach (var game in app.Windows.OfType<IPlayerWindow>()) game.ClearResourceCache();
         OperationStatus.Text = "Кэш редактора очищен.";
     }, "Очистка кэша…");
 

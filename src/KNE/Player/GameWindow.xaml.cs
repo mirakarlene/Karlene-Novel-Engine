@@ -906,10 +906,7 @@ public partial class GameWindow : Window
         var story = state?.Snapshot.Story;
         if (updateText)
         {
-            string speaker = story?.Speaker ?? frame.Speaker;
-            SpeakerText.Text = speaker;
-            SpeakerText.Visibility = speaker.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            DialogueText.Text = story?.Text ?? frame.Text;
+            WpfScenePresentation.SetDialogue(SpeakerText, DialogueText, story?.Speaker ?? frame.Speaker, story?.Text ?? frame.Text);
         }
         choicePresentation ??= new(ChoicePanel, ChoiceTimer, button => button.Style = (Style)FindResource(typeof(Button)), ChoiceButton_Click);
         choicePresentation.Display(frame, preferences.Animate && project.Engine.Theme.AnimationEnabled && !clockSuspended &&

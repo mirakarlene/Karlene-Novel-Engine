@@ -22,6 +22,7 @@ public sealed class EditorPreview : IAsyncDisposable
     private EditorSelection? target;
     private int choiceIndex;
     private PreviewSeek? seek;
+    internal SessionView ReadView() => session?.ReadView() ?? throw new InvalidOperationException("Сессия ещё не запущена.");
     public StoryFrame Story => session?.Story ?? StoryFrame.Empty;
     public SceneVisuals Visuals => session?.Visuals ?? SceneVisuals.Empty;
     public double LogicMilliseconds => session?.LogicMilliseconds ?? 0;

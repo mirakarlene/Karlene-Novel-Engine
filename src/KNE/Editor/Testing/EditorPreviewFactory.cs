@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Windows;
+using System.Windows.Controls;
+
+namespace KNE;
+
+internal sealed class EditorPreviewFactory(TabControl tabs, Action<Window> show)
+{
+    internal static PreviewAdapter CreateAdapter() => new();
+    internal static EditorPreview CreateFrame(ProjectInfo project) => new(project, _ => { });
+    internal static SceneTestSession CreateScene(ProjectInfo project, EditorSelection selection) => new(project, selection);
+    internal static ProjectPlaytest StartProject(string path, Window owner) =>
+        ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
+
+    internal async Task OpenAsync(ProjectInfo project, ScriptEditor editor, bool sceneTest, string theme,
+        Func<bool> isCurrent, CancellationToken lifetime)
+    {
+        if (editor.Document is not { } document || lifetime.IsCancellationRequested) return;
+        if (document.Graph is { IsShader: true } graph)
+        {
+            var shader = new ShaderPreviewWindow(project, graph, document.FilePath);
+            EditorTheme.Apply(shader, theme);
+            show(shader);
+            return;
+        }
+
+        // Two launch clicks on the same draft are independent. Changing tabs, even
+        // away and back, permanently invalidates the captures that were in flight.
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        void TabChanged(object sender, SelectionChangedEventArgs args)
+        {
+            if (args.Source == tabs) request.Cancel();
+        }
+        void DocumentChanged(object? sender, EventArgs args)
+        {
+            if (!ReferenceEquals(document, editor.Document)) request.Cancel();
+        }
+        tabs.SelectionChanged += TabChanged;
+        editor.DocumentStateChanged += DocumentChanged;
+        try
+        {
+            var selection = await editor.CapturePreviewAsync(sceneTest, request.Token);
+            if (request.IsCancellationRequested || selection == null || !isCurrent() ||
+                !ReferenceEquals(document, editor.Document)) return;
+            show(new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest));
+        }
+        catch (Exception) when (request.IsCancellationRequested || !isCurrent())
+        {
+            // A late compile failure belongs to the old document, not the new tab.
+        }
+        finally
+        {
+            tabs.SelectionChanged -= TabChanged;
+            editor.DocumentStateChanged -= DocumentChanged;
+        }
+    }
+}

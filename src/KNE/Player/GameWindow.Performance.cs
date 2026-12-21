@@ -10,8 +10,13 @@ using System.Windows.Media;
 
 namespace KNE;
 
-public partial class GameWindow
+public partial class GameWindow : IPlayerWindow
 {
+    string IPlayerWindow.ProjectPath => ProjectPath;
+    void IPlayerWindow.ClearResourceCache() => ClearResourceCache();
+    void IPlayerWindow.ReloadPerformanceSettings() => ReloadPerformanceSettings();
+    Task IPlayerWindow.CloseForProjectDeletionAsync() => CloseForProjectDeletionAsync();
+
     private readonly SceneAssetCache assets = new();
     internal void ClearResourceCache() => assets.Clear();
     private ScenePerformanceSettings activeScenePerformance = new();

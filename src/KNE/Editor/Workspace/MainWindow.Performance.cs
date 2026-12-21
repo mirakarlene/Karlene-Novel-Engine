@@ -39,7 +39,7 @@ public partial class MainWindow
         foreach (var test in projectPlaytests.Where(test => test.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
             test.Send("performance");
         if (Application.Current == null) return;
-        foreach (var game in Application.Current.Windows.OfType<GameWindow>().Where(game => game.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase)).ToArray()) game.ReloadPerformanceSettings();
+        foreach (var game in Application.Current.Windows.OfType<IPlayerWindow>().Where(game => game.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase)).ToArray()) game.ReloadPerformanceSettings();
     }
     private async Task DeleteCurrentProjectAsync(ProjectInfo project)
     {
@@ -49,7 +49,7 @@ public partial class MainWindow
         RemoveExitedPlaytests();
         if (Application.Current != null)
         {
-            foreach (var game in Application.Current.Windows.OfType<GameWindow>().Where(game => game.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await game.CloseForProjectDeletionAsync();
+            foreach (var game in Application.Current.Windows.OfType<IPlayerWindow>().Where(game => game.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await game.CloseForProjectDeletionAsync();
             foreach (var testing in Application.Current.Windows.OfType<SceneTestingWindow>().Where(window => window.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await testing.CloseForProjectDeletionAsync();
             foreach (var shader in Application.Current.Windows.OfType<ShaderPreviewWindow>().Where(window => window.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await shader.CloseForProjectDeletionAsync();
         }
