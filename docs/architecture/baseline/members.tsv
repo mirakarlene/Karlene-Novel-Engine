@@ -204,7 +204,7 @@ Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryView
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules.Parser
 Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournal
-Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournalSnapshot
+Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournalOperations
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.BracketRenderer
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.SyntaxColors

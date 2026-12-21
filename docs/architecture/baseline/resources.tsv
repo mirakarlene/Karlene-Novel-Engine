@@ -18,6 +18,7 @@ Tests	EmbeddedResource	GraphContract/LegacyKNE.dll.b64	GraphContract.LegacyKNE.d
 Tests	EmbeddedResource	PathSafetyContract/LegacyGame.dll.b64	PathSafetyContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	PathSafetyContract/LegacyKNE.dll.b64	PathSafetyContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	PathSafetyContract/LegacyPaths.cs.txt	PathSafetyContract.LegacyPaths.cs.txt
+Tests	EmbeddedResource	Phase3/DeterministicSession.cs	DeterministicSession.cs
 Tests	EmbeddedResource	ProjectsContract/LegacyGame.dll.b64	ProjectsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	ProjectsContract/LegacyKNE.dll.b64	ProjectsContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	ProjectsContract/LegacyProjects.cs.txt	ProjectsContract.LegacyProjects.cs.txt
@@ -33,6 +34,9 @@ Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
 Tests	EmbeddedResource	SessionContract/LegacyGame.dll.b64	SessionContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SessionContract/LegacyKNE.dll.b64	SessionContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SessionContract/LegacySession.cs.txt	SessionContract.LegacySession.cs.txt
+Tests	EmbeddedResource	SessionSnapshotContract/LegacyGame.dll.b64	SessionSnapshotContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	SessionSnapshotContract/LegacyKNE.dll.b64	SessionSnapshotContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	SessionSnapshotContract/LegacySnapshot.cs.txt	SessionSnapshotContract.LegacySnapshot.cs.txt
 Tests	EmbeddedResource	SettingsContract/LegacyGame.dll.b64	SettingsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacyKNE.dll.b64	SettingsContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacySettings.cs.txt	SettingsContract.LegacySettings.cs.txt
@@ -72,6 +76,7 @@ Tests	Manifest	KNE.Tests	AssetsContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	CompilerContract.LegacyCompiler.cs.txt
 Tests	Manifest	KNE.Tests	CompilerContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	CompilerContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	DeterministicSession.cs
 Tests	Manifest	KNE.Tests	GraphContract.Blocks-273cfcb.tsv
 Tests	Manifest	KNE.Tests	GraphContract.Enums-678a82d.tsv
 Tests	Manifest	KNE.Tests	GraphContract.LegacyGame.dll.b64
@@ -90,6 +95,9 @@ Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.lua
 Tests	Manifest	KNE.Tests	SessionContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SessionContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SessionContract.LegacySession.cs.txt
+Tests	Manifest	KNE.Tests	SessionSnapshotContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	SessionSnapshotContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	SessionSnapshotContract.LegacySnapshot.cs.txt
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacySettings.cs.txt

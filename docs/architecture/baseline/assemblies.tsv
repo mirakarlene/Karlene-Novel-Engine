@@ -9,7 +9,7 @@ Editor+Player+Tests	KNE.Diagnostics	1.0.0.0
 Editor+Player+Tests	KNE.Projects	1.0.0.0
 Editor+Player+Tests	KNE.Runtime.Contracts	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Compiler	1.0.0.0
-Editor+KNE.Analysis+Player+Scripting.Compiler+Shaders.Compiler+Tests	KNE.Scripting.Graph	1.0.0.0
+Editor+KNE.Analysis+Player+Runtime.Contracts+Scripting.Compiler+Shaders.Compiler+Tests	KNE.Scripting.Graph	1.0.0.0
 Editor+KNE.Analysis+Player+Scripting.Compiler+Scripting.Graph+Tests	KNE.Scripting.Syntax	1.0.0.0
 Editor+Player+Tests	KNE.Shaders.Compiler	1.0.0.0
 Editor+Player	KeraLua	1.4.9.0
@@ -34,7 +34,7 @@ Editor+Player	Silk.NET.OpenGL	2.23.0.0
 Editor+Player	SkiaSharp	3.119.0.0
 Diagnostics+Editor+KNE.Analysis+KNE.Projects+Player+Runtime.Contracts+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Shaders.Compiler+Tests	System.Collections	11.0.0.0
 Editor+Player+Tests	System.Collections.Concurrent	11.0.0.0
-Editor+Player	System.Collections.Immutable	11.0.0.0
+Editor+Player+Runtime.Contracts+Tests	System.Collections.Immutable	11.0.0.0
 Editor+Player	System.ComponentModel	11.0.0.0
 Editor+Player+Tests	System.ComponentModel.Primitives	11.0.0.0
 Editor+Player+Tests	System.ComponentModel.TypeConverter	11.0.0.0
@@ -67,7 +67,7 @@ Editor+Player+Tests	System.Security.Principal.Windows	11.0.0.0
 Editor+Player	System.Speech	10.0.0.14
 Editor+Player+Tests	System.Text.Encoding.Extensions	11.0.0.0
 Editor+Player+Tests	System.Text.Encodings.Web	11.0.0.0
-Editor+KNE.Analysis+KNE.Projects+Player+Scripting.Compiler+Scripting.Graph+Tests	System.Text.Json	11.0.0.0
+Editor+KNE.Analysis+KNE.Projects+Player+Runtime.Contracts+Scripting.Compiler+Scripting.Graph+Tests	System.Text.Json	11.0.0.0
 Editor+KNE.Analysis+Player+Scripting.Graph+Shaders.Compiler+Tests	System.Text.RegularExpressions	11.0.0.0
 Diagnostics+Editor+Player+Tests	System.Threading	11.0.0.0
 Editor+Player+Tests	System.Threading.Channels	11.0.0.0

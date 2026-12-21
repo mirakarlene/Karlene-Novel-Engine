@@ -318,6 +318,8 @@ Tests	DiagnosticsContractTests.cs	System.Text.Json
 Tests	DiagnosticsContractTests.cs	System.Threading.Tasks.Parallel
 Tests	DiagnosticsContractTests.cs	xunit.assert
 Tests	DiagnosticsContractTests.cs	xunit.core
+Runtime.Contracts	DialogueJournalSnapshot.cs	System.Runtime
+Runtime.Contracts	DialogueJournalSnapshot.cs	System.Text.Json
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationCore
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationFramework
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	System.Runtime
@@ -1185,6 +1187,7 @@ Tests	GraphicsFramePacingRegressionTests.cs	System.Linq
 Tests	GraphicsFramePacingRegressionTests.cs	System.Runtime
 Tests	GraphicsFramePacingRegressionTests.cs	xunit.assert
 Tests	GraphicsFramePacingRegressionTests.cs	xunit.core
+Runtime.Contracts	IRuntimeSession.cs	System.Runtime
 Tests	ImportReviewUiTests.cs	ICSharpCode.AvalonEdit
 Tests	ImportReviewUiTests.cs	PresentationCore
 Tests	ImportReviewUiTests.cs	PresentationFramework
@@ -1564,6 +1567,8 @@ Tests	Phase2/VisualLuaCompilerTests.cs	System.Linq
 Tests	Phase2/VisualLuaCompilerTests.cs	System.Runtime
 Tests	Phase2/VisualLuaCompilerTests.cs	xunit.assert
 Tests	Phase2/VisualLuaCompilerTests.cs	xunit.core
+Tests	Phase3/DeterministicSession.cs	System.Runtime
+Tests	Phase3/DeterministicSession.cs	System.Text.Json
 Tests	Phase3/PublicSessionTests.cs	System.Collections
 Tests	Phase3/PublicSessionTests.cs	System.Runtime
 Tests	Phase3/PublicSessionTests.cs	System.Text.Json
@@ -1584,6 +1589,14 @@ Tests	Phase3/SessionTrace.cs	System.Runtime
 Tests	Phase3/SessionTrace.cs	System.Text.Encodings.Web
 Tests	Phase3/SessionTrace.cs	System.Text.Json
 Tests	Phase3/SessionTrace.cs	xunit.assert
+Tests	Phase3/SnapshotTests.cs	PresentationFramework
+Tests	Phase3/SnapshotTests.cs	System.Collections
+Tests	Phase3/SnapshotTests.cs	System.Collections.Immutable
+Tests	Phase3/SnapshotTests.cs	System.Runtime
+Tests	Phase3/SnapshotTests.cs	System.Runtime.Loader
+Tests	Phase3/SnapshotTests.cs	System.Text.Json
+Tests	Phase3/SnapshotTests.cs	xunit.assert
+Tests	Phase3/SnapshotTests.cs	xunit.core
 Tests	Phase3/WireSession.cs	System.Diagnostics.Process
 Tests	Phase3/WireSession.cs	System.Memory
 Tests	Phase3/WireSession.cs	System.Runtime
@@ -2445,7 +2458,6 @@ Editor+Player	Runtime/LuaRuntime.cs	System.Threading.Tasks.Parallel
 Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Collections
 Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Linq
 Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Runtime
-Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Text.Json
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs	System.Runtime
 Editor+Player	Runtime/Narrative/NarrativeModels.cs	PresentationCore
 Editor+Player	Runtime/Narrative/NarrativeModels.cs	System.Runtime
@@ -2590,6 +2602,13 @@ Editor+Player	Runtime/State/SceneVisuals.Screens.cs	System.Runtime
 Editor+Player	Runtime/State/SceneVisuals.cs	System.Collections
 Editor+Player	Runtime/State/SceneVisuals.cs	System.Runtime
 Editor+Player	Runtime/State/SceneVisuals.cs	System.Text.Json
+Editor+Player	Runtime/State/SessionAdapters.cs	System.Collections.Immutable
+Editor+Player	Runtime/State/SessionAdapters.cs	System.Runtime
+Editor+Player	Runtime/State/SessionAdapters.cs	System.Text.Json
+Editor+Player	Runtime/State/SessionProjection.cs	System.Collections.Immutable
+Editor+Player	Runtime/State/SessionProjection.cs	System.Linq
+Editor+Player	Runtime/State/SessionProjection.cs	System.Runtime
+Editor+Player	Runtime/State/SessionProjection.cs	System.Text.Json
 Editor+Player	Runtime/TriggerSettings.cs	System.Collections
 Editor+Player	Runtime/TriggerSettings.cs	System.Linq
 Editor+Player	Runtime/TriggerSettings.cs	System.Runtime
@@ -2629,6 +2648,9 @@ Tests	RuntimePreviewDiagnosticsTests.cs	xunit.assert
 Tests	RuntimePreviewDiagnosticsTests.cs	xunit.core
 Diagnostics	RuntimeProfile.cs	System.Diagnostics.Tracing
 Diagnostics	RuntimeProfile.cs	System.Runtime
+Runtime.Contracts	RuntimeSnapshot.cs	System.Collections.Immutable
+Runtime.Contracts	RuntimeSnapshot.cs	System.Runtime
+Runtime.Contracts	RuntimeSnapshot.cs	System.Text.Json
 Tests	SceneAssetCacheTests.cs	PresentationCore
 Tests	SceneAssetCacheTests.cs	System.Collections
 Tests	SceneAssetCacheTests.cs	System.Linq
@@ -2780,6 +2802,7 @@ Tests	ScriptProtectionTests.cs	System.Security.Cryptography
 Tests	ScriptProtectionTests.cs	System.Text.Encoding.Extensions
 Tests	ScriptProtectionTests.cs	xunit.assert
 Tests	ScriptProtectionTests.cs	xunit.core
+Runtime.Contracts	SessionValues.cs	System.Text.Json
 Tests	SettingsAndEditorTests.cs	System.Collections
 Tests	SettingsAndEditorTests.cs	System.Diagnostics.Process
 Tests	SettingsAndEditorTests.cs	System.Runtime

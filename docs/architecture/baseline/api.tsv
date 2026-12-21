@@ -294,30 +294,30 @@ Editor+Player	KNE.AppearanceEditor	Public	Method	void KNE.AppearanceEditor.Initi
 Editor+Player	KNE.AppearanceEditor	Public	Method	void KNE.AppearanceEditor.MoveSelected(System.Double, System.Double)
 Editor+Player	KNE.AppearanceEditor	Public	Property	KNE.AppearanceDocument? KNE.AppearanceEditor.Document
 Editor+Player	KNE.AppearanceEditor	Public	Property	System.Boolean KNE.AppearanceEditor.IsDirty
-Editor+Player	KNE.AudioChannelState	Public	Method	KNE.AudioChannelState KNE.AudioChannelState.<Clone>$()
-Editor+Player	KNE.AudioChannelState	Public	Method	KNE.AudioChannelState.AudioChannelState(System.String, System.String?, System.Boolean, System.Double, System.Int64)
-Editor+Player	KNE.AudioChannelState	Public	Method	System.Boolean KNE.AudioChannelState.Equals(KNE.AudioChannelState?)
-Editor+Player	KNE.AudioChannelState	Public	Method	System.Boolean KNE.AudioChannelState.Loop.get
-Editor+Player	KNE.AudioChannelState	Public	Method	System.Double KNE.AudioChannelState.Volume.get
-Editor+Player	KNE.AudioChannelState	Public	Method	System.Int64 KNE.AudioChannelState.Version.get
-Editor+Player	KNE.AudioChannelState	Public	Method	System.String KNE.AudioChannelState.Channel.get
-Editor+Player	KNE.AudioChannelState	Public	Method	System.String? KNE.AudioChannelState.Path.get
-Editor+Player	KNE.AudioChannelState	Public	Method	override System.Boolean KNE.AudioChannelState.Equals(System.Object?)
-Editor+Player	KNE.AudioChannelState	Public	Method	override System.Int32 KNE.AudioChannelState.GetHashCode()
-Editor+Player	KNE.AudioChannelState	Public	Method	override System.String KNE.AudioChannelState.ToString()
-Editor+Player	KNE.AudioChannelState	Public	Method	static System.Boolean KNE.AudioChannelState.operator !=(KNE.AudioChannelState?, KNE.AudioChannelState?)
-Editor+Player	KNE.AudioChannelState	Public	Method	static System.Boolean KNE.AudioChannelState.operator ==(KNE.AudioChannelState?, KNE.AudioChannelState?)
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Channel.init
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Deconstruct(out System.String, out System.String?, out System.Boolean, out System.Double, out System.Int64)
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Loop.init
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Path.init
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Version.init
-Editor+Player	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Volume.init
-Editor+Player	KNE.AudioChannelState	Public	Property	System.Boolean KNE.AudioChannelState.Loop
-Editor+Player	KNE.AudioChannelState	Public	Property	System.Double KNE.AudioChannelState.Volume
-Editor+Player	KNE.AudioChannelState	Public	Property	System.Int64 KNE.AudioChannelState.Version
-Editor+Player	KNE.AudioChannelState	Public	Property	System.String KNE.AudioChannelState.Channel
-Editor+Player	KNE.AudioChannelState	Public	Property	System.String? KNE.AudioChannelState.Path
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	KNE.AudioChannelState KNE.AudioChannelState.<Clone>$()
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	KNE.AudioChannelState.AudioChannelState(System.String, System.String?, System.Boolean, System.Double, System.Int64)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.Boolean KNE.AudioChannelState.Equals(KNE.AudioChannelState?)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.Boolean KNE.AudioChannelState.Loop.get
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.Double KNE.AudioChannelState.Volume.get
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.Int64 KNE.AudioChannelState.Version.get
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.String KNE.AudioChannelState.Channel.get
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	System.String? KNE.AudioChannelState.Path.get
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	override System.Boolean KNE.AudioChannelState.Equals(System.Object?)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	override System.Int32 KNE.AudioChannelState.GetHashCode()
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	override System.String KNE.AudioChannelState.ToString()
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	static System.Boolean KNE.AudioChannelState.operator !=(KNE.AudioChannelState?, KNE.AudioChannelState?)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	static System.Boolean KNE.AudioChannelState.operator ==(KNE.AudioChannelState?, KNE.AudioChannelState?)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Channel.init
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Deconstruct(out System.String, out System.String?, out System.Boolean, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Loop.init
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Path.init
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Version.init
+Runtime.Contracts	KNE.AudioChannelState	Public	Method	void KNE.AudioChannelState.Volume.init
+Runtime.Contracts	KNE.AudioChannelState	Public	Property	System.Boolean KNE.AudioChannelState.Loop
+Runtime.Contracts	KNE.AudioChannelState	Public	Property	System.Double KNE.AudioChannelState.Volume
+Runtime.Contracts	KNE.AudioChannelState	Public	Property	System.Int64 KNE.AudioChannelState.Version
+Runtime.Contracts	KNE.AudioChannelState	Public	Property	System.String KNE.AudioChannelState.Channel
+Runtime.Contracts	KNE.AudioChannelState	Public	Property	System.String? KNE.AudioChannelState.Path
 Editor+Player	KNE.BlockAccessibility	Public	Field	static readonly System.Windows.DependencyProperty KNE.BlockAccessibility.CategoryProperty
 Editor+Player	KNE.BlockAccessibility	Public	Field	static readonly System.Windows.DependencyProperty KNE.BlockAccessibility.ModeProperty
 Editor+Player	KNE.BlockAccessibility	Public	Method	static KNE.CategoryPresentation KNE.BlockAccessibility.Presentation(System.String, System.String)
@@ -586,30 +586,30 @@ Editor+Player	KNE.CharacterProfile	Public	Method	void KNE.CharacterProfile.Valid
 Editor+Player	KNE.ChoiceOptionButton	Protected	Method	override void KNE.ChoiceOptionButton.OnClick()
 Editor+Player	KNE.ChoiceOptionButton	Public	Method	System.Boolean KNE.ChoiceOptionButton.IsAvailable.get
 Editor+Player	KNE.ChoiceOptionButton	Public	Property	System.Boolean KNE.ChoiceOptionButton.IsAvailable
-Editor+Player	KNE.ChoiceOptionState	Public	Method	KNE.ChoiceOptionState KNE.ChoiceOptionState.<Clone>$()
-Editor+Player	KNE.ChoiceOptionState	Public	Method	KNE.ChoiceOptionState.ChoiceOptionState(System.String, System.Boolean, System.String, System.String, System.String)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.Boolean KNE.ChoiceOptionState.Equals(KNE.ChoiceOptionState?)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.Boolean KNE.ChoiceOptionState.IsEnabled.get
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Effect.get
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Hint.get
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.HintPlacement.get
-Editor+Player	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Text.get
-Editor+Player	KNE.ChoiceOptionState	Public	Method	override System.Boolean KNE.ChoiceOptionState.Equals(System.Object?)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	override System.Int32 KNE.ChoiceOptionState.GetHashCode()
-Editor+Player	KNE.ChoiceOptionState	Public	Method	override System.String KNE.ChoiceOptionState.ToString()
-Editor+Player	KNE.ChoiceOptionState	Public	Method	static System.Boolean KNE.ChoiceOptionState.operator !=(KNE.ChoiceOptionState?, KNE.ChoiceOptionState?)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	static System.Boolean KNE.ChoiceOptionState.operator ==(KNE.ChoiceOptionState?, KNE.ChoiceOptionState?)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Deconstruct(out System.String, out System.Boolean, out System.String, out System.String, out System.String)
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Effect.init
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Hint.init
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.HintPlacement.init
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.IsEnabled.init
-Editor+Player	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Text.init
-Editor+Player	KNE.ChoiceOptionState	Public	Property	System.Boolean KNE.ChoiceOptionState.IsEnabled
-Editor+Player	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Effect
-Editor+Player	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Hint
-Editor+Player	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.HintPlacement
-Editor+Player	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Text
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	KNE.ChoiceOptionState KNE.ChoiceOptionState.<Clone>$()
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	KNE.ChoiceOptionState.ChoiceOptionState(System.String, System.Boolean, System.String, System.String, System.String)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.Boolean KNE.ChoiceOptionState.Equals(KNE.ChoiceOptionState?)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.Boolean KNE.ChoiceOptionState.IsEnabled.get
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Effect.get
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Hint.get
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.HintPlacement.get
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	System.String KNE.ChoiceOptionState.Text.get
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	override System.Boolean KNE.ChoiceOptionState.Equals(System.Object?)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	override System.Int32 KNE.ChoiceOptionState.GetHashCode()
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	override System.String KNE.ChoiceOptionState.ToString()
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	static System.Boolean KNE.ChoiceOptionState.operator !=(KNE.ChoiceOptionState?, KNE.ChoiceOptionState?)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	static System.Boolean KNE.ChoiceOptionState.operator ==(KNE.ChoiceOptionState?, KNE.ChoiceOptionState?)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Deconstruct(out System.String, out System.Boolean, out System.String, out System.String, out System.String)
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Effect.init
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Hint.init
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.HintPlacement.init
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.IsEnabled.init
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Method	void KNE.ChoiceOptionState.Text.init
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Property	System.Boolean KNE.ChoiceOptionState.IsEnabled
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Effect
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Hint
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.HintPlacement
+Runtime.Contracts	KNE.ChoiceOptionState	Public	Property	System.String KNE.ChoiceOptionState.Text
 Scripting.Graph	KNE.ChoicePlacement	Public	Field	KNE.ChoicePlacement.AboveCenter
 Scripting.Graph	KNE.ChoicePlacement	Public	Field	KNE.ChoicePlacement.Dialogue
 Scripting.Graph	KNE.ChoicePlacement	Public	Method	KNE.ChoicePlacement.ChoicePlacement()
@@ -676,24 +676,24 @@ Scripting.Graph	KNE.ChoiceTextAlignment	Public	Field	KNE.ChoiceTextAlignment.Lef
 Scripting.Graph	KNE.ChoiceTextAlignment	Public	Field	KNE.ChoiceTextAlignment.Right
 Scripting.Graph	KNE.ChoiceTextAlignment	Public	Method	KNE.ChoiceTextAlignment.ChoiceTextAlignment()
 Editor+Player	KNE.ChoiceTimerPresenter	Public	Method	KNE.ChoiceTimerPresenter.ChoiceTimerPresenter()
-Editor+Player	KNE.ChoiceTimerState	Public	Method	KNE.ChoiceTimerState KNE.ChoiceTimerState.<Clone>$()
-Editor+Player	KNE.ChoiceTimerState	Public	Method	KNE.ChoiceTimerState.ChoiceTimerState(System.Double, System.Double, System.String)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	System.Boolean KNE.ChoiceTimerState.Equals(KNE.ChoiceTimerState?)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	System.Double KNE.ChoiceTimerState.RemainingSeconds.get
-Editor+Player	KNE.ChoiceTimerState	Public	Method	System.Double KNE.ChoiceTimerState.Seconds.get
-Editor+Player	KNE.ChoiceTimerState	Public	Method	System.String KNE.ChoiceTimerState.Display.get
-Editor+Player	KNE.ChoiceTimerState	Public	Method	override System.Boolean KNE.ChoiceTimerState.Equals(System.Object?)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	override System.Int32 KNE.ChoiceTimerState.GetHashCode()
-Editor+Player	KNE.ChoiceTimerState	Public	Method	override System.String KNE.ChoiceTimerState.ToString()
-Editor+Player	KNE.ChoiceTimerState	Public	Method	static System.Boolean KNE.ChoiceTimerState.operator !=(KNE.ChoiceTimerState?, KNE.ChoiceTimerState?)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	static System.Boolean KNE.ChoiceTimerState.operator ==(KNE.ChoiceTimerState?, KNE.ChoiceTimerState?)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Deconstruct(out System.Double, out System.Double, out System.String)
-Editor+Player	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Display.init
-Editor+Player	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.RemainingSeconds.init
-Editor+Player	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Seconds.init
-Editor+Player	KNE.ChoiceTimerState	Public	Property	System.Double KNE.ChoiceTimerState.RemainingSeconds
-Editor+Player	KNE.ChoiceTimerState	Public	Property	System.Double KNE.ChoiceTimerState.Seconds
-Editor+Player	KNE.ChoiceTimerState	Public	Property	System.String KNE.ChoiceTimerState.Display
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	KNE.ChoiceTimerState KNE.ChoiceTimerState.<Clone>$()
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	KNE.ChoiceTimerState.ChoiceTimerState(System.Double, System.Double, System.String)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	System.Boolean KNE.ChoiceTimerState.Equals(KNE.ChoiceTimerState?)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	System.Double KNE.ChoiceTimerState.RemainingSeconds.get
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	System.Double KNE.ChoiceTimerState.Seconds.get
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	System.String KNE.ChoiceTimerState.Display.get
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	override System.Boolean KNE.ChoiceTimerState.Equals(System.Object?)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	override System.Int32 KNE.ChoiceTimerState.GetHashCode()
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	override System.String KNE.ChoiceTimerState.ToString()
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	static System.Boolean KNE.ChoiceTimerState.operator !=(KNE.ChoiceTimerState?, KNE.ChoiceTimerState?)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	static System.Boolean KNE.ChoiceTimerState.operator ==(KNE.ChoiceTimerState?, KNE.ChoiceTimerState?)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Deconstruct(out System.Double, out System.Double, out System.String)
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Display.init
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.RemainingSeconds.init
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Method	void KNE.ChoiceTimerState.Seconds.init
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Property	System.Double KNE.ChoiceTimerState.RemainingSeconds
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Property	System.Double KNE.ChoiceTimerState.Seconds
+Runtime.Contracts	KNE.ChoiceTimerState	Public	Property	System.String KNE.ChoiceTimerState.Display
 Editor+Player	KNE.ColorVisionFilter	Public	Method	static System.Windows.Media.Color KNE.ColorVisionFilter.Transform(System.Windows.Media.Color, System.String)
 Scripting.Graph	KNE.CommandCatalog	Public	Method	static System.Boolean KNE.CommandCatalog.IsCalculation(KNE.ScriptNodeKind)
 Scripting.Graph	KNE.CommandCatalog	Public	Method	static System.Boolean KNE.CommandCatalog.IsCategory(System.String)
@@ -859,86 +859,86 @@ Editor+Player	KNE.DebugSnapshot	Public	Property	KNE.PreviewLocation? KNE.DebugSn
 Editor+Player	KNE.DebugSnapshot	Public	Property	System.Boolean KNE.DebugSnapshot.Paused
 Editor+Player	KNE.DebugSnapshot	Public	Property	System.String KNE.DebugSnapshot.Status
 Editor+Player	KNE.DebugSnapshot	Public	Property	System.Text.Json.JsonElement KNE.DebugSnapshot.Variables
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	KNE.DialogueHistoryEntry KNE.DialogueHistoryEntry.<Clone>$()
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	KNE.DialogueHistoryEntry.DialogueHistoryEntry(System.Int64, System.String, System.String, System.Boolean, System.Boolean)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.Choice.get
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.Equals(KNE.DialogueHistoryEntry?)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.RolledBack.get
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.Int64 KNE.DialogueHistoryEntry.Id.get
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.String KNE.DialogueHistoryEntry.Speaker.get
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	System.String KNE.DialogueHistoryEntry.Text.get
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	override System.Boolean KNE.DialogueHistoryEntry.Equals(System.Object?)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	override System.Int32 KNE.DialogueHistoryEntry.GetHashCode()
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	override System.String KNE.DialogueHistoryEntry.ToString()
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	static System.Boolean KNE.DialogueHistoryEntry.operator !=(KNE.DialogueHistoryEntry?, KNE.DialogueHistoryEntry?)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	static System.Boolean KNE.DialogueHistoryEntry.operator ==(KNE.DialogueHistoryEntry?, KNE.DialogueHistoryEntry?)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Choice.init
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Deconstruct(out System.Int64, out System.String, out System.String, out System.Boolean, out System.Boolean)
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Id.init
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.RolledBack.init
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Speaker.init
-Editor+Player	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Text.init
-Editor+Player	KNE.DialogueHistoryEntry	Public	Property	System.Boolean KNE.DialogueHistoryEntry.Choice
-Editor+Player	KNE.DialogueHistoryEntry	Public	Property	System.Boolean KNE.DialogueHistoryEntry.RolledBack
-Editor+Player	KNE.DialogueHistoryEntry	Public	Property	System.Int64 KNE.DialogueHistoryEntry.Id
-Editor+Player	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Speaker
-Editor+Player	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Text
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalPosition.<Clone>$()
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition.DialogueJournalPosition(System.Int64, System.Int32)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	System.Boolean KNE.DialogueJournalPosition.Equals(KNE.DialogueJournalPosition?)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	System.Int32 KNE.DialogueJournalPosition.Limit.get
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	System.Int64 KNE.DialogueJournalPosition.Id.get
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	override System.Boolean KNE.DialogueJournalPosition.Equals(System.Object?)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	override System.Int32 KNE.DialogueJournalPosition.GetHashCode()
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	override System.String KNE.DialogueJournalPosition.ToString()
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	static System.Boolean KNE.DialogueJournalPosition.operator !=(KNE.DialogueJournalPosition?, KNE.DialogueJournalPosition?)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	static System.Boolean KNE.DialogueJournalPosition.operator ==(KNE.DialogueJournalPosition?, KNE.DialogueJournalPosition?)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Deconstruct(out System.Int64, out System.Int32)
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Id.init
-Editor+Player	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Limit.init
-Editor+Player	KNE.DialogueJournalPosition	Public	Property	System.Int32 KNE.DialogueJournalPosition.Limit
-Editor+Player	KNE.DialogueJournalPosition	Public	Property	System.Int64 KNE.DialogueJournalPosition.Id
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalSnapshot.Position.get
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot KNE.DialogueJournalSnapshot.<Clone>$()
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot.DialogueJournalSnapshot(KNE.DialogueJournalPosition, System.Int64, System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry>)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	System.Boolean KNE.DialogueJournalSnapshot.Equals(KNE.DialogueJournalSnapshot?)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry> KNE.DialogueJournalSnapshot.Entries.get
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	System.Int32 KNE.DialogueJournalSnapshot.Limit.get
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	System.Int64 KNE.DialogueJournalSnapshot.LastId.get
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	override System.Boolean KNE.DialogueJournalSnapshot.Equals(System.Object?)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	override System.Int32 KNE.DialogueJournalSnapshot.GetHashCode()
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	override System.String KNE.DialogueJournalSnapshot.ToString()
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	static System.Boolean KNE.DialogueJournalSnapshot.operator !=(KNE.DialogueJournalSnapshot?, KNE.DialogueJournalSnapshot?)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	static System.Boolean KNE.DialogueJournalSnapshot.operator ==(KNE.DialogueJournalSnapshot?, KNE.DialogueJournalSnapshot?)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Deconstruct(out KNE.DialogueJournalPosition, out System.Int64, out System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry>)
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Entries.init
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.LastId.init
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Position.init
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Property	KNE.DialogueJournalPosition KNE.DialogueJournalSnapshot.Position
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry> KNE.DialogueJournalSnapshot.Entries
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Property	System.Int32 KNE.DialogueJournalSnapshot.Limit
-Editor+Player	KNE.DialogueJournalSnapshot	Public	Property	System.Int64 KNE.DialogueJournalSnapshot.LastId
-Editor+Player	KNE.DialogueReveal	Public	Method	KNE.DialogueReveal KNE.DialogueReveal.<Clone>$()
-Editor+Player	KNE.DialogueReveal	Public	Method	KNE.DialogueReveal.DialogueReveal(System.Int32, System.Int32, System.Double, System.Boolean)
-Editor+Player	KNE.DialogueReveal	Public	Method	System.Boolean KNE.DialogueReveal.Equals(KNE.DialogueReveal?)
-Editor+Player	KNE.DialogueReveal	Public	Method	System.Boolean KNE.DialogueReveal.FromEnd.get
-Editor+Player	KNE.DialogueReveal	Public	Method	System.Double KNE.DialogueReveal.Duration.get
-Editor+Player	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.First.get
-Editor+Player	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.Last.get
-Editor+Player	KNE.DialogueReveal	Public	Method	override System.Boolean KNE.DialogueReveal.Equals(System.Object?)
-Editor+Player	KNE.DialogueReveal	Public	Method	override System.Int32 KNE.DialogueReveal.GetHashCode()
-Editor+Player	KNE.DialogueReveal	Public	Method	override System.String KNE.DialogueReveal.ToString()
-Editor+Player	KNE.DialogueReveal	Public	Method	static System.Boolean KNE.DialogueReveal.operator !=(KNE.DialogueReveal?, KNE.DialogueReveal?)
-Editor+Player	KNE.DialogueReveal	Public	Method	static System.Boolean KNE.DialogueReveal.operator ==(KNE.DialogueReveal?, KNE.DialogueReveal?)
-Editor+Player	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Deconstruct(out System.Int32, out System.Int32, out System.Double, out System.Boolean)
-Editor+Player	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Duration.init
-Editor+Player	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.First.init
-Editor+Player	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.FromEnd.init
-Editor+Player	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Last.init
-Editor+Player	KNE.DialogueReveal	Public	Property	System.Boolean KNE.DialogueReveal.FromEnd
-Editor+Player	KNE.DialogueReveal	Public	Property	System.Double KNE.DialogueReveal.Duration
-Editor+Player	KNE.DialogueReveal	Public	Property	System.Int32 KNE.DialogueReveal.First
-Editor+Player	KNE.DialogueReveal	Public	Property	System.Int32 KNE.DialogueReveal.Last
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	KNE.DialogueHistoryEntry KNE.DialogueHistoryEntry.<Clone>$()
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	KNE.DialogueHistoryEntry.DialogueHistoryEntry(System.Int64, System.String, System.String, System.Boolean, System.Boolean)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.Choice.get
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.Equals(KNE.DialogueHistoryEntry?)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.Boolean KNE.DialogueHistoryEntry.RolledBack.get
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.Int64 KNE.DialogueHistoryEntry.Id.get
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.String KNE.DialogueHistoryEntry.Speaker.get
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	System.String KNE.DialogueHistoryEntry.Text.get
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	override System.Boolean KNE.DialogueHistoryEntry.Equals(System.Object?)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	override System.Int32 KNE.DialogueHistoryEntry.GetHashCode()
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	override System.String KNE.DialogueHistoryEntry.ToString()
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	static System.Boolean KNE.DialogueHistoryEntry.operator !=(KNE.DialogueHistoryEntry?, KNE.DialogueHistoryEntry?)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	static System.Boolean KNE.DialogueHistoryEntry.operator ==(KNE.DialogueHistoryEntry?, KNE.DialogueHistoryEntry?)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Choice.init
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Deconstruct(out System.Int64, out System.String, out System.String, out System.Boolean, out System.Boolean)
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Id.init
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.RolledBack.init
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Speaker.init
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Method	void KNE.DialogueHistoryEntry.Text.init
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.Boolean KNE.DialogueHistoryEntry.Choice
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.Boolean KNE.DialogueHistoryEntry.RolledBack
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.Int64 KNE.DialogueHistoryEntry.Id
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Speaker
+Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Text
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalPosition.<Clone>$()
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition.DialogueJournalPosition(System.Int64, System.Int32)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	System.Boolean KNE.DialogueJournalPosition.Equals(KNE.DialogueJournalPosition?)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	System.Int32 KNE.DialogueJournalPosition.Limit.get
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	System.Int64 KNE.DialogueJournalPosition.Id.get
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	override System.Boolean KNE.DialogueJournalPosition.Equals(System.Object?)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	override System.Int32 KNE.DialogueJournalPosition.GetHashCode()
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	override System.String KNE.DialogueJournalPosition.ToString()
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	static System.Boolean KNE.DialogueJournalPosition.operator !=(KNE.DialogueJournalPosition?, KNE.DialogueJournalPosition?)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	static System.Boolean KNE.DialogueJournalPosition.operator ==(KNE.DialogueJournalPosition?, KNE.DialogueJournalPosition?)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Deconstruct(out System.Int64, out System.Int32)
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Id.init
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Limit.init
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Property	System.Int32 KNE.DialogueJournalPosition.Limit
+Runtime.Contracts	KNE.DialogueJournalPosition	Public	Property	System.Int64 KNE.DialogueJournalPosition.Id
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalSnapshot.Position.get
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot KNE.DialogueJournalSnapshot.<Clone>$()
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot.DialogueJournalSnapshot(KNE.DialogueJournalPosition, System.Int64, System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry>)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	System.Boolean KNE.DialogueJournalSnapshot.Equals(KNE.DialogueJournalSnapshot?)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry> KNE.DialogueJournalSnapshot.Entries.get
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	System.Int32 KNE.DialogueJournalSnapshot.Limit.get
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	System.Int64 KNE.DialogueJournalSnapshot.LastId.get
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	override System.Boolean KNE.DialogueJournalSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	override System.Int32 KNE.DialogueJournalSnapshot.GetHashCode()
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	override System.String KNE.DialogueJournalSnapshot.ToString()
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	static System.Boolean KNE.DialogueJournalSnapshot.operator !=(KNE.DialogueJournalSnapshot?, KNE.DialogueJournalSnapshot?)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	static System.Boolean KNE.DialogueJournalSnapshot.operator ==(KNE.DialogueJournalSnapshot?, KNE.DialogueJournalSnapshot?)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Deconstruct(out KNE.DialogueJournalPosition, out System.Int64, out System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry>)
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Entries.init
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.LastId.init
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	void KNE.DialogueJournalSnapshot.Position.init
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Property	KNE.DialogueJournalPosition KNE.DialogueJournalSnapshot.Position
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry> KNE.DialogueJournalSnapshot.Entries
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Property	System.Int32 KNE.DialogueJournalSnapshot.Limit
+Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Property	System.Int64 KNE.DialogueJournalSnapshot.LastId
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	KNE.DialogueReveal KNE.DialogueReveal.<Clone>$()
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	KNE.DialogueReveal.DialogueReveal(System.Int32, System.Int32, System.Double, System.Boolean)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Boolean KNE.DialogueReveal.Equals(KNE.DialogueReveal?)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Boolean KNE.DialogueReveal.FromEnd.get
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Double KNE.DialogueReveal.Duration.get
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.First.get
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	System.Int32 KNE.DialogueReveal.Last.get
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.Boolean KNE.DialogueReveal.Equals(System.Object?)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.Int32 KNE.DialogueReveal.GetHashCode()
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	override System.String KNE.DialogueReveal.ToString()
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	static System.Boolean KNE.DialogueReveal.operator !=(KNE.DialogueReveal?, KNE.DialogueReveal?)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	static System.Boolean KNE.DialogueReveal.operator ==(KNE.DialogueReveal?, KNE.DialogueReveal?)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Deconstruct(out System.Int32, out System.Int32, out System.Double, out System.Boolean)
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Duration.init
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.First.init
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.FromEnd.init
+Runtime.Contracts	KNE.DialogueReveal	Public	Method	void KNE.DialogueReveal.Last.init
+Runtime.Contracts	KNE.DialogueReveal	Public	Property	System.Boolean KNE.DialogueReveal.FromEnd
+Runtime.Contracts	KNE.DialogueReveal	Public	Property	System.Double KNE.DialogueReveal.Duration
+Runtime.Contracts	KNE.DialogueReveal	Public	Property	System.Int32 KNE.DialogueReveal.First
+Runtime.Contracts	KNE.DialogueReveal	Public	Property	System.Int32 KNE.DialogueReveal.Last
 Editor+Player	KNE.DialogueTheme	Public	Method	KNE.DialogueTheme.DialogueTheme()
 Editor+Player	KNE.DialogueTheme	Public	Method	System.Int32 KNE.DialogueTheme.CornerRadius.get
 Editor+Player	KNE.DialogueTheme	Public	Method	System.Int32 KNE.DialogueTheme.FontSize.get
@@ -2260,6 +2260,14 @@ Editor+Player	KNE.IPluginContext	Public	Property	KNE.PluginApi KNE.IPluginContex
 Editor+Player	KNE.IPluginContext	Public	Property	System.String KNE.IPluginContext.ProjectDirectory
 Editor+Player	KNE.IPluginContext	Public	Property	System.Threading.CancellationToken KNE.IPluginContext.CancellationToken
 Editor+Player	KNE.IPluginScreenView	Public	Method	void KNE.IPluginScreenView.UpdateState(System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.IRuntimePluginInput	Public	Method	System.Threading.Tasks.Task KNE.IRuntimePluginInput.NotifyPluginInputAsync(KNE.PluginInput, System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimePluginInput	Public	Method	System.Threading.Tasks.Task<System.Boolean> KNE.IRuntimePluginInput.InterceptInputAsync(KNE.PluginInput, System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimeSession	Public	Method	KNE.RuntimeSnapshot KNE.IRuntimeSession.Snapshot.get
+Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task KNE.IRuntimeSession.ExecuteAsync(KNE.SessionCommand, System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task KNE.IRuntimeSession.RestoreAsync(KNE.SessionCheckpoint, System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task<KNE.SessionCheckpoint> KNE.IRuntimeSession.CaptureCheckpointAsync(System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task<KNE.SessionCheckpoint> KNE.IRuntimeSession.GetCheckpointAsync(System.Threading.CancellationToken)
+Runtime.Contracts	KNE.IRuntimeSession	Public	Property	KNE.RuntimeSnapshot KNE.IRuntimeSession.Snapshot
 Editor+Player	KNE.ImportReviewWindow	Public	Method	KNE.ImportReviewWindow.ImportReviewWindow(KNE.ScriptImportResult, System.String)
 Editor+Player	KNE.ImportReviewWindow	Public	Method	System.String KNE.ImportReviewWindow.EditedCode.get
 Editor+Player	KNE.ImportReviewWindow	Public	Method	void KNE.ImportReviewWindow.InitializeComponent()
@@ -3314,18 +3322,18 @@ Editor+Player	KNE.PluginGameScreen	Public	Method	void KNE.PluginGameScreen.Decon
 Editor+Player	KNE.PluginGameScreen	Public	Method	void KNE.PluginGameScreen.Id.init
 Editor+Player	KNE.PluginGameScreen	Public	Property	System.Func<System.Text.Json.JsonElement, System.Windows.FrameworkElement> KNE.PluginGameScreen.Create
 Editor+Player	KNE.PluginGameScreen	Public	Property	System.String KNE.PluginGameScreen.Id
-Editor+Player	KNE.PluginInput	Public	Method	KNE.PluginInput.PluginInput(System.String, System.String, System.Double, System.Double)
-Editor+Player	KNE.PluginInput	Public	Method	System.Boolean KNE.PluginInput.Handled.get
-Editor+Player	KNE.PluginInput	Public	Method	System.Double KNE.PluginInput.X.get
-Editor+Player	KNE.PluginInput	Public	Method	System.Double KNE.PluginInput.Y.get
-Editor+Player	KNE.PluginInput	Public	Method	System.String KNE.PluginInput.Key.get
-Editor+Player	KNE.PluginInput	Public	Method	System.String KNE.PluginInput.Kind.get
-Editor+Player	KNE.PluginInput	Public	Method	void KNE.PluginInput.Handled.set
-Editor+Player	KNE.PluginInput	Public	Property	System.Boolean KNE.PluginInput.Handled
-Editor+Player	KNE.PluginInput	Public	Property	System.Double KNE.PluginInput.X
-Editor+Player	KNE.PluginInput	Public	Property	System.Double KNE.PluginInput.Y
-Editor+Player	KNE.PluginInput	Public	Property	System.String KNE.PluginInput.Key
-Editor+Player	KNE.PluginInput	Public	Property	System.String KNE.PluginInput.Kind
+Runtime.Contracts	KNE.PluginInput	Public	Method	KNE.PluginInput.PluginInput(System.String, System.String, System.Double, System.Double)
+Runtime.Contracts	KNE.PluginInput	Public	Method	System.Boolean KNE.PluginInput.Handled.get
+Runtime.Contracts	KNE.PluginInput	Public	Method	System.Double KNE.PluginInput.X.get
+Runtime.Contracts	KNE.PluginInput	Public	Method	System.Double KNE.PluginInput.Y.get
+Runtime.Contracts	KNE.PluginInput	Public	Method	System.String KNE.PluginInput.Key.get
+Runtime.Contracts	KNE.PluginInput	Public	Method	System.String KNE.PluginInput.Kind.get
+Runtime.Contracts	KNE.PluginInput	Public	Method	void KNE.PluginInput.Handled.set
+Runtime.Contracts	KNE.PluginInput	Public	Property	System.Boolean KNE.PluginInput.Handled
+Runtime.Contracts	KNE.PluginInput	Public	Property	System.Double KNE.PluginInput.X
+Runtime.Contracts	KNE.PluginInput	Public	Property	System.Double KNE.PluginInput.Y
+Runtime.Contracts	KNE.PluginInput	Public	Property	System.String KNE.PluginInput.Key
+Runtime.Contracts	KNE.PluginInput	Public	Property	System.String KNE.PluginInput.Kind
 Editor+Player	KNE.PluginManifest	Public	Method	KNE.PluginManifest KNE.PluginManifest.<Clone>$()
 Editor+Player	KNE.PluginManifest	Public	Method	KNE.PluginManifest.PluginManifest(System.String, System.String, System.Int32)
 Editor+Player	KNE.PluginManifest	Public	Method	KNE.PluginPermission? KNE.PluginManifest.Permissions.get
@@ -4060,69 +4068,96 @@ Diagnostics	KNE.RuntimeProfile	Public	NamedType	KNE.RuntimeProfile.Timing
 Diagnostics	KNE.RuntimeProfile	Public	Property	static System.Boolean KNE.RuntimeProfile.Enabled
 Diagnostics	KNE.RuntimeProfile.Timing	Public	Method	KNE.RuntimeProfile.Timing.Timing()
 Diagnostics	KNE.RuntimeProfile.Timing	Public	Method	void KNE.RuntimeProfile.Timing.Dispose()
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings KNE.RuntimeWindowSettings.<Clone>$()
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings.RuntimeWindowSettings(System.String, System.Int32, System.Int32, System.String)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.Boolean KNE.RuntimeWindowSettings.Equals(KNE.RuntimeWindowSettings?)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.Int32 KNE.RuntimeWindowSettings.Height.get
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.Int32 KNE.RuntimeWindowSettings.Width.get
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.String KNE.RuntimeWindowSettings.Background.get
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	System.String KNE.RuntimeWindowSettings.Title.get
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	override System.Boolean KNE.RuntimeWindowSettings.Equals(System.Object?)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	override System.Int32 KNE.RuntimeWindowSettings.GetHashCode()
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	override System.String KNE.RuntimeWindowSettings.ToString()
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	static System.Boolean KNE.RuntimeWindowSettings.operator !=(KNE.RuntimeWindowSettings?, KNE.RuntimeWindowSettings?)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	static System.Boolean KNE.RuntimeWindowSettings.operator ==(KNE.RuntimeWindowSettings?, KNE.RuntimeWindowSettings?)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Background.init
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Deconstruct(out System.String, out System.Int32, out System.Int32, out System.String)
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Height.init
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Title.init
-Editor+Player	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Width.init
-Editor+Player	KNE.RuntimeWindowSettings	Public	Property	System.Int32 KNE.RuntimeWindowSettings.Height
-Editor+Player	KNE.RuntimeWindowSettings	Public	Property	System.Int32 KNE.RuntimeWindowSettings.Width
-Editor+Player	KNE.RuntimeWindowSettings	Public	Property	System.String KNE.RuntimeWindowSettings.Background
-Editor+Player	KNE.RuntimeWindowSettings	Public	Property	System.String KNE.RuntimeWindowSettings.Title
-Editor+Player	KNE.SceneCamera	Public	Method	KNE.SceneCamera KNE.SceneCamera.<Clone>$()
-Editor+Player	KNE.SceneCamera	Public	Method	KNE.SceneCamera.SceneCamera(System.Double, System.Double, System.Double, System.Double, System.Int64)
-Editor+Player	KNE.SceneCamera	Public	Method	System.Boolean KNE.SceneCamera.Equals(KNE.SceneCamera?)
-Editor+Player	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Duration.get
-Editor+Player	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.X.get
-Editor+Player	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Y.get
-Editor+Player	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Zoom.get
-Editor+Player	KNE.SceneCamera	Public	Method	System.Int64 KNE.SceneCamera.Version.get
-Editor+Player	KNE.SceneCamera	Public	Method	override System.Boolean KNE.SceneCamera.Equals(System.Object?)
-Editor+Player	KNE.SceneCamera	Public	Method	override System.Int32 KNE.SceneCamera.GetHashCode()
-Editor+Player	KNE.SceneCamera	Public	Method	override System.String KNE.SceneCamera.ToString()
-Editor+Player	KNE.SceneCamera	Public	Method	static System.Boolean KNE.SceneCamera.operator !=(KNE.SceneCamera?, KNE.SceneCamera?)
-Editor+Player	KNE.SceneCamera	Public	Method	static System.Boolean KNE.SceneCamera.operator ==(KNE.SceneCamera?, KNE.SceneCamera?)
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Deconstruct(out System.Double, out System.Double, out System.Double, out System.Double, out System.Int64)
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Duration.init
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Version.init
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.X.init
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Y.init
-Editor+Player	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Zoom.init
-Editor+Player	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Duration
-Editor+Player	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.X
-Editor+Player	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Y
-Editor+Player	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Zoom
-Editor+Player	KNE.SceneCamera	Public	Property	System.Int64 KNE.SceneCamera.Version
-Editor+Player	KNE.SceneFlash	Public	Method	KNE.SceneFlash KNE.SceneFlash.<Clone>$()
-Editor+Player	KNE.SceneFlash	Public	Method	KNE.SceneFlash.SceneFlash(System.String, System.Double, System.Int64)
-Editor+Player	KNE.SceneFlash	Public	Method	System.Boolean KNE.SceneFlash.Equals(KNE.SceneFlash?)
-Editor+Player	KNE.SceneFlash	Public	Method	System.Double KNE.SceneFlash.Duration.get
-Editor+Player	KNE.SceneFlash	Public	Method	System.Int64 KNE.SceneFlash.Version.get
-Editor+Player	KNE.SceneFlash	Public	Method	System.String KNE.SceneFlash.Color.get
-Editor+Player	KNE.SceneFlash	Public	Method	override System.Boolean KNE.SceneFlash.Equals(System.Object?)
-Editor+Player	KNE.SceneFlash	Public	Method	override System.Int32 KNE.SceneFlash.GetHashCode()
-Editor+Player	KNE.SceneFlash	Public	Method	override System.String KNE.SceneFlash.ToString()
-Editor+Player	KNE.SceneFlash	Public	Method	static System.Boolean KNE.SceneFlash.operator !=(KNE.SceneFlash?, KNE.SceneFlash?)
-Editor+Player	KNE.SceneFlash	Public	Method	static System.Boolean KNE.SceneFlash.operator ==(KNE.SceneFlash?, KNE.SceneFlash?)
-Editor+Player	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Color.init
-Editor+Player	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Deconstruct(out System.String, out System.Double, out System.Int64)
-Editor+Player	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Duration.init
-Editor+Player	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Version.init
-Editor+Player	KNE.SceneFlash	Public	Property	System.Double KNE.SceneFlash.Duration
-Editor+Player	KNE.SceneFlash	Public	Property	System.Int64 KNE.SceneFlash.Version
-Editor+Player	KNE.SceneFlash	Public	Property	System.String KNE.SceneFlash.Color
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.DialogueJournalSnapshot? KNE.RuntimeSnapshot.DialogueJournal.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.RuntimeSnapshot KNE.RuntimeSnapshot.<Clone>$()
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.RuntimeSnapshot.RuntimeSnapshot(KNE.RuntimeWindowSettings, KNE.StorySnapshot, KNE.SceneSnapshot, KNE.DialogueJournalSnapshot?, System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.RuntimeWindowSettings KNE.RuntimeSnapshot.Window.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.SceneSnapshot KNE.RuntimeSnapshot.Visuals.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	KNE.StorySnapshot KNE.RuntimeSnapshot.Story.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	System.Boolean KNE.RuntimeSnapshot.Equals(KNE.RuntimeSnapshot?)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<System.String> KNE.RuntimeSnapshot.PluginScreens.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	System.Text.Json.JsonElement KNE.RuntimeSnapshot.Variables.get
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	override System.Boolean KNE.RuntimeSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	override System.Int32 KNE.RuntimeSnapshot.GetHashCode()
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	override System.String KNE.RuntimeSnapshot.ToString()
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	static System.Boolean KNE.RuntimeSnapshot.operator !=(KNE.RuntimeSnapshot?, KNE.RuntimeSnapshot?)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	static System.Boolean KNE.RuntimeSnapshot.operator ==(KNE.RuntimeSnapshot?, KNE.RuntimeSnapshot?)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.Deconstruct(out KNE.RuntimeWindowSettings, out KNE.StorySnapshot, out KNE.SceneSnapshot, out KNE.DialogueJournalSnapshot?, out System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.DialogueJournal.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.PluginScreens.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.Story.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.Variables.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.Visuals.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Method	void KNE.RuntimeSnapshot.Window.init
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	KNE.DialogueJournalSnapshot? KNE.RuntimeSnapshot.DialogueJournal
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	KNE.RuntimeWindowSettings KNE.RuntimeSnapshot.Window
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	KNE.SceneSnapshot KNE.RuntimeSnapshot.Visuals
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	KNE.StorySnapshot KNE.RuntimeSnapshot.Story
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<System.String> KNE.RuntimeSnapshot.PluginScreens
+Runtime.Contracts	KNE.RuntimeSnapshot	Public	Property	System.Text.Json.JsonElement KNE.RuntimeSnapshot.Variables
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings KNE.RuntimeWindowSettings.<Clone>$()
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	KNE.RuntimeWindowSettings.RuntimeWindowSettings(System.String, System.Int32, System.Int32, System.String)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	System.Boolean KNE.RuntimeWindowSettings.Equals(KNE.RuntimeWindowSettings?)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	System.Int32 KNE.RuntimeWindowSettings.Height.get
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	System.Int32 KNE.RuntimeWindowSettings.Width.get
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	System.String KNE.RuntimeWindowSettings.Background.get
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	System.String KNE.RuntimeWindowSettings.Title.get
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	override System.Boolean KNE.RuntimeWindowSettings.Equals(System.Object?)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	override System.Int32 KNE.RuntimeWindowSettings.GetHashCode()
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	override System.String KNE.RuntimeWindowSettings.ToString()
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	static System.Boolean KNE.RuntimeWindowSettings.operator !=(KNE.RuntimeWindowSettings?, KNE.RuntimeWindowSettings?)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	static System.Boolean KNE.RuntimeWindowSettings.operator ==(KNE.RuntimeWindowSettings?, KNE.RuntimeWindowSettings?)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Background.init
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Deconstruct(out System.String, out System.Int32, out System.Int32, out System.String)
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Height.init
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Title.init
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Method	void KNE.RuntimeWindowSettings.Width.init
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Property	System.Int32 KNE.RuntimeWindowSettings.Height
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Property	System.Int32 KNE.RuntimeWindowSettings.Width
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Property	System.String KNE.RuntimeWindowSettings.Background
+Runtime.Contracts	KNE.RuntimeWindowSettings	Public	Property	System.String KNE.RuntimeWindowSettings.Title
+Runtime.Contracts	KNE.SceneCamera	Public	Method	KNE.SceneCamera KNE.SceneCamera.<Clone>$()
+Runtime.Contracts	KNE.SceneCamera	Public	Method	KNE.SceneCamera.SceneCamera(System.Double, System.Double, System.Double, System.Double, System.Int64)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Boolean KNE.SceneCamera.Equals(KNE.SceneCamera?)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Duration.get
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.X.get
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Y.get
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Double KNE.SceneCamera.Zoom.get
+Runtime.Contracts	KNE.SceneCamera	Public	Method	System.Int64 KNE.SceneCamera.Version.get
+Runtime.Contracts	KNE.SceneCamera	Public	Method	override System.Boolean KNE.SceneCamera.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	override System.Int32 KNE.SceneCamera.GetHashCode()
+Runtime.Contracts	KNE.SceneCamera	Public	Method	override System.String KNE.SceneCamera.ToString()
+Runtime.Contracts	KNE.SceneCamera	Public	Method	static System.Boolean KNE.SceneCamera.operator !=(KNE.SceneCamera?, KNE.SceneCamera?)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	static System.Boolean KNE.SceneCamera.operator ==(KNE.SceneCamera?, KNE.SceneCamera?)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Deconstruct(out System.Double, out System.Double, out System.Double, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Duration.init
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Version.init
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.X.init
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Y.init
+Runtime.Contracts	KNE.SceneCamera	Public	Method	void KNE.SceneCamera.Zoom.init
+Runtime.Contracts	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Duration
+Runtime.Contracts	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.X
+Runtime.Contracts	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Y
+Runtime.Contracts	KNE.SceneCamera	Public	Property	System.Double KNE.SceneCamera.Zoom
+Runtime.Contracts	KNE.SceneCamera	Public	Property	System.Int64 KNE.SceneCamera.Version
+Runtime.Contracts	KNE.SceneFlash	Public	Method	KNE.SceneFlash KNE.SceneFlash.<Clone>$()
+Runtime.Contracts	KNE.SceneFlash	Public	Method	KNE.SceneFlash.SceneFlash(System.String, System.Double, System.Int64)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	System.Boolean KNE.SceneFlash.Equals(KNE.SceneFlash?)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	System.Double KNE.SceneFlash.Duration.get
+Runtime.Contracts	KNE.SceneFlash	Public	Method	System.Int64 KNE.SceneFlash.Version.get
+Runtime.Contracts	KNE.SceneFlash	Public	Method	System.String KNE.SceneFlash.Color.get
+Runtime.Contracts	KNE.SceneFlash	Public	Method	override System.Boolean KNE.SceneFlash.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	override System.Int32 KNE.SceneFlash.GetHashCode()
+Runtime.Contracts	KNE.SceneFlash	Public	Method	override System.String KNE.SceneFlash.ToString()
+Runtime.Contracts	KNE.SceneFlash	Public	Method	static System.Boolean KNE.SceneFlash.operator !=(KNE.SceneFlash?, KNE.SceneFlash?)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	static System.Boolean KNE.SceneFlash.operator ==(KNE.SceneFlash?, KNE.SceneFlash?)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Color.init
+Runtime.Contracts	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Deconstruct(out System.String, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Duration.init
+Runtime.Contracts	KNE.SceneFlash	Public	Method	void KNE.SceneFlash.Version.init
+Runtime.Contracts	KNE.SceneFlash	Public	Property	System.Double KNE.SceneFlash.Duration
+Runtime.Contracts	KNE.SceneFlash	Public	Property	System.Int64 KNE.SceneFlash.Version
+Runtime.Contracts	KNE.SceneFlash	Public	Property	System.String KNE.SceneFlash.Color
 Editor+Player	KNE.SceneNavigationIndex	Public	Method	KNE.SceneNavigationIndex KNE.SceneNavigationIndex.<Clone>$()
 Editor+Player	KNE.SceneNavigationIndex	Public	Method	KNE.SceneNavigationIndex.SceneNavigationIndex(System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationNode>, System.Collections.Generic.IReadOnlyList<KNE.SceneNavigationLink>, System.Int32)
 Editor+Player	KNE.SceneNavigationIndex	Public	Method	System.Boolean KNE.SceneNavigationIndex.Equals(KNE.SceneNavigationIndex?)
@@ -4373,24 +4408,199 @@ Editor+Player	KNE.SceneRuntimeState	Public	Property	System.Int64 KNE.SceneRuntim
 Editor+Player	KNE.SceneRuntimeState	Public	Property	System.Int64 KNE.SceneRuntimeState.Visit
 Editor+Player	KNE.SceneRuntimeState	Public	Property	System.String KNE.SceneRuntimeState.File
 Editor+Player	KNE.SceneRuntimeState	Public	Property	System.String KNE.SceneRuntimeState.Function
-Editor+Player	KNE.SceneShake	Public	Method	KNE.SceneShake KNE.SceneShake.<Clone>$()
-Editor+Player	KNE.SceneShake	Public	Method	KNE.SceneShake.SceneShake(System.Double, System.Double, System.Int64)
-Editor+Player	KNE.SceneShake	Public	Method	System.Boolean KNE.SceneShake.Equals(KNE.SceneShake?)
-Editor+Player	KNE.SceneShake	Public	Method	System.Double KNE.SceneShake.Amount.get
-Editor+Player	KNE.SceneShake	Public	Method	System.Double KNE.SceneShake.Duration.get
-Editor+Player	KNE.SceneShake	Public	Method	System.Int64 KNE.SceneShake.Version.get
-Editor+Player	KNE.SceneShake	Public	Method	override System.Boolean KNE.SceneShake.Equals(System.Object?)
-Editor+Player	KNE.SceneShake	Public	Method	override System.Int32 KNE.SceneShake.GetHashCode()
-Editor+Player	KNE.SceneShake	Public	Method	override System.String KNE.SceneShake.ToString()
-Editor+Player	KNE.SceneShake	Public	Method	static System.Boolean KNE.SceneShake.operator !=(KNE.SceneShake?, KNE.SceneShake?)
-Editor+Player	KNE.SceneShake	Public	Method	static System.Boolean KNE.SceneShake.operator ==(KNE.SceneShake?, KNE.SceneShake?)
-Editor+Player	KNE.SceneShake	Public	Method	void KNE.SceneShake.Amount.init
-Editor+Player	KNE.SceneShake	Public	Method	void KNE.SceneShake.Deconstruct(out System.Double, out System.Double, out System.Int64)
-Editor+Player	KNE.SceneShake	Public	Method	void KNE.SceneShake.Duration.init
-Editor+Player	KNE.SceneShake	Public	Method	void KNE.SceneShake.Version.init
-Editor+Player	KNE.SceneShake	Public	Property	System.Double KNE.SceneShake.Amount
-Editor+Player	KNE.SceneShake	Public	Property	System.Double KNE.SceneShake.Duration
-Editor+Player	KNE.SceneShake	Public	Property	System.Int64 KNE.SceneShake.Version
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	KNE.SceneSettingsSnapshot KNE.SceneSettingsSnapshot.<Clone>$()
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	KNE.SceneSettingsSnapshot.SceneSettingsSnapshot()
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	KNE.TransitionSnapshot KNE.SceneSettingsSnapshot.EntryTransition.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	KNE.TransitionSnapshot KNE.SceneSettingsSnapshot.ExitTransition.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.AllowAutosave.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.AllowSaves.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.AllowTriggers.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.CheckpointOnEntry.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.Equals(KNE.SceneSettingsSnapshot?)
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.HideShaders.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.LoopMusic.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.PostProcessing.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Boolean KNE.SceneSettingsSnapshot.StopMusicOnExit.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Int32? KNE.SceneSettingsSnapshot.MaxCallDepth.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Int32? KNE.SceneSettingsSnapshot.MusicVolume.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Int32? KNE.SceneSettingsSnapshot.WindowHeight.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Int32? KNE.SceneSettingsSnapshot.WindowWidth.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.String KNE.SceneSettingsSnapshot.EffectsQuality.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.String KNE.SceneSettingsSnapshot.Name.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.String? KNE.SceneSettingsSnapshot.Music.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	System.Text.Json.JsonElement KNE.SceneSettingsSnapshot.InitialState.get
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	override System.Boolean KNE.SceneSettingsSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	override System.Int32 KNE.SceneSettingsSnapshot.GetHashCode()
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	override System.String KNE.SceneSettingsSnapshot.ToString()
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	static System.Boolean KNE.SceneSettingsSnapshot.operator !=(KNE.SceneSettingsSnapshot?, KNE.SceneSettingsSnapshot?)
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	static System.Boolean KNE.SceneSettingsSnapshot.operator ==(KNE.SceneSettingsSnapshot?, KNE.SceneSettingsSnapshot?)
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.AllowAutosave.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.AllowSaves.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.AllowTriggers.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.CheckpointOnEntry.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.EffectsQuality.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.EntryTransition.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.ExitTransition.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.HideShaders.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.InitialState.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.LoopMusic.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.MaxCallDepth.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.Music.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.MusicVolume.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.Name.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.PostProcessing.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.StopMusicOnExit.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.WindowHeight.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Method	void KNE.SceneSettingsSnapshot.WindowWidth.init
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	KNE.TransitionSnapshot KNE.SceneSettingsSnapshot.EntryTransition
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	KNE.TransitionSnapshot KNE.SceneSettingsSnapshot.ExitTransition
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.AllowAutosave
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.AllowSaves
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.AllowTriggers
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.CheckpointOnEntry
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.HideShaders
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.LoopMusic
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.PostProcessing
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Boolean KNE.SceneSettingsSnapshot.StopMusicOnExit
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Int32? KNE.SceneSettingsSnapshot.MaxCallDepth
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Int32? KNE.SceneSettingsSnapshot.MusicVolume
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Int32? KNE.SceneSettingsSnapshot.WindowHeight
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.Int32? KNE.SceneSettingsSnapshot.WindowWidth
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.String KNE.SceneSettingsSnapshot.EffectsQuality
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.String KNE.SceneSettingsSnapshot.Name
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	System.String? KNE.SceneSettingsSnapshot.Music
+Runtime.Contracts	KNE.SceneSettingsSnapshot	Public	Property	required System.Text.Json.JsonElement KNE.SceneSettingsSnapshot.InitialState
+Runtime.Contracts	KNE.SceneShake	Public	Method	KNE.SceneShake KNE.SceneShake.<Clone>$()
+Runtime.Contracts	KNE.SceneShake	Public	Method	KNE.SceneShake.SceneShake(System.Double, System.Double, System.Int64)
+Runtime.Contracts	KNE.SceneShake	Public	Method	System.Boolean KNE.SceneShake.Equals(KNE.SceneShake?)
+Runtime.Contracts	KNE.SceneShake	Public	Method	System.Double KNE.SceneShake.Amount.get
+Runtime.Contracts	KNE.SceneShake	Public	Method	System.Double KNE.SceneShake.Duration.get
+Runtime.Contracts	KNE.SceneShake	Public	Method	System.Int64 KNE.SceneShake.Version.get
+Runtime.Contracts	KNE.SceneShake	Public	Method	override System.Boolean KNE.SceneShake.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneShake	Public	Method	override System.Int32 KNE.SceneShake.GetHashCode()
+Runtime.Contracts	KNE.SceneShake	Public	Method	override System.String KNE.SceneShake.ToString()
+Runtime.Contracts	KNE.SceneShake	Public	Method	static System.Boolean KNE.SceneShake.operator !=(KNE.SceneShake?, KNE.SceneShake?)
+Runtime.Contracts	KNE.SceneShake	Public	Method	static System.Boolean KNE.SceneShake.operator ==(KNE.SceneShake?, KNE.SceneShake?)
+Runtime.Contracts	KNE.SceneShake	Public	Method	void KNE.SceneShake.Amount.init
+Runtime.Contracts	KNE.SceneShake	Public	Method	void KNE.SceneShake.Deconstruct(out System.Double, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.SceneShake	Public	Method	void KNE.SceneShake.Duration.init
+Runtime.Contracts	KNE.SceneShake	Public	Method	void KNE.SceneShake.Version.init
+Runtime.Contracts	KNE.SceneShake	Public	Property	System.Double KNE.SceneShake.Amount
+Runtime.Contracts	KNE.SceneShake	Public	Property	System.Double KNE.SceneShake.Duration
+Runtime.Contracts	KNE.SceneShake	Public	Property	System.Int64 KNE.SceneShake.Version
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneCamera KNE.SceneSnapshot.Camera.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneFlash KNE.SceneSnapshot.Flash.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneShake KNE.SceneSnapshot.Shake.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneSnapshot KNE.SceneSnapshot.<Clone>$()
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneSnapshot.SceneSnapshot(System.String?, System.String?, System.String, System.String?, System.Boolean, System.Int64, System.String?, System.Int64)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneTimer? KNE.SceneSnapshot.GlobalTimer.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneVisit? KNE.SceneSnapshot.Scene.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.SceneWatermark? KNE.SceneSnapshot.Watermark.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.VisualAnimation KNE.SceneSnapshot.BackgroundAnimation.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.VisualAnimation KNE.SceneSnapshot.CharacterAnimation.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.VisualMotion KNE.SceneSnapshot.BackgroundMotion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	KNE.VisualMotion KNE.SceneSnapshot.CharacterMotion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Boolean KNE.SceneSnapshot.BackgroundsCleared.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Boolean KNE.SceneSnapshot.Equals(KNE.SceneSnapshot?)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Boolean KNE.SceneSnapshot.InputVisible.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Boolean KNE.SceneSnapshot.LoopMusic.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Boolean? KNE.SceneSnapshot.FpsVisible.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.AudioChannelState> KNE.SceneSnapshot.AudioChannels.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.UiConfigurationSnapshot> KNE.SceneSnapshot.UiConfigurations.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<System.String> KNE.SceneSnapshot.ShaderSuppressions.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<System.String> KNE.SceneSnapshot.Shaders.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableDictionary<System.String, System.String> KNE.SceneSnapshot.Fonts.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Collections.Immutable.ImmutableDictionary<System.String, System.String> KNE.SceneSnapshot.ScreenTexts.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Double KNE.SceneSnapshot.MasterVolume.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Double KNE.SceneSnapshot.ScreenOpacity.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Int64 KNE.SceneSnapshot.MusicVersion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Int64 KNE.SceneSnapshot.ScreenVersion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Int64 KNE.SceneSnapshot.SoundVersion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.Int64 KNE.SceneSnapshot.UiVersion.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String KNE.SceneSnapshot.Position.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String KNE.SceneSnapshot.ScreenLayer.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String KNE.SceneSnapshot.Title.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String? KNE.SceneSnapshot.Background.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String? KNE.SceneSnapshot.Character.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String? KNE.SceneSnapshot.Music.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String? KNE.SceneSnapshot.OverlayScreen.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	System.String? KNE.SceneSnapshot.Sound.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	override System.Boolean KNE.SceneSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	override System.Int32 KNE.SceneSnapshot.GetHashCode()
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	override System.String KNE.SceneSnapshot.ToString()
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	static KNE.SceneSnapshot KNE.SceneSnapshot.Empty.get
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	static System.Boolean KNE.SceneSnapshot.operator !=(KNE.SceneSnapshot?, KNE.SceneSnapshot?)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	static System.Boolean KNE.SceneSnapshot.operator ==(KNE.SceneSnapshot?, KNE.SceneSnapshot?)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.AudioChannels.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Background.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.BackgroundAnimation.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.BackgroundMotion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.BackgroundsCleared.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Camera.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Character.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.CharacterAnimation.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.CharacterMotion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Deconstruct(out System.String?, out System.String?, out System.String, out System.String?, out System.Boolean, out System.Int64, out System.String?, out System.Int64)
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Flash.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Fonts.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.FpsVisible.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.GlobalTimer.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.InputVisible.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.LoopMusic.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.MasterVolume.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Music.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.MusicVersion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.OverlayScreen.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Position.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Scene.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.ScreenLayer.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.ScreenOpacity.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.ScreenTexts.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.ScreenVersion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.ShaderSuppressions.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Shaders.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Shake.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Sound.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.SoundVersion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Title.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.UiConfigurations.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.UiVersion.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Method	void KNE.SceneSnapshot.Watermark.init
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneCamera KNE.SceneSnapshot.Camera
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneFlash KNE.SceneSnapshot.Flash
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneShake KNE.SceneSnapshot.Shake
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneTimer? KNE.SceneSnapshot.GlobalTimer
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneVisit? KNE.SceneSnapshot.Scene
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.SceneWatermark? KNE.SceneSnapshot.Watermark
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.VisualAnimation KNE.SceneSnapshot.BackgroundAnimation
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.VisualAnimation KNE.SceneSnapshot.CharacterAnimation
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.VisualMotion KNE.SceneSnapshot.BackgroundMotion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	KNE.VisualMotion KNE.SceneSnapshot.CharacterMotion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Boolean KNE.SceneSnapshot.BackgroundsCleared
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Boolean KNE.SceneSnapshot.InputVisible
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Boolean KNE.SceneSnapshot.LoopMusic
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Boolean? KNE.SceneSnapshot.FpsVisible
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.AudioChannelState> KNE.SceneSnapshot.AudioChannels
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.UiConfigurationSnapshot> KNE.SceneSnapshot.UiConfigurations
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<System.String> KNE.SceneSnapshot.ShaderSuppressions
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<System.String> KNE.SceneSnapshot.Shaders
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableDictionary<System.String, System.String> KNE.SceneSnapshot.Fonts
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Collections.Immutable.ImmutableDictionary<System.String, System.String> KNE.SceneSnapshot.ScreenTexts
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Double KNE.SceneSnapshot.MasterVolume
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Double KNE.SceneSnapshot.ScreenOpacity
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Int64 KNE.SceneSnapshot.MusicVersion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Int64 KNE.SceneSnapshot.ScreenVersion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Int64 KNE.SceneSnapshot.SoundVersion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.Int64 KNE.SceneSnapshot.UiVersion
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String KNE.SceneSnapshot.Position
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String KNE.SceneSnapshot.ScreenLayer
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String KNE.SceneSnapshot.Title
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String? KNE.SceneSnapshot.Background
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String? KNE.SceneSnapshot.Character
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String? KNE.SceneSnapshot.Music
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String? KNE.SceneSnapshot.OverlayScreen
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	System.String? KNE.SceneSnapshot.Sound
+Runtime.Contracts	KNE.SceneSnapshot	Public	Property	static KNE.SceneSnapshot KNE.SceneSnapshot.Empty
 Editor+Player	KNE.SceneTestSession	Public	Method	KNE.PreviewLocation? KNE.SceneTestSession.Location.get
 Editor+Player	KNE.SceneTestSession	Public	Method	KNE.RuntimeWindowSettings KNE.SceneTestSession.Window.get
 Editor+Player	KNE.SceneTestSession	Public	Method	KNE.SceneTestSession.SceneTestSession(KNE.ProjectInfo, KNE.EditorSelection)
@@ -4417,24 +4627,24 @@ Editor+Player	KNE.SceneTestSession	Public	Property	System.Double KNE.SceneTestSe
 Editor+Player	KNE.SceneTestingWindow	Public	Method	KNE.SceneTestingWindow.SceneTestingWindow(KNE.ProjectInfo, KNE.EditorSelection, System.Boolean)
 Editor+Player	KNE.SceneTestingWindow	Public	Method	System.Threading.Tasks.Task KNE.SceneTestingWindow.InitializeAsync()
 Editor+Player	KNE.SceneTestingWindow	Public	Method	void KNE.SceneTestingWindow.InitializeComponent()
-Editor+Player	KNE.SceneTimer	Public	Method	KNE.SceneTimer KNE.SceneTimer.<Clone>$()
-Editor+Player	KNE.SceneTimer	Public	Method	KNE.SceneTimer.SceneTimer(System.Boolean, System.String, System.Double)
-Editor+Player	KNE.SceneTimer	Public	Method	System.Boolean KNE.SceneTimer.Equals(KNE.SceneTimer?)
-Editor+Player	KNE.SceneTimer	Public	Method	System.Boolean KNE.SceneTimer.Visible.get
-Editor+Player	KNE.SceneTimer	Public	Method	System.Double KNE.SceneTimer.StartSeconds.get
-Editor+Player	KNE.SceneTimer	Public	Method	System.String KNE.SceneTimer.Format.get
-Editor+Player	KNE.SceneTimer	Public	Method	override System.Boolean KNE.SceneTimer.Equals(System.Object?)
-Editor+Player	KNE.SceneTimer	Public	Method	override System.Int32 KNE.SceneTimer.GetHashCode()
-Editor+Player	KNE.SceneTimer	Public	Method	override System.String KNE.SceneTimer.ToString()
-Editor+Player	KNE.SceneTimer	Public	Method	static System.Boolean KNE.SceneTimer.operator !=(KNE.SceneTimer?, KNE.SceneTimer?)
-Editor+Player	KNE.SceneTimer	Public	Method	static System.Boolean KNE.SceneTimer.operator ==(KNE.SceneTimer?, KNE.SceneTimer?)
-Editor+Player	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Deconstruct(out System.Boolean, out System.String, out System.Double)
-Editor+Player	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Format.init
-Editor+Player	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.StartSeconds.init
-Editor+Player	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Visible.init
-Editor+Player	KNE.SceneTimer	Public	Property	System.Boolean KNE.SceneTimer.Visible
-Editor+Player	KNE.SceneTimer	Public	Property	System.Double KNE.SceneTimer.StartSeconds
-Editor+Player	KNE.SceneTimer	Public	Property	System.String KNE.SceneTimer.Format
+Runtime.Contracts	KNE.SceneTimer	Public	Method	KNE.SceneTimer KNE.SceneTimer.<Clone>$()
+Runtime.Contracts	KNE.SceneTimer	Public	Method	KNE.SceneTimer.SceneTimer(System.Boolean, System.String, System.Double)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	System.Boolean KNE.SceneTimer.Equals(KNE.SceneTimer?)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	System.Boolean KNE.SceneTimer.Visible.get
+Runtime.Contracts	KNE.SceneTimer	Public	Method	System.Double KNE.SceneTimer.StartSeconds.get
+Runtime.Contracts	KNE.SceneTimer	Public	Method	System.String KNE.SceneTimer.Format.get
+Runtime.Contracts	KNE.SceneTimer	Public	Method	override System.Boolean KNE.SceneTimer.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	override System.Int32 KNE.SceneTimer.GetHashCode()
+Runtime.Contracts	KNE.SceneTimer	Public	Method	override System.String KNE.SceneTimer.ToString()
+Runtime.Contracts	KNE.SceneTimer	Public	Method	static System.Boolean KNE.SceneTimer.operator !=(KNE.SceneTimer?, KNE.SceneTimer?)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	static System.Boolean KNE.SceneTimer.operator ==(KNE.SceneTimer?, KNE.SceneTimer?)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Deconstruct(out System.Boolean, out System.String, out System.Double)
+Runtime.Contracts	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Format.init
+Runtime.Contracts	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.StartSeconds.init
+Runtime.Contracts	KNE.SceneTimer	Public	Method	void KNE.SceneTimer.Visible.init
+Runtime.Contracts	KNE.SceneTimer	Public	Property	System.Boolean KNE.SceneTimer.Visible
+Runtime.Contracts	KNE.SceneTimer	Public	Property	System.Double KNE.SceneTimer.StartSeconds
+Runtime.Contracts	KNE.SceneTimer	Public	Property	System.String KNE.SceneTimer.Format
 Editor+Player	KNE.SceneTransitionSettings	Public	Method	KNE.SceneTransitionSettings KNE.SceneTransitionSettings.<Clone>$()
 Editor+Player	KNE.SceneTransitionSettings	Public	Method	KNE.SceneTransitionSettings.SceneTransitionSettings()
 Editor+Player	KNE.SceneTransitionSettings	Public	Method	System.Boolean KNE.SceneTransitionSettings.Equals(KNE.SceneTransitionSettings?)
@@ -4453,6 +4663,33 @@ Editor+Player	KNE.SceneTransitionSettings	Public	Method	void KNE.SceneTransition
 Editor+Player	KNE.SceneTransitionSettings	Public	Property	System.Double KNE.SceneTransitionSettings.Duration
 Editor+Player	KNE.SceneTransitionSettings	Public	Property	System.String KNE.SceneTransitionSettings.Kind
 Editor+Player	KNE.SceneTransitionSettings	Public	Property	System.String? KNE.SceneTransitionSettings.Shader
+Runtime.Contracts	KNE.SceneVisit	Public	Method	KNE.SceneSettingsSnapshot KNE.SceneVisit.Settings.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	KNE.SceneVisit KNE.SceneVisit.<Clone>$()
+Runtime.Contracts	KNE.SceneVisit	Public	Method	KNE.SceneVisit.SceneVisit(System.String, System.String, System.Int64, KNE.SceneSettingsSnapshot)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.Boolean KNE.SceneVisit.Equals(KNE.SceneVisit?)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.Boolean KNE.SceneVisit.Exited.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.Int64 KNE.SceneVisit.LastVisit.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.Int64 KNE.SceneVisit.Visit.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.String KNE.SceneVisit.File.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	System.String KNE.SceneVisit.Function.get
+Runtime.Contracts	KNE.SceneVisit	Public	Method	override System.Boolean KNE.SceneVisit.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	override System.Int32 KNE.SceneVisit.GetHashCode()
+Runtime.Contracts	KNE.SceneVisit	Public	Method	override System.String KNE.SceneVisit.ToString()
+Runtime.Contracts	KNE.SceneVisit	Public	Method	static System.Boolean KNE.SceneVisit.operator !=(KNE.SceneVisit?, KNE.SceneVisit?)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	static System.Boolean KNE.SceneVisit.operator ==(KNE.SceneVisit?, KNE.SceneVisit?)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.Deconstruct(out System.String, out System.String, out System.Int64, out KNE.SceneSettingsSnapshot)
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.Exited.init
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.File.init
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.Function.init
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.LastVisit.init
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.Settings.init
+Runtime.Contracts	KNE.SceneVisit	Public	Method	void KNE.SceneVisit.Visit.init
+Runtime.Contracts	KNE.SceneVisit	Public	Property	KNE.SceneSettingsSnapshot KNE.SceneVisit.Settings
+Runtime.Contracts	KNE.SceneVisit	Public	Property	System.Boolean KNE.SceneVisit.Exited
+Runtime.Contracts	KNE.SceneVisit	Public	Property	System.Int64 KNE.SceneVisit.LastVisit
+Runtime.Contracts	KNE.SceneVisit	Public	Property	System.Int64 KNE.SceneVisit.Visit
+Runtime.Contracts	KNE.SceneVisit	Public	Property	System.String KNE.SceneVisit.File
+Runtime.Contracts	KNE.SceneVisit	Public	Property	System.String KNE.SceneVisit.Function
 Editor+Player	KNE.SceneVisuals	Public	Method	KNE.AudioChannelState[] KNE.SceneVisuals.AudioChannels.get
 Editor+Player	KNE.SceneVisuals	Public	Method	KNE.GameplayUiConfiguration[] KNE.SceneVisuals.UiConfigurations.get
 Editor+Player	KNE.SceneVisuals	Public	Method	KNE.SceneCamera KNE.SceneVisuals.Camera.get
@@ -4566,24 +4803,24 @@ Editor+Player	KNE.SceneVisuals	Public	Property	System.String? KNE.SceneVisuals.S
 Editor+Player	KNE.SceneVisuals	Public	Property	System.String[] KNE.SceneVisuals.ShaderSuppressions
 Editor+Player	KNE.SceneVisuals	Public	Property	System.String[] KNE.SceneVisuals.Shaders
 Editor+Player	KNE.SceneVisuals	Public	Property	static KNE.SceneVisuals KNE.SceneVisuals.Empty
-Editor+Player	KNE.SceneWatermark	Public	Method	KNE.SceneWatermark KNE.SceneWatermark.<Clone>$()
-Editor+Player	KNE.SceneWatermark	Public	Method	KNE.SceneWatermark.SceneWatermark(System.String, System.String, System.Double)
-Editor+Player	KNE.SceneWatermark	Public	Method	System.Boolean KNE.SceneWatermark.Equals(KNE.SceneWatermark?)
-Editor+Player	KNE.SceneWatermark	Public	Method	System.Double KNE.SceneWatermark.Opacity.get
-Editor+Player	KNE.SceneWatermark	Public	Method	System.String KNE.SceneWatermark.Position.get
-Editor+Player	KNE.SceneWatermark	Public	Method	System.String KNE.SceneWatermark.Text.get
-Editor+Player	KNE.SceneWatermark	Public	Method	override System.Boolean KNE.SceneWatermark.Equals(System.Object?)
-Editor+Player	KNE.SceneWatermark	Public	Method	override System.Int32 KNE.SceneWatermark.GetHashCode()
-Editor+Player	KNE.SceneWatermark	Public	Method	override System.String KNE.SceneWatermark.ToString()
-Editor+Player	KNE.SceneWatermark	Public	Method	static System.Boolean KNE.SceneWatermark.operator !=(KNE.SceneWatermark?, KNE.SceneWatermark?)
-Editor+Player	KNE.SceneWatermark	Public	Method	static System.Boolean KNE.SceneWatermark.operator ==(KNE.SceneWatermark?, KNE.SceneWatermark?)
-Editor+Player	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Deconstruct(out System.String, out System.String, out System.Double)
-Editor+Player	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Opacity.init
-Editor+Player	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Position.init
-Editor+Player	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Text.init
-Editor+Player	KNE.SceneWatermark	Public	Property	System.Double KNE.SceneWatermark.Opacity
-Editor+Player	KNE.SceneWatermark	Public	Property	System.String KNE.SceneWatermark.Position
-Editor+Player	KNE.SceneWatermark	Public	Property	System.String KNE.SceneWatermark.Text
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	KNE.SceneWatermark KNE.SceneWatermark.<Clone>$()
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	KNE.SceneWatermark.SceneWatermark(System.String, System.String, System.Double)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	System.Boolean KNE.SceneWatermark.Equals(KNE.SceneWatermark?)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	System.Double KNE.SceneWatermark.Opacity.get
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	System.String KNE.SceneWatermark.Position.get
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	System.String KNE.SceneWatermark.Text.get
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	override System.Boolean KNE.SceneWatermark.Equals(System.Object?)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	override System.Int32 KNE.SceneWatermark.GetHashCode()
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	override System.String KNE.SceneWatermark.ToString()
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	static System.Boolean KNE.SceneWatermark.operator !=(KNE.SceneWatermark?, KNE.SceneWatermark?)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	static System.Boolean KNE.SceneWatermark.operator ==(KNE.SceneWatermark?, KNE.SceneWatermark?)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Deconstruct(out System.String, out System.String, out System.Double)
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Opacity.init
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Position.init
+Runtime.Contracts	KNE.SceneWatermark	Public	Method	void KNE.SceneWatermark.Text.init
+Runtime.Contracts	KNE.SceneWatermark	Public	Property	System.Double KNE.SceneWatermark.Opacity
+Runtime.Contracts	KNE.SceneWatermark	Public	Property	System.String KNE.SceneWatermark.Position
+Runtime.Contracts	KNE.SceneWatermark	Public	Property	System.String KNE.SceneWatermark.Text
 Editor+Player	KNE.ScreenElement	Public	Method	KNE.ScreenElement.ScreenElement()
 Editor+Player	KNE.ScreenElement	Public	Method	System.Boolean KNE.ScreenElement.Loop.get
 Editor+Player	KNE.ScreenElement	Public	Method	System.Double KNE.ScreenElement.Delay.get
@@ -5079,6 +5316,203 @@ Scripting.Graph	KNE.ScriptValueKind	Public	Method	KNE.ScriptValueKind.ScriptValu
 Editor+Player	KNE.ScrollNavigation	Public	Field	static readonly System.Windows.DependencyProperty KNE.ScrollNavigation.EnabledProperty
 Editor+Player	KNE.ScrollNavigation	Public	Method	static System.Boolean KNE.ScrollNavigation.GetEnabled(System.Windows.DependencyObject)
 Editor+Player	KNE.ScrollNavigation	Public	Method	static void KNE.ScrollNavigation.SetEnabled(System.Windows.DependencyObject, System.Boolean)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	KNE.DialogueJournalPosition? KNE.SessionCheckpoint.DialoguePosition.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	KNE.DialogueJournalSnapshot? KNE.SessionCheckpoint.DialogueJournal.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	KNE.SessionCheckpoint KNE.SessionCheckpoint.<Clone>$()
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	KNE.SessionCheckpoint.SessionCheckpoint(System.Int32, System.String, System.String, System.Int32, System.Collections.Immutable.ImmutableArray<KNE.StoryAction>, KNE.StorySnapshot, System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	KNE.StorySnapshot KNE.SessionCheckpoint.Frame.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Boolean KNE.SessionCheckpoint.Equals(KNE.SessionCheckpoint?)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.SessionCheckpoint>? KNE.SessionCheckpoint.Rollback.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.StoryAction> KNE.SessionCheckpoint.History.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.SystemReplayEntry>? KNE.SessionCheckpoint.SystemResults.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Double KNE.SessionCheckpoint.PlayedSeconds.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Int32 KNE.SessionCheckpoint.Seed.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Int32 KNE.SessionCheckpoint.Version.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Int32? KNE.SessionCheckpoint.InitialDialogueSpeed.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.String KNE.SessionCheckpoint.Fingerprint.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.String KNE.SessionCheckpoint.ProjectPath.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Text.Json.JsonElement KNE.SessionCheckpoint.State.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	System.Text.Json.JsonElement? KNE.SessionCheckpoint.Lists.get
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	override System.Boolean KNE.SessionCheckpoint.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	override System.Int32 KNE.SessionCheckpoint.GetHashCode()
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	override System.String KNE.SessionCheckpoint.ToString()
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	static System.Boolean KNE.SessionCheckpoint.operator !=(KNE.SessionCheckpoint?, KNE.SessionCheckpoint?)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	static System.Boolean KNE.SessionCheckpoint.operator ==(KNE.SessionCheckpoint?, KNE.SessionCheckpoint?)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Deconstruct(out System.Int32, out System.String, out System.String, out System.Int32, out System.Collections.Immutable.ImmutableArray<KNE.StoryAction>, out KNE.StorySnapshot, out System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.DialogueJournal.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.DialoguePosition.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Fingerprint.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Frame.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.History.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.InitialDialogueSpeed.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Lists.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.PlayedSeconds.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.ProjectPath.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Rollback.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Seed.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.State.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.SystemResults.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Method	void KNE.SessionCheckpoint.Version.init
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	KNE.DialogueJournalPosition? KNE.SessionCheckpoint.DialoguePosition
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	KNE.DialogueJournalSnapshot? KNE.SessionCheckpoint.DialogueJournal
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	KNE.StorySnapshot KNE.SessionCheckpoint.Frame
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.SessionCheckpoint>? KNE.SessionCheckpoint.Rollback
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.StoryAction> KNE.SessionCheckpoint.History
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.SystemReplayEntry>? KNE.SessionCheckpoint.SystemResults
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Double KNE.SessionCheckpoint.PlayedSeconds
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Int32 KNE.SessionCheckpoint.Seed
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Int32 KNE.SessionCheckpoint.Version
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Int32? KNE.SessionCheckpoint.InitialDialogueSpeed
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.String KNE.SessionCheckpoint.Fingerprint
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.String KNE.SessionCheckpoint.ProjectPath
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Text.Json.JsonElement KNE.SessionCheckpoint.State
+Runtime.Contracts	KNE.SessionCheckpoint	Public	Property	System.Text.Json.JsonElement? KNE.SessionCheckpoint.Lists
+Runtime.Contracts	KNE.SessionCommand	Protected	Method	KNE.SessionCommand.SessionCommand(KNE.SessionCommand)
+Runtime.Contracts	KNE.SessionCommand	Protected	Method	virtual System.Boolean KNE.SessionCommand.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand	Protected	Method	virtual System.Type KNE.SessionCommand.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand	Protected	Property	virtual System.Type KNE.SessionCommand.EqualityContract
+Runtime.Contracts	KNE.SessionCommand	Public	Method	abstract KNE.SessionCommand KNE.SessionCommand.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand	Public	Method	override System.Boolean KNE.SessionCommand.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand	Public	Method	override System.Int32 KNE.SessionCommand.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand	Public	Method	override System.String KNE.SessionCommand.ToString()
+Runtime.Contracts	KNE.SessionCommand	Public	Method	static System.Boolean KNE.SessionCommand.operator !=(KNE.SessionCommand?, KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand	Public	Method	static System.Boolean KNE.SessionCommand.operator ==(KNE.SessionCommand?, KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand	Public	Method	virtual System.Boolean KNE.SessionCommand.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Advance
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Choose
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Process
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Start
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Submit
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Tick
+Runtime.Contracts	KNE.SessionCommand	Public	NamedType	KNE.SessionCommand.Trigger
+Runtime.Contracts	KNE.SessionCommand.Advance	Protected	Method	override System.Boolean KNE.SessionCommand.Advance.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Advance	Protected	Method	override System.Type KNE.SessionCommand.Advance.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Advance	Protected	Property	override System.Type KNE.SessionCommand.Advance.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	KNE.SessionCommand.Advance.Advance()
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	System.Boolean KNE.SessionCommand.Advance.Equals(KNE.SessionCommand.Advance?)
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	override KNE.SessionCommand.Advance KNE.SessionCommand.Advance.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	override System.Boolean KNE.SessionCommand.Advance.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	override System.Int32 KNE.SessionCommand.Advance.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	override System.String KNE.SessionCommand.Advance.ToString()
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	override sealed System.Boolean KNE.SessionCommand.Advance.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	static System.Boolean KNE.SessionCommand.Advance.operator !=(KNE.SessionCommand.Advance?, KNE.SessionCommand.Advance?)
+Runtime.Contracts	KNE.SessionCommand.Advance	Public	Method	static System.Boolean KNE.SessionCommand.Advance.operator ==(KNE.SessionCommand.Advance?, KNE.SessionCommand.Advance?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Protected	Method	override System.Boolean KNE.SessionCommand.Choose.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Choose	Protected	Method	override System.Type KNE.SessionCommand.Choose.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Choose	Protected	Property	override System.Type KNE.SessionCommand.Choose.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	KNE.SessionCommand.Choose.Choose(System.Int32)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	System.Boolean KNE.SessionCommand.Choose.Equals(KNE.SessionCommand.Choose?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	System.Int32 KNE.SessionCommand.Choose.Option.get
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	override KNE.SessionCommand.Choose KNE.SessionCommand.Choose.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	override System.Boolean KNE.SessionCommand.Choose.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	override System.Int32 KNE.SessionCommand.Choose.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	override System.String KNE.SessionCommand.Choose.ToString()
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	override sealed System.Boolean KNE.SessionCommand.Choose.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	static System.Boolean KNE.SessionCommand.Choose.operator !=(KNE.SessionCommand.Choose?, KNE.SessionCommand.Choose?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	static System.Boolean KNE.SessionCommand.Choose.operator ==(KNE.SessionCommand.Choose?, KNE.SessionCommand.Choose?)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	void KNE.SessionCommand.Choose.Deconstruct(out System.Int32)
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Method	void KNE.SessionCommand.Choose.Option.init
+Runtime.Contracts	KNE.SessionCommand.Choose	Public	Property	System.Int32 KNE.SessionCommand.Choose.Option
+Runtime.Contracts	KNE.SessionCommand.Process	Protected	Method	override System.Boolean KNE.SessionCommand.Process.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Process	Protected	Method	override System.Type KNE.SessionCommand.Process.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Process	Protected	Property	override System.Type KNE.SessionCommand.Process.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	KNE.SessionCommand.Process.Process(System.String)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	System.Boolean KNE.SessionCommand.Process.Equals(KNE.SessionCommand.Process?)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	System.String KNE.SessionCommand.Process.Command.get
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	override KNE.SessionCommand.Process KNE.SessionCommand.Process.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	override System.Boolean KNE.SessionCommand.Process.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	override System.Int32 KNE.SessionCommand.Process.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	override System.String KNE.SessionCommand.Process.ToString()
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	override sealed System.Boolean KNE.SessionCommand.Process.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	static System.Boolean KNE.SessionCommand.Process.operator !=(KNE.SessionCommand.Process?, KNE.SessionCommand.Process?)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	static System.Boolean KNE.SessionCommand.Process.operator ==(KNE.SessionCommand.Process?, KNE.SessionCommand.Process?)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	void KNE.SessionCommand.Process.Command.init
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Method	void KNE.SessionCommand.Process.Deconstruct(out System.String)
+Runtime.Contracts	KNE.SessionCommand.Process	Public	Property	System.String KNE.SessionCommand.Process.Command
+Runtime.Contracts	KNE.SessionCommand.Start	Protected	Method	override System.Boolean KNE.SessionCommand.Start.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Start	Protected	Method	override System.Type KNE.SessionCommand.Start.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Start	Protected	Property	override System.Type KNE.SessionCommand.Start.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	KNE.SessionCommand.Start.Start()
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	System.Boolean KNE.SessionCommand.Start.Equals(KNE.SessionCommand.Start?)
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	override KNE.SessionCommand.Start KNE.SessionCommand.Start.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	override System.Boolean KNE.SessionCommand.Start.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	override System.Int32 KNE.SessionCommand.Start.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	override System.String KNE.SessionCommand.Start.ToString()
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	override sealed System.Boolean KNE.SessionCommand.Start.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	static System.Boolean KNE.SessionCommand.Start.operator !=(KNE.SessionCommand.Start?, KNE.SessionCommand.Start?)
+Runtime.Contracts	KNE.SessionCommand.Start	Public	Method	static System.Boolean KNE.SessionCommand.Start.operator ==(KNE.SessionCommand.Start?, KNE.SessionCommand.Start?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Protected	Method	override System.Boolean KNE.SessionCommand.Submit.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Submit	Protected	Method	override System.Type KNE.SessionCommand.Submit.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Submit	Protected	Property	override System.Type KNE.SessionCommand.Submit.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	KNE.SessionCommand.Submit.Submit(System.String, System.Boolean)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	System.Boolean KNE.SessionCommand.Submit.Cancel.get
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	System.Boolean KNE.SessionCommand.Submit.Equals(KNE.SessionCommand.Submit?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	System.String KNE.SessionCommand.Submit.Text.get
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	override KNE.SessionCommand.Submit KNE.SessionCommand.Submit.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	override System.Boolean KNE.SessionCommand.Submit.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	override System.Int32 KNE.SessionCommand.Submit.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	override System.String KNE.SessionCommand.Submit.ToString()
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	override sealed System.Boolean KNE.SessionCommand.Submit.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	static System.Boolean KNE.SessionCommand.Submit.operator !=(KNE.SessionCommand.Submit?, KNE.SessionCommand.Submit?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	static System.Boolean KNE.SessionCommand.Submit.operator ==(KNE.SessionCommand.Submit?, KNE.SessionCommand.Submit?)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	void KNE.SessionCommand.Submit.Cancel.init
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	void KNE.SessionCommand.Submit.Deconstruct(out System.String, out System.Boolean)
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Method	void KNE.SessionCommand.Submit.Text.init
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Property	System.Boolean KNE.SessionCommand.Submit.Cancel
+Runtime.Contracts	KNE.SessionCommand.Submit	Public	Property	System.String KNE.SessionCommand.Submit.Text
+Runtime.Contracts	KNE.SessionCommand.Tick	Protected	Method	override System.Boolean KNE.SessionCommand.Tick.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Tick	Protected	Method	override System.Type KNE.SessionCommand.Tick.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Tick	Protected	Property	override System.Type KNE.SessionCommand.Tick.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	KNE.SessionCommand.Tick.Tick(System.Double)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	System.Boolean KNE.SessionCommand.Tick.Equals(KNE.SessionCommand.Tick?)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	System.Double KNE.SessionCommand.Tick.Seconds.get
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	override KNE.SessionCommand.Tick KNE.SessionCommand.Tick.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	override System.Boolean KNE.SessionCommand.Tick.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	override System.Int32 KNE.SessionCommand.Tick.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	override System.String KNE.SessionCommand.Tick.ToString()
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	override sealed System.Boolean KNE.SessionCommand.Tick.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	static System.Boolean KNE.SessionCommand.Tick.operator !=(KNE.SessionCommand.Tick?, KNE.SessionCommand.Tick?)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	static System.Boolean KNE.SessionCommand.Tick.operator ==(KNE.SessionCommand.Tick?, KNE.SessionCommand.Tick?)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	void KNE.SessionCommand.Tick.Deconstruct(out System.Double)
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Method	void KNE.SessionCommand.Tick.Seconds.init
+Runtime.Contracts	KNE.SessionCommand.Tick	Public	Property	System.Double KNE.SessionCommand.Tick.Seconds
+Runtime.Contracts	KNE.SessionCommand.Trigger	Protected	Method	override System.Boolean KNE.SessionCommand.Trigger.PrintMembers(System.Text.StringBuilder)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Protected	Method	override System.Type KNE.SessionCommand.Trigger.EqualityContract.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Protected	Property	override System.Type KNE.SessionCommand.Trigger.EqualityContract
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	KNE.SessionCommand.Trigger.Trigger(System.String, System.String, System.String, System.Double, System.Double, System.Double?, System.Double?, System.Double?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Boolean KNE.SessionCommand.Trigger.Equals(KNE.SessionCommand.Trigger?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Double KNE.SessionCommand.Trigger.X.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Double KNE.SessionCommand.Trigger.Y.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Double? KNE.SessionCommand.Trigger.Elapsed.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Double? KNE.SessionCommand.Trigger.PreviousX.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.Double? KNE.SessionCommand.Trigger.PreviousY.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.String KNE.SessionCommand.Trigger.Button.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.String KNE.SessionCommand.Trigger.Keys.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	System.String KNE.SessionCommand.Trigger.Kind.get
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	override KNE.SessionCommand.Trigger KNE.SessionCommand.Trigger.<Clone>$()
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	override System.Boolean KNE.SessionCommand.Trigger.Equals(System.Object?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	override System.Int32 KNE.SessionCommand.Trigger.GetHashCode()
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	override System.String KNE.SessionCommand.Trigger.ToString()
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	override sealed System.Boolean KNE.SessionCommand.Trigger.Equals(KNE.SessionCommand?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	static System.Boolean KNE.SessionCommand.Trigger.operator !=(KNE.SessionCommand.Trigger?, KNE.SessionCommand.Trigger?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	static System.Boolean KNE.SessionCommand.Trigger.operator ==(KNE.SessionCommand.Trigger?, KNE.SessionCommand.Trigger?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Button.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Deconstruct(out System.String, out System.String, out System.String, out System.Double, out System.Double, out System.Double?, out System.Double?, out System.Double?)
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Elapsed.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Keys.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Kind.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.PreviousX.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.PreviousY.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.X.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Method	void KNE.SessionCommand.Trigger.Y.init
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double KNE.SessionCommand.Trigger.X
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double KNE.SessionCommand.Trigger.Y
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double? KNE.SessionCommand.Trigger.Elapsed
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double? KNE.SessionCommand.Trigger.PreviousX
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double? KNE.SessionCommand.Trigger.PreviousY
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Button
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Keys
+Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Kind
 Scripting.Graph	KNE.ShaderArgument	Public	Method	KNE.ShaderArgument KNE.ShaderArgument.<Clone>$()
 Scripting.Graph	KNE.ShaderArgument	Public	Method	KNE.ShaderArgument.ShaderArgument(System.String, System.Double, System.Double, System.Double)
 Scripting.Graph	KNE.ShaderArgument	Public	Method	System.Boolean KNE.ShaderArgument.Equals(KNE.ShaderArgument?)
@@ -5453,6 +5887,101 @@ Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndAc
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndScreen
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.SpeakerColorOverride
 Editor+Player	KNE.StoryFrame	Public	Property	static KNE.StoryFrame KNE.StoryFrame.Empty
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.CharacterData? KNE.StorySnapshot.Character.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoicePlacement? KNE.StorySnapshot.ChoicePlacement.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoiceTextAlignment? KNE.StorySnapshot.ChoiceTextAlignment.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoiceTimerState? KNE.StorySnapshot.ChoiceTimer.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.DialogueReveal? KNE.StorySnapshot.Reveal.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.FrameIdentity? KNE.StorySnapshot.Identity.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.StorySnapshot KNE.StorySnapshot.<Clone>$()
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.StorySnapshot.StorySnapshot(System.String, System.String, System.String, System.Collections.Immutable.ImmutableArray<System.String>)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.TextEffectData? KNE.StorySnapshot.TextEffect.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.TextInputSettings? KNE.StorySnapshot.Input.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.CanAdvance.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.Completed.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.Equals(KNE.StorySnapshot?)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.HasBackgroundTasks.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.IsSkippable.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.NeedsTick.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Boolean KNE.StorySnapshot.WaitForKey.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.ChoiceOptionState>? KNE.StorySnapshot.ChoiceOptions.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<KNE.TriggerData> KNE.StorySnapshot.Triggers.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Collections.Immutable.ImmutableArray<System.String> KNE.StorySnapshot.Options.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Double KNE.StorySnapshot.EraseProgress.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Double? KNE.StorySnapshot.RemainingSeconds.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Int32? KNE.StorySnapshot.VisiblePrefix.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Int32? KNE.StorySnapshot.VisibleSuffix.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.Int64 KNE.StorySnapshot.PresentationId.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String KNE.StorySnapshot.InputFeedback.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String KNE.StorySnapshot.Kind.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String KNE.StorySnapshot.Speaker.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String KNE.StorySnapshot.Text.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String? KNE.StorySnapshot.EndAction.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String? KNE.StorySnapshot.EndScreen.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	System.String? KNE.StorySnapshot.SpeakerColorOverride.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	override System.Boolean KNE.StorySnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	override System.Int32 KNE.StorySnapshot.GetHashCode()
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	override System.String KNE.StorySnapshot.ToString()
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	static KNE.StorySnapshot KNE.StorySnapshot.Empty.get
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	static System.Boolean KNE.StorySnapshot.operator !=(KNE.StorySnapshot?, KNE.StorySnapshot?)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	static System.Boolean KNE.StorySnapshot.operator ==(KNE.StorySnapshot?, KNE.StorySnapshot?)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Character.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.ChoiceOptions.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.ChoicePlacement.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.ChoiceTextAlignment.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.ChoiceTimer.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Deconstruct(out System.String, out System.String, out System.String, out System.Collections.Immutable.ImmutableArray<System.String>)
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.EndAction.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.EndScreen.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.EraseProgress.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.HasBackgroundTasks.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Identity.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Input.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.InputFeedback.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.IsSkippable.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Kind.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Options.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.PresentationId.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.RemainingSeconds.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Reveal.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Speaker.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.SpeakerColorOverride.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Text.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.TextEffect.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.Triggers.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.VisiblePrefix.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.VisibleSuffix.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Method	void KNE.StorySnapshot.WaitForKey.init
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.CharacterData? KNE.StorySnapshot.Character
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.ChoicePlacement? KNE.StorySnapshot.ChoicePlacement
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.ChoiceTextAlignment? KNE.StorySnapshot.ChoiceTextAlignment
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.ChoiceTimerState? KNE.StorySnapshot.ChoiceTimer
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.DialogueReveal? KNE.StorySnapshot.Reveal
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.FrameIdentity? KNE.StorySnapshot.Identity
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.TextEffectData? KNE.StorySnapshot.TextEffect
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	KNE.TextInputSettings? KNE.StorySnapshot.Input
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.CanAdvance
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.Completed
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.HasBackgroundTasks
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.IsSkippable
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.NeedsTick
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Boolean KNE.StorySnapshot.WaitForKey
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.ChoiceOptionState>? KNE.StorySnapshot.ChoiceOptions
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<KNE.TriggerData> KNE.StorySnapshot.Triggers
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Collections.Immutable.ImmutableArray<System.String> KNE.StorySnapshot.Options
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Double KNE.StorySnapshot.EraseProgress
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Double? KNE.StorySnapshot.RemainingSeconds
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Int32? KNE.StorySnapshot.VisiblePrefix
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Int32? KNE.StorySnapshot.VisibleSuffix
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.Int64 KNE.StorySnapshot.PresentationId
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String KNE.StorySnapshot.InputFeedback
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String KNE.StorySnapshot.Kind
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String KNE.StorySnapshot.Speaker
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String KNE.StorySnapshot.Text
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String? KNE.StorySnapshot.EndAction
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String? KNE.StorySnapshot.EndScreen
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String? KNE.StorySnapshot.SpeakerColorOverride
+Runtime.Contracts	KNE.StorySnapshot	Public	Property	static KNE.StorySnapshot KNE.StorySnapshot.Empty
 Editor+Player	KNE.SubsystemFiles	Public	Method	static System.Threading.Tasks.Task<System.String> KNE.SubsystemFiles.EnsureAsync(System.String, System.String, System.Threading.CancellationToken)
 Scripting.Compiler	KNE.SystemCallCompiler	Public	Method	static System.String KNE.SystemCallCompiler.Compile(KNE.GraphNodeData)
 Scripting.Graph	KNE.SystemCommand	Public	Method	KNE.SystemCommand KNE.SystemCommand.<Clone>$()
@@ -5478,27 +6007,27 @@ Scripting.Graph	KNE.SystemCommands	Public	Method	static System.Collections.Gener
 Scripting.Graph	KNE.SystemCommands	Public	Method	static System.String KNE.SystemCommands.Default(System.String)
 Scripting.Graph	KNE.SystemCommands	Public	Method	static System.String KNE.SystemCommands.VideoKey(System.Collections.Generic.IReadOnlyDictionary<System.String, KNE.LogicOperand>?)
 Scripting.Graph	KNE.SystemCommands	Public	Property	static System.Collections.Generic.IReadOnlyDictionary<KNE.ScriptNodeKind, KNE.SystemCommand> KNE.SystemCommands.All
-Editor+Player	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry KNE.SystemReplayEntry.<Clone>$()
-Editor+Player	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry.SystemReplayEntry(System.String, System.Text.Json.JsonElement, System.Text.Json.JsonElement, System.String?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	System.Boolean KNE.SystemReplayEntry.Equals(KNE.SystemReplayEntry?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	System.String KNE.SystemReplayEntry.Operation.get
-Editor+Player	KNE.SystemReplayEntry	Public	Method	System.String? KNE.SystemReplayEntry.Error.get
-Editor+Player	KNE.SystemReplayEntry	Public	Method	System.Text.Json.JsonElement KNE.SystemReplayEntry.Arguments.get
-Editor+Player	KNE.SystemReplayEntry	Public	Method	System.Text.Json.JsonElement KNE.SystemReplayEntry.Value.get
-Editor+Player	KNE.SystemReplayEntry	Public	Method	override System.Boolean KNE.SystemReplayEntry.Equals(System.Object?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	override System.Int32 KNE.SystemReplayEntry.GetHashCode()
-Editor+Player	KNE.SystemReplayEntry	Public	Method	override System.String KNE.SystemReplayEntry.ToString()
-Editor+Player	KNE.SystemReplayEntry	Public	Method	static System.Boolean KNE.SystemReplayEntry.operator !=(KNE.SystemReplayEntry?, KNE.SystemReplayEntry?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	static System.Boolean KNE.SystemReplayEntry.operator ==(KNE.SystemReplayEntry?, KNE.SystemReplayEntry?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Arguments.init
-Editor+Player	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Deconstruct(out System.String, out System.Text.Json.JsonElement, out System.Text.Json.JsonElement, out System.String?)
-Editor+Player	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Error.init
-Editor+Player	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Operation.init
-Editor+Player	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Value.init
-Editor+Player	KNE.SystemReplayEntry	Public	Property	System.String KNE.SystemReplayEntry.Operation
-Editor+Player	KNE.SystemReplayEntry	Public	Property	System.String? KNE.SystemReplayEntry.Error
-Editor+Player	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Arguments
-Editor+Player	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Value
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry KNE.SystemReplayEntry.<Clone>$()
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	KNE.SystemReplayEntry.SystemReplayEntry(System.String, System.Text.Json.JsonElement, System.Text.Json.JsonElement, System.String?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	System.Boolean KNE.SystemReplayEntry.Equals(KNE.SystemReplayEntry?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	System.String KNE.SystemReplayEntry.Operation.get
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	System.String? KNE.SystemReplayEntry.Error.get
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	System.Text.Json.JsonElement KNE.SystemReplayEntry.Arguments.get
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	System.Text.Json.JsonElement KNE.SystemReplayEntry.Value.get
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	override System.Boolean KNE.SystemReplayEntry.Equals(System.Object?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	override System.Int32 KNE.SystemReplayEntry.GetHashCode()
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	override System.String KNE.SystemReplayEntry.ToString()
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	static System.Boolean KNE.SystemReplayEntry.operator !=(KNE.SystemReplayEntry?, KNE.SystemReplayEntry?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	static System.Boolean KNE.SystemReplayEntry.operator ==(KNE.SystemReplayEntry?, KNE.SystemReplayEntry?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Arguments.init
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Deconstruct(out System.String, out System.Text.Json.JsonElement, out System.Text.Json.JsonElement, out System.String?)
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Error.init
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Operation.init
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Method	void KNE.SystemReplayEntry.Value.init
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.String KNE.SystemReplayEntry.Operation
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.String? KNE.SystemReplayEntry.Error
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Arguments
+Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Value
 Scripting.Graph	KNE.TextEffectData	Protected	Method	KNE.TextEffectData.TextEffectData(KNE.TextEffectData)
 Scripting.Graph	KNE.TextEffectData	Protected	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.TextEffectData.EffectKinds.get
 Scripting.Graph	KNE.TextEffectData	Protected	Method	virtual System.Boolean KNE.TextEffectData.PrintMembers(System.Text.StringBuilder)
@@ -5654,6 +6183,24 @@ Scripting.Graph	KNE.TextInputValidationMode	Public	Field	KNE.TextInputValidation
 Scripting.Graph	KNE.TextInputValidationMode	Public	Method	KNE.TextInputValidationMode.TextInputValidationMode()
 Editor+Player	KNE.ThemePalettes	Public	Field	static readonly System.String[] KNE.ThemePalettes.Names
 Editor+Player	KNE.ThemePalettes	Public	Method	static void KNE.ThemePalettes.Apply(KNE.GameTheme, System.String)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	KNE.TransitionSnapshot KNE.TransitionSnapshot.<Clone>$()
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	KNE.TransitionSnapshot.TransitionSnapshot(System.String, System.Double, System.String?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	System.Boolean KNE.TransitionSnapshot.Equals(KNE.TransitionSnapshot?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	System.Double KNE.TransitionSnapshot.Duration.get
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	System.String KNE.TransitionSnapshot.Kind.get
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	System.String? KNE.TransitionSnapshot.Shader.get
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	override System.Boolean KNE.TransitionSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	override System.Int32 KNE.TransitionSnapshot.GetHashCode()
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	override System.String KNE.TransitionSnapshot.ToString()
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	static System.Boolean KNE.TransitionSnapshot.operator !=(KNE.TransitionSnapshot?, KNE.TransitionSnapshot?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	static System.Boolean KNE.TransitionSnapshot.operator ==(KNE.TransitionSnapshot?, KNE.TransitionSnapshot?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	void KNE.TransitionSnapshot.Deconstruct(out System.String, out System.Double, out System.String?)
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	void KNE.TransitionSnapshot.Duration.init
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	void KNE.TransitionSnapshot.Kind.init
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Method	void KNE.TransitionSnapshot.Shader.init
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Property	System.Double KNE.TransitionSnapshot.Duration
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Property	System.String KNE.TransitionSnapshot.Kind
+Runtime.Contracts	KNE.TransitionSnapshot	Public	Property	System.String? KNE.TransitionSnapshot.Shader
 Scripting.Graph	KNE.TriggerData	Protected	Method	KNE.TriggerData.TriggerData(KNE.TriggerData)
 Scripting.Graph	KNE.TriggerData	Protected	Method	System.Double KNE.TriggerData.ResolvedDoubleClickMilliseconds.get
 Scripting.Graph	KNE.TriggerData	Protected	Method	System.Double KNE.TriggerData.ResolvedHoldSeconds.get
@@ -5769,6 +6316,21 @@ Editor+Player	KNE.TutorialsPage	Public	Method	KNE.TutorialsPage.TutorialsPage()
 Editor+Player	KNE.TutorialsPage	Public	Method	void KNE.TutorialsPage.BackRequested.add
 Editor+Player	KNE.TutorialsPage	Public	Method	void KNE.TutorialsPage.BackRequested.remove
 Editor+Player	KNE.TutorialsPage	Public	Method	void KNE.TutorialsPage.InitializeComponent()
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	KNE.GameplayStyleData KNE.UiConfigurationSnapshot.Style.get
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	KNE.UiConfigurationSnapshot KNE.UiConfigurationSnapshot.<Clone>$()
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	KNE.UiConfigurationSnapshot.UiConfigurationSnapshot(System.String, KNE.GameplayStyleData)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	System.Boolean KNE.UiConfigurationSnapshot.Equals(KNE.UiConfigurationSnapshot?)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	System.String KNE.UiConfigurationSnapshot.Target.get
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	override System.Boolean KNE.UiConfigurationSnapshot.Equals(System.Object?)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	override System.Int32 KNE.UiConfigurationSnapshot.GetHashCode()
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	override System.String KNE.UiConfigurationSnapshot.ToString()
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	static System.Boolean KNE.UiConfigurationSnapshot.operator !=(KNE.UiConfigurationSnapshot?, KNE.UiConfigurationSnapshot?)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	static System.Boolean KNE.UiConfigurationSnapshot.operator ==(KNE.UiConfigurationSnapshot?, KNE.UiConfigurationSnapshot?)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	void KNE.UiConfigurationSnapshot.Deconstruct(out System.String, out KNE.GameplayStyleData)
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	void KNE.UiConfigurationSnapshot.Style.init
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Method	void KNE.UiConfigurationSnapshot.Target.init
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Property	KNE.GameplayStyleData KNE.UiConfigurationSnapshot.Style
+Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	Property	System.String KNE.UiConfigurationSnapshot.Target
 Editor+Player	KNE.UserSettings	Public	Method	KNE.EditorPreferences KNE.UserSettings.Editor.get
 Editor+Player	KNE.UserSettings	Public	Method	KNE.GraphMinimapSettings KNE.UserSettings.GraphMinimap.get
 Editor+Player	KNE.UserSettings	Public	Method	KNE.GraphicsSettings KNE.UserSettings.Graphics.get
@@ -5834,27 +6396,27 @@ Editor+Player	KNE.UserSettingsStore	Public	Method	System.String KNE.UserSettings
 Editor+Player	KNE.UserSettingsStore	Public	Method	System.Threading.Tasks.Task KNE.UserSettingsStore.SaveAsync(KNE.UserSettings)
 Editor+Player	KNE.UserSettingsStore	Public	Method	System.Threading.Tasks.Task<KNE.UserSettings> KNE.UserSettingsStore.LoadAsync()
 Editor+Player	KNE.UserSettingsStore	Public	Property	System.String KNE.UserSettingsStore.SettingsPath
-Editor+Player	KNE.VisualAnimation	Public	Method	KNE.VisualAnimation KNE.VisualAnimation.<Clone>$()
-Editor+Player	KNE.VisualAnimation	Public	Method	KNE.VisualAnimation.VisualAnimation(System.String, System.Double, System.Double, System.Int64)
-Editor+Player	KNE.VisualAnimation	Public	Method	System.Boolean KNE.VisualAnimation.Equals(KNE.VisualAnimation?)
-Editor+Player	KNE.VisualAnimation	Public	Method	System.Double KNE.VisualAnimation.Amount.get
-Editor+Player	KNE.VisualAnimation	Public	Method	System.Double KNE.VisualAnimation.Duration.get
-Editor+Player	KNE.VisualAnimation	Public	Method	System.Int64 KNE.VisualAnimation.Version.get
-Editor+Player	KNE.VisualAnimation	Public	Method	System.String KNE.VisualAnimation.Kind.get
-Editor+Player	KNE.VisualAnimation	Public	Method	override System.Boolean KNE.VisualAnimation.Equals(System.Object?)
-Editor+Player	KNE.VisualAnimation	Public	Method	override System.Int32 KNE.VisualAnimation.GetHashCode()
-Editor+Player	KNE.VisualAnimation	Public	Method	override System.String KNE.VisualAnimation.ToString()
-Editor+Player	KNE.VisualAnimation	Public	Method	static System.Boolean KNE.VisualAnimation.operator !=(KNE.VisualAnimation?, KNE.VisualAnimation?)
-Editor+Player	KNE.VisualAnimation	Public	Method	static System.Boolean KNE.VisualAnimation.operator ==(KNE.VisualAnimation?, KNE.VisualAnimation?)
-Editor+Player	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Amount.init
-Editor+Player	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Deconstruct(out System.String, out System.Double, out System.Double, out System.Int64)
-Editor+Player	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Duration.init
-Editor+Player	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Kind.init
-Editor+Player	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Version.init
-Editor+Player	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimation.Amount
-Editor+Player	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimation.Duration
-Editor+Player	KNE.VisualAnimation	Public	Property	System.Int64 KNE.VisualAnimation.Version
-Editor+Player	KNE.VisualAnimation	Public	Property	System.String KNE.VisualAnimation.Kind
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	KNE.VisualAnimation KNE.VisualAnimation.<Clone>$()
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	KNE.VisualAnimation.VisualAnimation(System.String, System.Double, System.Double, System.Int64)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	System.Boolean KNE.VisualAnimation.Equals(KNE.VisualAnimation?)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	System.Double KNE.VisualAnimation.Amount.get
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	System.Double KNE.VisualAnimation.Duration.get
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	System.Int64 KNE.VisualAnimation.Version.get
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	System.String KNE.VisualAnimation.Kind.get
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	override System.Boolean KNE.VisualAnimation.Equals(System.Object?)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	override System.Int32 KNE.VisualAnimation.GetHashCode()
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	override System.String KNE.VisualAnimation.ToString()
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	static System.Boolean KNE.VisualAnimation.operator !=(KNE.VisualAnimation?, KNE.VisualAnimation?)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	static System.Boolean KNE.VisualAnimation.operator ==(KNE.VisualAnimation?, KNE.VisualAnimation?)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Amount.init
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Deconstruct(out System.String, out System.Double, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Duration.init
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Kind.init
+Runtime.Contracts	KNE.VisualAnimation	Public	Method	void KNE.VisualAnimation.Version.init
+Runtime.Contracts	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimation.Amount
+Runtime.Contracts	KNE.VisualAnimation	Public	Property	System.Double KNE.VisualAnimation.Duration
+Runtime.Contracts	KNE.VisualAnimation	Public	Property	System.Int64 KNE.VisualAnimation.Version
+Runtime.Contracts	KNE.VisualAnimation	Public	Property	System.String KNE.VisualAnimation.Kind
 Scripting.Compiler	KNE.VisualLuaCompiler	Public	Method	static KNE.GraphDocument KNE.VisualLuaCompiler.ParseSource(System.String)
 Scripting.Compiler	KNE.VisualLuaCompiler	Public	Method	static System.String KNE.VisualLuaCompiler.Compile(KNE.GraphDocumentData, System.Collections.Generic.IDictionary<System.String, System.Int32>?)
 Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.VisualLuaDraft<TNode>.LuaComments.get
@@ -5864,27 +6426,27 @@ Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Method	static KNE.VisualLuaD
 Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.Collections.Generic.List<KNE.LuaCommentPlacement>? KNE.VisualLuaDraft<TNode>.LuaComments
 Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.Collections.Generic.List<TNode> KNE.VisualLuaDraft<TNode>.Nodes
 Scripting.Compiler	KNE.VisualLuaDraft<TNode>	Public	Property	System.String? KNE.VisualLuaDraft<TNode>.LuaTrailingSource
-Editor+Player	KNE.VisualMotion	Public	Method	KNE.VisualMotion KNE.VisualMotion.<Clone>$()
-Editor+Player	KNE.VisualMotion	Public	Method	KNE.VisualMotion.VisualMotion(System.Double, System.Double, System.Double, System.Int64)
-Editor+Player	KNE.VisualMotion	Public	Method	System.Boolean KNE.VisualMotion.Equals(KNE.VisualMotion?)
-Editor+Player	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.Duration.get
-Editor+Player	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.X.get
-Editor+Player	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.Y.get
-Editor+Player	KNE.VisualMotion	Public	Method	System.Int64 KNE.VisualMotion.Version.get
-Editor+Player	KNE.VisualMotion	Public	Method	override System.Boolean KNE.VisualMotion.Equals(System.Object?)
-Editor+Player	KNE.VisualMotion	Public	Method	override System.Int32 KNE.VisualMotion.GetHashCode()
-Editor+Player	KNE.VisualMotion	Public	Method	override System.String KNE.VisualMotion.ToString()
-Editor+Player	KNE.VisualMotion	Public	Method	static System.Boolean KNE.VisualMotion.operator !=(KNE.VisualMotion?, KNE.VisualMotion?)
-Editor+Player	KNE.VisualMotion	Public	Method	static System.Boolean KNE.VisualMotion.operator ==(KNE.VisualMotion?, KNE.VisualMotion?)
-Editor+Player	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Deconstruct(out System.Double, out System.Double, out System.Double, out System.Int64)
-Editor+Player	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Duration.init
-Editor+Player	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Version.init
-Editor+Player	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.X.init
-Editor+Player	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Y.init
-Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Duration
-Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.X
-Editor+Player	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Y
-Editor+Player	KNE.VisualMotion	Public	Property	System.Int64 KNE.VisualMotion.Version
+Runtime.Contracts	KNE.VisualMotion	Public	Method	KNE.VisualMotion KNE.VisualMotion.<Clone>$()
+Runtime.Contracts	KNE.VisualMotion	Public	Method	KNE.VisualMotion.VisualMotion(System.Double, System.Double, System.Double, System.Int64)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	System.Boolean KNE.VisualMotion.Equals(KNE.VisualMotion?)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.Duration.get
+Runtime.Contracts	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.X.get
+Runtime.Contracts	KNE.VisualMotion	Public	Method	System.Double KNE.VisualMotion.Y.get
+Runtime.Contracts	KNE.VisualMotion	Public	Method	System.Int64 KNE.VisualMotion.Version.get
+Runtime.Contracts	KNE.VisualMotion	Public	Method	override System.Boolean KNE.VisualMotion.Equals(System.Object?)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	override System.Int32 KNE.VisualMotion.GetHashCode()
+Runtime.Contracts	KNE.VisualMotion	Public	Method	override System.String KNE.VisualMotion.ToString()
+Runtime.Contracts	KNE.VisualMotion	Public	Method	static System.Boolean KNE.VisualMotion.operator !=(KNE.VisualMotion?, KNE.VisualMotion?)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	static System.Boolean KNE.VisualMotion.operator ==(KNE.VisualMotion?, KNE.VisualMotion?)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Deconstruct(out System.Double, out System.Double, out System.Double, out System.Int64)
+Runtime.Contracts	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Duration.init
+Runtime.Contracts	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Version.init
+Runtime.Contracts	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.X.init
+Runtime.Contracts	KNE.VisualMotion	Public	Method	void KNE.VisualMotion.Y.init
+Runtime.Contracts	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Duration
+Runtime.Contracts	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.X
+Runtime.Contracts	KNE.VisualMotion	Public	Property	System.Double KNE.VisualMotion.Y
+Runtime.Contracts	KNE.VisualMotion	Public	Property	System.Int64 KNE.VisualMotion.Version
 Editor+Player	KNE.VisualScript	Protected	Method	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.VisualScript.Commands.get
 Editor+Player	KNE.VisualScript	Protected	Property	override System.Collections.Generic.IReadOnlyList<KNE.GraphNodeData> KNE.VisualScript.Commands
 Editor+Player	KNE.VisualScript	Public	Method	KNE.GraphDocument KNE.VisualScript.ToGraphDocument()

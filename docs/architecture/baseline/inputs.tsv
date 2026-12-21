@@ -55,6 +55,7 @@ Tests	Compatibility/ReplayTests.cs
 Tests	ConnectedTriggerTests.cs
 Tests	DesignNavigationTests.cs
 Tests	DiagnosticsContractTests.cs
+Runtime.Contracts	DialogueJournalSnapshot.cs
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs
 Editor+Player	Editor/Accessibility/AccessibilitySelectedConverter.cs
 Editor+Player	Editor/Accessibility/BlockAccessibility.cs
@@ -222,6 +223,7 @@ Editor+Player	Graphics/SkiaLayerRenderer.cs
 Tests	GraphicsAtlasTests.cs
 Tests	GraphicsEnvironmentTests.cs
 Tests	GraphicsFramePacingRegressionTests.cs
+Runtime.Contracts	IRuntimeSession.cs
 Tests	ImportReviewUiTests.cs
 Editor+Player	Infrastructure/AssemblyInfo.cs
 Editor+Player	Infrastructure/Diagnostics/EngineDiagnostics.cs
@@ -302,10 +304,12 @@ Tests	Phase2/GraphMeasurements.cs
 Tests	Phase2/ScriptCompilerTests.cs
 Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
+Tests	Phase3/DeterministicSession.cs
 Tests	Phase3/PublicSessionTests.cs
 Tests	Phase3/SessionMeasurements.cs
 Tests	Phase3/SessionTests.cs
 Tests	Phase3/SessionTrace.cs
+Tests	Phase3/SnapshotTests.cs
 Tests	Phase3/WireSession.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
@@ -474,7 +478,6 @@ Editor+Player	Runtime/LuaRuntime.System.cs
 Editor+Player	Runtime/LuaRuntime.Triggers.cs
 Editor+Player	Runtime/LuaRuntime.Ui.cs
 Editor+Player	Runtime/LuaRuntime.cs
-Editor+Player	Runtime/Narrative/ChoiceSettings.cs
 Editor+Player	Runtime/Narrative/DialogueJournal.cs
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime/Narrative/NarrativeModels.cs
@@ -510,6 +513,8 @@ Editor+Player	Runtime/State/PersistentGameStore.cs
 Editor+Player	Runtime/State/SceneVisuals.Screens.cs
 Editor+Player	Runtime/State/SceneVisuals.Ui.cs
 Editor+Player	Runtime/State/SceneVisuals.cs
+Editor+Player	Runtime/State/SessionAdapters.cs
+Editor+Player	Runtime/State/SessionProjection.cs
 Editor+Player	Runtime/TriggerSettings.cs
 Editor+Player	Runtime/Worker/BoundedLineReader.cs
 Editor+Player	Runtime/Worker/LuaWorker.cs
@@ -517,6 +522,7 @@ Editor+Player	Runtime/Worker/ProcessGameSession.cs
 Tests	RuntimeErrorUiTests.cs
 Tests	RuntimePreviewDiagnosticsTests.cs
 Diagnostics	RuntimeProfile.cs
+Runtime.Contracts	RuntimeSnapshot.cs
 Tests	SceneAssetCacheTests.cs
 Tests	SceneLifecycleSettingsTests.cs
 KNE.Analysis	SceneNavigationSource.cs
@@ -543,6 +549,7 @@ Scripting.Graph	ScriptEnums.cs
 Tests	ScriptImportTests.cs
 Scripting.Graph	ScriptPaths.cs
 Tests	ScriptProtectionTests.cs
+Runtime.Contracts	SessionValues.cs
 Tests	SettingsAndEditorTests.cs
 Tests	ShaderAuthoringTests.cs
 Scripting.Graph	ShaderCommands.cs
@@ -575,6 +582,7 @@ Scripting.Compiler	VisualLuaCompiler.cs
 Scripting.Compiler	VisualLuaDraft.cs
 Tests	VisualLuaTests.cs
 Tests	VisualScriptTests.cs
+Runtime.Contracts	VisualState.cs
 Tests	WavePostProcessingTests.cs
 Tests	WelcomeOptionsTests.cs
 Tests	WelcomeRenderTests.cs
