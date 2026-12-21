@@ -454,6 +454,8 @@ Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, 
 Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage
 Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest
 Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer
+Runtime.Presentation	KNE.Runtime.Presentation	Runtime.Presentation	KNE.GameViewport
+Runtime.Presentation	KNE.Runtime.Presentation	Runtime.Presentation	KNE.PlayerChanges
 Runtime.Presentation	KNE.Runtime.Presentation	Runtime.Presentation	KNE.PresentationArea
 Runtime.Presentation	KNE.Runtime.Presentation	Runtime.Presentation	KNE.PresentationEffects
 Runtime.Presentation	KNE.Runtime.Presentation	Runtime.Presentation	KNE.PresentationFrame

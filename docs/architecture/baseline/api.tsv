@@ -1784,6 +1784,44 @@ Editor+Player	KNE.GameTheme	Public	Property	System.String KNE.GameTheme.PatternC
 Editor+Player	KNE.GameTheme	Public	Property	System.String KNE.GameTheme.PatternStyle
 Editor+Player	KNE.GameTheme	Public	Property	System.String KNE.GameTheme.TextColor
 Editor+Player	KNE.GameTheme	Public	Property	System.String? KNE.GameTheme.BackgroundImage
+Runtime.Presentation	KNE.GameViewport	Public	Method	(System.Double X, System.Double Y) KNE.GameViewport.ToLogical(System.Double, System.Double)
+Runtime.Presentation	KNE.GameViewport	Public	Method	(System.Double X, System.Double Y) KNE.GameViewport.ToPixels(System.Double, System.Double)
+Runtime.Presentation	KNE.GameViewport	Public	Method	KNE.GameViewport.GameViewport()
+Runtime.Presentation	KNE.GameViewport	Public	Method	KNE.GameViewport.GameViewport(System.Double, System.Double, System.Double, System.Double, System.Double, System.Double)
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Boolean KNE.GameViewport.Equals(KNE.GameViewport)
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.DpiX.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.DpiY.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.Height.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.Left.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.LogicalHeight.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.LogicalWidth.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.RasterScale.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.Scale.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.Top.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	System.Double KNE.GameViewport.Width.get
+Runtime.Presentation	KNE.GameViewport	Public	Method	override System.Boolean KNE.GameViewport.Equals(System.Object)
+Runtime.Presentation	KNE.GameViewport	Public	Method	override System.Int32 KNE.GameViewport.GetHashCode()
+Runtime.Presentation	KNE.GameViewport	Public	Method	override System.String KNE.GameViewport.ToString()
+Runtime.Presentation	KNE.GameViewport	Public	Method	static (System.Double X, System.Double Y) KNE.GameViewport.FromStage(System.Double, System.Double, System.Double, System.Double)
+Runtime.Presentation	KNE.GameViewport	Public	Method	static System.Boolean KNE.GameViewport.operator !=(KNE.GameViewport, KNE.GameViewport)
+Runtime.Presentation	KNE.GameViewport	Public	Method	static System.Boolean KNE.GameViewport.operator ==(KNE.GameViewport, KNE.GameViewport)
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.Deconstruct(out System.Double, out System.Double, out System.Double, out System.Double, out System.Double, out System.Double)
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.DpiX.init
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.DpiY.init
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.Height.init
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.LogicalHeight.init
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.LogicalWidth.init
+Runtime.Presentation	KNE.GameViewport	Public	Method	void KNE.GameViewport.Width.init
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.DpiX
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.DpiY
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.Height
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.Left
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.LogicalHeight
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.LogicalWidth
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.RasterScale
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.Scale
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.Top
+Runtime.Presentation	KNE.GameViewport	Public	Property	System.Double KNE.GameViewport.Width
 Editor+Player	KNE.GameWindow	Protected	Method	override void KNE.GameWindow.OnPreviewMouseDown(System.Windows.Input.MouseButtonEventArgs)
 Editor+Player	KNE.GameWindow	Public	Method	KNE.GameWindow.GameWindow(KNE.ProjectInfo, KNE.GameSaveStore?, System.Boolean)
 Editor+Player	KNE.GameWindow	Public	Method	KNE.ProjectInfo KNE.GameWindow.Project.get
@@ -3281,6 +3319,40 @@ Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.R
 Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.Remove(System.String)
 Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.Set(System.String, System.Text.Json.JsonElement)
 Persistence	KNE.PersistentGameStore	Public	Property	System.Int64 KNE.PersistentGameStore.LaunchCount
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	KNE.PlayerChanges.PlayerChanges()
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	KNE.PlayerChanges.PlayerChanges(System.Boolean, System.Boolean, System.Boolean, System.Boolean, System.Boolean, System.Boolean, System.Boolean, System.Boolean)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Background.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Character.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Dialogue.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Equals(KNE.PlayerChanges)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Menu.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Music.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Screen.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Sound.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	System.Boolean KNE.PlayerChanges.Window.get
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	override System.Boolean KNE.PlayerChanges.Equals(System.Object)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	override System.Int32 KNE.PlayerChanges.GetHashCode()
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	override System.String KNE.PlayerChanges.ToString()
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	static KNE.PlayerChanges KNE.PlayerChanges.Calculate(KNE.PresentedState, KNE.RuntimeWindowSettings?, KNE.StorySnapshot?, KNE.SceneSnapshot?, System.Boolean, System.Boolean, System.Boolean)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	static System.Boolean KNE.PlayerChanges.operator !=(KNE.PlayerChanges, KNE.PlayerChanges)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	static System.Boolean KNE.PlayerChanges.operator ==(KNE.PlayerChanges, KNE.PlayerChanges)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Background.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Character.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Deconstruct(out System.Boolean, out System.Boolean, out System.Boolean, out System.Boolean, out System.Boolean, out System.Boolean, out System.Boolean, out System.Boolean)
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Dialogue.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Menu.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Music.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Screen.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Sound.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Method	void KNE.PlayerChanges.Window.init
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Background
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Character
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Dialogue
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Menu
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Music
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Screen
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Sound
+Runtime.Presentation	KNE.PlayerChanges	Public	Property	System.Boolean KNE.PlayerChanges.Window
 Editor+Player	KNE.PlayerManifest	Public	Method	KNE.PlayerManifest KNE.PlayerManifest.<Clone>$()
 Editor+Player	KNE.PlayerManifest	Public	Method	KNE.PlayerManifest.PlayerManifest(System.String, System.String, System.String, System.String, System.String, System.String, System.String, System.String, System.Boolean)
 Editor+Player	KNE.PlayerManifest	Public	Method	System.Boolean KNE.PlayerManifest.Equals(KNE.PlayerManifest?)

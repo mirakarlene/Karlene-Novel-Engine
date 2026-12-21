@@ -348,6 +348,7 @@ Tests	Phase4/PresentationTests.cs
 Tests	Phase4/ReceiverTests.cs
 Tests	Phase4/ShellPluginTests.cs
 Tests	Phase4/ShellTrace.cs
+Tests	Phase4/WpfAdapterTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs
@@ -376,6 +377,7 @@ Editor+Player	Player/GameWindow.Triggers.cs
 Editor+Player	Player/GameWindow.Ui.cs
 Editor+Player	Player/GameWindow.Video.cs
 Editor+Player	Player/GameWindow.VmPlacement.cs
+Editor+Player	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player/GameWindow.xaml.cs
 Editor+Player	Player/OpenAlTrack.cs
 Editor+Player	Player/PlayerSessions.cs
@@ -385,6 +387,7 @@ Editor+Player	Player/SdlMixerTrack.cs
 Editor+Player	Player/StandalonePlayer.cs
 Editor+Player	Player/TestPauseShortcut.cs
 Editor+Player	Player/VideoSkipShortcut.cs
+Runtime.Presentation	PlayerChanges.cs
 Tests	PlayerProgressOptionsTests.cs
 Editor+Player	PlayerRoles.cs
 Tests	PlayerSecurityOptionsTests.cs

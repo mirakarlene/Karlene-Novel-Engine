@@ -52,6 +52,7 @@ Player	src/KNE.Runtime.Ipc/WorkerClient.cs
 Player	src/KNE.Runtime.Ipc/WorkerProtocol.cs
 Player	src/KNE.Runtime.Ipc/WorkerServer.cs
 Player	src/KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj
+Player	src/KNE.Runtime.Presentation/PlayerChanges.cs
 Player	src/KNE.Runtime.Presentation/RuntimePresenter.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
@@ -336,6 +337,7 @@ Player	src/KNE/Player/GameWindow.Triggers.cs
 Player	src/KNE/Player/GameWindow.Ui.cs
 Player	src/KNE/Player/GameWindow.Video.cs
 Player	src/KNE/Player/GameWindow.VmPlacement.cs
+Player	src/KNE/Player/GameWindow.WpfAdapter.cs
 Player	src/KNE/Player/GameWindow.xaml
 Player	src/KNE/Player/GameWindow.xaml.cs
 Player	src/KNE/Player/OpenAlTrack.cs

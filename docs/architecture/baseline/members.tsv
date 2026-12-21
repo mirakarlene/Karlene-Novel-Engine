@@ -42,6 +42,7 @@ Editor+Player	KNE.AnimatedBackground	Language	KNE.VisualScript.HostCompiler
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameSessionOwner
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameTerminal
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow
+Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow.WpfPlayerAdapter
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition.SessionInput
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
@@ -126,8 +127,11 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneRuntimeState
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneVisuals
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptCatalogInputs
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptProtection
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionProjection
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionRequest
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionSnapshot
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionSnapshotReader
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionView
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StartupScripts
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StoryFrame
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.TextEffectSettings

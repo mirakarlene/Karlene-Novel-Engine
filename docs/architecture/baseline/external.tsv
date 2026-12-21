@@ -1748,6 +1748,12 @@ Tests	Phase4/ShellTrace.cs	System.Text.Encodings.Web
 Tests	Phase4/ShellTrace.cs	System.Text.Json
 Tests	Phase4/ShellTrace.cs	xunit.assert
 Tests	Phase4/ShellTrace.cs	xunit.core
+Tests	Phase4/WpfAdapterTests.cs	PresentationCore
+Tests	Phase4/WpfAdapterTests.cs	PresentationFramework
+Tests	Phase4/WpfAdapterTests.cs	System.Runtime
+Tests	Phase4/WpfAdapterTests.cs	WindowsBase
+Tests	Phase4/WpfAdapterTests.cs	xunit.assert
+Tests	Phase4/WpfAdapterTests.cs	xunit.core
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Core
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Wasapi
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.WinMM
@@ -1842,6 +1848,7 @@ Editor+Player	Player/GameWindow.Plugins.cs	PresentationFramework
 Editor+Player	Player/GameWindow.Plugins.cs	System.Collections
 Editor+Player	Player/GameWindow.Plugins.cs	System.Linq
 Editor+Player	Player/GameWindow.Plugins.cs	System.Runtime
+Editor+Player	Player/GameWindow.Plugins.cs	System.Text.Json
 Editor+Player	Player/GameWindow.Plugins.cs	WindowsBase
 Editor+Player	Player/GameWindow.Presentation.cs	PresentationCore
 Editor+Player	Player/GameWindow.Presentation.cs	PresentationFramework
@@ -1887,6 +1894,12 @@ Editor+Player	Player/GameWindow.VmPlacement.cs	PresentationFramework
 Editor+Player	Player/GameWindow.VmPlacement.cs	System.Runtime
 Editor+Player	Player/GameWindow.VmPlacement.cs	System.Runtime.InteropServices
 Editor+Player	Player/GameWindow.VmPlacement.cs	WindowsBase
+Editor+Player	Player/GameWindow.WpfAdapter.cs	PresentationCore
+Editor+Player	Player/GameWindow.WpfAdapter.cs	PresentationFramework
+Editor+Player	Player/GameWindow.WpfAdapter.cs	System.Collections.Immutable
+Editor+Player	Player/GameWindow.WpfAdapter.cs	System.Linq
+Editor+Player	Player/GameWindow.WpfAdapter.cs	System.Runtime
+Editor+Player	Player/GameWindow.WpfAdapter.cs	WindowsBase
 Editor+Player	Player/GameWindow.xaml.cs	PresentationCore
 Editor+Player	Player/GameWindow.xaml.cs	PresentationFramework
 Editor+Player	Player/GameWindow.xaml.cs	System.Collections
@@ -1928,6 +1941,8 @@ Editor+Player	Player/TestPauseShortcut.cs	System.Runtime
 Editor+Player	Player/TestPauseShortcut.cs	System.Runtime.InteropServices
 Editor+Player	Player/VideoSkipShortcut.cs	System.Runtime
 Editor+Player	Player/VideoSkipShortcut.cs	WindowsBase
+Runtime.Presentation	PlayerChanges.cs	System.Collections.Immutable
+Runtime.Presentation	PlayerChanges.cs	System.Runtime
 Tests	PlayerProgressOptionsTests.cs	NAudio.Core
 Tests	PlayerProgressOptionsTests.cs	PresentationCore
 Tests	PlayerProgressOptionsTests.cs	PresentationFramework
@@ -2353,6 +2368,7 @@ Editor+Player	Rendering/AnimatedBackground.cs	System.Runtime
 Editor+Player	Rendering/AnimatedBackground.cs	WindowsBase
 Editor+Player	Rendering/ChoicePresentation.cs	PresentationCore
 Editor+Player	Rendering/ChoicePresentation.cs	PresentationFramework
+Editor+Player	Rendering/ChoicePresentation.cs	System.Collections.Immutable
 Editor+Player	Rendering/ChoicePresentation.cs	System.Linq
 Editor+Player	Rendering/ChoicePresentation.cs	System.Runtime
 Editor+Player	Rendering/ChoicePresentation.cs	WindowsBase

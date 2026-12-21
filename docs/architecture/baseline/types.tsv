@@ -395,10 +395,12 @@ Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.Triggers.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.Ui.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.Video.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.VmPlacement.cs
+Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.xaml.cs
 Editor+Player	Player	KNE.GameWindow.GameLanguageOption	Private	-	Player/GameWindow.Screens.cs
 Editor+Player	Player	KNE.GameWindow.MonitorInfo	Private	-	Player/GameWindow.VmPlacement.cs
 Editor+Player	Player	KNE.GameWindow.NativeRect	Private	-	Player/GameWindow.VmPlacement.cs
+Editor+Player	Player	KNE.GameWindow.WpfPlayerAdapter	Private	-	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player	KNE.IGameAudioTrack	Internal	-	Player/SdlMixerTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack	Internal	yes	Player/OpenAlTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack.CurrentDevice	Private	-	Player/OpenAlTrack.cs
@@ -626,6 +628,8 @@ Editor+Player	Runtime	KNE.SessionAdapters.Portable	Private	-	Runtime/State/Sessi
 Editor+Player	Runtime	KNE.SessionProjection	Internal	-	Runtime/State/SessionProjection.cs
 Editor+Player	Runtime	KNE.SessionRequest	Internal	-	Runtime/Worker/WorkerComposition.cs
 Editor+Player	Runtime	KNE.SessionSnapshot	Internal	-	Runtime/Worker/SessionSnapshot.cs
+Editor+Player	Runtime	KNE.SessionSnapshotReader	Internal	-	Runtime/State/SessionAdapters.cs
+Editor+Player	Runtime	KNE.SessionView	Internal	-	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime	KNE.StartupScript	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StartupScripts	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StoryFrame	Public	-	Runtime/Narrative/StoryFrame.cs
@@ -694,6 +698,8 @@ Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TRepo
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	-	WorkerProtocol.cs
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	-	WorkerProtocol.cs
 Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	-	WorkerServer.cs
+Runtime.Presentation	Runtime.Presentation	KNE.GameViewport	Public	-	PlayerChanges.cs
+Runtime.Presentation	Runtime.Presentation	KNE.PlayerChanges	Public	-	PlayerChanges.cs
 Runtime.Presentation	Runtime.Presentation	KNE.PresentationArea	Public	-	RuntimePresenter.cs
 Runtime.Presentation	Runtime.Presentation	KNE.PresentationEffects	Public	-	RuntimePresenter.cs
 Runtime.Presentation	Runtime.Presentation	KNE.PresentationFrame	Public	-	RuntimePresenter.cs
@@ -964,6 +970,7 @@ Tests	Tests	KNE.Tests.Phase4.ReceiverTests.DelayedSession	Private	-	Phase4/Recei
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests	Public	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests.Context	Private	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellTrace	Internal	-	Phase4/ShellTrace.cs
+Tests	Tests	KNE.Tests.Phase4.WpfAdapterTests	Public	-	Phase4/WpfAdapterTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

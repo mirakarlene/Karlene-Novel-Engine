@@ -11,7 +11,7 @@ Editor+Persistence+Player+Tests	KNE.Projects	1.0.0.0
 Editor+Persistence+Player+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Lua+Tests	KNE.Runtime.Contracts	1.0.0.0
 Editor+Player+Scripting.Lua+Tests	KNE.Runtime.Core	1.0.0.0
 Editor+Player+Tests	KNE.Runtime.Ipc	1.0.0.0
-Tests	KNE.Runtime.Presentation	1.0.0.0
+Editor+Player+Tests	KNE.Runtime.Presentation	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Compiler	1.0.0.0
 Editor+KNE.Analysis+Player+Runtime.Contracts+Scripting.Compiler+Shaders.Compiler+Tests	KNE.Scripting.Graph	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Lua	1.0.0.0
