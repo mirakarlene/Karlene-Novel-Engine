@@ -15,6 +15,10 @@ $profiles = if ($Profile -eq 'All') { 'CI', 'GPU', 'Export' } else { $Profile }
 $required = @{
     CI = @(
         'Compatibility.PlayerTests.A_MenuAcceptsFirstClickTwiceAndWorkersExit'
+        'Phase3.SessionTests.RecordedWorker'
+        'Phase3.PublicSessionTests.B_ActionSequence'
+        'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
+        'Phase3.SessionTests.MismatchIncludesFirstChangedField'
         'Compatibility.ReplayTests.B_TimedChoiceInputAndGraph'
         'Compatibility.ReplayTests.B_OldSlotInFreshWorker'
         'Compatibility.PlayerTests.C_SceneCommands'
@@ -75,6 +79,8 @@ $variables = 'KNE_TEST_PROFILE', 'KNE_GPU_TEST', 'KNE_EXPORT_SMOKE', 'KNE_COMPAT
 $previous = @{}
 foreach ($key in $variables) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
 try {
+    # A compatibility run must compare with the committed traces, never record new ones.
+    if ($env:KNE_PHASE3_CAPTURE) { throw 'Unset KNE_PHASE3_CAPTURE before running compatibility checks.' }
     $build = @()
     foreach ($mode in $profiles) {
         $env:KNE_TEST_PROFILE = if ($mode -eq 'GPU') { 'GPU' } else { 'CI' }
@@ -94,7 +100,11 @@ try {
         if ($cases.Count -ne [int]$trx.TestRun.ResultSummary.Counters.total -or
             @($cases | Where-Object outcome -NE 'Passed').Count) { throw "Incomplete $mode run" }
         foreach ($name in $names) {
-            $minimum = if ($name -match '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch)$') { 2 } else { 1 }
+            $minimum = switch -Regex ($name) {
+                '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence)$' { 2 }
+                '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
+                default { 1 }
+            }
             if (@($cases.testName -like "$name*").Count -lt $minimum) { throw "Missing scenario $name" }
         }
         $metadata.passed[$mode] = $cases.Count
