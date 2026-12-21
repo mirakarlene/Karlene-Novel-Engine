@@ -43,16 +43,17 @@ namespace KNE
         protected override async void OnStartup(StartupEventArgs e)
         {
             WineCompatibility.ApplyOverride(e.Args);
-            if (e.Args.Contains("--disable-plugins", StringComparer.Ordinal))
+            if (LaunchSelection.DisablePlugins(e.Args))
                 Environment.SetEnvironmentVariable(EngineLaunch.PluginsEnvironment, "1");
-            if (e.Args.Length == 2 && e.Args[0] == "--engine-recovery")
+            var service = LaunchSelection.WpfService(e.Args);
+            if (service is LaunchSelection.Recovery recovery)
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 try
                 {
-                    var journal = EngineDiagnostics.Read(e.Args[1]);
-                    var report = journal.Failure ?? EngineDiagnostics.RecordUnexpectedExit(e.Args[1], -1)!;
-                    ShowRecovery(report, Path.ChangeExtension(e.Args[1], ".txt"));
+                    var journal = EngineDiagnostics.Read(recovery.Journal);
+                    var report = journal.Failure ?? EngineDiagnostics.RecordUnexpectedExit(recovery.Journal, -1)!;
+                    ShowRecovery(report, Path.ChangeExtension(recovery.Journal, ".txt"));
                 }
                 catch (Exception error)
                 {
@@ -61,15 +62,15 @@ namespace KNE
                 }
                 return;
             }
-            if (e.Args.Length == 1 && e.Args[0] == "--analyze-syntax")
+            if (service is LaunchSelection.Syntax)
             {
                 int exitCode = Task.Run(SyntaxCheckWorker.RunAsync).GetAwaiter().GetResult();
                 Shutdown(exitCode); return;
             }
-            if (e.Args.Length == 3 && e.Args[0] == "--game-console")
+            if (service is LaunchSelection.GameConsole console)
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try { Shutdown(await GameTerminal.RunHelperAsync(e.Args[1], GameConsoleShortcut.Normalize(e.Args[2]))); }
+                try { Shutdown(await GameTerminal.RunHelperAsync(console.Pipe, GameConsoleShortcut.Normalize(console.Shortcut))); }
                 catch (Exception error) { Trace.TraceError("Game console: {0}", error); Shutdown(1); }
                 return;
             }
@@ -79,7 +80,7 @@ namespace KNE
             ProjectInfo standaloneProject;
             try { standaloneProject = await StandalonePlayer.LoadAsync(); }
             catch (Exception error) { await ShowStartupErrorAsync(error.Message, "Ошибка запуска игры"); Shutdown(1); return; }
-            if (e.Args.Contains("--verify-player", StringComparer.Ordinal))
+            if (LaunchSelection.VerifyPlayer(e.Args, LaunchSelection.Build.Player))
             {
                 try
                 {
@@ -135,9 +136,10 @@ namespace KNE
 #if KNE_PLAYER
                 OwnPlayer(new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject), preview: false,
                     deferOpeningBackground: true, sessions: PlayerComposition.CreateSessions())
-                { CountSystemLaunch = !e.Args.Contains("--system-restart", StringComparer.Ordinal) });
+                { CountSystemLaunch = ((LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player)).CountSystemLaunch });
 #else
-                if (e.Args is [ProjectPlaytest.Switch, var projectPath, var workArea])
+                if (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor) is
+                    LaunchSelection.Playtest(var projectPath, var workArea))
                 {
                     await RunProjectPlaytestAsync(projectPath, Rect.Parse(workArea));
                     return;

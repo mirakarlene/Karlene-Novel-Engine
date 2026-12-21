@@ -43,19 +43,81 @@ public sealed class LaunchTests
     [Fact]
     public void DispatchInputs()
     {
-        // Until 4.1 there is no pure selector to call. Validate the reference
-        // inventory without launching a real editor on malformed arguments.
         var cases = ShellTrace.Reference("Dispatch");
-        var roles = JsonSerializer.Deserialize<Role[]>(ShellTrace.Read("Roles.json"))!;
         Assert.Equal(56, cases.Count);
         Assert.Equal(cases.Count, cases.Select(c => (string?)c!["Id"]).Distinct().Count());
         Assert.Equal(cases.Count, cases.Select(c => c!["Args"]!.ToJsonString()).Distinct().Count());
-        foreach (var build in new[] { "KNE", "Game" })
+        foreach (var row in cases)
         {
-            var names = roles.Where(r => r.Build == build || r.Build == "both").Select(r => r.Id).ToHashSet();
-            if (build == "KNE") names.Add("editor");
-            Assert.All(cases, c => Assert.Contains((string)c![build]!, names));
+            var args = row!["Args"]!.Deserialize<string[]>()!;
+            var original = args.ToArray();
+            Assert.Equal((string)row["KNE"]!, Select(args, LaunchSelection.Build.Editor));
+            Assert.Equal((string)row["Game"]!, Select(args, LaunchSelection.Build.Player));
+            Assert.Equal(original, args);
         }
+    }
+
+    [Fact]
+    public void ExecutableInputs()
+    {
+        foreach (var role in JsonSerializer.Deserialize<Role[]>(ShellTrace.Read("Roles.json"))!)
+        {
+            // Invalid numbers still belong to the watchdog. Its handler owns parsing.
+            string expected = role.Id == "invalid" ? "watchdog" : role.Id;
+            if (role.Build != "Game") Assert.Equal(expected, Select(role.Args, LaunchSelection.Build.Editor));
+            if (role.Build != "KNE") Assert.Equal(expected, Select(role.Args, LaunchSelection.Build.Player));
+        }
+    }
+
+    private static string Select(string[] args, LaunchSelection.Build build)
+    {
+        // Map the production decisions to the names in the 4.0 fixtures. The
+        // fourth-argument probe exercises the same worker as the scene probe.
+        switch (LaunchSelection.BeforeWpf(args))
+        {
+            case LaunchSelection.Watchdog: return "watchdog";
+            case LaunchSelection.Worker { Preview: true }: return "preview";
+            case LaunchSelection.Worker { Scene: null }: return "worker";
+            case LaunchSelection.Worker: return args.Length == 4 ? "fourth" : "scene";
+            case null: break;
+            default: throw new InvalidOperationException();
+        }
+        switch (LaunchSelection.WpfService(args))
+        {
+            case LaunchSelection.Recovery: return "recovery";
+            case LaunchSelection.Syntax: return "syntax";
+            case LaunchSelection.GameConsole: return "console";
+            case null: break;
+            default: throw new InvalidOperationException();
+        }
+        if (LaunchSelection.VerifyPlayer(args, build)) return "verify";
+        return LaunchSelection.ForWindow(args, build) switch
+        {
+            LaunchSelection.Game game => game.CountSystemLaunch ? "game" : "restart",
+            LaunchSelection.Playtest => "playtest",
+            LaunchSelection.Editor => "editor",
+            _ => throw new InvalidOperationException()
+        };
+    }
+
+    [Fact]
+    public void RawArgumentsStayWithTheirHandler()
+    {
+        const string path = @"C:\проект с пробелами\отчёт.json";
+        Assert.Equal(new LaunchSelection.Watchdog("bad", "-1", path),
+            LaunchSelection.BeforeWpf(["--engine-watchdog", "bad", "-1", path]));
+        Assert.Equal(new LaunchSelection.Worker(path, "--preview", false),
+            LaunchSelection.BeforeWpf(["--lua-worker", path, "--preview"]));
+        Assert.Equal(new LaunchSelection.Worker(path, "", false),
+            LaunchSelection.BeforeWpf(["--lua-worker", path, "", "--PREVIEW"]));
+        Assert.Equal(new LaunchSelection.Recovery(path), LaunchSelection.WpfService(["--engine-recovery", path]));
+        Assert.Equal(new LaunchSelection.GameConsole("pipe", "not a shortcut"),
+            LaunchSelection.WpfService(["--game-console", "pipe", "not a shortcut"]));
+        Assert.Equal(new LaunchSelection.Playtest(path, "bad area"),
+            LaunchSelection.ForWindow(["--play-project", path, "bad area"], LaunchSelection.Build.Editor));
+        Assert.True(LaunchSelection.DisablePlugins(["other", "--disable-plugins", "--disable-plugins"]));
+        Assert.False(LaunchSelection.DisablePlugins(["--DISABLE-PLUGINS"]));
+        Assert.Equal("verify", Select(["--system-restart", "--verify-player"], LaunchSelection.Build.Player));
     }
 
     internal static async Task RunRoles(string? executable)
@@ -101,6 +163,7 @@ public sealed class LaunchTests
             var token = timeout.Token;
             long start = Stopwatch.GetTimestamp();
             using var child = Process.Start(info)!;
+            long startedTicks = child.StartTime.ToUniversalTime().Ticks;
             var errors = child.StandardError.ReadToEndAsync(token);
             string marker = Path.Combine(path, child.Id + ".trace");
             try
@@ -176,6 +239,28 @@ public sealed class LaunchTests
                     catch (ArgumentException) { /* Already reaped by the OS. */ }
                 }
                 Assert.Equal(role.Processes, Directory.GetFiles(path, "*.trace").Length);
+                // Exercise EngineLaunch in both binaries, including the renamed Game host.
+                var launch = File.ReadAllLines(marker + ".args");
+                Assert.Equal(args, launch.Skip(5));
+                foreach (string file in files)
+                {
+                    var helper = File.ReadAllLines(file + ".args");
+                    Assert.Equal(launch.Take(5), helper.Take(5));
+                    string[] command = helper[5..];
+                    if (command[0] == "--engine-watchdog")
+                    {
+                        Assert.Equal(4, command.Length);
+                        Assert.Equal(child.Id, int.Parse(command[1]));
+                        Assert.Equal(startedTicks, long.Parse(command[2]));
+                        Assert.True(Path.IsPathFullyQualified(command[3]));
+                        Assert.StartsWith($"engine-{child.Id}-", Path.GetFileName(command[3]));
+                    }
+                    else
+                    {
+                        string project = executable == null ? root : Path.Combine(info.WorkingDirectory, "project");
+                        Assert.Equal(new[] { "--lua-worker", project, Path.Combine("game", "scenes", "main.krl") }, command);
+                    }
+                }
                 var children = files.Select(f => File.ReadAllLines(f).Where(e => e != "exit").ToArray());
                 var events = File.ReadAllLines(marker);
                 Assert.Equal("exit", events.Last());

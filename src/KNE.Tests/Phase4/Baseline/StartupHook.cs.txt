@@ -19,15 +19,36 @@ public static class StartupHook
     public static void Initialize()
     {
         string mode = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault() ?? "default";
+        // Machine-specific paths and arguments stay in the disposable test directory.
+        File.WriteAllLines(FileName + ".args", new[]
+        {
+            Environment.ProcessPath, Environment.CurrentDirectory,
+            Environment.GetEnvironmentVariable("KNE_DISABLE_PLUGINS"),
+            Environment.GetEnvironmentVariable("KNE_WINE_COMPATIBILITY"),
+            Environment.GetEnvironmentVariable("KNE_REMOTE_DEBUG_PIPE")
+        }.Concat(Environment.GetCommandLineArgs().Skip(1)));
         Write(mode);
         AppDomain.CurrentDomain.AssemblyLoad += (_, args) =>
         {
             string name = args.LoadedAssembly.GetName().Name;
             if (name is "PresentationFramework" or "KeraLua" or "NLua") Write(name);
         };
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Write("exit");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            // Assembly loading alone does not mean that App.Main ran. Avoid
+            // pulling WPF into a process which has never loaded it.
+            if (mode is "--engine-watchdog" or "--lua-worker" &&
+                AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "PresentationFramework"))
+                CheckApplication();
+            Write("exit");
+        };
         if (mode is "--engine-recovery" or "--play-project" or "default" or "--system-restart")
             ObserveWindow();
+    }
+
+    private static void CheckApplication()
+    {
+        if (Application.Current != null) Write("unexpected Application");
     }
 
     private static void ObserveWindow()

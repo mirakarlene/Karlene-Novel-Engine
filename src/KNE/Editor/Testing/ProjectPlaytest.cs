@@ -11,7 +11,7 @@ namespace KNE;
 /// <summary>One editor-owned player process. Its input pipe closes with the editor.</summary>
 internal sealed class ProjectPlaytest : IDisposable
 {
-    internal const string Switch = "--play-project";
+    internal const string Switch = LaunchSelection.PlayProjectSwitch;
     private readonly Process player;
     internal string ProjectPath { get; }
     internal bool HasExited => player.HasExited;
