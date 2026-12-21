@@ -445,6 +445,15 @@ Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryExecutionMode
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryFunction
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryHistory
 Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryProgram
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.BoundedLineReader
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.ProjectOpening
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.SystemCall
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.SystemReply
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest
+Runtime.Ipc	KNE.Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral

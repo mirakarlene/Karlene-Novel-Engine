@@ -491,7 +491,6 @@ Editor+Player	Rendering	KNE.WindowTriggerInput.Hold	Private	-	Rendering/WindowTr
 Editor+Player	Rendering	KNE.WindowTriggerScope	Internal	-	Rendering/WindowTriggerInput.cs
 Editor+Player	Runtime	KNE.ApplicationPluginFiles	Internal	-	Runtime/Plugins/ApplicationPluginFiles.cs
 Editor+Player	Runtime	KNE.ApplicationPluginLoad	Internal	-	Runtime/Plugins/PluginHost.cs
-Editor+Player	Runtime	KNE.BoundedLineReader	Internal	-	Runtime/Worker/BoundedLineReader.cs
 Editor+Player	Runtime	KNE.CSharpPluginCompiler	Internal	-	Runtime/Plugins/CSharpPluginCompiler.cs
 Editor+Player	Runtime	KNE.CSharpPluginCompiler.CompiledPlugin	Private	-	Runtime/Plugins/CSharpPluginCompiler.cs
 Editor+Player	Runtime	KNE.CSharpPluginMetadata	Internal	-	Runtime/Plugins/CSharpPluginMetadata.cs
@@ -593,7 +592,6 @@ Editor+Player	Runtime	KNE.PluginSourceException	Internal	-	Runtime/Plugins/CShar
 Editor+Player	Runtime	KNE.PluginTemplates	Internal	-	Runtime/Plugins/PluginTemplates.cs
 Editor+Player	Runtime	KNE.ProcessGameSession	Public	-	Runtime/Worker/ProcessGameSession.cs
 Editor+Player	Runtime	KNE.ProjectAutosave	Internal	-	Runtime/State/GameRollbackHistory.cs
-Editor+Player	Runtime	KNE.ProjectOpening	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.ProjectProgramSource	Internal	-	Runtime/ProjectProgramSource.cs
 Editor+Player	Runtime	KNE.RemoteDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.RuntimeDebugger	Public	-	Runtime/Debugging/RuntimeDebugger.cs
@@ -609,18 +607,14 @@ Editor+Player	Runtime	KNE.SessionAdapters	Internal	-	Runtime/State/SessionAdapte
 Editor+Player	Runtime	KNE.SessionAdapters.Host	Private	-	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime	KNE.SessionAdapters.Portable	Private	-	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime	KNE.SessionProjection	Internal	-	Runtime/State/SessionProjection.cs
-Editor+Player	Runtime	KNE.SessionSnapshot	Internal	-	Runtime/Worker/LuaWorker.cs
+Editor+Player	Runtime	KNE.SessionSnapshot	Internal	-	Runtime/Worker/SessionSnapshot.cs
 Editor+Player	Runtime	KNE.StartupScript	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StartupScripts	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StoryFrame	Public	-	Runtime/Narrative/StoryFrame.cs
-Editor+Player	Runtime	KNE.SystemCall	Internal	-	Runtime/State/GameSystemServices.cs
-Editor+Player	Runtime	KNE.SystemReply	Internal	-	Runtime/State/GameSystemServices.cs
 Editor+Player	Runtime	KNE.TextEffectSettings	Public	-	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime	KNE.TriggerSettings	Public	-	Runtime/TriggerSettings.cs
 Editor+Player	Runtime	KNE.TriggerSignal	Public	-	Runtime/TriggerSettings.cs
 Editor+Player	Runtime	KNE.WorkerDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
-Editor+Player	Runtime	KNE.WorkerMessage	Internal	-	Runtime/Worker/LuaWorker.cs
-Editor+Player	Runtime	KNE.WorkerRequest	Internal	-	Runtime/Worker/LuaWorker.cs
 Runtime.Contracts	Runtime.Contracts	KNE.AudioChannelState	Public	-	VisualState.cs
 Runtime.Contracts	Runtime.Contracts	KNE.ChoiceOptionState	Public	-	SessionValues.cs
 Runtime.Contracts	Runtime.Contracts	KNE.ChoiceTimerState	Public	-	SessionValues.cs
@@ -670,6 +664,17 @@ Runtime.Core	Runtime.Core	KNE.StoryExecutionMode	Public	-	StoryHistory.cs
 Runtime.Core	Runtime.Core	KNE.StoryFunction	Public	-	StoryProgram.cs
 Runtime.Core	Runtime.Core	KNE.StoryHistory	Public	-	StoryHistory.cs
 Runtime.Core	Runtime.Core	KNE.StoryProgram	Public	-	StoryProgram.cs
+Runtime.Ipc	Runtime.Ipc	KNE.BoundedLineReader	Public	-	BoundedLineReader.cs
+Runtime.Ipc	Runtime.Ipc	KNE.ProjectOpening	Public	-	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.SystemCall	Public	-	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.SystemReply	Public	-	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	yes	WorkerClient.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	yes	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	yes	WorkerServer.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Public	-	WorkerClient.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	-	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	-	WorkerProtocol.cs
+Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	-	WorkerServer.cs
 Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	Internal	-	LuaCommentAnchors.cs
@@ -903,6 +908,8 @@ Tests	Tests	KNE.Tests.Phase2.VisualLuaCompilerTests	Public	-	Phase2/VisualLuaCom
 Tests	Tests	KNE.Tests.Phase3.DeterministicSession	Internal	-	Phase3/DeterministicSession.cs
 Tests	Tests	KNE.Tests.Phase3.HistoryTests	Public	-	Phase3/HistoryTests.cs
 Tests	Tests	KNE.Tests.Phase3.HistoryTests.Executor	Private	-	Phase3/HistoryTests.cs
+Tests	Tests	KNE.Tests.Phase3.IpcTests	Public	-	Phase3/IpcTests.cs
+Tests	Tests	KNE.Tests.Phase3.IpcTests.Fragmented	Private	-	Phase3/IpcTests.cs
 Tests	Tests	KNE.Tests.Phase3.LuaMachineTests	Public	-	Phase3/LuaMachineTests.cs
 Tests	Tests	KNE.Tests.Phase3.MeasurementFactAttribute	Internal	-	Phase3/SessionMeasurements.cs
 Tests	Tests	KNE.Tests.Phase3.PersistenceTests	Public	-	Phase3/PersistenceTests.cs

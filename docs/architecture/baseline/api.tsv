@@ -441,6 +441,8 @@ Scripting.Graph	KNE.BoundLogic	Public	Method	void KNE.BoundLogic.InitialValues.i
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.Collections.Generic.IReadOnlyList<KNE.LogicOperand> KNE.BoundLogic.Arguments
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.String? KNE.BoundLogic.Destination
 Scripting.Graph	KNE.BoundLogic	Public	Property	System.Text.Json.JsonElement? KNE.BoundLogic.InitialValues
+Runtime.Ipc	KNE.BoundedLineReader	Public	Method	KNE.BoundedLineReader.BoundedLineReader(System.IO.StreamReader)
+Runtime.Ipc	KNE.BoundedLineReader	Public	Method	System.Threading.Tasks.Task<System.String?> KNE.BoundedLineReader.ReadLineAsync(System.Threading.CancellationToken)
 Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.Boolean KNE.CalculationCompiler.IsCalculation(KNE.ScriptNodeKind)
 Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.CalculationCompiler.Constants.get
 Scripting.Compiler	KNE.CalculationCompiler	Public	Method	static System.String KNE.CalculationCompiler.Compile(KNE.ScriptNodeKind, KNE.CalculationSettings, System.String)
@@ -4126,6 +4128,21 @@ KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetad
 KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.DefaultLanguage
 KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Icon
 KNE.Projects	KNE.ProjectMetadata	Public	Property	System.String? KNE.ProjectMetadata.Team
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	KNE.ProjectOpening KNE.ProjectOpening.<Clone>$()
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	KNE.ProjectOpening.ProjectOpening(System.String, System.Boolean)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	System.Boolean KNE.ProjectOpening.Equals(KNE.ProjectOpening?)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	System.Boolean KNE.ProjectOpening.UsesFiles.get
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	System.String KNE.ProjectOpening.EntryPath.get
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	override System.Boolean KNE.ProjectOpening.Equals(System.Object?)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	override System.Int32 KNE.ProjectOpening.GetHashCode()
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	override System.String KNE.ProjectOpening.ToString()
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	static System.Boolean KNE.ProjectOpening.operator !=(KNE.ProjectOpening?, KNE.ProjectOpening?)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	static System.Boolean KNE.ProjectOpening.operator ==(KNE.ProjectOpening?, KNE.ProjectOpening?)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	void KNE.ProjectOpening.Deconstruct(out System.String, out System.Boolean)
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	void KNE.ProjectOpening.EntryPath.init
+Runtime.Ipc	KNE.ProjectOpening	Public	Method	void KNE.ProjectOpening.UsesFiles.init
+Runtime.Ipc	KNE.ProjectOpening	Public	Property	System.Boolean KNE.ProjectOpening.UsesFiles
+Runtime.Ipc	KNE.ProjectOpening	Public	Property	System.String KNE.ProjectOpening.EntryPath
 Editor+Player	KNE.ProjectParametersWindow	Public	Method	KNE.ProjectParametersWindow.ProjectParametersWindow(KNE.ProjectInfo, System.String?)
 Editor+Player	KNE.ProjectPerformanceSettings	Public	Method	KNE.GraphicsSettings KNE.ProjectPerformanceSettings.Graphics.get
 Editor+Player	KNE.ProjectPerformanceSettings	Public	Method	KNE.ProjectPerformanceSettings.ProjectPerformanceSettings()
@@ -6386,6 +6403,21 @@ Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String? KNE.StorySnap
 Runtime.Contracts	KNE.StorySnapshot	Public	Property	System.String? KNE.StorySnapshot.SpeakerColorOverride
 Runtime.Contracts	KNE.StorySnapshot	Public	Property	static KNE.StorySnapshot KNE.StorySnapshot.Empty
 Editor+Player	KNE.SubsystemFiles	Public	Method	static System.Threading.Tasks.Task<System.String> KNE.SubsystemFiles.EnsureAsync(System.String, System.String, System.Threading.CancellationToken)
+Runtime.Ipc	KNE.SystemCall	Public	Method	KNE.SystemCall KNE.SystemCall.<Clone>$()
+Runtime.Ipc	KNE.SystemCall	Public	Method	KNE.SystemCall.SystemCall(System.String, System.Text.Json.JsonElement)
+Runtime.Ipc	KNE.SystemCall	Public	Method	System.Boolean KNE.SystemCall.Equals(KNE.SystemCall?)
+Runtime.Ipc	KNE.SystemCall	Public	Method	System.String KNE.SystemCall.Operation.get
+Runtime.Ipc	KNE.SystemCall	Public	Method	System.Text.Json.JsonElement KNE.SystemCall.Arguments.get
+Runtime.Ipc	KNE.SystemCall	Public	Method	override System.Boolean KNE.SystemCall.Equals(System.Object?)
+Runtime.Ipc	KNE.SystemCall	Public	Method	override System.Int32 KNE.SystemCall.GetHashCode()
+Runtime.Ipc	KNE.SystemCall	Public	Method	override System.String KNE.SystemCall.ToString()
+Runtime.Ipc	KNE.SystemCall	Public	Method	static System.Boolean KNE.SystemCall.operator !=(KNE.SystemCall?, KNE.SystemCall?)
+Runtime.Ipc	KNE.SystemCall	Public	Method	static System.Boolean KNE.SystemCall.operator ==(KNE.SystemCall?, KNE.SystemCall?)
+Runtime.Ipc	KNE.SystemCall	Public	Method	void KNE.SystemCall.Arguments.init
+Runtime.Ipc	KNE.SystemCall	Public	Method	void KNE.SystemCall.Deconstruct(out System.String, out System.Text.Json.JsonElement)
+Runtime.Ipc	KNE.SystemCall	Public	Method	void KNE.SystemCall.Operation.init
+Runtime.Ipc	KNE.SystemCall	Public	Property	System.String KNE.SystemCall.Operation
+Runtime.Ipc	KNE.SystemCall	Public	Property	System.Text.Json.JsonElement KNE.SystemCall.Arguments
 Scripting.Compiler	KNE.SystemCallCompiler	Public	Method	static System.String KNE.SystemCallCompiler.Compile(KNE.GraphNodeData)
 Scripting.Graph	KNE.SystemCommand	Public	Method	KNE.SystemCommand KNE.SystemCommand.<Clone>$()
 Scripting.Graph	KNE.SystemCommand	Public	Method	KNE.SystemCommand.SystemCommand(System.Collections.Generic.IReadOnlyList<System.String>, System.String)
@@ -6431,6 +6463,23 @@ Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.String KNE.System
 Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.String? KNE.SystemReplayEntry.Error
 Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Arguments
 Runtime.Contracts	KNE.SystemReplayEntry	Public	Property	System.Text.Json.JsonElement KNE.SystemReplayEntry.Value
+Runtime.Ipc	KNE.SystemReply	Public	Method	KNE.SystemReply KNE.SystemReply.<Clone>$()
+Runtime.Ipc	KNE.SystemReply	Public	Method	KNE.SystemReply.SystemReply(System.Text.Json.JsonElement, System.String?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	System.Boolean KNE.SystemReply.Equals(KNE.SystemReply?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	System.String? KNE.SystemReply.Error.get
+Runtime.Ipc	KNE.SystemReply	Public	Method	System.Text.Json.JsonElement KNE.SystemReply.Value.get
+Runtime.Ipc	KNE.SystemReply	Public	Method	override System.Boolean KNE.SystemReply.Equals(System.Object?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	override System.Int32 KNE.SystemReply.GetHashCode()
+Runtime.Ipc	KNE.SystemReply	Public	Method	override System.String KNE.SystemReply.ToString()
+Runtime.Ipc	KNE.SystemReply	Public	Method	static KNE.SystemReply KNE.SystemReply.Failure(System.String)
+Runtime.Ipc	KNE.SystemReply	Public	Method	static KNE.SystemReply KNE.SystemReply.From<T>(T)
+Runtime.Ipc	KNE.SystemReply	Public	Method	static System.Boolean KNE.SystemReply.operator !=(KNE.SystemReply?, KNE.SystemReply?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	static System.Boolean KNE.SystemReply.operator ==(KNE.SystemReply?, KNE.SystemReply?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	void KNE.SystemReply.Deconstruct(out System.Text.Json.JsonElement, out System.String?)
+Runtime.Ipc	KNE.SystemReply	Public	Method	void KNE.SystemReply.Error.init
+Runtime.Ipc	KNE.SystemReply	Public	Method	void KNE.SystemReply.Value.init
+Runtime.Ipc	KNE.SystemReply	Public	Property	System.String? KNE.SystemReply.Error
+Runtime.Ipc	KNE.SystemReply	Public	Property	System.Text.Json.JsonElement KNE.SystemReply.Value
 Scripting.Graph	KNE.TextEffectData	Protected	Method	KNE.TextEffectData.TextEffectData(KNE.TextEffectData)
 Scripting.Graph	KNE.TextEffectData	Protected	Method	static System.Collections.Generic.IReadOnlyList<System.String> KNE.TextEffectData.EffectKinds.get
 Scripting.Graph	KNE.TextEffectData	Protected	Method	virtual System.Boolean KNE.TextEffectData.PrintMembers(System.Text.StringBuilder)
@@ -6951,3 +7000,129 @@ Editor+Player	KNE.WindowDefaults	Public	Property	System.Int32 KNE.WindowDefaults
 Editor+Player	KNE.WindowDefaults	Public	Property	System.Int32 KNE.WindowDefaults.Width
 Editor+Player	KNE.WindowDefaults	Public	Property	System.String KNE.WindowDefaults.Mode
 Editor+Player	KNE.WindowDefaults	Public	Property	System.String KNE.WindowDefaults.Position
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	Method	static KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.DecodeMessage(System.String)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	Method	static KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.DecodeRequest(System.String)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	Method	static System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.EncodeMessage(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	Method	static System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.EncodeRequest(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	NamedType	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	NamedType	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	NamedType	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Public	NamedType	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient.WorkerClient(System.IO.StreamReader, System.IO.TextWriter)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Public	Method	System.Threading.Tasks.Task<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage> KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient.ExchangeAsync(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest, System.Action<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage>, System.Func<KNE.SystemCall, System.Threading.CancellationToken, System.Threading.Tasks.Task<KNE.SystemReply>>, System.Threading.CancellationToken, System.Func<System.IDisposable?>?, System.Func<System.IDisposable?>?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	KNE.DialogueJournalSnapshot? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.DialogueJournal.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	KNE.ProjectOpening? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Opening.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	KNE.SystemCall? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.SystemCall.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.<Clone>$()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.WorkerMessage(System.String, System.Int64, System.String?, TSnapshot?, TCheckpoint?, System.String?, System.String?, TReport?, System.Boolean, KNE.SystemCall?, KNE.DialogueJournalSnapshot?, KNE.ProjectOpening?, TTiming[]?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Equals(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.InputHandled.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Id.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Type.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Error.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.ErrorType.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Text.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	TCheckpoint? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Checkpoint.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	TReport? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Report.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	TSnapshot? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Snapshot.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	TTiming[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.StartupTimings.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	override System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Equals(System.Object?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	override System.Int32 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.GetHashCode()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	override System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.ToString()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	static System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.operator !=(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage?, KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	static System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.operator ==(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage?, KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Checkpoint.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Deconstruct(out System.String, out System.Int64, out System.String?, out TSnapshot?, out TCheckpoint?, out System.String?, out System.String?, out TReport?, out System.Boolean, out KNE.SystemCall?, out KNE.DialogueJournalSnapshot?, out KNE.ProjectOpening?, out TTiming[]?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.DialogueJournal.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Error.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.ErrorType.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Id.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.InputHandled.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Opening.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Report.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Snapshot.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.StartupTimings.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.SystemCall.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Text.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Type.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	KNE.DialogueJournalSnapshot? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.DialogueJournal
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	KNE.ProjectOpening? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Opening
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	KNE.SystemCall? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.SystemCall
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.InputHandled
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Id
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Type
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Error
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.ErrorType
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Text
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	TCheckpoint? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Checkpoint
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	TReport? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Report
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	TSnapshot? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.Snapshot
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Public	Property	TTiming[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage.StartupTimings
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	KNE.SystemReply? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.SystemReply.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.<Clone>$()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.WorkerRequest(System.Int64, System.String, System.Int32, System.String?, TCheckpoint?, TDraft?, System.Double, System.Boolean, System.String[]?, KNE.SystemReply?, System.Double, System.Int32?, System.Boolean, System.String?, System.String?, System.String[]?, System.Boolean)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Cancel.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ConfirmedDialogueSpeed.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Equals(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.TraceStartup.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Double KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PlayedSeconds.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Double KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Seconds.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Int32 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Option.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Int32? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DialogueSpeed.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Id.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Command.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Language.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PluginSandboxMode.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Text.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ApplicationPlugins.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	System.String[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DisabledApplicationPlugins.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	TCheckpoint? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Checkpoint.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	TDraft? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.EditorSource.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	override System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Equals(System.Object?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	override System.Int32 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.GetHashCode()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	override System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ToString()
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	static System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.operator !=(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?, KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	static System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.operator ==(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?, KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ApplicationPlugins.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Cancel.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Checkpoint.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Command.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ConfirmedDialogueSpeed.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Deconstruct(out System.Int64, out System.String, out System.Int32, out System.String?, out TCheckpoint?, out TDraft?, out System.Double, out System.Boolean, out System.String[]?, out KNE.SystemReply?, out System.Double, out System.Int32?, out System.Boolean, out System.String?, out System.String?, out System.String[]?, out System.Boolean)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DialogueSpeed.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DisabledApplicationPlugins.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.EditorSource.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Id.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Language.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Option.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PlayedSeconds.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PluginSandboxMode.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Seconds.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.SystemReply.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Text.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.TraceStartup.init
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	KNE.SystemReply? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.SystemReply
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Cancel
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ConfirmedDialogueSpeed
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Boolean KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.TraceStartup
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Double KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PlayedSeconds
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Double KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Seconds
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Int32 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Option
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Int32? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DialogueSpeed
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Id
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Command
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Language
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.PluginSandboxMode
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Text
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.ApplicationPlugins
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	System.String[]? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.DisabledApplicationPlugins
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	TCheckpoint? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.Checkpoint
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Public	Property	TDraft? KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest.EditorSource
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.WorkerServer(System.IO.StreamReader, System.IO.TextWriter, System.Func<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage, System.IDisposable?>?, System.Func<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage, System.String, System.IDisposable?>?, System.Func<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest, System.IDisposable?>?)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.ActiveId.get
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	System.Threading.Tasks.Task KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.RunAsync(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest, System.Func<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest, System.Threading.Tasks.Task<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage>>, System.Func<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest, System.Exception, KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage>, System.Action<System.Int32>, System.Threading.CancellationToken)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	System.Threading.Tasks.Task<KNE.SystemReply> KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.CallHostAsync(KNE.SystemCall, System.Threading.CancellationToken)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	System.Threading.Tasks.Task<KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest?> KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.ReadRequestAsync(System.Threading.CancellationToken)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.RecordTiming(TTiming)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Method	void KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.Send(KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage)
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Public	Property	System.Int64 KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer.ActiveId

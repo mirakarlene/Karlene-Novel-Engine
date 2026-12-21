@@ -1,7 +1,7 @@
 Build	Id	Size	Areas	SourceOwner	Source	Target	At
 KNE.Analysis	KNE.Analysis.AnalysisRules	5	KNE.Analysis	KNE.Analysis	KNE.Analysis.AnalysisRules	KNE.Analysis.AnalysisRules.GraphRules	AnalysisRules.Project.cs:111
-Player	KNE.AnimatedBackground	137	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
-Editor	KNE.AnimatedBackground	194	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
+Player	KNE.AnimatedBackground	135	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
+Editor	KNE.AnimatedBackground	192	Analysis,Build,Editor,Graphics,Host,Infrastructure,Language,Player,Projects,Rendering,Runtime	Infrastructure	KNE.EngineLaunch	KNE.App	Infrastructure/Diagnostics/EngineLaunch.cs:26
 Player	KNE.BlockLibraryPreferenceStore	3	Editor	Editor	KNE.BlockLibraryPreferenceStore	KNE.BlockLibraryPreferences	Editor/Blocks/BlockLibraryPreferences.cs:52
 Scripting.Graph	KNE.CalculationRules	2	Scripting.Graph	Scripting.Graph	KNE.CalculationRules	KNE.CalculationRules.Parser	CalculationRules.cs:71
 Editor+Player	KNE.KrlCodeEditor	3	Language	Language	KNE.KrlCodeEditor	KNE.KrlCodeEditor.BracketRenderer	Language/KrlCodeEditor.cs:43
@@ -16,3 +16,4 @@ Persistence	KNE.SlotCodec	2	Persistence	Persistence	KNE.SlotCodec	KNE.SlotCodec<
 Diagnostics	KNE.StartupScope	2	Diagnostics	Diagnostics	KNE.StartupScope	KNE.StartupTrace	StartupTiming.cs:54
 Editor+Player	KNE.TriggerSettings	2	Runtime	Runtime	KNE.TriggerSettings	KNE.TriggerSignal	Runtime/TriggerSettings.cs:55
 Editor+Player	KNE.WindowsFileIcons	2	Editor	Editor	KNE.WindowsFileIcons	KNE.WindowsFileIcons.IconHandle	Editor/Workspace/WindowsFileIcons.cs:27
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	3	Runtime.Ipc	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	WorkerProtocol.cs:39

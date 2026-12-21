@@ -661,26 +661,26 @@ Editor+Player	KNE.GameStartupDiagnostics	KNE.ProjectInfo	Runtime/Diagnostics/Gam
 Editor+Player	KNE.GameStartupDiagnostics	KNE.ProjectPerformanceSettings	Runtime/Diagnostics/GameStartupDiagnostics.cs:18	-
 Editor+Player	KNE.GameStartupDiagnostics	KNE.StandalonePlayer	Runtime/Diagnostics/GameStartupDiagnostics.cs:16	Runtime/Diagnostics/GameStartupDiagnostics.cs:16
 Editor+Player	KNE.GameSystemConsent	KNE.PathSafety	Runtime/State/GameSystemConsent.cs:13	-
-Editor+Player	KNE.GameSystemServices	KNE.EngineSettings	Runtime/State/GameSystemServices.cs:41	-
-Editor+Player	KNE.GameSystemServices	KNE.GameCheckpoint	Runtime/State/GameSystemServices.cs:77	-
-Editor+Player	KNE.GameSystemServices	KNE.GameSaveEntry	Runtime/State/GameSystemServices.cs:215	-
-Editor+Player	KNE.GameSystemServices	KNE.GameSaveStore	Runtime/State/GameSystemServices.cs:23	-
-Editor+Player	KNE.GameSystemServices	KNE.GameStartupDiagnostics	Runtime/State/GameSystemServices.cs:36	Runtime/State/GameSystemServices.cs:36
-Editor+Player	KNE.GameSystemServices	KNE.GameStorageStatus	Runtime/State/GameSystemServices.cs:37	Runtime/State/GameSystemServices.cs:37
-Editor+Player	KNE.GameSystemServices	KNE.GameSystemConsent	Runtime/State/GameSystemServices.cs:145	Runtime/State/GameSystemServices.cs:145
-Editor+Player	KNE.GameSystemServices	KNE.PathSafety	Runtime/State/GameSystemServices.cs:55	-
-Editor+Player	KNE.GameSystemServices	KNE.PersistentDirectorySelection	Runtime/State/GameSystemServices.cs:41	Runtime/State/GameSystemServices.cs:41
-Editor+Player	KNE.GameSystemServices	KNE.PersistentGameStore	Runtime/State/GameSystemServices.cs:24	-
-Editor+Player	KNE.GameSystemServices	KNE.PlayerManifest	Runtime/State/GameSystemServices.cs:47	-
-Editor+Player	KNE.GameSystemServices	KNE.ProjectConfiguration	Runtime/State/GameSystemServices.cs:112	-
-Editor+Player	KNE.GameSystemServices	KNE.ProjectInfo	Runtime/State/GameSystemServices.cs:22	-
-Editor+Player	KNE.GameSystemServices	KNE.ProjectMetadata	Runtime/State/GameSystemServices.cs:112	-
-Editor+Player	KNE.GameSystemServices	KNE.ProjectPerformanceSettings	Runtime/State/GameSystemServices.cs:41	-
-Editor+Player	KNE.GameSystemServices	KNE.ProjectSecuritySettings	Runtime/State/GameSystemServices.cs:142	Runtime/State/GameSystemServices.cs:142
-Editor+Player	KNE.GameSystemServices	KNE.StandalonePlayer	Runtime/State/GameSystemServices.cs:35	Runtime/State/GameSystemServices.cs:35
-Editor+Player	KNE.GameSystemServices	KNE.SystemCall	Runtime/State/GameSystemServices.cs:61	Runtime/State/GameSystemServices.cs:61
-Editor+Player	KNE.GameSystemServices	KNE.SystemReply	Runtime/State/GameSystemServices.cs:61	Runtime/State/GameSystemServices.cs:61
-Editor+Player	KNE.GameTerminal	KNE.BoundedLineReader	Player/GameTerminal.cs:65	Player/GameTerminal.cs:65
+Editor+Player	KNE.GameSystemServices	KNE.EngineSettings	Runtime/State/GameSystemServices.cs:34	-
+Editor+Player	KNE.GameSystemServices	KNE.GameCheckpoint	Runtime/State/GameSystemServices.cs:70	-
+Editor+Player	KNE.GameSystemServices	KNE.GameSaveEntry	Runtime/State/GameSystemServices.cs:208	-
+Editor+Player	KNE.GameSystemServices	KNE.GameSaveStore	Runtime/State/GameSystemServices.cs:16	-
+Editor+Player	KNE.GameSystemServices	KNE.GameStartupDiagnostics	Runtime/State/GameSystemServices.cs:29	Runtime/State/GameSystemServices.cs:29
+Editor+Player	KNE.GameSystemServices	KNE.GameStorageStatus	Runtime/State/GameSystemServices.cs:30	Runtime/State/GameSystemServices.cs:30
+Editor+Player	KNE.GameSystemServices	KNE.GameSystemConsent	Runtime/State/GameSystemServices.cs:138	Runtime/State/GameSystemServices.cs:138
+Editor+Player	KNE.GameSystemServices	KNE.PathSafety	Runtime/State/GameSystemServices.cs:48	-
+Editor+Player	KNE.GameSystemServices	KNE.PersistentDirectorySelection	Runtime/State/GameSystemServices.cs:34	Runtime/State/GameSystemServices.cs:34
+Editor+Player	KNE.GameSystemServices	KNE.PersistentGameStore	Runtime/State/GameSystemServices.cs:17	-
+Editor+Player	KNE.GameSystemServices	KNE.PlayerManifest	Runtime/State/GameSystemServices.cs:40	-
+Editor+Player	KNE.GameSystemServices	KNE.ProjectConfiguration	Runtime/State/GameSystemServices.cs:105	-
+Editor+Player	KNE.GameSystemServices	KNE.ProjectInfo	Runtime/State/GameSystemServices.cs:15	-
+Editor+Player	KNE.GameSystemServices	KNE.ProjectMetadata	Runtime/State/GameSystemServices.cs:105	-
+Editor+Player	KNE.GameSystemServices	KNE.ProjectPerformanceSettings	Runtime/State/GameSystemServices.cs:34	-
+Editor+Player	KNE.GameSystemServices	KNE.ProjectSecuritySettings	Runtime/State/GameSystemServices.cs:135	Runtime/State/GameSystemServices.cs:135
+Editor+Player	KNE.GameSystemServices	KNE.StandalonePlayer	Runtime/State/GameSystemServices.cs:28	Runtime/State/GameSystemServices.cs:28
+Editor+Player	KNE.GameSystemServices	KNE.SystemCall	Runtime/State/GameSystemServices.cs:54	-
+Editor+Player	KNE.GameSystemServices	KNE.SystemReply	Runtime/State/GameSystemServices.cs:54	-
+Editor+Player	KNE.GameTerminal	KNE.BoundedLineReader	Player/GameTerminal.cs:65	-
 Editor+Player	KNE.GameTerminal	KNE.EngineLaunch	Player/GameTerminal.cs:37	Player/GameTerminal.cs:37
 Editor+Player	KNE.GameTerminal	KNE.GameConsoleShortcut	Player/GameTerminal.cs:225	Player/GameTerminal.cs:225
 Editor+Player	KNE.GameTextCatalog	KNE.CharacterData	Projects/GameTextCatalog.cs:99	-
@@ -813,7 +813,7 @@ Editor+Player	KNE.GameWindow	KNE.ProjectLifecycle	Player/GameStartupSplash.cs:20
 Editor+Player	KNE.GameWindow	KNE.ProjectLifecycleEvent	Player/GameWindow.Lifecycle.cs:47	Player/GameWindow.Lifecycle.cs:47
 Editor+Player	KNE.GameWindow	KNE.ProjectLoader	Player/GameWindow.System.cs:348	-
 Editor+Player	KNE.GameWindow	KNE.ProjectMetadata	Player/GameWindow.xaml.cs:78	-
-Editor+Player	KNE.GameWindow	KNE.ProjectOpening	Player/GameWindow.xaml.cs:251	Player/GameWindow.xaml.cs:251
+Editor+Player	KNE.GameWindow	KNE.ProjectOpening	Player/GameWindow.xaml.cs:251	-
 Editor+Player	KNE.GameWindow	KNE.ProjectPerformanceSettings	Player/GameWindow.BlockEffects.cs:25	Player/GameWindow.Performance.cs:66
 Editor+Player	KNE.GameWindow	KNE.ProjectSecuritySettings	Player/GameWindow.Diagnostics.cs:15	-
 Editor+Player	KNE.GameWindow	KNE.ProjectSystemScan	Player/GameWindow.System.cs:307	Player/GameWindow.System.cs:307
@@ -846,8 +846,8 @@ Editor+Player	KNE.GameWindow	KNE.StartupScope	Player/GameWindow.Progress.cs:180	
 Editor+Player	KNE.GameWindow	KNE.StartupTrace	Player/GameWindow.Plugins.cs:18	-
 Editor+Player	KNE.GameWindow	KNE.StoryFrame	Player/GameWindow.BlockEffects.cs:16	-
 Editor+Player	KNE.GameWindow	KNE.SystemBlocks	Player/GameWindow.System.cs:159	Player/GameWindow.System.cs:159
-Editor+Player	KNE.GameWindow	KNE.SystemCall	Player/GameWindow.Pause.cs:19	Player/GameWindow.Pause.cs:19
-Editor+Player	KNE.GameWindow	KNE.SystemReply	Player/GameWindow.System.cs:150	Player/GameWindow.System.cs:150
+Editor+Player	KNE.GameWindow	KNE.SystemCall	Player/GameWindow.Pause.cs:19	-
+Editor+Player	KNE.GameWindow	KNE.SystemReply	Player/GameWindow.System.cs:150	-
 Editor+Player	KNE.GameWindow	KNE.TestPauseShortcut	Player/GameWindow.Pause.cs:64	Player/GameWindow.Pause.cs:64
 Editor+Player	KNE.GameWindow	KNE.TextInputPresenter	Player/GameWindow.Console.cs:36	Player/GameWindow.Narrative.cs:57
 Editor+Player	KNE.GameWindow	KNE.TextInputSubmission	Player/GameWindow.Input.cs:9	-
@@ -1000,7 +1000,7 @@ Runtime.Contracts	KNE.IRuntimePluginInput	KNE.PluginInput	IRuntimeSession.cs:39	
 Runtime.Contracts	KNE.IRuntimeSession	KNE.RuntimeSnapshot	IRuntimeSession.cs:28	-
 Runtime.Contracts	KNE.IRuntimeSession	KNE.SessionCheckpoint	IRuntimeSession.cs:30	-
 Runtime.Contracts	KNE.IRuntimeSession	KNE.SessionCommand	IRuntimeSession.cs:29	-
-Editor+Player	KNE.ISessionOpening	KNE.ProjectOpening	Runtime/Worker/ProcessGameSession.cs:18	Runtime/Worker/ProcessGameSession.cs:18
+Editor+Player	KNE.ISessionOpening	KNE.ProjectOpening	Runtime/Worker/ProcessGameSession.cs:18	-
 Runtime.Core	KNE.IStoryExecutor	KNE.PluginInput	StoryHistory.cs:17	-
 Runtime.Core	KNE.IStoryExecutor	KNE.StoryAction	StoryHistory.cs:17	-
 Runtime.Core	KNE.IStoryExecutor	KNE.StoryExecutionMode	StoryHistory.cs:17	-
@@ -1211,7 +1211,7 @@ Editor+Player	KNE.LuaRuntime	KNE.ProjectInfo	Runtime/LuaRuntime.cs:19	Runtime/Lu
 Editor+Player	KNE.LuaRuntime	KNE.ProjectLifecycle	Runtime/LuaRuntime.ProjectLifecycle.cs:20	Runtime/LuaRuntime.ProjectLifecycle.cs:20
 Editor+Player	KNE.LuaRuntime	KNE.ProjectLifecycleEvent	Runtime/LuaRuntime.Execution.cs:32	Runtime/LuaRuntime.Execution.cs:32
 Editor+Player	KNE.LuaRuntime	KNE.ProjectMetadata	Runtime/LuaRuntime.cs:161	-
-Editor+Player	KNE.LuaRuntime	KNE.ProjectOpening	Runtime/LuaRuntime.cs:104	Runtime/LuaRuntime.cs:104
+Editor+Player	KNE.LuaRuntime	KNE.ProjectOpening	Runtime/LuaRuntime.cs:104	-
 Editor+Player	KNE.LuaRuntime	KNE.ProjectPerformanceSettings	Runtime/LuaRuntime.cs:166	-
 Editor+Player	KNE.LuaRuntime	KNE.ProjectProgramSource	Runtime/LuaRuntime.cs:42	Runtime/LuaRuntime.cs:42
 Editor+Player	KNE.LuaRuntime	KNE.ProjectSecuritySettings	Runtime/LuaRuntime.cs:76	Runtime/LuaRuntime.cs:158
@@ -1250,9 +1250,9 @@ Editor+Player	KNE.LuaRuntime	KNE.StoryHistory	Runtime/LuaRuntime.cs:38	-
 Editor+Player	KNE.LuaRuntime	KNE.StoryProgram	Runtime/LuaRuntime.cs:41	-
 Editor+Player	KNE.LuaRuntime	KNE.SystemBlock	Runtime/LuaRuntime.System.cs:23	Runtime/LuaRuntime.System.cs:23
 Editor+Player	KNE.LuaRuntime	KNE.SystemBlocks	Runtime/LuaRuntime.ProjectDiagnostics.cs:94	Runtime/LuaRuntime.ProjectDiagnostics.cs:94
-Editor+Player	KNE.LuaRuntime	KNE.SystemCall	Runtime/LuaRuntime.cs:69	Runtime/LuaRuntime.cs:69
+Editor+Player	KNE.LuaRuntime	KNE.SystemCall	Runtime/LuaRuntime.cs:69	-
 Editor+Player	KNE.LuaRuntime	KNE.SystemReplayEntry	Runtime/LuaRuntime.cs:70	-
-Editor+Player	KNE.LuaRuntime	KNE.SystemReply	Runtime/LuaRuntime.cs:69	Runtime/LuaRuntime.cs:69
+Editor+Player	KNE.LuaRuntime	KNE.SystemReply	Runtime/LuaRuntime.cs:69	-
 Editor+Player	KNE.LuaRuntime	KNE.TextEffectSettings	Runtime/LuaRuntime.Narrative.cs:133	-
 Editor+Player	KNE.LuaRuntime	KNE.TextInputSettings	Runtime/LuaRuntime.cs:433	-
 Editor+Player	KNE.LuaRuntime	KNE.TriggerData	Runtime/LuaRuntime.SceneSettings.cs:129	-
@@ -1291,39 +1291,38 @@ Scripting.Syntax	KNE.LuaSyntax	KNE.LuaToken	LuaSyntax.cs:38	-
 Scripting.Syntax	KNE.LuaSyntax	KNE.LuaTokenKind	LuaSyntax.cs:49	-
 Scripting.Syntax	KNE.LuaSystemFunctions	KNE.LuaSystemFunctions.Access	LuaSystemFunctions.cs:30	-
 Scripting.Syntax	KNE.LuaToken	KNE.LuaTokenKind	LuaSyntax.cs:12	-
-Editor+Player	KNE.LuaWorker	KNE.ApplicationPluginFiles	Runtime/Worker/LuaWorker.cs:126	Runtime/Worker/LuaWorker.cs:126
-Editor+Player	KNE.LuaWorker	KNE.BoundedLineReader	Runtime/Worker/LuaWorker.cs:38	Runtime/Worker/LuaWorker.cs:38
-Editor+Player	KNE.LuaWorker	KNE.DebugSnapshot	Runtime/Worker/LuaWorker.cs:213	-
-Editor+Player	KNE.LuaWorker	KNE.DialogueJournalSnapshot	Runtime/Worker/LuaWorker.cs:116	-
-Editor+Player	KNE.LuaWorker	KNE.EditorPreviewSource	Runtime/Worker/LuaWorker.cs:81	-
-Editor+Player	KNE.LuaWorker	KNE.EngineSettings	Runtime/Worker/LuaWorker.cs:197	-
-Editor+Player	KNE.LuaWorker	KNE.EntryPoints	Runtime/Worker/LuaWorker.cs:77	-
-Editor+Player	KNE.LuaWorker	KNE.GameCheckpoint	Runtime/Worker/LuaWorker.cs:148	-
-Editor+Player	KNE.LuaWorker	KNE.GameErrorReport	Runtime/Worker/LuaWorker.cs:239	-
-Editor+Player	KNE.LuaWorker	KNE.LuaRuntime	Runtime/Worker/LuaWorker.cs:80	Runtime/Worker/LuaWorker.cs:136
-Editor+Player	KNE.LuaWorker	KNE.PathSafety	Runtime/Worker/LuaWorker.cs:76	-
-Editor+Player	KNE.LuaWorker	KNE.PluginInput	Runtime/Worker/LuaWorker.cs:205	-
-Editor+Player	KNE.LuaWorker	KNE.PluginSandbox	Runtime/Worker/LuaWorker.cs:127	Runtime/Worker/LuaWorker.cs:127
-Editor+Player	KNE.LuaWorker	KNE.PreviewLocation	Runtime/Worker/LuaWorker.cs:212	-
-Editor+Player	KNE.LuaWorker	KNE.PreviewSeek	Runtime/Worker/LuaWorker.cs:183	Runtime/Worker/LuaWorker.cs:183
-Editor+Player	KNE.LuaWorker	KNE.ProjectConfiguration	Runtime/Worker/LuaWorker.cs:77	-
-Editor+Player	KNE.LuaWorker	KNE.ProjectInfo	Runtime/Worker/LuaWorker.cs:70	Runtime/Worker/LuaWorker.cs:127
-Editor+Player	KNE.LuaWorker	KNE.ProjectLifecycleEvent	Runtime/Worker/LuaWorker.cs:176	Runtime/Worker/LuaWorker.cs:176
-Editor+Player	KNE.LuaWorker	KNE.ProjectLoader	Runtime/Worker/LuaWorker.cs:72	Runtime/Worker/LuaWorker.cs:72
-Editor+Player	KNE.LuaWorker	KNE.ProjectOpening	Runtime/Worker/LuaWorker.cs:155	Runtime/Worker/LuaWorker.cs:155
-Editor+Player	KNE.LuaWorker	KNE.RuntimeProfile	Runtime/Worker/LuaWorker.cs:46	-
-Editor+Player	KNE.LuaWorker	KNE.RuntimeProfile.Timing	Runtime/Worker/LuaWorker.cs:89	-
-Editor+Player	KNE.LuaWorker	KNE.SessionSnapshot	Runtime/Worker/LuaWorker.cs:136	Runtime/Worker/LuaWorker.cs:136
-Editor+Player	KNE.LuaWorker	KNE.StartupScope	Runtime/Worker/LuaWorker.cs:71	-
-Editor+Player	KNE.LuaWorker	KNE.StartupTiming	Runtime/Worker/LuaWorker.cs:57	-
-Editor+Player	KNE.LuaWorker	KNE.StartupTrace	Runtime/Worker/LuaWorker.cs:58	-
-Editor+Player	KNE.LuaWorker	KNE.StoryFrame	Runtime/Worker/LuaWorker.cs:213	-
-Editor+Player	KNE.LuaWorker	KNE.SystemCall	Runtime/Worker/LuaWorker.cs:87	Runtime/Worker/LuaWorker.cs:87
-Editor+Player	KNE.LuaWorker	KNE.SystemReply	Runtime/Worker/LuaWorker.cs:87	Runtime/Worker/LuaWorker.cs:87
-Editor+Player	KNE.LuaWorker	KNE.TriggerSignal	Runtime/Worker/LuaWorker.cs:197	-
-Editor+Player	KNE.LuaWorker	KNE.WorkerDebugConnection	Runtime/Worker/LuaWorker.cs:82	Runtime/Worker/LuaWorker.cs:82
-Editor+Player	KNE.LuaWorker	KNE.WorkerMessage	Runtime/Worker/LuaWorker.cs:39	Runtime/Worker/LuaWorker.cs:39
-Editor+Player	KNE.LuaWorker	KNE.WorkerRequest	Runtime/Worker/LuaWorker.cs:55	Runtime/Worker/LuaWorker.cs:55
+Editor+Player	KNE.LuaWorker	KNE.ApplicationPluginFiles	Runtime/Worker/LuaWorker.cs:52	Runtime/Worker/LuaWorker.cs:52
+Editor+Player	KNE.LuaWorker	KNE.DebugSnapshot	Runtime/Worker/LuaWorker.cs:134	-
+Editor+Player	KNE.LuaWorker	KNE.DialogueJournalSnapshot	Runtime/Worker/LuaWorker.cs:148	-
+Editor+Player	KNE.LuaWorker	KNE.EditorPreviewSource	Runtime/Worker/LuaWorker.cs:37	-
+Editor+Player	KNE.LuaWorker	KNE.EngineSettings	Runtime/Worker/LuaWorker.cs:118	-
+Editor+Player	KNE.LuaWorker	KNE.EntryPoints	Runtime/Worker/LuaWorker.cs:33	-
+Editor+Player	KNE.LuaWorker	KNE.GameCheckpoint	Runtime/Worker/LuaWorker.cs:73	-
+Editor+Player	KNE.LuaWorker	KNE.GameErrorReport	Runtime/Worker/LuaWorker.cs:159	-
+Editor+Player	KNE.LuaWorker	KNE.LuaRuntime	Runtime/Worker/LuaWorker.cs:36	Runtime/Worker/LuaWorker.cs:61
+Editor+Player	KNE.LuaWorker	KNE.PathSafety	Runtime/Worker/LuaWorker.cs:32	-
+Editor+Player	KNE.LuaWorker	KNE.PluginInput	Runtime/Worker/LuaWorker.cs:126	-
+Editor+Player	KNE.LuaWorker	KNE.PluginSandbox	Runtime/Worker/LuaWorker.cs:53	Runtime/Worker/LuaWorker.cs:53
+Editor+Player	KNE.LuaWorker	KNE.PreviewLocation	Runtime/Worker/LuaWorker.cs:133	-
+Editor+Player	KNE.LuaWorker	KNE.PreviewSeek	Runtime/Worker/LuaWorker.cs:104	Runtime/Worker/LuaWorker.cs:104
+Editor+Player	KNE.LuaWorker	KNE.ProjectConfiguration	Runtime/Worker/LuaWorker.cs:33	-
+Editor+Player	KNE.LuaWorker	KNE.ProjectInfo	Runtime/Worker/LuaWorker.cs:26	Runtime/Worker/LuaWorker.cs:53
+Editor+Player	KNE.LuaWorker	KNE.ProjectLifecycleEvent	Runtime/Worker/LuaWorker.cs:97	Runtime/Worker/LuaWorker.cs:97
+Editor+Player	KNE.LuaWorker	KNE.ProjectLoader	Runtime/Worker/LuaWorker.cs:28	Runtime/Worker/LuaWorker.cs:28
+Editor+Player	KNE.LuaWorker	KNE.ProjectOpening	Runtime/Worker/LuaWorker.cs:80	-
+Editor+Player	KNE.LuaWorker	KNE.RuntimeProfile	Runtime/Worker/LuaWorker.cs:19	-
+Editor+Player	KNE.LuaWorker	KNE.RuntimeProfile.Timing	Runtime/Worker/LuaWorker.cs:42	-
+Editor+Player	KNE.LuaWorker	KNE.SessionSnapshot	Runtime/Worker/LuaWorker.cs:61	Runtime/Worker/LuaWorker.cs:61
+Editor+Player	KNE.LuaWorker	KNE.StartupScope	Runtime/Worker/LuaWorker.cs:27	-
+Editor+Player	KNE.LuaWorker	KNE.StartupTrace	Runtime/Worker/LuaWorker.cs:25	-
+Editor+Player	KNE.LuaWorker	KNE.StoryFrame	Runtime/Worker/LuaWorker.cs:134	-
+Editor+Player	KNE.LuaWorker	KNE.SystemCall	Runtime/Worker/LuaWorker.cs:40	-
+Editor+Player	KNE.LuaWorker	KNE.SystemReply	Runtime/Worker/LuaWorker.cs:40	-
+Editor+Player	KNE.LuaWorker	KNE.TriggerSignal	Runtime/Worker/LuaWorker.cs:118	-
+Editor+Player	KNE.LuaWorker	KNE.WorkerDebugConnection	Runtime/Worker/LuaWorker.cs:38	Runtime/Worker/LuaWorker.cs:38
+Editor+Player	KNE.LuaWorker	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Runtime/Worker/LuaWorker.cs:19	-
+Editor+Player	KNE.LuaWorker	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Runtime/Worker/LuaWorker.cs:21	-
+Editor+Player	KNE.LuaWorker	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Runtime/Worker/LuaWorker.cs:18	-
 Editor+Player	KNE.MainWindow	KNE.AppearanceEditor	Editor/Workspace/MainWindow.xaml.cs:688	-
 Editor+Player	KNE.MainWindow	KNE.ApplicationPluginFiles	Editor/Workspace/MainWindow.ApplicationPlugins.cs:141	Editor/Workspace/MainWindow.ApplicationPlugins.cs:141
 Editor+Player	KNE.MainWindow	KNE.ApplicationPluginLoad	Editor/Workspace/MainWindow.ApplicationPlugins.cs:21	Editor/Workspace/MainWindow.ApplicationPlugins.cs:21
@@ -1614,7 +1613,6 @@ Editor+Player	KNE.PluginTestSession	KNE.ProjectCreator	Editor/Testing/PluginTest
 Editor+Player	KNE.PluginTestSession	KNE.ProjectInfo	Editor/Testing/PluginTestSession.cs:24	Editor/Testing/PluginTestSession.cs:26
 Editor+Player	KNE.PluginTestSession	KNE.ProjectLoader	Editor/Testing/PluginTestSession.cs:24	-
 Editor+Player	KNE.PreviewSeek	KNE.PreviewLocation	Editor/Testing/EditorPreviewSource.cs:21	-
-Editor+Player	KNE.ProcessGameSession	KNE.BoundedLineReader	Runtime/Worker/ProcessGameSession.cs:33	Runtime/Worker/ProcessGameSession.cs:33
 Editor+Player	KNE.ProcessGameSession	KNE.ChoiceOptionState	Runtime/Worker/ProcessGameSession.cs:148	-
 Editor+Player	KNE.ProcessGameSession	KNE.DialogueJournalSnapshot	Runtime/Worker/ProcessGameSession.cs:37	-
 Editor+Player	KNE.ProcessGameSession	KNE.DialogueSpeed	Runtime/Worker/ProcessGameSession.cs:61	Runtime/Worker/ProcessGameSession.cs:61
@@ -1629,13 +1627,13 @@ Editor+Player	KNE.ProcessGameSession	KNE.GameSystemServices	Runtime/Worker/Proce
 Editor+Player	KNE.ProcessGameSession	KNE.IGameSession	Runtime/Worker/ProcessGameSession.cs:25	-
 Editor+Player	KNE.ProcessGameSession	KNE.ISessionOpening	Runtime/Worker/ProcessGameSession.cs:25	Runtime/Worker/ProcessGameSession.cs:25
 Editor+Player	KNE.ProcessGameSession	KNE.LogicMeasurement	Runtime/Worker/ProcessGameSession.cs:88	Runtime/Worker/ProcessGameSession.cs:88
-Editor+Player	KNE.ProcessGameSession	KNE.PluginFailure	Runtime/Worker/ProcessGameSession.cs:416	Runtime/Worker/ProcessGameSession.cs:416
+Editor+Player	KNE.ProcessGameSession	KNE.PluginFailure	Runtime/Worker/ProcessGameSession.cs:398	Runtime/Worker/ProcessGameSession.cs:398
 Editor+Player	KNE.ProcessGameSession	KNE.PluginInput	Runtime/Worker/ProcessGameSession.cs:139	-
 Editor+Player	KNE.ProcessGameSession	KNE.PreviewLocation	Runtime/Worker/ProcessGameSession.cs:91	-
 Editor+Player	KNE.ProcessGameSession	KNE.PreviewSeek	Runtime/Worker/ProcessGameSession.cs:129	Runtime/Worker/ProcessGameSession.cs:129
 Editor+Player	KNE.ProcessGameSession	KNE.ProjectInfo	Runtime/Worker/ProcessGameSession.cs:27	Runtime/Worker/ProcessGameSession.cs:101
 Editor+Player	KNE.ProcessGameSession	KNE.ProjectLifecycleEvent	Runtime/Worker/ProcessGameSession.cs:136	Runtime/Worker/ProcessGameSession.cs:136
-Editor+Player	KNE.ProcessGameSession	KNE.ProjectOpening	Runtime/Worker/ProcessGameSession.cs:116	Runtime/Worker/ProcessGameSession.cs:116
+Editor+Player	KNE.ProcessGameSession	KNE.ProjectOpening	Runtime/Worker/ProcessGameSession.cs:116	-
 Editor+Player	KNE.ProcessGameSession	KNE.ProjectSecuritySettings	Runtime/Worker/ProcessGameSession.cs:104	-
 Editor+Player	KNE.ProcessGameSession	KNE.RemoteDebugConnection	Runtime/Worker/ProcessGameSession.cs:106	Runtime/Worker/ProcessGameSession.cs:106
 Editor+Player	KNE.ProcessGameSession	KNE.RuntimeProfile	Runtime/Worker/ProcessGameSession.cs:320	-
@@ -1645,14 +1643,15 @@ Editor+Player	KNE.ProcessGameSession	KNE.RuntimeWindowSettings	Runtime/Worker/Pr
 Editor+Player	KNE.ProcessGameSession	KNE.SceneVisuals	Runtime/Worker/ProcessGameSession.cs:87	-
 Editor+Player	KNE.ProcessGameSession	KNE.SessionSnapshot	Runtime/Worker/ProcessGameSession.cs:35	Runtime/Worker/ProcessGameSession.cs:35
 Editor+Player	KNE.ProcessGameSession	KNE.StartupScope	Runtime/Worker/ProcessGameSession.cs:321	-
-Editor+Player	KNE.ProcessGameSession	KNE.StartupTiming	Runtime/Worker/ProcessGameSession.cs:345	-
-Editor+Player	KNE.ProcessGameSession	KNE.StartupTrace	Runtime/Worker/ProcessGameSession.cs:322	-
+Editor+Player	KNE.ProcessGameSession	KNE.StartupTiming	Runtime/Worker/ProcessGameSession.cs:350	-
+Editor+Player	KNE.ProcessGameSession	KNE.StartupTrace	Runtime/Worker/ProcessGameSession.cs:324	-
 Editor+Player	KNE.ProcessGameSession	KNE.StoryFrame	Runtime/Worker/ProcessGameSession.cs:85	-
-Editor+Player	KNE.ProcessGameSession	KNE.SystemCall	Runtime/Worker/ProcessGameSession.cs:46	Runtime/Worker/ProcessGameSession.cs:46
-Editor+Player	KNE.ProcessGameSession	KNE.SystemReply	Runtime/Worker/ProcessGameSession.cs:46	Runtime/Worker/ProcessGameSession.cs:46
+Editor+Player	KNE.ProcessGameSession	KNE.SystemCall	Runtime/Worker/ProcessGameSession.cs:46	-
+Editor+Player	KNE.ProcessGameSession	KNE.SystemReply	Runtime/Worker/ProcessGameSession.cs:46	-
 Editor+Player	KNE.ProcessGameSession	KNE.TriggerSignal	Runtime/Worker/ProcessGameSession.cs:168	-
-Editor+Player	KNE.ProcessGameSession	KNE.WorkerMessage	Runtime/Worker/ProcessGameSession.cs:126	Runtime/Worker/ProcessGameSession.cs:126
-Editor+Player	KNE.ProcessGameSession	KNE.WorkerRequest	Runtime/Worker/ProcessGameSession.cs:298	Runtime/Worker/ProcessGameSession.cs:298
+Editor+Player	KNE.ProcessGameSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Runtime/Worker/ProcessGameSession.cs:33	-
+Editor+Player	KNE.ProcessGameSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Runtime/Worker/ProcessGameSession.cs:126	-
+Editor+Player	KNE.ProcessGameSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Runtime/Worker/ProcessGameSession.cs:298	-
 Editor+Player	KNE.ProjectAnalysisResult	KNE.FrameIdentity	Analysis/ProjectAnalyzer.cs:48	-
 Editor+Player	KNE.ProjectAnalysisResult	KNE.ProjectAnalysisStatistics	Analysis/ProjectAnalyzer.cs:18	-
 Editor+Player	KNE.ProjectAnalysisResult	KNE.ProjectDiagnostic	Analysis/ProjectAnalyzer.cs:16	-
@@ -1889,7 +1888,7 @@ Editor+Player	KNE.ProjectProgramSource	KNE.ProjectFile	Runtime/ProjectProgramSou
 Editor+Player	KNE.ProjectProgramSource	KNE.ProjectInfo	Runtime/ProjectProgramSource.cs:12	-
 Editor+Player	KNE.ProjectProgramSource	KNE.ProjectLifecycle	Runtime/ProjectProgramSource.cs:43	Runtime/ProjectProgramSource.cs:43
 Editor+Player	KNE.ProjectProgramSource	KNE.ProjectLoader	Runtime/ProjectProgramSource.cs:116	Runtime/ProjectProgramSource.cs:116
-Editor+Player	KNE.ProjectProgramSource	KNE.ProjectOpening	Runtime/ProjectProgramSource.cs:21	Runtime/ProjectProgramSource.cs:21
+Editor+Player	KNE.ProjectProgramSource	KNE.ProjectOpening	Runtime/ProjectProgramSource.cs:21	-
 Editor+Player	KNE.ProjectProgramSource	KNE.ProjectSecuritySettings	Runtime/ProjectProgramSource.cs:179	Runtime/ProjectProgramSource.cs:179
 Editor+Player	KNE.ProjectProgramSource	KNE.ScenePerformanceDocument	Runtime/ProjectProgramSource.cs:129	-
 Editor+Player	KNE.ProjectProgramSource	KNE.ScenePerformanceSettings	Runtime/ProjectProgramSource.cs:129	-
@@ -1998,7 +1997,7 @@ Editor+Player	KNE.ReleaseAnalysisWindow	KNE.ProjectAnalysisResult	Editor/Dialogs
 Editor+Player	KNE.ReleaseAnalysisWindow	KNE.ProjectDiagnostic	Editor/Dialogs/ReleaseAnalysisWindow.xaml.cs:25	-
 Editor+Player	KNE.ReleaseAnalysisWindow	KNE.ProjectDiagnosticSeverity	Editor/Dialogs/ReleaseAnalysisWindow.xaml.cs:27	-
 Editor+Player	KNE.ReleaseAnalysisWindow	KNE.ReleaseAnalysisWindow.Row	Editor/Dialogs/ReleaseAnalysisWindow.xaml.cs:33	Editor/Dialogs/ReleaseAnalysisWindow.xaml.cs:33
-Editor+Player	KNE.RemoteDebugConnection	KNE.BoundedLineReader	Runtime/Debugging/RemoteDebugProtocol.cs:41	Runtime/Debugging/RemoteDebugProtocol.cs:41
+Editor+Player	KNE.RemoteDebugConnection	KNE.BoundedLineReader	Runtime/Debugging/RemoteDebugProtocol.cs:41	-
 Editor+Player	KNE.RemoteDebugConnection	KNE.DebugBreakpoint	Runtime/Debugging/RemoteDebugProtocol.cs:24	Runtime/Debugging/RemoteDebugProtocol.cs:63
 Editor+Player	KNE.RemoteDebugConnection	KNE.DebugCommand	Runtime/Debugging/RemoteDebugProtocol.cs:70	Runtime/Debugging/RemoteDebugProtocol.cs:70
 Editor+Player	KNE.RemoteDebugConnection	KNE.DebugSnapshot	Runtime/Debugging/RemoteDebugProtocol.cs:26	-
@@ -2615,7 +2614,7 @@ Editor+Player	KNE.SessionAdapters.Host	KNE.IRuntimePluginInput	Runtime/State/Ses
 Editor+Player	KNE.SessionAdapters.Host	KNE.IRuntimeSession	Runtime/State/SessionAdapters.cs:90	-
 Editor+Player	KNE.SessionAdapters.Host	KNE.ISessionOpening	Runtime/State/SessionAdapters.cs:90	Runtime/State/SessionAdapters.cs:90
 Editor+Player	KNE.SessionAdapters.Host	KNE.PluginInput	Runtime/State/SessionAdapters.cs:152	-
-Editor+Player	KNE.SessionAdapters.Host	KNE.ProjectOpening	Runtime/State/SessionAdapters.cs:126	Runtime/State/SessionAdapters.cs:126
+Editor+Player	KNE.SessionAdapters.Host	KNE.ProjectOpening	Runtime/State/SessionAdapters.cs:126	-
 Editor+Player	KNE.SessionAdapters.Host	KNE.RuntimeSnapshot	Runtime/State/SessionAdapters.cs:97	-
 Editor+Player	KNE.SessionAdapters.Host	KNE.RuntimeWindowSettings	Runtime/State/SessionAdapters.cs:97	-
 Editor+Player	KNE.SessionAdapters.Host	KNE.SceneSnapshot	Runtime/State/SessionAdapters.cs:94	-
@@ -2693,12 +2692,12 @@ Editor+Player	KNE.SessionRequest	KNE.IGameSession	Player/PlayerSessions.cs:15	-
 Editor+Player	KNE.SessionRequest	KNE.ProcessGameSession	Player/PlayerSessions.cs:16	Player/PlayerSessions.cs:19
 Editor+Player	KNE.SessionRequest	KNE.ProjectInfo	Player/PlayerSessions.cs:11	-
 Editor+Player	KNE.SessionRequest	KNE.RuntimeStartupLog	Player/PlayerSessions.cs:13	Player/PlayerSessions.cs:13
-Editor+Player	KNE.SessionRequest	KNE.SystemCall	Player/PlayerSessions.cs:12	Player/PlayerSessions.cs:12
-Editor+Player	KNE.SessionRequest	KNE.SystemReply	Player/PlayerSessions.cs:12	Player/PlayerSessions.cs:12
-Editor+Player	KNE.SessionSnapshot	KNE.PreviewLocation	Runtime/Worker/LuaWorker.cs:18	-
-Editor+Player	KNE.SessionSnapshot	KNE.RuntimeWindowSettings	Runtime/Worker/LuaWorker.cs:17	-
-Editor+Player	KNE.SessionSnapshot	KNE.SceneVisuals	Runtime/Worker/LuaWorker.cs:17	-
-Editor+Player	KNE.SessionSnapshot	KNE.StoryFrame	Runtime/Worker/LuaWorker.cs:17	-
+Editor+Player	KNE.SessionRequest	KNE.SystemCall	Player/PlayerSessions.cs:12	-
+Editor+Player	KNE.SessionRequest	KNE.SystemReply	Player/PlayerSessions.cs:12	-
+Editor+Player	KNE.SessionSnapshot	KNE.PreviewLocation	Runtime/Worker/SessionSnapshot.cs:10	-
+Editor+Player	KNE.SessionSnapshot	KNE.RuntimeWindowSettings	Runtime/Worker/SessionSnapshot.cs:9	-
+Editor+Player	KNE.SessionSnapshot	KNE.SceneVisuals	Runtime/Worker/SessionSnapshot.cs:9	-
+Editor+Player	KNE.SessionSnapshot	KNE.StoryFrame	Runtime/Worker/SessionSnapshot.cs:9	-
 Runtime.Contracts	KNE.SessionStateRules	KNE.StateValueRules	SessionStateRules.cs:15	-
 Scripting.Graph	KNE.ShaderCommands	KNE.CommandPort	ShaderCommands.cs:68	-
 Scripting.Graph	KNE.ShaderCommands	KNE.OutputSlot	ShaderCommands.cs:68	-
@@ -2880,10 +2879,10 @@ Editor+Player	KNE.SubsystemFiles	KNE.ScriptNode	Projects/SubsystemFiles.cs:19	-
 Editor+Player	KNE.SubsystemFiles	KNE.ScriptNodeKind	Projects/SubsystemFiles.cs:19	-
 Editor+Player	KNE.SubsystemFiles	KNE.VisualScript	Projects/SubsystemFiles.cs:19	-
 Editor+Player	KNE.SyntaxCheckSession	KNE.App	Analysis/SyntaxCheckWorker.cs:63	-
-Editor+Player	KNE.SyntaxCheckSession	KNE.BoundedLineReader	Analysis/SyntaxCheckWorker.cs:51	Analysis/SyntaxCheckWorker.cs:51
+Editor+Player	KNE.SyntaxCheckSession	KNE.BoundedLineReader	Analysis/SyntaxCheckWorker.cs:51	-
 Editor+Player	KNE.SyntaxCheckSession	KNE.SyntaxCheckRequest	Analysis/SyntaxCheckWorker.cs:83	Analysis/SyntaxCheckWorker.cs:83
 Editor+Player	KNE.SyntaxCheckSession	KNE.SyntaxCheckResult	Analysis/SyntaxCheckWorker.cs:53	Analysis/SyntaxCheckWorker.cs:53
-Editor+Player	KNE.SyntaxCheckWorker	KNE.BoundedLineReader	Analysis/SyntaxCheckWorker.cs:23	Analysis/SyntaxCheckWorker.cs:23
+Editor+Player	KNE.SyntaxCheckWorker	KNE.BoundedLineReader	Analysis/SyntaxCheckWorker.cs:23	-
 Editor+Player	KNE.SyntaxCheckWorker	KNE.SyntaxCheckRequest	Analysis/SyntaxCheckWorker.cs:29	Analysis/SyntaxCheckWorker.cs:29
 Editor+Player	KNE.SyntaxCheckWorker	KNE.SyntaxCheckResult	Analysis/SyntaxCheckWorker.cs:26	Analysis/SyntaxCheckWorker.cs:26
 Editor+Player	KNE.SystemBlock	KNE.LuaSystemFunctions	Language/Logic/SystemBlocks.cs:10	-
@@ -3082,8 +3081,8 @@ Tests	KNE.Tests.BlockQuickSearchTests	KNE.ScriptDocument	BlockQuickSearchTests.c
 Tests	KNE.Tests.BlockQuickSearchTests	KNE.ScriptEditor	BlockQuickSearchTests.cs:23	BlockQuickSearchTests.cs:26
 Tests	KNE.Tests.BlockQuickSearchTests	KNE.ScriptEditor.BlockSearchResult	BlockQuickSearchTests.cs:26	BlockQuickSearchTests.cs:26
 Tests	KNE.Tests.BlockQuickSearchTests	KNE.VisualScript	BlockQuickSearchTests.cs:18	-
-Tests	KNE.Tests.BoundedLineReaderTests	KNE.BoundedLineReader	BoundedLineReaderTests.cs:47	BoundedLineReaderTests.cs:47
-Tests	KNE.Tests.BoundedLineReaderTests.OpenPipe	KNE.BoundedLineReader	BoundedLineReaderTests.cs:101	BoundedLineReaderTests.cs:101
+Tests	KNE.Tests.BoundedLineReaderTests	KNE.BoundedLineReader	BoundedLineReaderTests.cs:47	-
+Tests	KNE.Tests.BoundedLineReaderTests.OpenPipe	KNE.BoundedLineReader	BoundedLineReaderTests.cs:101	-
 Tests	KNE.Tests.BrandThemeTests	KNE.AppearanceEditor	BrandThemeTests.cs:186	-
 Tests	KNE.Tests.BrandThemeTests	KNE.BlockAccessibility	BrandThemeTests.cs:156	-
 Tests	KNE.Tests.BrandThemeTests	KNE.Bubble	BrandThemeTests.cs:307	BrandThemeTests.cs:307
@@ -3372,7 +3371,7 @@ Tests	KNE.Tests.DiagnosticsContractTests	KNE.StartupPhases	DiagnosticsContractTe
 Tests	KNE.Tests.DiagnosticsContractTests	KNE.StartupScope	DiagnosticsContractTests.cs:18	-
 Tests	KNE.Tests.DiagnosticsContractTests	KNE.StartupTiming	DiagnosticsContractTests.cs:16	-
 Tests	KNE.Tests.DiagnosticsContractTests	KNE.StartupTrace	DiagnosticsContractTests.cs:17	-
-Tests	KNE.Tests.DiagnosticsContractTests	KNE.WorkerMessage	DiagnosticsContractTests.cs:71	DiagnosticsContractTests.cs:71
+Tests	KNE.Tests.DiagnosticsContractTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	DiagnosticsContractTests.cs:71	-
 Tests	KNE.Tests.EditorAutomationUiTests	KNE.EditorHotkeys	EditorAutomationUiTests.cs:231	EditorAutomationUiTests.cs:231
 Tests	KNE.Tests.EditorAutomationUiTests	KNE.EditorPreferences	EditorAutomationUiTests.cs:39	-
 Tests	KNE.Tests.EditorAutomationUiTests	KNE.EditorSessionClock	EditorAutomationUiTests.cs:168	EditorAutomationUiTests.cs:168
@@ -3908,9 +3907,9 @@ Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.ScriptOption	MetaSystemRuntimeTests.c
 Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.StoryFrame	MetaSystemRuntimeTests.cs:77	-
 Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemBlock	MetaSystemRuntimeTests.cs:232	MetaSystemRuntimeTests.cs:232
 Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemBlocks	MetaSystemRuntimeTests.cs:232	MetaSystemRuntimeTests.cs:232
-Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemCall	MetaSystemRuntimeTests.cs:61	MetaSystemRuntimeTests.cs:61
+Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemCall	MetaSystemRuntimeTests.cs:61	-
 Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemReplayEntry	MetaSystemRuntimeTests.cs:81	-
-Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemReply	MetaSystemRuntimeTests.cs:62	MetaSystemRuntimeTests.cs:62
+Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.SystemReply	MetaSystemRuntimeTests.cs:62	-
 Tests	KNE.Tests.MetaSystemRuntimeTests	KNE.VisualScript	MetaSystemRuntimeTests.cs:252	-
 Tests	KNE.Tests.MetaSystemScanTests	KNE.EngineSettings	MetaSystemScanTests.cs:50	-
 Tests	KNE.Tests.MetaSystemScanTests	KNE.GameSaveStore	MetaSystemScanTests.cs:51	-
@@ -3920,8 +3919,8 @@ Tests	KNE.Tests.MetaSystemScanTests	KNE.GameWindow	MetaSystemScanTests.cs:51	-
 Tests	KNE.Tests.MetaSystemScanTests	KNE.ProjectInfo	MetaSystemScanTests.cs:24	-
 Tests	KNE.Tests.MetaSystemScanTests	KNE.ProjectLoader	MetaSystemScanTests.cs:25	MetaSystemScanTests.cs:25
 Tests	KNE.Tests.MetaSystemScanTests	KNE.ProjectSystemScan	MetaSystemScanTests.cs:26	MetaSystemScanTests.cs:26
-Tests	KNE.Tests.MetaSystemScanTests	KNE.SystemCall	MetaSystemScanTests.cs:59	MetaSystemScanTests.cs:59
-Tests	KNE.Tests.MetaSystemScanTests	KNE.SystemReply	MetaSystemScanTests.cs:102	MetaSystemScanTests.cs:102
+Tests	KNE.Tests.MetaSystemScanTests	KNE.SystemCall	MetaSystemScanTests.cs:59	-
+Tests	KNE.Tests.MetaSystemScanTests	KNE.SystemReply	MetaSystemScanTests.cs:102	-
 Tests	KNE.Tests.MetaSystemScanTests	KNE.WindowDefaults	MetaSystemScanTests.cs:118	-
 Tests	KNE.Tests.NamedListRuntimeTests	KNE.GameCheckpoint	NamedListRuntimeTests.cs:42	-
 Tests	KNE.Tests.NamedListRuntimeTests	KNE.GameSaveStore	NamedListRuntimeTests.cs:143	-
@@ -4288,6 +4287,21 @@ Tests	KNE.Tests.Phase3.HistoryTests.Executor	KNE.StoryAction	Phase3/HistoryTests
 Tests	KNE.Tests.Phase3.HistoryTests.Executor	KNE.StoryExecutionMode	Phase3/HistoryTests.cs:15	-
 Tests	KNE.Tests.Phase3.HistoryTests.Executor	KNE.StoryHistory	Phase3/HistoryTests.cs:14	-
 Tests	KNE.Tests.Phase3.HistoryTests.Executor	KNE.SystemReplayEntry	Phase3/HistoryTests.cs:38	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.DialogueHistoryEntry	Phase3/IpcTests.cs:112	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.DialogueJournalPosition	Phase3/IpcTests.cs:112	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.DialogueJournalSnapshot	Phase3/IpcTests.cs:112	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.EditorPreviewSource	Phase3/IpcTests.cs:42	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.GameErrorReport	Phase3/IpcTests.cs:52	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.ProcessGameSession	Phase3/IpcTests.cs:62	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.ProjectOpening	Phase3/IpcTests.cs:121	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.StoryFrame	Phase3/IpcTests.cs:64	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.SystemCall	Phase3/IpcTests.cs:126	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.SystemReply	Phase3/IpcTests.cs:126	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Phase3/IpcTests.cs:25	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Phase3/IpcTests.cs:31	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/IpcTests.cs:30	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/IpcTests.cs:25	-
+Tests	KNE.Tests.Phase3.IpcTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	Phase3/IpcTests.cs:26	-
 Tests	KNE.Tests.Phase3.LuaMachineTests	KNE.LuaBindings	Phase3/LuaMachineTests.cs:17	-
 Tests	KNE.Tests.Phase3.LuaMachineTests	KNE.LuaExecutionBudget	Phase3/LuaMachineTests.cs:20	-
 Tests	KNE.Tests.Phase3.LuaMachineTests	KNE.LuaMachine	Phase3/LuaMachineTests.cs:14	-
@@ -4325,7 +4339,7 @@ Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.GraphDocumentData	Phase3/Prog
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.IStoryProgramSource	Phase3/ProgramPreparationTests.cs:61	-
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.LuaRuntime	Phase3/ProgramPreparationTests.cs:23	Phase3/ProgramPreparationTests.cs:24
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.ProjectInfo	Phase3/ProgramPreparationTests.cs:51	-
-Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.ProjectOpening	Phase3/ProgramPreparationTests.cs:25	Phase3/ProgramPreparationTests.cs:25
+Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.ProjectOpening	Phase3/ProgramPreparationTests.cs:25	-
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.ProjectPerformanceSettings	Phase3/ProgramPreparationTests.cs:52	-
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.ProjectProgramSource	Phase3/ProgramPreparationTests.cs:55	Phase3/ProgramPreparationTests.cs:55
 Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.StoryFrame	Phase3/ProgramPreparationTests.cs:32	-
@@ -4342,8 +4356,8 @@ Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.PersistentGameStore	Phase3/PublicS
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.ProcessGameSession	Phase3/PublicSessionTests.cs:38	Phase3/PublicSessionTests.cs:38
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.ProjectInfo	Phase3/PublicSessionTests.cs:23	-
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.SessionAdapters	Phase3/PublicSessionTests.cs:35	Phase3/PublicSessionTests.cs:35
-Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.SystemCall	Phase3/PublicSessionTests.cs:29	Phase3/PublicSessionTests.cs:29
-Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.SystemReply	Phase3/PublicSessionTests.cs:30	Phase3/PublicSessionTests.cs:30
+Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.SystemCall	Phase3/PublicSessionTests.cs:29	-
+Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.SystemReply	Phase3/PublicSessionTests.cs:30	-
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.DialogueJournalSnapshot	Phase3/SessionMeasurements.cs:113	-
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.GameCheckpoint	Phase3/SessionMeasurements.cs:36	-
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.GameRollbackHistory	Phase3/SessionMeasurements.cs:65	Phase3/SessionMeasurements.cs:65
@@ -4352,8 +4366,8 @@ Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.GameSystemServices	Phase3/Session
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.ProjectInfo	Phase3/SessionMeasurements.cs:35	-
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.SessionSnapshot	Phase3/SessionMeasurements.cs:48	Phase3/SessionMeasurements.cs:48
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.StoryFrame	Phase3/SessionMeasurements.cs:68	-
-Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.WorkerMessage	Phase3/SessionMeasurements.cs:43	Phase3/SessionMeasurements.cs:43
-Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.WorkerRequest	Phase3/SessionMeasurements.cs:43	Phase3/SessionMeasurements.cs:43
+Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/SessionMeasurements.cs:43	-
+Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/SessionMeasurements.cs:43	-
 Tests	KNE.Tests.Phase3.SessionTests	KNE.DialogueJournalSnapshot	Phase3/SessionTests.cs:50	-
 Tests	KNE.Tests.Phase3.SessionTests	KNE.EditorPreviewSource	Phase3/SessionTests.cs:24	-
 Tests	KNE.Tests.Phase3.SessionTests	KNE.GameCheckpoint	Phase3/SessionTests.cs:20	-
@@ -4369,8 +4383,8 @@ Tests	KNE.Tests.Phase3.SessionTests	KNE.ProjectInfo	Phase3/SessionTests.cs:20	-
 Tests	KNE.Tests.Phase3.SessionTests	KNE.SessionSnapshot	Phase3/SessionTests.cs:114	Phase3/SessionTests.cs:114
 Tests	KNE.Tests.Phase3.SessionTests	KNE.StoryFrame	Phase3/SessionTests.cs:114	-
 Tests	KNE.Tests.Phase3.SessionTests	KNE.VisualScript	Phase3/SessionTests.cs:100	-
-Tests	KNE.Tests.Phase3.SessionTests	KNE.WorkerMessage	Phase3/SessionTests.cs:108	Phase3/SessionTests.cs:108
-Tests	KNE.Tests.Phase3.SessionTests	KNE.WorkerRequest	Phase3/SessionTests.cs:77	Phase3/SessionTests.cs:77
+Tests	KNE.Tests.Phase3.SessionTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/SessionTests.cs:108	-
+Tests	KNE.Tests.Phase3.SessionTests	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/SessionTests.cs:77	-
 Tests	KNE.Tests.Phase3.SnapshotTests	KNE.CharacterData	Phase3/SnapshotTests.cs:50	-
 Tests	KNE.Tests.Phase3.SnapshotTests	KNE.CharacterProfile	Phase3/SnapshotTests.cs:112	-
 Tests	KNE.Tests.Phase3.SnapshotTests	KNE.ChoiceOptionState	Phase3/SnapshotTests.cs:112	-
@@ -4426,11 +4440,11 @@ Tests	KNE.Tests.Phase3.WireSession	KNE.EngineLaunch	Phase3/WireSession.cs:26	Pha
 Tests	KNE.Tests.Phase3.WireSession	KNE.GameSystemServices	Phase3/WireSession.cs:39	Phase3/WireSession.cs:39
 Tests	KNE.Tests.Phase3.WireSession	KNE.ProjectInfo	Phase3/WireSession.cs:23	-
 Tests	KNE.Tests.Phase3.WireSession	KNE.RemoteDebugConnection	Phase3/WireSession.cs:30	Phase3/WireSession.cs:30
-Tests	KNE.Tests.Phase3.WireSession	KNE.SystemCall	Phase3/WireSession.cs:68	Phase3/WireSession.cs:68
-Tests	KNE.Tests.Phase3.WireSession	KNE.SystemReply	Phase3/WireSession.cs:69	Phase3/WireSession.cs:69
-Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerMessage	Phase3/WireSession.cs:60	Phase3/WireSession.cs:60
-Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerRequest	Phase3/WireSession.cs:39	Phase3/WireSession.cs:39
-Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.WorkerMessage	Phase3/WireSession.cs:37	Phase3/WireSession.cs:37
+Tests	KNE.Tests.Phase3.WireSession	KNE.SystemCall	Phase3/WireSession.cs:68	-
+Tests	KNE.Tests.Phase3.WireSession	KNE.SystemReply	Phase3/WireSession.cs:69	-
+Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:60	-
+Tests	KNE.Tests.Phase3.WireSession	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/WireSession.cs:39	-
+Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/WireSession.cs:37	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.BlockLibrary	PlayerProgressOptionsTests.cs:172	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.DialogueHistoryEntry	PlayerProgressOptionsTests.cs:55	-
 Tests	KNE.Tests.PlayerProgressOptionsTests	KNE.DialogueJournalSnapshot	PlayerProgressOptionsTests.cs:52	-
@@ -4482,7 +4496,7 @@ Tests	KNE.Tests.PlayerSessionTests.Session	KNE.GameCheckpoint	PlayerSessionTests
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.IGameSession	PlayerSessionTests.cs:30	-
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.ISessionOpening	PlayerSessionTests.cs:30	PlayerSessionTests.cs:30
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.ProjectInfo	PlayerSessionTests.cs:30	-
-Tests	KNE.Tests.PlayerSessionTests.Session	KNE.ProjectOpening	PlayerSessionTests.cs:41	PlayerSessionTests.cs:41
+Tests	KNE.Tests.PlayerSessionTests.Session	KNE.ProjectOpening	PlayerSessionTests.cs:41	-
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.RuntimeWindowSettings	PlayerSessionTests.cs:38	-
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.SceneVisuals	PlayerSessionTests.cs:40	-
 Tests	KNE.Tests.PlayerSessionTests.Session	KNE.StoryFrame	PlayerSessionTests.cs:39	-
@@ -4681,9 +4695,9 @@ Tests	KNE.Tests.ProjectBuildTests	KNE.EngineSettings	ProjectBuildTests.cs:160	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.GameBuildExporter	ProjectBuildTests.cs:23	ProjectBuildTests.cs:65
 Tests	KNE.Tests.ProjectBuildTests	KNE.GameBuildResult	ProjectBuildTests.cs:212	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.GraphDocumentData	ProjectBuildTests.cs:159	-
-Tests	KNE.Tests.ProjectBuildTests	KNE.IStoryProgramSource	ProjectBuildTests.Foundation.cs:167	-
+Tests	KNE.Tests.ProjectBuildTests	KNE.IStoryProgramSource	ProjectBuildTests.Foundation.cs:178	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.MsixPackage	ProjectBuildTests.cs:99	ProjectBuildTests.cs:99
-Tests	KNE.Tests.ProjectBuildTests	KNE.PathSafety	ProjectBuildTests.Sources.cs:353	-
+Tests	KNE.Tests.ProjectBuildTests	KNE.PathSafety	ProjectBuildTests.Sources.cs:360	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.PerformanceSettingsStore	ProjectBuildTests.cs:136	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.PlayerManifest	ProjectBuildTests.cs:99	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectBuildSettings	ProjectBuildTests.cs:64	ProjectBuildTests.cs:99
@@ -4691,15 +4705,15 @@ Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectBuildSettingsStore	ProjectBuildTest
 Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectConfiguration	ProjectBuildTests.cs:210	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectInfo	ProjectBuildTests.cs:127	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectPerformanceSettings	ProjectBuildTests.cs:136	-
-Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectProgramSource	ProjectBuildTests.Foundation.cs:165	ProjectBuildTests.Foundation.cs:165
+Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectProgramSource	ProjectBuildTests.Foundation.cs:176	ProjectBuildTests.Foundation.cs:176
 Tests	KNE.Tests.ProjectBuildTests	KNE.ProjectSecuritySettings	ProjectBuildTests.cs:160	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.RemoteDebugConnection	ProjectBuildTests.cs:263	ProjectBuildTests.cs:263
 Tests	KNE.Tests.ProjectBuildTests	KNE.SceneCompilationCache	ProjectBuildTests.cs:46	ProjectBuildTests.cs:46
 Tests	KNE.Tests.ProjectBuildTests	KNE.ScenePerformanceDocument	ProjectBuildTests.cs:161	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.ScenePerformanceSettings	ProjectBuildTests.cs:161	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.StaTask	ProjectBuildTests.cs:162	ProjectBuildTests.cs:162
-Tests	KNE.Tests.ProjectBuildTests	KNE.StoryFunction	ProjectBuildTests.Foundation.cs:166	-
-Tests	KNE.Tests.ProjectBuildTests	KNE.StoryProgram	ProjectBuildTests.Foundation.cs:165	-
+Tests	KNE.Tests.ProjectBuildTests	KNE.StoryFunction	ProjectBuildTests.Foundation.cs:177	-
+Tests	KNE.Tests.ProjectBuildTests	KNE.StoryProgram	ProjectBuildTests.Foundation.cs:176	-
 Tests	KNE.Tests.ProjectBuildTests	KNE.VisualLua	ProjectBuildTests.cs:157	ProjectBuildTests.cs:157
 Tests	KNE.Tests.ProjectBuildTests	KNE.VisualScript	ProjectBuildTests.cs:41	-
 Tests	KNE.Tests.ProjectBuildUiTests	KNE.DebugBreakpoint	ProjectBuildUiTests.cs:156	-
@@ -5456,8 +5470,8 @@ Tests	KNE.Tests.StartupMediaTests	KNE.ScriptNode	StartupMediaTests.cs:42	-
 Tests	KNE.Tests.StartupMediaTests	KNE.ScriptNodeKind	StartupMediaTests.cs:44	-
 Tests	KNE.Tests.StartupMediaTests	KNE.StoryFrame	StartupMediaTests.cs:76	-
 Tests	KNE.Tests.StartupMediaTests	KNE.SystemBlocks	StartupMediaTests.cs:48	StartupMediaTests.cs:48
-Tests	KNE.Tests.StartupMediaTests	KNE.SystemCall	StartupMediaTests.cs:60	StartupMediaTests.cs:60
-Tests	KNE.Tests.StartupMediaTests	KNE.SystemReply	StartupMediaTests.cs:66	StartupMediaTests.cs:66
+Tests	KNE.Tests.StartupMediaTests	KNE.SystemCall	StartupMediaTests.cs:60	-
+Tests	KNE.Tests.StartupMediaTests	KNE.SystemReply	StartupMediaTests.cs:66	-
 Tests	KNE.Tests.StartupMediaTests	KNE.TestPauseShortcut	StartupMediaTests.cs:102	StartupMediaTests.cs:102
 Tests	KNE.Tests.StartupScriptsTests	KNE.GameCheckpoint	StartupScriptsTests.cs:69	-
 Tests	KNE.Tests.StartupScriptsTests	KNE.LuaRuntime	StartupScriptsTests.cs:66	-
@@ -5934,18 +5948,29 @@ Editor+Player	KNE.WindowsEditorNotifications	KNE.WineCompatibility	Infrastructur
 Editor+Player	KNE.WindowsFileIcons	KNE.WindowsFileIcons.IconHandle	Editor/Workspace/WindowsFileIcons.cs:27	Editor/Workspace/WindowsFileIcons.cs:27
 Editor+Player	KNE.WindowsFileIcons	KNE.WindowsFileIcons.ShellFileInfo	Editor/Workspace/WindowsFileIcons.cs:26	Editor/Workspace/WindowsFileIcons.cs:26
 Editor+Player	KNE.WindowsFileIcons.IconHandle	KNE.WindowsFileIcons	Editor/Workspace/WindowsFileIcons.cs:55	Editor/Workspace/WindowsFileIcons.cs:55
-Editor+Player	KNE.WorkerDebugConnection	KNE.BoundedLineReader	Runtime/Debugging/RemoteDebugProtocol.cs:97	Runtime/Debugging/RemoteDebugProtocol.cs:97
+Editor+Player	KNE.WorkerDebugConnection	KNE.BoundedLineReader	Runtime/Debugging/RemoteDebugProtocol.cs:97	-
 Editor+Player	KNE.WorkerDebugConnection	KNE.DebugCommand	Runtime/Debugging/RemoteDebugProtocol.cs:115	Runtime/Debugging/RemoteDebugProtocol.cs:115
 Editor+Player	KNE.WorkerDebugConnection	KNE.DebugSnapshot	Runtime/Debugging/RemoteDebugProtocol.cs:119	-
 Editor+Player	KNE.WorkerDebugConnection	KNE.RemoteDebugConnection	Runtime/Debugging/RemoteDebugProtocol.cs:108	Runtime/Debugging/RemoteDebugProtocol.cs:108
 Editor+Player	KNE.WorkerDebugConnection	KNE.RuntimeDebugger	Runtime/Debugging/RemoteDebugProtocol.cs:87	-
-Editor+Player	KNE.WorkerMessage	KNE.DialogueJournalSnapshot	Runtime/Worker/LuaWorker.cs:25	-
-Editor+Player	KNE.WorkerMessage	KNE.GameCheckpoint	Runtime/Worker/LuaWorker.cs:22	-
-Editor+Player	KNE.WorkerMessage	KNE.GameErrorReport	Runtime/Worker/LuaWorker.cs:22	-
-Editor+Player	KNE.WorkerMessage	KNE.ProjectOpening	Runtime/Worker/LuaWorker.cs:27	Runtime/Worker/LuaWorker.cs:27
-Editor+Player	KNE.WorkerMessage	KNE.SessionSnapshot	Runtime/Worker/LuaWorker.cs:21	Runtime/Worker/LuaWorker.cs:21
-Editor+Player	KNE.WorkerMessage	KNE.StartupTiming	Runtime/Worker/LuaWorker.cs:29	-
-Editor+Player	KNE.WorkerMessage	KNE.SystemCall	Runtime/Worker/LuaWorker.cs:23	Runtime/Worker/LuaWorker.cs:23
-Editor+Player	KNE.WorkerRequest	KNE.EditorPreviewSource	Runtime/Worker/LuaWorker.cs:14	-
-Editor+Player	KNE.WorkerRequest	KNE.GameCheckpoint	Runtime/Worker/LuaWorker.cs:13	-
-Editor+Player	KNE.WorkerRequest	KNE.SystemReply	Runtime/Worker/LuaWorker.cs:15	Runtime/Worker/LuaWorker.cs:15
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	WorkerProtocol.cs:39	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	WorkerProtocol.cs:38	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.BoundedLineReader	WorkerClient.cs:13	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.SystemCall	WorkerClient.cs:23	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.SystemReply	WorkerClient.cs:23	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	WorkerClient.cs:18	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	WorkerClient.cs:22	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	WorkerClient.cs:16	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	KNE.DialogueJournalSnapshot	WorkerProtocol.cs:32	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	KNE.ProjectOpening	WorkerProtocol.cs:34	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	KNE.SystemCall	WorkerProtocol.cs:30	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	WorkerProtocol.cs:28	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	KNE.SystemReply	WorkerProtocol.cs:25	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	WorkerProtocol.cs:23	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.BoundedLineReader	WorkerServer.cs:18	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.DialogueJournalSnapshot	WorkerServer.cs:22	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.SystemCall	WorkerServer.cs:75	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.SystemReply	WorkerServer.cs:75	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	WorkerServer.cs:21	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	WorkerServer.cs:14	-
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerServer	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	WorkerServer.cs:16	-

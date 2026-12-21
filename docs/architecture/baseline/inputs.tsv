@@ -27,6 +27,7 @@ Tests	BlockEffectsTests.cs
 Tests	BlockLibraryPagingTests.cs
 Tests	BlockLibraryTests.cs
 Tests	BlockQuickSearchTests.cs
+Runtime.Ipc	BoundedLineReader.cs
 Tests	BoundedLineReaderTests.cs
 Tests	BrandThemeTests.cs
 Editor+Player	Build/GameBuildExporter.cs
@@ -322,6 +323,7 @@ Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
 Tests	Phase3/DeterministicSession.cs
 Tests	Phase3/HistoryTests.cs
+Tests	Phase3/IpcTests.cs
 Tests	Phase3/LuaMachineTests.cs
 Tests	Phase3/PersistenceTests.cs
 Tests	Phase3/ProgramMeasurements.cs
@@ -532,9 +534,10 @@ Editor+Player	Runtime/State/SceneVisuals.cs
 Editor+Player	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime/State/SessionProjection.cs
 Editor+Player	Runtime/TriggerSettings.cs
-Editor+Player	Runtime/Worker/BoundedLineReader.cs
 Editor+Player	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime/Worker/ProcessGameSession.cs
+Editor+Player	Runtime/Worker/SessionSnapshot.cs
+Editor+Player	Runtime/Worker/WorkerProtocolTypes.cs
 Scripting.Lua	RuntimeDiagnosticsLua.cs
 Tests	RuntimeErrorUiTests.cs
 Tests	RuntimePreviewDiagnosticsTests.cs
@@ -612,5 +615,8 @@ Tests	WelcomeRenderTests.cs
 Tests	WindowIntegrationTests.cs
 Tests	WindowTriggerInputTests.cs
 Tests	WindowsEditorNotificationsTests.cs
+Runtime.Ipc	WorkerClient.cs
+Runtime.Ipc	WorkerProtocol.cs
+Runtime.Ipc	WorkerServer.cs
 Tests	WorkspaceLayoutRefinementsTests.cs
 Tests	WorkspaceTabsTests.cs

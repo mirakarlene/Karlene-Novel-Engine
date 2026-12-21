@@ -46,6 +46,11 @@ Player	src/KNE.Runtime.Core/GameRollbackHistory.cs
 Player	src/KNE.Runtime.Core/KNE.Runtime.Core.csproj
 Player	src/KNE.Runtime.Core/StoryHistory.cs
 Player	src/KNE.Runtime.Core/StoryProgram.cs
+Player	src/KNE.Runtime.Ipc/BoundedLineReader.cs
+Player	src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj
+Player	src/KNE.Runtime.Ipc/WorkerClient.cs
+Player	src/KNE.Runtime.Ipc/WorkerProtocol.cs
+Player	src/KNE.Runtime.Ipc/WorkerServer.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs
@@ -461,7 +466,8 @@ Player	src/KNE/Runtime/State/SceneVisuals.cs
 Player	src/KNE/Runtime/State/SessionAdapters.cs
 Player	src/KNE/Runtime/State/SessionProjection.cs
 Player	src/KNE/Runtime/TriggerSettings.cs
-Player	src/KNE/Runtime/Worker/BoundedLineReader.cs
 Player	src/KNE/Runtime/Worker/LuaWorker.cs
 Player	src/KNE/Runtime/Worker/ProcessGameSession.cs
+Player	src/KNE/Runtime/Worker/SessionSnapshot.cs
+Player	src/KNE/Runtime/Worker/WorkerProtocolTypes.cs
 Player	src/global.json

@@ -196,8 +196,6 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionSnapshot
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StartupScripts
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StoryFrame
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.TextEffectSettings
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.WorkerMessage
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.WorkerRequest
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferenceStore
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferences
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryView
@@ -229,3 +227,6 @@ Editor+Player	KNE.TriggerSettings	Runtime	KNE.TriggerSettings
 Editor+Player	KNE.TriggerSettings	Runtime	KNE.TriggerSignal
 Editor+Player	KNE.WindowsFileIcons	Editor	KNE.WindowsFileIcons
 Editor+Player	KNE.WindowsFileIcons	Editor	KNE.WindowsFileIcons.IconHandle
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage
+Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>	Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest

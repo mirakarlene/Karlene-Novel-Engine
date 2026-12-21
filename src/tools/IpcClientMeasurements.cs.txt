@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase3;
+
+// Copy to each archived KNE.Tests/Phase3 directory. WireSession records JSON
+// sizes independently, this probe exercises the actual production client.
+public sealed class IpcClientMeasurements
+{
+    [MeasurementFact]
+    public async Task WarmClient()
+    {
+        using var copy = new CompatibilityProject("B");
+        var project = await copy.LoadAsync();
+        var initial = await SessionTests.Initial(project);
+        await using var client = new ProcessGameSession(project, _ => { });
+        using var output = new StreamWriter(new FileStream(Environment.GetEnvironmentVariable("KNE_PHASE3_MEASURE")! + ".client", FileMode.CreateNew));
+        output.WriteLine("run\tcommand\tclient_ms\tallocated");
+        for (int run = -10; run < 30; run++)
+        {
+            async Task Measure(string name, Func<Task> command)
+            {
+                long before = GC.GetTotalAllocatedBytes(precise: true);
+                long start = Stopwatch.GetTimestamp();
+                await command();
+                double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                long bytes = GC.GetTotalAllocatedBytes(precise: true) - before;
+                if (run >= 0) output.WriteLine(FormattableString.Invariant($"{run}\t{name}\t{elapsed:F6}\t{bytes}"));
+            }
+
+            await Measure("restore", () => client.RestoreAsync(initial));
+            await Measure("tick1", () => client.TickAsync(1.75));
+            await Measure("tick2", () => client.TickAsync(0.25));
+            Assert.Equal("input", client.Story.Kind);
+            await Measure("input", () => client.SubmitInputAsync("Мира"));
+            Assert.Equal("Lua:2:Мира", client.Story.Text);
+            await Measure("capture", () => client.CaptureCheckpointAsync());
+            await Measure("advance", () => client.AdvanceAsync());
+            Assert.Equal("Граф", client.Story.Text);
+        }
+    }
+}
