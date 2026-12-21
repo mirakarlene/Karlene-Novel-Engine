@@ -1,0 +1,164 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.Diagnostics.Tracing;
+using System.IO;
+using System.Runtime.CompilerServices;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase3
+{
+    // Copied into each archived test project. The order is part of the probe:
+    // load the window first and keep tracing and forced collections out of timings.
+    public sealed class SessionAcceptance
+    {
+        [MeasurementFact]
+        public async Task Compare()
+        {
+            await new SessionLifetimeMeasurements().LifetimeThenCommands();
+            var routes = new SessionMeasurements();
+            await routes.WarmCommands();
+            await routes.GrowingHistory();
+            await new ProgramMeasurements().OpeningAndFirstDeferredGraph();
+            string path = Environment.GetEnvironmentVariable("KNE_PHASE3_MEASURE")!;
+            await ProfileCheckpoint(path + ".stages");
+            await MeasureRecovery(path + ".recovery");
+            await CheckRetention(path + ".retained");
+        }
+
+        private static async Task ProfileCheckpoint(string path)
+        {
+            using var copy = new CompatibilityProject("D");
+            var project = await copy.LoadAsync();
+            var services = new GameSystemServices(project);
+            // Give only this child the EventSource listener. Regular route
+            // latencies above are measured with profiling disabled.
+            var prior = Environment.GetEnvironmentVariable("DOTNET_STARTUP_HOOKS");
+            var output = Environment.GetEnvironmentVariable("KNE_SESSION_STAGES");
+            WireSession wire;
+            try
+            {
+                Environment.SetEnvironmentVariable("KNE_SESSION_STAGES", path);
+                Environment.SetEnvironmentVariable("DOTNET_STARTUP_HOOKS", typeof(StartupHook).Assembly.Location);
+                wire = new WireSession(project, true, false, capture: false);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("DOTNET_STARTUP_HOOKS", prior);
+                Environment.SetEnvironmentVariable("KNE_SESSION_STAGES", output);
+            }
+            await using (wire)
+            {
+                await wire.Send(new(0, "start"), services);
+                await wire.Send(new(0, "choose", 1), services);
+                for (int line = 2; line <= 200; ++line)
+                    await wire.Send(new(0, "advance"), services);
+                for (int i = 0; i < 250; ++i)
+                {
+                    var x = await wire.Send(new(0, "capture"), services);
+                    Assert.Equal("Строка 200", x.Result.Snapshot!.Story.Text);
+                    Assert.Null(x.Result.DialogueJournal);
+                }
+            }
+            Assert.Equal(400, File.ReadLines(path).Count());
+        }
+
+        private static async Task MeasureRecovery(string path)
+        {
+            using var copy = new CompatibilityProject("B");
+            var project = await copy.LoadAsync();
+            await using var client = new ProcessGameSession(project, _ => { });
+            await client.RestoreAsync(await SessionTests.Initial(project));
+            await client.TickAsync(1.75);
+            // Stop only this fixture's worker between confirmed turns. Time
+            // replacement, replay and the next tick as seen by the caller.
+            using var worker = Process.GetProcessById(client.WorkerProcessId!.Value);
+            worker.Kill();
+            await worker.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            long start = Stopwatch.GetTimestamp();
+            await client.TickAsync(0.25);
+            double ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            Assert.NotEqual(worker.Id, client.WorkerProcessId);
+            Assert.Equal("input", client.Story.Kind);
+            File.WriteAllText(path, FormattableString.Invariant($"recovery_ms\n{ms:F6}\n"));
+        }
+
+        private static async Task CheckRetention(string path)
+        {
+            using var copy = new CompatibilityProject("A");
+            var project = await copy.LoadAsync();
+            using var process = Process.GetCurrentProcess();
+            var references = new List<WeakReference>();
+            using var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew));
+            writer.WriteLine("cycle\talive\tmanaged\tws\tprivate\thandles");
+            for (int i = 1; i <= 10; ++i)
+            {
+                await OpenAndClose(project, references);
+                if (i is not (1 or 5 or 10)) continue;
+                // The command watchdog polls every 50 ms. Let its last timer
+                // expire, then test reachability outside the opening method.
+                await Task.Delay(150);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                process.Refresh();
+                writer.WriteLine($"{i}\t{references.Count(x => x.IsAlive)}\t{GC.GetTotalMemory(false)}\t{process.WorkingSet64}\t{process.PrivateMemorySize64}\t{process.HandleCount}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static async Task OpenAndClose(ProjectInfo project, List<WeakReference> references)
+        {
+            await using var sessions = PlayerComposition.CreateSessions();
+            var owner = sessions.Create(new(project, _ => { }), default);
+            var client = Assert.IsType<ProcessGameSession>(owner.Session);
+            references.Add(new(sessions));
+            references.Add(new(owner));
+            references.Add(new(client));
+            await owner.RunAsync(client.StartAsync, default);
+            using var worker = Process.GetProcessById(client.WorkerProcessId!.Value);
+            await sessions.DisposeAsync();
+            await worker.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(worker.HasExited);
+        }
+    }
+}
+
+// Loaded only by the independent diagnostic worker. Request IDs 1–201 reach
+// line 200. Skip another 50 captures before collecting 200 samples per stage.
+internal sealed class StartupHook : EventListener
+{
+    private static StartupHook? listener;
+    private static string? file;
+    private readonly List<string> samples = new(400);
+    private long previous;
+    public static void Initialize()
+    {
+        file = Environment.GetEnvironmentVariable("KNE_SESSION_STAGES");
+        if (file != null) listener = new StartupHook();
+    }
+
+    protected override void OnEventSourceCreated(EventSource source)
+    {
+        if (source.Name == "KNE-Runtime") EnableEvents(source, EventLevel.Informational, (EventKeywords)1);
+    }
+
+    protected override void OnEventWritten(EventWrittenEventArgs e)
+    {
+        if (e.EventId != 1 || e.Payload is not { Count: 6 } p || p[4] is not long id || id < 251 ||
+            p[0] is not ("worker.checkpoint" or "worker.serialize")) return;
+
+        // Count all managed allocations between two serialized replies, even
+        // across thread switches. This includes the listener's own overhead.
+        long now = GC.GetTotalAllocatedBytes(precise: true);
+        if (id > 251)
+        {
+            long bytes = p[0] is "worker.serialize" ? now - previous : 0;
+            samples.Add(FormattableString.Invariant($"{id}\t{p[0]}\t{p[2]:F6}\t{bytes}"));
+            if (samples.Count == 400) File.WriteAllLines(file!, samples);
+        }
+        if (p[0] is "worker.serialize") previous = now;
+    }
+}

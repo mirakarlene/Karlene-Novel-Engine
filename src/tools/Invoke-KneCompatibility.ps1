@@ -112,7 +112,7 @@ try {
             $minimum = switch -Regex ($name) {
                 '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
-                '\.SessionCompositionTests$' { 4 }
+                '\.SessionCompositionTests$' { 5 }
                 '\.PlayerSessionTests\.$' { 14 }
                 default { 1 }
             }

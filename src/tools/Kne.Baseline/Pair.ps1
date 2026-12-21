@@ -7,11 +7,14 @@ param(
     [string] $Before = '2c6dae8',
     [string] $After = 'HEAD',
     [switch] $Smoke,
-    [switch] $FollowUp
+    [switch] $FollowUp,
+    [switch] $Session
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Smoke -and $FollowUp) { throw 'Choose either Smoke or FollowUp.' }
+if (@($Smoke, $FollowUp, $Session).Where({ $_.IsPresent }).Count -gt 1) {
+    throw 'Choose only one of Smoke, FollowUp or Session.'
+}
 $root = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if (Test-Path -LiteralPath $root) { throw 'Choose a new directory.' }
 if (Get-Process KNE -ErrorAction SilentlyContinue) { throw 'Close KNE first.' }
@@ -102,6 +105,12 @@ function Invoke-PairedRound([string] $Name, [string] $Fixtures, [string] $Roles,
 
 if ($Smoke) {
     Invoke-PairedRound main Cmotion 'export,vm,scene' 3
+} elseif ($Session) {
+    # Match the 3.0 host probes. B adds the exported choice screen. Unlike
+    # a single-revision baseline, each round uses a fresh publish on each side.
+    Invoke-PairedRound opening 'A,B,E' export 0
+    Invoke-PairedRound motion Cmotion export 10
+    Invoke-PairedRound graph D scene 0
 } elseif ($FollowUp) {
     # Keep the second sample independent. Recheck memory during idle, short
     # graphics controls, menu returns, script startup and the large graph.
@@ -119,12 +128,25 @@ if ($Smoke) {
     Invoke-PairedRound plugin E export 0
     Invoke-PairedRound graph D 'vm,scene' 0
 }
-$profile = if ($Smoke) { 'Smoke' } elseif ($FollowUp) { 'FollowUp' } else { 'Full' }
+$profile = if ($Smoke) { 'Smoke' } elseif ($FollowUp) { 'FollowUp' } elseif ($Session) { 'Session' } else { 'Full' }
 foreach ($name in $builds.Keys) {
     $folder = "$root/$name"
     dotnet run --file "$PSScriptRoot/Report.cs" -- ($builds[$name].commit) "$folder/report" "$folder/input"
     if ($LASTEXITCODE) { throw "Report failed for $name" }
     & "$PSScriptRoot/Verify.ps1" -Report "$folder/report" -Series $profile
 }
-dotnet run --file "$PSScriptRoot/Compare.cs" -- "$root/before/report" "$root/after/report" "$repo/docs/architecture/performance" "$root/paired.tsv"
+$reference = "$repo/docs/architecture/performance"
+if ($Session) {
+    # Use the .NET 11 launch spread, including the 10-second motion profile.
+    # B had no host timing in 3.0. Check its inputs against the original fixture
+    # but leave the A/A span unknown rather than mixing runtime versions.
+    $reference = "$root/reference"
+    $null = New-Item -ItemType Directory -Path $reference
+    Copy-Item "$repo/docs/architecture/phase-3/hosts/samples.tsv" "$reference/samples.tsv"
+    Copy-Item "$repo/docs/architecture/phase-3/hosts/runs.tsv" "$reference/runs.tsv"
+    Get-Content "$repo/docs/architecture/performance/runs.tsv" -Encoding utf8 |
+        Where-Object { $_ -clike 'B-export-*' } |
+        Add-Content "$reference/runs.tsv" -Encoding utf8
+}
+dotnet run --file "$PSScriptRoot/Compare.cs" -- "$root/before/report" "$root/after/report" $reference "$root/paired.tsv"
 if ($LASTEXITCODE) { throw 'Comparison failed' }

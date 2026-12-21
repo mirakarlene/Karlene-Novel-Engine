@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Report,
-    [ValidateSet('Full', 'Additional', 'Smoke', 'FollowUp')] [string] $Series = 'Full'
+    [ValidateSet('Full', 'Additional', 'Smoke', 'FollowUp', 'Session')] [string] $Series = 'Full'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,7 +24,13 @@ if ($Series -eq 'Full') {
     $matrix.A = 'export,vm'
     $matrix.C = 'export,vm,scene,frame'
 }
-if ($Series -ne 'Smoke') {
+if ($Series -eq 'Session') {
+    $matrix.Cmotion = 'export'
+    $matrix.A = 'export'
+    $matrix.B = 'export'
+    $matrix.E = 'export'
+    $matrix.D = 'scene'
+} elseif ($Series -ne 'Smoke') {
     $matrix.B = 'export,vm'
     $matrix.D = 'vm,scene'
     if ($Series -ne 'FollowUp') { $matrix.E = 'export' }
@@ -57,7 +63,7 @@ foreach ($id in $matrix.Keys) {
                 if (!$metrics["$run/latency/shader_publish"]) { throw "Missing first publication in $run" }
                 if ($id -ne 'Cblind' -and !$metrics["$run/latency/shader_visible"]) { throw "Missing WGC in $run" }
                 if ($control -or ($id -eq 'Cmotion' -and $cache -eq 'repeat')) {
-                    $seconds = if ($control) { 5 } elseif ($Series -eq 'Smoke') { 3 } else { 30 }
+                    $seconds = if ($control) { 5 } elseif ($Series -eq 'Smoke') { 3 } elseif ($Series -eq 'Session') { 10 } else { 30 }
                     if ($metrics["$run/motion/interval"] -lt ($seconds - 0.05) -or
                         !$metrics["$run/motion/publish_p95"] -or
                         (!$control -and $metrics["$run/idle/interval"] -lt ($seconds - 0.05))) {

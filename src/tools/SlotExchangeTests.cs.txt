@@ -3,6 +3,7 @@
 
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KNE.Tests.Compatibility;
 using Xunit;
 
@@ -84,5 +85,27 @@ public sealed class SlotExchangeTests
         Assert.Equal("Lua:2:Ира", reader.Story.Text);
         Assert.Equal("persistent_set", Assert.Single(effects));
         Assert.Equal("Ира", data.Get("last").GetString());
+
+        // Both readers have now performed exactly the same persistent writes.
+        // Compare the actual files before any defaults can mask absent fields.
+        if (Environment.GetEnvironmentVariable("KNE_EXCHANGE_COMPARE") is { Length: > 0 } other)
+        {
+            Assert.True(JsonNode.DeepEquals(ReadSlot(other), ReadSlot(root)), "Slot or rollback differs");
+            Assert.Equal(File.ReadAllBytes(Path.Combine(other, "saves", "persistent")),
+                File.ReadAllBytes(Path.Combine(root, "saves", "persistent")));
+        }
+    }
+
+    private static JsonNode ReadSlot(string root)
+    {
+        JsonNode slot = JsonNode.Parse(File.ReadAllBytes(Path.Combine(root, "saves", "quick.json")))!;
+        // Only these two path fields differ across isolated fixture copies.
+        JsonNode point = Assert.Single(slot["Rollback"]!.AsArray())!;
+        foreach (var position in new[] { slot, point })
+        {
+            Assert.Equal(root, position["ProjectPath"]!.GetValue<string>());
+            position["ProjectPath"] = "<fixture>";
+        }
+        return slot;
     }
 }

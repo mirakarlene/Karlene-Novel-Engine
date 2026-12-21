@@ -30,12 +30,16 @@ foreach ($role in 'baseline', 'candidate') {
 
 $priorRoot = $env:KNE_EXCHANGE_ROOT
 $priorStep = $env:KNE_EXCHANGE_STEP
+$priorCompare = $env:KNE_EXCHANGE_COMPARE
 try {
     foreach ($writer in 'baseline', 'candidate') {
         $reader = if ($writer -eq 'baseline') { 'candidate' } else { 'baseline' }
         $env:KNE_EXCHANGE_ROOT = Join-Path $root "project-$writer"
         foreach ($role in $writer, $reader) {
             $env:KNE_EXCHANGE_STEP = if ($role -eq $writer) { 'write' } else { 'read' }
+            $env:KNE_EXCHANGE_COMPARE = if ($writer -eq 'candidate' -and $role -eq $reader) {
+                Join-Path $root 'project-baseline'
+            } else { $null }
             $name = "$writer-$env:KNE_EXCHANGE_STEP"
             Push-Location "$root/$role/src"
             try {
@@ -50,4 +54,5 @@ try {
 } finally {
     $env:KNE_EXCHANGE_ROOT = $priorRoot
     $env:KNE_EXCHANGE_STEP = $priorStep
+    $env:KNE_EXCHANGE_COMPARE = $priorCompare
 }
