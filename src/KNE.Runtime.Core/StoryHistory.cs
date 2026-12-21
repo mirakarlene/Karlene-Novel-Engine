@@ -21,7 +21,7 @@ public interface IStoryExecutor
 /// <summary>Orders turns and owns the replay logs, without retaining a VM or a copy of the scene.</summary>
 public sealed class StoryHistory(IStoryExecutor executor)
 {
-    public const int MaximumActions = 10_000;
+    public const int MaximumActions = SessionStateRules.MaximumActions;
     public const int MaximumSystemResults = 4096;
     private readonly List<StoryAction> actions = [];
     private readonly List<SystemReplayEntry> results = [];

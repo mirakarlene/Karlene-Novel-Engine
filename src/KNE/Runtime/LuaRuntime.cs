@@ -581,11 +581,7 @@ public sealed partial class LuaRuntime : IGameSession
             checkpoint.State.ValueKind != JsonValueKind.Object || checkpoint.Lists is { ValueKind: not JsonValueKind.Object })
             throw new InvalidDataException("Сохранение относится к другому проекту или сценарии изменились.");
         if (checkpoint.Lists is { } savedLists)
-            foreach (var pair in savedLists.EnumerateObject())
-            {
-                if (pair.Value.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Сохранение списка требует JSON-массив.");
-                EngineSettings.ValidateState(pair.Value, 0);
-            }
+            SessionStateRules.ValidateLists(savedLists);
         checkpoint.DialogueJournal?.Validate();
         ValidateSystemReplay(checkpoint);
         initialDialogueSpeed = checkpoint.InitialDialogueSpeed is { } speed ? DialogueSpeed.Validate(speed) : null;

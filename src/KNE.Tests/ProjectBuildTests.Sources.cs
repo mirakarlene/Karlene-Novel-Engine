@@ -37,6 +37,9 @@ public sealed partial class ProjectBuildTests
             using var runtimeFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Core.dll"));
             var runtime = loader.LoadFromStream(runtimeFile);
             Assert.Contains(runtime.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
+            using var storageFile = File.OpenRead(Path.Combine(game, "KNE.Persistence.dll"));
+            var storage = loader.LoadFromStream(storageFile);
+            Assert.Contains(storage.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
@@ -103,6 +106,9 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Persistence/KNE.Persistence.csproj", "src/KNE.Persistence/SlotCodec.cs",
+            "src/KNE.Persistence/SlotStore.cs", "src/KNE.Persistence/PersistentGameStore.cs",
+            "src/KNE.Runtime.Contracts/SessionStateRules.cs",
             "src/KNE.Runtime.Core/KNE.Runtime.Core.csproj", "src/KNE.Runtime.Core/StoryHistory.cs",
             "src/KNE.Runtime.Core/GameRollbackHistory.cs", "src/KNE.Runtime.Core/DialogueJournal.cs",
             "src/KNE.Runtime.Core/GameAutosavePolicy.cs", "src/KNE/Runtime/LuaRuntime.Execution.cs",

@@ -19,6 +19,18 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Persistence", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Persistence", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Persistence", "ProjectReference", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj")]
+    [InlineData("KNE.Persistence", "ProjectReference", "../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj")]
+    [InlineData("KNE.Persistence", "ProjectReference", "../Other/KNE.Core.csproj")]
+    [InlineData("KNE.Persistence", "ProjectReference", "../Other/KNE.Projects.csproj")]
+    [InlineData("KNE.Persistence", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Persistence", "PackageReference", "NLua")]
+    [InlineData("KNE.Persistence", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
+    [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
+    [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Projects.dll")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Runtime.Core", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
@@ -116,6 +128,7 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Persistence")]
     [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
     [InlineData("KNE.Core")]
@@ -132,7 +145,7 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
-        if (module == "KNE.Runtime.Contracts")
+        if (module is "KNE.Persistence" or "KNE.Runtime.Contracts")
         {
             File.WriteAllText(Path.Combine(consumer, "quick.json"), Compatibility.CompatibilityProject.Baseline("quick.json"));
             using var source = typeof(ProjectBuildTests).Assembly.GetManifestResourceStream("DeterministicSession.cs")!;
@@ -164,6 +177,27 @@ public sealed partial class ProjectBuildTests
             if (ResourcePaths.Resolve(root, "voice.M4A", audio: true) != Path.Combine(root, "voice.M4A"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ResourcePaths).Assembly.GetName().Name);
+            """,
+            "KNE.Persistence" => """
+            using KNE;
+            using System.Text.Json;
+
+            var point = SlotCodec.Portable.Decode(File.ReadAllText("quick.json"));
+            var directory = Path.GetFullPath("saves");
+            var slots = new SlotStore<SessionCheckpoint>(Environment.CurrentDirectory, directory, SlotCodec.Portable);
+            await slots.SaveAsync("quick", point);
+            var saved = await slots.LoadAsync("quick");
+            var data = new PersistentGameStore(directory);
+            data.RecordLaunch();
+            data.Set("name", JsonSerializer.SerializeToElement("Мира"));
+            if (data.LaunchCount != 1 || data.Get("name").GetString() != "Мира" ||
+                saved.Frame.Text != "Lua:2:Мира" || saved.Rollback?.Length != 1 ||
+                (await slots.ListAsync()).Single().Damaged) throw new InvalidDataException();
+            if (typeof(PersistentGameStore).Assembly.GetReferencedAssemblies().Any(r =>
+                !r.Name!.StartsWith("System.", StringComparison.Ordinal) &&
+                r.Name is not ("KNE.Core" or "KNE.Runtime.Contracts" or "KNE.Projects")))
+                throw new InvalidDataException();
+            Console.WriteLine(typeof(PersistentGameStore).Assembly.GetName().Name);
             """,
             "KNE.Runtime.Core" => """
             using KNE;

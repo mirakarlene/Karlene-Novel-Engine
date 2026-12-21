@@ -2,22 +2,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace KNE;
 
-internal sealed class PersistentGameStore
+public sealed class PersistentGameStore
 {
     private const int MaxBytes = 1_048_576;
     private static readonly JsonElement Empty = JsonSerializer.SerializeToElement<object?>(null);
     private readonly string path;
 
-    internal PersistentGameStore(string directory) => path = PathSafety.ResolveRelative(directory, "persistent");
+    public PersistentGameStore(string directory) => path = PathSafety.ResolveRelative(directory, "persistent");
 
-    internal static async Task CopyIfMissingAsync(string sourceDirectory, string destinationDirectory)
+    public static async Task CopyIfMissingAsync(string sourceDirectory, string destinationDirectory)
     {
         string source = PathSafety.ResolveRelative(sourceDirectory, "persistent");
         string destination = PathSafety.ResolveRelative(destinationDirectory, "persistent");
@@ -37,22 +36,22 @@ internal sealed class PersistentGameStore
         finally { File.Delete(staging); }
     }
 
-    internal JsonElement Get(string key)
+    public JsonElement Get(string key)
     {
         ValidateKey(key);
         return Access((data, _) => data.Values.GetValueOrDefault(key, Empty));
     }
 
-    internal bool Contains(string key)
+    public bool Contains(string key)
     {
         ValidateKey(key);
         return Access((data, _) => data.Values.ContainsKey(key));
     }
 
-    internal void Set(string key, JsonElement value)
+    public void Set(string key, JsonElement value)
     {
         ValidateKey(key);
-        EngineSettings.ValidateState(value, 0);
+        SessionStateRules.ValidateValue(value);
         Access((data, save) =>
         {
             data.Values[key] = value;
@@ -61,7 +60,7 @@ internal sealed class PersistentGameStore
         });
     }
 
-    internal void Remove(string key)
+    public void Remove(string key)
     {
         ValidateKey(key);
         Access((data, save) =>
@@ -71,13 +70,13 @@ internal sealed class PersistentGameStore
         });
     }
 
-    internal void Clear() => Access((_, save) =>
+    public void Clear() => Access((_, save) =>
     {
         save(new Data());
         return true;
     });
 
-    internal void ClearValues() => Access((data, save) =>
+    public void ClearValues() => Access((data, save) =>
     {
         if (data.Values.Count == 0) return false;
         data.Values.Clear();
@@ -85,9 +84,9 @@ internal sealed class PersistentGameStore
         return true;
     });
 
-    internal long LaunchCount => Access((data, _) => data.Launches);
+    public long LaunchCount => Access((data, _) => data.Launches);
 
-    internal void RecordLaunch() => Access((data, save) =>
+    public void RecordLaunch() => Access((data, save) =>
     {
         save(data with { Launches = checked(data.Launches + 1) });
         return true;
@@ -116,7 +115,7 @@ internal sealed class PersistentGameStore
             foreach (var (key, value) in data.Values)
             {
                 ValidateKey(key);
-                EngineSettings.ValidateState(value, 0);
+                SessionStateRules.ValidateValue(value);
             }
             stream.Dispose();
             return action(data, Save);
@@ -141,7 +140,7 @@ internal sealed class PersistentGameStore
         finally { File.Delete(temporary); }
     }
 
-    internal static void ValidateKey(string key)
+    public static void ValidateKey(string key)
     {
         if (key.Length is 0 or > 80 || key.Any(char.IsControl))
             throw new ArgumentException("Имя переменной: от 1 до 80 символов без управляющих знаков.");

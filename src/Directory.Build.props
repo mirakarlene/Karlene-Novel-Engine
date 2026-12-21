@@ -9,7 +9,7 @@
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
+          Condition="'$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'
@@ -17,13 +17,16 @@
     <PropertyGroup>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
-      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Core'">KNE.Runtime.Contracts</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Core' or '$(MSBuildProjectName)' == 'KNE.Persistence'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
+      <_StorageCore Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_StorageCore>
+      <_StorageProjects Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Projects', 'KNE.Projects.csproj'))</_StorageProjects>
       <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>
     <ItemGroup>
       <_UnexpectedProject Include="@(ProjectReference)"
-                          Condition="'%(ProjectReference.FullPath)' != '$(_AllowedProject)' and '%(ProjectReference.FullPath)' != '$(_GraphProject)'" />
+                          Condition="'%(ProjectReference.FullPath)' != '$(_AllowedProject)' and '%(ProjectReference.FullPath)' != '$(_GraphProject)'
+                                     and '%(ProjectReference.FullPath)' != '$(_StorageCore)' and '%(ProjectReference.FullPath)' != '$(_StorageProjects)'" />
       <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
       <!-- Match the source project as well as the file. A local DLL with
            the same name must not count as a reference to the allowed project. -->
@@ -32,6 +35,12 @@
                                and ('%(ReferencePathWithRefAssemblies.ReferenceSourceTarget)' != 'ProjectReference'
                                     or (('%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_AllowedProject)'
                                          or '%(ReferencePathWithRefAssemblies.Filename)' != '$(_AllowedLibrary)')
+                                        and ('$(_StorageCore)' == ''
+                                             or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_StorageCore)'
+                                             or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Core')
+                                        and ('$(_StorageProjects)' == ''
+                                             or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_StorageProjects)'
+                                             or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Projects')
                                         and ('$(_GraphProject)' == ''
                                              or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_GraphProject)'
                                              or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Scripting.Graph')))" />

@@ -14,9 +14,10 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
 {
     internal static readonly Dictionary<string, string> Foundations = new(StringComparer.Ordinal)
     {
+        // Cycles.Order lists consumers before their dependencies.
+        ["KNE.Persistence"] = "Persistence",
         ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
-        // Cycles.Order lists consumers before their dependencies.
         ["KNE.Runtime.Core"] = "Runtime.Core",
         ["KNE.Runtime.Contracts"] = "Runtime.Contracts",
         ["KNE.Diagnostics"] = "Diagnostics",

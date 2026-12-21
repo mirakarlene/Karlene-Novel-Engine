@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.IO;
+using System.Text.Json;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase3;
+
+// Test-KneSlotExchange copies this exact driver into each archived test project.
+// The reader opens the writer's directory, including its unmodified slot identity.
+public sealed class SlotExchangeTests
+{
+    [Fact]
+    public async Task Exchange()
+    {
+        string root = Environment.GetEnvironmentVariable("KNE_EXCHANGE_ROOT")!;
+        bool write = Environment.GetEnvironmentVariable("KNE_EXCHANGE_STEP") == "write";
+        if (write)
+        {
+            Assert.False(Directory.Exists(root));
+            using var fixture = new CompatibilityProject("B");
+            foreach (var file in Directory.EnumerateFiles(fixture.Root, "*", SearchOption.AllDirectories))
+            {
+                string dest = Path.Combine(root, Path.GetRelativePath(fixture.Root, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                File.Copy(file, dest);
+            }
+        }
+
+        var project = await ProjectLoader.LoadProjectAsync(root);
+        var slots = new GameSaveStore(root, Path.Combine(root, "saves"));
+        var data = new PersistentGameStore(slots.DirectoryPath);
+        var history = new GameRollbackHistory(4);
+        var services = new GameSystemServices(project, slots);
+        if (write)
+        {
+            services.RecordLaunch();
+            await using var producer = new ProcessGameSession(project, _ => { })
+            {
+                SystemHost = services.InvokeAsync, PlayClock = () => 0
+            };
+            await producer.RestoreAsync(await SessionTests.Initial(project));
+            await producer.TickAsync(1.75);
+            await producer.TickAsync(0.25);
+            Assert.Equal("input", producer.Story.Kind);
+            history.Push(await producer.CaptureCheckpointAsync());
+            await producer.SubmitInputAsync("Мира");
+            await slots.SaveAsync("quick", history.Attach(await producer.GetCheckpointAsync()));
+            Assert.Equal("Мира", data.Get("last").GetString());
+            return;
+        }
+
+        var checkpoint = await slots.LoadAsync("quick");
+        Assert.Equal(root, checkpoint.ProjectPath);
+        Assert.Equal(1, data.LaunchCount);
+        Assert.Equal("Мира", data.Get("last").GetString());
+        history.Restore(checkpoint);
+        Assert.Equal(1, history.Count);
+        data.Set("last", JsonSerializer.SerializeToElement("after-save"));
+        services.RecordLaunch();
+        var effects = new List<string>();
+        await using var reader = new ProcessGameSession(project, _ => { })
+        {
+            PlayClock = () => 0,
+            SystemHost = (call, token) =>
+            {
+                effects.Add(call.Operation);
+                return services.InvokeAsync(call, token);
+            }
+        };
+        await reader.RestoreAsync(checkpoint);
+        Assert.Equal("Lua:2:Мира", reader.Story.Text);
+        Assert.True(JsonElement.DeepEquals(checkpoint.State, (await reader.CaptureCheckpointAsync()).State));
+        await reader.AdvanceAsync();
+        Assert.Equal("Граф", reader.Story.Text);
+        await reader.RestoreAsync(history.Peek());
+        Assert.Empty(effects);
+        Assert.Equal("input", reader.Story.Kind);
+        Assert.Equal("after-save", data.Get("last").GetString());
+        Assert.Equal(2, data.LaunchCount);
+        await reader.SubmitInputAsync("Ира");
+        Assert.Equal("Lua:2:Ира", reader.Story.Text);
+        Assert.Equal("persistent_set", Assert.Single(effects));
+        Assert.Equal("Ира", data.Get("last").GetString());
+    }
+}

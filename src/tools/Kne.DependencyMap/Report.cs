@@ -56,10 +56,11 @@ internal sealed partial class Report
                 // Match paths in the restored graph as well as assembly names.
                 if (library.Value.GetProperty("type").GetString() == "project" &&
                     (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
-                        ("Assets", "../KNE.Core/KNE.Core.csproj") or
-                        ("Runtime.Core", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
-                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
-                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
+                        ("Assets" or "Persistence", "../KNE.Core/KNE.Core.csproj") or
+                        ("Persistence", "../KNE.Projects/KNE.Projects.csproj") or
+                        ("Runtime.Core" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
+                        ("Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
+                        ("Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Persistence", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }

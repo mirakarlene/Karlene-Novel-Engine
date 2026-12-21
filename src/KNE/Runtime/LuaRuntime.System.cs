@@ -144,7 +144,7 @@ public sealed partial class LuaRuntime
                 entry.Arguments.ValueKind != JsonValueKind.Array || entry.Arguments.GetArrayLength() > 3 ||
                 entry.Value.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidDataException("Повреждена запись журнала системных команд.");
-            EngineSettings.ValidateState(entry.Value, 0, allowNull: true);
+            SessionStateRules.ValidateValue(entry.Value, allowNull: true);
         }
     }
 }
