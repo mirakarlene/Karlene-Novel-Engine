@@ -7,7 +7,6 @@ using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
-using System.Security.Cryptography;
 using NLua;
 
 namespace KNE;
@@ -37,10 +36,10 @@ public sealed partial class LuaRuntime : IGameSession
     private readonly StoryHistory history;
     private bool replaying => history.IsReplaying;
     private int seed = Random.Shared.Next(1, int.MaxValue);
-    private string fingerprint = "";
-    private GameScripts? scripts;
+    private StoryProgram? program;
+    private ProjectProgramSource? source;
+    private ProjectProgramSource Source => source ??= new(project, editorSource, preview, pluginsEnabled, UseLoadedProjectFiles);
     internal bool UseLoadedProjectFiles { get; init; }
-    private FrameCatalog? frames;
     private FrameIdentity? currentScriptFrame;
     private readonly bool preview;
     private readonly EditorPreviewSource? editorSource;
@@ -99,9 +98,7 @@ public sealed partial class LuaRuntime : IGameSession
         ProjectOpening Describe()
         {
             using var disk = trace?.Stage("Диск · чтение сценариев и точек входа");
-            var catalog = OpeningScripts();
-            string entryPath = preview ? Path.GetRelativePath(project.Path, project.MainScenePath) : catalog.Main.Path;
-            return new(entryPath, catalog.UsesFileSystem);
+            return Source.Inspect();
         }
 
         if (!warmVm || initialized || openingVm != null) return Describe();
@@ -130,8 +127,13 @@ public sealed partial class LuaRuntime : IGameSession
         transitionPending = false;
         nextVariablesAt = 0;
         lock (stateLock) { location = null; dialogueJournal = new(); lastJournalPresentation = 0; }
-        var next = PrepareLuaAndFrames(prepareScenes && UseLoadedProjectFiles, trace);
-        var program = scripts!;
+        var (next, prepared) = PrepareLuaAndProgram(prepareScenes && UseLoadedProjectFiles, trace);
+        InitializeVm(next, prepared, prepareScenes, trace);
+    }
+
+    private void InitializeVm(Lua next, StoryProgram program, bool prepareScenes, StartupTrace? trace)
+    {
+        this.program = program;
         lua?.Dispose();
         lua = next;
         shaderTargets.Clear();
@@ -163,12 +165,10 @@ public sealed partial class LuaRuntime : IGameSession
         lua["project_dir"] = project.Path;
         lua["project_language"] = project.Configuration.Metadata?.DefaultLanguage ?? "ru";
         lua["kne_interactive"] = interactive;
-        lua["kne_editor"] = editorSource?.StepCommands == true;
-        lua["kne_scene_test"] = editorSource?.SceneTest == true;
+        lua["kne_editor"] = program.StepCommands;
+        lua["kne_scene_test"] = program.SceneTest;
         lua["kne_seed"] = seed;
         lua["kne_max_async_tasks"] = project.Engine.Performance.MaxAsyncTasks;
-        phases.Begin("Диск · чтение и хеширование файлов для сохранений");
-        fingerprint = ComputeFingerprint(program, UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
         phases.Begin("Lua · загрузка встроенного API сценариев");
         lua.DoString("""
             function print(...)
@@ -263,24 +263,21 @@ public sealed partial class LuaRuntime : IGameSession
         InitializeNarrative();
         InitializeTextInput();
         InitializeChoices();
-        string initPath = project.InitScriptPath;
-        string scriptModules = Path.GetDirectoryName(initPath)!.Replace('\\', '/') + "/?.lua";
-        string root = project.Path.Replace('\\', '/') + "/?.lua";
-        lua["package.path"] = scriptModules + ";" + root + ";" + lua["package.path"];
+        lua["package.path"] = program.ModulePath + lua["package.path"];
         phases.Begin("Lua · регистрация API плагинов");
         InitializePluginApi(phases);
         phases.Begin("Lua · регистрация точек входа сцен");
         InstallHook();
         DeclareSceneFunctions(program);
-        string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
+        string? debugFile = program.DebugFile;
         phases.Begin("Lua · выполнение скриптов в порядке init");
         using (var load = (LuaFunction)lua["kne_load_script"])
             foreach (var script in program.Initialization)
             {
-                if (script.Path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) continue;
-                using var init = phases.Children?.Stage("Скрипт «" + script.Path + "»");
+                if (script.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) continue;
+                using var init = phases.Children?.Stage("Скрипт «" + script + "»");
                 initScriptTrace = init?.Children;
-                try { load.Call(script.Path); }
+                try { load.Call(script); }
                 finally { initScriptTrace = null; }
             }
         if (prepareScenes)
@@ -289,7 +286,7 @@ public sealed partial class LuaRuntime : IGameSession
             // Compile only the first scene and its predicted neighbors. The
             // scheduler compiles other files on demand without executing them here.
             using var prepare = (LuaFunction)lua["kne_prepare_script"];
-            foreach (var path in program.OpeningScenePaths(project, preview))
+            foreach (var path in program.Source.OpeningScenes())
             {
                 executionToken.ThrowIfCancellationRequested();
                 if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);
@@ -298,41 +295,33 @@ public sealed partial class LuaRuntime : IGameSession
         initialized = true;
     }
 
-    private Lua PrepareLuaAndFrames(bool parallelStartup, StartupTrace? trace)
+    private (Lua Vm, StoryProgram Program) PrepareLuaAndProgram(bool parallelStartup, StartupTrace? trace)
     {
-        void IndexFrames()
-        {
-            using var phases = new StartupPhases(trace);
-            phases.Begin("Диск · чтение и индексация сценариев");
-            scripts = OpeningScripts();
-            phases.Begin("Индексация фреймов");
-            frames = FrameCatalog.Load(project, scripts, editorSource);
-        }
-
         if (openingVm is { } inspected)
         {
-            IndexFrames();
+            var inspectedProgram = Source.Prepare(trace);
             openingVm = null;
-            return inspected;
+            return (inspected, inspectedProgram);
         }
 
         if (!parallelStartup)
         {
-            IndexFrames();
-            return CreateVm(trace);
+            var direct = Source.Prepare(trace);
+            return (CreateVm(trace), direct);
         }
 
-        // The frame index only reads project data. The unused VM can be created
-        // independently, then all Lua calls resume under the normal session gate.
-        Lua? prepared = null;
-        try { Parallel.Invoke(IndexFrames, () => prepared = CreateVm(trace)); }
+        // Preparing sources and creating the VM are independent. Ownership transfers
+        // only after both succeed, so a failed scan cannot leak the native state.
+        Lua? vm = null;
+        StoryProgram? prepared = null;
+        try { Parallel.Invoke(() => prepared = Source.Prepare(trace), () => vm = CreateVm(trace)); }
         catch (AggregateException error)
         {
-            prepared?.Dispose();
+            vm?.Dispose();
             if (error.InnerExceptions.Count == 1) ExceptionDispatchInfo.Capture(error.InnerException!).Throw();
             throw;
         }
-        return prepared!;
+        return (vm!, prepared!);
     }
 
     private static Lua CreateVm(StartupTrace? trace)
@@ -346,7 +335,7 @@ public sealed partial class LuaRuntime : IGameSession
         return vm;
     }
 
-    private void DeclareSceneFunctions(GameScripts program)
+    private void DeclareSceneFunctions(StoryProgram program)
     {
         // Keep the original order while crossing the managed/Lua boundary once
         // per batch. Bound the chunks so cancellation remains responsive.
@@ -361,30 +350,22 @@ public sealed partial class LuaRuntime : IGameSession
         }
     }
 
-    private GameScripts OpeningScripts() =>
-        scripts ??= GameScripts.Load(project, editorSource, pluginsEnabled,
-            UseLoadedProjectFiles ? project.Files.Select(file => file.FilePath) : null);
-
     private void StartCore(bool bootstrapOnly = false, bool preMenu = false)
     {
         if (entryStarted) throw new InvalidOperationException("Игра уже запущена.");
         InitializeCore(prepareScenes: false);
         if (bootstrapOnly) return;
-        string scenePath = project.MainScenePath;
-        string? debugFile = editorSource?.LuaDebug == true ? editorSource.RelativePath(project.Path) : null;
-        string? preMenuFile = preMenu
-            ? Path.GetRelativePath(project.Path, ProjectLifecycle.Resolve(project, project.Configuration.EntryPoints?.PreMenuScene)
-                ?? throw new InvalidDataException("Сцена до главного меню не задана.")).Replace('\\', '/')
-            : null;
+        var active = program!;
+        string? debugFile = active.DebugFile;
+        string path = preMenu ? active.Source.PreMenuPath() : active.EntryPath;
         var state = lua!;
         using (var load = (LuaFunction)state["kne_load_script"])
         {
-            if (debugFile == null)
-                load.Call(preMenuFile ?? (preview ? Path.GetRelativePath(project.Path, scenePath).Replace('\\', '/') : scripts!.Main.Path));
+            if (debugFile == null) load.Call(path);
         }
         if (debugFile != null)
         {
-            state["kne_debug_module"] = scripts!.FindFile(debugFile).Path;
+            state["kne_debug_module"] = active.Source.ChunkPath(debugFile);
             state.DoString("""
                 kne_story = kne_scene_thread(function()
                     return kne_run_scene(function() kne_load_script(kne_debug_module) end)
@@ -394,11 +375,7 @@ public sealed partial class LuaRuntime : IGameSession
             entryStarted = true;
             return;
         }
-        string entryName = preMenuFile != null ? scripts!.PreviewFunction(preMenuFile) :
-            editorSource?.EntryFunction ?? (preview ? scripts!.PreviewFunction(Path.GetRelativePath(project.Path, scenePath)) : "main");
-        if (editorSource?.EntryFunction != null && !scripts!.Functions.Any(f => f.Name == entryName &&
-            f.Path.Equals(editorSource.RelativePath(project.Path), StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("Функция предпросмотра не объявлена в выбранном файле: " + entryName);
+        string entryName = active.Source.EntryFunction(path, preMenu);
         state["kne_entry"] = state[entryName];
         PublishPluginEvent("on_scene_start", new { Scene = entryName });
         using var main = state["kne_entry"] as LuaFunction ?? throw new InvalidDataException("Не найдена игровая функция: " + entryName);
@@ -416,28 +393,11 @@ public sealed partial class LuaRuntime : IGameSession
     }
 
     /// <summary>Canonicalizes a project scene path for the coroutine scheduler's per-session cache.</summary>
-    public string ResolveScenePath(string relative)
-    {
-        string path = PathSafety.EnsureInside(project.Path, VisualLua.ResolveTwin(PathSafety.ResolveRelative(project.Path, relative)));
-        if (!ScriptDocument.IsExecutablePath(path))
-            throw new ArgumentException("Сцена должна быть Lua, Visual Lua, KRL или .knegraph.");
-        if (!File.Exists(path)) throw new FileNotFoundException("Сцена не найдена: " + relative, path);
-        return Path.GetRelativePath(project.Path, path).Replace('\\', '/').ToUpperInvariant();
-    }
+    public string ResolveScenePath(string relative) => Source.ResolveScenePath(relative);
 
     /// <summary>Reads a validated scene, compiling a graph into the same Lua API as manual code.</summary>
-    public string ReadSceneCode(string relative)
-    {
-        if (scripts != null)
-        {
-            var script = scripts.FindFile(relative);
-            return script.Graph != null ? scripts.GraphSource(script, editorSource?.StepCommands == true) :
-                frames!.Instrument(script.Path, script.Source);
-        }
-        string path = PathSafety.ResolveRelative(project.Path, ResolveScenePath(relative));
-        string code = VisualLua.ReadProjectSource(path);
-        return ScriptDocument.IsVisualPath(path) ? VisualScript.Parse(code).Compile() : LuaSource.Prepare(code);
-    }
+    public string ReadSceneCode(string relative) =>
+        program?.Source.SceneCode(relative) ?? Source.ReadStandalone(relative);
 
     // NLua managed exceptions do not reliably cross coroutine.resume. Return errors as data;
     // the Lua scheduler raises them in the active coroutine instead.
@@ -522,8 +482,7 @@ public sealed partial class LuaRuntime : IGameSession
             frame = ReadChoiceFrame(frame, value);
             frame = frame with { Triggers = ReadTriggers(value), HasBackgroundTasks = value["background"] as bool? == true,
                 WaitForKey = value["wait_for_key"] as bool? == true,
-                Identity = frames?.ResolveKey(value["key"] as string, Location!.File, Location.Line, Location.FunctionLine) ??
-                frames?.Resolve(Location!.File, Location.Line, Location.NodeId, Location.FunctionLine) };
+                Identity = program?.Source.ResolveFrame(Location!.File, Location.Line, Location.NodeId, Location.FunctionLine, value["key"] as string) };
             frame = LocalizeFrame(frame, value);
             if (kind is "dialogue" or "choice" && !tick) PrintToUI(frame.Speaker.Length == 0 ? frame.Text : frame.Speaker + ": " + frame.Text);
         }
@@ -563,7 +522,7 @@ public sealed partial class LuaRuntime : IGameSession
         if (saving) PublishPluginEvent("on_save");
         JsonElement state = JsonSerializer.SerializeToElement(ReadState(table, 0));
         var journal = DialogueJournal;
-        return new(1, StandalonePlayer.SaveIdentity(project.Path), fingerprint, seed, history.Snapshot(), Story, state)
+        return new(1, StandalonePlayer.SaveIdentity(project.Path), program!.Fingerprint, seed, history.Snapshot(), Story, state)
         {
             Lists = CaptureLists(),
             SystemResults = history.SystemResults(),
@@ -577,7 +536,7 @@ public sealed partial class LuaRuntime : IGameSession
     public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken cancellationToken = default) => RunAsync(() =>
     {
         if (checkpoint.Version != 1 || !StandalonePlayer.SaveIdentity(project.Path).Equals(checkpoint.ProjectPath, StringComparison.OrdinalIgnoreCase) ||
-            checkpoint.Fingerprint != ComputeFingerprint() || checkpoint.History == null || checkpoint.History.Count > StoryHistory.MaximumActions ||
+            checkpoint.Fingerprint != Source.CurrentFingerprint() || checkpoint.History == null || checkpoint.History.Count > StoryHistory.MaximumActions ||
             checkpoint.State.ValueKind != JsonValueKind.Object || checkpoint.Lists is { ValueKind: not JsonValueKind.Object })
             throw new InvalidDataException("Сохранение относится к другому проекту или сценарии изменились.");
         if (checkpoint.Lists is { } savedLists)
@@ -587,7 +546,9 @@ public sealed partial class LuaRuntime : IGameSession
         initialDialogueSpeed = checkpoint.InitialDialogueSpeed is { } speed ? DialogueSpeed.Validate(speed) : null;
         initialized = false;
         entryStarted = false;
-        scripts = null;
+        // Drop the complete revision, including generated lines, before replaying from disk.
+        program = null;
+        source = null;
         seed = checkpoint.Seed;
         lock (stateLock) { visuals = SceneVisuals.Empty; story = StoryFrame.Empty; }
         int? replayedPlayerSpeed = history.Replay(checkpoint.History, checkpoint.SystemResults,
@@ -613,50 +574,6 @@ public sealed partial class LuaRuntime : IGameSession
         PublishPluginEvent("on_load");
         DrainNamedSaves(write: false);
     }, cancellationToken, "Загрузка сохранения");
-
-    private string ComputeFingerprint(GameScripts? program = null, IEnumerable<string>? indexedFiles = null)
-    {
-        program ??= GameScripts.Load(project, pluginsEnabled: pluginsEnabled);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        string entry = preview ? program.PreviewFunction(Path.GetRelativePath(project.Path, project.MainScenePath)) : "main";
-        hash.AppendData(Encoding.UTF8.GetBytes("functions-v1:" + entry));
-        if (!pluginsEnabled) hash.AppendData(Encoding.UTF8.GetBytes("plugins-disabled"));
-        // Include the resolved scene identity: previewing another scene must not accept its sibling's saves.
-        hash.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(project.Path, project.MainScenePath)));
-        // Initial worker load already indexed these paths. Restore still rescans
-        // the project and reads current bytes to detect edits since the save.
-        var files = indexedFiles ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files;
-        byte[] hashBuffer = new byte[65536];
-        foreach (string relative in program.Files.Select(f => f.Path).Concat(files
-                     .Where(path => Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase)).Select(path => Path.GetRelativePath(project.Path, path).Replace('\\', '/')))
-                     .Append("project.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-        {
-            string path = PathSafety.ResolveRelative(project.Path, relative);
-            hash.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(project.Path, path)));
-            ScriptProtection.AppendHash(path, hash, hashBuffer);
-        }
-        // Presentation changes should not invalidate a player's progress; initial game state should.
-        foreach (var function in program.Functions.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Name, StringComparer.Ordinal))
-        {
-            var settings = project.Engine.ScenePerformance.For(function.Path, function.Name);
-            if (!settings.InitialState.EnumerateObject().Any() && settings.MaxCallDepth == null && settings.AllowTriggers) continue;
-            hash.AppendData(Encoding.UTF8.GetBytes("scene-execution:" + function.Path + "::" + function.Name + ":" + settings.InitialState.GetRawText() + ":" + settings.MaxCallDepth + ":" + settings.AllowTriggers));
-        }
-        foreach (string path in pluginsEnabled ? project.ApplicationPlugins : [])
-        {
-            hash.AppendData(Encoding.UTF8.GetBytes("application-plugin:" + path));
-            using var source = File.OpenRead(path);
-            int read;
-            while ((read = source.Read(hashBuffer)) != 0) hash.AppendData(hashBuffer.AsSpan(0, read));
-        }
-        string statePath = PathSafety.ResolveRelative(project.Path, "engine/state.json");
-        if (File.Exists(statePath))
-        {
-            hash.AppendData(Encoding.UTF8.GetBytes("engine/state.json"));
-            hash.AppendData(File.ReadAllBytes(statePath));
-        }
-        return Convert.ToHexString(hash.GetHashAndReset());
-    }
 
     // Presentation identities may be assigned/reused after an edit; version-1 saves compare the original visible fields.
     private static string FrameSignature(StoryFrame frame)
@@ -791,7 +708,7 @@ public sealed partial class LuaRuntime : IGameSession
         report = report with { TransitionFailure = transitionPending, PluginFailure = report.PluginFailure || pluginOperationFailed };
         if (scriptFailure is { } failure)
             report = report with { File = failure.File, Line = failure.Line, Details = failure.Trace + "\n\n" + error,
-                Frame = failure.Frame ?? frames?.Resolve(failure.File, failure.Line) };
+                Frame = failure.Frame ?? program?.Source.ResolveFrame(failure.File, failure.Line) };
         GameErrorReport.Attach(error, report);
     }
 
@@ -812,7 +729,7 @@ public sealed partial class LuaRuntime : IGameSession
 
     /// <summary>Captures the actual failing coroutine's command before Lua unwinds it.</summary>
     public void RecordScriptContext(string file, int line, int functionLine, string node, string key) =>
-        currentScriptFrame = frames?.ResolveKey(key, file, line, functionLine) ?? frames?.Resolve(file, line, node.Length == 0 ? null : node, functionLine);
+        currentScriptFrame = program?.Source.ResolveFrame(file, line, node.Length == 0 ? null : node, functionLine, key);
 
     /// <summary>Returns managed API validation failures as data so Lua raises them in the calling script frame.</summary>
     public string InvokeScriptApi(string name, LuaTable arguments)

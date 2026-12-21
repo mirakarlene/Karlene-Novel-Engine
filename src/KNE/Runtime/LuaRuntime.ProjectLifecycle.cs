@@ -67,15 +67,7 @@ public sealed partial class LuaRuntime
     }
 
     /// <summary>Reads the configured project event without searching external directories.</summary>
-    public string[] ReadProjectEventForLua(string kind)
-    {
-        string? path = ProjectLifecycle.Resolve(project, ProjectLifecycle.Script(project.Configuration.EntryPoints, kind));
-        if (path == null) return ["", ""];
-        if (!ScriptDocument.IsCodePath(path) && !ScriptDocument.IsVisualLuaPath(path))
-            throw new InvalidDataException("Событие проекта требует .lua, .vlua или .krl.");
-        string relative = Path.GetRelativePath(project.Path, path).Replace('\\', '/');
-        return [LuaSource.Prepare(StartupScripts.Declaration(VisualLua.ReadProjectSource(path)).Source), relative];
-    }
+    public string[] ReadProjectEventForLua(string kind) => Source.ReadProjectEventForLua(kind);
 
     private string RunErrorHook(string message)
     {

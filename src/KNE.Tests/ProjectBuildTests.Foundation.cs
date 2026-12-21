@@ -203,6 +203,11 @@ public sealed partial class ProjectBuildTests
             using KNE;
             using System.Text.Json;
 
+            var program = new StoryProgram([new("main", "scene.lua", 1)], [], "scene.lua", null,
+                "", false, false, "example", new Sources());
+            if (program.Source.SceneCode(program.EntryPath) != "function main() end" ||
+                program.Source.ResolveFrame(program.EntryPath, 1)?.BlockId != "start")
+                throw new InvalidDataException();
             var history = new StoryHistory(new Executor());
             history.Start();
             history.Execute("choose", 1);
@@ -216,6 +221,18 @@ public sealed partial class ProjectBuildTests
                 !r.Name!.StartsWith("System.", StringComparison.Ordinal) && r.Name != "KNE.Runtime.Contracts"))
                 throw new InvalidDataException();
             Console.WriteLine(typeof(StoryHistory).Assembly.GetName().Name);
+
+            sealed class Sources : IStoryProgramSource
+            {
+                public IEnumerable<string> OpeningScenes() => ["scene.lua"];
+                public string PreMenuPath() => throw new NotSupportedException();
+                public string EntryFunction(string path, bool preMenu) => "main";
+                public string ChunkPath(string path) => path;
+                public string SceneCode(string path) => "function main() end";
+                public string SubsystemCode(string path) => throw new NotSupportedException();
+                public FrameIdentity? ResolveFrame(string? file, int? line, string? node = null, int? functionLine = null, string? key = null)
+                    => new("scene", 1, 1, "start");
+            }
 
             sealed class Executor : IStoryExecutor
             {

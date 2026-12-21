@@ -40,6 +40,33 @@ public sealed class FrameCatalog
         return Build(project.Path, previous, Discover(project, scripts, editorSource).ToArray());
     }
 
+    // Keys and IDs depend only on declaration order and block IDs. The generated
+    // lines are needed only when a running chunk reports its first location.
+    private Dictionary<string, Lazy<IReadOnlyDictionary<string, int>?>>? deferredLines;
+
+    internal static FrameCatalog ForExecution(ProjectInfo project, GameScripts scripts, EditorPreviewSource? draft)
+    {
+        var index = Load(project, scripts, draft);
+        foreach (var file in scripts.Files)
+        {
+            if (scripts.OutlineFor(file) == null) continue;
+            index.deferredLines ??= new(StringComparer.OrdinalIgnoreCase);
+            index.deferredLines.Add(file.Path, new(() =>
+            {
+                try
+                {
+                    var code = scripts.GraphCode(file, draft?.StepCommands == true);
+                    return code.Lines ?? GraphLines(code.Source);
+                }
+                catch (InvalidDataException) { return null; } // Incomplete drafts still reserve their IDs.
+            }));
+        }
+        return index;
+    }
+
+    private static int SourceLine(FrameEntry entry, IReadOnlyDictionary<string, int>? lines) =>
+        lines != null && entry.NodeId != null ? lines.GetValueOrDefault(entry.NodeId, entry.Line) : entry.Line;
+
     private static IReadOnlyList<FrameEntry> ReadRegistry(string root)
     {
         string path = PathSafety.ResolveRelative(root, "engine/frame-ids.json");
@@ -137,13 +164,21 @@ public sealed class FrameCatalog
         IEnumerable<FrameEntry> entries = ByFile[relative];
         if (functionLine is > 0 && entries.Any(entry => entry.FunctionLine == functionLine))
             entries = entries.Where(entry => entry.FunctionLine == functionLine);
+        var lines = deferredLines?.GetValueOrDefault(relative)?.Value;
+        int selectedLine = 0;
         FrameEntry? selected = null;
         // Keep the first entry at the closest preceding line, preferring the
         // line marker over a text call at the same line.
         foreach (var entry in entries)
-            if (entry.Line <= line && (selected == null || entry.Line > selected.Line ||
-                entry.Line == selected.Line && selected.HasText && !entry.HasText))
+        {
+            int candidate = SourceLine(entry, lines);
+            if (candidate <= line && (selected == null || candidate > selectedLine ||
+                candidate == selectedLine && selected.HasText && !entry.HasText))
+            {
                 selected = entry;
+                selectedLine = candidate;
+            }
+        }
         if (selected == null) return null;
         if (selected.NodeId != null && nodeId != null && selected.NodeId != nodeId) return null;
         return selected.Identity;
@@ -154,7 +189,7 @@ public sealed class FrameCatalog
         if (key == null) return null;
         entriesByKey ??= Entries.ToDictionary(entry => entry.Key, StringComparer.Ordinal);
         return entriesByKey.TryGetValue(key, out var entry) && entry.File.Equals(NormalizeFile(file), StringComparison.OrdinalIgnoreCase) &&
-            entry.Line <= line && (functionLine is not > 0 || entry.FunctionLine == functionLine) ? entry.Identity : null;
+            SourceLine(entry, deferredLines?.GetValueOrDefault(entry.File)?.Value) <= line && (functionLine is not > 0 || entry.FunctionLine == functionLine) ? entry.Identity : null;
     }
 
     private string? NormalizeFile(string file)
@@ -244,6 +279,13 @@ public sealed class FrameCatalog
             }).ToArray();
         foreach (var file in files)
         {
+            if (scripts?.OutlineFor(file) is { } outline)
+            {
+                foreach (var block in outline.Blocks)
+                    if (block.Kind != ScriptNodeKind.Initialization)
+                        yield return GraphEntry(file.Path, outline.Function, block.Id, block.Kind, 1);
+                continue;
+            }
             if (file.Graph != null)
             {
                 // A draft graph does not have to compile in order to reserve IDs for its blocks.
@@ -279,9 +321,13 @@ public sealed class FrameCatalog
     private static IEnumerable<Candidate> GraphEntries(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines)
     {
         foreach (var node in graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))
-            yield return new(Key(path, graph.FunctionName, "node:" + node.Id), path, graph.FunctionName,
-                2, lines?.GetValueOrDefault(node.Id, 1) ?? 1, node.Id, node.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
+            yield return GraphEntry(path, graph.FunctionName, node.Id, node.Kind, lines?.GetValueOrDefault(node.Id, 1) ?? 1);
     }
+
+    private static Candidate GraphEntry(string path, string function, string id, ScriptNodeKind kind, int line) =>
+        new(Key(path, function, "node:" + id), path, function, 2, line, id,
+            kind is ScriptNodeKind.Dialogue or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or
+                ScriptNodeKind.AutoDialogue or ScriptNodeKind.EffectDialogue or ScriptNodeKind.ReverseDialogue or ScriptNodeKind.TextInput);
 
     // Analysis already has prepared chunks and node lines. Keep only the identity
     // candidates and restore Discover's ordinal file order before allocating IDs.

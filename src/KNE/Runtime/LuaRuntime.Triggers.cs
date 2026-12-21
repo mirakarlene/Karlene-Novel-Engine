@@ -15,14 +15,7 @@ public sealed partial class LuaRuntime
     {
         try
         {
-            string path = PathSafety.ResolveRelative(project.Path, relative);
-            if (!ScriptDocument.IsVisualPath(path)) throw new InvalidDataException("Подсистема должна быть .knegraph.");
-            var source = scripts!.FindFile(Path.GetRelativePath(project.Path, path));
-            var graph = VisualScript.Parse(source.Source);
-            string code = graph.Compile(editorPreview: editorSource?.StepCommands == true, subsystem: true);
-            string declaration = "function " + graph.FunctionName + "()";
-            int index = code.IndexOf(declaration, StringComparison.Ordinal);
-            return [code.Remove(index, declaration.Length).Insert(index, "return function()"), ""];
+            return [program!.Source.SubsystemCode(relative), ""];
         }
         catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
         { return ["", error.Message]; }

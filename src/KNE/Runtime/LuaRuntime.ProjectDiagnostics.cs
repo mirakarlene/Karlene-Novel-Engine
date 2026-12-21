@@ -26,7 +26,7 @@ public sealed partial class LuaRuntime
     }
 
     /// <summary>Returns startup checks for the current project as a Lua table literal.</summary>
-    public string ReadProjectDiagnosticsForLua() => BuildProjectDiagnostics(project, scripts, executionToken);
+    public string ReadProjectDiagnosticsForLua() => BuildProjectDiagnostics(project, Source.Catalog, executionToken);
 
     private static string BuildProjectDiagnostics(ProjectInfo project, GameScripts? scripts, CancellationToken token)
     {
@@ -79,13 +79,14 @@ public sealed partial class LuaRuntime
             context = script.Path;
             try
             {
-                string source = script.Graph != null ? scripts!.GraphSource(script, stepCommands: false) : script.Source;
+                var graph = scripts!.GraphFor(script);
+                string source = graph != null ? scripts.DiagnosticCode(script, graph) : script.Source;
                 checkedScripts++;
                 using var chunk = compiler.LoadString(source, "@" + script.Path);
-                if (script.Graph == null)
+                if (graph == null)
                     ProjectSystemScan.CheckLiteralAssets(source, CheckAsset);
                 else
-                    foreach (var block in script.Graph.Nodes)
+                    foreach (var block in graph.Nodes)
                     {
                         if (block.Kind is ScriptNodeKind.Background or ScriptNodeKind.Character or ScriptNodeKind.ShaderContainer)
                             CheckAsset(block.Path, false);

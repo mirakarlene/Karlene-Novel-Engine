@@ -10,6 +10,15 @@ namespace KNE;
 public sealed class GameScripts
 {
     private readonly Dictionary<string, GameScript> filesByPath;
+    // The public editor catalog retains editable documents. Session catalogs retain
+    // only source and compact navigation/identity data after structural validation.
+    internal readonly record struct Block(string Id, ScriptNodeKind Kind, string Target);
+    internal sealed record Outline(string Function, Block[] Blocks);
+    private readonly Dictionary<string, Outline> outlines;
+    internal Outline? OutlineFor(GameScript file) => outlines.GetValueOrDefault(file.Path);
+    internal VisualScript? GraphFor(GameScript file) => file.Graph ??
+        (outlines.ContainsKey(file.Path) ? VisualScript.Parse(file.Source) : null);
+    internal int CompiledGraphCount => graphSources.Count;
     private readonly Dictionary<(string Path, bool StepCommands), (string Source, IReadOnlyDictionary<string, int>? Lines)> graphSources = new();
     public IReadOnlyList<GameScript> Files { get; }
     public IReadOnlyList<GameFunction> Functions { get; }
@@ -17,8 +26,10 @@ public sealed class GameScripts
     public IReadOnlyList<GameScript> Initialization { get; }
     internal bool UsesFileSystem { get; }
 
-    private GameScripts(List<GameScript> files, List<GameFunction> functions, GameFunction main, bool usesFileSystem)
+    private GameScripts(List<GameScript> files, List<GameFunction> functions, GameFunction main, bool usesFileSystem,
+        Dictionary<string, Outline> outlines)
     {
+        this.outlines = outlines;
         Files = files; Functions = functions; Main = main;
         filesByPath = files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         Initialization = files.Where(f => f.Priority != null).OrderBy(f => f.Priority).ThenBy(f => f.Path, StringComparer.Ordinal).ToArray();
@@ -30,40 +41,34 @@ public sealed class GameScripts
         Load(project, editorSource, pluginsEnabled, null);
 
     internal static GameScripts Load(ProjectInfo project, EditorPreviewSource? editorSource, bool pluginsEnabled,
-        IEnumerable<string>? loadedFiles)
+        IEnumerable<string>? loadedFiles, bool forExecution = false)
     {
-        pluginsEnabled = pluginsEnabled && project.Engine.Security.AllowPlugins;
-        string init = project.InitScriptPath;
-        var extensionSources = pluginsEnabled ? PluginHost.ManifestSourcePaths(project.Path) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var applicationSources = ApplicationPluginFiles.Normalize(project.ApplicationPlugins).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        extensionSources.UnionWith(applicationSources);
-        string? draftPath = editorSource?.RelativePath(project.Path);
-        var paths = (loadedFiles ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files)
-            .Where(ScriptDocument.IsExecutablePath)
-            .Where(p => pluginsEnabled || !EngineLaunch.IsPluginPath(Path.GetRelativePath(project.Path, p)) && !applicationSources.Contains(p))
-            .Append(init).Append(project.MainScenePath).Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(p => Path.GetRelativePath(project.Path, p), StringComparer.Ordinal);
+        var inputs = new ScriptCatalogInputs(project, editorSource, pluginsEnabled, loadedFiles);
+        var outlines = new Dictionary<string, Outline>(StringComparer.OrdinalIgnoreCase);
         var files = new List<GameScript>(); var functions = new List<GameFunction>();
         bool usesFileSystem = false;
-        foreach (string candidate in paths)
+        foreach (string candidate in inputs.Paths)
         {
             string full = PathSafety.EnsureInside(project.Path, candidate);
             string path = Path.GetRelativePath(project.Path, full).Replace('\\', '/');
             string source = "";
             try
             {
-                bool overridden = path.Equals(draftPath, StringComparison.OrdinalIgnoreCase);
-                source = overridden ? editorSource!.Source : VisualLua.ReadProjectSource(full);
+                source = inputs.Read(full, path, out bool overridden);
                 if (ScriptDocument.IsVisualPath(full) && !overridden)
                 {
                     var graph = VisualScript.Parse(source);
-                    files.Add(new(path, source, graph.InitPriority, graph));
+                    if (forExecution)
+                        outlines.Add(path, new(graph.FunctionName, graph.Nodes.Select(n => new Block(n.Id, n.Kind,
+                            n.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Subsystem
+                                ? n.Path : "")).ToArray()));
+                    files.Add(new(path, source, graph.InitPriority, forExecution ? null : graph));
                     functions.Add(new(graph.FunctionName, path, 1));
                     usesFileSystem |= graph.Nodes.Any(node => node.Kind is >= ScriptNodeKind.FileRead and <= ScriptNodeKind.FreezeScan);
                 }
                 else
                 {
-                    if (extensionSources.Contains(full))
+                    if (inputs.IsExtension(full))
                     {
                         files.Add(new(path, source, null, null));
                         usesFileSystem |= LuaSource.UsesFileSystem(source);
@@ -71,7 +76,7 @@ public sealed class GameScripts
                     }
                     var declaration = StartupScripts.Declaration(source);
                     var opening = LuaSource.InspectOpening(declaration.Source);
-                    files.Add(new(path, opening.Executable, declaration.Priority ?? (full.Equals(init, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
+                    files.Add(new(path, opening.Executable, declaration.Priority ?? (full.Equals(project.InitScriptPath, StringComparison.OrdinalIgnoreCase) ? 0 : null), null));
                     functions.AddRange(opening.Functions.Select(f => new GameFunction(f.Name, path, f.Line)));
                     usesFileSystem |= opening.UsesFiles;
                 }
@@ -89,7 +94,7 @@ public sealed class GameScripts
             throw new InvalidDataException(mains.Length == 0 ? "Ошибка запуска: в проекте нужна одна функция main(). Ни одного объявления не найдено." :
                 "Ошибка запуска: функция main() должна быть одна. Найдено: " + mains.Length + ".\n" +
                 string.Join("\n", mains.Select(f => f.Path + ":" + f.Line)));
-        return new(files, functions, mains[0], usesFileSystem);
+        return new(files, functions, mains[0], usesFileSystem, outlines);
     }
 
     public GameScript FindFile(string path)
@@ -100,6 +105,12 @@ public sealed class GameScripts
             ScriptDocument.IsVisualLuaPath(normalized) ? ".lua" : ".vlua"), out var twin)) return twin;
         throw new FileNotFoundException("Сценарий не найден в проекте: " + path);
     }
+
+    // An explicit integrity scan checks every scene. Reuse an existing chunk but
+    // do not populate the session cache with all the unvisited scenes it scans.
+    internal string DiagnosticCode(GameScript script, VisualScript graph) =>
+        graphSources.TryGetValue((script.Path, false), out var cached) ? cached.Source :
+        SceneCompilationCache.Read(script) ?? graph.CompileScene().Source;
 
     internal string GraphSource(GameScript script, bool stepCommands) => GraphCode(script, stepCommands).Source;
 
@@ -112,7 +123,7 @@ public sealed class GameScripts
         if (!stepCommands && SceneCompilationCache.Read(script) is { } source)
             return graphSources[key] = (source, null);
 
-        var result = script.Graph!.CompileScene(stepCommands);
+        var result = GraphFor(script)!.CompileScene(stepCommands);
         return graphSources[key] = (result.Source, result.NodeLines);
     }
 
@@ -130,14 +141,18 @@ public sealed class GameScripts
 
         var byName = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var function in Functions) byName.TryAdd(function.Name, function.Path);
+        IEnumerable<string?> GraphTargets(IEnumerable<Block> nodes) =>
+            nodes.Where(node => node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Subsystem)
+                .Select(node => node.Kind == ScriptNodeKind.Subsystem ? node.Target.Replace('\\', '/') : byName.GetValueOrDefault(node.Target));
         var pending = new Queue<string>(seen);
         int remaining = project.Engine.Performance.PreloadScenes;
         while (remaining > 0 && pending.TryDequeue(out var current))
         {
             var script = FindFile(current);
-            IEnumerable<string?> targets = script.Graph is { } graph
-                ? graph.Nodes.Where(node => node.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto or ScriptNodeKind.Subsystem)
-                    .Select(node => node.Kind == ScriptNodeKind.Subsystem ? node.Path.Replace('\\', '/') : byName.GetValueOrDefault(node.Path))
+            IEnumerable<string?> targets = OutlineFor(script) is { } outline
+                ? GraphTargets(outline.Blocks)
+                : script.Graph is { } graph
+                ? GraphTargets(graph.Nodes.Select(n => new Block(n.Id, n.Kind, n.Path)))
                 : SceneNavigationSource.Read(script.Source, LuaSource.Functions(script.Source)).References
                     .Select(reference => reference.Path ? reference.Target.Replace('\\', '/') : byName.GetValueOrDefault(reference.Target));
             foreach (string? target in targets)

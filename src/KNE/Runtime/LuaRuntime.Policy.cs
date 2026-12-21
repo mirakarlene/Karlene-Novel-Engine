@@ -32,25 +32,8 @@ public sealed partial class LuaRuntime
         else if (!project.Engine.Security.Restricted) InstallProjectModules();
     }
     /// <summary>Supplies project Lua modules with compiled or protected source in full-access mode.</summary>
-    public string[] PlayerModuleSource(string path, bool module)
-    {
-        if (module) path = path.Replace('.', '/') + ".lua";
-        string besideInitializer = Path.GetRelativePath(project.Path, Path.Combine(Path.GetDirectoryName(project.InitScriptPath)!, path));
-        bool encrypted = ScriptProtection.HasEmbeddedKey;
-        string[] candidates = !module ? [path] : encrypted ? [path, besideInitializer] : [besideInitializer, path];
-        foreach (string relative in candidates)
-        {
-            string full;
-            try { full = PathSafety.EnsureInside(project.Path, VisualLua.ResolveTwin(Path.GetFullPath(relative, project.Path))); }
-            catch (ArgumentException) { continue; }
-            if (!File.Exists(full)) continue;
-            if (encrypted || ScriptDocument.IsVisualLuaPath(full) ||
-                ScriptDocument.IsLuaPath(relative) && !Path.GetExtension(relative).Equals(Path.GetExtension(full), StringComparison.OrdinalIgnoreCase))
-                return [VisualLua.ReadProjectSource(full), full.Replace('\\', '/')];
-            break;
-        }
-        return ["", ""];
-    }
+    public string[] PlayerModuleSource(string path, bool module) => Source.PlayerModuleSource(path, module);
+
     private void InstallProjectModules()
     {
         Register(nameof(PlayerModuleSource), "kne_player_module");
@@ -74,24 +57,7 @@ public sealed partial class LuaRuntime
     }
 
     /// <summary>Resolves a debug dependency inside the temporary project, including Visual Lua twins.</summary>
-    public string[] DebugModuleSource(string path, bool module)
-    {
-        string relative = module ? path.Replace('.', '/') + ".lua" : path;
-        if (!ScriptDocument.IsLuaPath(relative)) throw new InvalidDataException("Зависимость должна иметь формат .lua или .vlua.");
-        string? scriptsDirectory = module ? Path.GetDirectoryName(project.InitScriptPath) : null;
-        var candidates = scriptsDirectory == null ? new[] { relative } : [Path.Combine(scriptsDirectory, relative), relative];
-        foreach (string candidate in candidates)
-        {
-            string full = project.Engine.Security.ResolveFile(project.Path, candidate);
-            full = PathSafety.EnsureInside(project.Path, VisualLua.ResolveTwin(full));
-            if (!File.Exists(full)) continue;
-            string name = Path.GetRelativePath(project.Path, full).Replace('\\', '/');
-            string text = editorSource?.RelativePath(project.Path).Equals(name, StringComparison.OrdinalIgnoreCase) == true
-                ? editorSource.Source : VisualLua.ReadProjectSource(full);
-            return [LuaSource.Prepare(StartupScripts.Declaration(text).Source), name];
-        }
-        throw new FileNotFoundException("Модуль не найден во временной копии: " + path);
-    }
+    public string[] DebugModuleSource(string path, bool module) => Source.DebugModuleSource(path, module);
 
     private void InstallDebugModules()
     {
