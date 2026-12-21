@@ -36,6 +36,7 @@ public partial class GameWindow
     // external startup probe. Only the owner may release the session.
     private void ActivateSession(GameSessionOwner owner)
     {
+        activeSession.RetireOutput();
         activeSession = owner;
         runtime = owner.Session;
     }
@@ -350,7 +351,11 @@ public partial class GameWindow
             loadedProject.PluginSandboxMode = project.PluginSandboxMode;
             loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
             var replacement = new GameWindow(loadedProject, saves: null, preview, deferOpeningBackground) { CountSystemLaunch = false };
-            if (Application.Current?.MainWindow == this) Application.Current.MainWindow = replacement;
+            if (Application.Current?.MainWindow == this)
+            {
+                if (Application.Current is App app) app.OwnPlayer(replacement);
+                else Application.Current.MainWindow = replacement;
+            }
             if (vmInitialArea is { } area) await replacement.ShowVmTestAsync(area, blockFlowLifetime.Token);
             else await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
             exitApproved = true;

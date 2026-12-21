@@ -11,10 +11,31 @@ namespace KNE.Tests.Compatibility;
 public sealed class ExportTests
 {
     [ExportSmokeTheory]
-    [InlineData("framework_dependent")]
-    public async Task E_StandaloneLoadsSourcePlugin(string mode)
+    [InlineData("framework_dependent", false)]
+    [InlineData("framework_dependent", true)]
+    public async Task E_StandaloneLoadsSourcePlugin(string mode, bool legacySession)
     {
         using var copy = new CompatibilityProject("E");
+        if (legacySession)
+        {
+            // Game plugins enter via include_cs. Keep that route, but have the
+            // test shim invoke the unchanged pre-migration binary in the actual
+            // exported worker, not a load context in the test process.
+            var bytes = Convert.FromBase64String(PluginTests.ReadContract("SessionContract", "LegacyGame.dll.b64"));
+            await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/plugins/Contract.cs"), $$"""
+                using KNE;
+                public sealed class Contract : IKnePlugin
+                {
+                    public void Execute(IPluginContext context)
+                    {
+                        var assembly = System.Reflection.Assembly.Load(System.Convert.FromBase64String("{{Convert.ToBase64String(bytes)}}"));
+                        ((IKnePlugin)assembly.CreateInstance("LegacySession")).Execute(context);
+                    }
+                }
+                """);
+            await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/scenes/main.krl"),
+                "function main() include_cs('game/plugins/Contract.cs') d(nil, state.session) end");
+        }
         var output = Directory.CreateTempSubdirectory("kne-compat-export-");
         try
         {
@@ -44,7 +65,7 @@ public sealed class ExportTests
             }
             Assert.True(process.ExitCode == 0, await stderr);
             using var result = JsonDocument.Parse(await stdout);
-            Assert.Equal("player-v1", result.RootElement.GetProperty("Story").GetProperty("Text").GetString());
+            Assert.Equal(legacySession ? "choose:2:answer:5" : "player-v1", result.RootElement.GetProperty("Story").GetProperty("Text").GetString());
             Assert.Equal("kne-game:" + settings.GameId, result.RootElement.GetProperty("SaveIdentity").GetString());
             Assert.Equal(Path.Combine(info.WorkingDirectory, "saves"), result.RootElement.GetProperty("Saves").GetString());
         }

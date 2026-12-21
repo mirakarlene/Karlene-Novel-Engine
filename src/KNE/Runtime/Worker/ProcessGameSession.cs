@@ -31,7 +31,8 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
     private readonly object sync = new();
     private Process? worker;
     private WorkerClient? client;
-    private Task? disposal;
+    private Task stderr = Task.CompletedTask;
+    private TaskCompletionSource? disposal;
     private SessionSnapshot snapshot;
     private GameCheckpoint? recovery;
     private DialogueJournalSnapshot? dialogueJournal;
@@ -220,9 +221,12 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
             catch
             {
                 linked.Cancel();
-                KillWorker();
-                // Observe the abandoned exchange: killing closes the pipes and releases its reads.
-                _ = exchange.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                // The gate belongs to this turn until the old connection and its
+                // callbacks are finished. A recovered worker must never receive
+                // a late variables/debug notification from its predecessor.
+                await StopWorkerAsync().ConfigureAwait(false);
+                try { await exchange.ConfigureAwait(false); }
+                catch { /* Preserve the original cancellation, timeout or protocol failure. */ }
                 throw;
             }
             lock (sync)
@@ -255,9 +259,9 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
                     "command" => "Команда отладки", "restore" => "Загрузка сохранения", "input" => "Ввод ответа игрока", _ => "Связь с Lua-worker"
                 }) with { TransitionFailure = transitionFailure });
             }
-            KillWorker(); throw;
+            await StopWorkerAsync().ConfigureAwait(false); throw;
         }
-        catch { KillWorker(); throw; }
+        catch { await StopWorkerAsync().ConfigureAwait(false); throw; }
         finally { gate.Release(); }
     }
 
@@ -265,16 +269,18 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         GameCheckpoint? checkpoint, CancellationToken token, double seconds = 0, bool cancel = false)
     {
         Process process;
+        // All worker changes happen under the command gate. Drain an exit
+        // between turns before assigning a new client to the session.
+        if (worker is { HasExited: true }) await StopWorkerAsync().ConfigureAwait(false);
         bool restart;
         GameCheckpoint? safePoint;
         lock (sync)
         {
             token.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(disposal != null, this);
-            restart = worker == null || worker.HasExited;
+            restart = worker == null;
             if (restart)
             {
-                worker?.Dispose();
                 var info = EngineLaunch.CreateStartInfo();
                 info.RedirectStandardInput = true; info.RedirectStandardOutput = true; info.RedirectStandardError = true;
                 info.StandardInputEncoding = new UTF8Encoding(false); info.StandardOutputEncoding = Encoding.UTF8; info.StandardErrorEncoding = Encoding.UTF8;
@@ -287,7 +293,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
                 using (StartupLog?.Stage("Windows API · запуск Lua-worker и создание каналов"))
                     worker = Process.Start(info) ?? throw new IOException("Не удалось запустить Lua.");
                 client = new(worker.StandardOutput, worker.StandardInput);
-                _ = DrainErrorsAsync(worker.StandardError);
+                stderr = DrainErrorsAsync(worker.StandardError);
             }
             process = worker!;
             safePoint = recovery;
@@ -408,39 +414,57 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
     }
 
-    private void KillWorker()
+    // Only the gate holder can detach the connection. Do not hold sync while
+    // awaiting pipe readers: notifications may themselves take the snapshot lock.
+    private async Task StopWorkerAsync()
     {
+        Process? process;
+        Task drain;
         lock (sync)
         {
-            var process = worker;
+            process = worker;
+            if (process == null) return;
             worker = null;
             client = null;
             debuggerPaused = false;
-            if (process == null) return;
+            drain = stderr;
+            stderr = Task.CompletedTask;
+        }
+        using (process)
+        {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
-            finally { process.Dispose(); }
+            catch (InvalidOperationException) when (process.HasExited) { }
+            await process.WaitForExitAsync().ConfigureAwait(false);
+            await drain.ConfigureAwait(false);
         }
     }
 
     public ValueTask DisposeAsync()
     {
+        TaskCompletionSource completion;
         lock (sync)
         {
-            if (disposal == null)
-            {
-                lifetime.Cancel();
-                KillWorker();
-                disposal = DisposeCoreAsync();
-            }
-            return new(disposal);
+            if (disposal != null) return new(disposal.Task);
+            disposal = completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
+        // Publish the shared completion before cancellation can reenter disposal.
+        _ = DisposeCoreAsync(completion);
+        return new(completion.Task);
     }
 
-    private async Task DisposeCoreAsync()
+    private async Task DisposeCoreAsync(TaskCompletionSource completion)
     {
-        await gate.WaitAsync().ConfigureAwait(false);
-        try { lifetime.Dispose(); }
-        finally { gate.Release(); }
+        try
+        {
+            try { lifetime.Cancel(); }
+            finally
+            {
+                await gate.WaitAsync().ConfigureAwait(false);
+                try { await StopWorkerAsync().ConfigureAwait(false); }
+                finally { lifetime.Dispose(); gate.Release(); }
+            }
+            completion.TrySetResult();
+        }
+        catch (Exception error) { completion.TrySetException(error); }
     }
 }

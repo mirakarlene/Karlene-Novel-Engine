@@ -237,6 +237,7 @@ public partial class GameWindow : Window
         {
             await owner.RunAsync(Prepare, token);
             token.ThrowIfCancellationRequested();
+            if (closed) throw new OperationCanceledException(blockFlowLifetime.Token);
         }
         catch { await owner.DisposeAsync(); throw; }
         var obsolete = preparedSession;
@@ -816,6 +817,7 @@ public partial class GameWindow : Window
     }
 
     private Task? windowCleanup;
+    internal Task WhenReleased => windowCleanup ?? Task.CompletedTask;
 
     private async void Window_Closed(object? sender, EventArgs e)
     {

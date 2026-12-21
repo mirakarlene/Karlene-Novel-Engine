@@ -81,8 +81,11 @@ internal sealed class PlayerSessions : IAsyncDisposable
         lock (live)
         {
             ObjectDisposedException.ThrowIf(closing, this);
-            var (session, resource) = create(request);
-            var owner = new GameSessionOwner(session, resource, Remove);
+            // The same console serves several owners. Retire this particular
+            // callback before cancellation or a delayed plugin log can arrive.
+            var output = new SessionOutput(request.Output);
+            var (session, resource) = create(request with { Output = output.Write });
+            var owner = new GameSessionOwner(session, resource, output, Remove);
             live.Add(owner);
             return owner;
         }
@@ -115,10 +118,18 @@ internal sealed class PlayerSessions : IAsyncDisposable
     }
 }
 
-internal sealed class GameSessionOwner(IGameSession session, IAsyncDisposable resource,
+internal sealed class SessionOutput(Action<string> write)
+{
+    private Action<string>? sink = write;
+    internal void Write(string line) => Volatile.Read(ref sink)?.Invoke(line);
+    internal void Stop() => Interlocked.Exchange(ref sink, null);
+}
+
+internal sealed class GameSessionOwner(IGameSession session, IAsyncDisposable resource, SessionOutput output,
     Action<GameSessionOwner> removed) : IAsyncDisposable
 {
     internal IGameSession Session { get; } = session;
+    internal void RetireOutput() => output.Stop();
     private readonly CancellationTokenSource lifetime = new();
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource? operation;
@@ -156,6 +167,7 @@ internal sealed class GameSessionOwner(IGameSession session, IAsyncDisposable re
         {
             if (closing) return new(stopped.Task);
             closing = true;
+            output.Stop();
             pending = operation?.Task ?? Task.CompletedTask;
         }
         _ = StopAsync(pending);

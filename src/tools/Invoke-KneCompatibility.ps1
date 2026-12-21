@@ -23,6 +23,8 @@ $required = @{
         'Phase3.ProgramPreparationTests'
         'Phase3.LuaMachineTests'
         'Phase3.IpcTests'
+        'Phase3.SessionCompositionTests'
+        'PlayerSessionTests.'
         'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
         'Phase3.SessionTests.MismatchIncludesFirstChangedField'
         'Compatibility.ReplayTests.B_TimedChoiceInputAndGraph'
@@ -108,8 +110,10 @@ try {
             @($cases | Where-Object outcome -NE 'Passed').Count) { throw "Incomplete $mode run" }
         foreach ($name in $names) {
             $minimum = switch -Regex ($name) {
-                '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence)$' { 2 }
+                '\.(C_GpuWindow|E_WorkerHonorsPluginSwitch|B_ActionSequence|E_StandaloneLoadsSourcePlugin)$' { 2 }
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
+                '\.SessionCompositionTests$' { 4 }
+                '\.PlayerSessionTests\.$' { 14 }
                 default { 1 }
             }
             if (@($cases.testName -like "$name*").Count -lt $minimum) { throw "Missing scenario $name" }

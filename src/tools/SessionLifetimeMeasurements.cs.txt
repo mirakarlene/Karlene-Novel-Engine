@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase3;
+
+// Copy to each archived KNE.Tests/Phase3 directory. Exercise the real DI
+// owner and window without a visible surface or a render-loop benchmark.
+public sealed class SessionLifetimeMeasurements
+{
+    [MeasurementFact]
+    public Task TwoWorkers() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("A");
+        using var host = Process.GetCurrentProcess();
+        var project = await copy.LoadAsync();
+        var window = new GameWindow(project, new GameSaveStore(copy.Root).WithInstantDialogue());
+        Task Invoke(string name, params object[] args) =>
+            (Task)typeof(GameWindow).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
+        long start = Stopwatch.GetTimestamp();
+        double Lap()
+        {
+            long now = Stopwatch.GetTimestamp();
+            double elapsed = Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+            start = now;
+            return elapsed;
+        }
+        try
+        {
+            await Invoke("PrepareNextGameAsync", CancellationToken.None, false);
+            double prepare = Lap();
+            var active = Assert.IsType<ProcessGameSession>(window.PreparedSession);
+            using var first = Process.GetProcessById(active.WorkerProcessId!.Value);
+            await Invoke("StartGameAsync");
+            double play = Lap();
+            Assert.Equal("first|second", active.Story.Text);
+            Assert.Equal(first.Id, active.WorkerProcessId);
+            await Invoke("PrepareNextGameAsync", CancellationToken.None, false);
+            double warm = Lap();
+            var next = Assert.IsType<ProcessGameSession>(window.PreparedSession);
+            using var second = Process.GetProcessById(next.WorkerProcessId!.Value);
+            Assert.NotEqual(first.Id, second.Id);
+            host.Refresh();
+            first.Refresh();
+            second.Refresh();
+            long hostWs = host.WorkingSet64, hostPrivate = host.PrivateMemorySize64;
+            long activeWs = first.WorkingSet64, activePrivate = first.PrivateMemorySize64;
+            long nextWs = second.WorkingSet64, nextPrivate = second.PrivateMemorySize64;
+            start = Stopwatch.GetTimestamp();
+            await window.CloseForProjectDeletionAsync();
+            double close = Lap();
+            int pending = (first.HasExited ? 0 : 1) + (second.HasExited ? 0 : 1);
+            await Task.WhenAll(first.WaitForExitAsync(), second.WaitForExitAsync()).WaitAsync(TimeSpan.FromSeconds(10));
+            double tail = Lap();
+            using var file = new StreamWriter(new FileStream(Environment.GetEnvironmentVariable("KNE_PHASE3_MEASURE")! + ".life", FileMode.CreateNew));
+            file.WriteLine("prepare_ms\tplay_ms\twarm_ms\thost_ws\thost_private\tactive_ws\tactive_private\tnext_ws\tnext_private\tclose_ms\tpending\tconfirm_exit_ms");
+            file.WriteLine(FormattableString.Invariant($"{prepare:F4}\t{play:F4}\t{warm:F4}\t{hostWs}\t{hostPrivate}\t{activeWs}\t{activePrivate}\t{nextWs}\t{nextPrivate}\t{close:F4}\t{pending}\t{tail:F4}"));
+        }
+        finally { await window.CloseForProjectDeletionAsync(); }
+    });
+}

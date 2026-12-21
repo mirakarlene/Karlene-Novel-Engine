@@ -196,6 +196,40 @@ public sealed class PlayerSessionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task RetiringOwnerCannotWriteToTheNextConsoleEvenDuringCleanup(bool container)
+    {
+        using var copy = new CompatibilityProject("A");
+        var probe = new Probe();
+        var outputs = new List<Action<string>>();
+        var lines = new List<string>();
+        await using var sessions = Factory(container, request =>
+        {
+            outputs.Add(request.Output);
+            return probe.Create(request);
+        });
+        var request = new SessionRequest(await copy.LoadAsync(), lines.Add);
+        var previous = sessions.Create(request, default);
+        var next = sessions.Create(request, default);
+        outputs[0]("initial");
+        previous.RetireOutput();
+        outputs[0]("late");
+        outputs[1]("new");
+        probe.Created[1].Releasing = () =>
+        {
+            outputs[1]("during disposal");
+            return Task.CompletedTask;
+        };
+        await sessions.DisposeAsync();
+        outputs[0]("retained callback");
+        outputs[1]("closed");
+        Assert.Equal(new[] { "initial", "new" }, lines);
+        Assert.Equal(0, probe.Subscriptions);
+        Assert.All(probe.Created, session => Assert.Equal(1, session.Disposals));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task DisposalFailureIsSharedAndDoesNotSkipSibling(bool container)
     {
         using var copy = new CompatibilityProject("A");

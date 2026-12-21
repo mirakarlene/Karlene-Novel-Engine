@@ -299,7 +299,7 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
-    private static string ReadContract(string contract, string name)
+    internal static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
         return reader.ReadToEnd();
