@@ -22,6 +22,7 @@ $required = @{
         'Phase3.PersistenceTests'
         'Phase3.ProgramPreparationTests'
         'Phase3.LuaMachineTests'
+        'Phase3.IpcTests'
         'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
         'Phase3.SessionTests.MismatchIncludesFirstChangedField'
         'Compatibility.ReplayTests.B_TimedChoiceInputAndGraph'

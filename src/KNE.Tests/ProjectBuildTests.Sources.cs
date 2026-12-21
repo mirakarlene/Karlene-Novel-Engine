@@ -115,6 +115,7 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj", "src/KNE.Runtime.Ipc/BoundedLineReader.cs",
+            "src/KNE.Runtime.Ipc/WorkerClient.cs", "src/KNE.Runtime.Ipc/WorkerServer.cs",
             "src/KNE.Runtime.Ipc/WorkerProtocol.cs", "src/KNE/Runtime/Worker/WorkerProtocolTypes.cs",
             "src/KNE.Scripting.Lua/KNE.Scripting.Lua.csproj", "src/KNE.Scripting.Lua/LuaMachine.cs",
             "src/KNE.Scripting.Lua/LuaMachine.Execution.cs", "src/KNE.Scripting.Lua/SceneRuntimeLua.cs",

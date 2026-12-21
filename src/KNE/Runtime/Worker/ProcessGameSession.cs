@@ -30,7 +30,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
     private readonly CancellationTokenSource lifetime = new();
     private readonly object sync = new();
     private Process? worker;
-    private BoundedLineReader? responses;
+    private WorkerClient? client;
     private Task? disposal;
     private SessionSnapshot snapshot;
     private GameCheckpoint? recovery;
@@ -286,7 +286,7 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
                 if (preview) info.ArgumentList.Add("--preview");
                 using (StartupLog?.Stage("Windows API · запуск Lua-worker и создание каналов"))
                     worker = Process.Start(info) ?? throw new IOException("Не удалось запустить Lua.");
-                responses = new(worker.StandardOutput);
+                client = new(worker.StandardOutput, worker.StandardInput);
                 _ = DrainErrorsAsync(worker.StandardError);
             }
             process = worker!;
@@ -316,71 +316,54 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
             DisabledApplicationPlugins = disabledApplicationPlugins,
             PlayedSeconds = PlayClock?.Invoke() ?? playedSeconds, Language = PresentationLanguage,
             TraceStartup = StartupLog?.Trace != null && request.Command is "inspect_opening" or "prepare_opening" or "start" or "pre_menu" };
-        var reader = responses!;
+        var connection = client!;
         using var timing = RuntimeProfile.Measure("player.worker.exchange", request.Command, requestId: request.Id, workerPid: process.Id);
         using var exchange = request.TraceStartup ? StartupLog?.Stage("IPC · " + request.Command) : null;
-        using (exchange?.Children.Stage("Сериализация и отправка запроса"))
+        StartupScope? incoming = null;
+        var message = await connection.ExchangeAsync(request, Notify, InvokeSystemAsync, token,
+            exchange == null ? null : () => exchange.Children.Stage("Сериализация и отправка запроса"),
+            exchange == null ? null : () => incoming = exchange.Children.Stage("Ожидание и чтение ответа Lua-worker"))
+            .ConfigureAwait(false);
+        if (message.Type == "error")
         {
-            await process.StandardInput.WriteLineAsync(EncodeRequest(request).AsMemory(), token).ConfigureAwait(false);
-            await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+            lock (sync)
+            {
+                if (message.Snapshot != null) snapshot = message.Snapshot;
+                canReturnAfterError = message.Report?.TransitionFailure == true && recovery != null;
+            }
+            throw CreateException(message);
         }
-        using var incoming = exchange?.Children.Stage("Ожидание и чтение ответа Lua-worker");
-        while (true)
+        lock (sync) appliedDialogueSpeedVersion = speedVersion;
+        if (request.Command == "restore" && request.Checkpoint != null) playedSeconds = request.Checkpoint.PlayedSeconds;
+        return message;
+
+        void Notify(WorkerMessage update)
         {
-            string? line = await reader.ReadLineAsync(token).ConfigureAwait(false);
-            if (line == null) throw new IOException("Рабочий процесс Lua завершился неожиданно.");
-            var message = DecodeMessage(line);
-            if (message.Type == "log") { output(message.Text ?? ""); continue; }
-            if (message.Type is "debug_paused" or "debug_running") { debuggerPaused = message.Type == "debug_paused"; continue; }
-            if (message.Type == "variables")
+            switch (update.Type)
             {
-                if (message.Snapshot != null) lock (sync) snapshot = message.Snapshot;
-                continue;
+                case "log": output(update.Text ?? ""); break;
+                case "debug_paused": case "debug_running": debuggerPaused = update.Type == "debug_paused"; break;
+                case "variables":
+                    if (update.Snapshot != null) lock (sync) snapshot = update.Snapshot;
+                    break;
+                case "startup_timings":
+                    foreach (var stage in update.StartupTimings!) StartupLog?.RecordWorker(stage);
+                    break;
             }
-            if (message.Type == "fatal") throw new IOException(message.Error);
-            if (message.Id != request.Id) throw new InvalidDataException("Нарушен порядок ответов Lua.");
-            if (message.Type == "startup_timings" && message.StartupTimings is { } startupTimings)
+        }
+
+        async Task<SystemReply> InvokeSystemAsync(SystemCall call, CancellationToken cancellation)
+        {
+            using var callback = incoming?.Children.Stage("Вызов API плеера · " + call.Operation);
+            systemHostWaiting = true;
+            try
             {
-                foreach (var stage in startupTimings) StartupLog?.RecordWorker(stage);
-                continue;
+                if (SystemHost != null) return await SystemHost(call, cancellation).ConfigureAwait(false);
+                localSystem ??= new(project);
+                localSystem.PlayedSeconds = request.PlayedSeconds;
+                return await localSystem.InvokeAsync(call, cancellation).ConfigureAwait(false);
             }
-            if (message.Type == "system" && message.SystemCall is { } call)
-            {
-                using var callback = incoming?.Children.Stage("Вызов API плеера · " + call.Operation);
-                SystemReply reply;
-                systemHostWaiting = true;
-                try
-                {
-                    if (SystemHost != null) reply = await SystemHost(call, token).ConfigureAwait(false);
-                    else
-                    {
-                        localSystem ??= new(project);
-                        localSystem.PlayedSeconds = request.PlayedSeconds;
-                        reply = await localSystem.InvokeAsync(call, token).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception error) when (error is not OperationCanceledException) { reply = SystemReply.Failure("Мета и система: " + error.Message); }
-                finally { systemHostWaiting = false; }
-                var response = new WorkerRequest(request.Id, "system_result", SystemReply: reply);
-                await process.StandardInput.WriteLineAsync(EncodeRequest(response).AsMemory(), token).ConfigureAwait(false);
-                await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
-                continue;
-            }
-            if (message.Type == "error")
-            {
-                lock (sync)
-                {
-                    if (message.Snapshot != null) snapshot = message.Snapshot;
-                    canReturnAfterError = message.Report?.TransitionFailure == true && recovery != null;
-                }
-                throw CreateException(message);
-            }
-            if (message.Type != "result" || message.Snapshot == null &&
-                request.Command is not ("inspect_opening" or "prepare_opening"))
-                throw new InvalidDataException("Некорректный ответ Lua.");
-            lock (sync) appliedDialogueSpeedVersion = speedVersion;
-            if (request.Command == "restore" && request.Checkpoint != null) playedSeconds = request.Checkpoint.PlayedSeconds;
-            return message;
+            finally { systemHostWaiting = false; }
         }
     }
 
@@ -431,6 +414,8 @@ public sealed class ProcessGameSession : IGameSession, ISessionOpening
         {
             var process = worker;
             worker = null;
+            client = null;
+            debuggerPaused = false;
             if (process == null) return;
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
             catch (InvalidOperationException) { }

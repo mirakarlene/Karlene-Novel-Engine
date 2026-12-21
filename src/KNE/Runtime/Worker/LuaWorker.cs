@@ -6,7 +6,6 @@ using System.IO;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
 
 namespace KNE;
 
@@ -16,38 +15,14 @@ internal static class LuaWorker
     {
         using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
         using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
-        object outputLock = new();
-        var requests = new BoundedLineReader(input);
-        void Send(WorkerMessage message)
-        {
-            if (message.Type == "log" && message.Text is { Length: > 4096 } text)
-                message = message with { Text = text[..4096] + "…" };
-            lock (outputLock)
-            {
-                string payload;
-                using (RuntimeProfile.Measure("worker.serialize", message.Type, requestId: message.Id))
-                    payload = EncodeMessage(message);
-                using (RuntimeProfile.MeasureMessage(message.Type, message.Id, payload))
-                    output.WriteLine(payload);
-            }
-        }
+        var server = new WorkerServer(input, output,
+            message => RuntimeProfile.Enabled ? RuntimeProfile.Measure("worker.serialize", message.Type, requestId: message.Id) : null,
+            (message, payload) => RuntimeProfile.Enabled ? RuntimeProfile.MeasureMessage(message.Type, message.Id, payload) : null,
+            request => RuntimeProfile.Enabled ? RuntimeProfile.Measure("worker.request", request.Command, requestId: request.Id) : null);
         try
         {
-            if (await requests.ReadLineAsync().ConfigureAwait(false) is not { } firstLine) return 0;
-            var first = DecodeRequest(firstLine);
-            var stages = new List<StartupTiming>();
-            StartupTrace? CreateTrace(bool enabled) => enabled ? new StartupTrace(stage =>
-            {
-                lock (stages) if (stages.Count < 1536) stages.Add(stage);
-            }) : null;
-            void FlushStartup(long requestId)
-            {
-                if (stages.Count == 0) return;
-                // Send batches after measurement so diagnostics do not write
-                // through the pipe in the middle of plugin or library work.
-                foreach (var batch in stages.Chunk(64)) Send(new("startup_timings", requestId, StartupTimings: batch));
-                stages.Clear();
-            }
+            if (await server.ReadRequestAsync().ConfigureAwait(false) is not { } first) return 0;
+            StartupTrace? CreateTrace(bool enabled) => enabled ? new StartupTrace(server.RecordTiming) : null;
             ProjectInfo project;
             using (var read = CreateTrace(first.TraceStartup)?.Stage("Загрузка настроек и файлов проекта"))
                 project = await ProjectLoader.LoadProjectAsync(projectPath, CancellationToken.None, read?.Children).ConfigureAwait(false);
@@ -60,171 +35,137 @@ internal static class LuaWorker
             }
             LuaRuntime? runtime = null;
             EditorPreviewSource? draft = null;
-            using var debug = WorkerDebugConnection.Connect(paused => Send(new(paused ? "debug_paused" : "debug_running")));
-            var queue = Channel.CreateBounded<WorkerRequest>(1);
-            queue.Writer.TryWrite(first);
-            long activeRequestId = 0;
+            using var debug = WorkerDebugConnection.Connect(paused => server.Send(new(paused ? "debug_paused" : "debug_running")));
             StartupTrace? activeStartup = null;
             async Task<SystemReply> CallHostAsync(SystemCall call, CancellationToken token)
             {
-                using var timing = RuntimeProfile.Measure("worker.host.wait", requestId: activeRequestId);
+                using var timing = RuntimeProfile.Measure("worker.host.wait", requestId: server.ActiveId);
                 using var exchange = activeStartup?.Stage("IPC · вызов API плеера " + call.Operation);
-                Send(new("system", activeRequestId, SystemCall: call));
-                var reply = await queue.Reader.ReadAsync(token).ConfigureAwait(false);
-                if (reply.Command != "system_result" || reply.Id != activeRequestId || reply.SystemReply == null)
-                    throw new InvalidDataException("Нарушен порядок системных ответов.");
-                return reply.SystemReply;
+                return await server.CallHostAsync(call, token).ConfigureAwait(false);
             }
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    while (await requests.ReadLineAsync().ConfigureAwait(false) is { } line)
-                    {
-                        var request = DecodeRequest(line);
-                        await queue.Writer.WriteAsync(request).ConfigureAwait(false);
-                    }
-                    // The UI disappeared or closed its pipe. Exit even if Lua disabled its hook.
-                    Environment.Exit(0);
-                }
-                catch (Exception ex)
-                {
-                    try { Send(new("fatal", Error: ex.Message)); }
-                    finally { Environment.Exit(1); }
-                }
-            });
-            DialogueJournalSnapshot? lastJournal = null;
             bool publishingSeek = false;
-            await foreach (var request in queue.Reader.ReadAllAsync().ConfigureAwait(false))
+            async Task<WorkerMessage> ExecuteAsync(WorkerRequest request)
             {
-                using var timing = RuntimeProfile.Measure("worker.request", request.Command, requestId: request.Id);
+                if (runtime == null)
+                {
+                    draft = request.EditorSource;
+                    project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
+                    project.PluginSandboxMode = request.PluginSandboxMode == null ? null : PluginSandbox.Normalize(request.PluginSandboxMode);
+                    project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
+                }
+                activeStartup = CreateTrace(request.TraceStartup);
+                runtime ??= new LuaRuntime(project, line => server.Send(new("log", Text: line)),
+                    TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: draft,
+                    variablesUpdated: value =>
+                    {
+                        if (!publishingSeek) server.Send(new("variables", server.ActiveId, Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
+                            runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
+                    }, debugger: debug?.Debugger)
+                {
+                    SystemHost = CallHostAsync,
+                    SendCommandVariablesSeparately = false,
+                    // LoadProjectAsync has already indexed this fresh worker's project.
+                    UseLoadedProjectFiles = true
+                };
+                await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed,
+                    confirmed: request.ConfirmedDialogueSpeed && request.Command != "restore").ConfigureAwait(false);
+                runtime.SetPresentationLanguage(request.Language);
+                runtime.PlayedSeconds = request.Checkpoint?.PlayedSeconds ?? request.PlayedSeconds;
+                long logicStarted = Stopwatch.GetTimestamp();
+                bool inputHandled = false;
+                string? eventText = null;
+                switch (request.Command)
+                {
+                    case "inspect_opening":
+                        var opening = runtime.InspectOpening(warmVm: !preview, activeStartup);
+                        return new("result", request.Id, Opening: opening);
+                    case "prepare_opening":
+                        using (var preparation = activeStartup?.Stage("Подготовка Lua и сценариев"))
+                            await runtime.PrepareOpeningAsync(trace: preparation?.Children).ConfigureAwait(false);
+                        // The warmed VM owns its state. The first playable
+                        // frame sends the snapshot when presentation needs it.
+                        return new("result", request.Id);
+                    case "start":
+                        using (activeStartup?.Stage("Lua · запуск первой сцены"))
+                            await runtime.StartAsync().ConfigureAwait(false);
+                        break;
+                    case "pre_menu":
+                        using (activeStartup?.Stage("Lua · запуск пролога"))
+                            await runtime.StartPreMenuAsync().ConfigureAwait(false);
+                        break;
+                    case "project_event":
+                        eventText = await runtime.RunProjectEventAsync(JsonSerializer.Deserialize<ProjectLifecycleEvent>(request.Text!)
+                            ?? throw new InvalidDataException("Не указано событие проекта.")).ConfigureAwait(false);
+                        break;
+                    case "advance": await runtime.AdvanceAsync().ConfigureAwait(false); break;
+                    case "start_preview":
+                    case "seek_preview":
+                        if (draft == null) throw new InvalidOperationException("Поиск фрейма доступен в предпросмотре.");
+                        var seek = JsonSerializer.Deserialize<PreviewSeek>(request.Text!) ?? throw new InvalidDataException("Нет цели предпросмотра.");
+                        // Keep source stepping within the worker. Send one snapshot at the next
+                        // requested stop so the dispatcher is free to handle other editor actions.
+                        publishingSeek = true;
+                        try
+                        {
+                            if (request.Command == "start_preview") await runtime.StartAsync().ConfigureAwait(false);
+                            eventText = (await SeekPreviewAsync(runtime, seek).ConfigureAwait(false)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                        finally { publishingSeek = false; }
+                        break;
+                    case "choose": await runtime.ChooseAsync(request.Option).ConfigureAwait(false); break;
+                    case "input": await runtime.SubmitInputAsync(request.Text ?? "", request.Cancel).ConfigureAwait(false); break;
+                    case "tick": await runtime.TickAsync(request.Seconds).ConfigureAwait(false); break;
+                    case "trigger": await runtime.TriggerAsync(JsonSerializer.Deserialize<TriggerSignal>(request.Text!, EngineSettings.JsonOptions)!).ConfigureAwait(false); break;
+                    case "command": await runtime.ProcessCommandAsync(request.Text!).ConfigureAwait(false); break;
+                    case "restore":
+                        await runtime.RestoreAsync(request.Checkpoint!).ConfigureAwait(false);
+                        if (request.ConfirmedDialogueSpeed)
+                            await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed, confirmed: true).ConfigureAwait(false);
+                        break;
+                    case "checkpoint": case "capture": break;
+                    case "plugin_input": inputHandled = await runtime.InterceptInputAsync(JsonSerializer.Deserialize<PluginInput>(request.Text!)!).ConfigureAwait(false); break;
+                    case "plugin_event_input": await runtime.NotifyPluginInputAsync(JsonSerializer.Deserialize<PluginInput>(request.Text!)!).ConfigureAwait(false); break;
+                    default: throw new InvalidDataException("Неизвестная команда рабочего процесса.");
+                }
+                double logicMilliseconds = Stopwatch.GetElapsedTime(logicStarted).TotalMilliseconds;
+                // Keep the preview model out of diagnostics and skip its state lock when tracing is off.
+                if (RuntimeProfile.Enabled && runtime.Location is { } position)
+                    RuntimeProfile.RecordPosition(request.Id, position.File, position.Line, position.NodeId ?? "");
+                debug?.Publish(new(false, runtime.Location, runtime.Variables, "Выполнение · " + runtime.Story.Kind));
+                GameCheckpoint? checkpoint = null;
                 try
                 {
-                    if (runtime == null)
+                    if (draft == null && request.Command != "pre_menu" && eventText == null)
                     {
-                        draft = request.EditorSource;
-                        project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
-                        project.PluginSandboxMode = request.PluginSandboxMode == null ? null : PluginSandbox.Normalize(request.PluginSandboxMode);
-                        project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
+                        using var checkpointTiming = RuntimeProfile.Measure("worker.checkpoint", requestId: request.Id);
+                        checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false);
                     }
-                    activeRequestId = request.Id;
-                    activeStartup = CreateTrace(request.TraceStartup);
-                    runtime ??= new LuaRuntime(project, line => Send(new("log", Text: line)),
-                        TimeSpan.FromHours(1), interactive: true, preview: preview, editorSource: draft,
-                        variablesUpdated: value =>
-                        {
-                            if (!publishingSeek) Send(new("variables", activeRequestId, Snapshot: new(runtime!.WindowSettings, runtime.DisplayStory, runtime.Visuals,
-                                runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
-                        }, debugger: debug?.Debugger)
-                    {
-                        SystemHost = CallHostAsync,
-                        SendCommandVariablesSeparately = false,
-                        // LoadProjectAsync has already indexed this fresh worker's project.
-                        UseLoadedProjectFiles = true
-                    };
-                    await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed,
-                        confirmed: request.ConfirmedDialogueSpeed && request.Command != "restore").ConfigureAwait(false);
-                    runtime.SetPresentationLanguage(request.Language);
-                    runtime.PlayedSeconds = request.Checkpoint?.PlayedSeconds ?? request.PlayedSeconds;
-                    long logicStarted = Stopwatch.GetTimestamp();
-                    bool inputHandled = false;
-                    string? eventText = null;
-                    switch (request.Command)
-                    {
-                        case "inspect_opening":
-                            var opening = runtime.InspectOpening(warmVm: !preview, activeStartup);
-                            FlushStartup(request.Id);
-                            Send(new("result", request.Id, Opening: opening));
-                            continue;
-                        case "prepare_opening":
-                            using (var preparation = activeStartup?.Stage("Подготовка Lua и сценариев"))
-                                await runtime.PrepareOpeningAsync(trace: preparation?.Children).ConfigureAwait(false);
-                            FlushStartup(request.Id);
-                            // The warmed VM owns its state. The first playable
-                            // frame sends the snapshot when presentation needs it.
-                            Send(new("result", request.Id));
-                            continue;
-                        case "start":
-                            using (activeStartup?.Stage("Lua · запуск первой сцены"))
-                                await runtime.StartAsync().ConfigureAwait(false);
-                            break;
-                        case "pre_menu":
-                            using (activeStartup?.Stage("Lua · запуск пролога"))
-                                await runtime.StartPreMenuAsync().ConfigureAwait(false);
-                            break;
-                        case "project_event":
-                            eventText = await runtime.RunProjectEventAsync(JsonSerializer.Deserialize<ProjectLifecycleEvent>(request.Text!)
-                                ?? throw new InvalidDataException("Не указано событие проекта.")).ConfigureAwait(false);
-                            break;
-                        case "advance": await runtime.AdvanceAsync().ConfigureAwait(false); break;
-                        case "start_preview":
-                        case "seek_preview":
-                            if (draft == null) throw new InvalidOperationException("Поиск фрейма доступен в предпросмотре.");
-                            var seek = JsonSerializer.Deserialize<PreviewSeek>(request.Text!) ?? throw new InvalidDataException("Нет цели предпросмотра.");
-                            // Keep source stepping within the worker. Send one snapshot at the next
-                            // requested stop so the dispatcher is free to handle other editor actions.
-                            publishingSeek = true;
-                            try
-                            {
-                                if (request.Command == "start_preview") await runtime.StartAsync().ConfigureAwait(false);
-                                eventText = (await SeekPreviewAsync(runtime, seek).ConfigureAwait(false)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                            }
-                            finally { publishingSeek = false; }
-                            break;
-                        case "choose": await runtime.ChooseAsync(request.Option).ConfigureAwait(false); break;
-                        case "input": await runtime.SubmitInputAsync(request.Text ?? "", request.Cancel).ConfigureAwait(false); break;
-                        case "tick": await runtime.TickAsync(request.Seconds).ConfigureAwait(false); break;
-                        case "trigger": await runtime.TriggerAsync(JsonSerializer.Deserialize<TriggerSignal>(request.Text!, EngineSettings.JsonOptions)!).ConfigureAwait(false); break;
-                        case "command": await runtime.ProcessCommandAsync(request.Text!).ConfigureAwait(false); break;
-                        case "restore":
-                            await runtime.RestoreAsync(request.Checkpoint!).ConfigureAwait(false);
-                            if (request.ConfirmedDialogueSpeed)
-                                await runtime.SetPlayerDialogueSpeedAsync(request.DialogueSpeed, confirmed: true).ConfigureAwait(false);
-                            break;
-                        case "checkpoint": case "capture": break;
-                        case "plugin_input": inputHandled = await runtime.InterceptInputAsync(JsonSerializer.Deserialize<PluginInput>(request.Text!)!).ConfigureAwait(false); break;
-                        case "plugin_event_input": await runtime.NotifyPluginInputAsync(JsonSerializer.Deserialize<PluginInput>(request.Text!)!).ConfigureAwait(false); break;
-                        default: throw new InvalidDataException("Неизвестная команда рабочего процесса.");
-                    }
-                    double logicMilliseconds = Stopwatch.GetElapsedTime(logicStarted).TotalMilliseconds;
-                    // Keep the preview model out of diagnostics and skip its state lock when tracing is off.
-                    if (RuntimeProfile.Enabled && runtime.Location is { } position)
-                        RuntimeProfile.RecordPosition(request.Id, position.File, position.Line, position.NodeId ?? "");
-                    debug?.Publish(new(false, runtime.Location, runtime.Variables, "Выполнение · " + runtime.Story.Kind));
-                    GameCheckpoint? checkpoint = null;
-                    try
-                    {
-                        if (draft == null && request.Command != "pre_menu" && eventText == null)
-                        {
-                            using var checkpointTiming = RuntimeProfile.Measure("worker.checkpoint", requestId: request.Id);
-                            checkpoint = await runtime.CapturePluginCheckpointAsync(request.Command == "checkpoint").ConfigureAwait(false);
-                        }
-                    }
-                    catch (Exception ex) when (request.Command is not ("checkpoint" or "capture"))
-                    {
-                        Send(new("log", Text: "Сохранение недоступно: " + ex.Message));
-                    }
-                    var journal = runtime.DialogueJournal;
-                    var journalChange = ReferenceEquals(journal, lastJournal) ? null : journal;
-                    lastJournal = journal;
-                    if (checkpoint != null) checkpoint = checkpoint with { DialogueJournal = null };
-                    FlushStartup(request.Id);
-                    Send(new("result", request.Id, Text: eventText, Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress, logicMilliseconds, runtime.PluginScreens, runtime.CurrentDialogueSpeed), Checkpoint: checkpoint, InputHandled: inputHandled, DialogueJournal: journalChange));
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (request.Command is not ("checkpoint" or "capture"))
                 {
-                    FlushStartup(request.Id);
-                    Send(new("error", request.Id,
-                    Snapshot: runtime == null ? null : new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location, runtime.Variables, runtime.TransitionInProgress),
-                    Error: ex.Message, ErrorType: ex.GetType().Name, Report: GameErrorReport.TryGet(ex)));
+                    server.Send(new("log", Text: "Сохранение недоступно: " + ex.Message));
                 }
+                var journal = runtime.DialogueJournal;
+                if (checkpoint != null) checkpoint = checkpoint with { DialogueJournal = null };
+                return new("result", request.Id, Text: eventText,
+                    Snapshot: new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals, runtime.Location,
+                        runtime.Variables, runtime.TransitionInProgress, logicMilliseconds, runtime.PluginScreens, runtime.CurrentDialogueSpeed),
+                    Checkpoint: checkpoint, InputHandled: inputHandled, DialogueJournal: journal);
             }
-            if (runtime != null) await runtime.DisposeAsync().ConfigureAwait(false);
+
+            WorkerMessage Failure(WorkerRequest request, Exception ex) => new("error", request.Id,
+                Snapshot: runtime == null ? null : new(runtime.WindowSettings, runtime.DisplayStory, runtime.Visuals,
+                    runtime.Location, runtime.Variables, runtime.TransitionInProgress),
+                Error: ex.Message, ErrorType: ex.GetType().Name, Report: GameErrorReport.TryGet(ex));
+
+            // Only the child process owns the hard stop when its parent disappears.
+            try { await server.RunAsync(first, ExecuteAsync, Failure, Environment.Exit).ConfigureAwait(false); }
+            finally { if (runtime != null) await runtime.DisposeAsync().ConfigureAwait(false); }
             return 0;
         }
         catch (Exception ex)
         {
-            Send(new("fatal", Error: ex.Message));
+            server.Send(new("fatal", Error: ex.Message));
             return 1;
         }
     }
