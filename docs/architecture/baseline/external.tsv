@@ -89,13 +89,9 @@ KNE.Analysis	AnalysisRules.cs	System.Runtime
 KNE.Analysis	AnalysisRules.cs	System.Text.Json
 Editor+Player	App.xaml.cs	PresentationCore
 Editor+Player	App.xaml.cs	PresentationFramework
-Editor	App.xaml.cs	System.Collections
-Player	App.xaml.cs	System.Console
 Editor+Player	App.xaml.cs	System.Diagnostics.Process
 Editor+Player	App.xaml.cs	System.Diagnostics.TraceSource
-Editor	App.xaml.cs	System.Linq
 Editor+Player	App.xaml.cs	System.Runtime
-Player	App.xaml.cs	System.Text.Json
 Editor+Player	App.xaml.cs	System.Threading
 Editor+Player	App.xaml.cs	WindowsBase
 Tests	AppearanceUiTests.cs	PresentationCore
@@ -326,6 +322,8 @@ Runtime.Core	DialogueJournal.cs	System.Runtime
 Runtime.Contracts	DialogueJournalRules.cs	System.Runtime
 Runtime.Contracts	DialogueJournalSnapshot.cs	System.Runtime
 Runtime.Contracts	DialogueJournalSnapshot.cs	System.Text.Json
+Editor+Player	EarlyRoles.cs	System.Diagnostics.TraceSource
+Editor+Player	EarlyRoles.cs	System.Runtime
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationCore
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationFramework
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	System.Runtime
@@ -899,6 +897,8 @@ Tests	EditorPreferencesTests.cs	xunit.core
 Tests	EditorPreviewTests.cs	System.Runtime
 Tests	EditorPreviewTests.cs	xunit.assert
 Tests	EditorPreviewTests.cs	xunit.core
+Editor	EditorRole.cs	PresentationFramework
+Editor	EditorRole.cs	System.Runtime
 Tests	EngineDiagnosticsTests.cs	PresentationCore
 Tests	EngineDiagnosticsTests.cs	PresentationFramework
 Tests	EngineDiagnosticsTests.cs	System.Collections
@@ -907,7 +907,6 @@ Tests	EngineDiagnosticsTests.cs	System.Runtime
 Tests	EngineDiagnosticsTests.cs	WindowsBase
 Tests	EngineDiagnosticsTests.cs	xunit.assert
 Tests	EngineDiagnosticsTests.cs	xunit.core
-Editor+Player	EngineEntryPoint.cs	System.Diagnostics.TraceSource
 Editor+Player	EngineEntryPoint.cs	System.Runtime
 Tests	EngineSafeModeTests.cs	System.Runtime
 Tests	EngineSafeModeTests.cs	System.Text.Json
@@ -1242,6 +1241,8 @@ Editor+Player	Infrastructure/EditorSaveSchedule.cs	System.Runtime
 Editor+Player	Infrastructure/EditorSessionClock.cs	System.Runtime
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Linq
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Runtime
+Editor+Player	Infrastructure/HostBinary.cs	System.Diagnostics.Process
+Editor+Player	Infrastructure/HostBinary.cs	System.Runtime
 Editor+Player	Infrastructure/LaunchSelection.cs	System.Memory
 Editor+Player	Infrastructure/LaunchSelection.cs	System.Runtime
 Editor+Player	Infrastructure/LogBuffer.cs	System.Collections
@@ -1686,7 +1687,9 @@ Tests	Phase4/FrameCoordinates.cs	PresentationFramework
 Tests	Phase4/FrameCoordinates.cs	System.Runtime
 Tests	Phase4/FrameCoordinates.cs	WindowsBase
 Tests	Phase4/FrameCoordinates.cs	xunit.assert
+Tests	Phase4/GameLaunchTests.cs	System.Diagnostics.Process
 Tests	Phase4/GameLaunchTests.cs	System.Runtime
+Tests	Phase4/GameLaunchTests.cs	System.Text.Json
 Tests	Phase4/GameLaunchTests.cs	xunit.assert
 Tests	Phase4/GameLaunchTests.cs	xunit.core
 Tests	Phase4/LaunchTests.cs	Microsoft.CodeAnalysis
@@ -1698,6 +1701,7 @@ Tests	Phase4/LaunchTests.cs	System.Memory
 Tests	Phase4/LaunchTests.cs	System.Runtime
 Tests	Phase4/LaunchTests.cs	System.Text.Encoding.Extensions
 Tests	Phase4/LaunchTests.cs	System.Text.Json
+Tests	Phase4/LaunchTests.cs	WindowsBase
 Tests	Phase4/LaunchTests.cs	xunit.assert
 Tests	Phase4/LaunchTests.cs	xunit.core
 Tests	Phase4/OverlayTests.cs	PresentationCore
@@ -1925,6 +1929,14 @@ Tests	PlayerProgressOptionsTests.cs	System.Text.Json
 Tests	PlayerProgressOptionsTests.cs	WindowsBase
 Tests	PlayerProgressOptionsTests.cs	xunit.assert
 Tests	PlayerProgressOptionsTests.cs	xunit.core
+Editor+Player	PlayerRoles.cs	PresentationFramework
+Editor	PlayerRoles.cs	System.Collections
+Player	PlayerRoles.cs	System.Console
+Editor	PlayerRoles.cs	System.Diagnostics.TraceSource
+Editor	PlayerRoles.cs	System.Linq
+Editor+Player	PlayerRoles.cs	System.Runtime
+Player	PlayerRoles.cs	System.Text.Json
+Editor	PlayerRoles.cs	WindowsBase
 Tests	PlayerSecurityOptionsTests.cs	PresentationCore
 Tests	PlayerSecurityOptionsTests.cs	PresentationFramework
 Tests	PlayerSecurityOptionsTests.cs	System.Linq
@@ -2915,6 +2927,8 @@ Tests	ScriptProtectionTests.cs	System.Security.Cryptography
 Tests	ScriptProtectionTests.cs	System.Text.Encoding.Extensions
 Tests	ScriptProtectionTests.cs	xunit.assert
 Tests	ScriptProtectionTests.cs	xunit.core
+Editor+Player	ServiceRoles.cs	System.Diagnostics.TraceSource
+Editor+Player	ServiceRoles.cs	System.Runtime
 Runtime.Contracts	SessionStateRules.cs	System.Runtime
 Runtime.Contracts	SessionStateRules.cs	System.Text.Json
 Runtime.Contracts	SessionValues.cs	System.Text.Json

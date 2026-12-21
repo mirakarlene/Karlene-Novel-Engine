@@ -212,9 +212,9 @@ Editor+Player	KNE.GameTextSource	KNE.Scripting.Graph	KNE.TextInputSettings	Proje
 Editor+Player	KNE.GameTextSource	KNE.Scripting.Syntax	KNE.LuaToken	Projects/GameTextSource.cs:77
 Editor+Player	KNE.GameWindow	KNE.Assets	KNE.ResourcePaths	Player/GameWindow.Performance.cs:73
 Editor+Player	KNE.GameWindow	KNE.Core	KNE.PathSafety	Player/GameStartupSplash.cs:19
-Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.RuntimeProfile	Player/GameWindow.xaml.cs:880
-Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.RuntimeProfile.Timing	Player/GameWindow.xaml.cs:880
-Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.StartupPhases	Player/GameWindow.System.cs:77
+Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.RuntimeProfile	Player/GameWindow.xaml.cs:892
+Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.RuntimeProfile.Timing	Player/GameWindow.xaml.cs:892
+Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.StartupPhases	Player/GameWindow.System.cs:80
 Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.StartupScope	Player/GameWindow.Progress.cs:180
 Editor+Player	KNE.GameWindow	KNE.Diagnostics	KNE.StartupTrace	Player/GameWindow.Plugins.cs:18
 Editor+Player	KNE.GameWindow	KNE.Projects	KNE.EntryPoints	Player/GameStartupSplash.cs:15
@@ -233,7 +233,7 @@ Editor+Player	KNE.GameWindow	KNE.Runtime.Core	KNE.DialogueJournalOperations	Play
 Editor+Player	KNE.GameWindow	KNE.Runtime.Core	KNE.GameAutosavePolicy	Player/GameWindow.Menu.cs:112
 Editor+Player	KNE.GameWindow	KNE.Runtime.Ipc	KNE.ProjectOpening	Player/GameWindow.xaml.cs:252
 Editor+Player	KNE.GameWindow	KNE.Runtime.Ipc	KNE.SystemCall	Player/GameWindow.Pause.cs:19
-Editor+Player	KNE.GameWindow	KNE.Runtime.Ipc	KNE.SystemReply	Player/GameWindow.System.cs:151
+Editor+Player	KNE.GameWindow	KNE.Runtime.Ipc	KNE.SystemReply	Player/GameWindow.System.cs:154
 Editor+Player	KNE.GameWindow	KNE.Scripting.Graph	KNE.TriggerData	Player/GameWindow.Controls.cs:67
 Editor+Player	KNE.GameWindow	KNE.Scripting.Syntax	KNE.InlineText	Player/GameWindow.Controls.cs:165
 Editor+Player	KNE.GameWindow	KNE.Scripting.Syntax	KNE.InlineTextDocument	Player/GameWindow.Controls.cs:165
@@ -1378,8 +1378,8 @@ Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.Runtime.Ipc	KNE.WorkerProtocol<T
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.IRuntimeSession	Phase4/FrameCoordinates.cs:22
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.RuntimeSnapshot	Phase4/FrameCoordinates.cs:22
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.StorySnapshot	Phase4/FrameCoordinates.cs:31
-Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:179
-Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:176
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:285
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:282
 Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTiming	Phase4/OverlayTests.cs:28
 Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTrace	Phase4/OverlayTests.cs:33
 Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.ChoiceTimerState	Phase4/PresentationTests.cs:163

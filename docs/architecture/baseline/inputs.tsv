@@ -60,6 +60,7 @@ Tests	DiagnosticsContractTests.cs
 Runtime.Core	DialogueJournal.cs
 Runtime.Contracts	DialogueJournalRules.cs
 Runtime.Contracts	DialogueJournalSnapshot.cs
+Editor+Player	EarlyRoles.cs
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs
 Editor+Player	Editor/Accessibility/AccessibilitySelectedConverter.cs
 Editor+Player	Editor/Accessibility/BlockAccessibility.cs
@@ -178,6 +179,7 @@ Editor+Player	Editor/Workspace/WindowsFileIcons.cs
 Tests	EditorAutomationUiTests.cs
 Tests	EditorPreferencesTests.cs
 Tests	EditorPreviewTests.cs
+Editor+Player	EditorRole.cs
 Tests	EngineDiagnosticsTests.cs
 Editor+Player	EngineEntryPoint.cs
 Tests	EngineSafeModeTests.cs
@@ -242,6 +244,7 @@ Editor+Player	Infrastructure/EditorPreferences.cs
 Editor+Player	Infrastructure/EditorSaveSchedule.cs
 Editor+Player	Infrastructure/EditorSessionClock.cs
 Editor+Player	Infrastructure/GraphMinimapSettings.cs
+Editor+Player	Infrastructure/HostBinary.cs
 Editor+Player	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure/LogBuffer.cs
 Editor+Player	Infrastructure/ProjectSnapshots.cs
@@ -381,6 +384,7 @@ Editor+Player	Player/StandalonePlayer.cs
 Editor+Player	Player/TestPauseShortcut.cs
 Editor+Player	Player/VideoSkipShortcut.cs
 Tests	PlayerProgressOptionsTests.cs
+Editor+Player	PlayerRoles.cs
 Tests	PlayerSecurityOptionsTests.cs
 Tests	PlayerSessionTests.cs
 Scripting.Graph	PluginNodeSettings.cs
@@ -580,6 +584,7 @@ Scripting.Graph	ScriptEnums.cs
 Tests	ScriptImportTests.cs
 Scripting.Graph	ScriptPaths.cs
 Tests	ScriptProtectionTests.cs
+Editor+Player	ServiceRoles.cs
 Runtime.Contracts	SessionStateRules.cs
 Runtime.Contracts	SessionValues.cs
 Tests	SettingsAndEditorTests.cs

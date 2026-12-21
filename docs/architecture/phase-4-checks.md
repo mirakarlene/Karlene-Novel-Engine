@@ -2,7 +2,7 @@
 
 [Порядок работ](phase-4.md) · [Наблюдения на 3.9](phase-3-results.md) · [Контрольные проекты](compatibility.md)
 
-[Результаты 4.0 и команды повтора](phase-4-baseline.md) · [Результаты 4.1](launch-selection.md) · [Входы распознавателя](../../src/KNE.Tests/Phase4/Baseline/Dispatch.json)
+[Результаты 4.0 и команды повтора](phase-4-baseline.md) · [Результаты 4.1](launch-selection.md) · [Результаты 4.2](launch-roles.md) · [Входы распознавателя](../../src/KNE.Tests/Phase4/Baseline/Dispatch.json)
 
 ## Исходная проверка перед 4.0
 
@@ -44,7 +44,7 @@ if ($LASTEXITCODE) { throw 'GPU control failed' }
 
 ## Роли запуска
 
-Исходный порядок определяют [EngineEntryPoint.Main](../../src/KNE/EngineEntryPoint.cs), [App.OnStartup](../../src/KNE/App.xaml.cs) и [условия сборки](../../src/KNE/KNE.csproj). [Тесты запуска](../../src/KNE.Tests/Phase4/LaunchTests.cs) проверяют обе сборки на входах 4.0 через [LaunchSelection](../../src/KNE/Infrastructure/LaunchSelection.cs) и отдельно повторяют положительные сценарии в дочерних процессах. В 4.2 и 4.8 проверять исполняемые программы в изоляции с ограничением времени. Зависший дочерний процесс завершать только по дескриптору собственного запуска.
+Исходный порядок определяют [EngineEntryPoint.Main](../../src/KNE/EngineEntryPoint.cs), [App.OnStartup](../../src/KNE/App.xaml.cs) и [условия сборки](../../src/KNE/KNE.csproj). [Тесты запуска](../../src/KNE.Tests/Phase4/LaunchTests.cs) проверяют обе сборки на входах 4.0 через [LaunchSelection](../../src/KNE/Infrastructure/LaunchSelection.cs) и отдельно повторяют положительные сценарии в дочерних процессах. С 4.2 отдельно проверяются смена окна плейтеста с открытым stdin, передача команды преемнику, выход помощников, освобождение сессий при ошибке создания окна, допуск редактора после сбоя и запуск через `dotnet Game.dll`. На 4.8 повторить изолированные запуски с ограничением времени. Зависший дочерний процесс завершать только по дескриптору собственного запуска.
 
 | Вход в порядке проверки | Ожидаемый путь на исходной ревизии | Что сверять |
 | --- | --- | --- |

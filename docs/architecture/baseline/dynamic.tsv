@@ -1,7 +1,6 @@
 Build	At	Symbol	Expression
-Editor+Player	Analysis/SyntaxCheckWorker.cs:63	Type.Assembly	typeof(App).Assembly
-Editor+Player	Build/GameBuildExporter.cs:21	Assembly.GetManifestResourceStream	typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
-Editor+Player	Build/GameBuildExporter.cs:21	Type.Assembly	typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
+Editor+Player	Build/GameBuildExporter.cs:21	Assembly.GetManifestResourceStream	HostBinary.Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
+Editor+Player	Build/GameBuildExporter.cs:21	HostBinary.Assembly	HostBinary.Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
 Editor+Player	Editor/Dialogs/HelpChoicesWindow.xaml.cs:33	Type.Assembly	typeof(HelpChoicesWindow).Assembly
 Editor+Player	Editor/Dialogs/HelpChoicesWindow.xaml.cs:34	Assembly.GetName	assembly.GetName()
 Editor+Player	Editor/Dialogs/HelpChoicesWindow.xaml.cs:38	Assembly.GetName	assembly.GetName()
@@ -23,7 +22,9 @@ Editor+Player	Graphics/SilkLayerContext.cs:84	LibraryImportAttribute..ctor	Libra
 Editor+Player	Graphics/SilkLayerContext.cs:86	LibraryImportAttribute..ctor	LibraryImport(Sdl, EntryPoint = "SDL_GL_MakeCurrent")
 Editor+Player	Graphics/SilkLayerContext.cs:88	LibraryImportAttribute..ctor	LibraryImport(Sdl, EntryPoint = "SDL_GL_GetProcAddress", StringMarshalling = StringMarshalling.Utf8)
 Editor+Player	Graphics/SilkLayerContext.cs:90	LibraryImportAttribute..ctor	LibraryImport(Sdl, EntryPoint = "SDL_GetError")
-Editor+Player	Infrastructure/Diagnostics/EngineLaunch.cs:26	Type.Assembly	CreateStartInfo(typeof(App).Assembly.Location, arguments)
+Editor+Player	Infrastructure/HostBinary.cs:15	Type.Assembly	typeof(HostBinary).Assembly
+Editor	Infrastructure/HostBinary.cs:22	HostBinary.Assembly	ManagedStartInfo(Assembly.Location, arguments)
+Editor+Player	Infrastructure/HostBinary.cs:34	HostBinary.Assembly	ManagedStartInfo(Assembly.Location, arguments)
 Editor+Player	Infrastructure/WineCompatibility.cs:24	NativeLibrary.TryLoad	NativeLibrary.TryLoad("ntdll.dll", typeof(WineCompatibility).Assembly,                  DllImportSearchPath.System32, out var module)
 Editor+Player	Infrastructure/WineCompatibility.cs:24	Type.Assembly	NativeLibrary.TryLoad("ntdll.dll", typeof(WineCompatibility).Assembly,                  DllImportSearchPath.System32, out var module)
 Editor+Player	Infrastructure/WineCompatibility.cs:26	NativeLibrary.TryGetExport	NativeLibrary.TryGetExport(module, "wine_get_version", out _)
@@ -80,9 +81,9 @@ Editor+Player	Player/SdlMixerTrack.cs:199	LibraryImportAttribute..ctor	LibraryIm
 Editor+Player	Player/SdlMixerTrack.cs:203	LibraryImportAttribute..ctor	LibraryImport(Mixer, EntryPoint = "MIX_SetTrackPlaybackPosition")
 Editor+Player	Player/SdlMixerTrack.cs:208	LibraryImportAttribute..ctor	LibraryImport(Mixer, EntryPoint = "MIX_TrackMSToFrames")
 Editor+Player	Player/SdlMixerTrack.cs:212	LibraryImportAttribute..ctor	LibraryImport(Mixer, EntryPoint = "MIX_TrackFramesToMS")
-Editor+Player	Player/StandalonePlayer.cs:22	Assembly.GetManifestResourceStream	typeof(App).Assembly.GetManifestResourceStream("KNE.Player.json")
-Editor+Player	Player/StandalonePlayer.cs:22	Type.Assembly	typeof(App).Assembly.GetManifestResourceStream("KNE.Player.json")
-Editor+Player	Player/StandalonePlayer.cs:35	Type.Assembly	typeof(App).Assembly
+Editor+Player	Player/StandalonePlayer.cs:22	Assembly.GetManifestResourceStream	HostBinary.Assembly.GetManifestResourceStream("KNE.Player.json")
+Editor+Player	Player/StandalonePlayer.cs:22	HostBinary.Assembly	HostBinary.Assembly.GetManifestResourceStream("KNE.Player.json")
+Editor+Player	Player/StandalonePlayer.cs:35	HostBinary.Assembly	HostBinary.Assembly
 Editor+Player	Player/StandalonePlayer.cs:36	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Player.json")
 Editor+Player	Player/StandalonePlayer.cs:40	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Game.zip")
 Editor+Player	Player/TestPauseShortcut.cs:58	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true, SetLastError = true)

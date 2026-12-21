@@ -242,7 +242,11 @@ Editor+Player	Graphics	KNE.SharedGraphicsWorker.Job	Private	-	Graphics/GraphicsL
 Editor+Player	Graphics	KNE.SilkLayerContext	Internal	yes	Graphics/SilkLayerContext.cs
 Editor+Player	Graphics	KNE.SkiaLayerRenderer	Internal	-	Graphics/SkiaLayerRenderer.cs
 Editor+Player	Host	KNE.App	Public	yes	App.xaml.cs
+Editor+Player	Host	KNE.EarlyRoles	Internal	-	EarlyRoles.cs
+Editor	Host	KNE.EditorRole	Internal	-	EditorRole.cs
 Editor+Player	Host	KNE.EngineEntryPoint	Internal	-	EngineEntryPoint.cs
+Editor+Player	Host	KNE.PlayerRoles	Internal	-	PlayerRoles.cs
+Editor+Player	Host	KNE.ServiceRoles	Internal	-	ServiceRoles.cs
 Editor+Player	Infrastructure	KNE.BlockGlowMode	Internal	-	Infrastructure/EditorPreferences.cs
 Editor+Player	Infrastructure	KNE.EditorInstance	Internal	-	Infrastructure/EditorInstance.cs
 Editor+Player	Infrastructure	KNE.EditorLauncher	Public	-	Infrastructure/EditorLauncher.cs
@@ -259,6 +263,7 @@ Editor+Player	Infrastructure	KNE.EngineRecoveryAction	Internal	-	Infrastructure/
 Editor+Player	Infrastructure	KNE.EngineRecoveryWindow	Internal	-	Infrastructure/Diagnostics/EngineRecoveryWindow.cs
 Editor+Player	Infrastructure	KNE.EngineTraceEntry	Internal	-	Infrastructure/Diagnostics/EngineDiagnostics.cs
 Editor+Player	Infrastructure	KNE.GraphMinimapSettings	Public	-	Infrastructure/GraphMinimapSettings.cs
+Editor+Player	Infrastructure	KNE.HostBinary	Internal	-	Infrastructure/HostBinary.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection	Internal	-	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection.Build	Internal	-	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure	KNE.LaunchSelection.EarlyRole	Internal	-	Infrastructure/LaunchSelection.cs

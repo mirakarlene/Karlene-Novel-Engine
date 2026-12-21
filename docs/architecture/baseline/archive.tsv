@@ -125,6 +125,7 @@ Player	src/KNE/Build/MsixPackage.cs
 Player	src/KNE/Build/ProjectBuildMetadata.cs
 Player	src/KNE/Build/ProjectBuildSettings.cs
 Player	src/KNE/BuildSource.targets
+Player	src/KNE/EarlyRoles.cs
 Player	src/KNE/Editor/Accessibility/AccessibilityPreview.cs
 Player	src/KNE/Editor/Accessibility/AccessibilitySelectedConverter.cs
 Player	src/KNE/Editor/Accessibility/BlockAccessibility.cs
@@ -258,6 +259,7 @@ Player	src/KNE/Editor/Workspace/TutorialsPage.xaml
 Player	src/KNE/Editor/Workspace/TutorialsPage.xaml.cs
 Player	src/KNE/Editor/Workspace/VersionHistoryWindow.cs
 Player	src/KNE/Editor/Workspace/WindowsFileIcons.cs
+Player	src/KNE/EditorRole.cs
 Player	src/KNE/EngineEntryPoint.cs
 Player	src/KNE/Graphics/Direct3D9Surface.cs
 Player	src/KNE/Graphics/DirectXShaderOutput.cs
@@ -284,6 +286,7 @@ Player	src/KNE/Infrastructure/EditorPreferences.cs
 Player	src/KNE/Infrastructure/EditorSaveSchedule.cs
 Player	src/KNE/Infrastructure/EditorSessionClock.cs
 Player	src/KNE/Infrastructure/GraphMinimapSettings.cs
+Player	src/KNE/Infrastructure/HostBinary.cs
 Player	src/KNE/Infrastructure/LaunchSelection.cs
 Player	src/KNE/Infrastructure/LogBuffer.cs
 Player	src/KNE/Infrastructure/ProjectSnapshots.cs
@@ -341,6 +344,7 @@ Player	src/KNE/Player/SdlMixerTrack.cs
 Player	src/KNE/Player/StandalonePlayer.cs
 Player	src/KNE/Player/TestPauseShortcut.cs
 Player	src/KNE/Player/VideoSkipShortcut.cs
+Player	src/KNE/PlayerRoles.cs
 Player	src/KNE/Projects/EngineSettings.cs
 Player	src/KNE/Projects/GamePalette.cs
 Player	src/KNE/Projects/GameTextCatalog.cs
@@ -472,4 +476,5 @@ Player	src/KNE/Runtime/Worker/ProcessGameSession.cs
 Player	src/KNE/Runtime/Worker/SessionSnapshot.cs
 Player	src/KNE/Runtime/Worker/WorkerComposition.cs
 Player	src/KNE/Runtime/Worker/WorkerProtocolTypes.cs
+Player	src/KNE/ServiceRoles.cs
 Player	src/global.json
