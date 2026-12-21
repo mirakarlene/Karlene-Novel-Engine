@@ -3,7 +3,7 @@ Editor+Player	AvalonEdit/6.3.1.120	direct	-
 Tests	AvalonEdit/6.3.1.120	transitive	-
 Editor+Player	ImGui.NET/1.91.6.1	direct	-
 Tests	ImGui.NET/1.91.6.1	transitive	-
-Editor+Player+Tests	KeraLua/1.4.9	transitive	-
+Editor+Player+Scripting.Lua+Tests	KeraLua/1.4.9	transitive	-
 Editor+Player+Tests	Microsoft.CodeAnalysis.Analyzers/5.9.0-1.26328.17	transitive	-
 Editor+Player	Microsoft.CodeAnalysis.CSharp/5.9.0	direct	Microsoft.CodeAnalysis.Analyzers,Microsoft.CodeAnalysis.Common
 Tests	Microsoft.CodeAnalysis.CSharp/5.9.0	transitive	Microsoft.CodeAnalysis.Analyzers,Microsoft.CodeAnalysis.Common
@@ -22,7 +22,7 @@ Editor+Player	NAudio.Wasapi/3.3.0	direct	NAudio.Core
 Tests	NAudio.Wasapi/3.3.0	transitive	NAudio.Core
 Editor+Player	NAudio.WinMM/3.3.0	direct	NAudio.Core,NAudio.Midi
 Tests	NAudio.WinMM/3.3.0	transitive	NAudio.Core,NAudio.Midi
-Editor+Player	NLua/1.7.9	direct	KeraLua
+Editor+Player+Scripting.Lua	NLua/1.7.9	direct	KeraLua
 Tests	NLua/1.7.9	transitive	KeraLua
 Editor+Player+Tests	NativeLibraryLoader/1.0.13	transitive	Microsoft.Extensions.DependencyModel
 Editor+Player	Newtonsoft.Json/13.0.4	direct	-

@@ -1,6 +1,6 @@
 Build	Package	Asset
 Editor+Player+Tests	ImGui.NET/1.91.6.1	runtimes/win-x64/native/cimgui.dll
-Editor+Player+Tests	KeraLua/1.4.9	runtimes/win-x64/native/lua54.dll
+Editor+Player+Scripting.Lua+Tests	KeraLua/1.4.9	runtimes/win-x64/native/lua54.dll
 Editor+Player+Tests	Silk.NET.OpenAL.Soft.Native/1.23.1	runtimes/win-x64/native/soft_oal.dll
 Editor+Player+Tests	SkiaSharp.NativeAssets.Win32/3.119.4	runtimes/win-x64/native/libSkiaSharp.dll
 Editor+Player+Tests	Veldrid.SDL2/4.9.0	runtimes/win-x64/native/SDL2.dll

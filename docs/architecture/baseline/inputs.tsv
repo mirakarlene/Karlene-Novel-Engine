@@ -35,6 +35,7 @@ Editor+Player	Build/ProjectBuildMetadata.cs
 Editor+Player	Build/ProjectBuildSettings.cs
 Scripting.Compiler	CalculationCompiler.cs
 Scripting.Graph	CalculationRules.cs
+Scripting.Lua	CalculationRuntimeLua.cs
 Scripting.Graph	CalculationSettings.cs
 Tests	CalculationTests.cs
 Tests	ChoicePresentationTests.cs
@@ -267,21 +268,30 @@ Tests	LogicBlockTests.cs
 Scripting.Compiler	LogicCompiler.cs
 Tests	LogicEditorTests.cs
 Scripting.Graph	LogicRules.cs
+Scripting.Lua	LogicRuntimeLua.cs
 Scripting.Graph	LogicSettings.cs
 Tests	LogicTextRuntimeTests.cs
 KNE.Analysis	LuaAnalysisSyntax.cs
+Scripting.Lua	LuaBindings.cs
 Scripting.Graph	LuaBlockSettings.cs
 Scripting.Graph	LuaCommands.cs
 Scripting.Compiler	LuaCommentAnchors.cs
 Tests	LuaErrorReportTests.cs
+Scripting.Lua	LuaExecutionBudget.cs
 Scripting.Syntax	LuaIndentation.cs
 Scripting.Compiler	LuaLiteral.cs
+Scripting.Lua	LuaMachine.Api.cs
+Scripting.Lua	LuaMachine.Bindings.cs
+Scripting.Lua	LuaMachine.Execution.cs
+Scripting.Lua	LuaMachine.cs
 Tests	LuaRuntimeTests.cs
 Scripting.Syntax	LuaSource.cs
 Tests	LuaSourceTests.cs
+Scripting.Lua	LuaStoryExecutor.cs
 Scripting.Syntax	LuaSyntax.cs
 Tests	LuaSyntaxTests.cs
 Scripting.Syntax	LuaSystemFunctions.cs
+Scripting.Lua	LuaValues.cs
 Tests	MetaPresentationRuntimeTests.cs
 Tests	MetaPresentationSettingsTests.cs
 Tests	MetaSystemRuntimeTests.cs
@@ -292,6 +302,7 @@ Tests	NarrativeEditorTests.cs
 Tests	NarrativeIntegrationTests.cs
 Tests	NarrativeProfileEvolutionTests.cs
 Tests	NarrativeRenderingTests.cs
+Scripting.Lua	NarrativeRuntimeLua.cs
 Tests	NarrativeRuntimeTests.cs
 Tests	NativeGraphicsIntegrationTests.cs
 Tests	NativeGraphicsRendererTests.cs
@@ -311,6 +322,7 @@ Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
 Tests	Phase3/DeterministicSession.cs
 Tests	Phase3/HistoryTests.cs
+Tests	Phase3/LuaMachineTests.cs
 Tests	Phase3/PersistenceTests.cs
 Tests	Phase3/ProgramMeasurements.cs
 Tests	Phase3/ProgramPreparationTests.cs
@@ -457,7 +469,6 @@ Tests	ResourceCacheSettingsTests.cs
 Assets	ResourcePaths.cs
 Tests	ResourcePathsTests.cs
 Tests	RevisionWorkspaceTests.cs
-Editor+Player	Runtime/CalculationRuntimeLua.cs
 Editor+Player	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime/Diagnostics/FrameCatalog.cs
@@ -465,8 +476,6 @@ Editor+Player	Runtime/Diagnostics/GameCrashReports.cs
 Editor+Player	Runtime/Diagnostics/GameErrorReport.cs
 Editor+Player	Runtime/Diagnostics/GameStartupDiagnostics.cs
 Editor+Player	Runtime/GameScripts.cs
-Editor+Player	Runtime/LogicRuntimeLua.cs
-Editor+Player	Runtime/LuaExecutionPolicy.cs
 Editor+Player	Runtime/LuaRuntime.Choices.cs
 Editor+Player	Runtime/LuaRuntime.Effects.cs
 Editor+Player	Runtime/LuaRuntime.Execution.cs
@@ -491,7 +500,6 @@ Editor+Player	Runtime/LuaRuntime.cs
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime/Narrative/StoryFrame.cs
-Editor+Player	Runtime/NarrativeRuntimeLua.cs
 Editor+Player	Runtime/Plugins/ApplicationPluginFiles.cs
 Editor+Player	Runtime/Plugins/CSharpPluginCompiler.cs
 Editor+Player	Runtime/Plugins/CSharpPluginMetadata.cs
@@ -510,9 +518,7 @@ Editor+Player	Runtime/Plugins/PluginPrivileges.cs
 Editor+Player	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime/Plugins/PluginTemplates.cs
 Editor+Player	Runtime/ProjectProgramSource.cs
-Editor+Player	Runtime/RuntimeDiagnosticsLua.cs
 Editor+Player	Runtime/SceneCompilationCache.cs
-Editor+Player	Runtime/SceneRuntimeLua.cs
 Editor+Player	Runtime/ScriptCatalogInputs.cs
 Editor+Player	Runtime/ScriptProtection.cs
 Editor+Player	Runtime/StartupScripts.cs
@@ -529,6 +535,7 @@ Editor+Player	Runtime/TriggerSettings.cs
 Editor+Player	Runtime/Worker/BoundedLineReader.cs
 Editor+Player	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime/Worker/ProcessGameSession.cs
+Scripting.Lua	RuntimeDiagnosticsLua.cs
 Tests	RuntimeErrorUiTests.cs
 Tests	RuntimePreviewDiagnosticsTests.cs
 Diagnostics	RuntimeProfile.cs
@@ -542,6 +549,7 @@ Tests	SceneParametersEditingTests.cs
 Tests	ScenePlayerSettingsTests.cs
 Tests	ScenePreviewUiTests.cs
 Tests	SceneRenamingTests.cs
+Scripting.Lua	SceneRuntimeLua.cs
 Tests	SceneSavePolicyTests.cs
 Tests	SceneSettingsExpansionTests.cs
 Tests	SceneTestingTests.cs

@@ -166,11 +166,9 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.GameSystemServices
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.IGameSession
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.IKnePlugin
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.IPluginContext
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaExecutionPolicy
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaPluginModule
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaPluginSandbox
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.LuaStoryExecutor
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.PluginContext
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.SceneFrame
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.NarrativeValidation
@@ -208,6 +206,8 @@ Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules.Parser
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.BracketRenderer
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.SyntaxColors
+Scripting.Lua	KNE.LuaBindings	Scripting.Lua	KNE.LuaBindings
+Scripting.Lua	KNE.LuaBindings	Scripting.Lua	KNE.LuaMachine
 Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.LuaCommentAnchors
 Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.VisualLuaDraft<TNode>
 Scripting.Compiler	KNE.LuaCommentAnchors	Scripting.Compiler	KNE.VisualLuaDraft<TNode>.Reader

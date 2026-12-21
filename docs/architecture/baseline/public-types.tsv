@@ -509,6 +509,16 @@ Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.TextInputSettings
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.TextInputValidationMode
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.TriggerData
 Scripting.Graph	KNE.Scripting.Graph	Scripting.Graph	KNE.WeightedNumber
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaBindings
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaDebuggerBindings
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaDiagnosticsBindings
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaExecutionBudget
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaMachine
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaPluginsBindings
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaScriptBindings
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaStoryEvent
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaStoryExecutor
+Scripting.Lua	KNE.Scripting.Lua	Scripting.Lua	KNE.LuaValues
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineText
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextDocument
 Scripting.Syntax	KNE.Scripting.Syntax	Scripting.Syntax	KNE.InlineTextPause

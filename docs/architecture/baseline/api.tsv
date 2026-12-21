@@ -2613,6 +2613,15 @@ KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Method	void KNE.LuaAnalysisSynt
 KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	KNE.LuaToken KNE.LuaAnalysisSyntax.Lexeme.Token
 KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	System.Int32 KNE.LuaAnalysisSyntax.Lexeme.Line
 KNE.Analysis	KNE.LuaAnalysisSyntax.Lexeme	Public	Property	System.String KNE.LuaAnalysisSyntax.Lexeme.Text
+Scripting.Lua	KNE.LuaBindings	Public	Method	KNE.LuaBindings.LuaBindings(NLua.Lua)
+Scripting.Lua	KNE.LuaBindings	Public	Method	NLua.LuaFunction KNE.LuaBindings.GetFunction(System.String)
+Scripting.Lua	KNE.LuaBindings	Public	Method	NLua.LuaFunction KNE.LuaBindings.LoadString(System.String, System.String)
+Scripting.Lua	KNE.LuaBindings	Public	Method	System.Object KNE.LuaBindings.this[System.String].get
+Scripting.Lua	KNE.LuaBindings	Public	Method	System.Object[] KNE.LuaBindings.DoString(System.String, System.String)
+Scripting.Lua	KNE.LuaBindings	Public	Method	void KNE.LuaBindings.ApplyPolicy(System.Boolean)
+Scripting.Lua	KNE.LuaBindings	Public	Method	void KNE.LuaBindings.Register(System.Object, System.String, System.String, System.Boolean)
+Scripting.Lua	KNE.LuaBindings	Public	Method	void KNE.LuaBindings.this[System.String].set
+Scripting.Lua	KNE.LuaBindings	Public	Property	System.Object KNE.LuaBindings.this[System.String]
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	KNE.LuaBlockSettings KNE.LuaBlockSettings.<Clone>$()
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	KNE.LuaBlockSettings.LuaBlockSettings()
 Scripting.Graph	KNE.LuaBlockSettings	Public	Method	System.Boolean KNE.LuaBlockSettings.ElseIf.get
@@ -2699,6 +2708,59 @@ Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCom
 Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Node
 Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Original
 Scripting.Graph	KNE.LuaCommentPlacement	Public	Property	System.String KNE.LuaCommentPlacement.Part
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	KNE.LuaDebuggerBindings KNE.LuaDebuggerBindings.<Clone>$()
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	KNE.LuaDebuggerBindings.LuaDebuggerBindings(System.Func<System.String, System.Int32, System.String, System.Boolean>, System.Action<System.String, System.Int32, System.String>)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	System.Action<System.String, System.Int32, System.String> KNE.LuaDebuggerBindings.DebugWait.get
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	System.Boolean KNE.LuaDebuggerBindings.Equals(KNE.LuaDebuggerBindings?)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	System.Func<System.String, System.Int32, System.String, System.Boolean> KNE.LuaDebuggerBindings.DebugShouldPause.get
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	override System.Boolean KNE.LuaDebuggerBindings.Equals(System.Object?)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	override System.Int32 KNE.LuaDebuggerBindings.GetHashCode()
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	override System.String KNE.LuaDebuggerBindings.ToString()
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	static System.Boolean KNE.LuaDebuggerBindings.operator !=(KNE.LuaDebuggerBindings?, KNE.LuaDebuggerBindings?)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	static System.Boolean KNE.LuaDebuggerBindings.operator ==(KNE.LuaDebuggerBindings?, KNE.LuaDebuggerBindings?)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	void KNE.LuaDebuggerBindings.DebugShouldPause.init
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	void KNE.LuaDebuggerBindings.DebugWait.init
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Method	void KNE.LuaDebuggerBindings.Deconstruct(out System.Func<System.String, System.Int32, System.String, System.Boolean>, out System.Action<System.String, System.Int32, System.String>)
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Property	System.Action<System.String, System.Int32, System.String> KNE.LuaDebuggerBindings.DebugWait
+Scripting.Lua	KNE.LuaDebuggerBindings	Public	Property	System.Func<System.String, System.Int32, System.String, System.Boolean> KNE.LuaDebuggerBindings.DebugShouldPause
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	KNE.LuaDiagnosticsBindings KNE.LuaDiagnosticsBindings.<Clone>$()
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	KNE.LuaDiagnosticsBindings.LuaDiagnosticsBindings(System.Action<System.String, System.Int32, System.String, System.String>, System.Action<System.String, System.Int32, System.Int32, System.String, System.String>, System.Action<NLua.LuaTable>, System.Func<System.Boolean>, System.Func<System.String, System.Boolean>, System.Func<System.String>, System.Action<System.String>)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Action<NLua.LuaTable> KNE.LuaDiagnosticsBindings.ReceiveVariables.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Action<System.String, System.Int32, System.Int32, System.String, System.String> KNE.LuaDiagnosticsBindings.RecordScriptContext.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Action<System.String, System.Int32, System.String, System.String> KNE.LuaDiagnosticsBindings.RecordScriptError.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Action<System.String> KNE.LuaDiagnosticsBindings.RestoreFlowError.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Boolean KNE.LuaDiagnosticsBindings.Equals(KNE.LuaDiagnosticsBindings?)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Func<System.Boolean> KNE.LuaDiagnosticsBindings.ShouldPublishVariables.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Func<System.String, System.Boolean> KNE.LuaDiagnosticsBindings.ErrorSnapshotNeeded.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	System.Func<System.String> KNE.LuaDiagnosticsBindings.SuspendFlowError.get
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	override System.Boolean KNE.LuaDiagnosticsBindings.Equals(System.Object?)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	override System.Int32 KNE.LuaDiagnosticsBindings.GetHashCode()
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	override System.String KNE.LuaDiagnosticsBindings.ToString()
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	static System.Boolean KNE.LuaDiagnosticsBindings.operator !=(KNE.LuaDiagnosticsBindings?, KNE.LuaDiagnosticsBindings?)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	static System.Boolean KNE.LuaDiagnosticsBindings.operator ==(KNE.LuaDiagnosticsBindings?, KNE.LuaDiagnosticsBindings?)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.Deconstruct(out System.Action<System.String, System.Int32, System.String, System.String>, out System.Action<System.String, System.Int32, System.Int32, System.String, System.String>, out System.Action<NLua.LuaTable>, out System.Func<System.Boolean>, out System.Func<System.String, System.Boolean>, out System.Func<System.String>, out System.Action<System.String>)
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.ErrorSnapshotNeeded.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.ReceiveVariables.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.RecordScriptContext.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.RecordScriptError.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.RestoreFlowError.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.ShouldPublishVariables.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Method	void KNE.LuaDiagnosticsBindings.SuspendFlowError.init
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Action<NLua.LuaTable> KNE.LuaDiagnosticsBindings.ReceiveVariables
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Action<System.String, System.Int32, System.Int32, System.String, System.String> KNE.LuaDiagnosticsBindings.RecordScriptContext
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Action<System.String, System.Int32, System.String, System.String> KNE.LuaDiagnosticsBindings.RecordScriptError
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Action<System.String> KNE.LuaDiagnosticsBindings.RestoreFlowError
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Func<System.Boolean> KNE.LuaDiagnosticsBindings.ShouldPublishVariables
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Func<System.String, System.Boolean> KNE.LuaDiagnosticsBindings.ErrorSnapshotNeeded
+Scripting.Lua	KNE.LuaDiagnosticsBindings	Public	Property	System.Func<System.String> KNE.LuaDiagnosticsBindings.SuspendFlowError
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	KNE.LuaExecutionBudget.LuaExecutionBudget()
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	System.Boolean KNE.LuaExecutionBudget.ShouldStop()
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	System.Threading.CancellationToken KNE.LuaExecutionBudget.Token.get
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	System.TimeoutException KNE.LuaExecutionBudget.TranslateStop(System.Exception)
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	void KNE.LuaExecutionBudget.Begin(System.TimeSpan, System.Threading.CancellationToken)
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	void KNE.LuaExecutionBudget.Check()
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Method	void KNE.LuaExecutionBudget.ExcludeWait(System.Int64)
+Scripting.Lua	KNE.LuaExecutionBudget	Public	Property	System.Threading.CancellationToken KNE.LuaExecutionBudget.Token
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration KNE.LuaFunctionDeclaration.<Clone>$()
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	KNE.LuaFunctionDeclaration.LuaFunctionDeclaration(System.String, System.Int32)
 Scripting.Syntax	KNE.LuaFunctionDeclaration	Public	Method	System.Boolean KNE.LuaFunctionDeclaration.Equals(KNE.LuaFunctionDeclaration?)
@@ -2719,6 +2781,44 @@ Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32 KNE.LuaInd
 Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.Int32? KNE.LuaIndentation.ClosingColumns(System.String, System.Int32)
 Scripting.Syntax	KNE.LuaIndentation	Public	Method	static System.String KNE.LuaIndentation.ForNewLine(System.String, System.Int32)
 Scripting.Compiler	KNE.LuaLiteral	Public	Method	static System.String KNE.LuaLiteral.Quote(System.String)
+Scripting.Lua	KNE.LuaMachine	Public	Method	System.Boolean KNE.LuaMachine.Start(KNE.StoryProgram, System.Boolean, System.Boolean, System.Action<System.String>)
+Scripting.Lua	KNE.LuaMachine	Public	Method	T KNE.LuaMachine.Resume<T>(System.Func<KNE.LuaStoryEvent, NLua.LuaTable?, T>, System.Object?, System.Double, System.Boolean, System.String?)
+Scripting.Lua	KNE.LuaMachine	Public	Method	static KNE.LuaMachine KNE.LuaMachine.Create(System.Func<System.String, System.IDisposable?>?)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.BindFiles(System.Func<System.String, System.String>, System.Action<System.String, System.String>, System.Boolean)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.BindPlugins(KNE.LuaPluginsBindings, System.Boolean)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.BindScript(KNE.LuaDiagnosticsBindings, KNE.LuaDebuggerBindings, KNE.LuaScriptBindings, System.Boolean)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.DeclareSceneFunctions(KNE.StoryProgram, System.Threading.CancellationToken)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.Dispose()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InitializeScripts(KNE.StoryProgram, System.Action<System.String, System.Action>?)
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallBase()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallChoices()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallHook()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallLogic()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallNarrative()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallPluginApi()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallPlugins()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallScheduler()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallShaders()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.InstallTextInput()
+Scripting.Lua	KNE.LuaMachine	Public	Method	void KNE.LuaMachine.Preload(KNE.StoryProgram, System.Threading.CancellationToken)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	KNE.LuaPluginsBindings KNE.LuaPluginsBindings.<Clone>$()
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	KNE.LuaPluginsBindings.LuaPluginsBindings(System.Func<System.String, System.String, System.String[]>, System.Func<System.String, System.String, System.String>, System.Action)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	System.Action KNE.LuaPluginsBindings.MarkPluginFailure.get
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	System.Boolean KNE.LuaPluginsBindings.Equals(KNE.LuaPluginsBindings?)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	System.Func<System.String, System.String, System.String> KNE.LuaPluginsBindings.ExecuteCSharpPlugin.get
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	System.Func<System.String, System.String, System.String[]> KNE.LuaPluginsBindings.ReadPluginForLua.get
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	override System.Boolean KNE.LuaPluginsBindings.Equals(System.Object?)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	override System.Int32 KNE.LuaPluginsBindings.GetHashCode()
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	override System.String KNE.LuaPluginsBindings.ToString()
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	static System.Boolean KNE.LuaPluginsBindings.operator !=(KNE.LuaPluginsBindings?, KNE.LuaPluginsBindings?)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	static System.Boolean KNE.LuaPluginsBindings.operator ==(KNE.LuaPluginsBindings?, KNE.LuaPluginsBindings?)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	void KNE.LuaPluginsBindings.Deconstruct(out System.Func<System.String, System.String, System.String[]>, out System.Func<System.String, System.String, System.String>, out System.Action)
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	void KNE.LuaPluginsBindings.ExecuteCSharpPlugin.init
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	void KNE.LuaPluginsBindings.MarkPluginFailure.init
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Method	void KNE.LuaPluginsBindings.ReadPluginForLua.init
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Property	System.Action KNE.LuaPluginsBindings.MarkPluginFailure
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Property	System.Func<System.String, System.String, System.String> KNE.LuaPluginsBindings.ExecuteCSharpPlugin
+Scripting.Lua	KNE.LuaPluginsBindings	Public	Property	System.Func<System.String, System.String, System.String[]> KNE.LuaPluginsBindings.ReadPluginForLua
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.DialogueJournalSnapshot KNE.LuaRuntime.DialogueJournal.get
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.LuaRuntime.LuaRuntime(KNE.ProjectInfo, System.Action<System.String>, System.TimeSpan?, System.Boolean, System.Boolean, KNE.EditorPreviewSource?, System.Action<System.Text.Json.JsonElement>?, System.Boolean?, KNE.RuntimeDebugger?)
 Editor+Player	KNE.LuaRuntime	Public	Method	KNE.PreviewLocation? KNE.LuaRuntime.Location.get
@@ -2829,6 +2929,48 @@ Editor+Player	KNE.LuaRuntime	Public	Property	System.Boolean KNE.LuaRuntime.Trans
 Editor+Player	KNE.LuaRuntime	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.LuaRuntime.PluginScreens
 Editor+Player	KNE.LuaRuntime	Public	Property	System.Text.Json.JsonElement KNE.LuaRuntime.Variables
 Editor+Player	KNE.LuaRuntime	Public	Property	System.TimeSpan KNE.LuaRuntime.ExecutionLimit
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	KNE.LuaScriptBindings KNE.LuaScriptBindings.<Clone>$()
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	KNE.LuaScriptBindings.LuaScriptBindings(System.Action<System.String>, System.Func<System.Boolean>, System.Func<System.String, System.String[]>, System.Func<System.String, NLua.LuaTable, System.String>, System.Action<System.Boolean>, System.Func<System.String, System.String?, System.String>, System.Func<System.String, System.String[]>, System.Func<System.String, System.String>, System.Func<System.String, System.String, System.Boolean>, System.Func<System.String, System.Boolean>, System.Func<System.String, System.String[]>)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Action<System.Boolean> KNE.LuaScriptBindings.TransitionPending.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Action<System.String> KNE.LuaScriptBindings.PrintToUI.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Boolean KNE.LuaScriptBindings.Equals(KNE.LuaScriptBindings?)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.Boolean> KNE.LuaScriptBindings.ShouldStop.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, NLua.LuaTable, System.String> KNE.LuaScriptBindings.InvokeScriptApi.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.Boolean> KNE.LuaScriptBindings.TriggerOnceForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String, System.Boolean> KNE.LuaScriptBindings.TriggerMatchesForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String> KNE.LuaScriptBindings.ValidateTriggerForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String?, System.String> KNE.LuaScriptBindings.ValidateEndAction.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.SceneCodeForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.ShaderSourceForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.SubsystemCodeForLua.get
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	override System.Boolean KNE.LuaScriptBindings.Equals(System.Object?)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	override System.Int32 KNE.LuaScriptBindings.GetHashCode()
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	override System.String KNE.LuaScriptBindings.ToString()
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	static System.Boolean KNE.LuaScriptBindings.operator !=(KNE.LuaScriptBindings?, KNE.LuaScriptBindings?)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	static System.Boolean KNE.LuaScriptBindings.operator ==(KNE.LuaScriptBindings?, KNE.LuaScriptBindings?)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.Deconstruct(out System.Action<System.String>, out System.Func<System.Boolean>, out System.Func<System.String, System.String[]>, out System.Func<System.String, NLua.LuaTable, System.String>, out System.Action<System.Boolean>, out System.Func<System.String, System.String?, System.String>, out System.Func<System.String, System.String[]>, out System.Func<System.String, System.String>, out System.Func<System.String, System.String, System.Boolean>, out System.Func<System.String, System.Boolean>, out System.Func<System.String, System.String[]>)
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.InvokeScriptApi.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.PrintToUI.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.SceneCodeForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.ShaderSourceForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.ShouldStop.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.SubsystemCodeForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.TransitionPending.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.TriggerMatchesForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.TriggerOnceForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.ValidateEndAction.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Method	void KNE.LuaScriptBindings.ValidateTriggerForLua.init
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Action<System.Boolean> KNE.LuaScriptBindings.TransitionPending
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Action<System.String> KNE.LuaScriptBindings.PrintToUI
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.Boolean> KNE.LuaScriptBindings.ShouldStop
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, NLua.LuaTable, System.String> KNE.LuaScriptBindings.InvokeScriptApi
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.Boolean> KNE.LuaScriptBindings.TriggerOnceForLua
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String, System.Boolean> KNE.LuaScriptBindings.TriggerMatchesForLua
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String> KNE.LuaScriptBindings.ValidateTriggerForLua
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String?, System.String> KNE.LuaScriptBindings.ValidateEndAction
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.SceneCodeForLua
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.ShaderSourceForLua
+Scripting.Lua	KNE.LuaScriptBindings	Public	Property	System.Func<System.String, System.String[]> KNE.LuaScriptBindings.SubsystemCodeForLua
 Scripting.Syntax	KNE.LuaSource	Public	Method	static (System.String Executable, System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration> Functions, System.Boolean UsesFiles) KNE.LuaSource.InspectOpening(System.String)
 Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Boolean KNE.LuaSource.IsIdentifier(System.String)
 Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Boolean KNE.LuaSource.UsesFileSystem(System.String)
@@ -2836,6 +2978,57 @@ Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Collections.Generic.I
 Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaFunctionDeclaration> KNE.LuaSource.Functions(System.String)
 Scripting.Syntax	KNE.LuaSource	Public	Method	static System.Int32? KNE.LuaSource.FirstExecutableLine(System.String)
 Scripting.Syntax	KNE.LuaSource	Public	Method	static System.String KNE.LuaSource.Prepare(System.String)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	KNE.LuaStoryEvent.LuaStoryEvent()
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	KNE.LuaStoryEvent.LuaStoryEvent(System.String, System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>, System.String, System.Int32, System.String?, System.Int32?, System.String?, System.String?)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.Boolean KNE.LuaStoryEvent.Equals(KNE.LuaStoryEvent)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.Collections.Generic.IReadOnlyList<System.String> KNE.LuaStoryEvent.Options.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.Int32 KNE.LuaStoryEvent.Line.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.Int32? KNE.LuaStoryEvent.FunctionLine.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String KNE.LuaStoryEvent.File.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String KNE.LuaStoryEvent.Kind.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String KNE.LuaStoryEvent.Speaker.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String KNE.LuaStoryEvent.Text.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String? KNE.LuaStoryEvent.EndAction.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String? KNE.LuaStoryEvent.EndScreen.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	System.String? KNE.LuaStoryEvent.Node.get
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	override System.Boolean KNE.LuaStoryEvent.Equals(System.Object)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	override System.Int32 KNE.LuaStoryEvent.GetHashCode()
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	override System.String KNE.LuaStoryEvent.ToString()
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	static System.Boolean KNE.LuaStoryEvent.operator !=(KNE.LuaStoryEvent, KNE.LuaStoryEvent)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	static System.Boolean KNE.LuaStoryEvent.operator ==(KNE.LuaStoryEvent, KNE.LuaStoryEvent)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Deconstruct(out System.String, out System.String, out System.String, out System.Collections.Generic.IReadOnlyList<System.String>, out System.String, out System.Int32, out System.String?, out System.Int32?, out System.String?, out System.String?)
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.EndAction.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.EndScreen.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.File.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.FunctionLine.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Kind.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Line.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Node.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Options.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Speaker.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Method	void KNE.LuaStoryEvent.Text.init
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.Collections.Generic.IReadOnlyList<System.String> KNE.LuaStoryEvent.Options
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.Int32 KNE.LuaStoryEvent.Line
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.Int32? KNE.LuaStoryEvent.FunctionLine
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String KNE.LuaStoryEvent.File
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String KNE.LuaStoryEvent.Kind
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String KNE.LuaStoryEvent.Speaker
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String KNE.LuaStoryEvent.Text
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String? KNE.LuaStoryEvent.EndAction
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String? KNE.LuaStoryEvent.EndScreen
+Scripting.Lua	KNE.LuaStoryEvent	Public	Property	System.String? KNE.LuaStoryEvent.Node
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	KNE.LuaMachine? KNE.LuaStoryExecutor.Machine.get
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	KNE.LuaStoryExecutor.LuaStoryExecutor(KNE.LuaExecutionBudget, System.Action, System.Func<System.String>, System.Func<KNE.StoryAction, KNE.StoryExecutionMode, KNE.PluginInput?, System.Boolean>, System.Func<System.String, System.Text.Json.JsonElement, KNE.SystemReplayEntry>, System.Action)
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	KNE.SystemReplayEntry KNE.LuaStoryExecutor.CallSystem(System.String, System.Text.Json.JsonElement)
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	System.Boolean KNE.LuaStoryExecutor.Execute(KNE.StoryAction, KNE.StoryExecutionMode, KNE.PluginInput?)
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	System.Boolean KNE.LuaStoryExecutor.TimedOut.get
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	System.String KNE.LuaStoryExecutor.FrameSignature.get
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	void KNE.LuaStoryExecutor.Dispose()
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	void KNE.LuaStoryExecutor.Replace(KNE.LuaMachine)
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Method	void KNE.LuaStoryExecutor.Start()
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Property	KNE.LuaMachine? KNE.LuaStoryExecutor.Machine
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Property	System.Boolean KNE.LuaStoryExecutor.TimedOut
+Scripting.Lua	KNE.LuaStoryExecutor	Public	Property	System.String KNE.LuaStoryExecutor.FrameSignature
 Scripting.Syntax	KNE.LuaSyntax	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.LuaToken> KNE.LuaSyntax.Parse(System.String)
 Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Boolean KNE.LuaSystemFunctions.UsesFileSystem(System.String)
 Scripting.Syntax	KNE.LuaSystemFunctions	Public	Method	static System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> KNE.LuaSystemFunctions.NamesById.get
@@ -2881,6 +3074,9 @@ Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Number
 Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.Operator
 Scripting.Syntax	KNE.LuaTokenKind	Public	Field	KNE.LuaTokenKind.String
 Scripting.Syntax	KNE.LuaTokenKind	Public	Method	KNE.LuaTokenKind.LuaTokenKind()
+Scripting.Lua	KNE.LuaValues	Public	Method	static System.Object KNE.LuaValues.ReadState(NLua.LuaTable, System.Int32, System.Boolean)
+Scripting.Lua	KNE.LuaValues	Public	Method	static System.String KNE.LuaValues.LuaQuote(System.String)
+Scripting.Lua	KNE.LuaValues	Public	Method	static System.String KNE.LuaValues.StateLiteral(System.Text.Json.JsonElement)
 Editor+Player	KNE.MainWindow	Public	Method	KNE.MainWindow.MainWindow()
 Editor+Player	KNE.MainWindow	Public	Method	KNE.ProjectInfo? KNE.MainWindow.Project.get
 Editor+Player	KNE.MainWindow	Public	Method	System.Threading.Tasks.Task<System.String?> KNE.MainWindow.AnalyzeCurrentProjectAsync()
