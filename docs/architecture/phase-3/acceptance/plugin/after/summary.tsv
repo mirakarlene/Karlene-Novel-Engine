@@ -1,0 +1,49 @@
+fixture	role	cache	phase	metric	unit	n	min	median	max	spanPct	minRun	maxRun
+E	export	first	hook	player_private	MiB	5	7.7461	8.1133	8.1250	4.67	E-export-2-first	E-export-5-first
+E	export	first	hook	player_ws	MiB	5	26.9570	27.3477	27.3750	1.53	E-export-2-first	E-export-4-first
+E	export	first	hook	worker_private	MiB	5	7.6562	8.0742	8.0977	5.47	E-export-4-first	E-export-1-first
+E	export	first	hook	worker_ws	MiB	5	26.3008	26.6719	26.7344	1.63	E-export-3-first	E-export-1-first
+E	export	first	ipc	inspect_opening_exchange	ms	5	205.4987	207.6849	236.7052	15.03	E-export-4-first	E-export-2-first
+E	export	first	ipc	inspect_opening_worker	ms	5	46.0971	47.8979	60.3751	29.81	E-export-1-first	E-export-2-first
+E	export	first	ipc	prepare_opening_exchange	ms	5	826.0433	876.4321	896.0545	7.99	E-export-1-first	E-export-5-first
+E	export	first	ipc	prepare_opening_worker	ms	5	824.7261	875.4615	895.1038	8.04	E-export-1-first	E-export-5-first
+E	export	first	ipc	start_exchange	ms	5	60.1430	60.8253	69.6971	15.71	E-export-2-first	E-export-1-first
+E	export	first	ipc	start_worker	ms	5	49.4983	49.7363	59.3410	19.79	E-export-5-first	E-export-1-first
+E	export	first	latency	process_line	ms	5	2759.1088	2862.2813	2942.4323	6.40	E-export-4-first	E-export-1-first
+E	export	first	latency	process_visible	ms	5	2700.6830	2797.8401	2870.3383	6.06	E-export-4-first	E-export-1-first
+E	export	first	line	player_dedicated	MiB	5	60.3906	60.3906	60.3906	0.00	E-export-1-first	E-export-5-first
+E	export	first	line	player_private	MiB	5	222.0586	222.1875	226.5391	2.02	E-export-5-first	E-export-4-first
+E	export	first	line	player_shared	MiB	5	6.0000	6.0000	6.1250	2.08	E-export-1-first	E-export-5-first
+E	export	first	line	player_ws	MiB	5	232.0195	233.1914	234.1289	0.90	E-export-5-first	E-export-2-first
+E	export	first	line	worker_private	MiB	5	86.2070	86.3125	86.6133	0.47	E-export-3-first	E-export-5-first
+E	export	first	line	worker_ws	MiB	5	157.6680	157.8789	158.1172	0.28	E-export-4-first	E-export-2-first
+E	export	first	startupLog	player_roslyn	ms	5	588.0000	632.0000	758.0000	26.90	E-export-4-first	E-export-1-first
+E	export	first	startupLog	worker_roslyn	ms	5	616.0000	666.0000	696.0000	12.01	E-export-1-first	E-export-2-first
+E	export	first	workerThroughLastRequest	worker_allocated	MiB	5	26.5223	26.5967	26.6245	0.38	E-export-4-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_gen0	collections	5	1.0000	1.0000	1.0000	0.00	E-export-1-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		E-export-1-first	E-export-5-first
+E	export	first	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		E-export-1-first	E-export-5-first
+E	export	repeat	hook	player_private	MiB	5	8.0703	8.0938	8.2188	1.83	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	hook	player_ws	MiB	5	26.6758	26.7031	26.7461	0.26	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	hook	worker_private	MiB	5	7.6992	8.0781	8.0938	4.88	E-export-4-repeat	E-export-3-repeat
+E	export	repeat	hook	worker_ws	MiB	5	26.3477	26.7070	26.7305	1.43	E-export-4-repeat	E-export-1-repeat
+E	export	repeat	ipc	inspect_opening_exchange	ms	5	181.5341	183.4192	200.0879	10.12	E-export-5-repeat	E-export-1-repeat
+E	export	repeat	ipc	inspect_opening_worker	ms	5	41.8913	43.8210	45.2157	7.59	E-export-4-repeat	E-export-1-repeat
+E	export	repeat	ipc	prepare_opening_exchange	ms	5	744.2637	761.3811	926.7526	23.97	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	ipc	prepare_opening_worker	ms	5	743.4165	760.4735	925.8371	23.99	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	ipc	start_exchange	ms	5	59.9486	62.6300	69.7046	15.58	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	ipc	start_worker	ms	5	50.0322	52.1001	59.5456	18.26	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	latency	process_line	ms	5	2536.2109	2578.7929	2978.4875	17.15	E-export-4-repeat	E-export-3-repeat
+E	export	repeat	latency	process_visible	ms	5	2480.2249	2524.7841	2903.8591	16.78	E-export-4-repeat	E-export-3-repeat
+E	export	repeat	line	player_dedicated	MiB	5	60.3906	60.3906	60.3906	0.00	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	line	player_private	MiB	5	220.9688	222.0586	223.1914	1.00	E-export-5-repeat	E-export-2-repeat
+E	export	repeat	line	player_shared	MiB	5	6.0000	6.0000	6.0000	0.00	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	line	player_ws	MiB	5	230.0820	230.7617	233.0234	1.27	E-export-5-repeat	E-export-4-repeat
+E	export	repeat	line	worker_private	MiB	5	86.3047	86.6133	86.8125	0.59	E-export-1-repeat	E-export-3-repeat
+E	export	repeat	line	worker_ws	MiB	5	157.8555	158.1172	158.5898	0.46	E-export-4-repeat	E-export-3-repeat
+E	export	repeat	startupLog	player_roslyn	ms	5	599.0000	648.0000	792.0000	29.78	E-export-2-repeat	E-export-3-repeat
+E	export	repeat	startupLog	worker_roslyn	ms	5	584.0000	599.0000	762.0000	29.72	E-export-5-repeat	E-export-3-repeat
+E	export	repeat	workerThroughLastRequest	worker_allocated	MiB	5	26.5971	26.6229	26.6513	0.20	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen0	collections	5	1.0000	1.0000	1.0000	0.00	E-export-1-repeat	E-export-5-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen1	collections	5	0.0000	0.0000	0.0000		E-export-1-repeat	E-export-5-repeat
+E	export	repeat	workerThroughLastRequest	worker_gen2	collections	5	0.0000	0.0000	0.0000		E-export-1-repeat	E-export-5-repeat

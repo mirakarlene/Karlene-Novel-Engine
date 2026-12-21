@@ -449,11 +449,11 @@ Editor+Player	KNE.PluginMedia	KNE.Diagnostics	KNE.StartupTrace	Runtime/Plugins/P
 Editor+Player	KNE.PluginMetadata	KNE.Core	KNE.PathSafety	Runtime/Plugins/PluginMetadata.cs:53
 Editor+Player	KNE.PluginTemplates	KNE.Core	KNE.PathSafety	Runtime/Plugins/PluginTemplates.cs:25
 Editor+Player	KNE.PluginTestSession	KNE.Core	KNE.PathSafety	Editor/Testing/PluginTestSession.cs:16
-Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.RuntimeProfile	Runtime/Worker/ProcessGameSession.cs:326
-Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.RuntimeProfile.Timing	Runtime/Worker/ProcessGameSession.cs:326
-Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupScope	Runtime/Worker/ProcessGameSession.cs:327
-Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupTiming	Runtime/Worker/ProcessGameSession.cs:356
-Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupTrace	Runtime/Worker/ProcessGameSession.cs:330
+Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.RuntimeProfile	Runtime/Worker/ProcessGameSession.cs:324
+Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.RuntimeProfile.Timing	Runtime/Worker/ProcessGameSession.cs:324
+Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupScope	Runtime/Worker/ProcessGameSession.cs:325
+Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupTiming	Runtime/Worker/ProcessGameSession.cs:354
+Editor+Player	KNE.ProcessGameSession	KNE.Diagnostics	KNE.StartupTrace	Runtime/Worker/ProcessGameSession.cs:328
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Contracts	KNE.ChoiceOptionState	Runtime/Worker/ProcessGameSession.cs:149
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Contracts	KNE.DialogueJournalSnapshot	Runtime/Worker/ProcessGameSession.cs:38
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Contracts	KNE.PluginInput	Runtime/Worker/ProcessGameSession.cs:140
@@ -463,7 +463,7 @@ Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.SystemCall	Runtime/Work
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.SystemReply	Runtime/Worker/ProcessGameSession.cs:47
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerClient	Runtime/Worker/ProcessGameSession.cs:33
 Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Runtime/Worker/ProcessGameSession.cs:127
-Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Runtime/Worker/ProcessGameSession.cs:304
+Editor+Player	KNE.ProcessGameSession	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Runtime/Worker/ProcessGameSession.cs:302
 Editor+Player	KNE.ProjectAnalysisResult	KNE.Runtime.Contracts	KNE.FrameIdentity	Analysis/ProjectAnalyzer.cs:48
 Editor+Player	KNE.ProjectAnalyzer	KNE.Analysis	KNE.Analysis.AnalysisFinding	Analysis/ProjectAnalyzer.cs:81
 Editor+Player	KNE.ProjectAnalyzer	KNE.Analysis	KNE.Analysis.AnalysisReport	Analysis/ProjectAnalyzer.cs:70
@@ -1329,10 +1329,10 @@ Tests	KNE.Tests.Phase3.ProgramPreparationTests	KNE.Scripting.Graph	KNE.GraphDocu
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.Persistence	KNE.PersistentGameStore	Phase3/PublicSessionTests.cs:81
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.Runtime.Ipc	KNE.SystemCall	Phase3/PublicSessionTests.cs:29
 Tests	KNE.Tests.Phase3.PublicSessionTests	KNE.Runtime.Ipc	KNE.SystemReply	Phase3/PublicSessionTests.cs:30
-Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Projects	KNE.EntryPoints	Phase3/SessionCompositionTests.cs:75
-Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Projects	KNE.ProjectConfiguration	Phase3/SessionCompositionTests.cs:75
-Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Runtime.Ipc	KNE.SystemCall	Phase3/SessionCompositionTests.cs:138
-Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Runtime.Ipc	KNE.SystemReply	Phase3/SessionCompositionTests.cs:138
+Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Projects	KNE.EntryPoints	Phase3/SessionCompositionTests.cs:116
+Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Projects	KNE.ProjectConfiguration	Phase3/SessionCompositionTests.cs:116
+Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Runtime.Ipc	KNE.SystemCall	Phase3/SessionCompositionTests.cs:179
+Tests	KNE.Tests.Phase3.SessionCompositionTests	KNE.Runtime.Ipc	KNE.SystemReply	Phase3/SessionCompositionTests.cs:179
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.Runtime.Contracts	KNE.DialogueJournalSnapshot	Phase3/SessionMeasurements.cs:113
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase3/SessionMeasurements.cs:43
 Tests	KNE.Tests.Phase3.SessionMeasurements	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase3/SessionMeasurements.cs:43

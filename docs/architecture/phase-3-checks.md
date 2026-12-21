@@ -2,6 +2,8 @@
 
 [Порядок переноса](phase-3.md) · [Контрольные проекты](compatibility.md) · [Проверки этапа 2](phase-2-checks.md)
 
+[Итоги 3.9](phase-3-results.md) · [Парные замеры](phase-3/acceptance/start/commands.tsv) · [Окна A–E](phase-3/acceptance/hosts/paired.tsv)
+
 ## Исходная проверка перед этапом 3.0
 
 Результаты новых маршрутов и измерений приведены в [отчёте 3.0](session-baseline.md).
