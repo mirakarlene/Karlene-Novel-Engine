@@ -42,6 +42,17 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Projects.dll")]
+    [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj")]
+    [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj")]
+    [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../Other/KNE.Runtime.Contracts.csproj")]
+    [InlineData("KNE.Runtime.Presentation", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Runtime.Presentation", "PackageReference", "Microsoft.CodeAnalysis.CSharp")]
+    [InlineData("KNE.Runtime.Presentation", "PackageReference", "NLua")]
+    [InlineData("KNE.Runtime.Presentation", "PackageReference", "Veldrid")]
+    [InlineData("KNE.Runtime.Presentation", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Runtime.Presentation", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Runtime.Ipc", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
@@ -148,9 +159,22 @@ public sealed partial class ProjectBuildTests
         Assert.Contains(Path.GetFileName(value), error.Message);
     }
 
+    [Fact]
+    public async Task PresentationRejectsDesktopTarget()
+    {
+        using var fixture = new TempProject();
+        string directory = ExtractLibrary(fixture, "KNE.Runtime.Presentation");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        var error = await Assert.ThrowsAsync<IOException>(() => GameBuildExporter.RunToolAsync("dotnet",
+            ["msbuild", "KNE.Runtime.Presentation.csproj", "-t:CheckKneFoundationDependencies",
+                "-p:TargetFramework=net11.0-windows", "-nr:false", "-v:q"], directory, null, timeout.Token));
+        Assert.Contains("KNE1201", error.Message);
+    }
+
     [Theory]
     [InlineData("KNE.Scripting.Lua")]
     [InlineData("KNE.Persistence")]
+    [InlineData("KNE.Runtime.Presentation")]
     [InlineData("KNE.Runtime.Ipc")]
     [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
@@ -168,6 +192,14 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        if (module == "KNE.Runtime.Presentation")
+        {
+            foreach (string route in new[] { "A", "B" })
+                File.Copy(Path.Combine(Phase3.SessionTrace.DirectoryPath, "Baseline", route + ".json"),
+                    Path.Combine(consumer, "worker-" + route + ".json"));
+            foreach (string file in new[] { "A.json", "B.json", "timer.json", "PresentationReceiver.cs" })
+                File.WriteAllText(Path.Combine(consumer, file), Phase4.ShellTrace.Read(file));
+        }
         if (module == "KNE.Scripting.Lua")
         {
             // Freeze real Lua, KRL and compiled graph chunks before crossing
@@ -207,6 +239,7 @@ public sealed partial class ProjectBuildTests
             """);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
         {
+            "KNE.Runtime.Presentation" => Phase4.ShellTrace.Read("PresentationConsole.cs.txt"),
             "KNE.Runtime.Ipc" => """
             using KNE;
             using static KNE.WorkerProtocol<string, string, string, string, string>;

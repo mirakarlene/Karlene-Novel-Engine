@@ -26,6 +26,7 @@ $required = @{
         'Phase3.SessionCompositionTests'
         'Phase4.LaunchTests'
         'Phase4.PresentationTests'
+        'Phase4.ReceiverTests'
         'Phase4.OverlayTests.E_ScreenOrder'
         'Phase4.ShellPluginTests.E_SourceAndBinary'
         'Phase4.DivergenceTests.FirstDivergence'
@@ -120,6 +121,7 @@ try {
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
                 '\.SessionCompositionTests$' { 5 }
                 '\.PresentationTests$' { 4 }
+                '\.ReceiverTests$' { 6 }
                 '\.LaunchTests$' { 10 }
                 '\.FirstDivergence$' { 4 }
                 '\.PlayerSessionTests\.$' { 14 }

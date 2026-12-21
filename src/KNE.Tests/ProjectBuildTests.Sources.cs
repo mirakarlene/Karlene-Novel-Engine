@@ -37,6 +37,10 @@ public sealed partial class ProjectBuildTests
             using var runtimeFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Core.dll"));
             var runtime = loader.LoadFromStream(runtimeFile);
             Assert.Contains(runtime.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
+            using var presentationFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Presentation.dll"));
+            var presentation = loader.LoadFromStream(presentationFile);
+            Assert.Equal(["KNE.Runtime.Contracts"], presentation.GetReferencedAssemblies()
+                .Where(reference => reference.Name!.StartsWith("KNE.", StringComparison.Ordinal)).Select(reference => reference.Name));
             using var ipcFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Ipc.dll"));
             var ipc = loader.LoadFromStream(ipcFile);
             Assert.Equal(["KNE.Runtime.Contracts"], ipc.GetReferencedAssemblies()
@@ -114,6 +118,7 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj", "src/KNE.Runtime.Presentation/RuntimePresenter.cs",
             "src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj", "src/KNE.Runtime.Ipc/BoundedLineReader.cs",
             "src/KNE.Runtime.Ipc/WorkerClient.cs", "src/KNE.Runtime.Ipc/WorkerServer.cs",
             "src/KNE.Runtime.Ipc/WorkerProtocol.cs", "src/KNE/Runtime/Worker/WorkerProtocolTypes.cs",

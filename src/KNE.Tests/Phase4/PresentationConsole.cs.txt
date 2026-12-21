@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Text.Json;
+using KNE;
+using KNE.Tests.Phase4;
+
+// Compiled as a net11.0 executable from the exported sources. The worker traces
+// supply inputs. The independent WPF traces supply the display expectations.
+static JsonElement Expected(string file, string action) =>
+    JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText(file + ".json"))!
+        .Single(row => row.GetProperty("Action").GetString() == action).GetProperty("Observed");
+
+static void Check(bool value, string action)
+{
+    if (!value) throw new InvalidDataException(action);
+}
+
+var target = new RuntimePresenter();
+PresentedState? retained = null;
+for (int run = 0; run < 2; run++)
+{
+    // Opening inspection/preparation have no portable command. Replay just
+    // the two confirmed turns of each worker generation.
+    var a = new RecordedSession("A", run == 0 ? [3, 4] : [6, 7]);
+    await using var player = new PresentationReceiver(a, target);
+    var first = (await player.Execute(new SessionCommand.Start()))!.Value;
+    var start = Expected("A", run == 0 ? "start" : "restart");
+    Check(first.State.Generation == run + 1 && first.State.ShowDialogue &&
+        first.State.Snapshot.Story.Text == start.GetProperty("Text").GetString() &&
+        first.State.Snapshot.Visuals.AudioChannels.IsEmpty, "A/start");
+    retained ??= first.State;
+    var end = (await player.Execute(new SessionCommand.Advance()))!.Value;
+    Check(end.State.ReturnToMenu && !end.State.ShowDialogue && end.Effects == PresentationEffects.Clear, "A/return");
+}
+Check(retained!.Snapshot.Story.Text == Expected("A", "return").GetProperty("Retained").GetString(), "A/retained");
+
+var b = new RecordedSession("B", [1, 3, 5, 7, 9, 11, 19, 23, 25, 27]);
+var initial = b.Initial;
+await using (var player = new PresentationReceiver(b, target))
+{
+    var first = (await player.Restore(initial))!.Value.State;
+    var choice = Expected("B", "choice");
+    var buttons = choice.GetProperty("Applied");
+    Check(first.ShowDialogue && first.Answers.Length == buttons.GetArrayLength() && first.Snapshot.Story.ChoicePlacement == null &&
+        first.Snapshot.Story.ChoiceTextAlignment == null, "B/choice");
+    foreach (var answer in first.Answers)
+    {
+        var row = buttons[answer.Index - 1];
+        Check(answer.Select()!.Option == row.GetProperty("Tag").GetInt32() &&
+            answer.Option.Text == row.GetProperty("Text").GetString() &&
+            answer.Option.IsEnabled == row.GetProperty("IsEnabled").GetBoolean(), "B/answer");
+    }
+    void Timer(PresentedState state, string action)
+    {
+        var expected = Expected("timer", action);
+        var story = state.Snapshot.Story;
+        Check(story.Text == expected.GetProperty("Text").GetString() &&
+            story.Kind == expected.GetProperty("Kind").GetString() &&
+            story.ChoiceTimer?.RemainingSeconds == expected.GetProperty("Remaining").Deserialize<double?>() &&
+            state.Answers.Length == expected.GetProperty("Options").GetInt32(), action);
+    }
+    Timer(first, "restore");
+    var tick = (await player.Execute(new SessionCommand.Tick(1.75)))!.Value.State;
+    Timer(tick, "tick 1.75");
+    Check(first.Answers == tick.Answers, "B/retained buttons");
+    var input = (await player.Execute(new SessionCommand.Tick(.25)))!.Value;
+    Timer(input.State, "tick 0.25");
+    Check(input.State.ShowInput && input.Effects.HasFlag(PresentationEffects.FocusInput), "B/focus");
+    var rollback = await player.Checkpoint(rollback: true);
+    var reply = (await player.Execute(new SessionCommand.Submit("Мира")))!.Value.State;
+    var save = await player.Checkpoint(rollback: false);
+    Check(save.Frame.Text == reply.Snapshot.Story.Text && save.Frame.Text == "Lua:2:Мира", "B/save");
+    Check((await player.Restore(rollback))!.Value.State.ShowInput, "B/rollback");
+    var manual = (await player.Restore(initial))!.Value.State;
+    var chosen = (await player.Execute(manual.Answers[0].Select()!))!.Value.State;
+    Check(chosen.ShowInput && chosen.Snapshot.Story.Kind == Expected("B", "choose").GetProperty("Kind").GetString(), "B/manual");
+    Check((await player.Execute(new SessionCommand.Submit("Аня")))!.Value.State.Snapshot.Story.Text == "Lua:1:Аня", "B/submit");
+    retained = first;
+}
+Check(retained.Snapshot.Variables.GetProperty("Globals").GetProperty("state").GetProperty("roll").GetInt32() == 842 &&
+    retained.Snapshot.Story.ChoiceTimer!.RemainingSeconds == 2 && retained.Answers[0].Option.Text == "", "B/retained");
+Check(!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or "PresentationFramework" or "NLua"), "host leak");
+Console.WriteLine(typeof(RuntimePresenter).Assembly.GetName().Name);
+
+sealed class RecordedSession(string route, int[] steps) : IRuntimeSession
+{
+    private readonly JsonElement[] rows = JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText("worker-" + route + ".json"))!;
+    private int index;
+    private JsonElement Next => rows[steps[index] - 1].GetProperty("Observation");
+    public SessionCheckpoint Initial => Next[0].GetProperty("Checkpoint").Deserialize<SessionCheckpoint>()!;
+    public RuntimeSnapshot Snapshot { get; private set; } = null!;
+
+    private JsonElement Read(string command)
+    {
+        var messages = Next;
+        if (messages[0].GetProperty("Command").GetString() != command)
+            throw new InvalidDataException($"{route}/{steps[index]} expected {command}");
+        index++;
+        var result = messages[messages.GetArrayLength() - 1];
+        if (result.GetProperty("Type").GetString() != "result") throw new InvalidDataException(command);
+        return result;
+    }
+
+    private Task Publish(string command)
+    {
+        var result = Read(command);
+        Snapshot = result.GetProperty("Snapshot").Deserialize<RuntimeSnapshot>()! with
+        {
+            DialogueJournal = result.TryGetProperty("DialogueJournal", out var journal)
+                ? journal.Deserialize<DialogueJournalSnapshot>() : Snapshot?.DialogueJournal
+        };
+        return Task.CompletedTask;
+    }
+
+    public Task ExecuteAsync(SessionCommand command, CancellationToken token)
+    {
+        var request = Next[0];
+        return command switch
+        {
+            SessionCommand.Start => Publish("start"),
+            SessionCommand.Advance => Publish("advance"),
+            SessionCommand.Tick tick when tick.Seconds == request.GetProperty("Seconds").GetDouble() => Publish("tick"),
+            SessionCommand.Choose choice when choice.Option == request.GetProperty("Option").GetInt32() => Publish("choose"),
+            SessionCommand.Submit input when !input.Cancel && input.Text == request.GetProperty("Text").GetString() => Publish("input"),
+            _ => throw new InvalidDataException(command.ToString())
+        };
+    }
+
+    public Task RestoreAsync(SessionCheckpoint checkpoint, CancellationToken token)
+    {
+        if (checkpoint.Seed != Initial.Seed || checkpoint.Frame.Kind != Initial.Frame.Kind ||
+            !JsonElement.DeepEquals(checkpoint.State, Initial.State)) throw new InvalidDataException("restore");
+        return Publish("restore");
+    }
+
+    private Task<SessionCheckpoint> ReadCheckpoint(string command) =>
+        Task.FromResult(Read(command).GetProperty("Checkpoint").Deserialize<SessionCheckpoint>()!);
+
+    public Task<SessionCheckpoint> CaptureCheckpointAsync(CancellationToken token) => ReadCheckpoint("capture");
+    public Task<SessionCheckpoint> GetCheckpointAsync(CancellationToken token) => ReadCheckpoint("checkpoint");
+
+    public ValueTask DisposeAsync()
+    {
+        if (index != steps.Length) throw new InvalidDataException("Incomplete replay");
+        return ValueTask.CompletedTask;
+    }
+}
