@@ -26,6 +26,9 @@ Player	src/KNE.Diagnostics/RuntimeProfile.cs
 Player	src/KNE.Diagnostics/StartupTiming.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
+Player	src/KNE.Runtime.Contracts/FrameIdentity.cs
+Player	src/KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj
+Player	src/KNE.Runtime.Contracts/StoryAction.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs

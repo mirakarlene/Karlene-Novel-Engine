@@ -9,6 +9,7 @@ Player	Game	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Player	Game	KNE.EntryPoints	KNE.Projects
 Player	Game	KNE.ExposedShaderParameter	KNE.Shaders.Compiler
 Player	Game	KNE.FormulaStep	KNE.Scripting.Graph
+Player	Game	KNE.FrameIdentity	KNE.Runtime.Contracts
 Player	Game	KNE.GameInfo	KNE.Projects
 Player	Game	KNE.InlineText	KNE.Scripting.Syntax
 Player	Game	KNE.InlineTextDocument	KNE.Scripting.Syntax
@@ -39,6 +40,7 @@ Player	Game	KNE.ScriptNodeKind	KNE.Scripting.Graph
 Player	Game	KNE.ScriptValueKind	KNE.Scripting.Graph
 Player	Game	KNE.ShaderConnection	KNE.Scripting.Graph
 Player	Game	KNE.ShaderNodeSettings	KNE.Scripting.Graph
+Player	Game	KNE.StoryAction	KNE.Runtime.Contracts
 Player	Game	KNE.TextInputSettings	KNE.Scripting.Graph
 Player	Game	KNE.TextInputValidationMode	KNE.Scripting.Graph
 Player	Game	KNE.WeightedNumber	KNE.Scripting.Graph
@@ -53,6 +55,7 @@ Editor	KNE	KNE.ChoiceTextAlignment	KNE.Scripting.Graph
 Editor	KNE	KNE.EntryPoints	KNE.Projects
 Editor	KNE	KNE.ExposedShaderParameter	KNE.Shaders.Compiler
 Editor	KNE	KNE.FormulaStep	KNE.Scripting.Graph
+Editor	KNE	KNE.FrameIdentity	KNE.Runtime.Contracts
 Editor	KNE	KNE.GameInfo	KNE.Projects
 Editor	KNE	KNE.InlineText	KNE.Scripting.Syntax
 Editor	KNE	KNE.InlineTextDocument	KNE.Scripting.Syntax
@@ -83,6 +86,7 @@ Editor	KNE	KNE.ScriptNodeKind	KNE.Scripting.Graph
 Editor	KNE	KNE.ScriptValueKind	KNE.Scripting.Graph
 Editor	KNE	KNE.ShaderConnection	KNE.Scripting.Graph
 Editor	KNE	KNE.ShaderNodeSettings	KNE.Scripting.Graph
+Editor	KNE	KNE.StoryAction	KNE.Runtime.Contracts
 Editor	KNE	KNE.TextInputSettings	KNE.Scripting.Graph
 Editor	KNE	KNE.TextInputValidationMode	KNE.Scripting.Graph
 Editor	KNE	KNE.WeightedNumber	KNE.Scripting.Graph

@@ -142,7 +142,6 @@ Player	Game	Runtime	KNE.DialogueJournalSnapshot
 Player	Game	Runtime	KNE.DialogueReveal
 Player	Game	Runtime	KNE.FrameCatalog
 Player	Game	Runtime	KNE.FrameEntry
-Player	Game	Runtime	KNE.FrameIdentity
 Player	Game	Runtime	KNE.GameCheckpoint
 Player	Game	Runtime	KNE.GameErrorReport
 Player	Game	Runtime	KNE.GameFunction
@@ -190,7 +189,6 @@ Player	Game	Runtime	KNE.SceneVisuals
 Player	Game	Runtime	KNE.SceneWatermark
 Player	Game	Runtime	KNE.StartupScript
 Player	Game	Runtime	KNE.StartupScripts
-Player	Game	Runtime	KNE.StoryAction
 Player	Game	Runtime	KNE.StoryFrame
 Player	Game	Runtime	KNE.SystemReplayEntry
 Player	Game	Runtime	KNE.TextEffectSettings
@@ -341,7 +339,6 @@ Editor	KNE	Runtime	KNE.DialogueJournalSnapshot
 Editor	KNE	Runtime	KNE.DialogueReveal
 Editor	KNE	Runtime	KNE.FrameCatalog
 Editor	KNE	Runtime	KNE.FrameEntry
-Editor	KNE	Runtime	KNE.FrameIdentity
 Editor	KNE	Runtime	KNE.GameCheckpoint
 Editor	KNE	Runtime	KNE.GameErrorReport
 Editor	KNE	Runtime	KNE.GameFunction
@@ -389,7 +386,6 @@ Editor	KNE	Runtime	KNE.SceneVisuals
 Editor	KNE	Runtime	KNE.SceneWatermark
 Editor	KNE	Runtime	KNE.StartupScript
 Editor	KNE	Runtime	KNE.StartupScripts
-Editor	KNE	Runtime	KNE.StoryAction
 Editor	KNE	Runtime	KNE.StoryFrame
 Editor	KNE	Runtime	KNE.SystemReplayEntry
 Editor	KNE	Runtime	KNE.TextEffectSettings
@@ -428,6 +424,8 @@ KNE.Projects	KNE.Projects	KNE.Projects	KNE.GameInfo
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectConfiguration
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectMetadata
+Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.FrameIdentity
+Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.StoryAction
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral

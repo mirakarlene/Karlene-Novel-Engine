@@ -509,7 +509,6 @@ Editor+Player	Runtime	KNE.FrameCatalog.Candidate	Private	-	Runtime/Diagnostics/F
 Editor+Player	Runtime	KNE.FrameCatalog.Registry	Private	-	Runtime/Diagnostics/FrameCatalog.cs
 Editor+Player	Runtime	KNE.FrameCatalog.TextCall	Private	-	Runtime/Diagnostics/FrameCatalog.cs
 Editor+Player	Runtime	KNE.FrameEntry	Public	-	Runtime/Diagnostics/FrameCatalog.cs
-Editor+Player	Runtime	KNE.FrameIdentity	Public	-	Runtime/Diagnostics/FrameCatalog.cs
 Editor+Player	Runtime	KNE.GameAutosavePolicy	Internal	-	Runtime/State/GameRollbackHistory.cs
 Editor+Player	Runtime	KNE.GameCheckpoint	Public	-	Runtime/State/GameCheckpoint.cs
 Editor+Player	Runtime	KNE.GameCrashReports	Internal	yes	Runtime/Diagnostics/GameCrashReports.cs
@@ -620,7 +619,6 @@ Editor+Player	Runtime	KNE.ScriptProtection	Internal	-	Runtime/ScriptProtection.c
 Editor+Player	Runtime	KNE.SessionSnapshot	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.StartupScript	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StartupScripts	Public	-	Runtime/StartupScripts.cs
-Editor+Player	Runtime	KNE.StoryAction	Public	-	Runtime/State/GameCheckpoint.cs
 Editor+Player	Runtime	KNE.StoryFrame	Public	-	Runtime/Narrative/StoryFrame.cs
 Editor+Player	Runtime	KNE.SystemCall	Internal	-	Runtime/State/GameSystemServices.cs
 Editor+Player	Runtime	KNE.SystemReplayEntry	Public	-	Runtime/State/GameSystemServices.cs
@@ -633,6 +631,8 @@ Editor+Player	Runtime	KNE.VisualMotion	Public	-	Runtime/State/SceneVisuals.cs
 Editor+Player	Runtime	KNE.WorkerDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.WorkerMessage	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.WorkerRequest	Internal	-	Runtime/Worker/LuaWorker.cs
+Runtime.Contracts	Runtime.Contracts	KNE.FrameIdentity	Public	-	FrameIdentity.cs
+Runtime.Contracts	Runtime.Contracts	KNE.StoryAction	Public	-	StoryAction.cs
 Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	Internal	-	LuaCommentAnchors.cs

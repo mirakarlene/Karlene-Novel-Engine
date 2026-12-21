@@ -187,6 +187,7 @@ Tests	FileBrowserOperationsTests.cs
 Tests	FlowAnchorTests.cs
 Tests	FlowAuthoringUiTests.cs
 Tests	FlowsAndTriggersTests.cs
+Runtime.Contracts	FrameIdentity.cs
 Tests	FrameIdentityTests.cs
 Tests	FunctionTransitionTests.cs
 Tests	GameAudioPlayerTests.cs
@@ -556,6 +557,7 @@ Tests	StartupScriptsTests.cs
 Diagnostics	StartupTiming.cs
 Tests	StateArrayTests.cs
 Scripting.Graph	StateValueRules.cs
+Runtime.Contracts	StoryAction.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs

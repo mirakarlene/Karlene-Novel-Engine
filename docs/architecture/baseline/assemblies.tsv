@@ -7,6 +7,7 @@ Editor+Player+Tests	KNE.Assets	1.0.0.0
 Assets+Editor+Player+Tests	KNE.Core	1.0.0.0
 Editor+Player+Tests	KNE.Diagnostics	1.0.0.0
 Editor+Player+Tests	KNE.Projects	1.0.0.0
+Editor+Player+Tests	KNE.Runtime.Contracts	1.0.0.0
 Editor+Player+Tests	KNE.Scripting.Compiler	1.0.0.0
 Editor+KNE.Analysis+Player+Scripting.Compiler+Shaders.Compiler+Tests	KNE.Scripting.Graph	1.0.0.0
 Editor+KNE.Analysis+Player+Scripting.Compiler+Scripting.Graph+Tests	KNE.Scripting.Syntax	1.0.0.0
@@ -31,7 +32,7 @@ Editor+Player	SharpGen.Runtime	2.0.0.0
 Editor+Player	Silk.NET.Core	2.23.0.0
 Editor+Player	Silk.NET.OpenGL	2.23.0.0
 Editor+Player	SkiaSharp	3.119.0.0
-Diagnostics+Editor+KNE.Analysis+KNE.Projects+Player+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Shaders.Compiler+Tests	System.Collections	11.0.0.0
+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Player+Runtime.Contracts+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Shaders.Compiler+Tests	System.Collections	11.0.0.0
 Editor+Player+Tests	System.Collections.Concurrent	11.0.0.0
 Editor+Player	System.Collections.Immutable	11.0.0.0
 Editor+Player	System.ComponentModel	11.0.0.0
@@ -57,7 +58,7 @@ Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
-Assets+Core+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Player+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Shaders.Compiler+Tests	System.Runtime	11.0.0.0
+Assets+Core+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Player+Runtime.Contracts+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Shaders.Compiler+Tests	System.Runtime	11.0.0.0
 Editor+Player+Scripting.Compiler+Scripting.Graph+Shaders.Compiler+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0

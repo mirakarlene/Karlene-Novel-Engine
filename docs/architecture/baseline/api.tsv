@@ -1371,27 +1371,27 @@ Editor+Player	KNE.FrameEntry	Public	Property	System.String KNE.FrameEntry.File
 Editor+Player	KNE.FrameEntry	Public	Property	System.String KNE.FrameEntry.Function
 Editor+Player	KNE.FrameEntry	Public	Property	System.String KNE.FrameEntry.Key
 Editor+Player	KNE.FrameEntry	Public	Property	System.String? KNE.FrameEntry.NodeId
-Editor+Player	KNE.FrameIdentity	Public	Method	KNE.FrameIdentity KNE.FrameIdentity.<Clone>$()
-Editor+Player	KNE.FrameIdentity	Public	Method	KNE.FrameIdentity.FrameIdentity(System.String, System.Int32, System.Int32, System.String)
-Editor+Player	KNE.FrameIdentity	Public	Method	System.Boolean KNE.FrameIdentity.Equals(KNE.FrameIdentity?)
-Editor+Player	KNE.FrameIdentity	Public	Method	System.Int32 KNE.FrameIdentity.GlobalFrameId.get
-Editor+Player	KNE.FrameIdentity	Public	Method	System.Int32 KNE.FrameIdentity.SceneFrameId.get
-Editor+Player	KNE.FrameIdentity	Public	Method	System.String KNE.FrameIdentity.BlockId.get
-Editor+Player	KNE.FrameIdentity	Public	Method	System.String KNE.FrameIdentity.Scene.get
-Editor+Player	KNE.FrameIdentity	Public	Method	override System.Boolean KNE.FrameIdentity.Equals(System.Object?)
-Editor+Player	KNE.FrameIdentity	Public	Method	override System.Int32 KNE.FrameIdentity.GetHashCode()
-Editor+Player	KNE.FrameIdentity	Public	Method	override System.String KNE.FrameIdentity.ToString()
-Editor+Player	KNE.FrameIdentity	Public	Method	static System.Boolean KNE.FrameIdentity.operator !=(KNE.FrameIdentity?, KNE.FrameIdentity?)
-Editor+Player	KNE.FrameIdentity	Public	Method	static System.Boolean KNE.FrameIdentity.operator ==(KNE.FrameIdentity?, KNE.FrameIdentity?)
-Editor+Player	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.BlockId.init
-Editor+Player	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.Deconstruct(out System.String, out System.Int32, out System.Int32, out System.String)
-Editor+Player	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.GlobalFrameId.init
-Editor+Player	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.Scene.init
-Editor+Player	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.SceneFrameId.init
-Editor+Player	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdentity.GlobalFrameId
-Editor+Player	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdentity.SceneFrameId
-Editor+Player	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.BlockId
-Editor+Player	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.Scene
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	KNE.FrameIdentity KNE.FrameIdentity.<Clone>$()
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	KNE.FrameIdentity.FrameIdentity(System.String, System.Int32, System.Int32, System.String)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	System.Boolean KNE.FrameIdentity.Equals(KNE.FrameIdentity?)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	System.Int32 KNE.FrameIdentity.GlobalFrameId.get
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	System.Int32 KNE.FrameIdentity.SceneFrameId.get
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	System.String KNE.FrameIdentity.BlockId.get
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	System.String KNE.FrameIdentity.Scene.get
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	override System.Boolean KNE.FrameIdentity.Equals(System.Object?)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	override System.Int32 KNE.FrameIdentity.GetHashCode()
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	override System.String KNE.FrameIdentity.ToString()
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	static System.Boolean KNE.FrameIdentity.operator !=(KNE.FrameIdentity?, KNE.FrameIdentity?)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	static System.Boolean KNE.FrameIdentity.operator ==(KNE.FrameIdentity?, KNE.FrameIdentity?)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.BlockId.init
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.Deconstruct(out System.String, out System.Int32, out System.Int32, out System.String)
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.GlobalFrameId.init
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.Scene.init
+Runtime.Contracts	KNE.FrameIdentity	Public	Method	void KNE.FrameIdentity.SceneFrameId.init
+Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdentity.GlobalFrameId
+Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdentity.SceneFrameId
+Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.BlockId
+Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.Scene
 Editor+Player	KNE.GameBuildExporter	Public	Method	KNE.GameBuildExporter.GameBuildExporter()
 Editor+Player	KNE.GameBuildExporter	Public	Method	System.Threading.Tasks.Task<KNE.GameBuildResult> KNE.GameBuildExporter.BuildAsync(KNE.ProjectInfo, KNE.ProjectBuildSettings, System.String, System.Boolean, System.Action<System.String>?, System.Threading.CancellationToken)
 Editor+Player	KNE.GameBuildResult	Public	Method	KNE.GameBuildResult KNE.GameBuildResult.<Clone>$()
@@ -5334,30 +5334,30 @@ Editor+Player	KNE.StoredProject	Public	Property	System.String KNE.StoredProject.
 Editor+Player	KNE.StoredProject	Public	Property	System.String KNE.StoredProject.LastOpenedLabel
 Editor+Player	KNE.StoredProject	Public	Property	System.String KNE.StoredProject.Path
 Editor+Player	KNE.StoredProject	Public	Property	System.Windows.Media.ImageSource? KNE.StoredProject.Icon
-Editor+Player	KNE.StoryAction	Public	Method	KNE.StoryAction KNE.StoryAction.<Clone>$()
-Editor+Player	KNE.StoryAction	Public	Method	KNE.StoryAction.StoryAction(System.String, System.String, System.Int32, System.String?, System.Boolean)
-Editor+Player	KNE.StoryAction	Public	Method	System.Boolean KNE.StoryAction.Cancel.get
-Editor+Player	KNE.StoryAction	Public	Method	System.Boolean KNE.StoryAction.Equals(KNE.StoryAction?)
-Editor+Player	KNE.StoryAction	Public	Method	System.Int32 KNE.StoryAction.Option.get
-Editor+Player	KNE.StoryAction	Public	Method	System.String KNE.StoryAction.ExpectedFrame.get
-Editor+Player	KNE.StoryAction	Public	Method	System.String KNE.StoryAction.Kind.get
-Editor+Player	KNE.StoryAction	Public	Method	System.String? KNE.StoryAction.Command.get
-Editor+Player	KNE.StoryAction	Public	Method	override System.Boolean KNE.StoryAction.Equals(System.Object?)
-Editor+Player	KNE.StoryAction	Public	Method	override System.Int32 KNE.StoryAction.GetHashCode()
-Editor+Player	KNE.StoryAction	Public	Method	override System.String KNE.StoryAction.ToString()
-Editor+Player	KNE.StoryAction	Public	Method	static System.Boolean KNE.StoryAction.operator !=(KNE.StoryAction?, KNE.StoryAction?)
-Editor+Player	KNE.StoryAction	Public	Method	static System.Boolean KNE.StoryAction.operator ==(KNE.StoryAction?, KNE.StoryAction?)
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.Cancel.init
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.Command.init
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.Deconstruct(out System.String, out System.String, out System.Int32, out System.String?, out System.Boolean)
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.ExpectedFrame.init
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.Kind.init
-Editor+Player	KNE.StoryAction	Public	Method	void KNE.StoryAction.Option.init
-Editor+Player	KNE.StoryAction	Public	Property	System.Boolean KNE.StoryAction.Cancel
-Editor+Player	KNE.StoryAction	Public	Property	System.Int32 KNE.StoryAction.Option
-Editor+Player	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.ExpectedFrame
-Editor+Player	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.Kind
-Editor+Player	KNE.StoryAction	Public	Property	System.String? KNE.StoryAction.Command
+Runtime.Contracts	KNE.StoryAction	Public	Method	KNE.StoryAction KNE.StoryAction.<Clone>$()
+Runtime.Contracts	KNE.StoryAction	Public	Method	KNE.StoryAction.StoryAction(System.String, System.String, System.Int32, System.String?, System.Boolean)
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.Boolean KNE.StoryAction.Cancel.get
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.Boolean KNE.StoryAction.Equals(KNE.StoryAction?)
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.Int32 KNE.StoryAction.Option.get
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.String KNE.StoryAction.ExpectedFrame.get
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.String KNE.StoryAction.Kind.get
+Runtime.Contracts	KNE.StoryAction	Public	Method	System.String? KNE.StoryAction.Command.get
+Runtime.Contracts	KNE.StoryAction	Public	Method	override System.Boolean KNE.StoryAction.Equals(System.Object?)
+Runtime.Contracts	KNE.StoryAction	Public	Method	override System.Int32 KNE.StoryAction.GetHashCode()
+Runtime.Contracts	KNE.StoryAction	Public	Method	override System.String KNE.StoryAction.ToString()
+Runtime.Contracts	KNE.StoryAction	Public	Method	static System.Boolean KNE.StoryAction.operator !=(KNE.StoryAction?, KNE.StoryAction?)
+Runtime.Contracts	KNE.StoryAction	Public	Method	static System.Boolean KNE.StoryAction.operator ==(KNE.StoryAction?, KNE.StoryAction?)
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.Cancel.init
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.Command.init
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.Deconstruct(out System.String, out System.String, out System.Int32, out System.String?, out System.Boolean)
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.ExpectedFrame.init
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.Kind.init
+Runtime.Contracts	KNE.StoryAction	Public	Method	void KNE.StoryAction.Option.init
+Runtime.Contracts	KNE.StoryAction	Public	Property	System.Boolean KNE.StoryAction.Cancel
+Runtime.Contracts	KNE.StoryAction	Public	Property	System.Int32 KNE.StoryAction.Option
+Runtime.Contracts	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.ExpectedFrame
+Runtime.Contracts	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.Kind
+Runtime.Contracts	KNE.StoryAction	Public	Property	System.String? KNE.StoryAction.Command
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.CharacterProfile? KNE.StoryFrame.Character.get
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.ChoicePlacement? KNE.StoryFrame.ChoicePlacement.get
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.ChoiceTextAlignment? KNE.StoryFrame.ChoiceTextAlignment.get

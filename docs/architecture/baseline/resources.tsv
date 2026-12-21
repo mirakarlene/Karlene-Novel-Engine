@@ -30,6 +30,9 @@ Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MIT.txt	KNE.ProjectLice
 Editor+Player	EmbeddedResource	Resources/ProjectLicenses/MPL-2.0.txt	KNE.ProjectLicenses.MPL-2.0.txt
 Editor+Player	EmbeddedResource	Resources/Strings.resx	-
 Editor+Player	EmbeddedResource	Resources/Strings.ru.resx	-
+Tests	EmbeddedResource	SessionContract/LegacyGame.dll.b64	SessionContract.LegacyGame.dll.b64
+Tests	EmbeddedResource	SessionContract/LegacyKNE.dll.b64	SessionContract.LegacyKNE.dll.b64
+Tests	EmbeddedResource	SessionContract/LegacySession.cs.txt	SessionContract.LegacySession.cs.txt
 Tests	EmbeddedResource	SettingsContract/LegacyGame.dll.b64	SettingsContract.LegacyGame.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacyKNE.dll.b64	SettingsContract.LegacyKNE.dll.b64
 Tests	EmbeddedResource	SettingsContract/LegacySettings.cs.txt	SettingsContract.LegacySettings.cs.txt
@@ -84,6 +87,9 @@ Tests	Manifest	KNE.Tests	SdkExamples.Demo.cs
 Tests	Manifest	KNE.Tests	SdkExamples.Demo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.kneplugin.json
 Tests	Manifest	KNE.Tests	SdkExamples.LuaDemo.lua
+Tests	Manifest	KNE.Tests	SessionContract.LegacyGame.dll.b64
+Tests	Manifest	KNE.Tests	SessionContract.LegacyKNE.dll.b64
+Tests	Manifest	KNE.Tests	SessionContract.LegacySession.cs.txt
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyGame.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacyKNE.dll.b64
 Tests	Manifest	KNE.Tests	SettingsContract.LegacySettings.cs.txt
