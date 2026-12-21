@@ -391,7 +391,7 @@ Editor+Player	Player	KNE.PlayerSessions	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.RuntimeStartupLog	Internal	-	Player/RuntimeStartupLog.cs
 Editor+Player	Player	KNE.SceneSavePolicy	Internal	-	Player/SceneSavePolicy.cs
 Editor+Player	Player	KNE.SdlMixerTrack	Internal	yes	Player/SdlMixerTrack.cs
-Editor+Player	Player	KNE.SessionRequest	Internal	-	Player/PlayerSessions.cs
+Editor+Player	Player	KNE.SessionOutput	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.StandalonePlayer	Internal	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.TestPauseShortcut	Internal	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.TestPauseShortcut.HookProcedure	Private	-	Player/TestPauseShortcut.cs
@@ -607,6 +607,7 @@ Editor+Player	Runtime	KNE.SessionAdapters	Internal	-	Runtime/State/SessionAdapte
 Editor+Player	Runtime	KNE.SessionAdapters.Host	Private	-	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime	KNE.SessionAdapters.Portable	Private	-	Runtime/State/SessionAdapters.cs
 Editor+Player	Runtime	KNE.SessionProjection	Internal	-	Runtime/State/SessionProjection.cs
+Editor+Player	Runtime	KNE.SessionRequest	Internal	-	Runtime/Worker/WorkerComposition.cs
 Editor+Player	Runtime	KNE.SessionSnapshot	Internal	-	Runtime/Worker/SessionSnapshot.cs
 Editor+Player	Runtime	KNE.StartupScript	Public	-	Runtime/StartupScripts.cs
 Editor+Player	Runtime	KNE.StartupScripts	Public	-	Runtime/StartupScripts.cs
@@ -614,6 +615,7 @@ Editor+Player	Runtime	KNE.StoryFrame	Public	-	Runtime/Narrative/StoryFrame.cs
 Editor+Player	Runtime	KNE.TextEffectSettings	Public	-	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime	KNE.TriggerSettings	Public	-	Runtime/TriggerSettings.cs
 Editor+Player	Runtime	KNE.TriggerSignal	Public	-	Runtime/TriggerSettings.cs
+Editor+Player	Runtime	KNE.WorkerComposition	Internal	-	Runtime/Worker/WorkerComposition.cs
 Editor+Player	Runtime	KNE.WorkerDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Runtime.Contracts	Runtime.Contracts	KNE.AudioChannelState	Public	-	VisualState.cs
 Runtime.Contracts	Runtime.Contracts	KNE.ChoiceOptionState	Public	-	SessionValues.cs
@@ -916,6 +918,7 @@ Tests	Tests	KNE.Tests.Phase3.PersistenceTests	Public	-	Phase3/PersistenceTests.c
 Tests	Tests	KNE.Tests.Phase3.ProgramMeasurements	Public	-	Phase3/ProgramMeasurements.cs
 Tests	Tests	KNE.Tests.Phase3.ProgramPreparationTests	Public	-	Phase3/ProgramPreparationTests.cs
 Tests	Tests	KNE.Tests.Phase3.PublicSessionTests	Public	-	Phase3/PublicSessionTests.cs
+Tests	Tests	KNE.Tests.Phase3.SessionCompositionTests	Public	-	Phase3/SessionCompositionTests.cs
 Tests	Tests	KNE.Tests.Phase3.SessionMeasurements	Public	-	Phase3/SessionMeasurements.cs
 Tests	Tests	KNE.Tests.Phase3.SessionTests	Public	-	Phase3/SessionTests.cs
 Tests	Tests	KNE.Tests.Phase3.SessionTrace	Internal	-	Phase3/SessionTrace.cs

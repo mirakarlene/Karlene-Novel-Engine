@@ -469,5 +469,6 @@ Player	src/KNE/Runtime/TriggerSettings.cs
 Player	src/KNE/Runtime/Worker/LuaWorker.cs
 Player	src/KNE/Runtime/Worker/ProcessGameSession.cs
 Player	src/KNE/Runtime/Worker/SessionSnapshot.cs
+Player	src/KNE/Runtime/Worker/WorkerComposition.cs
 Player	src/KNE/Runtime/Worker/WorkerProtocolTypes.cs
 Player	src/global.json

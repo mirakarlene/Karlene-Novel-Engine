@@ -1645,6 +1645,12 @@ Tests	Phase3/PublicSessionTests.cs	System.Runtime
 Tests	Phase3/PublicSessionTests.cs	System.Text.Json
 Tests	Phase3/PublicSessionTests.cs	xunit.assert
 Tests	Phase3/PublicSessionTests.cs	xunit.core
+Tests	Phase3/SessionCompositionTests.cs	System.Collections
+Tests	Phase3/SessionCompositionTests.cs	System.Diagnostics.Process
+Tests	Phase3/SessionCompositionTests.cs	System.Runtime
+Tests	Phase3/SessionCompositionTests.cs	System.Text.Json
+Tests	Phase3/SessionCompositionTests.cs	xunit.assert
+Tests	Phase3/SessionCompositionTests.cs	xunit.core
 Tests	Phase3/SessionMeasurements.cs	System.Diagnostics.Process
 Tests	Phase3/SessionMeasurements.cs	System.Runtime
 Tests	Phase3/SessionMeasurements.cs	xunit.assert
@@ -1832,6 +1838,7 @@ Editor+Player	Player/PlayerSessions.cs	Microsoft.Extensions.DependencyInjection.
 Editor+Player	Player/PlayerSessions.cs	System.Collections
 Editor+Player	Player/PlayerSessions.cs	System.Linq
 Editor+Player	Player/PlayerSessions.cs	System.Runtime
+Editor+Player	Player/PlayerSessions.cs	System.Threading
 Editor+Player	Player/RuntimeStartupLog.cs	System.Collections
 Editor+Player	Player/RuntimeStartupLog.cs	System.Linq
 Editor+Player	Player/RuntimeStartupLog.cs	System.Memory
@@ -2669,12 +2676,9 @@ Editor+Player	Runtime/TriggerSettings.cs	System.Linq
 Editor+Player	Runtime/TriggerSettings.cs	System.Runtime
 Editor+Player	Runtime/TriggerSettings.cs	System.Text.Json
 Editor+Player	Runtime/TriggerSettings.cs	WindowsBase
-Editor+Player	Runtime/Worker/LuaWorker.cs	System.Console
 Editor+Player	Runtime/Worker/LuaWorker.cs	System.Runtime
-Editor+Player	Runtime/Worker/LuaWorker.cs	System.Text.Encoding.Extensions
 Editor+Player	Runtime/Worker/LuaWorker.cs	System.Text.Json
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	Microsoft.Win32.Primitives
-Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.ComponentModel.Primitives
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Diagnostics.Process
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Linq
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Runtime
@@ -2683,6 +2687,9 @@ Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Text.Json
 Editor+Player	Runtime/Worker/ProcessGameSession.cs	System.Threading
 Editor+Player	Runtime/Worker/SessionSnapshot.cs	System.Runtime
 Editor+Player	Runtime/Worker/SessionSnapshot.cs	System.Text.Json
+Editor+Player	Runtime/Worker/WorkerComposition.cs	System.Console
+Editor+Player	Runtime/Worker/WorkerComposition.cs	System.Runtime
+Editor+Player	Runtime/Worker/WorkerComposition.cs	System.Text.Encoding.Extensions
 Tests	RuntimeErrorUiTests.cs	PresentationCore
 Tests	RuntimeErrorUiTests.cs	PresentationFramework
 Tests	RuntimeErrorUiTests.cs	System.Runtime

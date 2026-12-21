@@ -14,7 +14,15 @@ namespace KNE.Tests.Phase3;
 public sealed class SessionLifetimeMeasurements
 {
     [MeasurementFact]
-    public Task TwoWorkers() => WorkspaceTabsTests.Sta(async () =>
+    public async Task LifetimeThenCommands()
+    {
+        // xUnit may reorder test methods. Always observe the window before
+        // the IPC probe warms the test host and allocates its project indexes.
+        await TwoWorkers();
+        await new IpcClientMeasurements().WarmClient();
+    }
+
+    private static Task TwoWorkers() => WorkspaceTabsTests.Sta(async () =>
     {
         using var copy = new CompatibilityProject("A");
         using var host = Process.GetCurrentProcess();

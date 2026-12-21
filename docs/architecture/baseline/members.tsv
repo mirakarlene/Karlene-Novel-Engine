@@ -100,7 +100,6 @@ Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition.SessionInput
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
 Editor+Player	KNE.AnimatedBackground	Player	KNE.RuntimeStartupLog
 Editor+Player	KNE.AnimatedBackground	Player	KNE.SceneSavePolicy
-Editor+Player	KNE.AnimatedBackground	Player	KNE.SessionRequest
 Editor+Player	KNE.AnimatedBackground	Player	KNE.StandalonePlayer
 Editor	KNE.AnimatedBackground	Projects	KNE.AppearanceDocument
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.EngineSettings
@@ -192,6 +191,7 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneRuntimeState
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SceneVisuals
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptCatalogInputs
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.ScriptProtection
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionRequest
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.SessionSnapshot
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StartupScripts
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.StoryFrame

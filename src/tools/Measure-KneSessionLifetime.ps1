@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Run from src, outside other builds and tests. Preserve each archive and raw
+# sample so that changes in order, failed assertions or missing rows are visible.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string] $Output,
+    [string] $Baseline = '1625061',
+    [string] $Candidate = 'HEAD',
+    [string] $Reference = '6ab286b'
+)
+$ErrorActionPreference = 'Stop'
+if (!(Test-Path 'KNE.slnx') -or (Test-Path -LiteralPath $Output)) {
+    throw 'Run from src and use a new directory for the three archives and measurements.'
+}
+$root = (New-Item -ItemType Directory -Path $Output).FullName
+$revisions = [ordered]@{ previous = $Baseline; current = $Candidate; reference = $Reference }
+foreach ($role in $revisions.Keys) {
+    $revision = $revisions[$role]
+    $commit = git rev-parse --verify --end-of-options "$revision^{commit}"
+    if ($LASTEXITCODE) { throw "Unknown revision $revision" }
+    "$role $commit" | Tee-Object -FilePath "$root/revisions.txt" -Append
+    git -C .. archive --format=zip "--output=$root/$role.zip" $commit src LICENSE LICENSE-EXCEPTION
+    if ($LASTEXITCODE) { throw "Archive failed for $commit" }
+    [IO.Compression.ZipFile]::ExtractToDirectory("$root/$role.zip", "$root/$role")
+    foreach ($probe in 'SessionLifetimeMeasurements', 'IpcClientMeasurements') {
+        Copy-Item -LiteralPath "$PSScriptRoot/$probe.cs.txt" -Destination "$root/$role/src/KNE.Tests/Phase3/$probe.cs"
+    }
+    Push-Location "$root/$role/src"
+    try {
+        dotnet build KNE.Tests/KNE.Tests.csproj -c Release *> "$root/build-$role.log"
+        if ($LASTEXITCODE) { throw "Build failed, see build-$role.log" }
+    } finally { Pop-Location }
+}
+
+$previous = @{}
+foreach ($key in 'KNE_TEST_PROFILE', 'KNE_GPU_TEST', 'KNE_PHASE3_MEASURE') {
+    $previous[$key] = [Environment]::GetEnvironmentVariable($key)
+}
+$life = @()
+$commands = @()
+try {
+    $env:KNE_TEST_PROFILE = 'CI'
+    $env:KNE_GPU_TEST = '0'
+    foreach ($pair in 1..20) {
+        # Repeat both comparisons in five-pair batches. Each arm is a fresh
+        # test host. Alternating the first side also reverses the repeat.
+        $against = if (($pair - 1) % 10 -lt 5) { 'previous' } else { 'reference' }
+        $arms = if ($pair % 2) { 'A', 'B' } else { 'B', 'A' }
+        foreach ($arm in $arms) {
+            $role = if ($arm -eq 'A') { $against } else { 'current' }
+            $path = "$root/$pair-$arm.tsv"
+            $env:KNE_PHASE3_MEASURE = $path
+            Push-Location "$root/$role/src"
+            try {
+                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build `
+                    --filter 'FullyQualifiedName~Phase3.SessionLifetimeMeasurements.LifetimeThenCommands' *> "$path.log"
+                if ($LASTEXITCODE) { throw "Measurement failed, see $path.log" }
+            } finally { Pop-Location }
+
+            $lines = Get-Content -LiteralPath "$path.life" -Encoding utf8
+            if ($lines.Count -ne 2) { throw "Expected one window measurement in $path.life" }
+            $life += "$pair`t$arm`t" + $lines[1]
+            $metrics = Import-Csv -LiteralPath "$path.client" -Delimiter "`t"
+            if ($metrics.Count -ne 180) { throw "Incomplete command route in $path.client" }
+            foreach ($group in ($metrics | Group-Object command)) {
+                if ($group.Count -ne 30) { throw "Incomplete $($group.Name) in $path.client" }
+                $ms = @($group.Group | ForEach-Object { [double]$_.client_ms } | Sort-Object)
+                $bytes = @($group.Group | ForEach-Object { [long]$_.allocated } | Sort-Object)
+                # With n=30 the nearest-rank p95 is observation 29.
+                $commands += @($pair, $arm, $group.Name, (($ms[14]+$ms[15])/2), $ms[28], (($bytes[14]+$bytes[15])/2)) -join "`t"
+            }
+        }
+        Write-Output "Pair $pair complete ($against)"
+    }
+} finally {
+    foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
+}
+$utf8 = [Text.UTF8Encoding]::new($false)
+[IO.File]::WriteAllText("$root/lifetime.tsv", "pair`tarm`t" + $lines[0] + "`n" + ($life -join "`n") + "`n", $utf8)
+[IO.File]::WriteAllText("$root/commands.tsv", "pair`tarm`tcommand`tmedian_ms`tp95_ms`tallocated`n" + ($commands -join "`n").Replace(',', '.') + "`n", $utf8)

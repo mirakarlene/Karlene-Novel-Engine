@@ -329,6 +329,7 @@ Tests	Phase3/PersistenceTests.cs
 Tests	Phase3/ProgramMeasurements.cs
 Tests	Phase3/ProgramPreparationTests.cs
 Tests	Phase3/PublicSessionTests.cs
+Tests	Phase3/SessionCompositionTests.cs
 Tests	Phase3/SessionMeasurements.cs
 Tests	Phase3/SessionTests.cs
 Tests	Phase3/SessionTrace.cs
@@ -537,6 +538,7 @@ Editor+Player	Runtime/TriggerSettings.cs
 Editor+Player	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime/Worker/ProcessGameSession.cs
 Editor+Player	Runtime/Worker/SessionSnapshot.cs
+Editor+Player	Runtime/Worker/WorkerComposition.cs
 Editor+Player	Runtime/Worker/WorkerProtocolTypes.cs
 Scripting.Lua	RuntimeDiagnosticsLua.cs
 Tests	RuntimeErrorUiTests.cs
