@@ -301,6 +301,11 @@ Tests	Phase2/GraphMeasurements.cs
 Tests	Phase2/ScriptCompilerTests.cs
 Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
+Tests	Phase3/PublicSessionTests.cs
+Tests	Phase3/SessionMeasurements.cs
+Tests	Phase3/SessionTests.cs
+Tests	Phase3/SessionTrace.cs
+Tests	Phase3/WireSession.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs

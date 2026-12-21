@@ -844,6 +844,13 @@ Tests	Tests	KNE.Tests.Phase2.GraphMeasurements	Internal	-	Phase2/GraphMeasuremen
 Tests	Tests	KNE.Tests.Phase2.ScriptCompilerTests	Public	-	Phase2/ScriptCompilerTests.cs
 Tests	Tests	KNE.Tests.Phase2.ShaderCompilerTests	Public	-	Phase2/ShaderCompilerTests.cs
 Tests	Tests	KNE.Tests.Phase2.VisualLuaCompilerTests	Public	-	Phase2/VisualLuaCompilerTests.cs
+Tests	Tests	KNE.Tests.Phase3.MeasurementFactAttribute	Internal	-	Phase3/SessionMeasurements.cs
+Tests	Tests	KNE.Tests.Phase3.PublicSessionTests	Public	-	Phase3/PublicSessionTests.cs
+Tests	Tests	KNE.Tests.Phase3.SessionMeasurements	Public	-	Phase3/SessionMeasurements.cs
+Tests	Tests	KNE.Tests.Phase3.SessionTests	Public	-	Phase3/SessionTests.cs
+Tests	Tests	KNE.Tests.Phase3.SessionTrace	Internal	-	Phase3/SessionTrace.cs
+Tests	Tests	KNE.Tests.Phase3.WireSession	Internal	-	Phase3/WireSession.cs
+Tests	Tests	KNE.Tests.Phase3.WireSession.Exchange	Internal	-	Phase3/WireSession.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs
