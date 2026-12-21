@@ -16,6 +16,7 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
     {
         ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
+        ["KNE.Runtime.Contracts"] = "Runtime.Contracts",
         ["KNE.Diagnostics"] = "Diagnostics",
         // "Projects" already denotes the host folder with ProjectInfo and the loader.
         ["KNE.Projects"] = "KNE.Projects",

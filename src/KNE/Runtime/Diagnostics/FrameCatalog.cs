@@ -9,9 +9,6 @@ using System.Text.Json;
 
 namespace KNE;
 
-/// <summary>A stable numeric command identity; text commands are the visible frames of a scene.</summary>
-public sealed record FrameIdentity(string Scene, int SceneFrameId, int GlobalFrameId, string BlockId);
-
 /// <summary>A source location and its persistent identity. Line numbers are informational, never identity keys.</summary>
 public sealed record FrameEntry(string Key, string File, string Function, int FunctionLine, int Line,
     string? NodeId, bool HasText, FrameIdentity Identity);

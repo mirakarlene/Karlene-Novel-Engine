@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+
+public sealed class LegacySession : IKnePlugin
+{
+    // Compiled against each host at 6ab286b. Exercise both moved constructors
+    // and old host signatures that reference the records across the boundary.
+    public static string Check()
+    {
+        var action = new StoryAction("choose", "frame", 2);
+        var identity = new FrameIdentity("scene", 3, 5, "answer");
+        var frame = new StoryFrame("choice", "", "?", new[] { "A", "B" }) { Identity = identity };
+        var checkpoint = new GameCheckpoint(1, ".", "hash", 17, new[] { action }, frame, default);
+        return checkpoint.History[0].Kind + ":" + checkpoint.History[0].Option + ":" +
+            checkpoint.Frame.Identity.BlockId + ":" + checkpoint.Frame.Identity.GlobalFrameId;
+    }
+
+    public void Execute(IPluginContext context) => context.Set("session", Check());
+}

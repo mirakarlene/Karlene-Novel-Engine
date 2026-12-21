@@ -8,6 +8,8 @@ using System.Runtime.CompilerServices;
 // Both KNE.dll and the standalone Game.dll used to define these public types.
 // Keep their metadata references valid for callers built before the split.
 [assembly: TypeForwardedTo(typeof(KNE.PathSafety))]
+[assembly: TypeForwardedTo(typeof(KNE.StoryAction))]
+[assembly: TypeForwardedTo(typeof(KNE.FrameIdentity))]
 [assembly: TypeForwardedTo(typeof(KNE.ResourcePaths))]
 [assembly: TypeForwardedTo(typeof(KNE.ScriptNodeKind))]
 [assembly: TypeForwardedTo(typeof(KNE.ScriptEndAction))]

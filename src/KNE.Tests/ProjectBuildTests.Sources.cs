@@ -32,8 +32,15 @@ public sealed partial class ProjectBuildTests
             var compilerAssembly = loader.LoadFromStream(compilerFile);
             using var projectsFile = File.OpenRead(Path.Combine(game, "KNE.Projects.dll"));
             var projects = loader.LoadFromStream(projectsFile);
+            using var contractFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Contracts.dll"));
+            var contracts = loader.LoadFromStream(contractFile);
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
+            Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
+            foreach (string type in new[] { "KNE.StoryAction", "KNE.FrameIdentity" })
+                Assert.Same(contracts.GetType(type, true), host.GetType(type, true));
+            var session = Compatibility.PluginTests.LoadLegacyPlugin(loader, "Game", "SessionContract");
+            Assert.Equal("choose:2:answer:5", session.GetType("LegacySession", true)!.GetMethod("Check")!.Invoke(null, null));
             using var analysisFile = File.OpenRead(Path.Combine(game, "KNE.Analysis.dll"));
             var analysis = loader.LoadFromStream(analysisFile);
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Analysis");
@@ -91,6 +98,8 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj",
+            "src/KNE.Runtime.Contracts/StoryAction.cs", "src/KNE.Runtime.Contracts/FrameIdentity.cs",
             "src/KNE.Core/KNE.Core.csproj", "src/KNE.Core/PathSafety.cs",
             "src/KNE/Player/PlayerSessions.cs",
             "src/KNE.Assets/KNE.Assets.csproj", "src/KNE.Assets/ResourcePaths.cs",

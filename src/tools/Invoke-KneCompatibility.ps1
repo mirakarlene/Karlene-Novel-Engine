@@ -23,6 +23,7 @@ $required = @{
         'Compatibility.ReplayTests.B_OldSlotInFreshWorker'
         'Compatibility.PlayerTests.C_SceneCommands'
         'Compatibility.EditorTests.D_LargeGraphUndoAndBothPreviewsMatchPlayer'
+        'Compatibility.PluginTests.Session_OldBinaryAndRecompiledSourceUseContracts'
         'Compatibility.PluginTests.E_ManifestVersionAndHostSpecificControls'
         'Compatibility.PluginTests.E_OldBinaryLoadsAgainstCurrentHostAndUnloads'
         'Compatibility.PluginTests.E_WorkerHonorsPluginSwitch'

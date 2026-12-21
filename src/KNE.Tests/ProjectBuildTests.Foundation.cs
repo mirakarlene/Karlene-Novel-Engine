@@ -19,6 +19,12 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Runtime.Contracts", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Runtime.Contracts", "PackageReference", "NLua")]
+    [InlineData("KNE.Runtime.Contracts", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Runtime.Contracts", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Runtime.Contracts", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Core", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Assets", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Assets", "ProjectReference", "../Other/KNE.Core.csproj")]
@@ -98,6 +104,7 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Runtime.Contracts")]
     [InlineData("KNE.Core")]
     [InlineData("KNE.Assets")]
     [InlineData("KNE.Diagnostics")]
@@ -112,6 +119,8 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        if (module == "KNE.Runtime.Contracts")
+            File.WriteAllText(Path.Combine(consumer, "quick.json"), Compatibility.CompatibilityProject.Baseline("quick.json"));
         if (module == "KNE.Shaders.Compiler")
         {
             using var copy = new Compatibility.CompatibilityProject("C");
@@ -137,6 +146,22 @@ public sealed partial class ProjectBuildTests
             if (ResourcePaths.Resolve(root, "voice.M4A", audio: true) != Path.Combine(root, "voice.M4A"))
                 throw new InvalidOperationException();
             Console.WriteLine(typeof(ResourcePaths).Assembly.GetName().Name);
+            """,
+            "KNE.Runtime.Contracts" => """
+            using KNE;
+            using System.Text.Json;
+            // Bind the original v1 objects without loading either host or any other KNE module.
+            using var slot = JsonDocument.Parse(File.ReadAllText("quick.json"));
+            var input = slot.RootElement.GetProperty("History")[2];
+            var position = slot.RootElement.GetProperty("Frame").GetProperty("Identity");
+            var action = input.Deserialize<StoryAction>()!;
+            var frame = position.Deserialize<FrameIdentity>()!;
+            if (action.Kind != "input" || action.Command != "Мира" || action.Option != 0 || action.Cancel ||
+                frame != new FrameIdentity("GAME/SCENES/MAIN.KRL::main", 10, 13, "code-5F1945060C675172CFBB") ||
+                !JsonElement.DeepEquals(input, JsonSerializer.SerializeToElement(action)) ||
+                !JsonElement.DeepEquals(position, JsonSerializer.SerializeToElement(frame)))
+                throw new InvalidDataException();
+            Console.WriteLine(typeof(StoryAction).Assembly.GetName().Name);
             """,
             "KNE.Core" => """
             using KNE;

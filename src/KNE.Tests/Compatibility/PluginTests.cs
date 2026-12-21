@@ -273,6 +273,32 @@ public sealed class PluginTests
         finally { loader.Unload(); }
     }
 
+    [Fact]
+    public void Session_OldBinaryAndRecompiledSourceUseContracts()
+    {
+        var contracts = typeof(StoryAction).Assembly;
+        Assert.Equal("KNE.Runtime.Contracts", contracts.GetName().Name);
+        Assert.Same(contracts, typeof(FrameIdentity).Assembly);
+        var host = typeof(IGameSession).Assembly;
+        Assert.Same(typeof(StoryAction), host.GetType("KNE.StoryAction", true));
+        Assert.Same(typeof(FrameIdentity), host.GetType("KNE.FrameIdentity", true));
+        using var copy = new CompatibilityProject("E");
+        using var api = new PluginApi(copy.Root, isEditor: true);
+        var context = new ContractContext(api, copy.Root);
+        var loader = new AssemblyLoadContext("KNE-6ab286b", isCollectible: true);
+        try
+        {
+            var old = LoadLegacyPlugin(loader, "KNE", "SessionContract");
+            Assert.IsAssignableFrom<IKnePlugin>(old.CreateInstance("LegacySession")).Execute(context);
+            Assert.Equal("choose:2:answer:5", context.Get("session"));
+            context.Set("session", null);
+            using var compiler = new CSharpPluginCompiler();
+            compiler.Execute("LegacySession.cs", ReadContract("SessionContract", "LegacySession.cs.txt"), context);
+            Assert.Equal("choose:2:answer:5", context.Get("session"));
+        }
+        finally { loader.Unload(); }
+    }
+
     private static string ReadContract(string contract, string name)
     {
         using var reader = new StreamReader(typeof(PluginTests).Assembly.GetManifestResourceStream(contract + "." + name)!);
@@ -285,6 +311,7 @@ public sealed class PluginTests
         var assembly = loader.LoadFromStream(stream);
         var names = assembly.GetReferencedAssemblies().Select(a => a.Name).ToArray();
         Assert.Contains(host, names);
+        Assert.DoesNotContain("KNE.Runtime.Contracts", names);
         Assert.DoesNotContain("KNE.Core", names);
         Assert.DoesNotContain("KNE.Scripting.Syntax", names);
         Assert.DoesNotContain("KNE.Projects", names);

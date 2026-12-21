@@ -9,8 +9,6 @@ using System.Text.Json;
 
 namespace KNE;
 
-public sealed record StoryAction(string Kind, string ExpectedFrame, int Option = 0, string? Command = null, bool Cancel = false);
-
 public sealed record GameCheckpoint(int Version, string ProjectPath, string Fingerprint, int Seed,
     IReadOnlyList<StoryAction> History, StoryFrame Frame, JsonElement State)
 {

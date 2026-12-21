@@ -10,6 +10,7 @@
   <Project Path="KNE/KNE.csproj" />
   <Project Path="KNE.Assets/KNE.Assets.csproj" />
   <Project Path="KNE.Core/KNE.Core.csproj" />
+  <Project Path="KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
   <Project Path="KNE.Projects/KNE.Projects.csproj" />
   <Project Path="KNE.Analysis/KNE.Analysis.csproj" />

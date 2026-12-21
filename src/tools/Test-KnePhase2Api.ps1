@@ -5,14 +5,18 @@
 # cannot satisfy an old Game reference. Run Kne.DependencyMap --verify first.
 [CmdletBinding()]
 param(
-    [string] $Candidate = (Join-Path $PSScriptRoot '../../docs/architecture/baseline')
+    [string] $Candidate = (Join-Path $PSScriptRoot '../../docs/architecture/baseline'),
+    [ValidateSet(2, 3)] [int] $Phase = 2
 )
 
 $ErrorActionPreference = 'Stop'
-$revision = 'b90ad8705dffa636f9e3786db82a242cd0a44ed5'
+# Preserve the original invocation for phase 2 reports. Phase 3 starts
+# after the portable graph base classes were introduced.
+$revision = if ($Phase -eq 3) { 'ed975272d12ebecd1935874dd0150f7b2c8a5529' }
+            else { 'b90ad8705dffa636f9e3786db82a242cd0a44ed5' }
 function Read-OriginalTable([string] $Name) {
     $rows = git -C $PSScriptRoot show "${revision}:docs/architecture/baseline/$Name.tsv"
-    if ($LASTEXITCODE) { throw "Cannot read $Name at $revision. Fetch the phase 2 history first." }
+    if ($LASTEXITCODE) { throw "Cannot read $Name at $revision. Fetch the phase $Phase history first." }
     $rows | ConvertFrom-Csv -Delimiter "`t"
 }
 
@@ -71,7 +75,7 @@ foreach ($row in Read-OriginalTable 'api') {
     foreach ($hostBuild in $row.Build.Split('+')) {
         $build = $owners["${hostBuild}:$type"]
         if ($members.Contains("$build|$signature")) { continue }
-        if ($bases.ContainsKey($type)) {
+        if ($Phase -eq 2 -and $bases.ContainsKey($type)) {
             if ($row.Member -ceq ("$type $type." + '<Clone>$()') -and
                 $members.Contains("$build|$type|Public|Method|override $($row.Member)")) {
                 $kind = 'Overrides'
@@ -85,7 +89,7 @@ foreach ($row in Read-OriginalTable 'api') {
                 continue
             }
         }
-        throw "Incompatible phase 2 member in ${hostBuild}: $signature"
+        throw "Incompatible phase $Phase member in ${hostBuild}: $signature"
     }
     $counts[$kind]++
 }
