@@ -1378,8 +1378,8 @@ Tests	KNE.Tests.Phase3.WireSession.Exchange	KNE.Runtime.Ipc	KNE.WorkerProtocol<T
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.IRuntimeSession	Phase4/FrameCoordinates.cs:22
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.RuntimeSnapshot	Phase4/FrameCoordinates.cs:22
 Tests	KNE.Tests.Phase4.FrameCoordinates	KNE.Runtime.Contracts	KNE.StorySnapshot	Phase4/FrameCoordinates.cs:31
-Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:116
-Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:113
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerMessage	Phase4/LaunchTests.cs:179
+Tests	KNE.Tests.Phase4.LaunchTests	KNE.Runtime.Ipc	KNE.WorkerProtocol<TCheckpoint, TDraft, TSnapshot, TReport, TTiming>.WorkerRequest	Phase4/LaunchTests.cs:176
 Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTiming	Phase4/OverlayTests.cs:28
 Tests	KNE.Tests.Phase4.OverlayTests	KNE.Diagnostics	KNE.StartupTrace	Phase4/OverlayTests.cs:33
 Tests	KNE.Tests.Phase4.PresentationTests	KNE.Runtime.Contracts	KNE.ChoiceTimerState	Phase4/PresentationTests.cs:163

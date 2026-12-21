@@ -284,6 +284,7 @@ Player	src/KNE/Infrastructure/EditorPreferences.cs
 Player	src/KNE/Infrastructure/EditorSaveSchedule.cs
 Player	src/KNE/Infrastructure/EditorSessionClock.cs
 Player	src/KNE/Infrastructure/GraphMinimapSettings.cs
+Player	src/KNE/Infrastructure/LaunchSelection.cs
 Player	src/KNE/Infrastructure/LogBuffer.cs
 Player	src/KNE/Infrastructure/ProjectSnapshots.cs
 Player	src/KNE/Infrastructure/StaTask.cs

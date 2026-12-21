@@ -242,6 +242,7 @@ Editor+Player	Infrastructure/EditorPreferences.cs
 Editor+Player	Infrastructure/EditorSaveSchedule.cs
 Editor+Player	Infrastructure/EditorSessionClock.cs
 Editor+Player	Infrastructure/GraphMinimapSettings.cs
+Editor+Player	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure/LogBuffer.cs
 Editor+Player	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure/StaTask.cs

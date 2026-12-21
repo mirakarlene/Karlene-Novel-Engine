@@ -94,7 +94,6 @@ Player	App.xaml.cs	System.Console
 Editor+Player	App.xaml.cs	System.Diagnostics.Process
 Editor+Player	App.xaml.cs	System.Diagnostics.TraceSource
 Editor	App.xaml.cs	System.Linq
-Editor+Player	App.xaml.cs	System.Memory
 Editor+Player	App.xaml.cs	System.Runtime
 Player	App.xaml.cs	System.Text.Json
 Editor+Player	App.xaml.cs	System.Threading
@@ -1243,6 +1242,8 @@ Editor+Player	Infrastructure/EditorSaveSchedule.cs	System.Runtime
 Editor+Player	Infrastructure/EditorSessionClock.cs	System.Runtime
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Linq
 Editor+Player	Infrastructure/GraphMinimapSettings.cs	System.Runtime
+Editor+Player	Infrastructure/LaunchSelection.cs	System.Memory
+Editor+Player	Infrastructure/LaunchSelection.cs	System.Runtime
 Editor+Player	Infrastructure/LogBuffer.cs	System.Collections
 Editor+Player	Infrastructure/LogBuffer.cs	System.Runtime
 Editor+Player	Infrastructure/ProjectSnapshots.cs	System.Collections
