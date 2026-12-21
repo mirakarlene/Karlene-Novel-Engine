@@ -55,6 +55,8 @@ Tests	Compatibility/ReplayTests.cs
 Tests	ConnectedTriggerTests.cs
 Tests	DesignNavigationTests.cs
 Tests	DiagnosticsContractTests.cs
+Runtime.Core	DialogueJournal.cs
+Runtime.Contracts	DialogueJournalRules.cs
 Runtime.Contracts	DialogueJournalSnapshot.cs
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs
 Editor+Player	Editor/Accessibility/AccessibilitySelectedConverter.cs
@@ -192,7 +194,9 @@ Runtime.Contracts	FrameIdentity.cs
 Tests	FrameIdentityTests.cs
 Tests	FunctionTransitionTests.cs
 Tests	GameAudioPlayerTests.cs
+Runtime.Core	GameAutosavePolicy.cs
 Tests	GameErrorReportTests.cs
+Runtime.Core	GameRollbackHistory.cs
 Tests	GameSaveTests.cs
 Tests	GameScriptsTests.cs
 Tests	GameplayRollbackPolicyTests.cs
@@ -305,6 +309,7 @@ Tests	Phase2/ScriptCompilerTests.cs
 Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
 Tests	Phase3/DeterministicSession.cs
+Tests	Phase3/HistoryTests.cs
 Tests	Phase3/PublicSessionTests.cs
 Tests	Phase3/SessionMeasurements.cs
 Tests	Phase3/SessionTests.cs
@@ -460,6 +465,7 @@ Editor+Player	Runtime/LogicRuntimeLua.cs
 Editor+Player	Runtime/LuaExecutionPolicy.cs
 Editor+Player	Runtime/LuaRuntime.Choices.cs
 Editor+Player	Runtime/LuaRuntime.Effects.cs
+Editor+Player	Runtime/LuaRuntime.Execution.cs
 Editor+Player	Runtime/LuaRuntime.Flow.cs
 Editor+Player	Runtime/LuaRuntime.GameText.cs
 Editor+Player	Runtime/LuaRuntime.InlineText.cs
@@ -478,7 +484,6 @@ Editor+Player	Runtime/LuaRuntime.System.cs
 Editor+Player	Runtime/LuaRuntime.Triggers.cs
 Editor+Player	Runtime/LuaRuntime.Ui.cs
 Editor+Player	Runtime/LuaRuntime.cs
-Editor+Player	Runtime/Narrative/DialogueJournal.cs
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime/Narrative/StoryFrame.cs
@@ -565,6 +570,7 @@ Diagnostics	StartupTiming.cs
 Tests	StateArrayTests.cs
 Scripting.Graph	StateValueRules.cs
 Runtime.Contracts	StoryAction.cs
+Runtime.Core	StoryHistory.cs
 Tests	StoryRuntimeTests.cs
 Tests	StudioConfigurationTests.cs
 Tests	SyntaxLibraryTests.cs

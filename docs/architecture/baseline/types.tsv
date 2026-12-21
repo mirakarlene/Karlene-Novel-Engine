@@ -493,8 +493,6 @@ Editor+Player	Runtime	KNE.CharacterProfile	Public	-	Runtime/Narrative/NarrativeM
 Editor+Player	Runtime	KNE.DebugBreakpoint	Public	-	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime	KNE.DebugCommand	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.DebugSnapshot	Public	-	Runtime/Debugging/RuntimeDebugger.cs
-Editor+Player	Runtime	KNE.DialogueJournal	Internal	-	Runtime/Narrative/DialogueJournal.cs
-Editor+Player	Runtime	KNE.DialogueJournalOperations	Internal	-	Runtime/Narrative/DialogueJournal.cs
 Editor+Player	Runtime	KNE.DialogueRevealTiming	Internal	-	Runtime/Narrative/StoryFrame.cs
 Editor+Player	Runtime	KNE.DialogueSpeed	Internal	-	Runtime/Narrative/DialogueSpeed.cs
 Editor+Player	Runtime	KNE.EditorPluginContext	Internal	-	Runtime/Plugins/PluginHost.cs
@@ -504,7 +502,6 @@ Editor+Player	Runtime	KNE.FrameCatalog.Candidate	Private	-	Runtime/Diagnostics/F
 Editor+Player	Runtime	KNE.FrameCatalog.Registry	Private	-	Runtime/Diagnostics/FrameCatalog.cs
 Editor+Player	Runtime	KNE.FrameCatalog.TextCall	Private	-	Runtime/Diagnostics/FrameCatalog.cs
 Editor+Player	Runtime	KNE.FrameEntry	Public	-	Runtime/Diagnostics/FrameCatalog.cs
-Editor+Player	Runtime	KNE.GameAutosavePolicy	Internal	-	Runtime/State/GameRollbackHistory.cs
 Editor+Player	Runtime	KNE.GameCheckpoint	Public	-	Runtime/State/GameCheckpoint.cs
 Editor+Player	Runtime	KNE.GameCrashReports	Internal	yes	Runtime/Diagnostics/GameCrashReports.cs
 Editor+Player	Runtime	KNE.GameErrorReport	Public	-	Runtime/Diagnostics/GameErrorReport.cs
@@ -533,6 +530,7 @@ Editor+Player	Runtime	KNE.LuaPluginModule	Internal	-	Runtime/Plugins/LuaPluginMo
 Editor+Player	Runtime	KNE.LuaPluginSandbox	Internal	-	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Choices.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Effects.cs
+Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Execution.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Flow.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.GameText.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.InlineText.cs
@@ -552,6 +550,7 @@ Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Triggers.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.Ui.cs
 Editor+Player	Runtime	KNE.LuaRuntime	Public	yes	Runtime/LuaRuntime.cs
 Editor+Player	Runtime	KNE.LuaRuntime.FlowError	Private	-	Runtime/LuaRuntime.Flow.cs
+Editor+Player	Runtime	KNE.LuaRuntime.LuaStoryExecutor	Private	-	Runtime/LuaRuntime.Execution.cs
 Editor+Player	Runtime	KNE.LuaRuntime.PluginContext	Private	-	Runtime/LuaRuntime.Plugins.cs
 Editor+Player	Runtime	KNE.LuaRuntime.SceneFrame	Private	-	Runtime/LuaRuntime.SceneSettings.cs
 Editor+Player	Runtime	KNE.LuaWorker	Internal	-	Runtime/Worker/LuaWorker.cs
@@ -592,6 +591,7 @@ Editor+Player	Runtime	KNE.PluginSandbox	Internal	-	Runtime/Plugins/PluginSandbox
 Editor+Player	Runtime	KNE.PluginSourceException	Internal	-	Runtime/Plugins/CSharpPluginCompiler.cs
 Editor+Player	Runtime	KNE.PluginTemplates	Internal	-	Runtime/Plugins/PluginTemplates.cs
 Editor+Player	Runtime	KNE.ProcessGameSession	Public	-	Runtime/Worker/ProcessGameSession.cs
+Editor+Player	Runtime	KNE.ProjectAutosave	Internal	-	Runtime/State/GameRollbackHistory.cs
 Editor+Player	Runtime	KNE.ProjectOpening	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.RemoteDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
 Editor+Player	Runtime	KNE.RuntimeDebugger	Public	-	Runtime/Debugging/RuntimeDebugger.cs
@@ -625,6 +625,7 @@ Runtime.Contracts	Runtime.Contracts	KNE.ChoiceOptionState	Public	-	SessionValues
 Runtime.Contracts	Runtime.Contracts	KNE.ChoiceTimerState	Public	-	SessionValues.cs
 Runtime.Contracts	Runtime.Contracts	KNE.DialogueHistoryEntry	Public	-	DialogueJournalSnapshot.cs
 Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalPosition	Public	-	DialogueJournalSnapshot.cs
+Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalRules	Public	-	DialogueJournalRules.cs
 Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	-	DialogueJournalSnapshot.cs
 Runtime.Contracts	Runtime.Contracts	KNE.DialogueReveal	Public	-	SessionValues.cs
 Runtime.Contracts	Runtime.Contracts	KNE.FrameIdentity	Public	-	FrameIdentity.cs
@@ -657,6 +658,13 @@ Runtime.Contracts	Runtime.Contracts	KNE.TransitionSnapshot	Public	-	RuntimeSnaps
 Runtime.Contracts	Runtime.Contracts	KNE.UiConfigurationSnapshot	Public	-	RuntimeSnapshot.cs
 Runtime.Contracts	Runtime.Contracts	KNE.VisualAnimation	Public	-	VisualState.cs
 Runtime.Contracts	Runtime.Contracts	KNE.VisualMotion	Public	-	VisualState.cs
+Runtime.Core	Runtime.Core	KNE.DialogueJournal	Public	-	DialogueJournal.cs
+Runtime.Core	Runtime.Core	KNE.DialogueJournalOperations	Public	-	DialogueJournal.cs
+Runtime.Core	Runtime.Core	KNE.GameAutosavePolicy	Public	-	GameAutosavePolicy.cs
+Runtime.Core	Runtime.Core	KNE.GameRollbackHistory<T>	Public	-	GameRollbackHistory.cs
+Runtime.Core	Runtime.Core	KNE.IStoryExecutor	Public	-	StoryHistory.cs
+Runtime.Core	Runtime.Core	KNE.StoryExecutionMode	Public	-	StoryHistory.cs
+Runtime.Core	Runtime.Core	KNE.StoryHistory	Public	-	StoryHistory.cs
 Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler	Public	-	CalculationCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler	Public	-	LogicCompiler.cs
 Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	Internal	-	LuaCommentAnchors.cs
@@ -869,6 +877,8 @@ Tests	Tests	KNE.Tests.Phase2.ScriptCompilerTests	Public	-	Phase2/ScriptCompilerT
 Tests	Tests	KNE.Tests.Phase2.ShaderCompilerTests	Public	-	Phase2/ShaderCompilerTests.cs
 Tests	Tests	KNE.Tests.Phase2.VisualLuaCompilerTests	Public	-	Phase2/VisualLuaCompilerTests.cs
 Tests	Tests	KNE.Tests.Phase3.DeterministicSession	Internal	-	Phase3/DeterministicSession.cs
+Tests	Tests	KNE.Tests.Phase3.HistoryTests	Public	-	Phase3/HistoryTests.cs
+Tests	Tests	KNE.Tests.Phase3.HistoryTests.Executor	Private	-	Phase3/HistoryTests.cs
 Tests	Tests	KNE.Tests.Phase3.MeasurementFactAttribute	Internal	-	Phase3/SessionMeasurements.cs
 Tests	Tests	KNE.Tests.Phase3.PublicSessionTests	Public	-	Phase3/PublicSessionTests.cs
 Tests	Tests	KNE.Tests.Phase3.SessionMeasurements	Public	-	Phase3/SessionMeasurements.cs

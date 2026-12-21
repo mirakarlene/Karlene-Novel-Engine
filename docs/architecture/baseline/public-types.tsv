@@ -395,6 +395,7 @@ Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.ChoiceOptionState
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.ChoiceTimerState
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.DialogueHistoryEntry
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalPosition
+Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalRules
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.DialogueJournalSnapshot
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.DialogueReveal
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.FrameIdentity
@@ -427,6 +428,13 @@ Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.TransitionSnapshot
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.UiConfigurationSnapshot
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.VisualAnimation
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.VisualMotion
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.DialogueJournal
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.DialogueJournalOperations
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.GameAutosavePolicy
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.GameRollbackHistory<T>
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.IStoryExecutor
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryExecutionMode
+Runtime.Core	KNE.Runtime.Core	Runtime.Core	KNE.StoryHistory
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.CalculationCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LogicCompiler
 Scripting.Compiler	KNE.Scripting.Compiler	Scripting.Compiler	KNE.LuaLiteral

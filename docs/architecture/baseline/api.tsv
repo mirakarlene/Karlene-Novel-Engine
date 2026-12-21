@@ -883,6 +883,13 @@ Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.Boolean KNE.Di
 Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.Int64 KNE.DialogueHistoryEntry.Id
 Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Speaker
 Runtime.Contracts	KNE.DialogueHistoryEntry	Public	Property	System.String KNE.DialogueHistoryEntry.Text
+Runtime.Core	KNE.DialogueJournal	Public	Method	KNE.DialogueJournal.DialogueJournal()
+Runtime.Core	KNE.DialogueJournal	Public	Method	KNE.DialogueJournalSnapshot KNE.DialogueJournal.Snapshot.get
+Runtime.Core	KNE.DialogueJournal	Public	Method	void KNE.DialogueJournal.Record(System.String, System.String, System.Boolean, System.Boolean)
+Runtime.Core	KNE.DialogueJournal	Public	Method	void KNE.DialogueJournal.Restore(KNE.DialogueJournalSnapshot)
+Runtime.Core	KNE.DialogueJournal	Public	Method	void KNE.DialogueJournal.SetLimit(System.Int32)
+Runtime.Core	KNE.DialogueJournal	Public	Property	KNE.DialogueJournalSnapshot KNE.DialogueJournal.Snapshot
+Runtime.Core	KNE.DialogueJournalOperations	Public	Method	static KNE.DialogueJournalSnapshot KNE.DialogueJournalOperations.Rewind(KNE.DialogueJournalSnapshot, KNE.DialogueJournalPosition)
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalPosition.<Clone>$()
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	KNE.DialogueJournalPosition.DialogueJournalPosition(System.Int64, System.Int32)
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	System.Boolean KNE.DialogueJournalPosition.Equals(KNE.DialogueJournalPosition?)
@@ -898,6 +905,13 @@ Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJou
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Method	void KNE.DialogueJournalPosition.Limit.init
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Property	System.Int32 KNE.DialogueJournalPosition.Limit
 Runtime.Contracts	KNE.DialogueJournalPosition	Public	Property	System.Int64 KNE.DialogueJournalPosition.Id
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Field	const System.Int32 KNE.DialogueJournalRules.DefaultLimit
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Field	const System.Int32 KNE.DialogueJournalRules.MaxCharacters
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Field	const System.Int32 KNE.DialogueJournalRules.MaxText
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Field	const System.Int32 KNE.DialogueJournalRules.MaximumLimit
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Method	static System.Int32 KNE.DialogueJournalRules.ValidateLimit(System.Double)
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Method	static void KNE.DialogueJournalRules.Validate(KNE.DialogueJournalPosition)
+Runtime.Contracts	KNE.DialogueJournalRules	Public	Method	static void KNE.DialogueJournalRules.Validate(KNE.DialogueJournalSnapshot)
 Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalPosition KNE.DialogueJournalSnapshot.Position.get
 Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot KNE.DialogueJournalSnapshot.<Clone>$()
 Runtime.Contracts	KNE.DialogueJournalSnapshot	Public	Method	KNE.DialogueJournalSnapshot.DialogueJournalSnapshot(KNE.DialogueJournalPosition, System.Int64, System.Collections.Generic.IReadOnlyList<KNE.DialogueHistoryEntry>)
@@ -1392,6 +1406,9 @@ Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdenti
 Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.Int32 KNE.FrameIdentity.SceneFrameId
 Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.BlockId
 Runtime.Contracts	KNE.FrameIdentity	Public	Property	System.String KNE.FrameIdentity.Scene
+Runtime.Core	KNE.GameAutosavePolicy	Public	Method	KNE.GameAutosavePolicy.GameAutosavePolicy()
+Runtime.Core	KNE.GameAutosavePolicy	Public	Method	System.Boolean KNE.GameAutosavePolicy.Completed(System.Boolean, System.String, System.Int32, System.String)
+Runtime.Core	KNE.GameAutosavePolicy	Public	Method	void KNE.GameAutosavePolicy.Reset()
 Editor+Player	KNE.GameBuildExporter	Public	Method	KNE.GameBuildExporter.GameBuildExporter()
 Editor+Player	KNE.GameBuildExporter	Public	Method	System.Threading.Tasks.Task<KNE.GameBuildResult> KNE.GameBuildExporter.BuildAsync(KNE.ProjectInfo, KNE.ProjectBuildSettings, System.String, System.Boolean, System.Action<System.String>?, System.Threading.CancellationToken)
 Editor+Player	KNE.GameBuildResult	Public	Method	KNE.GameBuildResult KNE.GameBuildResult.<Clone>$()
@@ -1623,6 +1640,15 @@ Editor+Player	KNE.GamePreferences	Public	Property	System.Double KNE.GamePreferen
 Editor+Player	KNE.GamePreferences	Public	Property	System.Double KNE.GamePreferences.SoundVolume
 Editor+Player	KNE.GamePreferences	Public	Property	System.Int32 KNE.GamePreferences.TextSpeed
 Editor+Player	KNE.GamePreferences	Public	Property	System.String? KNE.GamePreferences.Language
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	KNE.GameRollbackHistory<T>.GameRollbackHistory(System.Int32, System.Func<T, T>)
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	System.Int32 KNE.GameRollbackHistory<T>.Count.get
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	T KNE.GameRollbackHistory<T>.Peek()
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	T[] KNE.GameRollbackHistory<T>.Snapshot()
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	void KNE.GameRollbackHistory<T>.Clear()
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	void KNE.GameRollbackHistory<T>.Pop()
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	void KNE.GameRollbackHistory<T>.Push(T)
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Method	void KNE.GameRollbackHistory<T>.Restore(System.Collections.Generic.IReadOnlyList<T>?)
+Runtime.Core	KNE.GameRollbackHistory<T>	Public	Property	System.Int32 KNE.GameRollbackHistory<T>.Count
 Editor+Player	KNE.GameSaveEntry	Public	Method	KNE.GameSaveEntry KNE.GameSaveEntry.<Clone>$()
 Editor+Player	KNE.GameSaveEntry	Public	Method	KNE.GameSaveEntry.GameSaveEntry(System.String, System.DateTime, System.String, System.Boolean)
 Editor+Player	KNE.GameSaveEntry	Public	Method	System.Boolean KNE.GameSaveEntry.Damaged.get
@@ -2268,6 +2294,13 @@ Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task 
 Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task<KNE.SessionCheckpoint> KNE.IRuntimeSession.CaptureCheckpointAsync(System.Threading.CancellationToken)
 Runtime.Contracts	KNE.IRuntimeSession	Public	Method	System.Threading.Tasks.Task<KNE.SessionCheckpoint> KNE.IRuntimeSession.GetCheckpointAsync(System.Threading.CancellationToken)
 Runtime.Contracts	KNE.IRuntimeSession	Public	Property	KNE.RuntimeSnapshot KNE.IRuntimeSession.Snapshot
+Runtime.Core	KNE.IStoryExecutor	Public	Method	KNE.SystemReplayEntry KNE.IStoryExecutor.CallSystem(System.String, System.Text.Json.JsonElement)
+Runtime.Core	KNE.IStoryExecutor	Public	Method	System.Boolean KNE.IStoryExecutor.Execute(KNE.StoryAction, KNE.StoryExecutionMode, KNE.PluginInput?)
+Runtime.Core	KNE.IStoryExecutor	Public	Method	System.Boolean KNE.IStoryExecutor.TimedOut.get
+Runtime.Core	KNE.IStoryExecutor	Public	Method	System.String KNE.IStoryExecutor.FrameSignature.get
+Runtime.Core	KNE.IStoryExecutor	Public	Method	void KNE.IStoryExecutor.Start()
+Runtime.Core	KNE.IStoryExecutor	Public	Property	System.Boolean KNE.IStoryExecutor.TimedOut
+Runtime.Core	KNE.IStoryExecutor	Public	Property	System.String KNE.IStoryExecutor.FrameSignature
 Editor+Player	KNE.ImportReviewWindow	Public	Method	KNE.ImportReviewWindow.ImportReviewWindow(KNE.ScriptImportResult, System.String)
 Editor+Player	KNE.ImportReviewWindow	Public	Method	System.String KNE.ImportReviewWindow.EditedCode.get
 Editor+Player	KNE.ImportReviewWindow	Public	Method	void KNE.ImportReviewWindow.InitializeComponent()
@@ -5792,6 +5825,9 @@ Runtime.Contracts	KNE.StoryAction	Public	Property	System.Int32 KNE.StoryAction.O
 Runtime.Contracts	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.ExpectedFrame
 Runtime.Contracts	KNE.StoryAction	Public	Property	System.String KNE.StoryAction.Kind
 Runtime.Contracts	KNE.StoryAction	Public	Property	System.String? KNE.StoryAction.Command
+Runtime.Core	KNE.StoryExecutionMode	Public	Field	KNE.StoryExecutionMode.Live
+Runtime.Core	KNE.StoryExecutionMode	Public	Field	KNE.StoryExecutionMode.Replay
+Runtime.Core	KNE.StoryExecutionMode	Public	Method	KNE.StoryExecutionMode.StoryExecutionMode()
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.CharacterProfile? KNE.StoryFrame.Character.get
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.ChoicePlacement? KNE.StoryFrame.ChoicePlacement.get
 Editor+Player	KNE.StoryFrame	Public	Method	KNE.ChoiceTextAlignment? KNE.StoryFrame.ChoiceTextAlignment.get
@@ -5887,6 +5923,19 @@ Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndAc
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.EndScreen
 Editor+Player	KNE.StoryFrame	Public	Property	System.String? KNE.StoryFrame.SpeakerColorOverride
 Editor+Player	KNE.StoryFrame	Public	Property	static KNE.StoryFrame KNE.StoryFrame.Empty
+Runtime.Core	KNE.StoryHistory	Public	Field	const System.Int32 KNE.StoryHistory.MaximumActions
+Runtime.Core	KNE.StoryHistory	Public	Field	const System.Int32 KNE.StoryHistory.MaximumSystemResults
+Runtime.Core	KNE.StoryHistory	Public	Method	KNE.StoryAction[] KNE.StoryHistory.Snapshot()
+Runtime.Core	KNE.StoryHistory	Public	Method	KNE.StoryHistory.StoryHistory(KNE.IStoryExecutor)
+Runtime.Core	KNE.StoryHistory	Public	Method	KNE.SystemReplayEntry KNE.StoryHistory.CallSystem(System.String, System.Text.Json.JsonElement)
+Runtime.Core	KNE.StoryHistory	Public	Method	KNE.SystemReplayEntry[]? KNE.StoryHistory.SystemResults()
+Runtime.Core	KNE.StoryHistory	Public	Method	System.Boolean KNE.StoryHistory.Execute(System.String, System.Int32, System.String?, System.Boolean, KNE.PluginInput?, System.Boolean)
+Runtime.Core	KNE.StoryHistory	Public	Method	System.Boolean KNE.StoryHistory.IsReplaying.get
+Runtime.Core	KNE.StoryHistory	Public	Method	System.Int32 KNE.StoryHistory.Count.get
+Runtime.Core	KNE.StoryHistory	Public	Method	System.Int32? KNE.StoryHistory.Replay(System.Collections.Generic.IReadOnlyList<KNE.StoryAction>, System.Collections.Generic.IReadOnlyList<KNE.SystemReplayEntry>?, System.String, System.Int32?, System.Action, System.Threading.CancellationToken)
+Runtime.Core	KNE.StoryHistory	Public	Method	void KNE.StoryHistory.Start()
+Runtime.Core	KNE.StoryHistory	Public	Property	System.Boolean KNE.StoryHistory.IsReplaying
+Runtime.Core	KNE.StoryHistory	Public	Property	System.Int32 KNE.StoryHistory.Count
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.CharacterData? KNE.StorySnapshot.Character.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoicePlacement? KNE.StorySnapshot.ChoicePlacement.get
 Runtime.Contracts	KNE.StorySnapshot	Public	Method	KNE.ChoiceTextAlignment? KNE.StorySnapshot.ChoiceTextAlignment.get

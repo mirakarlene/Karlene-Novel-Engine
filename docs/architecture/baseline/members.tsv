@@ -170,6 +170,7 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaExecutionPolicy
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaPluginModule
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaPluginSandbox
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime
+Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.LuaStoryExecutor
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.PluginContext
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.SceneFrame
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.NarrativeValidation
@@ -203,8 +204,6 @@ Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferences
 Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryView
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules.Parser
-Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournal
-Editor+Player	KNE.DialogueJournal	Runtime	KNE.DialogueJournalOperations
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.BracketRenderer
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.SyntaxColors

@@ -318,6 +318,11 @@ Tests	DiagnosticsContractTests.cs	System.Text.Json
 Tests	DiagnosticsContractTests.cs	System.Threading.Tasks.Parallel
 Tests	DiagnosticsContractTests.cs	xunit.assert
 Tests	DiagnosticsContractTests.cs	xunit.core
+Runtime.Core	DialogueJournal.cs	System.Collections
+Runtime.Core	DialogueJournal.cs	System.Collections.Immutable
+Runtime.Core	DialogueJournal.cs	System.Linq
+Runtime.Core	DialogueJournal.cs	System.Runtime
+Runtime.Contracts	DialogueJournalRules.cs	System.Runtime
 Runtime.Contracts	DialogueJournalSnapshot.cs	System.Runtime
 Runtime.Contracts	DialogueJournalSnapshot.cs	System.Text.Json
 Editor+Player	Editor/Accessibility/AccessibilityPreview.cs	PresentationCore
@@ -1000,10 +1005,14 @@ Tests	GameAudioPlayerTests.cs	System.Runtime
 Tests	GameAudioPlayerTests.cs	WindowsBase
 Tests	GameAudioPlayerTests.cs	xunit.assert
 Tests	GameAudioPlayerTests.cs	xunit.core
+Runtime.Core	GameAutosavePolicy.cs	System.Runtime
 Tests	GameErrorReportTests.cs	System.Runtime
 Tests	GameErrorReportTests.cs	System.Text.Json
 Tests	GameErrorReportTests.cs	xunit.assert
 Tests	GameErrorReportTests.cs	xunit.core
+Runtime.Core	GameRollbackHistory.cs	System.Collections
+Runtime.Core	GameRollbackHistory.cs	System.Linq
+Runtime.Core	GameRollbackHistory.cs	System.Runtime
 Tests	GameSaveTests.cs	System.Collections.Concurrent
 Tests	GameSaveTests.cs	System.Runtime
 Tests	GameSaveTests.cs	System.Text.Json
@@ -1569,6 +1578,12 @@ Tests	Phase2/VisualLuaCompilerTests.cs	xunit.assert
 Tests	Phase2/VisualLuaCompilerTests.cs	xunit.core
 Tests	Phase3/DeterministicSession.cs	System.Runtime
 Tests	Phase3/DeterministicSession.cs	System.Text.Json
+Tests	Phase3/HistoryTests.cs	System.Collections
+Tests	Phase3/HistoryTests.cs	System.Linq
+Tests	Phase3/HistoryTests.cs	System.Runtime
+Tests	Phase3/HistoryTests.cs	System.Text.Json
+Tests	Phase3/HistoryTests.cs	xunit.assert
+Tests	Phase3/HistoryTests.cs	xunit.core
 Tests	Phase3/PublicSessionTests.cs	System.Collections
 Tests	Phase3/PublicSessionTests.cs	System.Runtime
 Tests	Phase3/PublicSessionTests.cs	System.Text.Json
@@ -2370,6 +2385,10 @@ Editor+Player	Runtime/LuaRuntime.Effects.cs	PresentationCore
 Editor+Player	Runtime/LuaRuntime.Effects.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.Effects.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.Effects.cs	System.Runtime
+Editor+Player	Runtime/LuaRuntime.Execution.cs	NLua
+Editor+Player	Runtime/LuaRuntime.Execution.cs	System.Linq
+Editor+Player	Runtime/LuaRuntime.Execution.cs	System.Runtime
+Editor+Player	Runtime/LuaRuntime.Execution.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.Flow.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.Flow.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.GameText.cs	NLua
@@ -2382,7 +2401,6 @@ Editor+Player	Runtime/LuaRuntime.InlineText.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.InlineText.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.InlineText.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.Input.cs	NLua
-Editor+Player	Runtime/LuaRuntime.Input.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.Input.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.Input.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.Logic.cs	NLua
@@ -2395,7 +2413,6 @@ Editor+Player	Runtime/LuaRuntime.Narrative.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.Narrative.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.Narrative.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.PluginApi.cs	NLua
-Editor+Player	Runtime/LuaRuntime.PluginApi.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.PluginApi.cs	System.Diagnostics.StackTrace
 Editor+Player	Runtime/LuaRuntime.PluginApi.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.PluginApi.cs	System.Runtime
@@ -2417,7 +2434,6 @@ Editor+Player	Runtime/LuaRuntime.ProjectDiagnostics.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.ProjectDiagnostics.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	KeraLua
 Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	NLua
-Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.ProjectLifecycle.cs	System.Text.Json
@@ -2431,7 +2447,6 @@ Editor+Player	Runtime/LuaRuntime.Shaders.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.Shaders.cs	System.Memory
 Editor+Player	Runtime/LuaRuntime.Shaders.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.System.cs	NLua
-Editor+Player	Runtime/LuaRuntime.System.cs	System.Collections
 Editor+Player	Runtime/LuaRuntime.System.cs	System.Linq
 Editor+Player	Runtime/LuaRuntime.System.cs	System.Runtime
 Editor+Player	Runtime/LuaRuntime.System.cs	System.Text.Json
@@ -2455,9 +2470,6 @@ Editor+Player	Runtime/LuaRuntime.cs	System.Security.Cryptography
 Editor+Player	Runtime/LuaRuntime.cs	System.Text.Json
 Editor+Player	Runtime/LuaRuntime.cs	System.Threading
 Editor+Player	Runtime/LuaRuntime.cs	System.Threading.Tasks.Parallel
-Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Collections
-Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Linq
-Editor+Player	Runtime/Narrative/DialogueJournal.cs	System.Runtime
 Editor+Player	Runtime/Narrative/DialogueSpeed.cs	System.Runtime
 Editor+Player	Runtime/Narrative/NarrativeModels.cs	PresentationCore
 Editor+Player	Runtime/Narrative/NarrativeModels.cs	System.Runtime
@@ -2578,7 +2590,6 @@ Editor+Player	Runtime/State/GameCheckpoint.cs	System.Linq
 Editor+Player	Runtime/State/GameCheckpoint.cs	System.Runtime
 Editor+Player	Runtime/State/GameCheckpoint.cs	System.Security.Cryptography
 Editor+Player	Runtime/State/GameCheckpoint.cs	System.Text.Json
-Editor+Player	Runtime/State/GameRollbackHistory.cs	System.Collections
 Editor+Player	Runtime/State/GameRollbackHistory.cs	System.Linq
 Editor+Player	Runtime/State/GameRollbackHistory.cs	System.Runtime
 Editor+Player	Runtime/State/GameRollbackHistory.cs	System.Text.Json
@@ -2885,6 +2896,10 @@ Tests	StateArrayTests.cs	xunit.core
 Scripting.Graph	StateValueRules.cs	System.Collections
 Scripting.Graph	StateValueRules.cs	System.Runtime
 Scripting.Graph	StateValueRules.cs	System.Text.Json
+Runtime.Core	StoryHistory.cs	System.Collections
+Runtime.Core	StoryHistory.cs	System.Linq
+Runtime.Core	StoryHistory.cs	System.Runtime
+Runtime.Core	StoryHistory.cs	System.Text.Json
 Tests	StoryRuntimeTests.cs	System.Collections.Concurrent
 Tests	StoryRuntimeTests.cs	System.Runtime
 Tests	StoryRuntimeTests.cs	xunit.assert

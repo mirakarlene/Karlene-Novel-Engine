@@ -26,6 +26,7 @@ Player	src/KNE.Diagnostics/RuntimeProfile.cs
 Player	src/KNE.Diagnostics/StartupTiming.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
+Player	src/KNE.Runtime.Contracts/DialogueJournalRules.cs
 Player	src/KNE.Runtime.Contracts/DialogueJournalSnapshot.cs
 Player	src/KNE.Runtime.Contracts/FrameIdentity.cs
 Player	src/KNE.Runtime.Contracts/IRuntimeSession.cs
@@ -34,6 +35,11 @@ Player	src/KNE.Runtime.Contracts/RuntimeSnapshot.cs
 Player	src/KNE.Runtime.Contracts/SessionValues.cs
 Player	src/KNE.Runtime.Contracts/StoryAction.cs
 Player	src/KNE.Runtime.Contracts/VisualState.cs
+Player	src/KNE.Runtime.Core/DialogueJournal.cs
+Player	src/KNE.Runtime.Core/GameAutosavePolicy.cs
+Player	src/KNE.Runtime.Core/GameRollbackHistory.cs
+Player	src/KNE.Runtime.Core/KNE.Runtime.Core.csproj
+Player	src/KNE.Runtime.Core/StoryHistory.cs
 Player	src/KNE.Scripting.Compiler/CalculationCompiler.cs
 Player	src/KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj
 Player	src/KNE.Scripting.Compiler/LogicCompiler.cs
@@ -384,6 +390,7 @@ Player	src/KNE/Runtime/LogicRuntimeLua.cs
 Player	src/KNE/Runtime/LuaExecutionPolicy.cs
 Player	src/KNE/Runtime/LuaRuntime.Choices.cs
 Player	src/KNE/Runtime/LuaRuntime.Effects.cs
+Player	src/KNE/Runtime/LuaRuntime.Execution.cs
 Player	src/KNE/Runtime/LuaRuntime.Flow.cs
 Player	src/KNE/Runtime/LuaRuntime.GameText.cs
 Player	src/KNE/Runtime/LuaRuntime.InlineText.cs
@@ -402,7 +409,6 @@ Player	src/KNE/Runtime/LuaRuntime.System.cs
 Player	src/KNE/Runtime/LuaRuntime.Triggers.cs
 Player	src/KNE/Runtime/LuaRuntime.Ui.cs
 Player	src/KNE/Runtime/LuaRuntime.cs
-Player	src/KNE/Runtime/Narrative/DialogueJournal.cs
 Player	src/KNE/Runtime/Narrative/DialogueSpeed.cs
 Player	src/KNE/Runtime/Narrative/NarrativeModels.cs
 Player	src/KNE/Runtime/Narrative/StoryFrame.cs
