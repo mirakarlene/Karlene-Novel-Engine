@@ -31,6 +31,7 @@
 - [Этап 3.1. KNE.Runtime.Contracts, действия и идентификаторы фреймов](runtime-contracts.md)
 - [Этап 3.2. Переносимые снимки, команды и адаптеры сессии](runtime-snapshots.md)
 - [Этап 3.3. KNE.Runtime.Core, история и повтор команд](runtime-core.md)
+- [Этап 3.4. KNE.Persistence, слоты и постоянные данные](persistence.md)
 - [Решения по .NET 11, DI, архитектуре UI и лицензии MIT](decisions.md)
 
 ## Как ведём миграцию

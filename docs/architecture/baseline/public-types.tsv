@@ -385,6 +385,12 @@ Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupPhases
 Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupScope
 Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupTiming
 Diagnostics	KNE.Diagnostics	Diagnostics	KNE.StartupTrace
+Persistence	KNE.Persistence	Persistence	KNE.PersistentGameStore
+Persistence	KNE.Persistence	Persistence	KNE.SlotCodec
+Persistence	KNE.Persistence	Persistence	KNE.SlotCodec<T>
+Persistence	KNE.Persistence	Persistence	KNE.SlotFields<T>
+Persistence	KNE.Persistence	Persistence	KNE.SlotStore<T>
+Persistence	KNE.Persistence	Persistence	KNE.SlotSummary
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.EntryPoints
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.GameInfo
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode
@@ -421,6 +427,7 @@ Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Sta
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Submit
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Tick
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Trigger
+Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SessionStateRules
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.StoryAction
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.StorySnapshot
 Runtime.Contracts	KNE.Runtime.Contracts	Runtime.Contracts	KNE.SystemReplayEntry

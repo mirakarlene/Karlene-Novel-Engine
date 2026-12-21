@@ -3063,6 +3063,18 @@ Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static KNE.ProjectPerfo
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static KNE.ScenePerformanceDocument KNE.PerformanceSettingsStore.LoadScenes(System.String)
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static System.Threading.Tasks.Task KNE.PerformanceSettingsStore.SaveProjectAsync(System.String, KNE.ProjectPerformanceSettings, System.Threading.CancellationToken)
 Editor+Player	KNE.PerformanceSettingsStore	Public	Method	static System.Threading.Tasks.Task KNE.PerformanceSettingsStore.SaveScenesAsync(System.String, KNE.ScenePerformanceDocument, System.Threading.CancellationToken)
+Persistence	KNE.PersistentGameStore	Public	Method	KNE.PersistentGameStore.PersistentGameStore(System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	System.Boolean KNE.PersistentGameStore.Contains(System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	System.Int64 KNE.PersistentGameStore.LaunchCount.get
+Persistence	KNE.PersistentGameStore	Public	Method	System.Text.Json.JsonElement KNE.PersistentGameStore.Get(System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	static System.Threading.Tasks.Task KNE.PersistentGameStore.CopyIfMissingAsync(System.String, System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	static void KNE.PersistentGameStore.ValidateKey(System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.Clear()
+Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.ClearValues()
+Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.RecordLaunch()
+Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.Remove(System.String)
+Persistence	KNE.PersistentGameStore	Public	Method	void KNE.PersistentGameStore.Set(System.String, System.Text.Json.JsonElement)
+Persistence	KNE.PersistentGameStore	Public	Property	System.Int64 KNE.PersistentGameStore.LaunchCount
 Editor+Player	KNE.PlayerManifest	Public	Method	KNE.PlayerManifest KNE.PlayerManifest.<Clone>$()
 Editor+Player	KNE.PlayerManifest	Public	Method	KNE.PlayerManifest.PlayerManifest(System.String, System.String, System.String, System.String, System.String, System.String, System.String, System.String, System.Boolean)
 Editor+Player	KNE.PlayerManifest	Public	Method	System.Boolean KNE.PlayerManifest.Equals(KNE.PlayerManifest?)
@@ -5546,6 +5558,9 @@ Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.Double? KNE.
 Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Button
 Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Keys
 Runtime.Contracts	KNE.SessionCommand.Trigger	Public	Property	System.String KNE.SessionCommand.Trigger.Kind
+Runtime.Contracts	KNE.SessionStateRules	Public	Field	const System.Int32 KNE.SessionStateRules.MaximumActions
+Runtime.Contracts	KNE.SessionStateRules	Public	Method	static void KNE.SessionStateRules.ValidateLists(System.Text.Json.JsonElement)
+Runtime.Contracts	KNE.SessionStateRules	Public	Method	static void KNE.SessionStateRules.ValidateValue(System.Text.Json.JsonElement, System.Boolean)
 Scripting.Graph	KNE.ShaderArgument	Public	Method	KNE.ShaderArgument KNE.ShaderArgument.<Clone>$()
 Scripting.Graph	KNE.ShaderArgument	Public	Method	KNE.ShaderArgument.ShaderArgument(System.String, System.Double, System.Double, System.Double)
 Scripting.Graph	KNE.ShaderArgument	Public	Method	System.Boolean KNE.ShaderArgument.Equals(KNE.ShaderArgument?)
@@ -5708,6 +5723,88 @@ Editor+Player	KNE.ShaderParameter	Public	Property	System.Double KNE.ShaderParame
 Editor+Player	KNE.ShaderParameter	Public	Property	System.Double KNE.ShaderParameter.Min
 Editor+Player	KNE.ShaderParameter	Public	Property	System.String KNE.ShaderParameter.Key
 Editor+Player	KNE.ShaderParameter	Public	Property	System.String KNE.ShaderParameter.Label
+Persistence	KNE.SlotCodec	Public	Field	const System.Int32 KNE.SlotCodec.MaximumBytes
+Persistence	KNE.SlotCodec	Public	Method	static KNE.SlotCodec<KNE.SessionCheckpoint> KNE.SlotCodec.Portable.get
+Persistence	KNE.SlotCodec	Public	Property	static KNE.SlotCodec<KNE.SessionCheckpoint> KNE.SlotCodec.Portable
+Persistence	KNE.SlotCodec<T>	Public	Method	KNE.SlotCodec<T>.SlotCodec(System.Func<T, KNE.SlotFields<T>>)
+Persistence	KNE.SlotCodec<T>	Public	Method	System.Byte[] KNE.SlotCodec<T>.Encode(T)
+Persistence	KNE.SlotCodec<T>	Public	Method	T KNE.SlotCodec<T>.Decode(System.String)
+Persistence	KNE.SlotCodec<T>	Public	Method	void KNE.SlotCodec<T>.ValidateRollback(T)
+Persistence	KNE.SlotFields<T>	Public	Method	KNE.DialogueJournalPosition? KNE.SlotFields<T>.Position.get
+Persistence	KNE.SlotFields<T>	Public	Method	KNE.DialogueJournalSnapshot? KNE.SlotFields<T>.Journal.get
+Persistence	KNE.SlotFields<T>	Public	Method	KNE.SlotFields<T>.SlotFields()
+Persistence	KNE.SlotFields<T>	Public	Method	KNE.SlotFields<T>.SlotFields(System.Int32, System.String, System.String, System.Int32?, System.String?, System.String?, System.Collections.Generic.IReadOnlyList<System.String>?, System.Text.Json.JsonElement, System.Collections.Generic.IReadOnlyList<T>?, KNE.DialogueJournalSnapshot?, KNE.DialogueJournalPosition?)
+Persistence	KNE.SlotFields<T>	Public	Method	System.Boolean KNE.SlotFields<T>.Equals(KNE.SlotFields<T>)
+Persistence	KNE.SlotFields<T>	Public	Method	System.Collections.Generic.IReadOnlyList<System.String>? KNE.SlotFields<T>.Options.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.Collections.Generic.IReadOnlyList<T>? KNE.SlotFields<T>.Rollback.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.Int32 KNE.SlotFields<T>.Version.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.Int32? KNE.SlotFields<T>.Actions.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.String KNE.SlotFields<T>.Fingerprint.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.String KNE.SlotFields<T>.ProjectPath.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.String? KNE.SlotFields<T>.Speaker.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.String? KNE.SlotFields<T>.Text.get
+Persistence	KNE.SlotFields<T>	Public	Method	System.Text.Json.JsonElement KNE.SlotFields<T>.State.get
+Persistence	KNE.SlotFields<T>	Public	Method	override System.Boolean KNE.SlotFields<T>.Equals(System.Object)
+Persistence	KNE.SlotFields<T>	Public	Method	override System.Int32 KNE.SlotFields<T>.GetHashCode()
+Persistence	KNE.SlotFields<T>	Public	Method	override System.String KNE.SlotFields<T>.ToString()
+Persistence	KNE.SlotFields<T>	Public	Method	static System.Boolean KNE.SlotFields<T>.operator !=(KNE.SlotFields<T>, KNE.SlotFields<T>)
+Persistence	KNE.SlotFields<T>	Public	Method	static System.Boolean KNE.SlotFields<T>.operator ==(KNE.SlotFields<T>, KNE.SlotFields<T>)
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Actions.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Deconstruct(out System.Int32, out System.String, out System.String, out System.Int32?, out System.String?, out System.String?, out System.Collections.Generic.IReadOnlyList<System.String>?, out System.Text.Json.JsonElement, out System.Collections.Generic.IReadOnlyList<T>?, out KNE.DialogueJournalSnapshot?, out KNE.DialogueJournalPosition?)
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Fingerprint.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Journal.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Options.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Position.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.ProjectPath.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Rollback.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Speaker.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.State.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Text.init
+Persistence	KNE.SlotFields<T>	Public	Method	void KNE.SlotFields<T>.Version.init
+Persistence	KNE.SlotFields<T>	Public	Property	KNE.DialogueJournalPosition? KNE.SlotFields<T>.Position
+Persistence	KNE.SlotFields<T>	Public	Property	KNE.DialogueJournalSnapshot? KNE.SlotFields<T>.Journal
+Persistence	KNE.SlotFields<T>	Public	Property	System.Collections.Generic.IReadOnlyList<System.String>? KNE.SlotFields<T>.Options
+Persistence	KNE.SlotFields<T>	Public	Property	System.Collections.Generic.IReadOnlyList<T>? KNE.SlotFields<T>.Rollback
+Persistence	KNE.SlotFields<T>	Public	Property	System.Int32 KNE.SlotFields<T>.Version
+Persistence	KNE.SlotFields<T>	Public	Property	System.Int32? KNE.SlotFields<T>.Actions
+Persistence	KNE.SlotFields<T>	Public	Property	System.String KNE.SlotFields<T>.Fingerprint
+Persistence	KNE.SlotFields<T>	Public	Property	System.String KNE.SlotFields<T>.ProjectPath
+Persistence	KNE.SlotFields<T>	Public	Property	System.String? KNE.SlotFields<T>.Speaker
+Persistence	KNE.SlotFields<T>	Public	Property	System.String? KNE.SlotFields<T>.Text
+Persistence	KNE.SlotFields<T>	Public	Property	System.Text.Json.JsonElement KNE.SlotFields<T>.State
+Persistence	KNE.SlotStore<T>	Public	Method	KNE.SlotStore<T>.SlotStore(System.String, System.String, KNE.SlotCodec<T>)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Boolean KNE.SlotStore<T>.Exists(System.String)
+Persistence	KNE.SlotStore<T>	Public	Method	System.String KNE.SlotStore<T>.DirectoryPath.get
+Persistence	KNE.SlotStore<T>	Public	Method	System.String KNE.SlotStore<T>.SlotPath(System.String)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task KNE.SlotStore<T>.SaveAsync(System.String, T, System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KNE.SlotSummary>> KNE.SlotStore<T>.ListAsync(System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<System.Int32> KNE.SlotStore<T>.DeleteAllProgressAsync(System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<T> KNE.SlotStore<T>.LoadAsync(System.String, System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	void KNE.SlotStore<T>.Delete(System.String)
+Persistence	KNE.SlotStore<T>	Public	Method	void KNE.SlotStore<T>.ImportIfNeeded(System.String)
+Persistence	KNE.SlotStore<T>	Public	Method	void KNE.SlotStore<T>.ImportLegacySlots(System.String)
+Persistence	KNE.SlotStore<T>	Public	Property	System.String KNE.SlotStore<T>.DirectoryPath
+Persistence	KNE.SlotSummary	Public	Method	KNE.SlotSummary KNE.SlotSummary.<Clone>$()
+Persistence	KNE.SlotSummary	Public	Method	KNE.SlotSummary.SlotSummary(System.String, System.DateTime, System.String, System.Boolean)
+Persistence	KNE.SlotSummary	Public	Method	System.Boolean KNE.SlotSummary.Damaged.get
+Persistence	KNE.SlotSummary	Public	Method	System.Boolean KNE.SlotSummary.Equals(KNE.SlotSummary?)
+Persistence	KNE.SlotSummary	Public	Method	System.DateTime KNE.SlotSummary.ModifiedUtc.get
+Persistence	KNE.SlotSummary	Public	Method	System.String KNE.SlotSummary.Preview.get
+Persistence	KNE.SlotSummary	Public	Method	System.String KNE.SlotSummary.Slot.get
+Persistence	KNE.SlotSummary	Public	Method	override System.Boolean KNE.SlotSummary.Equals(System.Object?)
+Persistence	KNE.SlotSummary	Public	Method	override System.Int32 KNE.SlotSummary.GetHashCode()
+Persistence	KNE.SlotSummary	Public	Method	override System.String KNE.SlotSummary.ToString()
+Persistence	KNE.SlotSummary	Public	Method	static System.Boolean KNE.SlotSummary.operator !=(KNE.SlotSummary?, KNE.SlotSummary?)
+Persistence	KNE.SlotSummary	Public	Method	static System.Boolean KNE.SlotSummary.operator ==(KNE.SlotSummary?, KNE.SlotSummary?)
+Persistence	KNE.SlotSummary	Public	Method	void KNE.SlotSummary.Damaged.init
+Persistence	KNE.SlotSummary	Public	Method	void KNE.SlotSummary.Deconstruct(out System.String, out System.DateTime, out System.String, out System.Boolean)
+Persistence	KNE.SlotSummary	Public	Method	void KNE.SlotSummary.ModifiedUtc.init
+Persistence	KNE.SlotSummary	Public	Method	void KNE.SlotSummary.Preview.init
+Persistence	KNE.SlotSummary	Public	Method	void KNE.SlotSummary.Slot.init
+Persistence	KNE.SlotSummary	Public	Property	System.Boolean KNE.SlotSummary.Damaged
+Persistence	KNE.SlotSummary	Public	Property	System.DateTime KNE.SlotSummary.ModifiedUtc
+Persistence	KNE.SlotSummary	Public	Property	System.String KNE.SlotSummary.Preview
+Persistence	KNE.SlotSummary	Public	Property	System.String KNE.SlotSummary.Slot
 Editor+Player	KNE.SpeakerColorPicker	Public	Method	KNE.SpeakerColorPicker.SpeakerColorPicker()
 Editor+Player	KNE.SpeakerColorPicker	Public	Method	void KNE.SpeakerColorPicker.InitializeComponent()
 Diagnostics	KNE.StartupPhases	Public	Method	KNE.StartupPhases.StartupPhases(KNE.StartupTrace?)

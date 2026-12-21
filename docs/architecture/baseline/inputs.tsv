@@ -299,6 +299,7 @@ Core	PathSafety.cs
 Tests	PathSafetyTests.cs
 Tests	PerformanceSettingsTests.cs
 Tests	PerformanceWindowsTests.cs
+Persistence	PersistentGameStore.cs
 Tests	Phase2/AnalysisInputTests.cs
 Tests	Phase2/CommandCatalogTests.cs
 Tests	Phase2/GraphBaselineTests.cs
@@ -310,6 +311,7 @@ Tests	Phase2/ShaderCompilerTests.cs
 Tests	Phase2/VisualLuaCompilerTests.cs
 Tests	Phase3/DeterministicSession.cs
 Tests	Phase3/HistoryTests.cs
+Tests	Phase3/PersistenceTests.cs
 Tests	Phase3/PublicSessionTests.cs
 Tests	Phase3/SessionMeasurements.cs
 Tests	Phase3/SessionTests.cs
@@ -514,7 +516,6 @@ Editor+Player	Runtime/State/GameCheckpoint.cs
 Editor+Player	Runtime/State/GameRollbackHistory.cs
 Editor+Player	Runtime/State/GameSystemConsent.cs
 Editor+Player	Runtime/State/GameSystemServices.cs
-Editor+Player	Runtime/State/PersistentGameStore.cs
 Editor+Player	Runtime/State/SceneVisuals.Screens.cs
 Editor+Player	Runtime/State/SceneVisuals.Ui.cs
 Editor+Player	Runtime/State/SceneVisuals.cs
@@ -554,6 +555,7 @@ Scripting.Graph	ScriptEnums.cs
 Tests	ScriptImportTests.cs
 Scripting.Graph	ScriptPaths.cs
 Tests	ScriptProtectionTests.cs
+Runtime.Contracts	SessionStateRules.cs
 Runtime.Contracts	SessionValues.cs
 Tests	SettingsAndEditorTests.cs
 Tests	ShaderAuthoringTests.cs
@@ -563,6 +565,8 @@ Tests	ShaderGraphTests.cs
 Scripting.Graph	ShaderNodeSettings.cs
 Tests	ShaderPerformanceTests.cs
 Tests	ShaderRemovalTests.cs
+Persistence	SlotCodec.cs
+Persistence	SlotStore.cs
 Tests	StartupErrorUiTests.cs
 Tests	StartupMediaTests.cs
 Tests	StartupScriptsTests.cs

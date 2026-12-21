@@ -24,6 +24,10 @@ Player	src/KNE.Core/PathSafety.cs
 Player	src/KNE.Diagnostics/KNE.Diagnostics.csproj
 Player	src/KNE.Diagnostics/RuntimeProfile.cs
 Player	src/KNE.Diagnostics/StartupTiming.cs
+Player	src/KNE.Persistence/KNE.Persistence.csproj
+Player	src/KNE.Persistence/PersistentGameStore.cs
+Player	src/KNE.Persistence/SlotCodec.cs
+Player	src/KNE.Persistence/SlotStore.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
 Player	src/KNE.Runtime.Contracts/DialogueJournalRules.cs
@@ -32,6 +36,7 @@ Player	src/KNE.Runtime.Contracts/FrameIdentity.cs
 Player	src/KNE.Runtime.Contracts/IRuntimeSession.cs
 Player	src/KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj
 Player	src/KNE.Runtime.Contracts/RuntimeSnapshot.cs
+Player	src/KNE.Runtime.Contracts/SessionStateRules.cs
 Player	src/KNE.Runtime.Contracts/SessionValues.cs
 Player	src/KNE.Runtime.Contracts/StoryAction.cs
 Player	src/KNE.Runtime.Contracts/VisualState.cs
@@ -439,7 +444,6 @@ Player	src/KNE/Runtime/State/GameCheckpoint.cs
 Player	src/KNE/Runtime/State/GameRollbackHistory.cs
 Player	src/KNE/Runtime/State/GameSystemConsent.cs
 Player	src/KNE/Runtime/State/GameSystemServices.cs
-Player	src/KNE/Runtime/State/PersistentGameStore.cs
 Player	src/KNE/Runtime/State/SceneVisuals.Screens.cs
 Player	src/KNE/Runtime/State/SceneVisuals.Ui.cs
 Player	src/KNE/Runtime/State/SceneVisuals.cs

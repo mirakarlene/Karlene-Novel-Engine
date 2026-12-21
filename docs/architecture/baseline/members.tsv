@@ -174,7 +174,6 @@ Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.LuaStoryExecutor
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.PluginContext
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.LuaRuntime.SceneFrame
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.NarrativeValidation
-Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PersistentGameStore
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginApi
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginAssets
 Editor+Player	KNE.AnimatedBackground	Runtime	KNE.PluginCatalog
@@ -220,6 +219,8 @@ Player	KNE.ScriptEditor	Editor	KNE.ScriptEditor
 Player	KNE.ScriptEditor	Editor	KNE.ScriptEditor.ChoiceDrag
 Editor+Player	KNE.ScriptImportConverter	Editor	KNE.ScriptImportConverter
 Editor+Player	KNE.ScriptImportConverter	Editor	KNE.ScriptImportConverter.RenPyParser
+Persistence	KNE.SlotCodec	Persistence	KNE.SlotCodec
+Persistence	KNE.SlotCodec	Persistence	KNE.SlotCodec<T>
 Diagnostics	KNE.StartupScope	Diagnostics	KNE.StartupScope
 Diagnostics	KNE.StartupScope	Diagnostics	KNE.StartupTrace
 Editor+Player	KNE.TriggerSettings	Runtime	KNE.TriggerSettings

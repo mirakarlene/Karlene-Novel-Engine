@@ -338,6 +338,13 @@ Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.Compiler.cs
 Editor+Player	Language	KNE.VisualScript	Public	yes	Language/Visual/VisualScript.cs
 Editor+Player	Language	KNE.VisualScript.HostCompiler	Private	-	Language/Visual/VisualScript.Compiler.cs
+Persistence	Persistence	KNE.PersistentGameStore	Public	-	PersistentGameStore.cs
+Persistence	Persistence	KNE.PersistentGameStore.Data	Private	-	PersistentGameStore.cs
+Persistence	Persistence	KNE.SlotCodec	Public	-	SlotCodec.cs
+Persistence	Persistence	KNE.SlotCodec<T>	Public	-	SlotCodec.cs
+Persistence	Persistence	KNE.SlotFields<T>	Public	-	SlotCodec.cs
+Persistence	Persistence	KNE.SlotStore<T>	Public	-	SlotStore.cs
+Persistence	Persistence	KNE.SlotSummary	Public	-	SlotStore.cs
 Editor+Player	Player	KNE.AudioPlaybackErrorEventArgs	Internal	-	Player/GameAudioPlayer.cs
 Editor+Player	Player	KNE.ErrorReportMarkdown	Public	-	Player/GameWindow.Diagnostics.cs
 Editor+Player	Player	KNE.GameAudioPlayer	Internal	-	Player/GameAudioPlayer.cs
@@ -557,8 +564,6 @@ Editor+Player	Runtime	KNE.LuaWorker	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.NarrativeRuntimeLua	Internal	-	Runtime/NarrativeRuntimeLua.cs
 Editor+Player	Runtime	KNE.NarrativeValidation	Internal	-	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime	KNE.PersistentDirectorySelection	Internal	-	Runtime/State/GameSystemServices.cs
-Editor+Player	Runtime	KNE.PersistentGameStore	Internal	-	Runtime/State/PersistentGameStore.cs
-Editor+Player	Runtime	KNE.PersistentGameStore.Data	Private	-	Runtime/State/PersistentGameStore.cs
 Editor+Player	Runtime	KNE.PluginApi	Public	-	Runtime/Plugins/PluginApi.cs
 Editor+Player	Runtime	KNE.PluginAssets	Public	-	Runtime/Plugins/PluginAssets.cs
 Editor+Player	Runtime	KNE.PluginAudio	Public	-	Runtime/Plugins/PluginMedia.cs
@@ -651,6 +656,7 @@ Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Start	Public	-	IRuntimeSe
 Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Submit	Public	-	IRuntimeSession.cs
 Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Tick	Public	-	IRuntimeSession.cs
 Runtime.Contracts	Runtime.Contracts	KNE.SessionCommand.Trigger	Public	-	IRuntimeSession.cs
+Runtime.Contracts	Runtime.Contracts	KNE.SessionStateRules	Public	-	SessionStateRules.cs
 Runtime.Contracts	Runtime.Contracts	KNE.StoryAction	Public	-	StoryAction.cs
 Runtime.Contracts	Runtime.Contracts	KNE.StorySnapshot	Public	-	RuntimeSnapshot.cs
 Runtime.Contracts	Runtime.Contracts	KNE.SystemReplayEntry	Public	-	SessionValues.cs
@@ -880,6 +886,7 @@ Tests	Tests	KNE.Tests.Phase3.DeterministicSession	Internal	-	Phase3/Deterministi
 Tests	Tests	KNE.Tests.Phase3.HistoryTests	Public	-	Phase3/HistoryTests.cs
 Tests	Tests	KNE.Tests.Phase3.HistoryTests.Executor	Private	-	Phase3/HistoryTests.cs
 Tests	Tests	KNE.Tests.Phase3.MeasurementFactAttribute	Internal	-	Phase3/SessionMeasurements.cs
+Tests	Tests	KNE.Tests.Phase3.PersistenceTests	Public	-	Phase3/PersistenceTests.cs
 Tests	Tests	KNE.Tests.Phase3.PublicSessionTests	Public	-	Phase3/PublicSessionTests.cs
 Tests	Tests	KNE.Tests.Phase3.SessionMeasurements	Public	-	Phase3/SessionMeasurements.cs
 Tests	Tests	KNE.Tests.Phase3.SessionTests	Public	-	Phase3/SessionTests.cs
