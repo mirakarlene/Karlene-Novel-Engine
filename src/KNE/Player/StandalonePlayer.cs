@@ -19,7 +19,7 @@ internal static class StandalonePlayer
 {
     private static readonly Lazy<PlayerManifest?> Embedded = new(() =>
     {
-        using var stream = typeof(App).Assembly.GetManifestResourceStream("KNE.Player.json");
+        using var stream = HostBinary.Assembly.GetManifestResourceStream("KNE.Player.json");
         return stream == null ? null : JsonSerializer.Deserialize<PlayerManifest>(stream);
     });
     internal static PlayerManifest? Current { get; private set; }
@@ -32,7 +32,7 @@ internal static class StandalonePlayer
 
     internal static async Task<ProjectInfo> LoadAsync(CancellationToken token = default)
     {
-        var assembly = typeof(App).Assembly;
+        var assembly = HostBinary.Assembly;
         using var manifest = assembly.GetManifestResourceStream("KNE.Player.json") ?? throw new InvalidDataException("Отсутствует описание игры.");
         Current = await JsonSerializer.DeserializeAsync<PlayerManifest>(manifest, cancellationToken: token).ConfigureAwait(false) ?? throw new InvalidDataException("Пустое описание игры.");
         if (!Guid.TryParseExact(Current.GameId, "N", out _) || Current.SaveLocation is not ("local" or "appdata")) throw new InvalidDataException("Некорректное описание игры.");

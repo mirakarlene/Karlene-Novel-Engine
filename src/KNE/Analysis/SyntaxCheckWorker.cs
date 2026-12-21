@@ -60,17 +60,10 @@ internal sealed class SyntaxCheckSession : IAsyncDisposable
             if (worker == null || worker.HasExited)
             {
                 await StopAsync().ConfigureAwait(false);
-                string assembly = typeof(App).Assembly.Location;
-                string executable = Path.ChangeExtension(assembly, ".exe");
-                var start = new ProcessStartInfo(File.Exists(executable) ? executable : "dotnet")
-                {
-                    UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden,
-                    RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                    StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
-                    StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(assembly)!
-                };
-                if (!File.Exists(executable)) start.ArgumentList.Add(assembly);
-                start.ArgumentList.Add("--analyze-syntax");
+                var start = EngineLaunch.CreateStartInfo("--analyze-syntax");
+                start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
+                start.StandardInputEncoding = new UTF8Encoding(false);
+                start.StandardOutputEncoding = start.StandardErrorEncoding = Encoding.UTF8;
                 try { worker = Process.Start(start) ?? throw new IOException("Не удалось запустить процесс проверки синтаксиса."); }
                 catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
                 // The reader checks the payload limit before stripping a trailing CR.

@@ -120,7 +120,7 @@ try {
                 '\.(RecordedWorker|MismatchIncludesFirstChangedField)$' { 6 }
                 '\.SessionCompositionTests$' { 5 }
                 '\.PresentationTests$' { 4 }
-                '\.LaunchTests$' { 5 }
+                '\.LaunchTests$' { 9 }
                 '\.FirstDivergence$' { 4 }
                 '\.PlayerSessionTests\.$' { 14 }
                 default { 1 }

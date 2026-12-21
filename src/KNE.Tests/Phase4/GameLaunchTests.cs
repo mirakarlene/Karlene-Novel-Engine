@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using KNE.Tests.Compatibility;
 using Xunit;
 
@@ -45,7 +47,37 @@ public sealed class GameLaunchTests
             Assert.Empty(Directory.GetFiles(output.FullName, "KNE.Tests*", SearchOption.AllDirectories));
             Assert.Empty(Directory.GetFiles(output.FullName, "LaunchHook*", SearchOption.AllDirectories));
             await LaunchTests.RunRoles(built.Executable);
+            await VerifyManagedEntryPoint(Path.GetDirectoryName(built.Executable)!, settings.GameId, timeout.Token);
         }
         finally { output.Delete(recursive: true); }
+    }
+
+    private static async Task VerifyManagedEntryPoint(string directory, string gameId, CancellationToken token)
+    {
+        // Force dotnet Game.dll to launch its worker through the muxer too.
+        // The native host is named after the project, not the assembly.
+        Assert.False(File.Exists(Path.Combine(directory, "Game.exe")));
+        var start = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true,
+            ArgumentList = { Path.Combine(directory, "Game.dll"), "--verify-player" }
+        };
+        start.Environment.Remove(RemoteDebugConnection.EnvironmentName);
+        using var child = Process.Start(start)!;
+        var stdout = child.StandardOutput.ReadToEndAsync(token);
+        var stderr = child.StandardError.ReadToEndAsync(token);
+        try
+        {
+            await child.WaitForExitAsync(token);
+            Assert.True(child.ExitCode == 0, await stderr);
+            using var json = JsonDocument.Parse(await stdout);
+            Assert.Equal("kne-game:" + gameId, json.RootElement.GetProperty("SaveIdentity").GetString());
+            Assert.Equal("LuaRuntime:2", json.RootElement.GetProperty("Story").GetProperty("Text").GetString());
+        }
+        finally
+        {
+            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+        }
     }
 }

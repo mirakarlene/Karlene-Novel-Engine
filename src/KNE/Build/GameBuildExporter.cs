@@ -18,7 +18,7 @@ public sealed class GameBuildExporter
 {
     private readonly Func<Stream> openSource;
 
-    public GameBuildExporter() : this(() => typeof(App).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
+    public GameBuildExporter() : this(() => HostBinary.Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
         ?? throw new InvalidOperationException("В этой версии KNE отсутствует набор исходников для экспорта. Пересоберите редактор.")) { }
 
     internal GameBuildExporter(Func<Stream> openSource) => this.openSource = openSource;

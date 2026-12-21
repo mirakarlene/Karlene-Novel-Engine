@@ -350,14 +350,26 @@ public partial class GameWindow
             loadedProject.ApplicationPlugins = project.ApplicationPlugins;
             loadedProject.PluginSandboxMode = project.PluginSandboxMode;
             loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
-            var replacement = new GameWindow(loadedProject, saves: null, preview, deferOpeningBackground) { CountSystemLaunch = false };
+            var replacement = await CreateOwnedAsync(PlayerComposition.CreateSessions(),
+                sessions => new GameWindow(loadedProject, null, preview, deferOpeningBackground, sessions) { CountSystemLaunch = false });
             if (Application.Current?.MainWindow == this)
             {
                 if (Application.Current is App app) app.OwnPlayer(replacement);
                 else Application.Current.MainWindow = replacement;
             }
-            if (vmInitialArea is { } area) await replacement.ShowVmTestAsync(area, blockFlowLifetime.Token);
-            else await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
+            try
+            {
+                if (vmInitialArea is { } area) await replacement.ShowVmTestAsync(area, blockFlowLifetime.Token);
+                else await replacement.ShowPreparedAsync(blockFlowLifetime.Token);
+            }
+            catch
+            {
+                // Keep the editor control pipe pointed at the original window
+                // when the replacement cannot finish opening.
+                if (Application.Current?.MainWindow == replacement) Application.Current.MainWindow = this;
+                await replacement.CloseForProjectDeletionAsync();
+                throw;
+            }
             exitApproved = true;
             Close();
         }

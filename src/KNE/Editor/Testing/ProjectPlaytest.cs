@@ -50,9 +50,12 @@ internal sealed class ProjectPlaytest : IDisposable
         while (!token.IsCancellationRequested)
         {
             string? command;
-            try { command = await input.ReadLineAsync(token); }
+            // Windows stdin can leave a read pending after cancellation. Stop
+            // dispatching immediately, even when the editor still holds its pipe.
+            try { command = await input.ReadLineAsync(token).AsTask().WaitAsync(token); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
             catch (IOException) { command = null; }
+            if (token.IsCancellationRequested) return;
             var window = activePlayer();
             // EOF means the editor closed, including an unexpected exit.
             if (command is null or "close")

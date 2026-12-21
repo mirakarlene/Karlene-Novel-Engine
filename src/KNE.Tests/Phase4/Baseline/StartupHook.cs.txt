@@ -51,6 +51,15 @@ public static class StartupHook
         if (Application.Current != null) Write("unexpected Application");
     }
 
+    private static void CountFailureHandlers(Application app)
+    {
+        var type = app.GetType().Assembly.GetType("KNE.PluginFailure", true);
+        var field = type.GetField("Detected", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        var handlers = (Delegate)field.GetValue(null);
+        int count = handlers == null ? 0 : handlers.GetInvocationList().Count(d => d.Target == app);
+        File.AppendAllText(FileName + ".subscriptions", count + "\n");
+    }
+
     private static void ObserveWindow()
     {
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
@@ -58,6 +67,9 @@ public static class StartupHook
             {
                 if (sender != args.OriginalSource) return;
                 var window = (Window)sender;
+                var app = Application.Current;
+                CountFailureHandlers(app);
+                app.Exit += (_, _) => CountFailureHandlers(app);
                 Write(Application.Current.GetType().Name + "/" + window.GetType().Name);
                 if (window.GetType().Name == "GameWindow" && Environment.GetEnvironmentVariable("KNE_ROLE_GAME") == "1")
                 {

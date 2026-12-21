@@ -41,6 +41,96 @@ public sealed class LaunchTests
     }
 
     [Fact]
+    public async Task ClosingPlaytestDoesNotWaitForEditorEof()
+    {
+        using var copy = new CompatibilityProject("A");
+        string hook = Path.Combine(copy.Root, "LaunchHook.dll");
+        CompileHook(hook);
+        var info = ProjectPlaytest.CreateStartInfo(copy.Root, new System.Windows.Rect(0, 0, 1280, 720));
+        info.Environment["DOTNET_STARTUP_HOOKS"] = hook;
+        info.Environment["KNE_ROLE_TRACE"] = copy.Root;
+        // The observer closes the real GameWindow on Loaded, just like the Game probe.
+        info.Environment["KNE_ROLE_GAME"] = "1";
+        info.Environment[EngineLaunch.PluginsEnvironment] = "1";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        using var process = Process.Start(info)!;
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+            Assert.Equal(0, process.ExitCode);
+            string marker = Path.Combine(copy.Root, process.Id + ".trace");
+            // The watchdog exits after the parent and still holds LaunchHook.dll.
+            await WaitForHelpersAsync(copy.Root, marker, 3, timeout.Token);
+            Assert.Contains("App/GameWindow", File.ReadAllLines(marker));
+            Assert.Equal(new[] { "1", "0" }, File.ReadAllLines(marker + ".subscriptions"));
+        }
+        finally
+        {
+            if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
+        }
+    }
+
+    [Fact]
+    public void FailedEditorReleasesAdmissionBeforeRestart()
+    {
+        using var copy = new CompatibilityProject("A");
+        string path = Path.Combine(copy.Root, "profile with spaces.json");
+        using var failed = new EditorRole();
+        Assert.Throws<IOException>(() => failed.TryOpen(path, false, () => throw new IOException("fixture")));
+
+        using var restarted = new EditorRole();
+        int opened = 0;
+        Assert.True(restarted.TryOpen(path, false, () => opened++));
+        Assert.Throws<InvalidOperationException>(() => restarted.TryOpen(path, false, () => opened++));
+        using var duplicate = new EditorRole();
+        Assert.False(duplicate.TryOpen(path, false, () => opened++));
+        Assert.Equal(1, opened);
+        restarted.Dispose();
+        Assert.True(duplicate.TryOpen(path, false, () => opened++));
+        Assert.Equal(2, opened);
+    }
+
+    [Fact]
+    public async Task FailedWindowReleasesActiveWorkerBeforeRethrow()
+    {
+        using var copy = new CompatibilityProject("A");
+        var project = await copy.LoadAsync();
+        await using var sessions = PlayerComposition.CreateSessions();
+        var owner = sessions.Create(new(project, _ => { }), default);
+        await owner.RunAsync(owner.Session.StartAsync, default);
+        using var child = Process.GetProcessById(Assert.IsType<int>(
+            Assert.IsType<ProcessGameSession>(owner.Session).WorkerProcessId));
+        Assert.False(child.HasExited);
+
+        var failure = new IOException("fixture");
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() =>
+            GameWindow.CreateOwnedAsync(sessions, _ => throw failure).AsTask()));
+        Assert.True(child.HasExited);
+        Assert.Throws<ObjectDisposedException>(() => sessions.Create(new(project, _ => { }), default));
+    }
+
+    [Fact]
+    public void SingleFileAndRenamedHostsKeepTheExecutableAndArguments()
+    {
+        Assert.Same(typeof(App).Assembly, HostBinary.Assembly);
+        const string directory = @"C:\проект с пробелами\";
+        string[] args = ["--engine-recovery", Path.Combine(directory, "сбой 1.json")];
+        foreach (string name in new[] { "My project.exe", "dotnet.exe" })
+        {
+            string path = Path.Combine(directory, name);
+            var info = HostBinary.PlayerStartInfo(path, directory, args);
+            Assert.Equal(path, info.FileName);
+            Assert.Equal(directory, info.WorkingDirectory);
+            Assert.False(info.UseShellExecute);
+            Assert.Equal(args, info.ArgumentList);
+        }
+        var single = HostBinary.ManagedStartInfo("", args);
+        Assert.Equal(Environment.ProcessPath, single.FileName);
+        Assert.Equal(AppContext.BaseDirectory, single.WorkingDirectory);
+        Assert.Equal(args, single.ArgumentList);
+    }
+
+    [Fact]
     public void DispatchInputs()
     {
         var cases = ShellTrace.Reference("Dispatch");
@@ -216,29 +306,7 @@ public sealed class LaunchTests
                 Assert.True(child.ExitCode == role.Exit, $"{role.Id} exit {child.ExitCode} {await errors}");
                 Assert.Empty(await rest);
                 Assert.Empty(await errors);
-                // The player can terminate a worker before managed ProcessExit.
-                // Verify OS termination instead. A PID reused after the marker
-                // belongs to a different process and must never be touched.
-                string[] files;
-                long waitStart = Stopwatch.GetTimestamp();
-                do
-                {
-                    files = Directory.GetFiles(path, "*.trace").Where(f => f != marker).ToArray();
-                    if (files.Length + 1 >= role.Processes) break;
-                    await Task.Delay(40, token);
-                } while (Stopwatch.GetElapsedTime(waitStart).TotalSeconds < 6);
-                Assert.Equal(role.Processes, files.Length + 1);
-                foreach (string file in files)
-                {
-                    try
-                    {
-                        using var helper = Process.GetProcessById(int.Parse(Path.GetFileNameWithoutExtension(file)));
-                        if (!helper.HasExited && helper.StartTime.ToUniversalTime() <= File.GetCreationTimeUtc(file))
-                            await helper.WaitForExitAsync(token);
-                    }
-                    catch (ArgumentException) { /* Already reaped by the OS. */ }
-                }
-                Assert.Equal(role.Processes, Directory.GetFiles(path, "*.trace").Length);
+                string[] files = await WaitForHelpersAsync(path, marker, role.Processes, token);
                 // Exercise EngineLaunch in both binaries, including the renamed Game host.
                 var launch = File.ReadAllLines(marker + ".args");
                 Assert.Equal(args, launch.Skip(5));
@@ -264,6 +332,13 @@ public sealed class LaunchTests
                 var children = files.Select(f => File.ReadAllLines(f).Where(e => e != "exit").ToArray());
                 var events = File.ReadAllLines(marker);
                 Assert.Equal("exit", events.Last());
+                if (role.Id is "recovery" or "playtest" or "game" or "restart")
+                {
+                    // Recovery has no game subscriptions. Exit runs after the
+                    // host has removed its handlers, before managed ProcessExit.
+                    Assert.Equal(new[] { role.Id == "recovery" ? "0" : "1", "0" },
+                        File.ReadAllLines(marker + ".subscriptions"));
+                }
                 if (Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") is { Length: > 0 })
                 {
                     foreach (string row in File.ReadLines(marker + ".ticks"))
@@ -288,6 +363,34 @@ public sealed class LaunchTests
             using var stream = new StreamWriter(new FileStream(Path.Combine(destination, build + ".tsv"), FileMode.CreateNew));
             foreach (var row in durations) stream.WriteLine(row);
         }
+    }
+
+    private static async Task<string[]> WaitForHelpersAsync(string path, string marker, int expected, CancellationToken token)
+    {
+        // The player can terminate a worker before managed ProcessExit.
+        // Verify OS termination instead. A PID reused after the marker
+        // belongs to a different process and must never be touched.
+        string[] files;
+        long waitStart = Stopwatch.GetTimestamp();
+        do
+        {
+            files = Directory.GetFiles(path, "*.trace").Where(f => f != marker).ToArray();
+            if (files.Length + 1 >= expected) break;
+            await Task.Delay(40, token);
+        } while (Stopwatch.GetElapsedTime(waitStart).TotalSeconds < 6);
+        Assert.Equal(expected, files.Length + 1);
+        foreach (string file in files)
+        {
+            try
+            {
+                using var helper = Process.GetProcessById(int.Parse(Path.GetFileNameWithoutExtension(file)));
+                if (!helper.HasExited && helper.StartTime.ToUniversalTime() <= File.GetCreationTimeUtc(file))
+                    await helper.WaitForExitAsync(token);
+            }
+            catch (ArgumentException) { /* Already reaped by the OS. */ }
+        }
+        Assert.Equal(expected, Directory.GetFiles(path, "*.trace").Length);
+        return files;
     }
 
     private static void CompileHook(string path)

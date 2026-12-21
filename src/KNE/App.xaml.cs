@@ -12,6 +12,7 @@ namespace KNE
     {
         private EngineDiagnostics? diagnostics;
         private int players;
+        private bool abortingLaunch;
 
         // Keep the dispatcher alive while a cancelled system prompt or opening
         // still needs it. During restart the outgoing window can finish last.
@@ -29,15 +30,30 @@ namespace KNE
                 // awaited by the editor's project deletion path.
                 try { await player.WhenReleased; }
                 catch (Exception) { /* Window_Closed already reports cleanup failures. */ }
-                if (--players == 0 && MainWindow is null or GameWindow && !Dispatcher.HasShutdownStarted)
-                    Shutdown();
+                if (--players != 0 || abortingLaunch || Dispatcher.HasShutdownStarted) return;
+#if !KNE_PLAYER
+                if (playtestLifetime != null)
+                {
+                    // The editor may still hold stdin open when the player closes
+                    // its own window. Drain the role before stopping its dispatcher.
+                    playtestLifetime.Cancel();
+                    if (playtest != null)
+                    {
+                        try { await playtest; }
+                        catch (Exception) { return; } // OnStartup owns recovery.
+                    }
+                }
+#endif
+                if (MainWindow is null or GameWindow && !Dispatcher.HasShutdownStarted) Shutdown();
             }
         }
 
         private int recovering;
         private int pluginRecoveryQueued;
 #if !KNE_PLAYER
-        private FileStream? editorInstance;
+        private EditorRole? editorRole;
+        private CancellationTokenSource? playtestLifetime;
+        private Task? playtest;
 #endif
 
         protected override async void OnStartup(StartupEventArgs e)
@@ -46,33 +62,32 @@ namespace KNE
             if (LaunchSelection.DisablePlugins(e.Args))
                 Environment.SetEnvironmentVariable(EngineLaunch.PluginsEnvironment, "1");
             var service = LaunchSelection.WpfService(e.Args);
-            if (service is LaunchSelection.Recovery recovery)
+            switch (service)
             {
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try
-                {
-                    var journal = EngineDiagnostics.Read(recovery.Journal);
-                    var report = journal.Failure ?? EngineDiagnostics.RecordUnexpectedExit(recovery.Journal, -1)!;
-                    ShowRecovery(report, Path.ChangeExtension(recovery.Journal, ".txt"));
-                }
-                catch (Exception error)
-                {
-                    await ShowStartupErrorAsync("Не удалось прочитать отчёт о сбое движка. " + error.Message, "Ошибка диагностики");
-                    Shutdown(1);
-                }
-                return;
-            }
-            if (service is LaunchSelection.Syntax)
-            {
-                int exitCode = Task.Run(SyntaxCheckWorker.RunAsync).GetAwaiter().GetResult();
-                Shutdown(exitCode); return;
-            }
-            if (service is LaunchSelection.GameConsole console)
-            {
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try { Shutdown(await GameTerminal.RunHelperAsync(console.Pipe, GameConsoleShortcut.Normalize(console.Shortcut))); }
-                catch (Exception error) { Trace.TraceError("Game console: {0}", error); Shutdown(1); }
-                return;
+                case LaunchSelection.Recovery recovery:
+                    ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                    try
+                    {
+                        var (report, path) = ServiceRoles.ReadRecovery(recovery);
+                        ShowRecovery(report, path);
+                    }
+                    catch (Exception error)
+                    {
+                        await ShowStartupErrorAsync("Не удалось прочитать отчёт о сбое движка. " + error.Message, "Ошибка диагностики");
+                        Shutdown(1);
+                    }
+                    return;
+                case LaunchSelection.Syntax:
+                    Shutdown(ServiceRoles.RunSyntax());
+                    return;
+                case LaunchSelection.GameConsole console:
+                    ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                    Shutdown(await ServiceRoles.RunConsoleAsync(console));
+                    return;
+                case null:
+                    break;
+                default:
+                    throw new InvalidOperationException();
             }
             if (WineCompatibility.Enabled)
                 System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
@@ -82,44 +97,12 @@ namespace KNE
             catch (Exception error) { await ShowStartupErrorAsync(error.Message, "Ошибка запуска игры"); Shutdown(1); return; }
             if (LaunchSelection.VerifyPlayer(e.Args, LaunchSelection.Build.Player))
             {
-                try
-                {
-                    ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                    var window = new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject));
-                    await window.CloseForProjectDeletionAsync(); // Validate WPF resources without displaying a window.
-                    await using (var sessions = PlayerComposition.CreateSessions())
-                    {
-                        await using var owner = sessions.Create(new(standaloneProject, _ => { }), default);
-                        var session = owner.Session;
-                        await owner.RunAsync(session.StartAsync, default);
-                        var checkpoint = await session.GetCheckpointAsync(); await session.RestoreAsync(checkpoint);
-                        using var output = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
-                        output.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { standaloneProject.Title, session.Story, Saves = StandalonePlayer.Current!.SavesDirectory(AppContext.BaseDirectory), SaveIdentity = checkpoint.ProjectPath }));
-                    }
-                    Shutdown();
-                }
-                catch (Exception error) { using var output = new StreamWriter(Console.OpenStandardError()) { AutoFlush = true }; output.WriteLine(error); Shutdown(1); }
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Shutdown(await PlayerRoles.VerifyAsync(standaloneProject));
                 return;
             }
 #endif
-            PluginFailure.Detected += PresentPluginFailure;
-            DispatcherUnhandledException += (_, problem) =>
-            {
-                problem.Handled = true;
-                if (Volatile.Read(ref pluginRecoveryQueued) != 0) return;
-                PresentFailure(problem.Exception, "Необработанная ошибка интерфейса");
-            };
-            AppDomain.CurrentDomain.UnhandledException += (_, problem) =>
-            {
-                // The CLR will terminate this process. Persist now; the separate helper presents the report.
-                diagnostics?.Report(problem.ExceptionObject as Exception ?? new Exception("Неизвестная ошибка фонового потока"), "Необработанная ошибка фонового потока");
-            };
-            TaskScheduler.UnobservedTaskException += (_, problem) =>
-            {
-                problem.SetObserved();
-                if (!Dispatcher.HasShutdownStarted)
-                    Dispatcher.BeginInvoke(new Action(() => PresentFailure(problem.Exception, "Необработанная ошибка задачи")));
-            };
+            AttachFailureHandlers();
             try
             {
                 using var process = Process.GetCurrentProcess();
@@ -134,76 +117,84 @@ namespace KNE
                 catch (Exception helperError) { diagnostics.Record("Наблюдатель недоступен", helperError.Message); }
                 base.OnStartup(e);
 #if KNE_PLAYER
-                OwnPlayer(new GameWindow(standaloneProject, StandalonePlayer.Saves(standaloneProject), preview: false,
-                    deferOpeningBackground: true, sessions: PlayerComposition.CreateSessions())
-                { CountSystemLaunch = ((LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player)).CountSystemLaunch });
+                var game = (LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player);
+                await PlayerRoles.RunGameAsync(game, standaloneProject, OwnPlayer);
 #else
-                if (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor) is
-                    LaunchSelection.Playtest(var projectPath, var workArea))
+                switch (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor))
                 {
-                    await RunProjectPlaytestAsync(projectPath, Rect.Parse(workArea));
-                    return;
+                    case LaunchSelection.Playtest request:
+                        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                        playtestLifetime = new CancellationTokenSource();
+                        playtest = PlayerRoles.RunPlaytestAsync(request, OwnPlayer, () => MainWindow as GameWindow,
+                            () => diagnostics.Record("Интерфейс готов"), playtestLifetime.Token);
+                        await playtest;
+                        return;
+                    case LaunchSelection.Editor:
+                        editorRole = new EditorRole();
+                        if (!await editorRole.OpenAsync(AdoptEditor, ShowDuplicateEditor)) return;
+                        break;
+                    default:
+                        throw new InvalidOperationException();
                 }
-                var store = new UserSettingsStore();
-                var preferences = store.LoadAsync();
-                UserSettings? profile = null;
-                try { profile = await preferences; }
-                catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
-                { /* The editor reports settings errors through its normal loading screen. */ }
-                editorInstance = EditorInstance.Enter(store.SettingsPath, profile?.Editor.AllowMultipleInstances == true);
-                if (editorInstance == null)
-                {
-                    ShowDuplicateEditor(profile?.Theme ?? "kne");
-                    return;
-                }
-                var editor = new MainWindow();
-                MainWindow = editor;
-                ShutdownMode = ShutdownMode.OnMainWindowClose;
-                editor.PrepareStartup(preferences);
-#endif
-                if (!EngineLaunch.PluginsEnabled) MainWindow.Title += " · Без плагинов";
-#if KNE_PLAYER
-                await ((GameWindow)MainWindow).ShowPreparedAsync();
-#else
-                MainWindow.Show();
 #endif
                 diagnostics.Record("Интерфейс готов");
             }
-            catch (Exception error) { PresentFailure(error, "Ошибка запуска движка"); }
+            catch (Exception error)
+            {
+                // Closing an adopted but unfinished player must not end the
+                // dispatcher before recovery has a chance to present the error.
+                abortingLaunch = true;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                if (players > 0 && MainWindow is GameWindow player)
+                {
+                    try { await player.CloseForProjectDeletionAsync(); }
+                    catch (Exception cleanup) { Trace.TraceError("Player cleanup: {0}", cleanup); }
+                }
+                PresentFailure(error, "Ошибка запуска движка");
+            }
+        }
+
+        private void AttachFailureHandlers()
+        {
+            PluginFailure.Detected += PresentPluginFailure;
+            DispatcherUnhandledException += OnDispatcherFailure;
+            AppDomain.CurrentDomain.UnhandledException += OnProcessFailure;
+            TaskScheduler.UnobservedTaskException += OnTaskFailure;
+        }
+
+        private void DetachFailureHandlers()
+        {
+            TaskScheduler.UnobservedTaskException -= OnTaskFailure;
+            AppDomain.CurrentDomain.UnhandledException -= OnProcessFailure;
+            DispatcherUnhandledException -= OnDispatcherFailure;
+            PluginFailure.Detected -= PresentPluginFailure;
+        }
+
+        private void OnDispatcherFailure(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs problem)
+        {
+            problem.Handled = true;
+            if (Volatile.Read(ref pluginRecoveryQueued) == 0)
+                PresentFailure(problem.Exception, "Необработанная ошибка интерфейса");
+        }
+
+        private void OnProcessFailure(object sender, UnhandledExceptionEventArgs problem)
+        {
+            // The CLR will terminate this process. Persist now; the separate helper presents the report.
+            diagnostics?.Report(problem.ExceptionObject as Exception ?? new Exception("Неизвестная ошибка фонового потока"), "Необработанная ошибка фонового потока");
+        }
+
+        private void OnTaskFailure(object? sender, UnobservedTaskExceptionEventArgs problem)
+        {
+            problem.SetObserved();
+            if (!Dispatcher.HasShutdownStarted)
+                Dispatcher.BeginInvoke(new Action(() => PresentFailure(problem.Exception, "Необработанная ошибка задачи")));
         }
 
 #if !KNE_PLAYER
-        private async Task RunProjectPlaytestAsync(string path, Rect workArea)
+        private void AdoptEditor(MainWindow editor)
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            using var closed = new CancellationTokenSource();
-            var load = ProjectLoader.LoadProjectAsync(path, closed.Token);
-            var settingsTask = new UserSettingsStore().LoadAsync();
-            await Task.WhenAll(load, settingsTask);
-            var project = await load;
-            var settings = await settingsTask;
-            project.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
-            project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
-            project.PluginSandboxMode = settings.PluginSandboxMode;
-
-            var player = new GameWindow(project, saves: null, preview: false, deferOpeningBackground: true,
-                sessions: PlayerComposition.CreateSessions());
-            OwnPlayer(player);
-            if (!EngineLaunch.PluginsEnabled) player.Title += " · Без плагинов";
-            // Restart can replace MainWindow while the editor still owns this process.
-            void StopControls(object sender, ExitEventArgs args) => closed.Cancel();
-            Exit += StopControls;
-            try
-            {
-                var controls = ProjectPlaytest.ReceiveAsync(() => MainWindow as GameWindow, closed.Token);
-                if (!closed.IsCancellationRequested)
-                {
-                    await player.ShowVmTestAsync(workArea, closed.Token);
-                    if (!closed.IsCancellationRequested) diagnostics?.Record("Интерфейс готов");
-                }
-                await controls;
-            }
-            finally { Exit -= StopControls; }
+            MainWindow = editor;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
         }
 
         private void ShowDuplicateEditor(string theme)
@@ -270,7 +261,7 @@ namespace KNE
                 if (action != EngineRecoveryAction.Close)
                 {
 #if !KNE_PLAYER
-                    editorInstance?.Dispose();
+                    editorRole?.Dispose();
 #endif
                     using (Process.Start(EngineLaunch.RestartInfo(action == EngineRecoveryAction.RestartWithoutPlugins))) { }
                 }
@@ -283,9 +274,11 @@ namespace KNE
         protected override void OnExit(ExitEventArgs e)
         {
 #if !KNE_PLAYER
-            editorInstance?.Dispose();
+            playtestLifetime?.Cancel();
+            playtestLifetime?.Dispose();
+            editorRole?.Dispose();
 #endif
-            PluginFailure.Detected -= PresentPluginFailure;
+            DetachFailureHandlers();
             diagnostics?.Complete();
             EngineDiagnostics.Current = null;
             base.OnExit(e);

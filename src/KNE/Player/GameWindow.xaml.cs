@@ -817,6 +817,18 @@ public partial class GameWindow : Window
     }
 
     private Task? windowCleanup;
+    // A successful constructor transfers the session root to Window_Closed.
+    // A failed one has no Closed event, even if it already created a worker.
+    internal static async ValueTask<GameWindow> CreateOwnedAsync(PlayerSessions sessions, Func<PlayerSessions, GameWindow> create)
+    {
+        try { return create(sessions); }
+        catch
+        {
+            await sessions.DisposeAsync();
+            throw;
+        }
+    }
+
     internal Task WhenReleased => windowCleanup ?? Task.CompletedTask;
 
     private async void Window_Closed(object? sender, EventArgs e)
