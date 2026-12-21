@@ -5,6 +5,8 @@
 using System.IO;
 using System.Text.Json;
 
+using static KNE.LuaValues;
+
 namespace KNE;
 
 public sealed partial class LuaRuntime

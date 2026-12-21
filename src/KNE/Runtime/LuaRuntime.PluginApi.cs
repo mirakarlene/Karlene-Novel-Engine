@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Diagnostics;
 using System.IO;
 
+using static KNE.LuaValues;
+
 namespace KNE;
 
 public sealed partial class LuaRuntime
@@ -34,25 +36,7 @@ public sealed partial class LuaRuntime
         Register(nameof(PluginBlockForLua), "kne_plugin_block_bridge");
         Register(nameof(PluginDialogueForLua), "kne_plugin_dialogue");
         Register(nameof(PluginNodeForLua), "kne_plugin_node_bridge");
-        lua!.DoString("""
-            function kne_execute_plugin_block(id, parameters)
-                for level = 2, 32 do
-                    local info = debug.getinfo(level, "Sl")
-                    if not info then break end
-                    if info.source:sub(1, 1) == "@" then kne_error_context(nil, info); break end
-                end
-                local result = kne_plugin_block_bridge(id, parameters)
-                if result[1] ~= "" then error(result[1], 2) end
-                return tonumber(result[0])
-            end
-            function kne_plugin_node(kind, id)
-                if not kne_sdk_node_hooks then return end
-                local info = debug.getinfo(2, "Sl")
-                if info and info.source:sub(1, 1) == "@" then kne_error_context(nil, info) end
-                local problem = kne_plugin_node_bridge(kind, id)
-                if problem ~= "" then error(problem, 2) end
-            end
-            """, "KNE Plugin API");
+        lua!.InstallPluginApi();
         pluginHost!.Api.BindingsChanged = () =>
         {
             lua["kne_sdk_node_hooks"] = pluginHost.Api.HasNodeHooks;

@@ -11,28 +11,8 @@ namespace KNE;
 
 public sealed partial class LuaRuntime
 {
-    // Keep the host's public ABI free of executor methods. The owner already holds
-    // the session gate for both ordinary turns and the entire restore operation.
-    private sealed class LuaStoryExecutor(LuaRuntime owner) : IStoryExecutor
-    {
-        public string FrameSignature => LuaRuntime.FrameSignature(owner.Story);
-        public bool TimedOut => owner.ShouldStop();
-        public void Start() => owner.StartCore();
-        public bool Execute(StoryAction action, StoryExecutionMode mode, PluginInput? liveInput) =>
-            owner.ExecuteTurn(action, mode, liveInput);
-
-        public SystemReplayEntry CallSystem(string operation, JsonElement arguments)
-        {
-            var result = owner.CallSystem(new(operation, arguments));
-            return new(operation, arguments, result.Value, result.Error);
-        }
-    }
-
     private bool ExecuteTurn(StoryAction action, StoryExecutionMode mode, PluginInput? liveInput)
     {
-        // Live entry points already checked their input and installed the appropriate
-        // hook. Replay must recheck the saved payload before entering the coroutine.
-        if (mode == StoryExecutionMode.Replay) InstallHook();
         var frame = Story;
         switch (action.Kind)
         {

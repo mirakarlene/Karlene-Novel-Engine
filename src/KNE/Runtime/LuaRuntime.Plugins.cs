@@ -7,6 +7,8 @@ using System.IO;
 using System.Text;
 using NLua;
 
+using static KNE.LuaValues;
+
 namespace KNE;
 
 public sealed partial class LuaRuntime
@@ -16,63 +18,10 @@ public sealed partial class LuaRuntime
 
     private void InitializePlugins()
     {
-        DisposePlugins();
         pluginHost = new(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security);
         lua!["kne_plugins_enabled"] = pluginsEnabled;
-        Register(nameof(ReadPluginForLua), "kne_plugin_source");
-        Register(nameof(ExecuteCSharpPlugin), "kne_plugin_csharp");
-        Register(nameof(MarkPluginFailure), "kne_mark_plugin_failure");
-        lua!.DoString("""
-            do
-                if not kne_plugins_enabled then
-                    local function disabled() error("Внешние Lua-модули отключены в режиме без плагинов", 2) end
-                    require, dofile, loadfile = disabled, disabled, disabled
-                    package.loadlib = disabled
-                    package.cpath = ""
-                end
-                local loaded, loading = {}, {}
-                local function execute(path, kind, once)
-                    if not kne_plugins_enabled then
-                        print_to_ui("Плагин отключён в безопасном режиме: " .. tostring(path))
-                        return
-                    end
-                    for level = 2, 32 do
-                        local info = debug.getinfo(level, "Sl")
-                        if not info then break end
-                        if info.source:sub(1, 1) == "@" then kne_error_context(nil, info); break end
-                    end
-                    local result = kne_plugin_source(path, kind)
-                    if result[2] ~= "" then kne_mark_plugin_failure(); error(result[2], 0) end
-                    local source, canonical = result[0], result[1]
-                    local key = canonical:lower()
-                    if result[3] == "loaded" then loaded[key] = true; return end
-                    if once and loaded[key] then return end
-                    if loading[key] then kne_mark_plugin_failure(); error("Циклическое подключение плагина: " .. canonical, 0) end
-                    loading[key] = true
-                    local function run()
-                        if canonical:lower():sub(-3) == ".cs" then
-                            local problem = kne_plugin_csharp(canonical, source)
-                            if problem ~= "" then error(problem, 0) end
-                        else
-                            local chunk, problem = load(source, "@" .. canonical, "t", _G)
-                            if not chunk then
-                                kne_record_script_error(canonical, tonumber(problem:match(":(%d+):")) or 0, problem, problem)
-                                error(problem, 0)
-                            end
-                            chunk()
-                        end
-                    end
-                    local ok, problem = xpcall(run, function(problem) return kne_capture_error(nil, problem) end)
-                    loading[key] = nil
-                    if not ok then kne_mark_plugin_failure(); error(problem, 0) end
-                    if once then loaded[key] = true end
-                end
-                function include_lua(path) execute(path, "lua", true); kne_editor_pause() end
-                function include_cs(path) execute(path, "cs", true); kne_editor_pause() end
-                function run_script(path) execute(path, "script", false); kne_editor_pause() end
-                function call_vlua(path) execute(path, "vlua", false); kne_editor_pause() end
-            end
-            """, "KNE plugins");
+        lua!.BindPlugins(new(ReadPluginForLua, ExecuteCSharpPlugin, MarkPluginFailure), project.Engine.Security.Restricted);
+        lua!.InstallPlugins();
     }
 
     /// <summary>Marks a plugin error before the Lua coroutine converts it into script error data.</summary>
@@ -80,8 +29,9 @@ public sealed partial class LuaRuntime
 
     private void DisposePlugins()
     {
-        pluginHost?.Dispose();
+        var previous = pluginHost;
         pluginHost = null;
+        previous?.Dispose();
     }
 
     /// <summary>Reads bounded project-owned plugin source; errors cross the Lua coroutine boundary as data.</summary>

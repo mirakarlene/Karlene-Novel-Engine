@@ -33,6 +33,10 @@ public sealed partial class LuaMachine : LuaBindings, IDisposable
     public void Dispose()
     {
         var current = Interlocked.Exchange(ref state, null);
-        current?.Dispose();
+        if (current == null) return;
+        // Do not call debug.sethook through a project-controlled Lua global at
+        // shutdown. Suspended threads cannot resume after closing the state.
+        try { current.State.SetHook(null!, (KeraLua.LuaHookMask)0, 0); }
+        finally { current.Dispose(); }
     }
 }

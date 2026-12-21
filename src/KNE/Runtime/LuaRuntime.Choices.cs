@@ -13,20 +13,7 @@ public sealed partial class LuaRuntime
     private void InitializeChoices()
     {
         Register(nameof(PrepareChoiceForLua), "kne_prepare_choice");
-        lua!.DoString("""
-            function kne_choice(json)
-                if not kne_interactive or not kne_scene_owned(coroutine.running()) then error("kne_choice() доступен только внутри интерактивной игровой сцены", 2) end
-                local result = kne_prepare_choice(json)
-                if result[0] ~= "" then error(result[0], 2) end
-                local labels = {}
-                for index = 1, tonumber(result[5]) do labels[index] = result[index + 5] end
-                local duration = tonumber(result[2])
-                return coroutine.yield(kne_event_location({kind = "choice", text = result[6 + #labels], options = labels,
-                    choice_states = result[1], seconds = duration >= 0 and duration or nil, source_choice = json,
-                    default_option = tonumber(result[3]), timer_display = result[4], choice_placement = result[7 + #labels],
-                    choice_text_alignment = result[8 + #labels]}))
-            end
-            """, "KNE choices");
+        lua!.InstallChoices();
     }
 
     /// <summary>Resolves lock predicates as state data and freezes them for a single choice presentation.</summary>

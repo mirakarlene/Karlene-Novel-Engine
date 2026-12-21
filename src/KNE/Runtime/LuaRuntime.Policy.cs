@@ -24,10 +24,7 @@ public sealed partial class LuaRuntime
     }
     private void ApplyExecutionPolicy()
     {
-        lua!.Register(this, nameof(ReadPolicyFile), "kne_read_file", guarded: true);
-        lua!.Register(this, nameof(WritePolicyFile), "kne_write_file", guarded: true);
-        lua!.DoString("kne = kne or {}; kne.read_file = kne_read_file; kne.write_file = kne_write_file", "KNE file API");
-        lua.ApplyPolicy(project.Engine.Security.Restricted);
+        lua!.BindFiles(ReadPolicyFile, WritePolicyFile, project.Engine.Security.Restricted);
         if (editorSource?.LuaDebug == true) InstallDebugModules();
         else if (!project.Engine.Security.Restricted) InstallProjectModules();
     }

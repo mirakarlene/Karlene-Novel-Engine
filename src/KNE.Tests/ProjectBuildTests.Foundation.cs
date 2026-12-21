@@ -19,6 +19,17 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Scripting.Lua", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Scripting.Lua", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
+    [InlineData("KNE.Scripting.Lua", "ProjectReference", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj")]
+    [InlineData("KNE.Scripting.Lua", "ProjectReference", "../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj")]
+    [InlineData("KNE.Scripting.Lua", "ReferencePathWithRefAssemblies", "NLua.dll")]
+    [InlineData("KNE.Scripting.Lua", "ReferencePathWithRefAssemblies", "KeraLua.dll")]
+    [InlineData("KNE.Scripting.Lua", "ProjectReference", "../Other/KNE.Runtime.Contracts.csproj")]
+    [InlineData("KNE.Scripting.Lua", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Scripting.Lua", "PackageReference", "KeraLua")]
+    [InlineData("KNE.Scripting.Lua", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Scripting.Lua", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Persistence", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Persistence", "ProjectReference", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj")]
     [InlineData("KNE.Persistence", "ProjectReference", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj")]
@@ -128,6 +139,7 @@ public sealed partial class ProjectBuildTests
     }
 
     [Theory]
+    [InlineData("KNE.Scripting.Lua")]
     [InlineData("KNE.Persistence")]
     [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
@@ -145,6 +157,20 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        if (module == "KNE.Scripting.Lua")
+        {
+            // Freeze real Lua, KRL and compiled graph chunks before crossing
+            // into a process which has neither the editor nor its compilers.
+            using var copy = new Compatibility.CompatibilityProject("B");
+            var program = new ProjectProgramSource(await copy.LoadAsync(), null, false, false, false).Prepare();
+            var chunks = program.Initialization.Concat(program.Functions.Select(f => f.Path))
+                .Append(program.EntryPath).Distinct().ToDictionary(path => path, program.Source.SceneCode);
+            File.WriteAllText(Path.Combine(consumer, "program.json"), System.Text.Json.JsonSerializer.Serialize(new
+            {
+                program.Functions, program.Initialization, program.EntryPath, Chunks = chunks,
+                Entry = program.Source.EntryFunction(program.EntryPath, false)
+            }));
+        }
         if (module is "KNE.Persistence" or "KNE.Runtime.Contracts")
         {
             File.WriteAllText(Path.Combine(consumer, "quick.json"), Compatibility.CompatibilityProject.Baseline("quick.json"));
@@ -170,6 +196,7 @@ public sealed partial class ProjectBuildTests
             """);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
         {
+            "KNE.Scripting.Lua" => Phase3.LuaMachineTests.Consumer,
             "KNE.Assets" => """
             using KNE;
             string root = Environment.CurrentDirectory;

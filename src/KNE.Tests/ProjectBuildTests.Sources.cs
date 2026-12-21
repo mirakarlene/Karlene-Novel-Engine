@@ -37,6 +37,10 @@ public sealed partial class ProjectBuildTests
             using var runtimeFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Core.dll"));
             var runtime = loader.LoadFromStream(runtimeFile);
             Assert.Contains(runtime.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
+            using var luaFile = File.OpenRead(Path.Combine(game, "KNE.Scripting.Lua.dll"));
+            var lua = loader.LoadFromStream(luaFile);
+            Assert.Contains(lua.GetReferencedAssemblies(), reference => reference.Name == "NLua");
+            Assert.Contains(lua.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Core");
             using var storageFile = File.OpenRead(Path.Combine(game, "KNE.Persistence.dll"));
             var storage = loader.LoadFromStream(storageFile);
             Assert.Contains(storage.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
@@ -106,6 +110,9 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Scripting.Lua/KNE.Scripting.Lua.csproj", "src/KNE.Scripting.Lua/LuaMachine.cs",
+            "src/KNE.Scripting.Lua/LuaMachine.Execution.cs", "src/KNE.Scripting.Lua/SceneRuntimeLua.cs",
+            "src/KNE.Scripting.Lua/LuaStoryExecutor.cs", "src/KNE.Scripting.Lua/LuaExecutionBudget.cs",
             "src/KNE.Persistence/KNE.Persistence.csproj", "src/KNE.Persistence/SlotCodec.cs",
             "src/KNE.Persistence/SlotStore.cs", "src/KNE.Persistence/PersistentGameStore.cs",
             "src/KNE.Runtime.Contracts/SessionStateRules.cs",

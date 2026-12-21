@@ -6,6 +6,8 @@ using System.IO;
 using System.Text.Json;
 using NLua;
 
+using static KNE.LuaValues;
+
 namespace KNE;
 
 public sealed partial class LuaRuntime
@@ -110,7 +112,7 @@ public sealed partial class LuaRuntime
         finally
         {
             // Waiting for a player decision or for a host operation does not consume Lua's execution budget.
-            deadline += System.Diagnostics.Stopwatch.GetTimestamp() - started;
+            budget.ExcludeWait(System.Diagnostics.Stopwatch.GetTimestamp() - started);
         }
     }
 

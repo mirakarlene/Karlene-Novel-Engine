@@ -22,6 +22,11 @@ public class LuaBindings(Lua borrowed)
     public void Register(object owner, string methodName, string name, bool guarded)
     {
         var method = owner.GetType().GetMethod(methodName) ?? throw new MissingMethodException(owner.GetType().Name, methodName);
+        RegisterCallback(owner, method, name, guarded);
+    }
+
+    private protected void RegisterCallback(object? owner, System.Reflection.MethodInfo method, string name, bool guarded)
+    {
         if (!guarded)
         {
             using var function = State.RegisterFunction(name, owner, method);
@@ -41,7 +46,7 @@ public class LuaBindings(Lua borrowed)
             end
             """.Replace("NAME", JsonSerializer.Serialize(name)), "KNE safe callback");
     }
-    private sealed class GuardedCallback(object owner, System.Reflection.MethodInfo method)
+    private sealed class GuardedCallback(object? owner, System.Reflection.MethodInfo method)
     {
         public string Invoke(LuaTable arguments)
         {

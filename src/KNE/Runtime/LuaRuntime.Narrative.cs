@@ -76,7 +76,7 @@ public sealed partial class LuaRuntime
         Register(nameof(ClearNarrativeText), "kne_clear_remembered_text");
         Register(nameof(ApplyHistorySizeForLua), "kne_set_history_size");
         Register(nameof(RecordChoiceForLua), "kne_record_history_choice");
-        lua!.DoString(NarrativeRuntimeLua.Source, "KNE narrative");
+        lua!.InstallNarrative();
     }
 
     /// <summary>Clears the displayed text without adding a user-input stop.</summary>

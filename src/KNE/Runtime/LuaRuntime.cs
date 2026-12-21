@@ -5,9 +5,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
-using System.Text;
 using System.Text.Json;
 using NLua;
+
+using static KNE.LuaValues;
 
 namespace KNE;
 
@@ -21,10 +22,11 @@ public sealed partial class LuaRuntime : IGameSession
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly CancellationTokenSource lifetime = new();
     private readonly object stateLock = new();
-    private LuaMachine? lua;
+    private readonly LuaStoryExecutor executor;
+    private LuaMachine? lua => executor.Machine;
     private LuaMachine? openingVm;
-    private CancellationToken executionToken;
-    private long deadline;
+    private readonly LuaExecutionBudget budget = new();
+    private CancellationToken executionToken => budget.Token;
     private bool initialized;
     private bool stopping;
     private Task? disposal;
@@ -61,7 +63,13 @@ public sealed partial class LuaRuntime : IGameSession
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(output);
-        history = new StoryHistory(new LuaStoryExecutor(this));
+        executor = new LuaStoryExecutor(budget, () => StartCore(), () => FrameSignature(Story), ExecuteTurn,
+            (operation, arguments) =>
+            {
+                var result = CallSystem(new(operation, arguments));
+                return new(operation, arguments, result.Value, result.Error);
+            }, DisposePlugins);
+        history = new StoryHistory(executor);
         this.project = project;
         this.output = output;
         this.interactive = interactive;
@@ -133,34 +141,21 @@ public sealed partial class LuaRuntime : IGameSession
 
     private void InitializeVm(LuaMachine next, StoryProgram program, bool prepareScenes, StartupTrace? trace)
     {
+        executor.Replace(next);
+        var lua = next;
         this.program = program;
-        lua?.Dispose();
-        lua = next;
         shaderTargets.Clear();
         using var phases = new StartupPhases(trace);
         phases.Begin("NLua · привязка .NET-вызовов");
         InitializeSceneSettings();
         lock (stateLock) windowSettings = project.Engine.RuntimeDefaults(project.Title);
-        Register(nameof(PrintToUI), "print_to_ui");
-        Register(nameof(ShouldStop), "kne_should_stop");
-        Register(nameof(SceneCodeForLua), "kne_scene_code_result");
-        Register(nameof(RecordScriptError), "kne_record_script_error");
-        Register(nameof(RecordScriptContext), "kne_record_script_context");
-        Register(nameof(InvokeScriptApi), "kne_script_api");
-        Register(nameof(ReceiveVariables), "kne_receive_variables");
-        Register(nameof(ShouldPublishVariables), "kne_should_publish_variables");
-        Register(nameof(TransitionPending), "kne_transition_pending");
-        Register(nameof(ErrorSnapshotNeeded), "kne_error_snapshot_needed");
-        Register(nameof(ValidateEndAction), "kne_validate_end");
-        Register(nameof(SuspendFlowError), "kne_suspend_flow_error");
-        Register(nameof(RestoreFlowError), "kne_restore_flow_error");
-        Register(nameof(SubsystemCodeForLua), "kne_subsystem_code_result");
-        Register(nameof(ValidateTriggerForLua), "kne_validate_trigger");
-        Register(nameof(TriggerMatchesForLua), "kne_trigger_matches");
-        Register(nameof(TriggerOnceForLua), "kne_trigger_once");
-        Register(nameof(ShaderSourceForLua), "kne_shader_source");
-        Register(nameof(DebugShouldPause), "kne_debug_should_pause");
-        Register(nameof(DebugWait), "kne_debug_wait");
+        lua.BindScript(
+            new(RecordScriptError, RecordScriptContext, ReceiveVariables, ShouldPublishVariables,
+                ErrorSnapshotNeeded, SuspendFlowError, RestoreFlowError),
+            new(DebugShouldPause, DebugWait),
+            new(PrintToUI, ShouldStop, SceneCodeForLua, InvokeScriptApi, TransitionPending, ValidateEndAction,
+                SubsystemCodeForLua, ValidateTriggerForLua, TriggerMatchesForLua, TriggerOnceForLua, ShaderSourceForLua),
+            project.Engine.Security.Restricted);
         lua["kne_debug_enabled"] = debugger != null;
         lua["project_dir"] = project.Path;
         lua["project_language"] = project.Configuration.Metadata?.DefaultLanguage ?? "ru";
@@ -170,58 +165,10 @@ public sealed partial class LuaRuntime : IGameSession
         lua["kne_seed"] = seed;
         lua["kne_max_async_tasks"] = project.Engine.Performance.MaxAsyncTasks;
         phases.Begin("Lua · загрузка встроенного API сценариев");
-        lua.DoString("""
-            function print(...)
-                local values = {}
-                for i = 1, select('#', ...) do values[i] = tostring(select(i, ...)) end
-                print_to_ui(table.concat(values, "\t"))
-            end
-            state = {}
-            math.randomseed(kne_seed)
-            function init() error("init(приоритет) должен быть первым оператором файла до запуска игры.") end
-            for _, name in ipairs({"set_window_title", "set_window_size", "set_bg_color", "background",
-                                  "show_character", "hide_character", "play_music", "stop_music", "play_sound",
-                                  "show_title", "hide_background", "move_visual", "animate_visual", "screen_shake",
-                                  "screen_flash", "camera", "show_screen", "set_audio_channel", "play_audio", "stop_audio", "set_master_volume",
-                                  "clear_backgrounds", "clear_sprites", "configure_ui", "show_fps", "show_input", "watermark", "connect_font"}) do
-                _G[name] = function(...)
-                    local problem = kne_script_api(name, table.pack(...))
-                    if problem ~= "" then error(problem, 2) end
-                    kne_editor_pause()
-                end
-            end
-            function d(speaker, text)
-                if kne_interactive and coroutine.isyieldable() then
-                    return coroutine.yield(kne_event_location({kind = "dialogue", speaker = speaker == nil and "" or tostring(speaker), text = tostring(text)}))
-                end
-                if speaker == nil or tostring(speaker) == "" then
-                    print_to_ui(tostring(text))
-                else
-                    print_to_ui(tostring(speaker) .. ": " .. tostring(text))
-                end
-            end
-            function choice(prompt, options)
-                if not kne_interactive or not coroutine.isyieldable() then error("choice() доступен только внутри игровой сцены") end
-                if type(options) ~= "table" or #options < 1 or #options > 20 then error("choice() требует от 1 до 20 вариантов") end
-                local labels = {}
-                for i = 1, #options do
-                    if type(options[i]) ~= "string" then error("Варианты choice() должны быть строками") end
-                    labels[i] = kne_inline_text(options[i])
-                end
-                return coroutine.yield(kne_event_location({kind = "choice", text = kne_inline_text(prompt), options = labels,
-                    source_text = tostring(prompt), source_options = options}))
-            end
-            function kne_resume(answer, seconds, tick, signal)
-                local ok, event = coroutine.resume(kne_story, answer, seconds, tick, signal)
-                if not ok then error(tostring(event), 0) end
-                return coroutine.status(kne_story), event
-            end
-            """, "KNE API");
-        lua.DoString(RuntimeDiagnosticsLua.Source, "KNE diagnostics");
+        lua.InstallBase();
         InitializeProjectDiagnostics();
         InitializeProjectLifecycle();
-        lua.DoString(SceneRuntimeLua.Source, "KNE scene scheduler");
-        lua.DoString(CalculationRuntimeLua.Source, "KNE calculations");
+        lua.InstallScheduler();
         InitializeLogic();
         InitializeSystem();
         lua.DoString("kne_diagnostics_baseline()", "KNE baseline");
@@ -230,35 +177,7 @@ public sealed partial class LuaRuntime : IGameSession
         InitializeInlineText();
         phases.Begin("Lua · API подключения плагинов");
         InitializePlugins();
-        lua.DoString("""
-            function apply_shader(path, enabled)
-                local target, screen = "", ""
-                if enabled ~= false then
-                    local result = kne_shader_source(path)
-                    if result[1] ~= "" then error(result[1], 2) end
-                    local setup, problem = load(result[0], "@" .. path .. " · plugins", "t", _G)
-                    if not setup then error(problem, 2) end
-                    setup()
-                    target, screen = result[2], result[3]
-                end
-                local problem = kne_script_api("apply_shader", table.pack(path, enabled ~= false, target, screen, kne_shader_flow()))
-                if problem ~= "" then error(problem, 2) end
-                kne_editor_pause()
-            end
-            function clear_layer_shaders(target, screen, suppress)
-                if screen == nil then screen = "" end
-                if suppress ~= nil and type(suppress) ~= "boolean" then error("Ожидается true/false для скрытия шейдеров", 2) end
-                local problem = kne_script_api("clear_layer_shaders", table.pack(target, screen, suppress == true, kne_shader_flow()))
-                if problem ~= "" then error(problem, 2) end
-                kne_editor_pause()
-            end
-            function clear_shaders(suppress)
-                if suppress ~= nil and type(suppress) ~= "boolean" then error("Ожидается true/false для скрытия шейдеров", 2) end
-                local problem = kne_script_api("clear_shaders", table.pack(suppress == true, kne_shader_flow()))
-                if problem ~= "" then error(problem, 2) end
-                kne_editor_pause()
-            end
-            """, "KNE shader activation");
+        lua.InstallShaders();
         phases.Begin("Lua · API реплик и ввода");
         InitializeNarrative();
         InitializeTextInput();
@@ -268,29 +187,19 @@ public sealed partial class LuaRuntime : IGameSession
         InitializePluginApi(phases);
         phases.Begin("Lua · регистрация точек входа сцен");
         InstallHook();
-        DeclareSceneFunctions(program);
-        string? debugFile = program.DebugFile;
+        lua.DeclareSceneFunctions(program, executionToken);
         phases.Begin("Lua · выполнение скриптов в порядке init");
-        using (var load = (LuaFunction)lua["kne_load_script"])
-            foreach (var script in program.Initialization)
-            {
-                if (script.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) continue;
-                using var init = phases.Children?.Stage("Скрипт «" + script + "»");
-                initScriptTrace = init?.Children;
-                try { load.Call(script); }
-                finally { initScriptTrace = null; }
-            }
+        lua.InitializeScripts(program, (script, run) =>
+        {
+            using var init = phases.Children?.Stage("Скрипт «" + script + "»");
+            initScriptTrace = init?.Children;
+            try { run(); }
+            finally { initScriptTrace = null; }
+        });
         if (prepareScenes)
         {
             phases.Begin("Lua · предварительная компиляция сцен");
-            // Compile only the first scene and its predicted neighbors. The
-            // scheduler compiles other files on demand without executing them here.
-            using var prepare = (LuaFunction)lua["kne_prepare_script"];
-            foreach (var path in program.Source.OpeningScenes())
-            {
-                executionToken.ThrowIfCancellationRequested();
-                if (!path.Equals(debugFile, StringComparison.OrdinalIgnoreCase)) prepare.Call(path);
-            }
+            lua.Preload(program, executionToken);
         }
         initialized = true;
     }
@@ -330,60 +239,13 @@ public sealed partial class LuaRuntime : IGameSession
         return LuaMachine.Create(library == null ? null : name => library.Children.Stage(name));
     }
 
-    private void DeclareSceneFunctions(StoryProgram program)
-    {
-        // Keep the original order while crossing the managed/Lua boundary once
-        // per batch. Bound the chunks so cancellation remains responsive.
-        var chunk = new StringBuilder();
-        foreach (var batch in program.Functions.Chunk(128))
-        {
-            executionToken.ThrowIfCancellationRequested();
-            chunk.Clear().AppendLine("local declare = kne_declare_function");
-            foreach (var function in batch)
-                chunk.Append("declare(").Append(LuaQuote(function.Name)).Append(',').Append(LuaQuote(function.Path)).AppendLine(")");
-            lua!.DoString(chunk.ToString(), "KNE scene catalog");
-        }
-    }
-
     private void StartCore(bool bootstrapOnly = false, bool preMenu = false)
     {
         if (entryStarted) throw new InvalidOperationException("Игра уже запущена.");
         InitializeCore(prepareScenes: false);
         if (bootstrapOnly) return;
-        var active = program!;
-        string? debugFile = active.DebugFile;
-        string path = preMenu ? active.Source.PreMenuPath() : active.EntryPath;
-        var state = lua!;
-        using (var load = (LuaFunction)state["kne_load_script"])
-        {
-            if (debugFile == null) load.Call(path);
-        }
-        if (debugFile != null)
-        {
-            state["kne_debug_module"] = active.Source.ChunkPath(debugFile);
-            state.DoString("""
-                kne_story = kne_scene_thread(function()
-                    return kne_run_scene(function() kne_load_script(kne_debug_module) end)
-                end)
-                """, "KNE Visual Lua debug");
+        if (lua!.Start(program!, preMenu, interactive, entry => PublishPluginEvent("on_scene_start", new { Scene = entry })))
             ResumeStory(null);
-            entryStarted = true;
-            return;
-        }
-        string entryName = active.Source.EntryFunction(path, preMenu);
-        state["kne_entry"] = state[entryName];
-        PublishPluginEvent("on_scene_start", new { Scene = entryName });
-        using var main = state["kne_entry"] as LuaFunction ?? throw new InvalidDataException("Не найдена игровая функция: " + entryName);
-        if (interactive)
-        {
-            state.DoString("kne_story = kne_scene_thread(function() return kne_run_scene(kne_entry) end)", "KNE scene");
-            ResumeStory(null);
-        }
-        else
-        {
-            using var run = (LuaFunction)state["kne_run_scene"];
-            run.Call(main);
-        }
         entryStarted = true;
     }
 
@@ -446,32 +308,18 @@ public sealed partial class LuaRuntime : IGameSession
 
     private void ResumeStory(object? answer, double seconds = 0, bool tick = false, string? signal = null)
     {
-        using var resume = (LuaFunction)lua!["kne_resume"];
-        object[] result = resume.Call(answer, seconds, tick, signal);
-        StoryFrame frame;
-        if ((string)result[0] == "dead")
+        var frame = lua!.Resume(DecodeFrame, answer, seconds, tick, signal);
+
+        StoryFrame DecodeFrame(LuaStoryEvent item, LuaTable? value)
         {
-            using var ending = result.Length > 1 ? result[1] as LuaTable : null;
-            string? endAction = ending?["action"] as string;
-            frame = new StoryFrame("completed", "", endAction == "menu" ? "" : "История завершена.", Array.Empty<string>())
-            { EndAction = endAction, EndScreen = ending?["screen"] as string };
-        }
-        else
-        {
-            using var value = result.Length > 1 ? result[1] as LuaTable : null;
-            if (value == null) throw new InvalidDataException("Сцена приостановлена без реплики или выбора.");
-            string kind = value["kind"] as string ?? "";
-            if (kind is not ("dialogue" or "choice" or "input" or "preview" or "wait" or "text_pause" or "clear_text" or "system_save")) throw new InvalidDataException("Неизвестное событие сцены: " + kind);
-            lock (stateLock) location = new PreviewLocation(value["file"] as string ?? "", Convert.ToInt32(value["line"] ?? 0),
-                value["node"] as string, value["functionline"] == null ? null : Convert.ToInt32(value["functionline"]));
-            var options = new List<string>();
-            if (kind == "choice")
-            {
-                using var table = (LuaTable)value["options"];
-                for (int i = 1; i <= 20 && table[i] is string label; i++) options.Add(label);
-            }
-            frame = kind == "preview" ? Story with { Kind = "preview", Options = Array.Empty<string>() } :
-                new StoryFrame(kind, value["speaker"] as string ?? "", value["text"] as string ?? "", options.AsReadOnly());
+            if (value == null)
+                return new StoryFrame("completed", "", item.EndAction == "menu" ? "" : "История завершена.", Array.Empty<string>())
+                { EndAction = item.EndAction, EndScreen = item.EndScreen };
+
+            string kind = item.Kind;
+            lock (stateLock) location = new PreviewLocation(item.File, item.Line, item.Node, item.FunctionLine);
+            var frame = kind == "preview" ? Story with { Kind = "preview", Options = Array.Empty<string>() } :
+                new StoryFrame(kind, item.Speaker, item.Text, item.Options);
             if (kind != "preview") frame = ReadNarrativeFrame(frame, value);
             frame = ReadInputFrame(frame, value);
             frame = ReadChoiceFrame(frame, value);
@@ -480,7 +328,9 @@ public sealed partial class LuaRuntime : IGameSession
                 Identity = program?.Source.ResolveFrame(Location!.File, Location.Line, Location.NodeId, Location.FunctionLine, value["key"] as string) };
             frame = LocalizeFrame(frame, value);
             if (kind is "dialogue" or "choice" && !tick) PrintToUI(frame.Speaker.Length == 0 ? frame.Text : frame.Speaker + ": " + frame.Text);
+            return frame;
         }
+
         lock (stateLock)
         {
             var visible = frame.Localized ?? frame;
@@ -586,64 +436,6 @@ public sealed partial class LuaRuntime : IGameSession
         return frame.ChoiceOptions is null && frame.ChoiceTimer is null ? narrative : narrative + JsonSerializer.Serialize(new { frame.ChoiceOptions, frame.ChoiceTimer });
     }
 
-    private static object ReadState(LuaTable table, int depth, bool allowArray = false)
-    {
-        if (depth > 16) throw new InvalidDataException("state слишком глубокий или содержит цикл.");
-        var map = new Dictionary<string, object?>();
-        var array = new SortedDictionary<int, object?>();
-        foreach (KeyValuePair<object, object> entry in table)
-        {
-            object? value;
-            if (entry.Value is LuaTable nested)
-            {
-                using (nested) value = ReadState(nested, depth + 1, allowArray: true);
-            }
-            else if (entry.Value is null or string or bool or long or int or double) value = entry.Value;
-            else throw new InvalidDataException("state может содержать только числа, строки, логические значения и вложенные таблицы.");
-            if (entry.Key is string key) map[key] = value;
-            else if (allowArray && entry.Key is double or long or int)
-            {
-                double index = Convert.ToDouble(entry.Key, System.Globalization.CultureInfo.InvariantCulture);
-                if (!double.IsFinite(index) || index != Math.Truncate(index) || index < 1 || index > 10_000)
-                    throw new InvalidDataException("Массив state должен иметь последовательные индексы от 1 до 10000.");
-                array[(int)index] = value;
-            }
-            else throw new InvalidDataException("Ключи state должны быть строками; во вложенном массиве — последовательными числами от 1.");
-            if (map.Count + array.Count > 10_000) throw new InvalidDataException("state слишком большой.");
-        }
-        if (array.Count > 0)
-        {
-            if (map.Count > 0 || array.Keys.Last() != array.Count)
-                throw new InvalidDataException("state не поддерживает смешанные таблицы или массивы с пропущенными индексами.");
-            return array.Values.ToArray();
-        }
-        return map;
-    }
-
-    private static string StateLiteral(JsonElement element) => element.ValueKind switch
-    {
-        JsonValueKind.Object => "{" + string.Join(",", element.EnumerateObject().Select(p => "[" + LuaQuote(p.Name) + "]=" + StateLiteral(p.Value))) + "}",
-        JsonValueKind.Array => "{" + string.Join(",", element.EnumerateArray().Select(StateLiteral)) + "}",
-        JsonValueKind.String => LuaQuote(element.GetString()!),
-        JsonValueKind.Number => element.GetRawText(),
-        JsonValueKind.True => "true",
-        JsonValueKind.False => "false",
-        JsonValueKind.Null => "nil",
-        _ => throw new InvalidDataException("Недопустимое значение state.")
-    };
-
-    private static string LuaQuote(string text)
-    {
-        var builder = new StringBuilder("\"");
-        foreach (char character in text)
-        {
-            if (character is '\\' or '"') builder.Append('\\').Append(character);
-            else if (character < 32) builder.Append('\\').Append(((int)character).ToString("D3", System.Globalization.CultureInfo.InvariantCulture));
-            else builder.Append(character);
-        }
-        return builder.Append('"').ToString();
-    }
-
     private async Task RunAsync(Action action, CancellationToken cancellationToken, string operation = "Выполнение сценария",
         bool refreshVariables = true)
     {
@@ -654,8 +446,7 @@ public sealed partial class LuaRuntime : IGameSession
             lock (stateLock)
             {
                 ObjectDisposedException.ThrowIf(stopping, this);
-                executionToken = linked.Token;
-                deadline = Stopwatch.GetTimestamp() + (long)(ExecutionLimit.TotalSeconds * Stopwatch.Frequency);
+                budget.Begin(ExecutionLimit, linked.Token);
                 scriptFailure = null;
                 pluginFailureCaptured = false;
                 pluginOperationFailed = false;
@@ -673,13 +464,11 @@ public sealed partial class LuaRuntime : IGameSession
                     finally { collectingCommandVariables = false; }
                 }
             }, linked.Token).ConfigureAwait(false);
-            linked.Token.ThrowIfCancellationRequested();
-            if (Stopwatch.GetTimestamp() >= deadline) throw new TimeoutException("Превышено время выполнения сценария.");
+            budget.Check();
         }
         catch (Exception ex) when (ex is not OperationCanceledException && ShouldStop())
         {
-            if (linked.IsCancellationRequested) throw new OperationCanceledException("Выполнение остановлено.", ex, linked.Token);
-            var timeout = new TimeoutException("Превышено время выполнения сценария.", ex);
+            var timeout = budget.TranslateStop(ex);
             AttachScriptReport(timeout, operation);
             throw timeout;
         }
@@ -785,39 +574,16 @@ public sealed partial class LuaRuntime : IGameSession
         { return name + ": " + ex.Message; }
     }
 
-    private void InstallHook() => lua!.DoString("""
-        do
-            local stop, fail = kne_should_stop, error
-            local function hook(event, line)
-                if stop() then fail("KNE_EXECUTION_CANCELLED", 0) end
-                if kne_should_publish_variables() then kne_publish_variables(coroutine.running()) end
-                if kne_debug_enabled and event == "line" then
-                    local info = debug.getinfo(2, "S")
-                    if info and info.source:sub(1, 1) == "@" then
-                        local file = info.source:sub(2)
-                        if kne_debug_should_pause(file, line, "") then
-                            kne_publish_variables(coroutine.running())
-                            kne_debug_wait(file, line, "")
-                        end
-                    end
-                end
-            end
-            local mask = kne_debug_enabled and "l" or ""
-            debug.sethook(hook, mask, 10000)
-            if kne_story and coroutine.status(kne_story) ~= "dead" then
-                debug.sethook(kne_story, hook, mask, 10000)
-            end
-        end
-        """, "KNE execution limit");
+    private void InstallHook() => lua!.InstallHook();
 
     public bool DebugShouldPause(string file, int line, string node) => !replaying && debugger?.ShouldPause(file, line, node) == true;
     public void DebugWait(string file, int line, string node)
     {
         if (debugger == null) return;
-        deadline += debugger.Wait(new(file, line, node.Length == 0 ? null : node), Variables, executionToken);
+        budget.ExcludeWait(debugger.Wait(new(file, line, node.Length == 0 ? null : node), Variables, executionToken));
     }
 
-    public bool ShouldStop() => executionToken.IsCancellationRequested || Stopwatch.GetTimestamp() >= deadline;
+    public bool ShouldStop() => budget.ShouldStop();
     public bool ShouldPublishVariables()
     {
         long now = Stopwatch.GetTimestamp();
@@ -948,12 +714,13 @@ public sealed partial class LuaRuntime : IGameSession
         await gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            DisposePlugins();
-            lua?.Dispose();
-            lua = null;
-            openingVm?.Dispose();
-            openingVm = null;
-            lifetime.Dispose();
+            try { executor.Dispose(); }
+            finally
+            {
+                openingVm?.Dispose();
+                openingVm = null;
+                lifetime.Dispose();
+            }
         }
         finally { gate.Release(); }
     }

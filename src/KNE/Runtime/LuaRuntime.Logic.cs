@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using NLua;
 
+using static KNE.LuaValues;
+
 namespace KNE;
 
 public sealed partial class LuaRuntime
@@ -13,7 +15,7 @@ public sealed partial class LuaRuntime
     private void InitializeLogic()
     {
         Register(nameof(LogicTextForLua), "kne_logic_text"); Register(nameof(LogicInitialForLua), "kne_logic_initial");
-        lua!.DoString(LogicRuntimeLua.Source, "KNE lists and text");
+        lua!.InstallLogic();
     }
     /// <summary>Unicode-aware text operations returning errors as data across the Lua boundary.</summary>
     public object[] LogicTextForLua(string operation, string a, string b, string c)

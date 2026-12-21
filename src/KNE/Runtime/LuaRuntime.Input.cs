@@ -12,31 +12,7 @@ public sealed partial class LuaRuntime
     private void InitializeTextInput()
     {
         Register(nameof(PrepareInputForLua), "kne_prepare_input");
-        lua!.DoString("""
-            local next_key, value_type = next, type
-            function kne_store_input_in_state_array(name, variable, answer)
-                local destination = state[name]
-                if destination == nil then
-                    state[name] = { [variable] = answer }
-                    return true
-                end
-                if value_type(destination) ~= "table" then return false end
-                -- A numeric array cannot accept a named key without breaking checkpoint serialization.
-                for key in next_key, destination do
-                    if value_type(key) ~= "string" then return false end
-                end
-                destination[variable] = answer
-                return true
-            end
-
-            function text_input(json)
-                if not kne_interactive or not kne_scene_owned(coroutine.running()) then error("text_input() доступен только внутри интерактивной игровой сцены", 2) end
-                if type(json) ~= "string" then error("text_input() требует JSON-конфигурацию", 2) end
-                local result = kne_prepare_input(json)
-                if result[1] ~= "" then error(result[1], 2) end
-                return coroutine.yield(kne_event_location({kind = "input", input = result[0], source_input = json}))
-            end
-            """, "KNE text input");
+        lua!.InstallTextInput();
     }
 
     /// <summary>Validates an input configuration and returns canonical JSON and a Lua-safe error string.</summary>
