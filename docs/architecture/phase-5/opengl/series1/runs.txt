@@ -1,0 +1,320 @@
+[1-control-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.579 p95=16.060 ms
+[1-control-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.563 p95=16.033 ms
+[1-first-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.406 ms
+[1-first-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.402 p95=8.517 ms
+GL only, vulkan-1.dll loaded=False
+[1-repeat-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.402 p95=16.622 ms
+[1-repeat-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.398 p95=23.065 ms
+GL only, vulkan-1.dll loaded=False
+[2-control-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=10.099 p95=16.029 ms
+[2-control-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.424 ms
+[2-first-0-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.401 p95=8.493 ms
+GL only, vulkan-1.dll loaded=False
+[2-first-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=13.275 ms
+[2-repeat-0-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.396 p95=8.527 ms
+GL only, vulkan-1.dll loaded=False
+[2-repeat-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.407 p95=16.017 ms
+[3-control-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.411 ms
+[3-control-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.406 ms
+[3-first-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.402 p95=10.996 ms
+[3-first-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.395 p95=8.585 ms
+GL only, vulkan-1.dll loaded=False
+[3-repeat-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.405 p95=16.009 ms
+[3-repeat-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.400 p95=8.528 ms
+GL only, vulkan-1.dll loaded=False
+[4-control-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.409 ms
+[4-control-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.403 p95=8.405 ms
+[4-first-0-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.398 p95=8.558 ms
+GL only, vulkan-1.dll loaded=False
+[4-first-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=8.402 p95=42.280 ms
+[4-repeat-0-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.364 p95=15.875 ms
+GL only, vulkan-1.dll loaded=False
+[4-repeat-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.523 p95=16.082 ms
+[5-control-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.539 p95=16.038 ms
+[5-control-1-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.642 p95=16.067 ms
+[5-first-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.603 p95=16.314 ms
+[5-first-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.346 p95=15.957 ms
+GL only, vulkan-1.dll loaded=False
+[5-repeat-0-vk]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+calls=300 deferredText=2640 p50=15.571 p95=16.047 ms
+[5-repeat-1-gl]
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=measure validation=False displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=46 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+calls=300 deferredText=2640 p50=8.348 p95=15.684 ms
+GL only, vulkan-1.dll loaded=False

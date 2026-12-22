@@ -1,0 +1,2 @@
+dialogue pixels=921600 different=5 max=1 above1=0 firstMax=1109,481
+controls pixels=921600 different=0 max=0 above1=0 firstMax=0,0

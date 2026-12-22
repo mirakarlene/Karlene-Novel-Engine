@@ -1,0 +1,24 @@
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=verify validation=True displayWhite=3
+client=1280x720 scale=1.5 scene=C publication=1 time=0 warmup=30
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+vkCreateInstance(): Current Validation Enabled:
+  - Core Checks
+  - Synchronization
+  - Stateless Parameter
+  - Object lifetime
+  - Thread Safety
+  - Handle Wrapping
+
+Objects: 1
+    [0] VkInstance 0x21c05e70870
+
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=True
+dialogue samples=ok
+calls=60 deferredText=728 p50=8.402 p95=8.412 ms
+controls samples=ok
