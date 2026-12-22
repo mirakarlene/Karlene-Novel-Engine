@@ -25,6 +25,7 @@ $required = @{
         'Phase3.IpcTests'
         'Phase3.SessionCompositionTests'
         'Phase4.LaunchTests'
+        'Phase4.RoleCompositionTests'
         'Phase4.PresentationTests'
         'Phase4.ReceiverTests'
         'Phase4.WpfAdapterTests'
@@ -109,6 +110,10 @@ try {
         $env:KNE_COMPAT_OUTPUT = $report
         $names = @($required[$mode] | ForEach-Object { "KNE.Tests.$_" })
         $filter = ($names | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+        if ($mode -eq 'CI') {
+            # Include the single portable presentation consumer, not every library's build matrix.
+            $filter += '|(FullyQualifiedName~Foundation_ConsoleConsumerRunsWithoutDesktopFramework&DisplayName~Runtime.Presentation)'
+        }
         dotnet test (Join-Path $source 'KNE.Tests/KNE.Tests.csproj') -c Release @build `
             --filter $filter --results-directory $report --logger "trx;LogFileName=$mode.trx"
         if ($LASTEXITCODE) { throw "$mode failed with exit code $LASTEXITCODE" }
@@ -130,11 +135,15 @@ try {
                 '\.WpfAdapterTests$' { 9 }
                 '\.E_ScreenOrder$' { 2 }
                 '\.LaunchTests$' { 10 }
+                '\.RoleCompositionTests$' { 6 }
                 '\.FirstDivergence$' { 4 }
                 '\.PlayerSessionTests\.$' { 14 }
                 default { 1 }
             }
             if (@($cases.testName -like "$name*").Count -lt $minimum) { throw "Missing scenario $name" }
+        }
+        if ($mode -eq 'CI' -and !($cases.testName -like '*Foundation_ConsoleConsumerRunsWithoutDesktopFramework*KNE.Runtime.Presentation*')) {
+            throw 'Missing portable presentation replay and live transport'
         }
         $metadata.passed[$mode] = $cases.Count
     }

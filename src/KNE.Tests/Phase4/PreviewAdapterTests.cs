@@ -147,6 +147,13 @@ public sealed class PreviewAdapterTests
         editor.SelectGraphBlocks(["line101"]);
         var tabs = new TabControl { Items = { new TabItem(), new TabItem() }, SelectedIndex = 0 };
         var opened = new List<SceneTestingWindow>();
+        int frames = 0, scenes = 0, adapters = 0;
+        var factories = new EditorPreviewFactory
+        {
+            CreateFrame = p => { frames++; return new(p, _ => { }); },
+            CreateScene = (p, selection) => { scenes++; return new(p, selection); },
+            CreateAdapter = () => { adapters++; return new(); }
+        };
         var launcher = new EditorPreviewLauncher(tabs, view =>
         {
             var window = Assert.IsType<SceneTestingWindow>(view);
@@ -160,7 +167,7 @@ public sealed class PreviewAdapterTests
                 Assert.False(window.InitializeAsync().IsCompleted);
                 tabs.SelectedIndex = 1;
             }
-        });
+        }, factories);
         try
         {
             await launcher.OpenAsync(project, editor, sceneTest, "dark", () => tabs.SelectedIndex == 0, default);
@@ -169,6 +176,9 @@ public sealed class PreviewAdapterTests
             Assert.Equal(2, previous.Answers.Length);
             await launcher.OpenAsync(project, editor, sceneTest, "dark", () => tabs.SelectedIndex == 0, default);
             Assert.Equal(2, opened.Count);
+            Assert.Equal(sceneTest ? 0 : 2, frames);
+            Assert.Equal(sceneTest ? 2 : 0, scenes);
+            Assert.InRange(adapters, 1, 2);
             var cancelled = opened[1];
             Assert.False(cancelled.IsVisible);
             await cancelled.CloseForProjectDeletionAsync();

@@ -17,6 +17,14 @@ public sealed class PresentationTests
 {
     internal static IGameSession Session(GameWindow window) => Field<IGameSession>(window, "runtime");
 
+    // The WPF panel can already be visible during the opening command or a
+    // worker timer tick. A synthetic click then loses the race to option two.
+    // Wait for the same idle gate as ExecuteAsync without stopping the clock.
+    internal static Task WaitForManualChoice(GameWindow window) =>
+        Until(() => window.ChoicePanel.Children.Count == 2 && window.ChoicePanel.IsVisible &&
+            Field<bool>(window, "ready") && Field<CancellationTokenSource?>(window, "execution") == null &&
+            !Field<bool>(window, "pumpingSceneTime"));
+
     private static void KeyPress(GameWindow window, ShellTrace trace, UIElement target, Key key, int turn)
     {
         // A routed event preserves OriginalSource without injecting keys into
@@ -74,7 +82,7 @@ public sealed class PresentationTests
         try
         {
             window.Show();
-            await Until(() => window.ChoicePanel.Children.Count == 2 && window.ChoicePanel.IsVisible);
+            await WaitForManualChoice(window);
             var runtime = Session(window).AsRuntimeSession();
             var before = runtime.Snapshot.Story;
             var options = window.ChoicePanel.Children.Cast<Button>().ToArray();
