@@ -13,7 +13,7 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 // Layout for the recorded C commands and the standalone typography probe.
 // Shape the full logical run before selecting any visible clusters.
-internal sealed class SceneTypography : IDisposable
+internal sealed class SceneTypography : ITextPainter, IDisposable
 {
     private sealed record Run(SKTextBlob Blob, float X, float Y, uint Color);
     private sealed record FontFile(SKTypeface Typeface, HB.Face Face) : IDisposable

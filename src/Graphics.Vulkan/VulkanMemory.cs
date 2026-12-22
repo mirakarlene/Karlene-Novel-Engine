@@ -6,7 +6,7 @@ using Graphics.Abstractions;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using Image = Silk.NET.Vulkan.Image;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 internal unsafe sealed partial class VulkanOutput
 {

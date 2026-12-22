@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="../Directory.Packages.props" />
+  <!-- Experimental bindings stay out of the editor and player source archive. -->
+  <ItemGroup>
+    <PackageVersion Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageVersion Include="Silk.NET.Vulkan.Extensions.KHR" Version="2.23.0" />
+  </ItemGroup>
+</Project>

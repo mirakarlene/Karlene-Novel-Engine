@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
-using static Kne.GraphicsPrototype.WindowProbe.VulkanOutput;
+using static Graphics.Vulkan.VulkanOutput;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 

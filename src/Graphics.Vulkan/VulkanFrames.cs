@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Silk.NET.Vulkan;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
 using System.Diagnostics;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using Image = Silk.NET.Vulkan.Image;
 using Semaphore = Silk.NET.Vulkan.Semaphore;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 internal unsafe sealed partial class VulkanOutput : ISceneOutput
 {
@@ -175,7 +174,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
-        float effect = ControlShaders.Mode(frame, Timing != null || plan != null);
+        float effect = ControlPass.Mode(frame, Timing != null || plan != null);
         int split = Layer?.Split(frame) ?? frame.Commands.Length;
         var slot = slots[next];
         long begin = Stopwatch.GetTimestamp();
@@ -233,7 +232,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         if (Intermediate)
         {
             StartPass(cmd, displayPass, output.Target);
-            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlShaders.Stage(frame),
+            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlPass.Stage(frame),
                 Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
                 slot.Source, new(default, extent));
             vk.CmdEndRenderPass(cmd);

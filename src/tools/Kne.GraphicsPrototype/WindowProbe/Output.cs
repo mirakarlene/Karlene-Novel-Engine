@@ -179,7 +179,7 @@ internal unsafe sealed class VeldridOutput : IOutput
             Veldrid.PixelFormat.B8_G8_R8_A8_UNorm, TextureUsage.RenderTarget | TextureUsage.Sampled));
         if (vk.GetVkImage(texture) == 0) throw new InvalidOperationException("Missing Veldrid image");
         Console.WriteLine($"Veldrid VkImage=ok queue={vk.GraphicsQueueFamilyIndex} attachments={device.SwapchainFramebuffer.ColorTargets.Count}");
-        SkiaProbe.Vulkan(api, vk.Instance, vk.PhysicalDevice, vk.Device, vk.GraphicsQueue, vk.GraphicsQueueFamilyIndex);
+        VulkanProbe.Vulkan(api, vk.Instance, vk.PhysicalDevice, vk.Device, vk.GraphicsQueue, vk.GraphicsQueueFamilyIndex);
     }
 
     public void Dispose()

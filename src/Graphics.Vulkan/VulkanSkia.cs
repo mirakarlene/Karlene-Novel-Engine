@@ -6,7 +6,7 @@ using Graphics.Abstractions;
 using Silk.NET.Vulkan;
 using SkiaSharp;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 internal unsafe sealed partial class VulkanOutput
 {
@@ -17,6 +17,7 @@ internal unsafe sealed partial class VulkanOutput
     private sealed class VulkanSkia : IDisposable
     {
         private readonly VulkanOutput host;
+        private VulkanTransfers? transfers;
         private readonly Stack<IDisposable> resources = new();
         private readonly SKSurface[] surfaces;
         private readonly GRContext context;
@@ -70,7 +71,7 @@ internal unsafe sealed partial class VulkanOutput
                 var address = dev != 0
                     ? (nint)host.vk.GetDeviceProcAddr(new Device(dev), name).Handle
                     : (nint)host.vk.GetInstanceProcAddr(new Instance(inst), name).Handle;
-                return host.Timing?.Trace.Vulkan(name, address) ?? address;
+                return host.Timing == null ? address : (transfers ??= new(host.Timing.Trace)).Vulkan(name, address);
             };
             try
             {

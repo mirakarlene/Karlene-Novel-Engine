@@ -9,12 +9,6 @@ using static SDL.SDL_GLAttr;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal interface IOutput : IDisposable
-{
-    void Show(bool red);
-    void TestSkia();
-}
-
 internal static unsafe class Program
 {
     internal static void Require(bool ok, string step)
@@ -168,7 +162,7 @@ internal unsafe sealed class Window : IDisposable
         var (w, h) = Size();
         output = mode switch
         {
-            "silk-vk" => new VulkanOutput(window, (uint)w, (uint)h),
+            "silk-vk" => new VulkanOutput(new SdlWindow(window), new(w, h, Scene: false, SampleColor: Program.SampleColor)),
             "silk-gl" => new GlOutput(window, w, h),
             _ => new VeldridOutput(window, hwnd, mode == "veldrid-vk", (uint)w, (uint)h)
         };

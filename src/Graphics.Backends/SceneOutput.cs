@@ -4,7 +4,26 @@
 using System.Numerics;
 using Graphics.Abstractions;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Backends;
+
+internal interface IOutput : IDisposable
+{
+    void Show(bool red);
+    void TestSkia();
+}
+
+internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, bool Validation = false,
+    bool Readback = false, float White = 1, bool SampleColor = false, uint PreferredImages = 0, int Samples = 0)
+{
+    internal void Validate()
+    {
+        if (Width <= 0 || Height <= 0 || White < 1 || !float.IsFinite(White) || Samples < 0)
+            throw new ArgumentOutOfRangeException(nameof(SurfaceRequest));
+    }
+}
+
+internal sealed record SurfaceInfo(OutputMode Api, string Adapter, int Width, int Height, string Format,
+    int Images, int Samples, string Sync, string Intermediate, int Slots);
 
 internal interface ISceneOutput : IDrawingTarget, IDisposable
 {

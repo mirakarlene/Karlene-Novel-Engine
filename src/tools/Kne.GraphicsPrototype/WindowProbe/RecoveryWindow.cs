@@ -41,7 +41,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             layer = new(typography, (_, _) => labels++);
             if (vk)
             {
-                var output = new VulkanOutput(window.Handle, (uint)size.W, (uint)size.H, true, plan.Validation, true, 1, plan) { Layer = layer };
+                var output = new VulkanOutput(window, new(size.W, size.H, Validation: plan.Validation, Readback: true), plan, layer);
                 gpu = output;
                 output.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders, "vert.spv")),
                     File.ReadAllBytes(Path.Combine(shaders, "frag.spv")), true);
@@ -122,7 +122,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             // the owner's last physical extent before rebuilding its WSI.
             if (Size(Metrics()) != (w, h) && Size(Resize(w, h)) != (w, h))
                 throw new OutputFault("extent", "Could not restore the last client size");
-            if (gpu is VulkanOutput vk) vk.Rebuild(window.Handle, (uint)w, (uint)h, loss);
+            if (gpu is VulkanOutput vk) vk.Rebuild(w, h, loss);
             else ((GlOutput)gpu!).Rebuild(w, h);
         }
         catch (Exception ex) when (ex is SdlFailure or NotSupportedException)

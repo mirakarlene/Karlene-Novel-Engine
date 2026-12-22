@@ -4,7 +4,7 @@
 using Graphics.Abstractions;
 using Silk.NET.Vulkan;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 internal unsafe sealed partial class VulkanOutput
 {

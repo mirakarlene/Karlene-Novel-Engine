@@ -60,25 +60,4 @@ internal static class ControlShaders
         return program.Glsl[first..].Replace("kne_n", name + "_n")
             .Replace(begin, "vec4 " + name + "(vec2 fsUv){").Replace(end, "return vec4(c.rgb*c.a,c.a);}");
     }
-
-    internal static System.Numerics.Vector4 Stage(DrawingFrame frame)
-    {
-        var p = frame.Projection;
-        return new((float)p.Left, (float)p.Top, (float)(1280 * p.ScaleX), (float)(720 * p.ScaleY));
-    }
-
-    internal static float Mode(DrawingFrame frame, bool enabled)
-    {
-        if (frame.Commands.IsEmpty || frame.Commands[^1].Paint is not ApplyProgram filter) return 0;
-        var last = frame.Commands[^1];
-        if (!enabled || filter.Source != "scene" || !filter.Textures.IsEmpty || !filter.Parameters.IsEmpty || filter.Program != new Asset("negative", 1) ||
-            last.Bounds != new Rect(0, 0, 1280, 720) || last.Bounds != last.Clip)
-            throw new NotSupportedException("Expected a full scene filter at the end");
-        return (filter.EntryPoint, filter.UsesTime) switch
-        {
-            ("invertScene", false) => 3,
-            ("movingScene", true) => 4,
-            _ => throw new NotSupportedException("Unknown filter")
-        };
-    }
 }

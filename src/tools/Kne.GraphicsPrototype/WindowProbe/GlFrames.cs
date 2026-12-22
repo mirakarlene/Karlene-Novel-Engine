@@ -176,7 +176,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
-        float effect = ControlShaders.Mode(frame, Timing != null || plan != null);
+        float effect = ControlPass.Mode(frame, Timing != null || plan != null);
         long begin = Stopwatch.GetTimestamp();
         // Limit outstanding GPU work to two frames. Swap flushes the fence
         // on this same context. No global glFinish in the render loop.
@@ -222,7 +222,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.BindTexture(TextureTarget.Texture2D, target);
             gl.Uniform4(bounds, 0f, 0f, (float)width, (float)height);
             gl.Uniform4(fill, (float)frame.Time.TotalSeconds, (float)(Timing?.RasterHeight ?? height), 0f, 0f);
-            gl.Uniform4(stroke, ControlShaders.Stage(frame));
+            gl.Uniform4(stroke, ControlPass.Stage(frame));
             gl.Uniform4(style, 0f, 0f, effect, 1f);
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
             gl.BindTexture(TextureTarget.Texture2D, 0);

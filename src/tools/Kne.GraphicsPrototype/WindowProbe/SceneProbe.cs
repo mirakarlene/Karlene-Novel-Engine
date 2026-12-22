@@ -130,7 +130,8 @@ internal static unsafe partial class SceneProbe
         long deviceStart = Now();
         using ISceneOutput gpu = shaders == null
             ? new GlOutput(window.Handle, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
-            : new VulkanOutput(window.Handle, (uint)width, (uint)height, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
+            : new VulkanOutput(window, new(width, height, Validation: verify, Readback: verify,
+                White: mode == "sdr" || (motion && verify) ? 1 : white), layer: layer) { Timing = timing, TextCommand = ObserveText };
         long deviceEnd = Now();
         if (gpu is GlOutput gl)
         {

@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Runtime.InteropServices;
-using Silk.NET.Vulkan;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Backends;
 
 // Only the local Skia resolver sees these delegates. The original entry
 // point is called exactly once. Keep delegates rooted through GRContext
@@ -18,13 +17,13 @@ internal unsafe sealed class TransferTrace
     internal long Parameters;
     private bool suspect;
 
-    private nint Keep(Delegate callback)
+    internal nint Keep(Delegate callback)
     {
         roots.Add(callback);
         return Marshal.GetFunctionPointerForDelegate(callback);
     }
 
-    private void Add(string name, uint w, uint h, uint bytesPerPixel)
+    internal void Add(string name, uint w, uint h, uint bytesPerPixel)
     {
         copies.Add((Frame, name, w, h, w * h * bytesPerPixel));
         suspect |= name is "glReadPixels" or "vkCmdCopyImageToBuffer" || (w >= 1280 && h >= 720);
@@ -58,53 +57,6 @@ internal unsafe sealed class TransferTrace
                 Add(name, (uint)(sub ? c : b), (uint)(sub ? d : c),
                     type != 0x1401 ? 0u : format switch { 0x1903 or 0x1906 => 1u, 0x1908 or 0x80e1 => 4u, _ => 0u });
             tex(target, level, a, b, c, d, format, type, data);
-        }));
-    }
-
-    // VkBuffer and VkImage are both non-dispatchable 64-bit handles on
-    // win-x64. The layout argument changes position between the two APIs.
-    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate void Upload(nint cmd, ulong src, ulong dst, ImageLayout layout, uint count, BufferImageCopy* regions);
-    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate void Download(nint cmd, ulong src, ImageLayout layout, ulong dst, uint count, BufferImageCopy* regions);
-    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate Result Create(nint device, ImageCreateInfo* info, nint allocator, ulong* image);
-    private readonly Dictionary<ulong, uint> formats = new();
-
-    internal nint Vulkan(string name, nint address)
-    {
-        if (address == 0) return 0;
-        if (name == "vkCreateImage")
-        {
-            var create = Marshal.GetDelegateForFunctionPointer<Create>(address);
-            return Keep(new Create((device, info, allocator, image) =>
-            {
-                var result = create(device, info, allocator, image);
-                if (result == Result.Success)
-                    formats[*image] = info->Format switch
-                    {
-                        Format.R8Unorm => 1, Format.R8G8B8A8Unorm or Format.B8G8R8A8Unorm => 4, _ => 0
-                    };
-                return result;
-            }));
-        }
-        if (name == "vkCmdCopyBufferToImage")
-        {
-            var upload = Marshal.GetDelegateForFunctionPointer<Upload>(address);
-            return Keep(new Upload((cmd, src, dst, layout, count, regions) =>
-            {
-                for (uint i = 0; i < count; i++)
-                    Add(name, regions[i].ImageExtent.Width, regions[i].ImageExtent.Height, formats.GetValueOrDefault(dst));
-                upload(cmd, src, dst, layout, count, regions);
-            }));
-        }
-        if (name != "vkCmdCopyImageToBuffer") return address;
-        var download = Marshal.GetDelegateForFunctionPointer<Download>(address);
-        return Keep(new Download((cmd, src, layout, dst, count, regions) =>
-        {
-            for (uint i = 0; i < count; i++)
-                Add(name, regions[i].ImageExtent.Width, regions[i].ImageExtent.Height, formats.GetValueOrDefault(src));
-            download(cmd, src, layout, dst, count, regions);
         }));
     }
 

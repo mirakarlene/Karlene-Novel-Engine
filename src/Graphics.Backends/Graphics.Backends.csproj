@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Graphics.Abstractions/Graphics.Abstractions.csproj" />
+    <PackageReference Include="SkiaSharp" />
+    <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
+    <InternalsVisibleTo Include="Graphics.Vulkan" />
+    <InternalsVisibleTo Include="Graphics.OpenGL" />
+  </ItemGroup>
+</Project>

@@ -4,11 +4,11 @@
 using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 internal sealed unsafe partial class VulkanOutput
 {
-    private bool flexible, reusable;
+    private bool reusable;
     private Extent2D capacity;
 
     // A one-to-one crop can be SUBOPTIMAL on every frame. It still owns a
@@ -18,19 +18,6 @@ internal sealed unsafe partial class VulkanOutput
         if (!reusable || capacity.Width == extent.Width && capacity.Height == extent.Height) return false;
         return wsi!.GetPhysicalDeviceSurfaceCapabilities(physical, surface, out var caps) == Result.Success &&
             caps.CurrentExtent.Width == extent.Width && caps.CurrentExtent.Height == extent.Height;
-    }
-
-    private bool SupportsMaintenance()
-    {
-        if (!vk.TryGetInstanceExtension(instance, out KhrGetPhysicalDeviceProperties2? query)) return false;
-        using (query)
-        {
-            var maintenance = new PhysicalDeviceSwapchainMaintenance1FeaturesKHR(
-                StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesKhr);
-            var features = new PhysicalDeviceFeatures2(StructureType.PhysicalDeviceFeatures2, &maintenance);
-            query!.GetPhysicalDeviceFeatures2(physical, &features);
-            return maintenance.SwapchainMaintenance1;
-        }
     }
 
     // Only the presentation images may have spare pixels. Framebuffers,

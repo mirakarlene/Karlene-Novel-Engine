@@ -4,7 +4,7 @@
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Vulkan;
 
 // Optional one-pixel diagnostic, never part of presentation. Sample the first
 // solid clear before present to distinguish image values from WGC observations.

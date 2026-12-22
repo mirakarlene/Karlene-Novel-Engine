@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Graphics.Abstractions;
-using Kne.GraphicsPrototype.Adapter;
 using SkiaSharp;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.Backends;
 
 // This stage accepts one contiguous UI suffix. Reject interleaving instead
 // of moving labels past a later sprite or filter.
-internal sealed class SkiaLayer(SceneTypography typography, Action<Draw, Projection> observe) : IDisposable
+internal interface ITextPainter
+{
+    int Layouts { get; }
+    void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint);
+}
+
+internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection> observe) : IDisposable
 {
     private readonly SKPaint paint = new() { IsAntialias = true };
     private int submissions, primitives;

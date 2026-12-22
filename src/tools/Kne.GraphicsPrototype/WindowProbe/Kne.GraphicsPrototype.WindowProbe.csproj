@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Graphics.Sdl/Graphics.Sdl.csproj" />
+    <ProjectReference Include="../../../Graphics.Backends/Graphics.Backends.csproj" />
+    <ProjectReference Include="../../../Graphics.Vulkan/Graphics.Vulkan.csproj" />
     <Compile Include="../../Kne.Baseline/GpuMemory.cs" Link="GpuMemory.cs" />
     <EmbeddedResource Include="Scene.vert;Scene.frag" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
