@@ -4,11 +4,9 @@
 using System.Diagnostics;
 using System.Text.Json;
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
+using Kne.GraphicsPrototype.Adapter;
 using KNE.Rendering;
-using SDL;
-using static SDL.SDL3;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
@@ -20,7 +18,7 @@ internal static unsafe partial class SceneProbe
     private static long Stamp(long timestamp) => (long)(timestamp * (10_000_000d / Stopwatch.Frequency));
     private static long Now() => Stamp(Stopwatch.GetTimestamp());
 
-    private static void Play(SDL_Window* window, ISceneOutput gpu, SceneTheme theme, SceneResources resources,
+    private static void Play(SdlWindow window, ISceneOutput gpu, SceneTheme theme, SceneResources resources,
         string folder, string mode, string? observer, float white, float hz, Dictionary<Asset, Pixels> assets, float rasterScale, bool paired)
     {
         bool verify = mode == "verify";
@@ -48,7 +46,7 @@ internal static unsafe partial class SceneProbe
         }
         JsonElement JsonMotion() => JsonSerializer.Deserialize<JsonElement>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Cmotion", "session.json")));
-        var scale = SDL_GetWindowDisplayScale(window);
+        var scale = window.Scale;
         var current = resources;
         int reads = 0;
 
@@ -140,11 +138,7 @@ internal static unsafe partial class SceneProbe
                 {
                     while (Now() < until)
                     {
-                        SDL_Event e;
-                        if (!SDL_WaitEventTimeout(&e, 25)) continue;
-                        if (e.Type is SDL_EventType.SDL_EVENT_QUIT or SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED)
-                            throw new OperationCanceledException("Window closed");
-                        bool dirty = e.Type is SDL_EventType.SDL_EVENT_WINDOW_EXPOSED or SDL_EventType.SDL_EVENT_WINDOW_RESTORED;
+                        if (SdlVideo.Wait(25) is not bool dirty) continue;
                         if (schedule.Request(TimeSpan.Zero, generation, 1, viewport, current.Revision, false, dirty))
                             Draw(TimeSpan.Zero, "restored");
                     }
@@ -179,7 +173,7 @@ internal static unsafe partial class SceneProbe
                     else
                     {
                         long ticks = (schedule.Deadline - elapsed).Ticks;
-                        if (ticks > 0) SDL_DelayPrecise((ulong)ticks * 100);
+                        if (ticks > 0) SdlVideo.Delay(ticks);
                     }
                 }
                 Mark("end");
@@ -217,9 +211,9 @@ internal static unsafe partial class SceneProbe
         Console.WriteLine($"Cmotion reads={reads} frames={samples.Count} missed={schedule.Missed} uploads={timing.Uploads} bytes={timing.Bytes}");
     }
 
-    private static Process StartObserver(SDL_Window* window, string observer, string folder)
+    private static Process StartObserver(SdlWindow window, string observer, string folder)
     {
-        nint hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
+        nint hwnd = window.Hwnd;
         var process = Process.Start(new ProcessStartInfo(observer)
         {
             UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden,

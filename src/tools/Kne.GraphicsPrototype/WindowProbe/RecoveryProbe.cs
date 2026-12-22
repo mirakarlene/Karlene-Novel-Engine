@@ -6,11 +6,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
+using Kne.GraphicsPrototype.Adapter;
 using KNE.Rendering;
-using SDL;
-using static SDL.SDL3;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
@@ -44,15 +42,11 @@ internal static unsafe partial class SceneProbe
         int reads = 0, sessions = 0, cycles = 0, displays = 0;
         int threadsBefore = process.Threads.Count;
         var options = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
-        SDL_SetMainReady();
-        Program.Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
+        var video = new SdlVideo();
         int status = 0;
         try
         {
-            int count;
-            var ids = SDL_GetDisplays(&count);
-            SDL_free(ids);
-            displays = count;
+            displays = SdlVideo.Displays;
             bool resizeSeries = scenario is "surfaces" or "exact";
             bool reuse = scenario is "restart" or "bounded" || resizeSeries;
             bool measure = reuse || scenario is "devices" or "stress";
@@ -210,7 +204,7 @@ internal static unsafe partial class SceneProbe
         }
         catch (OutputUnavailable) { status = 2; }
         catch (Exception ex) { Console.Error.WriteLine(ex); status = 1; }
-        finally { SDL_Quit(); }
+        finally { video.Dispose(); }
         process.Refresh();
         var report = new { mode, scenario, sessions, reads, displays, attempts, results, cycles,
             log.Created, log.Released, log.Balanced, faults = faults.Count, threadsBefore, threadsAfter = process.Threads.Count };

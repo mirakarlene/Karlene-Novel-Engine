@@ -5,12 +5,10 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
+using Kne.GraphicsPrototype.Adapter;
 using KNE.Rendering;
-using SDL;
 using SkiaSharp;
-using static SDL.SDL3;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
@@ -46,20 +44,16 @@ internal static unsafe partial class SceneProbe
         string folder = Path.GetFullPath(args[output]);
         if (Directory.Exists(folder)) throw new IOException("Use a new directory");
         Directory.CreateDirectory(folder);
-        SDL_SetMainReady();
-        Program.Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
-        SDL_Window* window = null;
+        var video = new SdlVideo();
+        SdlWindow? window = null;
         try
         {
             if (paired) SampleHost(folder, "before");
-            if (gl) ConfigureGl();
             // The comparison uses the same logical canvas as the exported
             // WPF player. Keep historical probes at their original pixel size.
-            float scale = paired ? SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()) : 1;
+            float scale = paired ? SdlVideo.PrimaryScale : 1;
             int width = (int)Math.Round(1280 * scale), height = (int)Math.Round(720 * scale);
-            window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", width, height,
-                gl ? SDL_WindowFlags.SDL_WINDOW_OPENGL : SDL_WindowFlags.SDL_WINDOW_VULKAN);
-            Program.Require(window != null, "window");
+            window = new(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", !gl, width, height);
             Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1), scale, paired);
             if (gl)
             {
@@ -72,8 +66,8 @@ internal static unsafe partial class SceneProbe
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally
         {
-            if (window != null) SDL_DestroyWindow(window);
-            SDL_Quit();
+            if (window != null) window.Dispose();
+            video.Dispose();
             if (paired) SampleHost(folder, "closed");
         }
     }
@@ -115,31 +109,18 @@ internal static unsafe partial class SceneProbe
         return (assets, resources, theme);
     }
 
-    internal static void ConfigureGl()
-    {
-        Program.Require(SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
-            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
-            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, (int)SDL_GLProfile.SDL_GL_CONTEXT_PROFILE_CORE) &&
-            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1), "GL profile");
-    }
-
-    private static void Execute(SDL_Window* window, bool text, bool motion, string mode, string? shaders, string folder, string? observer, float rasterScale, bool paired)
+    private static void Execute(SdlWindow window, bool text, bool motion, string mode, string? shaders, string folder, string? observer, float rasterScale, bool paired)
     {
         bool verify = motion ? mode == "verify" : mode != "measure";
         var timing = motion ? new GpuSamples() : null;
-        float white = SDL_GetFloatProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
-        int pixelWidth, pixelHeight;
-        Program.Require(SDL_GetWindowSizeInPixels(window, &pixelWidth, &pixelHeight), "client size");
-        int width = pixelWidth, height = pixelHeight;
+        float white = window.White;
+        var (width, height) = window.Pixels();
         if (width != Math.Round(1280 * rasterScale) || height != Math.Round(720 * rasterScale))
             throw new InvalidOperationException("Unexpected drawable extent");
         if (timing != null) timing.RasterHeight = height;
-        var display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-        Program.Require(display != null, "current display");
-        float hz = display->refresh_rate;
-        Console.WriteLine($"desktop={display->w}x{display->h} refresh={hz} runtime={Environment.Version} SDL={SDL_GetVersion()}");
+        float hz = window.Refresh();
         Console.WriteLine($"mode={mode} validation={verify && shaders != null} displayWhite={white}");
-        if (!motion) Console.WriteLine($"client={width}x{height} scale={SDL_GetWindowDisplayScale(window)} scene=C publication=1 time=0 warmup=30");
+        if (!motion) Console.WriteLine($"client={width}x{height} scale={window.Scale} scene=C publication=1 time=0 warmup=30");
 
         var (assets, resources, theme) = LoadScene();
         int labels = 0;
@@ -148,8 +129,8 @@ internal static unsafe partial class SceneProbe
         using var layer = typography == null ? null : new SkiaLayer(typography, ObserveText);
         long deviceStart = Now();
         using ISceneOutput gpu = shaders == null
-            ? new GlOutput(window, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
-            : new VulkanOutput(window, (uint)width, (uint)height, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
+            ? new GlOutput(window.Handle, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
+            : new VulkanOutput(window.Handle, (uint)width, (uint)height, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
         long deviceEnd = Now();
         if (gpu is GlOutput gl)
         {
@@ -187,7 +168,7 @@ internal static unsafe partial class SceneProbe
                 var commands = frame.Commands.Select(d => new { d.Bounds, d.Clip, Kind = d.Paint.GetType().Name, Paint = (object)d.Paint });
                 File.WriteAllBytes(Path.Combine(folder, "input.json"), JsonSerializer.SerializeToUtf8Bytes(new
                 {
-                    width, height, scale = SDL_GetWindowDisplayScale(window), white, hz, frame.Id, frame.Projection, frame.Time,
+                    width, height, scale = window.Scale, white, hz, frame.Id, frame.Projection, frame.Time,
                     commands, assets = assets.Select(pair => new { pair.Key, pair.Value.Width, pair.Value.Height, pair.Value.Rgba })
                 }));
             }
@@ -316,16 +297,15 @@ internal static unsafe partial class SceneProbe
         }).GetAwaiter().GetResult();
         if (!rejected) throw new InvalidOperationException("GL accepted foreign thread");
         Console.WriteLine("GL foreign thread rejected");
-        var other = SDL_CreateWindow("KNE GL context", 320, 180, SDL_WindowFlags.SDL_WINDOW_OPENGL);
-        Program.Require(other != null, "second window");
+        var other = new SdlWindow("KNE GL context", false, 320, 180);
         try
         {
-            using var secondary = new GlOutput(other, 320, 180);
+            using var secondary = new GlOutput(other.Handle, 320, 180);
             secondary.Show(true);
             primary.Show(false);
             secondary.Show(false);
         }
-        finally { SDL_DestroyWindow(other); }
+        finally { other.Dispose(); }
         primary.Show(false);
         Console.WriteLine("GL switch=second,primary,second,close,primary");
     }
@@ -334,31 +314,25 @@ internal static unsafe partial class SceneProbe
     internal static int GlReference(string[] args)
     {
         if (args is not [_, _, _]) throw new ArgumentException("ramp-gl directory Observe.exe");
-        SDL_SetMainReady();
-        Program.Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
-        SDL_Window* window = null;
+        var video = new SdlVideo();
+        SdlWindow? window = null;
         try
         {
-            Program.Require(SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
-                SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
-                SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, (int)SDL_GLProfile.SDL_GL_CONTEXT_PROFILE_CORE),
-                "GL profile");
-            window = SDL_CreateWindow("KNE 5.3 GL reference", 1280, 720, SDL_WindowFlags.SDL_WINDOW_OPENGL);
-            Program.Require(window != null, "GL window");
-            using var gl = new GlOutput(window, 1280, 720);
+            window = new("KNE 5.3 GL reference", false, 1280, 720);
+            using var gl = new GlOutput(window.Handle, 1280, 720);
             Ramp(window, args[1], args[2], value => gl.Clear(false, value / 255f));
             return 0;
         }
         finally
         {
-            if (window != null) SDL_DestroyWindow(window);
-            SDL_Quit();
+            if (window != null) window.Dispose();
+            video.Dispose();
         }
     }
 
-    private static void Ramp(SDL_Window* window, string folder, string observer, Action<byte> show)
+    private static void Ramp(SdlWindow window, string folder, string observer, Action<byte> show)
     {
-        nint hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
+        nint hwnd = window.Hwnd;
         foreach (string format in new[] { "rgb", "linear" })
         {
             var output = Path.Combine(folder, format);
@@ -393,13 +367,7 @@ internal static unsafe partial class SceneProbe
         }
     }
 
-    private static void Pump()
-    {
-        SDL_Event e;
-        while (SDL_PollEvent(&e))
-            if (e.Type is SDL_EventType.SDL_EVENT_QUIT or SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED)
-                throw new OperationCanceledException("Window closed");
-    }
+    private static void Pump() => SdlVideo.Pump();
 
     private static void Save(string folder, string name, byte[] bgra)
     {

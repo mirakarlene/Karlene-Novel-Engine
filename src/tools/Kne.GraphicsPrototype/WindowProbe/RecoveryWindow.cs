@@ -2,16 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
-using SDL;
-using static SDL.SDL3;
+using Kne.GraphicsPrototype.Adapter;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
 internal sealed unsafe class RecoveryWindow : IFrameOutput
 {
-    private SDL_Window* window;
+    private SdlWindow window = null!;
     private readonly FaultPlan plan;
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
@@ -23,7 +21,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     internal byte[]? Pixels { get; private set; }
     internal DrawingFrame? Last { get; private set; }
     internal int Draws { get; private set; }
-    internal SDL_Window* Handle => window;
+    internal SdlWindow Handle => window;
 
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)
@@ -35,26 +33,22 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
         try
         {
             plan.Step("loader");
-            if (!vk) SceneProbe.ConfigureGl();
             plan.Step("window");
-            var flags = vk ? SDL_WindowFlags.SDL_WINDOW_VULKAN : SDL_WindowFlags.SDL_WINDOW_OPENGL;
-            window = SDL_CreateWindow($"KNE recovery {api}", width, height, flags |
-                SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY);
-            Program.Require(window != null, "window");
+            window = new($"KNE recovery {api}", vk, width, height, true);
             plan.Log.Add("window");
             View = Metrics();
             var size = Size(View);
             layer = new(typography, (_, _) => labels++);
             if (vk)
             {
-                var output = new VulkanOutput(window, (uint)size.W, (uint)size.H, true, plan.Validation, true, 1, plan) { Layer = layer };
+                var output = new VulkanOutput(window.Handle, (uint)size.W, (uint)size.H, true, plan.Validation, true, 1, plan) { Layer = layer };
                 gpu = output;
                 output.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders, "vert.spv")),
                     File.ReadAllBytes(Path.Combine(shaders, "frag.spv")), true);
             }
             else
             {
-                var output = new GlOutput(window, size.W, size.H, plan) { Layer = layer };
+                var output = new GlOutput(window.Handle, size.W, size.H, plan) { Layer = layer };
                 gpu = output;
                 output.Initialize(assets, true, false);
             }
@@ -76,10 +70,9 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
 
     internal GameViewport Metrics()
     {
-        int w, h;
-        Program.Require(SDL_GetWindowSizeInPixels(window, &w, &h), "pixels");
-        if ((SDL_GetWindowFlags(window) & SDL_WindowFlags.SDL_WINDOW_MINIMIZED) != 0 || w == 0 || h == 0) return default;
-        double scale = SDL_GetWindowDisplayScale(window);
+        var (w, h) = window.Pixels();
+        if (w == 0 || h == 0) return default;
+        double scale = window.Scale;
         Program.Require(scale > 0, "scale");
         return new(w / scale, h / scale, scale, scale);
     }
@@ -129,7 +122,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             // the owner's last physical extent before rebuilding its WSI.
             if (Size(Metrics()) != (w, h) && Size(Resize(w, h)) != (w, h))
                 throw new OutputFault("extent", "Could not restore the last client size");
-            if (gpu is VulkanOutput vk) vk.Rebuild(window, (uint)w, (uint)h, loss);
+            if (gpu is VulkanOutput vk) vk.Rebuild(window.Handle, (uint)w, (uint)h, loss);
             else ((GlOutput)gpu!).Rebuild(w, h);
         }
         catch (Exception ex) when (ex is SdlFailure or NotSupportedException)
@@ -142,16 +135,13 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
 
     internal GameViewport Resize(int width, int height)
     {
-        bool ok = width == 0 ? SDL_MinimizeWindow(window) : SDL_SetWindowSize(window, width, height);
-        Program.Require(ok && SDL_SyncWindow(window), "change window");
-        SDL_PumpEvents();
+        window.Resize(width, height);
         return Metrics();
     }
 
     internal GameViewport Restore()
     {
-        Program.Require(SDL_RestoreWindow(window) && SDL_SyncWindow(window), "restore");
-        SDL_PumpEvents();
+        window.Restore();
         return Metrics();
     }
 
@@ -164,9 +154,9 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             try { layer?.Dispose(); }
             finally
             {
-                SDL_DestroyWindow(window);
+                window.Dispose();
                 plan.Log.Remove("window");
-                window = null;
+                window = null!;
             }
         }
     }

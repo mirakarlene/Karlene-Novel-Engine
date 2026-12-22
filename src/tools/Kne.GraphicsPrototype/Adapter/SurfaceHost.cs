@@ -7,15 +7,6 @@ using KNE.Rendering;
 
 namespace Kne.GraphicsPrototype.Adapter;
 
-public enum OutputMode { Auto, Vulkan, OpenGL }
-public enum OutputLoss { Outdated, Surface, Device }
-public sealed class OutputFault(string stage, string message, OutputLoss loss = OutputLoss.Device,
-    Exception? cause = null) : Exception(message, cause)
-{
-    public string Stage { get; } = stage;
-    public OutputLoss Loss { get; } = loss;
-}
-
 public sealed record Attempt(OutputMode Api, string Stage, string? Error = null);
 public sealed class OutputUnavailable(IReadOnlyList<Attempt> attempts) : Exception("No usable graphics output")
 {

@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Graphics.Sdl/Graphics.Sdl.csproj" />
     <Compile Include="../../Kne.Baseline/GpuMemory.cs" Link="GpuMemory.cs" />
     <EmbeddedResource Include="Scene.vert;Scene.frag" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />

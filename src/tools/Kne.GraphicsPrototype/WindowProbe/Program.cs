@@ -15,8 +15,6 @@ internal interface IOutput : IDisposable
     void TestSkia();
 }
 
-internal sealed class SdlFailure(string message) : InvalidOperationException(message);
-
 internal static unsafe class Program
 {
     internal static void Require(bool ok, string step)

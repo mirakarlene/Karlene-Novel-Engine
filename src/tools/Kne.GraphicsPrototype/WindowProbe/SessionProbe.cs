@@ -4,11 +4,9 @@
 using System.Globalization;
 using System.Text.Json;
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
+using Kne.GraphicsPrototype.Adapter;
 using KNE.Rendering;
-using SDL;
-using static SDL.SDL3;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
@@ -28,8 +26,7 @@ internal static unsafe partial class SceneProbe
         Directory.CreateDirectory(folder);
         if (File.ReadAllText(Path.Combine(shaders, "Scene.frag")) != ControlShaders.Source())
             throw new InvalidDataException("Stale shader");
-        SDL_SetMainReady();
-        Program.Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
+        var video = new SdlVideo();
         try
         {
             RunPair(protocol, mode, shaders, folder);
@@ -37,7 +34,7 @@ internal static unsafe partial class SceneProbe
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
-        finally { SDL_Quit(); }
+        finally { video.Dispose(); }
     }
 
     private static void RunPair(TextWriter protocol, string mode, string shaders, string folder)

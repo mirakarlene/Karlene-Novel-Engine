@@ -47,7 +47,7 @@ internal unsafe sealed partial class GlOutput : IOutput
         if (SDL_GL_MakeCurrent(window, context) && SDL_GL_GetCurrentContext() == context && SDL_GL_GetCurrentWindow() == window) return;
         lost = true;
         context2D?.AbandonContext(false);
-        throw new Kne.GraphicsPrototype.Adapter.OutputFault("make current", SDL_GetError() ?? "GL context");
+        throw new OutputFault("make current", SDL_GetError() ?? "GL context");
     }
 
     public void Show(bool red) => Clear(red, .25f);
