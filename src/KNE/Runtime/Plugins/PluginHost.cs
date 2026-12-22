@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
+using System.Collections.Immutable;
 using System.IO;
 using System.Runtime.ExceptionServices;
 
@@ -21,7 +22,11 @@ internal sealed class PluginHost : IDisposable
     internal bool InitializedPlugin { get; private set; }
     private readonly ProjectSecuritySettings policy;
     private readonly string? sandboxMode;
-    internal PluginPreflight Preflight { get; }
+    private readonly ImmutableHashSet<string> disabledSources;
+    private readonly PluginRole role;
+    // Re-evaluate the process switch and project restrictions at first include too.
+    internal PluginPreflight Preflight => new(role, EngineLaunch.PluginsEnabled && policy.AllowPlugins,
+        policy.Restricted, PluginSandbox.IsRestricted(sandboxMode), disabledSources);
     internal PluginApi Api { get; }
     internal PluginHost(string directory, bool editor, object engine, string? sandboxMode = null,
         IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null)
@@ -30,11 +35,11 @@ internal sealed class PluginHost : IDisposable
         // Use the same validated policy for plugin loading and all Lua callbacks of this session.
         policy = loadedPolicy ?? ProjectSecuritySettings.Load(directory);
         Api = new(directory, editor, policy) { Engine = engine };
-        Preflight = new(Api.ProjectDirectory, policy, sandboxMode, disabledApplicationPlugins,
-            editor ? PluginRole.Editor : Api.IsPlayer ? PluginRole.Player : PluginRole.Worker);
+        disabledSources = ApplicationPluginFiles.Normalize(disabledApplicationPlugins).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        role = editor ? PluginRole.Editor : Api.IsPlayer ? PluginRole.Player : PluginRole.Worker;
     }
     internal bool Manages(string source) => managedSources.Contains(source);
-    internal bool IsDisabled(string source) => Preflight.IsDisabled(source);
+    internal bool IsDisabled(string source) => disabledSources.Contains(source);
     internal static HashSet<string> ManifestSourcePaths(string directory)
         => PluginFailure.Invoke(directory, "Поиск манифестов плагинов", () => ManifestSourcePathsCore(directory));
     private static HashSet<string> ManifestSourcePathsCore(string directory)
@@ -113,7 +118,7 @@ internal sealed class PluginHost : IDisposable
                 PluginManifest manifest;
                 string source;
                 using (trace?.Stage("Диск · " + Path.GetFileName(path)))
-                    (manifest, source) = PluginPreflight.ReadProject(Api.ProjectDirectory, path, ids);
+                    (manifest, source) = PluginMetadata.ReadProject(Api.ProjectDirectory, path, ids);
                 if (managedSources.Add(source) && Preflight.Access(source) is not (PluginAccess.Disabled or PluginAccess.Sandbox))
                 {
                     if (deferOptIn && manifest.LoadOnDemand) deferred.Add(source, new(manifest));
@@ -151,8 +156,8 @@ internal sealed class PluginHost : IDisposable
             var steps = plugin?.Children;
             PluginInspection inspection;
             using (steps?.Stage("Диск и разбор · исходник и метаданные плагина"))
-                inspection = Preflight.Inspect(source, manifest, PluginShell.LegacyWpf);
-            if (inspection.Access == PluginAccess.Policy && !ScriptDocument.IsLuaPath(source)) policy.DemandCSharp();
+                inspection = PluginMetadata.Inspect(Api.ProjectDirectory, source, manifest, Preflight, PluginShell.LegacyWpf);
+            if (inspection.Access == PluginAccess.Policy && !ScriptPaths.IsLuaPath(source)) policy.DemandCSharp();
             if (inspection.Access != PluginAccess.Allowed)
                 throw new InvalidOperationException("Плагин недоступен: " + inspection.Access);
 
@@ -164,7 +169,7 @@ internal sealed class PluginHost : IDisposable
 
     private void LoadSourceCore(string source, string diagnosticPath, Func<IPluginContext> context, PluginInspection inspection, StartupTrace? trace)
     {
-        if (ScriptDocument.IsLuaPath(source))
+        if (ScriptPaths.IsLuaPath(source))
         {
             string code = VisualLua.PrepareProjectSource(source, inspection.Code!);
             using var execute = trace?.Stage("Lua · выполнение модуля");

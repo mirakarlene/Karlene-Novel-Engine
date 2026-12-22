@@ -207,8 +207,9 @@ public sealed partial class ProjectBuildTests
         {
             // Pass only the serialized values produced by the real v1 reader.
             using var copy = new Compatibility.CompatibilityProject("E");
-            var reader = new PluginPreflight(copy.Root, new(), PluginSandbox.Trusted, null, PluginRole.Editor);
-            var view = reader.InspectProject(Path.Combine(copy.Root, "plugins/ui.kneplugin.json"), PluginShell.LegacyWpf);
+            var policy = new PluginPreflight(PluginRole.Editor, true, false, false, []);
+            var view = PluginMetadata.InspectProject(copy.Root, Path.Combine(copy.Root, "plugins/ui.kneplugin.json"),
+                policy, PluginShell.LegacyWpf);
             Assert.Equal(PluginAccess.Allowed, view.Access);
             File.WriteAllText(Path.Combine(consumer, "plugin.json"), System.Text.Json.JsonSerializer.Serialize(view.Descriptor));
         }

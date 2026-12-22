@@ -9,7 +9,7 @@ using System.Text.Json;
 namespace KNE;
 
 /// <summary>Reads publisher metadata without executing plugin code.</summary>
-internal sealed record PluginMetadata(string Name, string Author, string CreatedAt, string Language, string Readme, string License,
+internal sealed partial record PluginMetadata(string Name, string Author, string CreatedAt, string Language, string Readme, string License,
     PluginDeclarations Declarations)
 {
     internal static PluginMetadata Read(string source)

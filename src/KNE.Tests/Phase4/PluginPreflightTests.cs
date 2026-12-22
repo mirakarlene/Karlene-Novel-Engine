@@ -29,7 +29,7 @@ public sealed class PluginPreflightTests
         string source = files.Write(Source, Code);
         var path = files.Write(Manifest, JsonSerializer.Serialize(new PluginManifest("ui", Source)));
         using var host = new PluginHost(files.ProjectPath, true, new object());
-        var check = host.Preflight.InspectProject(path, PluginShell.Portable);
+        var check = PluginMetadata.InspectProject(files.ProjectPath, path, host.Preflight, PluginShell.Portable);
         Assert.Equal(PluginAccess.Incompatible, check.Access);
         Assert.Equal(PluginRequirements.Wpf, check.Descriptor!.Requirements);
         Assert.Equal(1, check.Descriptor.Contributions["tabs"]);
@@ -37,7 +37,7 @@ public sealed class PluginPreflightTests
         Assert.Empty(host.Api.tabs);
         Assert.False(host.InitializedPlugin);
         Assert.False(host.Manages(source));
-        Assert.Equal(PluginAccess.Allowed, host.Preflight.InspectProject(path, PluginShell.LegacyWpf).Access);
+        Assert.Equal(PluginAccess.Allowed, PluginMetadata.InspectProject(files.ProjectPath, path, host.Preflight, PluginShell.LegacyWpf).Access);
         Assert.Empty(host.Api.tabs);
         host.Load(() => new EditorPluginContext(host.Api));
         Assert.Equal("hello", Assert.Single(host.Api.tabs).Id);
@@ -52,15 +52,15 @@ public sealed class PluginPreflightTests
         using var files = new TempProject();
         string first = files.Write("one/plugin." + extension, extension == "cs" ? Code : "error('not executed')");
         string second = files.Write("two/plugin." + extension, File.ReadAllText(first));
-        var reader = new PluginPreflight(files.ProjectPath, new(), null, null, PluginRole.Editor);
-        PluginDescriptor View(string file) => reader.Inspect(file, null, PluginShell.LegacyWpf).Descriptor!;
+        var reader = new PluginPreflight(PluginRole.Editor, true, false, false, []);
+        PluginDescriptor View(string file) => PluginMetadata.Inspect(files.ProjectPath, file, null, reader, PluginShell.LegacyWpf).Descriptor!;
         var id = View(first).Id;
         Assert.StartsWith("local-", id);
         Assert.DoesNotContain(files.ProjectPath, id);
         Assert.Equal(id, View(first).Id);
         Assert.NotEqual(id, View(second).Id);
-        var blocked = new PluginPreflight(files.ProjectPath, new(), null, [first], PluginRole.Editor);
-        Assert.Equal(PluginAccess.Disabled, blocked.Inspect(first, null, PluginShell.Portable).Access);
+        var blocked = reader with { Disabled = [first] };
+        Assert.Equal(PluginAccess.Disabled, PluginMetadata.Inspect(files.ProjectPath, first, null, blocked, PluginShell.Portable).Access);
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public sealed class PluginPreflightTests
             {
                 "disabled" => PluginAccess.Disabled, "sandbox" => PluginAccess.Sandbox, _ => PluginAccess.Policy
             };
-            var result = host.Preflight.InspectProject(path, PluginShell.LegacyWpf);
+            var result = PluginMetadata.InspectProject(files.ProjectPath, path, host.Preflight, PluginShell.LegacyWpf);
             Assert.Equal(expected, result.Access);
             Assert.Null(result.Descriptor);
             Assert.Null(result.Code);
@@ -141,7 +141,7 @@ public sealed class PluginPreflightTests
         files.Write(Source, Code);
         string path = files.Write(Manifest, json);
         using var host = new PluginHost(files.ProjectPath, true, new object());
-        var error = Assert.ThrowsAny<Exception>(() => host.Preflight.InspectProject(path, PluginShell.LegacyWpf));
+        var error = Assert.ThrowsAny<Exception>(() => PluginMetadata.InspectProject(files.ProjectPath, path, host.Preflight, PluginShell.LegacyWpf));
         var load = Assert.Throws<PluginFailureException>(() => host.Load(() => new EditorPluginContext(host.Api)));
         Assert.Equal(error.GetType(), load.InnerException!.GetType());
         Assert.Equal(path, load.SourcePath);
@@ -156,15 +156,15 @@ public sealed class PluginPreflightTests
         string source = files.Write("game/plugins/check.lua", "error('not executed')");
         string json = """{"Id":"probe","Source":"game/plugins/check.lua","Name":"Мой"}""";
         string path = files.Write(Manifest, json + new string(' ', 65536 - Encoding.UTF8.GetByteCount(json)));
-        var reader = new PluginPreflight(files.ProjectPath, new(), null, null, PluginRole.Worker);
-        var view = reader.InspectProject(path, PluginShell.LegacyWpf);
+        var reader = new PluginPreflight(PluginRole.Worker, true, false, false, []);
+        var view = PluginMetadata.InspectProject(files.ProjectPath, path, reader, PluginShell.LegacyWpf);
         Assert.Equal(PluginAccess.Allowed, view.Access);
         Assert.Equal(PluginRole.Worker, view.Descriptor!.Role);
         File.AppendAllText(path, " ");
-        Assert.Throws<InvalidDataException>(() => reader.InspectProject(path, PluginShell.LegacyWpf));
+        Assert.Throws<InvalidDataException>(() => PluginMetadata.InspectProject(files.ProjectPath, path, reader, PluginShell.LegacyWpf));
         File.WriteAllText(path, json);
         using (var stream = File.OpenWrite(source)) stream.SetLength(8 * 1024 * 1024 + 1);
-        Assert.Throws<InvalidDataException>(() => reader.InspectProject(path, PluginShell.LegacyWpf));
+        Assert.Throws<InvalidDataException>(() => PluginMetadata.InspectProject(files.ProjectPath, path, reader, PluginShell.LegacyWpf));
     }
 
     [Theory]
@@ -224,7 +224,7 @@ public sealed class PluginPreflightTests
         string source = files.Write("game/plugins/module.vlua", VisualLua.ParseSource("local value = 2").Serialize());
         string path = files.Write(Manifest, JsonSerializer.Serialize(new PluginManifest("visual", "game/plugins/module.lua")));
         using var host = new PluginHost(files.ProjectPath, true, new object(), PluginSandbox.Limited);
-        var probe = host.Preflight.InspectProject(path, PluginShell.LegacyWpf);
+        var probe = PluginMetadata.InspectProject(files.ProjectPath, path, host.Preflight, PluginShell.LegacyWpf);
         Assert.Equal(File.ReadAllText(source), probe.Code);
         Assert.False(host.InitializedPlugin);
         host.Load(() => throw new InvalidOperationException());

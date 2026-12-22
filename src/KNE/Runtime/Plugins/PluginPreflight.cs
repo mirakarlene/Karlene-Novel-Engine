@@ -13,74 +13,28 @@ internal enum PluginAccess { Allowed, Disabled, Policy, Sandbox, Incompatible }
 internal sealed record PluginInspection(PluginAccess Access, PluginDescriptor? Descriptor = null,
     PluginPermission? Permissions = null, string? Code = null);
 
-internal sealed class PluginPreflight(string directory, ProjectSecuritySettings policy, string? sandboxMode,
-    IEnumerable<string>? disabled, PluginRole role)
+/// <summary>One policy snapshot per check. No file IO, process inspection, or SDK callbacks.</summary>
+internal readonly record struct PluginPreflight(PluginRole Role, bool Enabled, bool Restricted,
+    bool Sandbox, ImmutableHashSet<string> Disabled)
 {
-    private readonly HashSet<string> disabledSources =
-        new(ApplicationPluginFiles.Normalize(disabled), StringComparer.OrdinalIgnoreCase);
-
-    internal bool Enabled => EngineLaunch.PluginsEnabled && policy.AllowPlugins;
-    internal bool IsDisabled(string path) => disabledSources.Contains(path);
-
     // Check access before reading source or parsing C# attributes. The project
     // restriction remains a hard error, unlike skipping C# in a Lua sandbox.
     internal PluginAccess Access(string path)
     {
         if (!Enabled) return PluginAccess.Policy;
-        if (IsDisabled(path)) return PluginAccess.Disabled;
+        if (Disabled.Contains(path)) return PluginAccess.Disabled;
         if (Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase))
         {
-            if (PluginSandbox.IsRestricted(sandboxMode)) return PluginAccess.Sandbox;
-            if (policy.Restricted) return PluginAccess.Policy;
+            if (Sandbox) return PluginAccess.Sandbox;
+            if (Restricted) return PluginAccess.Policy;
         }
         return PluginAccess.Allowed;
     }
 
-    internal static (PluginManifest Manifest, string Source) ReadProject(string directory, string path, HashSet<string>? ids = null)
+    internal PluginInspection Decide(string id, PluginDeclarations declarations, string code, PluginShell shell)
     {
-        PathSafety.EnsureInside(directory, path);
-        var manifest = PluginMetadata.ReadManifest(path);
-        PluginApi.Id(manifest.Id);
-        if (ids != null && !ids.Add(manifest.Id)) throw new InvalidDataException("Повторный ID плагина: " + manifest.Id);
-        string source = PathSafety.EnsureInside(directory,
-            VisualLua.ResolveTwin(PathSafety.ResolveRelative(directory, manifest.Source)));
-        if (!ScriptDocument.IsLuaPath(source) && !Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Расширение требует исходный .cs, .lua или .vlua до 8 МБ.");
-        return (manifest, source);
-    }
-
-    internal PluginInspection InspectProject(string path, PluginShell shell)
-    {
-        if (!Enabled) return new(PluginAccess.Policy);
-        var (manifest, source) = ReadProject(directory, path);
-        return Inspect(source, manifest, shell);
-    }
-
-    internal PluginInspection Inspect(string source, PluginManifest? project, PluginShell shell)
-    {
-        var access = Access(source);
-        if (access != PluginAccess.Allowed) return new(access);
-        PluginPrivileges.EnsureUserProcess();
-        if (project == null) ApplicationPluginFiles.Validate(source);
-        else
-        {
-            // A deferred file may have been replaced with a link after discovery.
-            PathSafety.EnsureInside(directory, source);
-        }
-
-        // Read a bounded snapshot once. In particular, Roslyn inspects the exact
-        // text the compiler will receive. Do not execute Lua or compile a graph here.
-        string code = ScriptProtection.ReadText(source);
-        var attributes = ScriptDocument.IsLuaPath(source) ? null : CSharpPluginMetadata.Parse(code);
-        // A v1 C# attribute owner takes precedence over an optional sidecar.
-        var manifest = project ?? (attributes == null ? PluginMetadata.ReadSidecar(source) : null);
-        var declarations = attributes?.Declarations ?? PluginDeclarations.FromManifest(manifest);
-        // v1 identifies application sources by path. Keep equal basenames
-        // distinct without publishing a user's absolute path to consumers.
-        string id = manifest?.Id ?? "local-" + Convert.ToHexString(
-            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source.ToUpperInvariant())));
-        var descriptor = Describe(id, role, declarations);
-        return descriptor.Supports(role, shell)
+        var descriptor = Describe(id, Role, declarations);
+        return descriptor.Supports(Role, shell)
             ? new(PluginAccess.Allowed, descriptor, declarations.Permissions, code)
             : new(PluginAccess.Incompatible, descriptor);
     }
