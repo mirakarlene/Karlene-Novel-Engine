@@ -127,7 +127,7 @@
 
 | Граница | Проверенное решение | Следующий контроль |
 | --- | --- | --- |
-| [Drawing](../../src/tools/Kne.GraphicsPrototype/Drawing/Commands.cs) | Только .NET. Неизменяемый DrawingFrame задаёт проекцию, время, порядок команд, границы и отсечение. Изображения, примитивы, текст и фильтр не требуют объекта устройства | Сохранить независимость от SDL, WPF и KNE, расширить состав команд для полной сцены |
+| [Drawing](../../src/Graphics.Abstractions/Commands.cs) | Только .NET. Неизменяемый DrawingFrame задаёт проекцию, время, порядок команд, границы и отсечение. Изображения, примитивы, текст и фильтр не требуют объекта устройства | Сохранить независимость от SDL, WPF и KNE, расширить состав команд для полной сцены |
 | [Adapter](../../src/tools/Kne.GraphicsPrototype/Adapter) | Drawing, KNE.Runtime.Presentation, Runtime.Contracts, Scripting.Syntax, Scripting.Graph и Plugins.Contracts. Подтверждённое состояние сессии отделено от времени и окна | Сохранить отказ до показа неполного кадра при неизвестном экране. Не повторять init, звук или игровую команду при перерисовке |
 | [WindowProbe](../../src/tools/Kne.GraphicsPrototype/WindowProbe) | Adapter и KNE.Shaders.Compiler, ppy.SDL3-CS 2026.722.0, Silk.NET 2.23.0 для Vulkan, KHR и OpenGL, SkiaSharp 3.119.4, HarfBuzzSharp 8.3.1.3, Veldrid 4.9.0. Счётчики GPU подключены исходником из Kne.Baseline | Разделить оконный слой, устройство, загрузку ресурсов и диагностику. Переносить проверенные интерфейсы, не подключать стенд к поставке |
 | [Тесты](../../src/tools/Kne.GraphicsPrototype/Tests) | Adapter, xUnit и VSTest. Игровые проверки KNE.Tests связываются с нативным клиентом отдельным процессом | Оставить повтор записей без GPU, аппаратную матрицу запускать явно |
