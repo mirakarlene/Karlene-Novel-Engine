@@ -13,6 +13,8 @@
 #include <filesystem>
 #include <memory>
 #include <string_view>
+#include <vector>
+#include <DirectXPackedVector.h>
 
 using namespace winrt;
 using namespace winrt::Windows::Graphics::Capture;
@@ -21,7 +23,29 @@ using namespace winrt::Windows::Graphics::DirectX::Direct3D11;
 
 // Separate D3D11 device and process. Only sample a narrow strip in the requested
 // KNE window. In particular, never capture the desktop or store window images.
+// Report the active display configuration without altering its HDR settings.
+// A single display makes attribution unambiguous in the color experiment.
+void displayInfo(std::filesystem::path const& folder) {
+    UINT32 paths{}, modes{};
+    if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS,&paths,&modes)) return;
+    std::vector<DISPLAYCONFIG_PATH_INFO> p(paths);
+    std::vector<DISPLAYCONFIG_MODE_INFO> m(modes);
+    if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS,&paths,p.data(),&modes,m.data(),nullptr)) return;
+    std::ofstream out(folder/L"displays.csv");
+    out << "advancedColor,whitePer1000\n";
+    for (UINT32 i=0;i<paths;++i) {
+        auto& t = p[i].targetInfo;
+        DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO color{};
+        color.header = {DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO,sizeof(color),t.adapterId,t.id};
+        DISPLAYCONFIG_SDR_WHITE_LEVEL white{};
+        white.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL,sizeof(white),t.adapterId,t.id};
+        if (!DisplayConfigGetDeviceInfo(&color.header) && !DisplayConfigGetDeviceInfo(&white.header))
+            out << color.advancedColorEnabled << ',' << white.SDRWhiteLevel << '\n';
+    }
+}
+
 struct Reader {
+    bool linear = false;
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
     com_ptr<ID3D11Texture2D> staging;
@@ -42,6 +66,15 @@ struct Reader {
         context->CopySubresourceRegion(staging.get(),0,0,0,0,texture.get(),0,&src);
         D3D11_MAPPED_SUBRESOURCE data{};
         check_hresult(context->Map(staging.get(),0,D3D11_MAP_READ,0,&data));
+        if (linear) {
+            // Keep scRGB values above 1.0, which an 8-bit capture would clip.
+            auto values = static_cast<DirectX::PackedVector::HALF*>(data.pData);
+            out << frame.SystemRelativeTime().count();
+            for (int c=0;c<3;c++) out << ',' << DirectX::PackedVector::XMConvertHalfToFloat(values[c]);
+            out << '\n';
+            context->Unmap(staging.get(),0);
+            return;
+        }
         // Ignore zero-difference compositor repeats. The animated scanlines change
         // brightness over time, including on an otherwise stationary scene.
         unsigned hash = 2166136261u;
@@ -60,7 +93,8 @@ struct Reader {
 
 int wmain(int argc, wchar_t** argv) try {
     bool rgb = argc == 5 && std::wstring_view(argv[4]) == L"--rgb";
-    if (argc != 4 && !rgb) return 2;
+    bool linear = argc == 5 && std::wstring_view(argv[4]) == L"--linear";
+    if (argc != 4 && !rgb && !linear) return 2;
     auto hwnd = reinterpret_cast<HWND>(_wcstoui64(argv[1],nullptr,10));
     DWORD owner = 0;
     GetWindowThreadProcessId(hwnd,&owner);
@@ -70,10 +104,13 @@ int wmain(int argc, wchar_t** argv) try {
     auto r = std::make_shared<Reader>();
     r->out.open(folder/L"display.csv");
     r->rgb = rgb;
-    r->out << (rgb ? "time100ns,hash,red,green,blue\n" : "time100ns,hash,red\n");
+    r->linear = linear;
+    if (linear) displayInfo(folder);
+    if (linear) r->out << "time100ns,r,g,b\n";
+    else r->out << (rgb ? "time100ns,hash,red,green,blue\n" : "time100ns,hash,red\n");
     check_hresult(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr,0,D3D11_SDK_VERSION,r->device.put(),nullptr,r->context.put()));
-    D3D11_TEXTURE2D_DESC desc{1,8,1,1,DXGI_FORMAT_B8G8R8A8_UNORM,{1,0},D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0};
+    D3D11_TEXTURE2D_DESC desc{1,8,1,1,linear ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_B8G8R8A8_UNORM,{1,0},D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0};
     check_hresult(r->device->CreateTexture2D(&desc,nullptr,r->staging.put()));
     com_ptr<::IInspectable> wrapped;
     check_hresult(CreateDirect3D11DeviceFromDXGIDevice(r->device.as<IDXGIDevice>().get(),wrapped.put()));
@@ -81,7 +118,7 @@ int wmain(int argc, wchar_t** argv) try {
     GraphicsCaptureItem item{nullptr};
     check_hresult(interop->CreateForWindow(hwnd,guid_of<GraphicsCaptureItem>(),put_abi(item)));
     auto pool = Direct3D11CaptureFramePool::CreateFreeThreaded(wrapped.as<IDirect3DDevice>(),
-        DirectXPixelFormat::B8G8R8A8UIntNormalized,3,item.Size());
+        linear ? DirectXPixelFormat::R16G16B16A16Float : DirectXPixelFormat::B8G8R8A8UIntNormalized,3,item.Size());
     auto token = pool.FrameArrived([r](auto const& sender,auto const&) {
         try { r->read(sender); } catch (...) { std::exit(5); }
     });

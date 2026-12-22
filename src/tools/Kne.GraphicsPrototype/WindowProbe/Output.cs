@@ -37,11 +37,13 @@ internal unsafe sealed class GlOutput : IOutput
     private void Current() => Program.Require(SDL_GL_MakeCurrent(window, context) &&
         SDL_GL_GetCurrentContext() == context, "current GL");
 
-    public void Show(bool red)
+    public void Show(bool red) => Clear(red, .25f);
+
+    internal void Clear(bool red, float green)
     {
         Current();
         gl.Viewport(0, 0, (uint)width, (uint)height);
-        gl.ClearColor(red ? 1f : 0f, .25f, red ? 0f : 1f, 1f);
+        gl.ClearColor(red ? 1f : 0f, green, red ? 0f : 1f, 1f);
         gl.Clear(ClearBufferMask.ColorBufferBit);
         if (sample)
         {

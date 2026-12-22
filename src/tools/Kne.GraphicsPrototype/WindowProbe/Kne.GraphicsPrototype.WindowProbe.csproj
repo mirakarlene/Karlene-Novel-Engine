@@ -6,6 +6,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
+    <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/*.png" Link="C/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/engine/theme.json" Link="C/theme.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-5/references/C-1280/session.json" Link="C/session.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="ppy.SDL3-CS" />
     <PackageReference Include="Silk.NET.OpenGL" />
     <PackageReference Include="Silk.NET.Vulkan" />

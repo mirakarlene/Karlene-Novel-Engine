@@ -8,16 +8,18 @@ using Silk.NET.Vulkan.Extensions.KHR;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-// One deliberately synchronous probe, not the frame scheduler. Require one
-// family for graphics and present and report unsupported configurations.
-internal unsafe sealed class VulkanOutput : IOutput
+// The small clear probe and the scene renderer share WSI discovery. Only
+// the former waits synchronously for each clear and owns a sample pixel.
+internal unsafe sealed partial class VulkanOutput : IOutput
 {
     private readonly Vk vk = Vk.GetApi();
     private Instance instance;
     private PhysicalDevice physical;
     private Device device;
     private Queue queue;
-    private uint family;
+    private uint family, presentFamily;
+    private Queue presentation;
+    private Extent2D extent;
     private KhrSurface? wsi;
     private SurfaceKHR surface;
     private KhrSwapchain? swap;
@@ -28,7 +30,7 @@ internal unsafe sealed class VulkanOutput : IOutput
     private Fence acquired;
     private PixelSample? sample;
 
-    internal VulkanOutput(SDL_Window* window, uint width, uint height)
+    internal VulkanOutput(SDL_Window* window, uint width, uint height, bool scene = false, bool validation = false, bool capture = false, float white = 1)
     {
         try
         {
@@ -43,14 +45,45 @@ internal unsafe sealed class VulkanOutput : IOutput
                 SType = StructureType.InstanceCreateInfo, PApplicationInfo = &application,
                 EnabledExtensionCount = count, PpEnabledExtensionNames = names
             };
-            Check(vk.CreateInstance(&create, null, out instance), "instance");
+            uint available;
+            Check(vk.EnumerateInstanceExtensionProperties((byte*)null, &available, null), "loader extensions");
+            var extensions = new ExtensionProperties[available];
+            fixed (ExtensionProperties* ptr = extensions)
+                Check(vk.EnumerateInstanceExtensionProperties((byte*)null, &available, ptr), "loader extensions");
+            var supported = extensions.Select(e => Marshal.PtrToStringUTF8((nint)e.ExtensionName)).ToHashSet();
+            for (int i = 0; i < count; ++i)
+                if (!supported.Contains(Marshal.PtrToStringUTF8((nint)names[i]))) throw new NotSupportedException("SDL WSI extension");
+            if (white > 1 && !supported.Contains("VK_EXT_swapchain_colorspace"))
+                throw new NotSupportedException("VK_EXT_swapchain_colorspace required for scRGB");
+
+            var enabled = stackalloc byte*[(int)count + 1];
+            for (int i = 0; i < count; ++i) enabled[i] = names[i];
+            fixed (byte* color = "VK_EXT_swapchain_colorspace\0"u8)
+            fixed (byte* layer = "VK_LAYER_KHRONOS_validation\0"u8)
+            {
+                if (white > 1)
+                {
+                    enabled[count] = color;
+                    create.PpEnabledExtensionNames = enabled;
+                    create.EnabledExtensionCount++;
+                }
+                var name = layer;
+                if (validation)
+                {
+                    create.PpEnabledLayerNames = &name;
+                    create.EnabledLayerCount = 1;
+                }
+                Check(vk.CreateInstance(&create, null, out instance), "instance (loader, WSI, requested layers)");
+            }
             if (!vk.TryGetInstanceExtension(instance, out wsi)) throw new NotSupportedException("VK_KHR_surface");
             VkSurfaceKHR_T* native;
             Program.Require(SDL3.SDL_Vulkan_CreateSurface(window, (VkInstance_T*)instance.Handle, null, &native), "SDL surface");
             surface = new((ulong)native);
-            SelectQueue();
+            whiteLevel = white;
+            SelectQueue(scene);
             CreateDevice();
-            CreateChain(width, height);
+            CreateChain(width, height, scene, capture);
+            if (scene) return;
 
             var poolInfo = new CommandPoolCreateInfo
             {
@@ -74,7 +107,9 @@ internal unsafe sealed class VulkanOutput : IOutput
         if (result != Result.Success) throw new InvalidOperationException($"{operation}: {result}");
     }
 
-    private void SelectQueue()
+    internal Extent2D Size => extent;
+
+    private void SelectQueue(bool scene)
     {
         uint count;
         Check(vk.EnumeratePhysicalDevices(instance, &count, null), "adapter count");
@@ -89,18 +124,43 @@ internal unsafe sealed class VulkanOutput : IOutput
             vk.GetPhysicalDeviceQueueFamilyProperties(adapter, &n, null);
             var queues = new QueueFamilyProperties[n];
             fixed (QueueFamilyProperties* q = queues) vk.GetPhysicalDeviceQueueFamilyProperties(adapter, &n, q);
+            uint extensions;
+            Check(vk.EnumerateDeviceExtensionProperties(adapter, (byte*)null, &extensions, null), "device extensions");
+            var list = new ExtensionProperties[extensions];
+            fixed (ExtensionProperties* ptr = list)
+                Check(vk.EnumerateDeviceExtensionProperties(adapter, (byte*)null, &extensions, ptr), "device extensions");
+            if (!list.Any(e => Marshal.PtrToStringUTF8((nint)e.ExtensionName) == "VK_KHR_swapchain")) continue;
+
+            uint graphics = uint.MaxValue, display = uint.MaxValue;
             for (uint i = 0; i < n; i++)
             {
-                if ((queues[i].QueueFlags & QueueFlags.GraphicsBit) == 0) continue;
+                bool draws = (queues[i].QueueFlags & QueueFlags.GraphicsBit) != 0;
                 Check(wsi!.GetPhysicalDeviceSurfaceSupport(adapter, i, surface, out var present), "present family");
-                if (!present) continue;
+                if (draws && present) { graphics = display = i; break; }
+                if (draws) graphics = i;
+                if (present) display = i;
+            }
+            if (graphics != uint.MaxValue && display != uint.MaxValue && (scene || graphics == display))
+            {
+                if (scene)
+                {
+                    vk.GetPhysicalDeviceFormatProperties(adapter, Format.R8G8B8A8Unorm, out var texture);
+                    const FormatFeatureFlags sampling = FormatFeatureFlags.SampledImageBit | FormatFeatureFlags.SampledImageFilterLinearBit;
+                    if ((texture.OptimalTilingFeatures & sampling) != sampling) continue;
+                    vk.GetPhysicalDeviceFormatProperties(adapter, Sdr, out var sdr);
+                    var required = FormatFeatureFlags.ColorAttachmentBlendBit | (LinearOutput ? sampling : 0);
+                    if ((sdr.OptimalTilingFeatures & required) != required) continue;
+                    vk.GetPhysicalDeviceFormatProperties(adapter, Linear, out var linear);
+                    if (LinearOutput && (linear.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBlendBit) == 0) continue;
+                }
                 physical = adapter;
-                family = i;
-                Console.WriteLine($"Vulkan {Marshal.PtrToStringUTF8((nint)props.DeviceName)} id={props.VendorID:X4}:{props.DeviceID:X4} api={props.ApiVersion >> 22}.{(props.ApiVersion >> 12) & 1023}.{props.ApiVersion & 4095} driver={props.DriverVersion} queue={i}");
+                family = graphics;
+                presentFamily = display;
+                Console.WriteLine($"Vulkan {Marshal.PtrToStringUTF8((nint)props.DeviceName)} id={props.VendorID:X4}:{props.DeviceID:X4} api={props.ApiVersion >> 22}.{(props.ApiVersion >> 12) & 1023}.{props.ApiVersion & 4095} driver={props.DriverVersion} queue={family} present={presentFamily}");
                 return;
             }
         }
-        throw new NotSupportedException("No hardware graphics + present family");
+        throw new NotSupportedException("No hardware adapter with swapchain, graphics, presentation and required formats");
     }
 
     private void CreateDevice()
@@ -110,24 +170,30 @@ internal unsafe sealed class VulkanOutput : IOutput
         {
             SType = StructureType.DeviceQueueCreateInfo, QueueFamilyIndex = family, QueueCount = 1, PQueuePriorities = &priority
         };
+        var queues = stackalloc DeviceQueueCreateInfo[2];
+        queues[0] = queues[1] = q;
+        queues[1].QueueFamilyIndex = presentFamily;
         fixed (byte* name = "VK_KHR_swapchain\0"u8)
         {
             var extension = name;
             var create = new DeviceCreateInfo
             {
-                SType = StructureType.DeviceCreateInfo, PQueueCreateInfos = &q, QueueCreateInfoCount = 1,
+                SType = StructureType.DeviceCreateInfo, PQueueCreateInfos = queues, QueueCreateInfoCount = family == presentFamily ? 1u : 2u,
                 PpEnabledExtensionNames = &extension, EnabledExtensionCount = 1
             };
             Check(vk.CreateDevice(physical, &create, null, out device), "device with VK_KHR_swapchain");
         }
         vk.GetDeviceQueue(device, family, 0, out queue);
+        vk.GetDeviceQueue(device, presentFamily, 0, out presentation);
         if (!vk.TryGetDeviceExtension(instance, device, out swap)) throw new NotSupportedException("swapchain functions");
     }
 
-    private void CreateChain(uint width, uint height)
+    private void CreateChain(uint width, uint height, bool scene, bool capture)
     {
         Check(wsi!.GetPhysicalDeviceSurfaceCapabilities(physical, surface, out var caps), "capabilities");
-        var usage = ImageUsageFlags.TransferDstBit | ImageUsageFlags.ColorAttachmentBit;
+        var usage = ImageUsageFlags.ColorAttachmentBit;
+        if (!scene) usage |= ImageUsageFlags.TransferDstBit;
+        if (capture && whiteLevel <= 1) usage |= ImageUsageFlags.TransferSrcBit;
         if (Program.SampleColor)
         {
             usage |= ImageUsageFlags.TransferSrcBit;
@@ -135,14 +201,18 @@ internal unsafe sealed class VulkanOutput : IOutput
         }
         if ((caps.SupportedUsageFlags & usage) != usage ||
             (caps.SupportedCompositeAlpha & CompositeAlphaFlagsKHR.OpaqueBitKhr) == 0)
-            throw new NotSupportedException("opaque transfer target");
+            throw new NotSupportedException($"opaque target usage={usage}");
+        if (scene) Console.WriteLine($"limits images={caps.MinImageCount}..{caps.MaxImageCount} extent={caps.MinImageExtent.Width}x{caps.MinImageExtent.Height}..{caps.MaxImageExtent.Width}x{caps.MaxImageExtent.Height} usage={usage}");
         uint n;
         Check(wsi.GetPhysicalDeviceSurfaceFormats(physical, surface, &n, null), "format count");
         var formats = new SurfaceFormatKHR[n];
         fixed (SurfaceFormatKHR* p = formats)
             Check(wsi.GetPhysicalDeviceSurfaceFormats(physical, surface, &n, p), "formats");
-        var format = formats.First(f => f.Format == Format.B8G8R8A8Unorm && (int)f.ColorSpace == 0);
-        var extent = caps.CurrentExtent;
+        var format = formats.FirstOrDefault(f => whiteLevel > 1
+            ? f.Format == Format.R16G16B16A16Sfloat && f.ColorSpace == ColorSpaceKHR.SpaceExtendedSrgbLinearExt
+            : f.Format == Format.B8G8R8A8Unorm && f.ColorSpace == ColorSpaceKHR.SpaceSrgbNonlinearKhr);
+        if (format.Format == Format.Undefined) throw new NotSupportedException($"No WSI format for white={whiteLevel}");
+        extent = caps.CurrentExtent;
         if (extent.Width == uint.MaxValue)
             extent = new(Math.Clamp(width, caps.MinImageExtent.Width, caps.MaxImageExtent.Width),
                 Math.Clamp(height, caps.MinImageExtent.Height, caps.MaxImageExtent.Height));
@@ -157,6 +227,14 @@ internal unsafe sealed class VulkanOutput : IOutput
             PreTransform = caps.CurrentTransform, CompositeAlpha = CompositeAlphaFlagsKHR.OpaqueBitKhr,
             PresentMode = PresentModeKHR.FifoKhr, Clipped = true
         };
+        // Concurrent WSI images need no ownership transfer between families.
+        var families = stackalloc uint[2] { family, presentFamily };
+        if (family != presentFamily)
+        {
+            info.ImageSharingMode = SharingMode.Concurrent;
+            info.PQueueFamilyIndices = families;
+            info.QueueFamilyIndexCount = 2;
+        }
         Check(swap!.CreateSwapchain(device, &info, null, out chain), "swapchain");
         Check(swap.GetSwapchainImages(device, chain, &n, null), "image count");
         images = new Image[n];
@@ -223,6 +301,7 @@ internal unsafe sealed class VulkanOutput : IOutput
         if (device.Handle != 0)
         {
             vk.DeviceWaitIdle(device);
+            ReleaseScene();
             sample?.Dispose();
             if (acquired.Handle != 0) vk.DestroyFence(device, acquired, null);
             if (pool.Handle != 0) vk.DestroyCommandPool(device, pool, null);
