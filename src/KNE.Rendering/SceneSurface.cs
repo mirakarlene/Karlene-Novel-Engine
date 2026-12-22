@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+using Graphics.Abstractions;
+
+namespace KNE.Rendering;
+
+/// <summary>Owned by one window thread. Targets are borrowed from the host.</summary>
+public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : IDisposable
+{
+    private static long nextSurface;
+    private readonly long generation = Interlocked.Increment(ref nextSurface);
+    private long number;
+    private DrawingFrame? pending;
+    private PresentedState? last;
+    private SceneTheme? lastTheme;
+    private SceneResources? lastResources;
+    private SceneContent? content;
+    private bool closed;
+
+    // Do not expose the old hit targets after a session change or new turn.
+    public SceneContent? Content => ReferenceEquals(last, session.Current) ? content : null;
+
+    public DrawingFrame? Prepare(GameViewport viewport, TimeSpan elapsed, SceneTheme theme,
+        SceneResources resources, string draft = "")
+    {
+        ObjectDisposedException.ThrowIf(closed, this);
+        // A minimized window or failed preparation must also invalidate any
+        // earlier not-yet-presented frame, even at the same publication.
+        pending = null;
+        var state = session.Current;
+        if (state == null || viewport.Width <= 0 || viewport.Height <= 0)
+        {
+            Forget();
+            return null;
+        }
+        if (viewport.LogicalWidth != 1280 || viewport.LogicalHeight != 720 ||
+            !(viewport.DpiX > 0 && viewport.DpiY > 0) ||
+            !double.IsFinite(viewport.Width * viewport.DpiX) || !double.IsFinite(viewport.Height * viewport.DpiY))
+            throw new ArgumentOutOfRangeException(nameof(viewport));
+
+        if (!ReferenceEquals(last, state) || theme != lastTheme || !ReferenceEquals(resources, lastResources))
+        {
+            Forget();
+            content = SceneBuilder.Build(state, theme, resources);
+            last = state;
+            lastTheme = theme;
+            lastResources = resources;
+        }
+        var local = state.Frame(elapsed, draft);
+        var origin = viewport.ToPixels(0, 0);
+        var projection = new Projection(origin.X, origin.Y, viewport.Scale * viewport.DpiX, viewport.Scale * viewport.DpiY);
+        return pending = new(new(state.Generation, state.Version, generation, ++number),
+            projection, local.Elapsed, content!.At(local));
+    }
+
+    public bool TryPresent(DrawingFrame frame)
+    {
+        if (closed || !ReferenceEquals(pending, frame)) return false;
+        pending = null;
+        return session.Submit(frame, target);
+    }
+
+    private void Forget()
+    {
+        content = null;
+        last = null;
+        lastResources = null;
+        lastTheme = null;
+    }
+
+    public void Dispose()
+    {
+        closed = true;
+        pending = null;
+        Forget();
+    }
+}

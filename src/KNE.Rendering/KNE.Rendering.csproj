@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Graphics.Abstractions/Graphics.Abstractions.csproj" />
+    <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
+    <ProjectReference Include="../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
+  </ItemGroup>
+  <Import Project="../Graphics.Abstractions/Graphics.Dependencies.targets" />
+</Project>

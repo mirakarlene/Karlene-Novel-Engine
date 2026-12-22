@@ -1,0 +1,26 @@
+<Project>
+  <!-- Check declarations even when ReferenceOutputAssembly=false. Check compiler
+       inputs separately so an alias, HintPath or transitive package cannot add a GPU API. -->
+  <Target Name="CheckFrameDependencies" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_FrameModule Include="Graphics.Abstractions;KNE.Runtime.Contracts;KNE.Runtime.Presentation;KNE.Scripting.Graph;KNE.Scripting.Syntax"
+                    Condition="'$(MSBuildProjectName)' == 'KNE.Rendering'" />
+      <_FrameProject Include="@(_FrameModule->'$(MSBuildThisFileDirectory)../%(Identity)/%(Identity).csproj')" />
+      <_BadFrameProject Include="@(ProjectReference)" />
+      <_BadFrameProject Remove="@(_FrameProject)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
+      <_BadFrameFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
+      <_BadFrameAssembly Include="@(ReferencePathWithRefAssemblies)"
+                         Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'" />
+      <_PermittedFrameAssembly Include="@(_FrameProject)">
+        <MSBuildSourceProjectFile>%(_FrameProject.FullPath)</MSBuildSourceProjectFile>
+        <ReferenceSourceTarget>ProjectReference</ReferenceSourceTarget>
+      </_PermittedFrameAssembly>
+      <_BadFrameAssembly Remove="@(_PermittedFrameAssembly)"
+                         MatchOnMetadata="MSBuildSourceProjectFile;Filename;ReferenceSourceTarget" MatchOnMetadataOptions="PathLike" />
+    </ItemGroup>
+    <Error Code="KNE6101" Condition="'$(TargetFramework)' != 'net11.0' or '$(UseWPF)' == 'true' or '$(UseWindowsForms)' == 'true'"
+           Text="$(MSBuildProjectName) requires net11.0 without a desktop framework." />
+    <Error Code="KNE6102" Condition="'@(_BadFrameProject)@(_BadFrameAssembly)@(_BadFrameFramework)@(PackageReference)' != ''"
+           Text="$(MSBuildProjectName) unexpected dependency: @(_BadFrameProject) @(_BadFrameAssembly) @(_BadFrameFramework) @(PackageReference)" />
+  </Target>
+</Project>

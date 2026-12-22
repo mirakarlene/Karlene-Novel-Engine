@@ -4,9 +4,9 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using KNE;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Rendering;
 
 /// <summary>Build a complete logical display list before handing anything to a surface.</summary>
 public static class SceneBuilder

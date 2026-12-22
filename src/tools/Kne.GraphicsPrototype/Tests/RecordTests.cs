@@ -6,7 +6,8 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using KNE;
 using Kne.GraphicsPrototype.Adapter;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
+using KNE.Rendering;
 using Xunit;
 
 namespace Kne.GraphicsPrototype.Tests;

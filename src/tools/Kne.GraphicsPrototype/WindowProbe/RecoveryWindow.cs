@@ -3,7 +3,7 @@
 
 using KNE;
 using Kne.GraphicsPrototype.Adapter;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 using SDL;
 using static SDL.SDL3;
 

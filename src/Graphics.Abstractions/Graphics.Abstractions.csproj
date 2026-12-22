@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <RootNamespace>Kne.GraphicsPrototype.Drawing</RootNamespace>
+    <RootNamespace>Graphics.Abstractions</RootNamespace>
   </PropertyGroup>
+  <Import Project="Graphics.Dependencies.targets" />
 </Project>

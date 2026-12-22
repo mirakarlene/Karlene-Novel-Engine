@@ -7,7 +7,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using KNE;
 using Kne.GraphicsPrototype.Adapter;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
+using KNE.Rendering;
 using SDL;
 using static SDL.SDL3;
 

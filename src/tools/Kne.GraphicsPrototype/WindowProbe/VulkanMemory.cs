@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Silk.NET.Vulkan;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using Image = Silk.NET.Vulkan.Image;
 

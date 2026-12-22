@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 

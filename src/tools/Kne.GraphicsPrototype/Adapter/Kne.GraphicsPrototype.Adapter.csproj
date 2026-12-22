@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
-    <ProjectReference Include="../Drawing/Kne.GraphicsPrototype.Drawing.csproj" />
+    <ProjectReference Include="../../../KNE.Rendering/KNE.Rendering.csproj" />
     <ProjectReference Include="../../../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
     <ProjectReference Include="../../../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <ProjectReference Include="../../../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />

@@ -3,7 +3,7 @@
 
 using System.Collections.Immutable;
 
-namespace Kne.GraphicsPrototype.Drawing;
+namespace Graphics.Abstractions;
 
 // All coordinates are in logical stage units, origin at the top left.
 // Paint order is array order. Clip is applied in stage space, before projection.

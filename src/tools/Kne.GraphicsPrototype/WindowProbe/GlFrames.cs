@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using Kne.GraphicsPrototype.Adapter;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 using Silk.NET.OpenGL;
 using static SDL.SDL3;
 using static SDL.SDL_GLAttr;

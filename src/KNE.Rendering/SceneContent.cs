@@ -4,9 +4,9 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using KNE;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Rendering;
 
 // The host resolves these descriptors once per resource revision. A drawing
 // consumer can look up an opaque asset, never a project path or a Lua object.

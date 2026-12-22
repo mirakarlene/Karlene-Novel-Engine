@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Runtime.InteropServices;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 using Silk.NET.Vulkan;
 using SkiaSharp;
 

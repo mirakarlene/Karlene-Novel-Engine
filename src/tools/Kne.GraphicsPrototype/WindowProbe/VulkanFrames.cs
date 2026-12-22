@@ -3,7 +3,7 @@
 
 using Silk.NET.Vulkan;
 using Kne.GraphicsPrototype.Adapter;
-using Kne.GraphicsPrototype.Drawing;
+using Graphics.Abstractions;
 using System.Diagnostics;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using Image = Silk.NET.Vulkan.Image;
