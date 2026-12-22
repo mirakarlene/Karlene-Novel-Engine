@@ -14,6 +14,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
 {
     private sealed class Slot
     {
+        public QueryPool Timestamps;
+        public long Sample;
         public CommandPool Pool;
         public CommandBuffer Cmd, Resume;
         public SkiaSharp.GRVkAlloc Allocation;
@@ -73,6 +75,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             Check(vk.CreateFence(device, &fence, null, out slot.Done), "frame fence");
             releases.Push(() => vk.DestroyFence(device, slot.Done, null));
             slot.Ready = Signal();
+            if (Timing != null) CreateTimer(slot);
             if (!Intermediate) continue;
             // Skia borrows this slot's own SDR image. It never needs a
             // swapchain image or an acquire/present semaphore.
@@ -124,6 +127,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         data.Viewport = new(extent.Width, extent.Height);
         vk.CmdSetScissor(cmd, 0, 1, &clip);
         vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Graphics, layout, 0, 1, &texture, 0, null);
+        if (Timing != null) Timing.Trace.Parameters += sizeof(QuadParams);
         vk.CmdPushConstants(cmd, layout, Stages, 0, (uint)sizeof(QuadParams), &data);
         vk.CmdDraw(cmd, 4, 1, 0, 0);
     }
@@ -141,10 +145,12 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
+        float effect = ControlShaders.Mode(frame, Timing != null);
         int split = Layer?.Split(frame) ?? frame.Commands.Length;
         var slot = slots[next];
         long begin = Stopwatch.GetTimestamp();
         Wait(slot);
+        if (Timing != null) ReadTimer(slot);
         long waited = Stopwatch.GetTimestamp();
         uint index;
         var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
@@ -153,6 +159,11 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var output = outputs[index];
         Begin(slot);
         var cmd = slot.Cmd;
+        if (Timing != null)
+        {
+            vk.CmdResetQueryPool(cmd, slot.Timestamps, 0, 2);
+            vk.CmdWriteTimestamp(cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
+        }
         StartPass(cmd, scenePass, Intermediate ? slot.Scene : output.Target);
         PaintScene(cmd, frame, split);
         vk.CmdEndRenderPass(cmd);
@@ -173,7 +184,11 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             var resume = new CommandBufferBeginInfo(StructureType.CommandBufferBeginInfo, flags: CommandBufferUsageFlags.OneTimeSubmitBit);
             Check(vk.BeginCommandBuffer(cmd, &resume), "resume after Skia");
         }
-        var capture = Capture;
+        // In the effects check capture the final SDR swap image. The
+        // live FP16 route never requests a transfer from the swapchain.
+        bool finalCapture = Timing != null && Capture != null;
+        if (finalCapture && LinearOutput) throw new InvalidOperationException("Expected SDR verification");
+        var capture = finalCapture ? null : Capture;
         if (capture != null) RecordCapture(cmd, scene);
         Barrier(cmd, scene, capture == null ? ImageLayout.ColorAttachmentOptimal : ImageLayout.TransferSrcOptimal,
             Intermediate ? ImageLayout.ShaderReadOnlyOptimal : ImageLayout.PresentSrcKhr,
@@ -184,12 +199,21 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         if (Intermediate)
         {
             StartPass(cmd, displayPass, output.Target);
-            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Style = new(0, 0, LinearOutput ? 2 : 1, whiteLevel) },
+            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? 720, 0, 0), Stroke = ControlShaders.Stage(frame),
+                Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
                 slot.Source, new(default, extent));
             vk.CmdEndRenderPass(cmd);
-            Barrier(cmd, images[index], ImageLayout.ColorAttachmentOptimal, ImageLayout.PresentSrcKhr,
-                AccessFlags.ColorAttachmentWriteBit, 0, PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.BottomOfPipeBit);
+            if (finalCapture)
+            {
+                RecordCapture(cmd, images[index]);
+                capture = Capture;
+            }
+            Barrier(cmd, images[index], finalCapture ? ImageLayout.TransferSrcOptimal : ImageLayout.ColorAttachmentOptimal,
+                ImageLayout.PresentSrcKhr, finalCapture ? AccessFlags.TransferReadBit : AccessFlags.ColorAttachmentWriteBit,
+                0, finalCapture ? PipelineStageFlags.TransferBit : PipelineStageFlags.ColorAttachmentOutputBit,
+                PipelineStageFlags.BottomOfPipeBit);
         }
+        if (Timing != null) vk.CmdWriteTimestamp(cmd, PipelineStageFlags.BottomOfPipeBit, slot.Timestamps, 1);
         Check(vk.EndCommandBuffer(cmd), "end scene");
 
         // A submission fence protects the frame slot, not the presentation
@@ -202,7 +226,9 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             pSignalSemaphores: &finished);
         Check(vk.ResetFences(device, 1, in slot.Done), "reset submit fence");
         Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "scene submit");
+        if (Timing != null) slot.Sample = frame.Id.Frame;
         long submitted = Stopwatch.GetTimestamp();
+        if (Timing != null) Timing.Submitted = submitted;
         var current = chain;
         var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
             swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
@@ -228,6 +254,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             PipelineStageFlags.TransferBit);
         var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
             imageExtent: new(extent.Width, extent.Height, 1));
+        if (Timing != null) Timing.Trace.Captures++;
         vk.CmdCopyImageToBuffer(cmd, scene, ImageLayout.TransferSrcOptimal, readback.Buffer, 1, &copy);
         var host = new MemoryBarrier(StructureType.MemoryBarrier, srcAccessMask: AccessFlags.TransferWriteBit,
             dstAccessMask: AccessFlags.HostReadBit);

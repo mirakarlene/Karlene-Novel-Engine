@@ -13,17 +13,25 @@ using static SDL.SDL3;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal static unsafe class SceneProbe
+internal static unsafe partial class SceneProbe
 {
     private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "C", file);
     private static JsonElement Json(string file) => JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Fixture(file)));
 
     internal static int Run(string[] args)
     {
-        bool text = args[0] is "text-vk" or "text-gl";
+        bool motion = args[0] is "motion-gl" or "motion-vk";
+        if (motion)
+        {
+            if (args is not (["motion-gl", "verify" or "bare", _] or ["motion-gl", "run" or "first", _, _]
+                or ["motion-vk", "verify" or "bare", _, _] or ["motion-vk", "run" or "first", _, _, _]))
+                throw new ArgumentException("motion-gl|motion-vk verify|first|run|bare [shaders] output [Observe.exe]");
+            args[0] = "scene-" + args[0][7..];
+        }
+        bool text = !motion && args[0] is "text-vk" or "text-gl";
         if (text) args[0] = "scene-" + args[0][5..];
         bool gl = args[0] == "scene-gl";
-        if (args is not (["scene-vk", "verify" or "sdr", _, _, _] or ["scene-vk", "measure", _, _]
+        if (!motion && args is not (["scene-vk", "verify" or "sdr", _, _, _] or ["scene-vk", "measure", _, _]
             or ["scene-gl", "verify", _, _] or ["scene-gl", "measure" or "missing-fence", _]))
             throw new ArgumentException("scene-vk verify|sdr|measure shader-directory output [Observe.exe] or scene-gl verify|measure|missing-fence output [Observe.exe]");
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -40,7 +48,7 @@ internal static unsafe class SceneProbe
             window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", 1280, 720,
                 gl ? SDL_WindowFlags.SDL_WINDOW_OPENGL : SDL_WindowFlags.SDL_WINDOW_VULKAN);
             Program.Require(window != null, "window");
-            Execute(window, text, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
+            Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
             if (gl)
             {
                 using var process = Process.GetCurrentProcess();
@@ -65,9 +73,10 @@ internal static unsafe class SceneProbe
             SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1), "GL profile");
     }
 
-    private static void Execute(SDL_Window* window, bool text, string mode, string? shaders, string folder, string? observer)
+    private static void Execute(SDL_Window* window, bool text, bool motion, string mode, string? shaders, string folder, string? observer)
     {
-        bool verify = mode != "measure";
+        bool verify = motion ? mode == "verify" : mode != "measure";
+        var timing = motion ? new GpuSamples() : null;
         float white = SDL_GetFloatProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
         int pixelWidth, pixelHeight;
         Program.Require(SDL_GetWindowSizeInPixels(window, &pixelWidth, &pixelHeight), "client size");
@@ -78,7 +87,7 @@ internal static unsafe class SceneProbe
         float hz = display->refresh_rate;
         Console.WriteLine($"desktop={display->w}x{display->h} refresh={hz} runtime={Environment.Version} SDL={SDL_GetVersion()}");
         Console.WriteLine($"mode={mode} validation={verify && shaders != null} displayWhite={white}");
-        Console.WriteLine($"client={width}x{height} scale={SDL_GetWindowDisplayScale(window)} scene=C publication=1 time=0 warmup=30");
+        if (!motion) Console.WriteLine($"client={width}x{height} scale={SDL_GetWindowDisplayScale(window)} scene=C publication=1 time=0 warmup=30");
 
         var assets = new Dictionary<Asset, Pixels>();
         var images = SceneResources.Empty.Images.ToBuilder();
@@ -94,16 +103,18 @@ internal static unsafe class SceneProbe
         void ObserveText(Draw draw, Projection projection) => labels++;
         using var layer = text ? new SkiaLayer(Fixture("scene.json"), folder, ObserveText) : null;
         using ISceneOutput gpu = shaders == null
-            ? new GlOutput(window, width, height) { TextCommand = ObserveText, Layer = layer }
-            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" ? 1 : white) { TextCommand = ObserveText, Layer = layer };
+            ? new GlOutput(window, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
+            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
         if (gpu is GlOutput gl)
         {
             gl.Initialize(assets, verify, mode == "missing-fence");
-            if (verify) SwitchWindows(gl);
+            if (verify && !motion) SwitchWindows(gl);
         }
         else if (gpu is VulkanOutput vk)
         {
             if (vk.Size.Width != width || vk.Size.Height != height) throw new InvalidOperationException("swapchain size");
+            if (motion && File.ReadAllText(Path.Combine(shaders!, "Scene.frag")) != ControlShaders.Source())
+                throw new InvalidDataException("Stale shader source. Rebuild the SPIR-V files.");
             vk.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders!, "vert.spv")),
                 File.ReadAllBytes(Path.Combine(shaders!, "frag.spv")), verify);
         }
@@ -117,6 +128,11 @@ internal static unsafe class SceneProbe
                 new("Авто", 26.05, true), new("Сохранить", 57.996667, true),
                 new("Загрузить", 53.333333, false), new("Меню", 33.736667, true)]
         };
+        if (motion)
+        {
+            Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets);
+            return;
+        }
         var snapshot = Json("session.json")[0].GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!;
         var session = new SceneSession();
         session.ConfirmAsync(session.BeginSession(), 1, new("ru", 1280, 720), _ => Task.FromResult(snapshot)).GetAwaiter().GetResult();
@@ -400,7 +416,7 @@ internal static unsafe class SceneProbe
             }
         }
         int width = 1280, height = 720;
-        if (name == "projected")
+        if (name.StartsWith("projected", StringComparison.Ordinal))
         {
             // Same client bounds as the WPF PNG, no resampling. Only the
             // diagnostic copy removes the unused right and bottom margins.

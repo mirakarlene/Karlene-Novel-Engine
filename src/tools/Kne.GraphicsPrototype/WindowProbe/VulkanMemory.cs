@@ -108,6 +108,7 @@ internal unsafe sealed partial class VulkanOutput
                 vk.CmdCopyBufferToImage(cmd, source, image, ImageLayout.TransferDstOptimal, 1, &copy);
                 Barrier(cmd, image, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
                     AccessFlags.TransferWriteBit, AccessFlags.ShaderReadBit, PipelineStageFlags.TransferBit, PipelineStageFlags.FragmentShaderBit);
+                Timing?.Uploaded(pixels);
                 textures.Add(asset, Bind(View(image, format)));
             }
             Check(vk.EndCommandBuffer(cmd), "upload end");

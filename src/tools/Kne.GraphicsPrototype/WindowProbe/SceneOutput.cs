@@ -8,6 +8,8 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 internal interface ISceneOutput : IDrawingTarget, IDisposable
 {
+    GpuSamples? Timing { get; init; }
+    void Drain();
     Action<byte[]>? Capture { get; set; }
     (long Wait, long Acquire, long Submit, long Present) LastTicks { get; }
 }

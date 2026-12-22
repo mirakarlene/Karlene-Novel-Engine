@@ -71,6 +71,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         if (gl.GetInteger(GetPName.MaxTextureSize) < Math.Max(width, height))
             throw new NotSupportedException("GL texture size limit");
 
+        if (Timing != null) CreateTimers();
         program = gl.CreateProgram();
         Attach(ShaderType.VertexShader, "Scene.vert");
         Attach(ShaderType.FragmentShader, "Scene.frag");
@@ -92,6 +93,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
             fixed (byte* bytes = pixels.Rgba)
                 images.Add(asset, Texture(pixels.Width, pixels.Height, bytes));
+            Timing?.Uploaded(pixels);
         }
 
         // RGBA8 preserves the same SDR blend space and alpha as Vulkan even
@@ -132,7 +134,10 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         uint shader = gl.CreateShader(type);
         try
         {
-            gl.ShaderSource(shader, "#version 330 core\n" + reader.ReadToEnd());
+            string source = Timing != null && type == ShaderType.FragmentShader
+                ? ControlShaders.Source().Replace("#version 450", "#version 330 core")
+                : "#version 330 core\n" + reader.ReadToEnd();
+            gl.ShaderSource(shader, source);
             gl.CompileShader(shader);
             gl.GetShader(shader, ShaderParameterName.CompileStatus, out int compiled);
             if (compiled == 0) throw new InvalidOperationException($"{file}: {gl.GetShaderInfoLog(shader)}");
@@ -162,6 +167,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
+        float effect = ControlShaders.Mode(frame, Timing != null);
         long begin = Stopwatch.GetTimestamp();
         // Limit outstanding GPU work to two frames. Swap flushes the fence
         // on this same context. No global glFinish in the render loop.
@@ -173,7 +179,9 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.DeleteSync(pending[slot]);
             pending[slot] = 0;
         }
+        if (Timing != null) ReadTimer(slot);
         long waited = Stopwatch.GetTimestamp();
+        if (Timing != null) gl.QueryCounter(timers[2 * slot], QueryCounterTarget.Timestamp);
         gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
         gl.ClearColor(0, 0, 0, 1);
         gl.Clear(ClearBufferMask.ColorBufferBit);
@@ -185,6 +193,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             // Rectangles are top-left based. GL scissor uses the bottom edge.
             gl.Scissor(q.X, height - q.Y - q.Height, (uint)q.Width, (uint)q.Height);
             if (q.Texture is { } texture) gl.BindTexture(TextureTarget.Texture2D, images[texture]);
+            if (Timing != null) Timing.Trace.Parameters += 4 * 16;
             gl.Uniform4(bounds, q.Data.Bounds);
             gl.Uniform4(fill, q.Data.Fill);
             gl.Uniform4(stroke, q.Data.Stroke);
@@ -194,7 +203,26 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.Disable(EnableCap.ScissorTest);
         if (split < frame.Commands.Length) PaintLayer(frame, split);
         gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, 0);
-        gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        if (effect == 0)
+            gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        else
+        {
+            // Replace the blit with the final scene filter. Never sample
+            // from a texture attached to the active draw framebuffer.
+            Timing!.Trace.Parameters += 4 * 16;
+            gl.BindTexture(TextureTarget.Texture2D, target);
+            gl.Uniform4(bounds, 0f, 0f, (float)width, (float)height);
+            gl.Uniform4(fill, (float)frame.Time.TotalSeconds, (float)Timing!.RasterHeight, 0f, 0f);
+            gl.Uniform4(stroke, ControlShaders.Stage(frame));
+            gl.Uniform4(style, 0f, 0f, effect, 1f);
+            gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
+            gl.BindTexture(TextureTarget.Texture2D, 0);
+        }
+        if (Timing != null)
+        {
+            gl.QueryCounter(timers[2 * slot + 1], QueryCounterTarget.Timestamp);
+            sampleIds[slot] = frame.Id.Frame;
+        }
         if (Capture is { } capture)
         {
             // Read the back buffer after the blit so a flipped or skipped
@@ -203,6 +231,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             // Read only in the verification run. Store the rows in the
             // common top-down BGRA format used by the PNG comparator.
             int stride = width * 4;
+            if (Timing != null) Timing.Trace.Captures++;
             var bytes = new byte[stride * height];
             fixed (byte* p = bytes)
                 gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Bgra, PixelType.UnsignedByte, p);
@@ -216,6 +245,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         slot ^= 1;
         Check("render");
         long submitted = Stopwatch.GetTimestamp();
+        if (Timing != null) Timing.Submitted = submitted;
         Program.Require(SDL_GL_SwapWindow(window), "scene swap GL");
         LastTicks = (waited - begin, 0, submitted - waited, Stopwatch.GetTimestamp() - submitted);
     }
@@ -224,6 +254,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     {
         ReleaseSkia();
         if (lost) return;
+        foreach (var timer in timers) if (timer != 0) gl.DeleteQuery(timer);
         foreach (var sync in pending) if (sync != 0) gl.DeleteSync(sync);
         if (framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
         if (target != 0) gl.DeleteTexture(target);

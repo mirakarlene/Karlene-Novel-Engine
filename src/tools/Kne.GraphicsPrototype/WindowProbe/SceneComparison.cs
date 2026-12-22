@@ -15,10 +15,38 @@ internal static class SceneComparison
         return delta;
     }
 
+    private static void CheckPhases(string directory)
+    {
+        // The two graphs consume the same opaque scene. Undo inversion
+        // and independently check the alternating 0.6/1 mask at pixel
+        // centres, including the text, panel and actor, not just the sky.
+        using var inverted = SKBitmap.Decode(Path.Combine(directory, "C-effect.png"));
+        using var zero = SKBitmap.Decode(Path.Combine(directory, "Cmotion-effect.png"));
+        using var half = SKBitmap.Decode(Path.Combine(directory, "Cmotion-motion.png"));
+        if (inverted == null || zero == null || half == null ||
+            new[] { inverted, zero, half }.Any(b => b.Width != 1280 || b.Height != 720))
+            throw new InvalidDataException("Expected 1280x720 effects");
+        var a = inverted.Bytes;
+        var b = zero.Bytes;
+        var c = half.Bytes;
+        for (int i = 0; i < a.Length; i += 4)
+        {
+            bool even = (i / (1280 * 4)) % 2 == 0;
+            for (int j = i; j < i + 3; j++)
+            {
+                int source = 255 - a[j];
+                if (Math.Abs(source * (even ? .6 : 1) - b[j]) > 1 ||
+                    Math.Abs(source * (even ? 1 : .6) - c[j]) > 1)
+                    throw new InvalidDataException("Wrong phase at pixel " + i / 4);
+            }
+        }
+    }
+
     internal static int Compare(string[] args)
     {
         if (args is not [_, _, _, _]) throw new ArgumentException("compare first second output");
         bool wpf = args[0] == "compare-wpf";
+        bool motion = File.Exists(Path.Combine(args[2], "Cmotion-motion.png"));
         bool text = File.Exists(Path.Combine(args[2], "glyphs.json"));
         if (!wpf && text != File.Exists(Path.Combine(args[1], "glyphs.json")))
             throw new InvalidDataException("Mismatched text modes");
@@ -31,9 +59,17 @@ internal static class SceneComparison
         Directory.CreateDirectory(args[3]);
         int failures = 0;
         string[] names = wpf ? ["projected"] : text ? ["dialogue", "controls", "typography", "projected"] : ["dialogue", "controls"];
+        if (motion)
+        {
+            string[] projected = ["projected-C-effect", "projected-Cmotion-effect", "projected-Cmotion-motion"];
+            names = wpf ? projected : ["C-dialogue", "C-effect", "C-menu", "Cmotion-dialogue",
+                "Cmotion-effect", "Cmotion-motion", "Cmotion-menu", .. projected];
+            if (!wpf) { CheckPhases(args[1]); CheckPhases(args[2]); }
+        }
         foreach (var name in names)
         {
-            int width = name == "projected" ? 1265 : 1280, height = name == "projected" ? 682 : 720;
+            bool client = name.StartsWith("projected", StringComparison.Ordinal);
+            int width = client ? 1265 : 1280, height = client ? 682 : 720;
             byte[] Decode(string directory, string file)
             {
                 using var png = SKBitmap.Decode(Path.Combine(directory, file + ".png"))
@@ -43,7 +79,13 @@ internal static class SceneComparison
                 return bitmap.Bytes;
             }
 
-            var first = Decode(args[1], wpf ? "dialogue" : name);
+            string reference = wpf ? "dialogue" : name;
+            if (wpf && motion)
+            {
+                var parts = name.Split('-');
+                reference = Path.Combine(parts[1] + "-1280", parts[2]);
+            }
+            var first = Decode(args[1], reference);
             var second = Decode(args[2], name);
             var diff = new byte[first.Length];
             int changed = 0, above = 0, maximum = 0, worst = 0;

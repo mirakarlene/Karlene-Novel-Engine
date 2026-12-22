@@ -21,7 +21,11 @@ internal unsafe sealed partial class GlOutput
     {
         if (context2D == null)
         {
-            functions = GRGlInterface.CreateOpenGl(name => SDL_GL_GetProcAddress(name));
+            functions = GRGlInterface.CreateOpenGl(name =>
+            {
+                var address = SDL_GL_GetProcAddress(name);
+                return Timing?.Trace.Gl(name, address) ?? address;
+            });
             context2D = GRContext.CreateGl(functions) ?? throw new NotSupportedException("Skia GL");
             // GL_RGBA8, no MSAA or stencil. Ownership of the FBO and its
             // color texture stays with GlOutput through the last GPU fence.

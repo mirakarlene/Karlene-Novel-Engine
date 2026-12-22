@@ -66,9 +66,10 @@ internal unsafe sealed partial class VulkanOutput
             resolve = (name, inst, dev) =>
             {
                 if (name == "vkCmdPipelineBarrier") { registered = true; return wrapper; }
-                return dev != 0
+                var address = dev != 0
                     ? (nint)host.vk.GetDeviceProcAddr(new Device(dev), name).Handle
                     : (nint)host.vk.GetInstanceProcAddr(new Instance(inst), name).Handle;
+                return host.Timing?.Trace.Vulkan(name, address) ?? address;
             };
             try
             {

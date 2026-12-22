@@ -38,7 +38,12 @@ internal static unsafe class Program
             }
         }
         if (args is ["ramp-gl", ..]) return SceneProbe.GlReference(args);
-        if (args is ["scene-vk" or "scene-gl" or "text-gl" or "text-vk", ..]) return SceneProbe.Run(args);
+        if (args is ["emit-effects", var file])
+        {
+            File.WriteAllText(file, ControlShaders.Source());
+            return 0;
+        }
+        if (args is ["motion-gl" or "motion-vk" or "scene-vk" or "scene-gl" or "text-gl" or "text-vk", ..]) return SceneProbe.Run(args);
         if (args is [_, _, _, "--sample"])
         {
             SampleColor = true;

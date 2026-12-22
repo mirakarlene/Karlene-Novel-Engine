@@ -32,8 +32,10 @@ internal sealed class SceneTypography : IDisposable
     {
         this.folder = folder;
         var scene = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(manifest));
-        reference = scene.GetProperty("frames")[0].GetProperty("bounds").EnumerateArray()
+        reference = scene.GetProperty("frames").EnumerateArray().Where(frame => frame.GetProperty("version").GetInt32() <= 2)
+            .SelectMany(frame => frame.GetProperty("bounds").EnumerateArray())
             .Where(item => item.GetProperty("glyphs").GetArrayLength() > 0)
+            .DistinctBy(item => item.GetProperty("text").GetString())
             .ToDictionary(item => item.GetProperty("text").GetString()!);
     }
 

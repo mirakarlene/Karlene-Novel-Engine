@@ -155,6 +155,8 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                 }
                 physical = adapter;
                 family = graphics;
+                timestampBits = queues[graphics].TimestampValidBits;
+                timestampPeriod = props.Limits.TimestampPeriod;
                 presentFamily = display;
                 Console.WriteLine($"Vulkan {Marshal.PtrToStringUTF8((nint)props.DeviceName)} id={props.VendorID:X4}:{props.DeviceID:X4} api={props.ApiVersion >> 22}.{(props.ApiVersion >> 12) & 1023}.{props.ApiVersion & 4095} driver={props.DriverVersion} queue={family} present={presentFamily}");
                 return;

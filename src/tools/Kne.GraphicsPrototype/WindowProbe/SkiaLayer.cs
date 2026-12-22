@@ -24,6 +24,7 @@ internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Pr
             {
                 case Image when !text: start = i + 1; break;
                 case Text: text = true; break;
+                case ApplyFilter when i == frame.Commands.Length - 1 && text: break;
                 case Rectangle: break;
                 default: throw new NotSupportedException("Skia requires a contiguous UI suffix");
             }
@@ -42,7 +43,9 @@ internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Pr
             var p = frame.Projection;
             canvas.Translate((float)p.Left, (float)p.Top);
             canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
-            foreach (var draw in frame.Commands.AsSpan(start..))
+            // The last filter belongs to the output pass, after the text.
+            int end = frame.Commands.Length - (frame.Commands[^1].Paint is ApplyFilter ? 1 : 0);
+            foreach (var draw in frame.Commands.AsSpan(start..end))
             {
                 canvas.Save();
                 try
