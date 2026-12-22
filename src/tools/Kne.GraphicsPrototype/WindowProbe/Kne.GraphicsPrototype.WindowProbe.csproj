@@ -15,6 +15,7 @@
     <PackageReference Include="Silk.NET.OpenGL" />
     <PackageReference Include="Silk.NET.Vulkan" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" />
+    <None Include="../../../../docs/architecture/phase-5/references/C-1280/session.json" Link="C/session.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-5/references/C-1280/scene.json" Link="C/scene.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/negative.kneshader" Link="C/negative.kneshader" CopyToOutputDirectory="PreserveNewest" />

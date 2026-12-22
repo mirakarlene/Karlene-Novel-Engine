@@ -28,8 +28,9 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["sessions", ..]) return SceneProbe.Sessions(args);
         if (args is ["recover", ..]) return SceneProbe.Recovery(args);
-        if (args is ["compare" or "compare-wpf", ..])
+        if (args is ["compare" or "compare-wpf" or "compare-sessions", ..])
         {
             // Reserve exit 1 for a measured pixel difference. Bad inputs
             // must not be reported as a successful WPF audit with warnings.

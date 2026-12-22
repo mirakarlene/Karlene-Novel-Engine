@@ -11,8 +11,16 @@ namespace KNE.Tests.Phase4;
 
 // Only this Windows harness can start a child. The portable consumer cannot
 // load the application, reach project files or launch a worker on its own.
-internal static class PresentationTransport
+internal static partial class PresentationTransport
 {
+    // Match the exact request before dispatching it. Replay and GPU recovery
+    // have no protocol verb for restarting a game, writing state or reconnecting.
+    private static async Task Expect(Process client, string expected, Task<string> errors, CancellationToken token)
+    {
+        string? command = await client.StandardOutput.ReadLineAsync(token);
+        Assert.True(command == expected, command == null ? await errors.WaitAsync(token) : $"Expected {expected}, received {command}");
+    }
+
     internal static async Task RunAsync(string dotnet, string directory, CancellationToken token)
     {
         using var copy = new CompatibilityProject("A");
@@ -36,10 +44,9 @@ internal static class PresentationTransport
             // Start (including on surface replacement) fails before dispatch.
             foreach (string expected in new[] { "start", "advance", "done" })
             {
-                string? command = await client.StandardOutput.ReadLineAsync(token);
-                Assert.True(command == expected, command == null ? await errors : $"Expected {expected}, received {command}");
+                await Expect(client, expected, errors, token);
                 if (expected == "done") break;
-                await session.ExecuteAsync(command == "start" ? new SessionCommand.Start() : new SessionCommand.Advance(), token);
+                await session.ExecuteAsync(expected == "start" ? new SessionCommand.Start() : new SessionCommand.Advance(), token);
                 child ??= Process.GetProcessById(Assert.IsType<int>(worker.WorkerProcessId));
                 Assert.Equal(child.Id, worker.WorkerProcessId);
                 await client.StandardInput.WriteLineAsync(JsonSerializer.Serialize(session.Snapshot).AsMemory(), token);

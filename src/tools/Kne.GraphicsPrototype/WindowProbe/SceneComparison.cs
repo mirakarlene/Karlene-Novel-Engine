@@ -59,7 +59,9 @@ internal static class SceneComparison
         Directory.CreateDirectory(args[3]);
         int failures = 0;
         string[] names = wpf ? ["projected"] : text ? ["dialogue", "controls", "typography", "projected"] : ["dialogue", "controls"];
-        if (motion)
+        if (args[0] == "compare-sessions")
+            names = ["dialogue", "effect", "menu", "preview-1", "preview-2", "preview-3"];
+        else if (motion)
         {
             string[] projected = ["projected-C-effect", "projected-Cmotion-effect", "projected-Cmotion-motion"];
             names = wpf ? projected : ["C-dialogue", "C-effect", "C-menu", "Cmotion-dialogue",
@@ -69,7 +71,9 @@ internal static class SceneComparison
         foreach (var name in names)
         {
             bool client = name.StartsWith("projected", StringComparison.Ordinal);
-            int width = client ? 1265 : 1280, height = client ? 682 : 720;
+            bool preview = name.StartsWith("preview-", StringComparison.Ordinal);
+            int width = client ? 1265 : preview ? 960 : 1280;
+            int height = client ? 682 : preview ? 540 : 720;
             byte[] Decode(string directory, string file)
             {
                 using var png = SKBitmap.Decode(Path.Combine(directory, file + ".png"))
