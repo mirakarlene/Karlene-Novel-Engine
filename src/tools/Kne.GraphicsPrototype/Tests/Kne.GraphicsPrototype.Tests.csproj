@@ -15,6 +15,8 @@
     <None Include="../../../KNE.Tests/Phase3/Baseline/A.json;../../../KNE.Tests/Phase3/Baseline/B.json" Link="inputs/worker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Phase4/Baseline/A.json;../../../KNE.Tests/Phase4/Baseline/B.json;../../../KNE.Tests/Phase4/Baseline/timer.json" Link="inputs/wpf/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-5/references/**/*.json" Link="inputs/references/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-6/references/**/*.json;../../../../docs/architecture/phase-6/references/**/*.kneshader"
+          Link="inputs/full/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/**/*" Link="inputs/C/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

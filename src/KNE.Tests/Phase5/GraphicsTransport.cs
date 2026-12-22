@@ -13,7 +13,7 @@ internal static partial class PresentationTransport
 {
     // Native consumers use logical asset names. Reject paths outside the
     // individual fixture root before replacing it with the recording marker.
-    private static RuntimeSnapshot SceneCopy(RuntimeSnapshot source, string root)
+    internal static RuntimeSnapshot SceneCopy(RuntimeSnapshot source, string root)
     {
         string? Image(string? name)
         {
