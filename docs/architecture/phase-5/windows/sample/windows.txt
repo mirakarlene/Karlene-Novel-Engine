@@ -1,0 +1,78 @@
+Windows 10.0.26340.0, SDK 11.0.101
+SDL3.dll SHA256 FCAF8F9C511712A0886218168AB07C6B9FAA77BC1E286135E26584804DAE981A
+libSkiaSharp.dll SHA256 7DEC3BA900AB353491E6446F0083739924C6F8DD668832E2F09D38EBFFDBBE1C
+scale-model=1.5->2 density=1,2
+mode=silk-vk SDL=3005000 displays=1 owner=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+resize=ok minimize=ok restore=ok mouse=queued
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0
+swap=768x432 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+before-present RGB=0,64,255
+wgc=first samples=3 red=0..255 transitions=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0
+swap=640x360 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+before-present RGB=0,64,255
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+wgc=second samples=3 red=0..255 transitions=2
+wgc=survivor samples=4 red=0..255 transitions=2
+native=119.0 Skia=Vulkan GPU surface=ok thread=2
+released=2
+scale-model=1.5->2 density=1,2
+mode=silk-gl SDL=3005000 displays=1 owner=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+resize=ok minimize=ok restore=ok mouse=queued
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+before-present RGB=0,64,255
+wgc=first samples=4 red=0..255 transitions=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+before-present RGB=0,64,255
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+wgc=second samples=3 red=0..255 transitions=2
+wgc=survivor samples=4 red=0..255 transitions=2
+native=119.0 Skia=OpenGL GPU surface=ok thread=2
+released=2
+scale-model=1.5->2 density=1,2
+mode=veldrid-vk SDL=3005000 displays=1 owner=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+resize=ok minimize=ok restore=ok mouse=queued
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+Veldrid Vulkan NVIDIA GeForce RTX 5070 Ti version=1.4.3.3
+wgc=first samples=4 red=0..255 transitions=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+Veldrid Vulkan NVIDIA GeForce RTX 5070 Ti version=1.4.3.3
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+wgc=second samples=3 red=0..255 transitions=2
+wgc=survivor samples=3 red=0..255 transitions=2
+Veldrid VkImage=ok queue=0 attachments=1
+native=119.0 Skia=Vulkan GPU surface=ok thread=2
+released=2
+scale-model=1.5->2 density=1,2
+mode=veldrid-gl SDL=3005000 displays=1 owner=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+resize=ok minimize=ok restore=ok mouse=queued
+client=768x432 pixels=768x432 scale=1.5 dip=512.00x288.00
+Veldrid OpenGL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0.0
+wgc=first samples=4 red=0..255 transitions=2
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+Veldrid OpenGL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0.0
+client=640x360 pixels=640x360 scale=1.5 dip=426.67x240.00
+wgc=second samples=4 red=0..255 transitions=2
+wgc=survivor samples=4 red=0..255 transitions=2
+native=119.0 Skia=OpenGL GPU surface=ok thread=4
+released=2
