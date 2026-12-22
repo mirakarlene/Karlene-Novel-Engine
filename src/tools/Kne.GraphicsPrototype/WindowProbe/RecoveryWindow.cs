@@ -14,10 +14,12 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
     private int labels;
+    private readonly Dictionary<string, int> releasedBefore;
+    private bool closed;
     private readonly bool diagnostic;
     public OutputMode Api { get; }
     public GameViewport View { get; private set; }
-    public bool RefreshPending => gpu is VulkanOutput { RefreshPending: true };
+    public bool RefreshPending => gpu?.RefreshPending == true;
     internal byte[]? Pixels { get; private set; }
     internal DrawingFrame? Last { get; private set; }
     internal int Draws { get; private set; }
@@ -26,6 +28,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)
     {
+        releasedBefore = new(plan.Log.Released);
         this.diagnostic = diagnostic;
         Api = api;
         this.plan = plan;
@@ -39,19 +42,9 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             View = Metrics();
             var size = Size(View);
             layer = new(typography, (_, _) => labels++);
-            if (vk)
-            {
-                var output = new VulkanOutput(window, new(size.W, size.H, Validation: plan.Validation, Readback: true), plan, layer);
-                gpu = output;
-                output.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders, "vert.spv")),
-                    File.ReadAllBytes(Path.Combine(shaders, "frag.spv")), true);
-            }
-            else
-            {
-                var output = new GlOutput(window.Handle, size.W, size.H, plan) { Layer = layer };
-                gpu = output;
-                output.Initialize(assets, true, false);
-            }
+            var request = new SurfaceRequest(size.W, size.H, Validation: plan.Validation, Readback: true);
+            gpu = vk ? new VulkanOutput(window, request, plan, layer) : new GlOutput(window, request, plan, layer);
+            gpu.Initialize(assets, ControlShaders.For(vk ? shaders : null, true));
             gpu.Capture = data => Pixels = data;
         }
         catch (Exception ex)
@@ -122,8 +115,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             // the owner's last physical extent before rebuilding its WSI.
             if (Size(Metrics()) != (w, h) && Size(Resize(w, h)) != (w, h))
                 throw new OutputFault("extent", "Could not restore the last client size");
-            if (gpu is VulkanOutput vk) vk.Rebuild(w, h, loss);
-            else ((GlOutput)gpu!).Rebuild(w, h);
+            gpu!.Rebuild(w, h, loss);
         }
         catch (Exception ex) when (ex is SdlFailure or NotSupportedException)
         {
@@ -147,16 +139,25 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
 
     public void Dispose()
     {
-        if (window == null) return;
+        if (closed) return;
+        closed = true;
         try { gpu?.Dispose(); }
         finally
         {
             try { layer?.Dispose(); }
             finally
             {
-                window.Dispose();
-                plan.Log.Remove("window");
-                window = null!;
+                if (window != null)
+                {
+                    window.Dispose();
+                    plan.Log.Remove("window");
+                    window = null!;
+                }
+                // A failed constructor may have released its own partial allocation.
+                // Report this attempt only, even when Auto reuses the process log.
+                var released = plan.Log.Released.ToDictionary(pair => pair.Key,
+                    pair => pair.Value - releasedBefore.GetValueOrDefault(pair.Key));
+                plan.Log.Lifetimes.Add(new(Api, plan.Stage, plan.Adapter, released));
             }
         }
     }

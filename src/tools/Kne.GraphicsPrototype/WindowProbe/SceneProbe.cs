@@ -20,6 +20,8 @@ internal static unsafe partial class SceneProbe
     internal static int Run(string[] args)
     {
         bool motion = args[0] is "motion-gl" or "motion-vk";
+        bool sdr = motion && args[^1] == "--sdr";
+        if (sdr) args = args[..^1];
         bool paired = motion && args[^1] == "--paired";
         if (paired)
         {
@@ -54,7 +56,7 @@ internal static unsafe partial class SceneProbe
             float scale = paired ? SdlVideo.PrimaryScale : 1;
             int width = (int)Math.Round(1280 * scale), height = (int)Math.Round(720 * scale);
             window = new(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", !gl, width, height);
-            Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1), scale, paired);
+            Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1), scale, paired, sdr);
             if (gl)
             {
                 using var process = Process.GetCurrentProcess();
@@ -109,7 +111,7 @@ internal static unsafe partial class SceneProbe
         return (assets, resources, theme);
     }
 
-    private static void Execute(SdlWindow window, bool text, bool motion, string mode, string? shaders, string folder, string? observer, float rasterScale, bool paired)
+    private static void Execute(SdlWindow window, bool text, bool motion, string mode, string? shaders, string folder, string? observer, float rasterScale, bool paired, bool sdr)
     {
         bool verify = motion ? mode == "verify" : mode != "measure";
         var timing = motion ? new GpuSamples() : null;
@@ -129,23 +131,15 @@ internal static unsafe partial class SceneProbe
         using var layer = typography == null ? null : new SkiaLayer(typography, ObserveText);
         long deviceStart = Now();
         using ISceneOutput gpu = shaders == null
-            ? new GlOutput(window.Handle, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
+            ? new GlOutput(window, new(width, height, Readback: verify), layer: layer)
+                { Timing = timing, TextCommand = ObserveText, DenyFence = mode == "missing-fence" }
             : new VulkanOutput(window, new(width, height, Validation: verify, Readback: verify,
-                White: mode == "sdr" || (motion && verify) ? 1 : white), layer: layer) { Timing = timing, TextCommand = ObserveText };
+                White: sdr || mode == "sdr" || (motion && verify) ? 1 : white), layer: layer) { Timing = timing, TextCommand = ObserveText };
         long deviceEnd = Now();
-        if (gpu is GlOutput gl)
-        {
-            gl.Initialize(assets, verify, mode == "missing-fence");
-            if (verify && !motion) SwitchWindows(gl);
-        }
-        else if (gpu is VulkanOutput vk)
-        {
-            if (vk.Size.Width != width || vk.Size.Height != height) throw new InvalidOperationException("swapchain size");
-            if (motion && File.ReadAllText(Path.Combine(shaders!, "Scene.frag")) != ControlShaders.Source())
-                throw new InvalidDataException("Stale shader source. Rebuild the SPIR-V files.");
-            vk.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders!, "vert.spv")),
-                File.ReadAllBytes(Path.Combine(shaders!, "frag.spv")), verify);
-        }
+        Console.WriteLine(gpu.Info);
+        if (gpu.Info.Width != width || gpu.Info.Height != height) throw new InvalidOperationException("swapchain size");
+        gpu.Initialize(assets, ControlShaders.For(shaders, motion));
+        if (verify && !motion && gpu is GlOutput gl) SwitchWindows(gl);
         if (motion)
         {
             if (paired)
@@ -301,7 +295,7 @@ internal static unsafe partial class SceneProbe
         var other = new SdlWindow("KNE GL context", false, 320, 180);
         try
         {
-            using var secondary = new GlOutput(other.Handle, 320, 180);
+            using var secondary = new GlOutput(other, new(320, 180, Scene: false));
             secondary.Show(true);
             primary.Show(false);
             secondary.Show(false);
@@ -320,7 +314,7 @@ internal static unsafe partial class SceneProbe
         try
         {
             window = new("KNE 5.3 GL reference", false, 1280, 720);
-            using var gl = new GlOutput(window.Handle, 1280, 720);
+            using var gl = new GlOutput(window, new(1280, 720, Scene: false));
             Ramp(window, args[1], args[2], value => gl.Clear(false, value / 255f));
             return 0;
         }

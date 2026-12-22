@@ -55,8 +55,10 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         return signal;
     }
 
-    internal void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, byte[] vert, byte[] frag, bool diagnostic)
+    public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
     {
+        var (vert, frag) = shaders;
+        bool diagnostic = request.Readback;
         Layout((uint)(assets.Count + slots.Length));
         vertex = Shader(vert);
         fragment = Shader(frag);
@@ -96,7 +98,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         chainResources = releases.Count;
     }
 
-    internal bool RefreshPending { get; private set; }
+    public bool RefreshPending { get; private set; }
 
     private void CreateTargets(bool diagnostic)
     {

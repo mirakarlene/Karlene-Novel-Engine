@@ -163,7 +163,7 @@ internal unsafe sealed class Window : IDisposable
         output = mode switch
         {
             "silk-vk" => new VulkanOutput(new SdlWindow(window), new(w, h, Scene: false, SampleColor: Program.SampleColor)),
-            "silk-gl" => new GlOutput(window, w, h),
+            "silk-gl" => new GlOutput(new SdlWindow(window), new(w, h, Scene: false, SampleColor: Program.SampleColor)),
             _ => new VeldridOutput(window, hwnd, mode == "veldrid-vk", (uint)w, (uint)h)
         };
     }

@@ -26,6 +26,7 @@ internal unsafe sealed partial class VulkanOutput
         if (keep)
         {
             extent = new(width, height);
+            Info = Info with { Width = w, Height = h };
             CreateTargets(Capture != null);
             return;
         }

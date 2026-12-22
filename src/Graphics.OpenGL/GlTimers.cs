@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Silk.NET.OpenGL;
-using static SDL.SDL3;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.OpenGL;
 
 internal unsafe sealed partial class GlOutput
 {
@@ -15,7 +14,7 @@ internal unsafe sealed partial class GlOutput
     private void CreateTimers()
     {
         foreach (var name in new[] { "glGenQueries", "glQueryCounter", "glGetQueryObjectui64v", "glDeleteQueries" })
-            if (SDL_GL_GetProcAddress(name) == 0) throw new NotSupportedException(name);
+            if (window.Resolve(name) == 0) throw new NotSupportedException(name);
         for (int i = 0; i < timers.Length; i++) timers[i] = gl.GenQuery();
     }
 

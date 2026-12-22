@@ -1,17 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using SDL;
-using Silk.NET.Vulkan;
 using SkiaSharp;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.OpenGL;
 
-internal static unsafe class SkiaProbe
+internal static unsafe class GlProbe
 {
-    internal static void Gl(int width, int height)
+    internal static void Gl(int width, int height, Func<string, nint> resolve)
     {
-        using var functions = GRGlInterface.CreateOpenGl(name => SDL3.SDL_GL_GetProcAddress(name));
+        using var functions = GRGlInterface.CreateOpenGl(name => resolve(name));
         using var context = GRContext.CreateGl(functions) ?? throw new NotSupportedException("Skia GL context");
         using var target = new GRBackendRenderTarget(width, height, 0, 8, new GRGlFramebufferInfo(0, 0x8058)); // GL_RGBA8
         using var surface = SKSurface.Create(context, target, GRSurfaceOrigin.BottomLeft, SKColorType.Rgba8888);

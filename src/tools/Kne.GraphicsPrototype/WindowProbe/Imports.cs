@@ -7,3 +7,4 @@ global using OutputLoss = Graphics.Abstractions.OutputLoss;
 global using OutputFault = Graphics.Abstractions.OutputFault;
 global using Graphics.Backends;
 global using Graphics.Vulkan;
+global using Graphics.OpenGL;

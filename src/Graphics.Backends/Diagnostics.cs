@@ -5,8 +5,11 @@ using Graphics.Abstractions;
 
 namespace Graphics.Backends;
 
+internal sealed record OutputLifetime(OutputMode Api, string LastStep, string? Adapter, Dictionary<string, int> Released);
+
 internal sealed class AllocationLog
 {
+    internal readonly List<OutputLifetime> Lifetimes = [];
     internal readonly Dictionary<string, int> Created = new(), Released = new();
     internal void Add(string kind, int count = 1) => Created[kind] = Created.GetValueOrDefault(kind) + count;
     internal void Remove(string kind, int count = 1) => Released[kind] = Released.GetValueOrDefault(kind) + count;

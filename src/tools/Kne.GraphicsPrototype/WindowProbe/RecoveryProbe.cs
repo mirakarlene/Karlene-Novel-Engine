@@ -207,7 +207,7 @@ internal static unsafe partial class SceneProbe
         finally { video.Dispose(); }
         process.Refresh();
         var report = new { mode, scenario, sessions, reads, displays, attempts, results, cycles,
-            log.Created, log.Released, log.Balanced, faults = faults.Count, threadsBefore, threadsAfter = process.Threads.Count };
+            log.Created, log.Released, log.Lifetimes, log.Balanced, faults = faults.Count, threadsBefore, threadsAfter = process.Threads.Count };
         string json = JsonSerializer.Serialize(report, options);
         File.WriteAllText(Path.Combine(folder, "report.json"), json);
         Console.WriteLine(json);

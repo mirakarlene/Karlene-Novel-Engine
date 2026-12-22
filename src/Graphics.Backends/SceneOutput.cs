@@ -25,8 +25,14 @@ internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, 
 internal sealed record SurfaceInfo(OutputMode Api, string Adapter, int Width, int Height, string Format,
     int Images, int Samples, string Sync, string Intermediate, int Slots);
 
+internal sealed record ShaderPair(byte[] Vertex, byte[] Fragment);
+
 internal interface ISceneOutput : IDrawingTarget, IDisposable
 {
+    SurfaceInfo Info { get; }
+    bool RefreshPending { get; }
+    void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders);
+    void Rebuild(int width, int height, OutputLoss loss);
     GpuSamples? Timing { get; init; }
     void Drain();
     Action<byte[]>? Capture { get; set; }

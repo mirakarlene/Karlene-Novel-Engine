@@ -10,6 +10,25 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 // node bodies, UVs and premultiplication. Adapt its bindings to Scene.frag.
 internal static class ControlShaders
 {
+    internal static ShaderPair For(string? directory, bool effects)
+    {
+        if (directory != null)
+        {
+            if (effects && File.ReadAllText(Path.Combine(directory, "Scene.frag")) != Source())
+                throw new InvalidDataException("Stale shader source. Rebuild the SPIR-V files.");
+            return new(File.ReadAllBytes(Path.Combine(directory, "vert.spv")), File.ReadAllBytes(Path.Combine(directory, "frag.spv")));
+        }
+
+        static byte[] Embedded(string name)
+        {
+            using var stream = typeof(ControlShaders).Assembly.GetManifestResourceStream(name)!;
+            using var data = new MemoryStream();
+            stream.CopyTo(data);
+            return data.ToArray();
+        }
+        return new(Embedded("Scene.vert"), effects ? System.Text.Encoding.UTF8.GetBytes(Source()) : Embedded("Scene.frag"));
+    }
+
     internal static string Source()
     {
         using var reader = new StreamReader(typeof(ControlShaders).Assembly.GetManifestResourceStream("Scene.frag")!);

@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics;
-using Kne.GraphicsPrototype.Adapter;
 using Graphics.Abstractions;
 using Silk.NET.OpenGL;
-using static SDL.SDL3;
-using static SDL.SDL_GLAttr;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.OpenGL;
 
 internal unsafe sealed partial class GlOutput : ISceneOutput
 {
@@ -33,15 +30,16 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public Action<byte[]>? Capture { get; set; }
     public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
 
-    internal void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, bool diagnostic, bool denyFence)
+    public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
     {
+        bool diagnostic = request.Readback, denyFence = DenyFence;
         Current();
         const string interop = " glColorMask glBlendEquation glActiveTexture glBindSampler glFinish";
         var functions = (Layer == null ? Required : Required + interop).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         foreach (var name in functions)
         {
             // Negative probe masks one symbol in this process only.
-            if ((denyFence && name == "glFenceSync") || SDL_GL_GetProcAddress(name) == 0)
+            if ((denyFence && name == "glFenceSync") || window.Resolve(name) == 0)
                 throw new NotSupportedException($"GL missing function {name}");
         }
         int major = gl.GetInteger(GetPName.MajorVersion), minor = gl.GetInteger(GetPName.MinorVersion);
@@ -53,29 +51,14 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             .Any(name => renderer.Contains(name, StringComparison.OrdinalIgnoreCase)))
             throw new NotSupportedException("Software GL: " + renderer);
 
-        static int Attribute(SDL.SDL_GLAttr attribute)
-        {
-            int value;
-            Program.Require(SDL_GL_GetAttribute(attribute, &value), attribute.ToString());
-            return value;
-        }
-
-        int r = Attribute(SDL_GL_RED_SIZE), g = Attribute(SDL_GL_GREEN_SIZE), b = Attribute(SDL_GL_BLUE_SIZE);
-        int a = Attribute(SDL_GL_ALPHA_SIZE), multi = Attribute(SDL_GL_MULTISAMPLEBUFFERS);
-        Console.WriteLine($"window rgba={r}/{g}/{b}/{a} msaaBuffers={multi}");
-        if (Math.Min(r, Math.Min(g, b)) < 8 || multi != 0 || Attribute(SDL_GL_DOUBLEBUFFER) != 1)
-            throw new NotSupportedException("GL needs double buffered RGB8 without MSAA");
-        int interval;
-        Program.Require(SDL_GL_SetSwapInterval(1), "GL swap interval");
-        Program.Require(SDL_GL_GetSwapInterval(&interval) && interval == 1, "GL swap interval readback");
-        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval={interval}");
+        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval=1");
         if (gl.GetInteger(GetPName.MaxTextureSize) < Math.Max(width, height))
             throw new NotSupportedException("GL texture size limit");
 
         if (Timing != null) CreateTimers();
         program = gl.CreateProgram();
-        Attach(ShaderType.VertexShader, "Scene.vert");
-        Attach(ShaderType.FragmentShader, "Scene.frag");
+        Attach(ShaderType.VertexShader, shaders.Vertex);
+        Attach(ShaderType.FragmentShader, shaders.Fragment);
         gl.LinkProgram(program);
         gl.GetProgram(program, ProgramPropertyARB.LinkStatus, out int linked);
         if (linked == 0) throw new InvalidOperationException("GL link: " + gl.GetProgramInfoLog(program));
@@ -136,20 +119,18 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         return texture;
     }
 
-    private void Attach(ShaderType type, string file)
+    private void Attach(ShaderType type, byte[] code)
     {
-        using var reader = new StreamReader(typeof(GlOutput).Assembly.GetManifestResourceStream(file)!);
-        if (reader.ReadLine() != "#version 450") throw new InvalidDataException(file);
+        using var reader = new StreamReader(new MemoryStream(code));
+        if (reader.ReadLine() != "#version 450") throw new InvalidDataException(type.ToString());
         uint shader = gl.CreateShader(type);
         try
         {
-            string source = (Timing != null || plan != null) && type == ShaderType.FragmentShader
-                ? ControlShaders.Source().Replace("#version 450", "#version 330 core")
-                : "#version 330 core\n" + reader.ReadToEnd();
+            string source = "#version 330 core\n" + reader.ReadToEnd();
             gl.ShaderSource(shader, source);
             gl.CompileShader(shader);
             gl.GetShader(shader, ShaderParameterName.CompileStatus, out int compiled);
-            if (compiled == 0) throw new InvalidOperationException($"{file}: {gl.GetShaderInfoLog(shader)}");
+            if (compiled == 0) throw new InvalidOperationException($"{type}: {gl.GetShaderInfoLog(shader)}");
             gl.AttachShader(program, shader);
         }
         finally { gl.DeleteShader(shader); }
@@ -265,7 +246,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             throw new OutputFault("submitted", "GL_CONTEXT_LOST (injected)");
         }
         plan?.Step("submitted");
-        if (!SDL_GL_SwapWindow(window)) throw new OutputFault("swap", "GL window unavailable");
+        window.Swap();
         plan?.Step("present");
         LastTicks = (waited - begin, 0, submitted - waited, Stopwatch.GetTimestamp() - submitted);
     }

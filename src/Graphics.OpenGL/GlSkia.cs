@@ -4,9 +4,8 @@
 using Graphics.Abstractions;
 using Silk.NET.OpenGL;
 using SkiaSharp;
-using static SDL.SDL3;
 
-namespace Kne.GraphicsPrototype.WindowProbe;
+namespace Graphics.OpenGL;
 
 internal unsafe sealed partial class GlOutput
 {
@@ -24,7 +23,7 @@ internal unsafe sealed partial class GlOutput
             plan?.Step("text");
             functions = GRGlInterface.CreateOpenGl(name =>
             {
-                var address = SDL_GL_GetProcAddress(name);
+                var address = window.Resolve(name);
                 return Timing?.Trace.Gl(name, address) ?? address;
             });
             context2D = GRContext.CreateGl(functions) ?? throw new NotSupportedException("Skia GL");
