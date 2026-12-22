@@ -30,6 +30,7 @@
     <EmbeddedResource Include="SessionContract/*" WithCulture="false" LogicalName="SessionContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SessionSnapshotContract/*" WithCulture="false" LogicalName="SessionSnapshotContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Phase4/PresentationReceiver.cs" LogicalName="Phase4.PresentationReceiver.cs" />
+    <EmbeddedResource Include="Phase4/PluginConsole.cs.txt" WithCulture="false" LogicalName="Phase4.PluginConsole.cs.txt" />
     <EmbeddedResource Include="Phase4/PresentationConsole.cs.txt" WithCulture="false" LogicalName="Phase4.PresentationConsole.cs.txt" />
     <EmbeddedResource Include="Phase4/Baseline/*" WithCulture="false" LogicalName="Phase4.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Phase3/DeterministicSession.cs" LogicalName="DeterministicSession.cs" />

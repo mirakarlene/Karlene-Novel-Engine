@@ -42,6 +42,14 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Runtime.Contracts.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Core.dll")]
     [InlineData("KNE.Persistence", "ReferencePathWithRefAssemblies", "KNE.Projects.dll")]
+    [InlineData("KNE.Plugins.Contracts", "ProjectReference", "../KNE/KNE.csproj")]
+    [InlineData("KNE.Plugins.Contracts", "ProjectReference", "../KNE.Core/KNE.Core.csproj")]
+    [InlineData("KNE.Plugins.Contracts", "FrameworkReference", "Microsoft.WindowsDesktop.App.WPF")]
+    [InlineData("KNE.Plugins.Contracts", "PackageReference", "NLua")]
+    [InlineData("KNE.Plugins.Contracts", "PackageReference", "Microsoft.CodeAnalysis.CSharp")]
+    [InlineData("KNE.Plugins.Contracts", "PackageReference", "Veldrid")]
+    [InlineData("KNE.Plugins.Contracts", "PackageReference", "Microsoft.Extensions.DependencyInjection")]
+    [InlineData("KNE.Plugins.Contracts", "ReferencePathWithRefAssemblies", "KNE.Plugins.Contracts.dll")]
     [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE/KNE.csproj")]
     [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj")]
     [InlineData("KNE.Runtime.Presentation", "ProjectReference", "../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj")]
@@ -159,14 +167,16 @@ public sealed partial class ProjectBuildTests
         Assert.Contains(Path.GetFileName(value), error.Message);
     }
 
-    [Fact]
-    public async Task PresentationRejectsDesktopTarget()
+    [Theory]
+    [InlineData("KNE.Runtime.Presentation")]
+    [InlineData("KNE.Plugins.Contracts")]
+    public async Task Foundation_RejectsDesktopTarget(string module)
     {
         using var fixture = new TempProject();
-        string directory = ExtractLibrary(fixture, "KNE.Runtime.Presentation");
+        string directory = ExtractLibrary(fixture, module);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         var error = await Assert.ThrowsAsync<IOException>(() => GameBuildExporter.RunToolAsync("dotnet",
-            ["msbuild", "KNE.Runtime.Presentation.csproj", "-t:CheckKneFoundationDependencies",
+            ["msbuild", module + ".csproj", "-t:CheckKneFoundationDependencies",
                 "-p:TargetFramework=net11.0-windows", "-nr:false", "-v:q"], directory, null, timeout.Token));
         Assert.Contains("KNE1201", error.Message);
     }
@@ -175,6 +185,7 @@ public sealed partial class ProjectBuildTests
     [InlineData("KNE.Scripting.Lua")]
     [InlineData("KNE.Persistence")]
     [InlineData("KNE.Runtime.Presentation")]
+    [InlineData("KNE.Plugins.Contracts")]
     [InlineData("KNE.Runtime.Ipc")]
     [InlineData("KNE.Runtime.Core")]
     [InlineData("KNE.Runtime.Contracts")]
@@ -192,6 +203,15 @@ public sealed partial class ProjectBuildTests
         using var fixture = new TempProject();
         string directory = ExtractLibrary(fixture, module);
         string consumer = Directory.CreateDirectory(Path.Combine(directory, "..", "Consumer")).FullName;
+        if (module == "KNE.Plugins.Contracts")
+        {
+            // Pass only the serialized values produced by the real v1 reader.
+            using var copy = new Compatibility.CompatibilityProject("E");
+            var reader = new PluginPreflight(copy.Root, new(), PluginSandbox.Trusted, null, PluginRole.Editor);
+            var view = reader.InspectProject(Path.Combine(copy.Root, "plugins/ui.kneplugin.json"), PluginShell.LegacyWpf);
+            Assert.Equal(PluginAccess.Allowed, view.Access);
+            File.WriteAllText(Path.Combine(consumer, "plugin.json"), System.Text.Json.JsonSerializer.Serialize(view.Descriptor));
+        }
         if (module == "KNE.Runtime.Presentation")
         {
             foreach (string route in new[] { "A", "B" })
@@ -239,6 +259,7 @@ public sealed partial class ProjectBuildTests
             """);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), module switch
         {
+            "KNE.Plugins.Contracts" => Phase4.ShellTrace.Read("PluginConsole.cs.txt"),
             "KNE.Runtime.Presentation" => Phase4.ShellTrace.Read("PresentationConsole.cs.txt"),
             "KNE.Runtime.Ipc" => """
             using KNE;

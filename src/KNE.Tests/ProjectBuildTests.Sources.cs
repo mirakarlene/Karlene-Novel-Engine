@@ -37,6 +37,9 @@ public sealed partial class ProjectBuildTests
             using var runtimeFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Core.dll"));
             var runtime = loader.LoadFromStream(runtimeFile);
             Assert.Contains(runtime.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
+            using var pluginFile = File.OpenRead(Path.Combine(game, "KNE.Plugins.Contracts.dll"));
+            var plugins = loader.LoadFromStream(pluginFile);
+            Assert.All(plugins.GetReferencedAssemblies(), reference => Assert.StartsWith("System.", reference.Name));
             using var presentationFile = File.OpenRead(Path.Combine(game, "KNE.Runtime.Presentation.dll"));
             var presentation = loader.LoadFromStream(presentationFile);
             Assert.Equal(["KNE.Runtime.Contracts"], presentation.GetReferencedAssemblies()
@@ -54,6 +57,7 @@ public sealed partial class ProjectBuildTests
             Assert.Contains(storage.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
             using var app = File.OpenRead(Path.Combine(game, "Game.dll"));
             var host = loader.LoadFromStream(app);
+            Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Plugins.Contracts");
             Assert.Contains(host.GetReferencedAssemblies(), reference => reference.Name == "KNE.Runtime.Contracts");
             foreach (string type in new[] { "KNE.StoryAction", "KNE.FrameIdentity" })
                 Assert.Same(contracts.GetType(type, true), host.GetType(type, true));
@@ -118,6 +122,7 @@ public sealed partial class ProjectBuildTests
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
+            "src/KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj", "src/KNE.Plugins.Contracts/PluginDescriptor.cs",
             "src/KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj", "src/KNE.Runtime.Presentation/RuntimePresenter.cs",
             "src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj", "src/KNE.Runtime.Ipc/BoundedLineReader.cs",
             "src/KNE.Runtime.Ipc/WorkerClient.cs", "src/KNE.Runtime.Ipc/WorkerServer.cs",

@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Immutable;
+using System.Text.Json;
+using KNE;
+
+var legacy = JsonSerializer.Deserialize<PluginDescriptor>(File.ReadAllText("plugin.json"))!;
+if (legacy.Id != "compat" || legacy.Role != PluginRole.Editor || legacy.Requirements != PluginRequirements.Unknown ||
+    !legacy.Supports(PluginRole.Editor, PluginShell.LegacyWpf) || legacy.Supports(PluginRole.Editor, PluginShell.Portable))
+    throw new InvalidDataException("Dynamic v1 plugin must stay on the current shell.");
+
+// A possible future manifest explicitly enumerates all registrations for a role.
+// This input format exists only in this isolated experiment.
+var next = JsonSerializer.Deserialize<Example>("""{"api":2,"id":"math","complete":true,"functions":1}""")!;
+if (next.api != 2 || !next.complete) throw new InvalidDataException();
+var portable = new PluginDescriptor(next.id, PluginDescriptor.CurrentSchema, PluginRole.Worker,
+    ImmutableDictionary<string, int>.Empty.Add("functions", next.functions), PluginRequirements.Portable, true);
+if (!portable.Supports(PluginRole.Worker, PluginShell.Portable) ||
+    portable.Supports(PluginRole.Player, PluginShell.Portable) ||
+    (portable with { SchemaVersion = 99 }).Supports(PluginRole.Worker, PluginShell.LegacyWpf) ||
+    (portable with { Id = "" }).Supports(PluginRole.Worker, PluginShell.Portable) ||
+    (portable with { Contributions = portable.Contributions.Add("tabs", 1) }).Supports(PluginRole.Worker, PluginShell.Portable))
+    throw new InvalidDataException("Invalid role, schema, identity or requirement.");
+
+var library = typeof(PluginDescriptor).Assembly;
+if (library.GetReferencedAssemblies().Any(a => !a.Name!.StartsWith("System.")) ||
+    AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is
+        "KNE" or "Game" or "PresentationFramework" or "PresentationCore" or "WindowsBase" or
+        "NLua" or "KeraLua" or "Microsoft.CodeAnalysis" or "Microsoft.CodeAnalysis.CSharp"))
+    throw new InvalidOperationException("Unexpected host dependency.");
+Console.WriteLine(library.GetName().Name);
+
+record Example(int api, string id, bool complete, int functions);
