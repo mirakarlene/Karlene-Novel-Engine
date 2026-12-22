@@ -17,6 +17,27 @@ static void Check(bool value, string action)
 }
 
 var target = new RuntimePresenter();
+if (args is ["live"])
+{
+    // This process only sees a line transport. The Windows test harness owns
+    // the real worker and enforces the exact command sequence and timeout.
+    await using var player = new PresentationReceiver(new LiveSession(), target);
+    var paints = new List<PresentationUpdate>();
+    int closed = 0;
+    TestSurface NewView() => new(_ => false, paints.Add, () => closed++);
+    await player.Replace(NewView);
+    var first = (await player.Execute(new SessionCommand.Start()))!.Value;
+    Check(first.State.Snapshot.Story.Text == Expected("A", "start").GetProperty("Applied").GetString(), "live/start");
+    await player.Replace(NewView);
+    Check(ReferenceEquals(first.State, paints[1].State) && paints[1].Effects == PresentationEffects.None &&
+        closed == 1, "live/repaint");
+    var end = (await player.Execute(new SessionCommand.Advance()))!.Value;
+    Check(end.State.ReturnToMenu && !end.State.ShowDialogue && paints.Count == 3, "live/return");
+    Check(!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or
+        "WindowsBase" or "PresentationCore" or "PresentationFramework" or "NLua"), "live/host leak");
+    Console.WriteLine("done");
+    return;
+}
 PresentedState? retained = null;
 for (int run = 0; run < 2; run++)
 {
@@ -67,6 +88,10 @@ await using (var player = new PresentationReceiver(b, target))
     var input = (await player.Execute(new SessionCommand.Tick(.25)))!.Value;
     Timer(input.State, "tick 0.25");
     Check(input.State.ShowInput && input.Effects.HasFlag(PresentationEffects.FocusInput), "B/focus");
+    PresentationUpdate? repainted = null;
+    await player.Replace(() => new(_ => false, u => repainted = u, () => { }));
+    Check(repainted is { Effects: PresentationEffects.None } && ReferenceEquals(repainted.Value.State, input.State),
+        "B/repaint without focus or another input");
     var rollback = await player.Checkpoint(rollback: true);
     var reply = (await player.Execute(new SessionCommand.Submit("Мира")))!.Value.State;
     var save = await player.Checkpoint(rollback: false);
@@ -82,6 +107,28 @@ Check(retained.Snapshot.Variables.GetProperty("Globals").GetProperty("state").Ge
     retained.Snapshot.Story.ChoiceTimer!.RemainingSeconds == 2 && retained.Answers[0].Option.Text == "", "B/retained");
 Check(!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "KNE" or "Game" or "PresentationFramework" or "NLua"), "host leak");
 Console.WriteLine(typeof(RuntimePresenter).Assembly.GetName().Name);
+
+sealed class LiveSession : IRuntimeSession
+{
+    public RuntimeSnapshot Snapshot { get; private set; } = null!;
+
+    public async Task ExecuteAsync(SessionCommand command, CancellationToken token)
+    {
+        Console.WriteLine(command switch
+        {
+            SessionCommand.Start => "start",
+            SessionCommand.Advance => "advance",
+            _ => throw new NotSupportedException()
+        });
+        Snapshot = JsonSerializer.Deserialize<RuntimeSnapshot>(
+            await Console.In.ReadLineAsync(token) ?? throw new EndOfStreamException())!;
+    }
+
+    public Task RestoreAsync(SessionCheckpoint checkpoint, CancellationToken token) => throw new NotSupportedException();
+    public Task<SessionCheckpoint> CaptureCheckpointAsync(CancellationToken token) => throw new NotSupportedException();
+    public Task<SessionCheckpoint> GetCheckpointAsync(CancellationToken token) => throw new NotSupportedException();
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
 
 sealed class RecordedSession(string route, int[] steps) : IRuntimeSession
 {

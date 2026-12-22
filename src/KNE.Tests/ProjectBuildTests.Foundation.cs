@@ -553,5 +553,7 @@ public sealed partial class ProjectBuildTests
         await GameBuildExporter.RunToolAsync(isolated ?? "dotnet", ["bin/Release/net11.0/Consumer.dll"],
             consumer, lines.Add, timeout.Token);
         Assert.Contains(module, lines);
+        if (module == "KNE.Runtime.Presentation")
+            await Phase4.PresentationTransport.RunAsync(isolated ?? "dotnet", consumer, timeout.Token);
     }
 }
