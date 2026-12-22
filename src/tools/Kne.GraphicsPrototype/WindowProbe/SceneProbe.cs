@@ -65,7 +65,32 @@ internal static unsafe partial class SceneProbe
         }
     }
 
-    private static void ConfigureGl()
+    private static (Dictionary<Asset, Pixels>, SceneResources, SceneTheme) LoadScene()
+    {
+        var assets = new Dictionary<Asset, Pixels>();
+        var images = SceneResources.Empty.Images.ToBuilder();
+        foreach (var id in new[] { "bg", "actor" })
+        {
+            using var png = SKBitmap.Decode(Fixture(id + ".png"));
+            using var rgba = png.Copy(SKColorType.Rgba8888);
+            if (rgba.AlphaType == SKAlphaType.Unpremul) throw new InvalidDataException("Expected premultiplied RGBA");
+            images.Add("game/" + id + ".png", new(id, rgba.Width, rgba.Height));
+            assets.Add(new(id, 1), new((uint)rgba.Width, (uint)rgba.Height, rgba.Bytes));
+        }
+        var resources = SceneResources.Empty with { Revision = 1, Images = images.ToImmutable() };
+        var json = Json("theme.json");
+        var panel = json.GetProperty("dialogue");
+        var theme = new SceneTheme(json.GetProperty("character_width").GetInt32(), panel.GetProperty("height").GetInt32(),
+            panel.GetProperty("margin").GetInt32(), FontSize: panel.GetProperty("font_size").GetInt32())
+        {
+            Footer = [new("Назад", 32.646667, false), new("История", 46.546667, true),
+                new("Авто", 26.05, true), new("Сохранить", 57.996667, true),
+                new("Загрузить", 53.333333, false), new("Меню", 33.736667, true)]
+        };
+        return (assets, resources, theme);
+    }
+
+    internal static void ConfigureGl()
     {
         Program.Require(SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
             SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
@@ -89,16 +114,7 @@ internal static unsafe partial class SceneProbe
         Console.WriteLine($"mode={mode} validation={verify && shaders != null} displayWhite={white}");
         if (!motion) Console.WriteLine($"client={width}x{height} scale={SDL_GetWindowDisplayScale(window)} scene=C publication=1 time=0 warmup=30");
 
-        var assets = new Dictionary<Asset, Pixels>();
-        var images = SceneResources.Empty.Images.ToBuilder();
-        foreach (var id in new[] { "bg", "actor" })
-        {
-            using var png = SKBitmap.Decode(Fixture(id + ".png"));
-            using var rgba = png.Copy(SKColorType.Rgba8888);
-            if (rgba.AlphaType == SKAlphaType.Unpremul) throw new InvalidDataException("Expected premultiplied RGBA");
-            images.Add("game/" + id + ".png", new(id, rgba.Width, rgba.Height));
-            assets.Add(new(id, 1), new((uint)rgba.Width, (uint)rgba.Height, rgba.Bytes));
-        }
+        var (assets, resources, theme) = LoadScene();
         int labels = 0;
         void ObserveText(Draw draw, Projection projection) => labels++;
         using var layer = text ? new SkiaLayer(Fixture("scene.json"), folder, ObserveText) : null;
@@ -118,16 +134,6 @@ internal static unsafe partial class SceneProbe
             vk.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders!, "vert.spv")),
                 File.ReadAllBytes(Path.Combine(shaders!, "frag.spv")), verify);
         }
-        var resources = SceneResources.Empty with { Revision = 1, Images = images.ToImmutable() };
-        var json = Json("theme.json");
-        var panel = json.GetProperty("dialogue");
-        var theme = new SceneTheme(json.GetProperty("character_width").GetInt32(), panel.GetProperty("height").GetInt32(),
-            panel.GetProperty("margin").GetInt32(), FontSize: panel.GetProperty("font_size").GetInt32())
-        {
-            Footer = [new("Назад", 32.646667, false), new("История", 46.546667, true),
-                new("Авто", 26.05, true), new("Сохранить", 57.996667, true),
-                new("Загрузить", 53.333333, false), new("Меню", 33.736667, true)]
-        };
         if (motion)
         {
             Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets);

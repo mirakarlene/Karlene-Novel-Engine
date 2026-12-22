@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Silk.NET.Vulkan;
+using Kne.GraphicsPrototype.Adapter;
 using Kne.GraphicsPrototype.Drawing;
 using System.Diagnostics;
 using Buffer = Silk.NET.Vulkan.Buffer;
@@ -58,11 +59,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     internal void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, byte[] vert, byte[] frag, bool diagnostic)
     {
         Layout((uint)(assets.Count + slots.Length));
-        var vs = Shader(vert);
-        var fs = Shader(frag);
-        scenePass = CreatePass(Sdr, vs, fs);
-        displayPass = LinearOutput ? CreatePass(Linear, vs, fs) : scenePass;
-        if (diagnostic) readback = Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases);
+        vertex = Shader(vert);
+        fragment = Shader(frag);
         foreach (var slot in slots)
         {
             var commands = new CommandPoolCreateInfo(StructureType.CommandPoolCreateInfo, queueFamilyIndex: family);
@@ -74,8 +72,33 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             var fence = new FenceCreateInfo(StructureType.FenceCreateInfo, flags: FenceCreateFlags.SignaledBit);
             Check(vk.CreateFence(device, &fence, null, out slot.Done), "frame fence");
             releases.Push(() => vk.DestroyFence(device, slot.Done, null));
-            slot.Ready = Signal();
             if (Timing != null) CreateTimer(slot);
+            if (Layer != null)
+                Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Resume), "post-Skia commands");
+        }
+        plan?.Step("assets");
+        Upload(assets);
+        fallback = textures.Values.First();
+        // Keep device resources, the upload and command pools below the
+        // checkpoint. Only extent-dependent objects are retired at resize.
+        deviceResources = releases.Count;
+        CreateTargets(diagnostic);
+        Console.WriteLine($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
+    }
+
+    private ShaderModule vertex, fragment;
+    private int deviceResources;
+    internal bool RefreshPending { get; private set; }
+
+    private void CreateTargets(bool diagnostic)
+    {
+        plan?.Step("targets");
+        scenePass = CreatePass(Sdr, vertex, fragment);
+        displayPass = LinearOutput ? CreatePass(Linear, vertex, fragment) : scenePass;
+        if (diagnostic) readback = Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases);
+        foreach (var slot in slots)
+        {
+            slot.Ready = Signal();
             if (!Intermediate) continue;
             // Skia borrows this slot's own SDR image. It never needs a
             // swapchain image or an acquire/present semaphore.
@@ -84,18 +107,15 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             if (Layer != null)
             {
                 slot.Usage |= ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
-                Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Resume), "post-Skia commands");
             }
             slot.Intermediate = CreateImage(extent, Sdr, slot.Usage, out slot.Allocation);
             var view = View(slot.Intermediate, Sdr);
             slot.Scene = Frame(scenePass, view);
-            slot.Source = Bind(view);
+            slot.Source = Bind(view, slot.Source);
         }
         outputs = images.Select(image => new OutputImage(Frame(displayPass, View(image, LinearOutput ? Linear : Sdr)), Signal())).ToArray();
-        Upload(assets);
+        plan?.Step("text");
         if (Layer != null) bridge = new VulkanSkia(this);
-        fallback = textures.Values.First();
-        Console.WriteLine($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
     }
 
     private void ReleaseScene()
@@ -145,7 +165,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
-        float effect = ControlShaders.Mode(frame, Timing != null);
+        float effect = ControlShaders.Mode(frame, Timing != null || plan != null);
         int split = Layer?.Split(frame) ?? frame.Commands.Length;
         var slot = slots[next];
         long begin = Stopwatch.GetTimestamp();
@@ -153,8 +173,11 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         if (Timing != null) ReadTimer(slot);
         long waited = Stopwatch.GetTimestamp();
         uint index;
+        plan?.Step("acquire");
         var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
-        if (result != Result.SuboptimalKhr) Check(result, "acquire");
+        if (result == Result.SuboptimalKhr || (result == Result.Success && plan?.Take("acquire-suboptimal") == true))
+            RefreshPending = true;
+        else Check(result, "acquire");
         long acquiredAt = Stopwatch.GetTimestamp();
         var output = outputs[index];
         Begin(slot);
@@ -186,7 +209,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         }
         // In the effects check capture the final SDR swap image. The
         // live FP16 route never requests a transfer from the swapchain.
-        bool finalCapture = Timing != null && Capture != null;
+        bool finalCapture = (Timing != null || plan != null) && Capture != null;
         if (finalCapture && LinearOutput) throw new InvalidOperationException("Expected SDR verification");
         var capture = finalCapture ? null : Capture;
         if (capture != null) RecordCapture(cmd, scene);
@@ -199,7 +222,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         if (Intermediate)
         {
             StartPass(cmd, displayPass, output.Target);
-            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? 720, 0, 0), Stroke = ControlShaders.Stage(frame),
+            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlShaders.Stage(frame),
                 Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
                 slot.Source, new(default, extent));
             vk.CmdEndRenderPass(cmd);
@@ -232,7 +255,12 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var current = chain;
         var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
             swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
-        Check(swap.QueuePresent(presentation, &present), "scene present");
+        plan?.Step("submitted");
+        var status = swap.QueuePresent(presentation, &present);
+        if (status == Result.SuboptimalKhr || (status == Result.Success && plan?.Take("present-suboptimal") == true))
+            RefreshPending = true;
+        else Check(status, "scene present");
+        plan?.Step("present");
         LastTicks = (waited - begin, acquiredAt - waited, submitted - acquiredAt, Stopwatch.GetTimestamp() - submitted);
         next = (next + 1) % slots.Length;
         if (capture != null)
@@ -241,7 +269,12 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             int size = checked((int)(4 * extent.Width * extent.Height));
             void* p;
             Check(vk.MapMemory(device, readback.Memory, 0, (ulong)size, 0, &p), "map diagnostic");
-            try { capture(new ReadOnlySpan<byte>(p, size).ToArray()); }
+            try
+            {
+                var pixels = plan == null ? new byte[size] : CaptureBuffer.Size(ref plan.Buffer.Frame, size);
+                new ReadOnlySpan<byte>(p, size).CopyTo(pixels);
+                capture(pixels);
+            }
             finally { vk.UnmapMemory(device, readback.Memory); }
         }
     }

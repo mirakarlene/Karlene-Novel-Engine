@@ -16,22 +16,26 @@ internal unsafe sealed partial class GlOutput : IOutput
     private readonly SDL_GLContextState* context;
     private readonly GL gl;
     private bool sample = Program.SampleColor;
-    private readonly int width, height;
+    private int width, height;
+    private readonly FaultPlan? plan;
 
-    internal GlOutput(SDL_Window* window, int width, int height)
+    internal GlOutput(SDL_Window* window, int width, int height, FaultPlan? plan = null)
     {
+        this.plan = plan;
+        plan?.Step("context");
         this.window = window;
         this.width = width;
         this.height = height;
         context = SDL_GL_CreateContext(window);
         Program.Require(context != null, "GL context");
+        plan?.Log.Add("context");
         try
         {
             Current();
             gl = GL.GetApi(name => SDL_GL_GetProcAddress(name));
             Console.WriteLine($"GL {gl.GetStringS(StringName.Renderer)} version={gl.GetStringS(StringName.Version)}");
         }
-        catch { SDL_GL_DestroyContext(context); throw; }
+        catch { SDL_GL_DestroyContext(context); plan?.Log.Remove("context"); throw; }
     }
 
     private readonly int owner = Environment.CurrentManagedThreadId;
@@ -39,9 +43,11 @@ internal unsafe sealed partial class GlOutput : IOutput
     private void Current()
     {
         if (Environment.CurrentManagedThreadId != owner) throw new InvalidOperationException("GL owner thread");
-        if (SDL_GL_GetCurrentContext() != context || SDL_GL_GetCurrentWindow() != window)
-            Program.Require(SDL_GL_MakeCurrent(window, context), "make GL current");
-        Program.Require(SDL_GL_GetCurrentContext() == context && SDL_GL_GetCurrentWindow() == window, "current GL");
+        if (SDL_GL_GetCurrentContext() == context && SDL_GL_GetCurrentWindow() == window) return;
+        if (SDL_GL_MakeCurrent(window, context) && SDL_GL_GetCurrentContext() == context && SDL_GL_GetCurrentWindow() == window) return;
+        lost = true;
+        context2D?.AbandonContext(false);
+        throw new Kne.GraphicsPrototype.Adapter.OutputFault("make current", SDL_GetError() ?? "GL context");
     }
 
     public void Show(bool red) => Clear(red, .25f);
@@ -75,13 +81,14 @@ internal unsafe sealed partial class GlOutput : IOutput
         if (Environment.CurrentManagedThreadId != owner) throw new InvalidOperationException("GL owner thread");
         try
         {
-            Current();
+            if (!lost) Current();
             ReleaseScene();
         }
         finally
         {
             gl.Dispose();
             Program.Require(SDL_GL_DestroyContext(context), "delete GL");
+            plan?.Log.Remove("context");
         }
     }
 }

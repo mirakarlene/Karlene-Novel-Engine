@@ -15,17 +15,20 @@ internal interface IOutput : IDisposable
     void TestSkia();
 }
 
+internal sealed class SdlFailure(string message) : InvalidOperationException(message);
+
 internal static unsafe class Program
 {
     internal static void Require(bool ok, string step)
     {
-        if (!ok) throw new InvalidOperationException($"{step}: {SDL_GetError()}");
+        if (!ok) throw new SdlFailure($"{step}: {SDL_GetError()}");
     }
 
     internal static bool SampleColor { get; private set; }
 
     private static int Main(string[] args)
     {
+        if (args is ["recover", ..]) return SceneProbe.Recovery(args);
         if (args is ["compare" or "compare-wpf", ..])
         {
             // Reserve exit 1 for a measured pixel difference. Bad inputs

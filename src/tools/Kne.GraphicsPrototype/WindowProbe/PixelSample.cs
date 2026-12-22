@@ -25,7 +25,7 @@ internal unsafe sealed class PixelSample : IDisposable
             {
                 SType = StructureType.BufferCreateInfo, Size = 4, Usage = BufferUsageFlags.TransferDstBit
             };
-            VulkanOutput.Check(vk.CreateBuffer(device, &info, null, out buffer), "sample buffer");
+            VulkanOutput.CheckResult(vk.CreateBuffer(device, &info, null, out buffer), "sample buffer");
             vk.GetBufferMemoryRequirements(device, buffer, out var requirements);
             vk.GetPhysicalDeviceMemoryProperties(physical, out var properties);
             const MemoryPropertyFlags flags = MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit;
@@ -37,8 +37,8 @@ internal unsafe sealed class PixelSample : IDisposable
             {
                 SType = StructureType.MemoryAllocateInfo, AllocationSize = requirements.Size, MemoryTypeIndex = index
             };
-            VulkanOutput.Check(vk.AllocateMemory(device, &allocation, null, out memory), "sample memory");
-            VulkanOutput.Check(vk.BindBufferMemory(device, buffer, memory, 0), "bind sample");
+            VulkanOutput.CheckResult(vk.AllocateMemory(device, &allocation, null, out memory), "sample memory");
+            VulkanOutput.CheckResult(vk.BindBufferMemory(device, buffer, memory, 0), "bind sample");
         }
         catch { Dispose(); throw; }
     }
@@ -68,7 +68,7 @@ internal unsafe sealed class PixelSample : IDisposable
     internal void ReadAfterFence()
     {
         void* data;
-        VulkanOutput.Check(vk.MapMemory(device, memory, 0, 4, 0, &data), "map sample");
+        VulkanOutput.CheckResult(vk.MapMemory(device, memory, 0, 4, 0, &data), "map sample");
         try
         {
             var pixel = (byte*)data;

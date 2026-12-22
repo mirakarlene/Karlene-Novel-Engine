@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Output, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
+if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
+if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
+$root = (New-Item -ItemType Directory -Path $Output).FullName
+$layer = Get-Content "$SdkBin/VkLayer_khronos_validation.json" -Raw | ConvertFrom-Json
+"SDK layer $($layer.layer.api_version), .NET $(dotnet --version)" | Set-Content "$root/version.txt"
+$probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
+dotnet build "$PSScriptRoot/Kne.GraphicsPrototype.WindowProbe.csproj" -c Release
+if ($LASTEXITCODE) { throw 'Build failed' }
+dotnet $probe emit-effects "$root/Scene.frag"
+if ($LASTEXITCODE) { throw 'Graph compiler' }
+foreach ($s in 'vert','frag') {
+    $source = if ($s -eq 'vert') { "$PSScriptRoot/Scene.vert" } else { "$root/Scene.frag" }
+    & "$SdkBin/glslangValidator.exe" -V $source -o "$root/$s.spv"
+    if ($LASTEXITCODE) { throw "GLSL $s" }
+    & "$SdkBin/spirv-val.exe" --target-env vulkan1.0 "$root/$s.spv"
+    if ($LASTEXITCODE) { throw "SPIR-V $s" }
+}
+
+# Separate processes make a native crash, timeout or wrong route a failure.
+# Only code 2 with matching attempt history is an expected rejection.
+function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
+    $id = "$mode-$scenario"
+    $info = [Diagnostics.ProcessStartInfo]::new((Get-Command dotnet).Source)
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($arg in $probe,'recover',$mode,$root,"$root/$id",$scenario) { $info.ArgumentList.Add($arg) }
+    $info.Environment['VK_LAYER_PATH'] = (Resolve-Path $SdkBin).Path
+    $info.Environment['VK_LAYER_VALIDATE_SYNC'] = '1'
+    $info.Environment['VK_LAYER_DEBUG_ACTION'] = 'VK_DBG_LAYER_ACTION_LOG_MSG'
+    $info.Environment['VK_LAYER_LOG_FILENAME'] = 'stdout'
+    $info.Environment['VK_LAYER_REPORT_FLAGS'] = 'warn,error,perf,info'
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (!$process.WaitForExit(90000)) { $process.Kill($true); $process.WaitForExit(); throw "$id timeout" }
+        $log = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
+        $log.TrimEnd() | Set-Content "$root/$id.txt"
+        $code = $process.ExitCode
+        if ($code -ne $expected -or $log -match 'Validation (Error|Warning|Performance)|VUID-|SYNC-HAZARD') {
+            throw "$id failed with $code, see $id.txt"
+        }
+    } finally { $process.Dispose() }
+
+    $report = Get-Content "$root/$id/report.json" -Raw | ConvertFrom-Json
+    $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
+    $selected = ($report.results | Select-Object -Last 1).Api
+    $sessions = if ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
+    if ($order -ne $actual -or !$report.Balanced -or $report.faults -ne 0 -or
+        $report.sessions -ne $sessions -or $report.reads -ne 2*$sessions -or
+        (!$expected -and ($report.cycles -ne $sessions -or $selected.Substring(0,1) -ne $order.Substring($order.Length-1)))) {
+        throw "$id unexpected route, deliveries or resources"
+    }
+    if ($scenario -ne "stress" -and $report.Created.device -and $log -notmatch 'Synchronization') { throw "$id missing validation" }
+    if ($scenario -eq 'stress' -and $log -match 'CURRENT-VALIDATION') { throw "$id unexpected validation" }
+    if ($scenario -eq 'resize' -and ($report.Created.device -gt 1 -or $report.Created.context -gt 1 -or
+        $log -notmatch 'minimized=True submitted=0')) { throw "$id resize" }
+    if ($scenario -eq 'cycles' -and @($log.Split("`n") | Where-Object { $_ -match '^cycles=(1|5|10) balanced=True' }).Count -ne 3) {
+        throw "$id incomplete cycle series"
+    }
+    Write-Host "$id passed"
+    [pscustomobject]@{test=$id;code=$code;attempts=$actual;selected=$selected;sessions=$report.sessions;reads=$report.reads;balanced=$report.Balanced}
+}
+
+$results = & {
+    Test-Case auto normal V
+    Test-Case auto both VO 2
+    foreach ($step in 'loader','window','instance','surface','adapter','queue','device','format','swapchain','assets','targets','text','control','acquire','submitted','present','ready') {
+        Test-Case auto "start-$step" VO
+    }
+    foreach ($api in 'vk','gl') {
+        $one = if ($api -eq 'vk') { 'V' } else { 'O' }
+        Test-Case $api normal $one
+        Test-Case $api start-text $one 2
+        Test-Case $api exhaust ($one*2) 2
+        Test-Case $api resize $one
+        Test-Case $api windows ($one*2)
+        Test-Case $api cycles ($one*20)
+        Test-Case $api stress ($one*60)
+    }
+    foreach ($step in 'loader','window','context','assets','targets','control','submitted','present','ready') {
+        Test-Case gl "start-$step" O 2
+    }
+    foreach ($step in 'acquire','present') {
+        foreach ($cause in 'outdated','suboptimal','surface') { Test-Case vk "loss-$step-$cause" V }
+    }
+    Test-Case vk loss-device-lost VV
+    Test-Case gl loss-context-lost OO
+    Test-Case auto resize-switch VVO
+    Test-Case auto switch VVO
+    Test-Case auto surface-switch VO
+    Test-Case auto exhaust VVO 2
+}
+$results | Export-Csv "$root/summary.csv"
+"Checked $($results.Count) cases"

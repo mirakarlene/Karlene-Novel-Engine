@@ -1,0 +1,214 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE;
+using Kne.GraphicsPrototype.Drawing;
+
+namespace Kne.GraphicsPrototype.Adapter;
+
+public enum OutputMode { Auto, Vulkan, OpenGL }
+public enum OutputLoss { Outdated, Surface, Device }
+public sealed class OutputFault(string stage, string message, OutputLoss loss = OutputLoss.Device,
+    Exception? cause = null) : Exception(message, cause)
+{
+    public string Stage { get; } = stage;
+    public OutputLoss Loss { get; } = loss;
+}
+
+public sealed record Attempt(OutputMode Api, string Stage, string? Error = null);
+public sealed class OutputUnavailable(IReadOnlyList<Attempt> attempts) : Exception("No usable graphics output")
+{
+    public IReadOnlyList<Attempt> Attempts { get; } = attempts;
+}
+
+public interface IFrameOutput : IDrawingTarget, IDisposable
+{
+    OutputMode Api { get; }
+    GameViewport View { get; }
+    bool RefreshPending { get; }
+    void Rebuild(GameViewport view, OutputLoss loss);
+    void Verify(CancellationToken token);
+}
+
+// One window thread owns the candidate, acceptance and disposal. Only
+// RequestClose may be called by another thread. Game turns and their effects
+// stay with the caller, including while a new target is being prepared.
+public sealed class SurfaceHost(SceneSession session, OutputMode mode,
+    Func<OutputMode, CancellationToken, IFrameOutput> create) : IDisposable
+{
+    private readonly CancellationTokenSource stop = new();
+    private readonly List<Attempt> attempts = [];
+    private SceneSurface? surface;
+    private bool closed, paused;
+    private long revision = -1;
+    public IReadOnlyList<Attempt> Attempts => attempts;
+    public IFrameOutput? Active { get; private set; }
+    public SceneSurface? Surface => surface;
+    public TimeSpan Elapsed { get; set; }
+    public string Draft { get; set; } = "";
+
+    public void Open(IReadOnlyList<PluginDescriptor>? plugins)
+    {
+        ObjectDisposedException.ThrowIf(closed, this);
+        if (Active != null) throw new InvalidOperationException("Already open");
+        if (plugins == null || plugins.Any(p => p == null || p.Role is not (PluginRole.Player or PluginRole.Worker) ||
+            !p.Supports(p.Role, PluginShell.Portable)))
+            throw new NotSupportedException("Plugin metadata requires the compatible shell");
+        if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
+        var api = mode == OutputMode.Auto ? OutputMode.Vulkan : mode;
+        if (TryOpen(api) || mode == OutputMode.Auto && TryOpen(OutputMode.OpenGL)) return;
+        throw new OutputUnavailable(attempts.ToArray());
+    }
+
+    private bool TryOpen(OutputMode api, Action? preflight = null, GameViewport? restore = null)
+    {
+        var token = stop.Token;
+        token.ThrowIfCancellationRequested();
+        IFrameOutput? candidate = null;
+        attempts.Add(new(api, "begin"));
+        try
+        {
+            candidate = create(api, token);
+            token.ThrowIfCancellationRequested();
+            if (candidate.Api != api) throw new InvalidOperationException("Factory returned a different API");
+            candidate.Verify(token);
+            token.ThrowIfCancellationRequested();
+            if (restore is { } view && candidate.View != view)
+                candidate.Rebuild(view, OutputLoss.Outdated);
+            token.ThrowIfCancellationRequested();
+            preflight?.Invoke();
+            token.ThrowIfCancellationRequested();
+            var old = Active;
+            surface?.Dispose();
+            Active = candidate;
+            surface = new(session, candidate);
+            candidate = null;
+            old?.Dispose();
+            attempts.Add(new(api, "ready"));
+            return true;
+        }
+        catch (OutputFault fault)
+        {
+            attempts.Add(new(api, fault.Stage, fault.Message));
+            token.ThrowIfCancellationRequested();
+            return false;
+        }
+        finally { candidate?.Dispose(); }
+    }
+
+    public bool Replace(SceneTheme theme, SceneResources resources)
+    {
+        var api = Current.Api;
+        // Check the whole screen list again after preparation. A turn may
+        // have completed while the device and text bridge were opening.
+        return TryOpen(api, () =>
+        {
+            if (session.Current is { } state) SceneBuilder.Build(state, theme, resources);
+        }, Current.View);
+    }
+
+    private IFrameOutput Current
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(closed, this);
+            stop.Token.ThrowIfCancellationRequested();
+            return Active ?? throw new InvalidOperationException("Output stopped");
+        }
+    }
+
+    private void Detach()
+    {
+        surface?.Dispose();
+        surface = null;
+        var old = Active;
+        Active = null;
+        old?.Dispose();
+    }
+
+    // Only one recovery attempt on the original API. Surface failures keep
+    // the device. Failure of that attempt can only go Vulkan -> GL in auto.
+    private void Recover(OutputFault fault, GameViewport view, Action replay)
+    {
+        var api = Current.Api;
+        attempts.Add(new(api, fault.Stage, fault.Message));
+        surface!.Dispose();
+        surface = null;
+        try
+        {
+            if (fault.Loss != OutputLoss.Device)
+            {
+                attempts.Add(new(api, "rebuild-" + fault.Loss));
+                Current.Rebuild(view, fault.Loss);
+                surface = new(session, Current);
+                replay();
+                return;
+            }
+            Detach();
+            if (TryOpen(api, restore: view)) { replay(); return; }
+        }
+        catch (OutputFault retry) { attempts.Add(new(api, retry.Stage, retry.Message)); }
+        Detach();
+        if (mode == OutputMode.Auto && api == OutputMode.Vulkan && TryOpen(OutputMode.OpenGL, restore: view))
+        {
+            try { replay(); return; }
+            catch (OutputFault reserve) { attempts.Add(new(OutputMode.OpenGL, reserve.Stage, reserve.Message)); }
+            Detach();
+        }
+        throw new OutputUnavailable(attempts.ToArray());
+    }
+
+    public bool Resize(long sequence, GameViewport view, SceneTheme theme, SceneResources resources)
+    {
+        var output = Current;
+        if (sequence <= revision) return false;
+        revision = sequence;
+        bool resume = paused;
+        paused = view.Width <= 0 || view.Height <= 0;
+        if (paused)
+        {
+            surface!.Prepare(default, Elapsed, theme, resources);
+            return false;
+        }
+        if (output.View == view && !output.RefreshPending)
+            return resume && Paint(theme, resources);
+        Recover(new("resize", "extent changed", OutputLoss.Outdated), view, () => Replay(theme, resources));
+        return true;
+    }
+
+    private void Replay(SceneTheme theme, SceneResources resources)
+    {
+        var output = Current;
+        var frame = surface!.Prepare(output.View, Elapsed, theme, resources, Draft);
+        if (frame == null || !surface.TryPresent(frame)) throw new InvalidOperationException("Stale replay");
+    }
+
+    public bool Paint(SceneTheme theme, SceneResources resources)
+    {
+        var output = Current;
+        if (paused) return false;
+        // SUBOPTIMAL owns a valid acquired image. Rebuild only after
+        // completing that frame, immediately before the next submission.
+        if (output.RefreshPending)
+            Recover(new("suboptimal", "completed previous frame", OutputLoss.Outdated), output.View, () => Replay(theme, resources));
+        else
+        {
+            try { Replay(theme, resources); }
+            catch (OutputFault failure) { Recover(failure, output.View, () => Replay(theme, resources)); }
+        }
+        return true;
+    }
+
+    public void RequestClose()
+    {
+        if (!closed) stop.Cancel();
+    }
+    public void Dispose()
+    {
+        if (closed) return;
+        closed = true;
+        stop.Cancel();
+        try { Detach(); }
+        finally { stop.Dispose(); }
+    }
+}

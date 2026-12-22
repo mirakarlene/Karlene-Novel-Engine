@@ -52,6 +52,7 @@ internal unsafe sealed partial class VulkanOutput
             extent: new(size.Width, size.Height, 1), mipLevels: 1, arrayLayers: 1, samples: SampleCountFlags.Count1Bit,
             usage: usage | ImageUsageFlags.SampledBit);
         Check(vk.CreateImage(device, &info, null, out var image), "image");
+        plan?.Log.Add("image");
         try
         {
             vk.GetImageMemoryRequirements(device, image, out var req);
@@ -61,7 +62,7 @@ internal unsafe sealed partial class VulkanOutput
             allocation = new() { Memory = memory.Handle, Size = req.Size };
             return image;
         }
-        finally { releases.Push(() => vk.DestroyImage(device, image, null)); }
+        finally { releases.Push(() => { vk.DestroyImage(device, image, null); plan?.Log.Remove("image"); }); }
     }
 
     private ImageView View(Image image, Format format)
@@ -117,7 +118,7 @@ internal unsafe sealed partial class VulkanOutput
             Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "upload");
             Wait(slot);
         }
-        catch { vk.DeviceWaitIdle(device); throw; }
+        catch { if (!deviceLost) vk.DeviceWaitIdle(device); throw; }
         finally { while (staging.TryPop(out var release)) release(); }
     }
 }

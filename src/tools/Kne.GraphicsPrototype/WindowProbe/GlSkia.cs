@@ -21,6 +21,7 @@ internal unsafe sealed partial class GlOutput
     {
         if (context2D == null)
         {
+            plan?.Step("text");
             functions = GRGlInterface.CreateOpenGl(name =>
             {
                 var address = SDL_GL_GetProcAddress(name);

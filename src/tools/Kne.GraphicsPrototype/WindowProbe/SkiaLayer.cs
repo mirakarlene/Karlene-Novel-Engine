@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Kne.GraphicsPrototype.Drawing;
+using Kne.GraphicsPrototype.Adapter;
 using SkiaSharp;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
@@ -35,7 +36,7 @@ internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Pr
 
     public void Draw(GRContext context, SKSurface surface, DrawingFrame frame, int start)
     {
-        if (context.IsAbandoned || surface.Context == null) throw new InvalidOperationException("GPU surface unavailable");
+        if (context.IsAbandoned || surface.Context == null) throw new OutputFault("text", "GPU surface unavailable");
         var canvas = surface.Canvas;
         canvas.Save();
         try
@@ -73,7 +74,7 @@ internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Pr
         // does not block the CPU. The renderer fences the complete frame.
         surface.Flush(false, false);
         context.Submit(false);
-        if (context.IsAbandoned) throw new InvalidOperationException("Skia submission failed");
+        if (context.IsAbandoned) throw new OutputFault("text", "Skia submission failed");
         submissions++;
     }
 

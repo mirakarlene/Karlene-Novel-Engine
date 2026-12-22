@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics;
+using Kne.GraphicsPrototype.Adapter;
 using Kne.GraphicsPrototype.Drawing;
 using Silk.NET.OpenGL;
 using static SDL.SDL3;
@@ -88,6 +89,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         vao = gl.GenVertexArray();
         gl.BindVertexArray(vao);
 
+        plan?.Step("assets");
         foreach (var (asset, pixels) in assets)
         {
             if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
@@ -96,6 +98,13 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             Timing?.Uploaded(pixels);
         }
 
+        CreateTarget();
+        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
+    }
+
+    private void CreateTarget()
+    {
+        plan?.Step("targets");
         // RGBA8 preserves the same SDR blend space and alpha as Vulkan even
         // when the default window framebuffer has no alpha channel.
         target = Texture((uint)width, (uint)height, null);
@@ -112,12 +121,12 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
         gl.Viewport(0, 0, (uint)width, (uint)height);
         Check("setup");
-        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
     }
 
     private uint Texture(uint w, uint h, byte* bytes)
     {
         uint texture = gl.GenTexture();
+        plan?.Log.Add("texture");
         gl.BindTexture(TextureTarget.Texture2D, texture);
         gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba8, w, h, 0, PixelFormat.Rgba, PixelType.UnsignedByte, bytes);
         gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
@@ -134,7 +143,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         uint shader = gl.CreateShader(type);
         try
         {
-            string source = Timing != null && type == ShaderType.FragmentShader
+            string source = (Timing != null || plan != null) && type == ShaderType.FragmentShader
                 ? ControlShaders.Source().Replace("#version 450", "#version 330 core")
                 : "#version 330 core\n" + reader.ReadToEnd();
             gl.ShaderSource(shader, source);
@@ -161,13 +170,13 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             lost = true;
             context2D?.AbandonContext(false);
         }
-        if (error != GLEnum.NoError) throw new InvalidOperationException($"GL {operation}: {error}");
+        if (error != GLEnum.NoError) throw new OutputFault(operation, $"GL {operation}: {error}");
     }
 
     public void Present(DrawingFrame frame)
     {
         Current();
-        float effect = ControlShaders.Mode(frame, Timing != null);
+        float effect = ControlShaders.Mode(frame, Timing != null || plan != null);
         long begin = Stopwatch.GetTimestamp();
         // Limit outstanding GPU work to two frames. Swap flushes the fence
         // on this same context. No global glFinish in the render loop.
@@ -175,7 +184,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         {
             var result = gl.ClientWaitSync(pending[slot], 0u, 5_000_000_000);
             if (result != GLEnum.AlreadySignaled && result != GLEnum.ConditionSatisfied)
-                throw new InvalidOperationException($"GL frame fence {result}");
+                throw new OutputFault("fence", $"GL frame fence {result}");
             gl.DeleteSync(pending[slot]);
             pending[slot] = 0;
         }
@@ -209,10 +218,10 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         {
             // Replace the blit with the final scene filter. Never sample
             // from a texture attached to the active draw framebuffer.
-            Timing!.Trace.Parameters += 4 * 16;
+            if (Timing != null) Timing.Trace.Parameters += 4 * 16;
             gl.BindTexture(TextureTarget.Texture2D, target);
             gl.Uniform4(bounds, 0f, 0f, (float)width, (float)height);
-            gl.Uniform4(fill, (float)frame.Time.TotalSeconds, (float)Timing!.RasterHeight, 0f, 0f);
+            gl.Uniform4(fill, (float)frame.Time.TotalSeconds, (float)(Timing?.RasterHeight ?? height), 0f, 0f);
             gl.Uniform4(stroke, ControlShaders.Stage(frame));
             gl.Uniform4(style, 0f, 0f, effect, 1f);
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
@@ -232,27 +241,40 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             // common top-down BGRA format used by the PNG comparator.
             int stride = width * 4;
             if (Timing != null) Timing.Trace.Captures++;
-            var bytes = new byte[stride * height];
+            var bytes = plan == null ? new byte[stride * height] : CaptureBuffer.Size(ref plan.Buffer.BottomUp, stride * height);
             fixed (byte* p = bytes)
                 gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Bgra, PixelType.UnsignedByte, p);
-            var result = new byte[bytes.Length];
+            var result = plan == null ? new byte[bytes.Length] : CaptureBuffer.Size(ref plan.Buffer.Frame, bytes.Length);
             for (int y = 0; y < height; y++)
                 Array.Copy(bytes, y * stride, result, (height - y - 1) * stride, stride);
             capture(result);
         }
         pending[slot] = gl.FenceSync(SyncCondition.SyncGpuCommandsComplete, 0u);
-        if (pending[slot] == 0) throw new InvalidOperationException("GL fence");
+        if (pending[slot] == 0) throw new OutputFault("fence", "GL fence");
         slot ^= 1;
         Check("render");
         long submitted = Stopwatch.GetTimestamp();
         if (Timing != null) Timing.Submitted = submitted;
-        Program.Require(SDL_GL_SwapWindow(window), "scene swap GL");
+        if (plan?.Take("context-lost") == true)
+        {
+            // Complete real work before simulating a dead context. The
+            // actual GL_CONTEXT_LOST branch never calls Finish.
+            gl.Finish();
+            lost = true;
+            context2D?.AbandonContext(false);
+            throw new OutputFault("submitted", "GL_CONTEXT_LOST (injected)");
+        }
+        plan?.Step("submitted");
+        if (!SDL_GL_SwapWindow(window)) throw new OutputFault("swap", "GL window unavailable");
+        plan?.Step("present");
         LastTicks = (waited - begin, 0, submitted - waited, Stopwatch.GetTimestamp() - submitted);
     }
 
     private void ReleaseScene()
     {
         ReleaseSkia();
+        // A lost context retires the names when SDL destroys it.
+        plan?.Log.Remove("texture", images.Count + (target == 0 ? 0 : 1));
         if (lost) return;
         foreach (var timer in timers) if (timer != 0) gl.DeleteQuery(timer);
         foreach (var sync in pending) if (sync != 0) gl.DeleteSync(sync);

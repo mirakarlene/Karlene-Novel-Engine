@@ -41,12 +41,12 @@ internal unsafe sealed partial class VulkanOutput
         releases.Push(() => vk.DestroySampler(device, sampler, null));
     }
 
-    private DescriptorSet Bind(ImageView view)
+    private DescriptorSet Bind(ImageView view, DescriptorSet set = default)
     {
         var source = setLayout;
         var info = new DescriptorSetAllocateInfo(StructureType.DescriptorSetAllocateInfo, descriptorPool: descriptors,
             descriptorSetCount: 1, pSetLayouts: &source);
-        Check(vk.AllocateDescriptorSets(device, &info, out var set), "texture descriptor");
+        if (set.Handle == 0) Check(vk.AllocateDescriptorSets(device, &info, out set), "texture descriptor");
         var image = new DescriptorImageInfo(sampler, view, ImageLayout.ShaderReadOnlyOptimal);
         var write = new WriteDescriptorSet(StructureType.WriteDescriptorSet, dstSet: set, descriptorCount: 1,
             descriptorType: DescriptorType.CombinedImageSampler, pImageInfo: &image);

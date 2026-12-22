@@ -3,6 +3,7 @@
 
 using System.Runtime.InteropServices;
 using SDL;
+using Kne.GraphicsPrototype.Adapter;
 using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 
@@ -12,6 +13,7 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 // the former waits synchronously for each clear and owns a sample pixel.
 internal unsafe sealed partial class VulkanOutput : IOutput
 {
+    private readonly FaultPlan? plan;
     private readonly Vk vk = Vk.GetApi();
     private Instance instance;
     private PhysicalDevice physical;
@@ -30,10 +32,12 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private Fence acquired;
     private PixelSample? sample;
 
-    internal VulkanOutput(SDL_Window* window, uint width, uint height, bool scene = false, bool validation = false, bool capture = false, float white = 1)
+    internal VulkanOutput(SDL_Window* window, uint width, uint height, bool scene = false, bool validation = false, bool capture = false, float white = 1, FaultPlan? plan = null)
     {
         try
         {
+            this.plan = plan;
+            plan?.Step("instance");
             uint count;
             byte** names = SDL3.SDL_Vulkan_GetInstanceExtensions(&count);
             Program.Require(names != null && count > 0, "WSI extensions");
@@ -76,11 +80,14 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                 Check(vk.CreateInstance(&create, null, out instance), "instance (loader, WSI, requested layers)");
             }
             if (!vk.TryGetInstanceExtension(instance, out wsi)) throw new NotSupportedException("VK_KHR_surface");
+            plan?.Step("surface");
             VkSurfaceKHR_T* native;
             Program.Require(SDL3.SDL_Vulkan_CreateSurface(window, (VkInstance_T*)instance.Handle, null, &native), "SDL surface");
             surface = new((ulong)native);
             whiteLevel = white;
+            plan?.Step("adapter");
             SelectQueue(scene);
+            plan?.Step("device");
             CreateDevice();
             CreateChain(width, height, scene, capture);
             if (scene) return;
@@ -102,9 +109,23 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         catch { Dispose(); throw; }
     }
 
-    internal static void Check(Result result, string operation)
+    private bool deviceLost;
+    private void Check(Result result, string operation)
     {
-        if (result != Result.Success) throw new InvalidOperationException($"{operation}: {result}");
+        if (result == Result.ErrorDeviceLost) deviceLost = true;
+        CheckResult(result, operation);
+    }
+
+    internal static void CheckResult(Result result, string operation)
+    {
+        if (result == Result.Success) return;
+        var loss = result switch
+        {
+            Result.ErrorOutOfDateKhr => OutputLoss.Outdated,
+            Result.ErrorSurfaceLostKhr => OutputLoss.Surface,
+            _ => OutputLoss.Device
+        };
+        throw new OutputFault(operation, result.ToString(), loss);
     }
 
     internal Extent2D Size => extent;
@@ -153,6 +174,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                     vk.GetPhysicalDeviceFormatProperties(adapter, Linear, out var linear);
                     if (LinearOutput && (linear.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBlendBit) == 0) continue;
                 }
+                plan?.Step("queue");
                 physical = adapter;
                 family = graphics;
                 timestampBits = queues[graphics].TimestampValidBits;
@@ -184,6 +206,8 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                 PpEnabledExtensionNames = &extension, EnabledExtensionCount = 1
             };
             Check(vk.CreateDevice(physical, &create, null, out device), "device with VK_KHR_swapchain");
+            plan?.Log.Add("device");
+            plan?.Log.Add("queues", family == presentFamily ? 1 : 2);
         }
         vk.GetDeviceQueue(device, family, 0, out queue);
         vk.GetDeviceQueue(device, presentFamily, 0, out presentation);
@@ -210,6 +234,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         var formats = new SurfaceFormatKHR[n];
         fixed (SurfaceFormatKHR* p = formats)
             Check(wsi.GetPhysicalDeviceSurfaceFormats(physical, surface, &n, p), "formats");
+        plan?.Step("format");
         var format = formats.FirstOrDefault(f => whiteLevel > 1
             ? f.Format == Format.R16G16B16A16Sfloat && f.ColorSpace == ColorSpaceKHR.SpaceExtendedSrgbLinearExt
             : f.Format == Format.B8G8R8A8Unorm && f.ColorSpace == ColorSpaceKHR.SpaceSrgbNonlinearKhr);
@@ -218,7 +243,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         if (extent.Width == uint.MaxValue)
             extent = new(Math.Clamp(width, caps.MinImageExtent.Width, caps.MaxImageExtent.Width),
                 Math.Clamp(height, caps.MinImageExtent.Height, caps.MaxImageExtent.Height));
-        if (extent.Width == 0 || extent.Height == 0) throw new InvalidOperationException("zero extent");
+        if (extent.Width == 0 || extent.Height == 0) throw new OutputFault("extent", "zero extent", OutputLoss.Outdated);
         uint desired = caps.MinImageCount + 1;
         var info = new SwapchainCreateInfoKHR
         {
@@ -237,7 +262,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             info.PQueueFamilyIndices = families;
             info.QueueFamilyIndexCount = 2;
         }
+        plan?.Step("swapchain");
         Check(swap!.CreateSwapchain(device, &info, null, out chain), "swapchain");
+        plan?.Log.Add("chain");
         Check(swap.GetSwapchainImages(device, chain, &n, null), "image count");
         images = new Image[n];
         fixed (Image* p = images) Check(swap.GetSwapchainImages(device, chain, &n, p), "images");
@@ -302,14 +329,16 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     {
         if (device.Handle != 0)
         {
-            if (vk.DeviceWaitIdle(device) == Result.ErrorDeviceLost) bridge?.Abandon();
+            if (deviceLost || vk.DeviceWaitIdle(device) == Result.ErrorDeviceLost) bridge?.Abandon();
             ReleaseScene();
             sample?.Dispose();
             if (acquired.Handle != 0) vk.DestroyFence(device, acquired, null);
             if (pool.Handle != 0) vk.DestroyCommandPool(device, pool, null);
-            if (chain.Handle != 0) swap!.DestroySwapchain(device, chain, null);
+            if (chain.Handle != 0) { swap!.DestroySwapchain(device, chain, null); plan?.Log.Remove("chain"); }
             swap?.Dispose();
             vk.DestroyDevice(device, null);
+            plan?.Log.Remove("queues", family == presentFamily ? 1 : 2);
+            plan?.Log.Remove("device");
         }
         if (surface.Handle != 0)
             SDL3.SDL_Vulkan_DestroySurface((VkInstance_T*)instance.Handle, (VkSurfaceKHR_T*)surface.Handle, null);
