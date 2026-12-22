@@ -1,0 +1,69 @@
+{
+  "attempts": [
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "present",
+      "Error": "injected"
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    }
+  ],
+  "lifetimes": [
+    {
+      "Api": "Vulkan",
+      "LastStep": "present",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti",
+      "Failures": [
+        {
+          "Stage": "present",
+          "Message": "injected"
+        }
+      ],
+      "Created": {
+        "window": 1,
+        "surface": 1,
+        "device": 1,
+        "queues": 1,
+        "chain": 1,
+        "image": 4
+      },
+      "Released": {
+        "image": 4,
+        "chain": 1,
+        "queues": 1,
+        "device": 1,
+        "surface": 1,
+        "window": 1
+      }
+    },
+    {
+      "Api": "OpenGL",
+      "LastStep": "present",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+      "Failures": [],
+      "Created": {
+        "window": 1,
+        "context": 1,
+        "texture": 3
+      },
+      "Released": {
+        "texture": 3,
+        "context": 1,
+        "window": 1
+      }
+    }
+  ]
+}

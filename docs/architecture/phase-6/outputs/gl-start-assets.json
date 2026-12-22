@@ -1,0 +1,35 @@
+{
+  "attempts": [
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "assets",
+      "Error": "injected"
+    }
+  ],
+  "lifetimes": [
+    {
+      "Api": "OpenGL",
+      "LastStep": "assets",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+      "Failures": [
+        {
+          "Stage": "assets",
+          "Message": "injected"
+        }
+      ],
+      "Created": {
+        "window": 1,
+        "context": 1
+      },
+      "Released": {
+        "context": 1,
+        "window": 1
+      }
+    }
+  ]
+}

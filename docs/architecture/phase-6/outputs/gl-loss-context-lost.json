@@ -1,0 +1,68 @@
+{
+  "attempts": [
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "submitted",
+      "Error": "GL_CONTEXT_LOST (injected)"
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    }
+  ],
+  "lifetimes": [
+    {
+      "Api": "OpenGL",
+      "LastStep": "present",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+      "Failures": [
+        {
+          "Stage": "submitted",
+          "Message": "GL_CONTEXT_LOST (injected)"
+        }
+      ],
+      "Created": {
+        "window": 1,
+        "context": 1,
+        "texture": 3
+      },
+      "Released": {
+        "texture": 3,
+        "context": 1,
+        "window": 1
+      }
+    },
+    {
+      "Api": "OpenGL",
+      "LastStep": "present",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+      "Failures": [],
+      "Created": {
+        "window": 1,
+        "context": 1,
+        "texture": 3
+      },
+      "Released": {
+        "texture": 3,
+        "context": 1,
+        "window": 1
+      }
+    }
+  ]
+}

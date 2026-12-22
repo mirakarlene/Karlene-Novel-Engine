@@ -1,0 +1,53 @@
+{
+  "attempts": [
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "ready",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "acquire",
+      "Error": "ErrorSurfaceLostKhr"
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "rebuild-Surface",
+      "Error": null
+    }
+  ],
+  "lifetimes": [
+    {
+      "Api": "Vulkan",
+      "LastStep": "present",
+      "Adapter": "NVIDIA GeForce RTX 5070 Ti",
+      "Failures": [
+        {
+          "Stage": "acquire",
+          "Message": "ErrorSurfaceLostKhr"
+        }
+      ],
+      "Created": {
+        "window": 1,
+        "surface": 2,
+        "device": 1,
+        "queues": 1,
+        "chain": 2,
+        "image": 6
+      },
+      "Released": {
+        "image": 6,
+        "chain": 2,
+        "surface": 2,
+        "queues": 1,
+        "device": 1,
+        "window": 1
+      }
+    }
+  ]
+}
