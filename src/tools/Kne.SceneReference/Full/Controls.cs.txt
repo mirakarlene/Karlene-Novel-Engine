@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Xunit;
+
+namespace KNE.Tests.Phase6;
+
+public sealed partial class FullCapture
+{
+    // Run after the last story command, on a separate root. Never overwrite
+    // a texture or shader in the project used by the live player.
+    static void Controls()
+    {
+        using var sandbox = new Compatibility.CompatibilityProject("C");
+        string game = Path.Combine(sandbox.Root, "game");
+        var cache = new SceneAssetCache();
+        cache.Configure(new() { ResourceCacheLimitMb = 16 });
+        var revisions = new List<object>();
+
+        string path = Path.Combine(game, "bg.png");
+        string alias = Path.Combine(Directory.CreateDirectory(Path.Combine(game, "other")).FullName, "bg.png");
+        File.Copy(Path.Combine(game, "actor.png"), alias);
+        var original = cache.Load(path);
+        Assert.Same(original, cache.Load(path));
+        var unrelated = cache.Load(alias);
+        Assert.NotSame(original, unrelated);
+        void Record(string action, string file, BitmapSource bitmap)
+        {
+            revisions.Add(new { action, file = Path.GetRelativePath(game, file).Replace('\\','/'),
+                sha256 = Hash(file), bitmap.PixelWidth, bitmap.PixelHeight, cache.CachedCount, cache.CachedBytes });
+        }
+        Record("original", path, original);
+        Record("other", alias, unrelated);
+        File.Copy(Path.Combine(Output, "night.png"), path, true);
+        File.SetLastWriteTimeUtc(path, new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc));
+        var updated = cache.Load(path);
+        Assert.NotSame(original, updated);
+        Assert.Same(unrelated, cache.Load(alias));
+        Assert.Equal(4, updated.PixelWidth);
+        Record("replace", path, updated);
+        Assert.Throws<OperationCanceledException>(() => cache.Load(path, new CancellationToken(true)));
+
+        // Two decoded 1536-square BGRA images cannot both be cached at 16 MiB.
+        // Holding the visible one must not prevent eviction from the optional cache.
+        byte[] blank = new byte[1536 * 1536 * 4];
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(BitmapSource.Create(1536,1536,96,96,PixelFormats.Bgra32,null,blank,6144)));
+        string large = Path.Combine(game, "large.png");
+        using (var stream = File.Create(large)) png.Save(stream);
+        File.Copy(large, alias, true);
+        var first = cache.Load(large);
+        Record("large", large, first);
+        Record("overflow", alias, cache.Load(alias));
+        Assert.InRange(cache.CachedBytes, 1, 16 * 1024 * 1024);
+        Assert.NotSame(first, cache.Load(large));
+        cache.Clear();
+        Assert.Equal(0, cache.CachedBytes);
+
+        var graphs = new List<object>();
+        string source = File.ReadAllText(Path.Combine(game, "negative.kneshader"));
+        string program = Path.Combine(game, "control.kneshader");
+        void Compile(string name, string graph, Dictionary<string,double[]>? args = null)
+        {
+            var result = ShaderGraphCompiler.Compile(VisualScript.Parse(graph), sandbox.Root, program, args);
+            graphs.Add(new { name, result.Target, result.Screen, result.Animated, result.Parameters,
+                glsl = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Glsl.ReplaceLineEndings("\n")))) });
+        }
+        foreach (var target in new[] { "scene","background","sprite","ui","screen" })
+            Compile(target, source.Replace("\"scene\"", target == "screen" ? "\"screen\",\"Screen\":\"settings\"" : $"\"{target}\""));
+        Compile("lines", File.ReadAllText(Path.Combine(Output,"lines.kneshader")));
+        Compile("strong", File.ReadAllText(Path.Combine(Output,"strong.kneshader")));
+        string nested = File.ReadAllText(Path.Combine(Input, "nested.kneshader"));
+        File.Copy(Path.Combine(Input,"animated.kneshader"), Path.Combine(game,"negative.kneshader"), true);
+        Compile("included", nested, new() { ["game/negative.kneshader::gain"] = [.25] });
+        Compile("parameter", nested, new() { ["game/negative.kneshader::gain"] = [.75] });
+        string invalid = source.Replace("ShaderOutput","ShaderInvert");
+        var error = Assert.ThrowsAny<Exception>(() =>
+            ShaderGraphCompiler.Compile(VisualScript.Parse(invalid), sandbox.Root, program));
+        Assert.IsType<InvalidDataException>(error);
+
+        // A separate raster plate isolates clipping, transparency, atlas
+        // selection, rich text and partial reveal from the shader clock.
+        var plate = new Canvas { Width = 480, Height = 380, Background = Brushes.Black, ClipToBounds = true };
+        void Add(FrameworkElement element, int x, int y)
+        {
+            Canvas.SetLeft(element,x);
+            Canvas.SetTop(element,y);
+            plate.Children.Add(element);
+        }
+        Add(new Image { Source = updated, Width = 480, Height = 110, Stretch = Stretch.Fill }, 0, 0);
+        Add(new Image { Source = new CroppedBitmap(updated,new Int32Rect(3,0,1,1)), Width = 80, Height = 80 }, -20, 10);
+        Add(new Border { Width = 90, Height = 80, Background = Brushes.Red, Opacity = .5 }, 30, 20);
+        Add(new Border { Width = 90, Height = 70, Background = Brushes.Blue, Opacity = .5 }, 70, 30);
+        const string markup = "{b}Мира{/b} · A\u0301 · مرحبا · {i}текст{/i} · {mono}KNE{/mono} · длинная строка для переноса";
+        var textCases = new List<object>();
+        foreach (int length in new[] {4,9,999})
+        {
+            var text = new TextBlock { Width = 450, Foreground = Brushes.White, FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 21, TextWrapping = TextWrapping.Wrap };
+            InlineTextPresentation.Apply(text, markup, visibleLength:length, preserveLayout:true);
+            Add(text, 10, 112 + textCases.Count * 64);
+            text.Measure(new Size(450,64));
+            textCases.Add(new { markup, length, text.Text, height = text.DesiredSize.Height });
+        }
+        Add(new TextBlock { Text = "שלום · العربية · 缺 · \u0378", FlowDirection = FlowDirection.RightToLeft,
+            FontFamily = new FontFamily("Missing KNE Test Font, Segoe UI"), Foreground = Brushes.White, FontSize = 24 },10,315);
+        plate.Measure(new Size(480,380));
+        plate.Arrange(new Rect(0,0,480,380));
+        plate.UpdateLayout();
+        var bitmap = new RenderTargetBitmap(480,380,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(plate);
+        SaveImage(bitmap,"controls.png");
+        var fonts = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        foreach (var block in Descendants<TextBlock>(plate))
+            if (VisualTreeHelper.GetDrawing(block) is { } drawing)
+                foreach (var run in Glyphs(drawing))
+                {
+                    string file = run.GlyphTypeface.FontUri.LocalPath;
+                    fonts[Path.GetFileName(file)] = Hash(file);
+                }
+        var includes = new[] { "animated.kneshader", "nested.kneshader" }
+            .ToDictionary(file => file, file => Hash(Path.Combine(Input,file)));
+        Write("controls", new { revisions, graphs, includes, fonts, invalid = error.Message, textCases,
+            movement = Movement(), cancelled = true, cache.CachedBytes });
+    }
+
+    // Isolate phase errors from the periodic scanline effect. At 60 Hz a
+    // bright sprite advances exactly one pixel per tick along the black strip.
+    static List<object> Movement()
+    {
+        var strip = new Canvas { Width = 64, Height = 8, Background = Brushes.Black };
+        var sprite = new Border { Width = 3, Height = 8, Background = Brushes.White };
+        strip.Children.Add(sprite);
+        var samples = new List<object>();
+        for (int tick = 0; tick < 60; tick++)
+        {
+            Canvas.SetLeft(sprite, tick);
+            strip.Measure(new Size(64,8));
+            strip.Arrange(new Rect(0,0,64,8));
+            strip.UpdateLayout();
+            var bitmap = new RenderTargetBitmap(64,8,96,96,PixelFormats.Pbgra32);
+            bitmap.Render(strip);
+            byte[] pixels = new byte[64*8*4];
+            bitmap.CopyPixels(pixels,64*4,0);
+            samples.Add(new { timeUs = (tick * 1000000 + 30)/60,
+                x = Enumerable.Range(0,64).First(i => pixels[i*4] == 255), digest = Convert.ToHexString(SHA256.HashData(pixels)) });
+        }
+        return samples;
+    }
+}

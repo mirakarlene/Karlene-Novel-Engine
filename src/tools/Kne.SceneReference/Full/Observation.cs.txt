@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.Diagnostics.Tracing;
+using System.IO;
+using System.Windows.Interop;
+using Xunit;
+
+namespace KNE.Tests.Phase6;
+
+public sealed partial class FullCapture
+{
+    // The WGC sensor and the KNE event stream share Windows QPC time.
+    // Wait for actual publication, not just for AdvanceAsync to complete.
+    private sealed class Observation : EventListener
+    {
+        private readonly Process sensor;
+        private readonly List<long> publications = new();
+        private long ready, trigger, start, end, uploaded, readback;
+        private double raster;
+        private static long Now() => (long)(Stopwatch.GetTimestamp() * (10_000_000d / Stopwatch.Frequency));
+
+        internal Observation(GameWindow window)
+        {
+            var info = new ProcessStartInfo(Path.Combine(Input, "Observe.exe"))
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                ArgumentList = { new WindowInteropHelper(window).Handle.ToString(), Environment.ProcessId.ToString(), Output }
+            };
+            sensor = Process.Start(info)!;
+        }
+
+        protected override void OnEventSourceCreated(EventSource source)
+        {
+            if (source.Name == "KNE-Runtime") EnableEvents(source, EventLevel.Informational, (EventKeywords)1);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs ev)
+        {
+            if (ev.EventId != 1 || ev.Payload is not { Count: 6 } p || publications == null) return;
+            long time = Now();
+            lock (publications)
+            {
+                if ((string)p[0]! == "shader.frame.published") publications.Add(time);
+                if (start == 0 || time < start || time >= end) return;
+                switch ((string)p[0]!)
+                {
+                    case "gpu.texture.upload": uploaded += (long)p[3]!; break;
+                    case "gpu.readback": readback += (long)p[3]!; break;
+                    case "shader.wpf.rasterize": raster += (double)p[2]!; break;
+                }
+            }
+        }
+
+        internal async Task Begin()
+        {
+            await Compatibility.PlayerTests.Until(() => sensor.HasExited || File.Exists(Path.Combine(Output,"observer.ready")));
+            Assert.False(sensor.HasExited);
+            await Task.Delay(750);
+            ready = Now();
+            await Task.Delay(10000);
+            trigger = Now();
+        }
+
+        internal async Task Finish()
+        {
+            long published;
+            lock (publications) published = publications.First(t => t >= trigger);
+            await Task.Delay(2000);
+            // Bracket steady playback without sampling PDH on the UI thread.
+            // Process counters span the actual delay. QPC traces below use exactly 10 s.
+            using var self = Process.GetCurrentProcess();
+            var cpu = self.TotalProcessorTime;
+            long allocated = GC.GetTotalAllocatedBytes();
+            int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
+            start = Now();
+            end = start + 100_000_000;
+            await Task.Delay(10000);
+            self.Refresh();
+            double counterMs = (Now()-start)/10000d;
+            double cpuMs = (self.TotalProcessorTime-cpu).TotalMilliseconds;
+            allocated = GC.GetTotalAllocatedBytes()-allocated;
+            gen0 = GC.CollectionCount(0)-gen0;
+            gen1 = GC.CollectionCount(1)-gen1;
+            gen2 = GC.CollectionCount(2)-gen2;
+            await Task.Delay(400);
+            File.WriteAllText(Path.Combine(Output,"observer.stop"), "");
+            await sensor.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(0, sensor.ExitCode);
+            var changes = new List<long>();
+            int samples = 0, repeated = 0;
+            long previous = 0, visible = 0;
+            string? before = null, last = null;
+            foreach (var line in File.ReadLines(Path.Combine(Output,"display.csv")).Skip(1))
+            {
+                var fields = line.Split(',');
+                long at = long.Parse(fields[0]);
+                Assert.True(at > previous);
+                if (at < trigger) before = fields[1];
+                else if (at >= published && visible == 0 && fields[1] != before) visible = at;
+                if (at >= start && at < end)
+                {
+                    samples++;
+                    if (fields[1] != last) changes.Add(at-start);
+                    else repeated++;
+                }
+                last = fields[1];
+                previous = at;
+            }
+            Assert.NotNull(before);
+            Assert.InRange(visible, published, start-1);
+            Assert.True(changes.Count > 1 && changes[0] < 5_000_000 && changes[^1] > 95_000_000);
+            long[] submits;
+            lock (publications) submits = publications.Where(t => t >= start && t < end).Select(t => t-start).ToArray();
+            Assert.NotEmpty(submits);
+            Assert.True(uploaded > 0 && readback > 0 && raster > 0);
+            Write("motion", new { idleMs = (trigger-ready)/10000d, publishMs = (published-trigger)/10000d,
+                visibleMs = (visible-trigger)/10000d, warmMs = (start-published)/10000d, samples, repeated,
+                counterMs, cpuMs, allocated, gen0, gen1, gen2, duration100ns = end-start, submits, changes, uploaded, readback, raster });
+        }
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            if (!sensor.HasExited) { sensor.Kill(); sensor.WaitForExit(); }
+            sensor.Dispose();
+        }
+    }
+}
