@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Kne.GraphicsPrototype.Tests</RootNamespace>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <None Include="../../../KNE.Tests/Phase3/Baseline/A.json;../../../KNE.Tests/Phase3/Baseline/B.json" Link="inputs/worker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../KNE.Tests/Phase4/Baseline/A.json;../../../KNE.Tests/Phase4/Baseline/B.json;../../../KNE.Tests/Phase4/Baseline/timer.json" Link="inputs/wpf/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-5/references/**/*.json" Link="inputs/references/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/**/*" Link="inputs/C/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
