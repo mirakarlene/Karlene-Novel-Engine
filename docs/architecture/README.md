@@ -48,7 +48,7 @@
 - [4.7. SDK v1, привязки WPF и выгрузка плагинов](plugin-sdk.md)
 - [4.8. Сборка ролей и проверка замены представления](role-composition.md)
 - [4.9. Сквозная проверка и передача этапу 5](phase-4-results.md)
-- [Этап 5. Прототип нативного вывода Vulkan и OpenGL](phase-5.md) · [Проверки, измерения и откат](phase-5-checks.md) · [5.0. Эталоны и замеры WPF](phase-5-baseline.md) · [5.1. Сцена и команды](phase-5-scene.md) · [5.2. SDL3 и GPU](phase-5-windows.md)
+- [Этап 5. Прототип нативного вывода Vulkan и OpenGL](phase-5.md) · [Проверки, измерения и откат](phase-5-checks.md) · [5.0. Эталоны и замеры WPF](phase-5-baseline.md) · [5.1. Сцена и команды](phase-5-scene.md) · [5.2. SDL3 и GPU](phase-5-windows.md) · [5.3. Vulkan и цвет](phase-5-vulkan.md)
 - [Решения по .NET 11, DI, архитектуре UI и лицензии MIT](decisions.md)
 
 ## Как ведём миграцию
