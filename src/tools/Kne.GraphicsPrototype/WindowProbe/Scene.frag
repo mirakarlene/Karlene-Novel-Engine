@@ -1,11 +1,25 @@
 #version 450
 // SPDX-License-Identifier: GPL-3.0-or-later
+#ifdef VULKAN
 layout(push_constant) uniform Paint {
+#else
+struct Paint {
+#endif
     vec4 bounds; vec4 fill; vec4 stroke; vec4 style; vec2 viewport;
+#ifdef VULKAN
 } p;
+#else
+};
+uniform Paint p;
+#endif
+#ifdef VULKAN
 layout(location=0) in vec2 uv;
-layout(location=0) out vec4 result;
 layout(binding=0) uniform sampler2D source;
+#else
+in vec2 uv;
+uniform sampler2D source;
+#endif
+layout(location=0) out vec4 result;
 
 void main() {
     if (p.style.z == 1) {

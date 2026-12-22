@@ -10,7 +10,7 @@ using Veldrid.OpenGL;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal unsafe sealed class GlOutput : IOutput
+internal unsafe sealed partial class GlOutput : IOutput
 {
     private readonly SDL_Window* window;
     private readonly SDL_GLContextState* context;
@@ -34,8 +34,15 @@ internal unsafe sealed class GlOutput : IOutput
         catch { SDL_GL_DestroyContext(context); throw; }
     }
 
-    private void Current() => Program.Require(SDL_GL_MakeCurrent(window, context) &&
-        SDL_GL_GetCurrentContext() == context, "current GL");
+    private readonly int owner = Environment.CurrentManagedThreadId;
+
+    private void Current()
+    {
+        if (Environment.CurrentManagedThreadId != owner) throw new InvalidOperationException("GL owner thread");
+        if (SDL_GL_GetCurrentContext() != context || SDL_GL_GetCurrentWindow() != window)
+            Program.Require(SDL_GL_MakeCurrent(window, context), "make GL current");
+        Program.Require(SDL_GL_GetCurrentContext() == context && SDL_GL_GetCurrentWindow() == window, "current GL");
+    }
 
     public void Show(bool red) => Clear(red, .25f);
 
@@ -65,9 +72,17 @@ internal unsafe sealed class GlOutput : IOutput
 
     public void Dispose()
     {
-        Current();
-        gl.Dispose();
-        Program.Require(SDL_GL_DestroyContext(context), "delete GL");
+        if (Environment.CurrentManagedThreadId != owner) throw new InvalidOperationException("GL owner thread");
+        try
+        {
+            Current();
+            ReleaseScene();
+        }
+        finally
+        {
+            gl.Dispose();
+            Program.Require(SDL_GL_DestroyContext(context), "delete GL");
+        }
     }
 }
 

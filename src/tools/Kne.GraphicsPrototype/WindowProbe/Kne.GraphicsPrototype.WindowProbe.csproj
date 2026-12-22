@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Scene.vert;Scene.frag" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/*.png" Link="C/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/engine/theme.json" Link="C/theme.json" CopyToOutputDirectory="PreserveNewest" />

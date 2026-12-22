@@ -22,7 +22,7 @@ internal unsafe sealed partial class VulkanOutput
             bindingCount: 1, pBindings: &binding);
         Check(vk.CreateDescriptorSetLayout(device, &setInfo, null, out setLayout), "texture layout");
         releases.Push(() => vk.DestroyDescriptorSetLayout(device, setLayout, null));
-        var range = new PushConstantRange(Stages, 0, (uint)sizeof(Params));
+        var range = new PushConstantRange(Stages, 0, (uint)sizeof(QuadParams));
         var set = setLayout;
         var info = new PipelineLayoutCreateInfo(StructureType.PipelineLayoutCreateInfo, setLayoutCount: 1, pSetLayouts: &set,
             pushConstantRangeCount: 1, pPushConstantRanges: &range);

@@ -4,14 +4,13 @@
 using Silk.NET.Vulkan;
 using Kne.GraphicsPrototype.Drawing;
 using System.Diagnostics;
-using System.Numerics;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using Image = Silk.NET.Vulkan.Image;
 using Semaphore = Silk.NET.Vulkan.Semaphore;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal unsafe sealed partial class VulkanOutput : IDrawingTarget
+internal unsafe sealed partial class VulkanOutput : ISceneOutput
 {
     private sealed class Slot
     {
@@ -37,7 +36,7 @@ internal unsafe sealed partial class VulkanOutput : IDrawingTarget
     private const Format Linear = Format.R16G16B16A16Sfloat;
     private const ulong Timeout = 5_000_000_000;
     private bool LinearOutput => whiteLevel > 1;
-    internal (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
+    public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
     public Action<Draw, Projection>? TextCommand { get; init; }
     public Action<byte[]>? Capture { get; set; }
 
@@ -107,58 +106,22 @@ internal unsafe sealed partial class VulkanOutput : IDrawingTarget
         vk.CmdBindPipeline(cmd, PipelineBindPoint.Graphics, pass.Pipeline);
     }
 
-    private struct Params
-    {
-        public Vector4 Bounds, Fill, Stroke, Style;
-        public Vector2 Viewport;
-    }
-
-    private static Vector4 ColorOf(uint argb)
-    {
-        float a = (argb >> 24) / 255f;
-        return new((argb >> 16 & 255) * a / 255, (argb >> 8 & 255) * a / 255, (argb & 255) * a / 255, a);
-    }
-
-    private void Quad(CommandBuffer cmd, Params data, DescriptorSet texture, Rect2D clip)
+    private void Quad(CommandBuffer cmd, QuadParams data, DescriptorSet texture, Rect2D clip)
     {
         data.Viewport = new(extent.Width, extent.Height);
         vk.CmdSetScissor(cmd, 0, 1, &clip);
         vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Graphics, layout, 0, 1, &texture, 0, null);
-        vk.CmdPushConstants(cmd, layout, Stages, 0, (uint)sizeof(Params), &data);
+        vk.CmdPushConstants(cmd, layout, Stages, 0, (uint)sizeof(QuadParams), &data);
         vk.CmdDraw(cmd, 4, 1, 0, 0);
     }
 
     private void PaintScene(CommandBuffer cmd, DrawingFrame frame)
     {
-        static int Edge(double x, uint max) => (int)Math.Clamp(Math.Ceiling(x - .5), 0, max);
         foreach (var draw in frame.Commands)
         {
-            var p = frame.Projection;
-            var bounds = p.Pixels(draw.Bounds);
-            var clip = p.Pixels(draw.Clip);
-            int x = Edge(clip.X, extent.Width), y = Edge(clip.Y, extent.Height);
-            int w = Edge(clip.X + clip.Width, extent.Width) - x, h = Edge(clip.Y + clip.Height, extent.Height) - y;
-            if (w <= 0 || h <= 0 || bounds.Width <= 0 || bounds.Height <= 0) continue;
-            var data = new Params { Bounds = new((float)bounds.X, (float)bounds.Y, (float)bounds.Width, (float)bounds.Height) };
-            var set = fallback;
-            switch (draw.Paint)
-            {
-                case Rectangle r:
-                    data.Fill = ColorOf(r.Argb);
-                    data.Stroke = ColorOf(r.Stroke);
-                    data.Style = new((float)(r.Radius * p.ScaleX), (float)(r.Thickness * p.ScaleX), 0, 0);
-                    break;
-                case Drawing.Image picture:
-                    set = textures[picture.Texture];
-                    data.Style.Z = 1;
-                    break;
-                case Text when TextCommand != null:
-                    // 5.3 observes the exact insertion point without pretending to shape glyphs.
-                    TextCommand(draw, p);
-                    continue;
-                default: throw new NotSupportedException(draw.Paint.GetType().Name);
-            }
-            Quad(cmd, data, set, new(new(x, y), new((uint)w, (uint)h)));
+            if (!SceneQuad.Project(draw, frame.Projection, extent.Width, extent.Height, TextCommand, out var quad)) continue;
+            Quad(cmd, quad.Data, quad.Texture is { } asset ? textures[asset] : fallback,
+                new(new(quad.X, quad.Y), new((uint)quad.Width, (uint)quad.Height)));
         }
     }
 
@@ -192,7 +155,7 @@ internal unsafe sealed partial class VulkanOutput : IDrawingTarget
         if (LinearOutput)
         {
             StartPass(cmd, displayPass, output.Target);
-            Quad(cmd, new Params { Bounds = new(0, 0, extent.Width, extent.Height), Style = new(0, 0, 2, whiteLevel) },
+            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Style = new(0, 0, 2, whiteLevel) },
                 slot.Source, new(default, extent));
             vk.CmdEndRenderPass(cmd);
             Barrier(cmd, images[index], ImageLayout.ColorAttachmentOptimal, ImageLayout.PresentSrcKhr,

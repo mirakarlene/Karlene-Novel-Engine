@@ -26,8 +26,9 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["compare", ..]) return SceneComparison.Compare(args);
         if (args is ["ramp-gl", ..]) return SceneProbe.GlReference(args);
-        if (args is ["scene-vk", ..]) return SceneProbe.Run(args);
+        if (args is ["scene-vk" or "scene-gl", ..]) return SceneProbe.Run(args);
         if (args is [_, _, _, "--sample"])
         {
             SampleColor = true;

@@ -20,10 +20,13 @@ internal static unsafe class SceneProbe
 
     internal static int Run(string[] args)
     {
-        if (args is not ([_, "verify" or "sdr", _, _, _] or [_, "measure", _, _]))
-            throw new ArgumentException("scene-vk verify|sdr|measure shader-directory output-directory [Observe.exe]");
+        bool gl = args[0] == "scene-gl";
+        if (args is not (["scene-vk", "verify" or "sdr", _, _, _] or ["scene-vk", "measure", _, _]
+            or ["scene-gl", "verify", _, _] or ["scene-gl", "measure" or "missing-fence", _]))
+            throw new ArgumentException("scene-vk verify|sdr|measure shader-directory output [Observe.exe] or scene-gl verify|measure|missing-fence output [Observe.exe]");
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        string folder = Path.GetFullPath(args[3]);
+        int output = gl ? 2 : 3;
+        string folder = Path.GetFullPath(args[output]);
         if (Directory.Exists(folder)) throw new IOException("Use a new directory");
         Directory.CreateDirectory(folder);
         SDL_SetMainReady();
@@ -31,11 +34,19 @@ internal static unsafe class SceneProbe
         SDL_Window* window = null;
         try
         {
-            window = SDL_CreateWindow("KNE 5.3 Vulkan / C", 1280, 720, SDL_WindowFlags.SDL_WINDOW_VULKAN);
+            if (gl) ConfigureGl();
+            window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", 1280, 720,
+                gl ? SDL_WindowFlags.SDL_WINDOW_OPENGL : SDL_WindowFlags.SDL_WINDOW_VULKAN);
             Program.Require(window != null, "window");
-            Execute(window, args[1], args[2], folder, args.ElementAtOrDefault(4));
+            Execute(window, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
+            if (gl)
+            {
+                using var process = Process.GetCurrentProcess();
+                Console.WriteLine($"GL only, vulkan-1.dll loaded={process.Modules.Cast<ProcessModule>().Any(m => string.Equals(m.ModuleName, "vulkan-1.dll", StringComparison.OrdinalIgnoreCase))}");
+            }
             return 0;
         }
+        catch (NotSupportedException ex) { Console.Error.WriteLine(ex.Message); return 2; }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally
         {
@@ -44,17 +55,28 @@ internal static unsafe class SceneProbe
         }
     }
 
-    private static void Execute(SDL_Window* window, string mode, string shaders, string folder, string? observer)
+    private static void ConfigureGl()
+    {
+        Program.Require(SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
+            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
+            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, (int)SDL_GLProfile.SDL_GL_CONTEXT_PROFILE_CORE) &&
+            SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1), "GL profile");
+    }
+
+    private static void Execute(SDL_Window* window, string mode, string? shaders, string folder, string? observer)
     {
         bool verify = mode != "measure";
         float white = SDL_GetFloatProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
-        Console.WriteLine($"mode={mode} validation={verify} displayWhite={white}");
-        int labels = 0;
-        using var gpu = new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" ? 1 : white)
-        {
-            TextCommand = (_, _) => ++labels
-        };
-        if (gpu.Size.Width != 1280 || gpu.Size.Height != 720) throw new InvalidOperationException("Expected 1280x720 pixels");
+        int pixelWidth, pixelHeight;
+        Program.Require(SDL_GetWindowSizeInPixels(window, &pixelWidth, &pixelHeight), "client size");
+        int width = pixelWidth, height = pixelHeight;
+        if (width != 1280 || height != 720) throw new InvalidOperationException("Expected 1280x720 pixels");
+        var display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+        Program.Require(display != null, "current display");
+        float hz = display->refresh_rate;
+        Console.WriteLine($"desktop={display->w}x{display->h} refresh={hz} runtime={Environment.Version} SDL={SDL_GetVersion()}");
+        Console.WriteLine($"mode={mode} validation={verify && shaders != null} displayWhite={white}");
+        Console.WriteLine($"client={width}x{height} scale={SDL_GetWindowDisplayScale(window)} scene=C publication=1 time=0 warmup=30");
 
         var assets = new Dictionary<Asset, Pixels>();
         var images = SceneResources.Empty.Images.ToBuilder();
@@ -66,8 +88,22 @@ internal static unsafe class SceneProbe
             images.Add("game/" + id + ".png", new(id, rgba.Width, rgba.Height));
             assets.Add(new(id, 1), new((uint)rgba.Width, (uint)rgba.Height, rgba.Bytes));
         }
-        gpu.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders, "vert.spv")),
-            File.ReadAllBytes(Path.Combine(shaders, "frag.spv")), verify);
+        int labels = 0;
+        void ObserveText(Draw draw, Projection projection) => labels++;
+        using ISceneOutput gpu = shaders == null
+            ? new GlOutput(window, width, height) { TextCommand = ObserveText }
+            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" ? 1 : white) { TextCommand = ObserveText };
+        if (gpu is GlOutput gl)
+        {
+            gl.Initialize(assets, verify, mode == "missing-fence");
+            if (verify) SwitchWindows(gl);
+        }
+        else if (gpu is VulkanOutput vk)
+        {
+            if (vk.Size.Width != width || vk.Size.Height != height) throw new InvalidOperationException("swapchain size");
+            vk.Initialize(assets, File.ReadAllBytes(Path.Combine(shaders!, "vert.spv")),
+                File.ReadAllBytes(Path.Combine(shaders!, "frag.spv")), verify);
+        }
         var resources = SceneResources.Empty with { Revision = 1, Images = images.ToImmutable() };
         var json = Json("theme.json");
         var panel = json.GetProperty("dialogue");
@@ -82,11 +118,22 @@ internal static unsafe class SceneProbe
         var session = new SceneSession();
         session.ConfirmAsync(session.BeginSession(), 1, new("ru", 1280, 720), _ => Task.FromResult(snapshot)).GetAwaiter().GetResult();
         using var surface = new SceneSurface(session, gpu);
-        var watch = Stopwatch.StartNew();
+        // C is static. Fix animation time so all renderers receive identical frames.
         void DrawScene()
         {
             Pump();
-            var frame = surface.Prepare(new(1280, 720, 1, 1), watch.Elapsed, theme, resources)!;
+            var frame = surface.Prepare(new(1280, 720, 1, 1), TimeSpan.Zero, theme, resources)!;
+            if (frame.Id.Frame == 1)
+            {
+                // Preserve concrete paint types, including deferred text. A
+                // rendering comparison must reject different inputs first.
+                var commands = frame.Commands.Select(d => new { d.Bounds, d.Clip, Kind = d.Paint.GetType().Name, Paint = (object)d.Paint });
+                File.WriteAllBytes(Path.Combine(folder, "input.json"), JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    width, height, scale = SDL_GetWindowDisplayScale(window), white, hz, frame.Id, frame.Projection, frame.Time,
+                    commands, assets = assets.Select(pair => new { pair.Key, pair.Value.Width, pair.Value.Height, pair.Value.Rgba })
+                }));
+            }
             int before = labels;
             if (!surface.TryPresent(frame) || labels - before != 8) throw new InvalidOperationException("scene publication");
         }
@@ -135,7 +182,30 @@ internal static unsafe class SceneProbe
         });
     }
 
-    // The OpenGL control only clears the window. It does not interpret the scene.
+    private static void SwitchWindows(GlOutput primary)
+    {
+        bool rejected = Task.Run(() =>
+        {
+            try { primary.Show(false); return false; }
+            catch (InvalidOperationException ex) when (ex.Message == "GL owner thread") { return true; }
+        }).GetAwaiter().GetResult();
+        if (!rejected) throw new InvalidOperationException("GL accepted foreign thread");
+        Console.WriteLine("GL foreign thread rejected");
+        var other = SDL_CreateWindow("KNE GL context", 320, 180, SDL_WindowFlags.SDL_WINDOW_OPENGL);
+        Program.Require(other != null, "second window");
+        try
+        {
+            using var secondary = new GlOutput(other, 320, 180);
+            secondary.Show(true);
+            primary.Show(false);
+            secondary.Show(false);
+        }
+        finally { SDL_DestroyWindow(other); }
+        primary.Show(false);
+        Console.WriteLine("GL switch=second,primary,second,close,primary");
+    }
+
+    // The 5.3 OpenGL control only clears the window. It does not interpret the scene.
     internal static int GlReference(string[] args)
     {
         if (args is not [_, _, _]) throw new ArgumentException("ramp-gl directory Observe.exe");

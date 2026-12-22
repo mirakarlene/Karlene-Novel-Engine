@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using Kne.GraphicsPrototype.Drawing;
+using Silk.NET.OpenGL;
+using static SDL.SDL3;
+using static SDL.SDL_GLAttr;
+
+namespace Kne.GraphicsPrototype.WindowProbe;
+
+internal unsafe sealed partial class GlOutput : ISceneOutput
+{
+    // Resolve the complete set used by this path before uploading scene data.
+    // In particular a working clear is not evidence that FBOs or sync work.
+    private const string Required = """
+        glGetString glGetIntegerv glGetError glViewport glEnable glDisable glClearColor glClear
+        glBlendFunc glScissor glGenTextures glBindTexture glTexImage2D glTexParameteri glDeleteTextures
+        glGenFramebuffers glBindFramebuffer glFramebufferTexture2D glCheckFramebufferStatus
+        glBlitFramebuffer glDeleteFramebuffers glGenVertexArrays glBindVertexArray glDeleteVertexArrays
+        glCreateShader glShaderSource glCompileShader glGetShaderiv glGetShaderInfoLog glDeleteShader
+        glCreateProgram glAttachShader glLinkProgram glGetProgramiv glGetProgramInfoLog glUseProgram
+        glDeleteProgram glGetUniformLocation glUniform1i glUniform2f glUniform4f glDrawArrays
+        glFenceSync glClientWaitSync glDeleteSync glReadPixels
+        """;
+
+    private readonly Dictionary<Asset, uint> images = new();
+    private readonly nint[] pending = new nint[2];
+    private uint program, vao, framebuffer, target;
+    private int bounds, fill, stroke, style, slot;
+    internal Action<Draw, Projection>? TextCommand { get; init; }
+    public Action<byte[]>? Capture { get; set; }
+    public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
+
+    internal void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, bool diagnostic, bool denyFence)
+    {
+        Current();
+        var functions = Required.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var name in functions)
+        {
+            // Negative probe masks one symbol in this process only.
+            if ((denyFence && name == "glFenceSync") || SDL_GL_GetProcAddress(name) == 0)
+                throw new NotSupportedException($"GL missing function {name}");
+        }
+        int major = gl.GetInteger(GetPName.MajorVersion), minor = gl.GetInteger(GetPName.MinorVersion);
+        int profile = gl.GetInteger(GetPName.ContextProfileMask);
+        if (major < 3 || (major == 3 && minor < 3) || (profile & 1) == 0)
+            throw new NotSupportedException($"GL needs desktop 3.3 core, got {major}.{minor} mask={profile}");
+        string renderer = gl.GetStringS(StringName.Renderer);
+        if (new[] { "llvmpipe", "softpipe", "GDI Generic", "SwiftShader", "Microsoft Basic Render" }
+            .Any(name => renderer.Contains(name, StringComparison.OrdinalIgnoreCase)))
+            throw new NotSupportedException("Software GL: " + renderer);
+
+        static int Attribute(SDL.SDL_GLAttr attribute)
+        {
+            int value;
+            Program.Require(SDL_GL_GetAttribute(attribute, &value), attribute.ToString());
+            return value;
+        }
+
+        int r = Attribute(SDL_GL_RED_SIZE), g = Attribute(SDL_GL_GREEN_SIZE), b = Attribute(SDL_GL_BLUE_SIZE);
+        int a = Attribute(SDL_GL_ALPHA_SIZE), multi = Attribute(SDL_GL_MULTISAMPLEBUFFERS);
+        Console.WriteLine($"window rgba={r}/{g}/{b}/{a} msaaBuffers={multi}");
+        if (Math.Min(r, Math.Min(g, b)) < 8 || multi != 0 || Attribute(SDL_GL_DOUBLEBUFFER) != 1)
+            throw new NotSupportedException("GL needs double buffered RGB8 without MSAA");
+        int interval;
+        Program.Require(SDL_GL_SetSwapInterval(1), "GL swap interval");
+        Program.Require(SDL_GL_GetSwapInterval(&interval) && interval == 1, "GL swap interval readback");
+        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval={interval}");
+        if (gl.GetInteger(GetPName.MaxTextureSize) < Math.Max(width, height))
+            throw new NotSupportedException("GL texture size limit");
+
+        program = gl.CreateProgram();
+        Attach(ShaderType.VertexShader, "Scene.vert");
+        Attach(ShaderType.FragmentShader, "Scene.frag");
+        gl.LinkProgram(program);
+        gl.GetProgram(program, ProgramPropertyARB.LinkStatus, out int linked);
+        if (linked == 0) throw new InvalidOperationException("GL link: " + gl.GetProgramInfoLog(program));
+        gl.UseProgram(program);
+        bounds = Location("p.bounds");
+        fill = Location("p.fill");
+        stroke = Location("p.stroke");
+        style = Location("p.style");
+        gl.Uniform2(Location("p.viewport"), (float)width, (float)height);
+        gl.Uniform1(Location("source"), 0);
+        vao = gl.GenVertexArray();
+        gl.BindVertexArray(vao);
+
+        foreach (var (asset, pixels) in assets)
+        {
+            if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
+            fixed (byte* bytes = pixels.Rgba)
+                images.Add(asset, Texture(pixels.Width, pixels.Height, bytes));
+        }
+
+        // RGBA8 preserves the same SDR blend space and alpha as Vulkan even
+        // when the default window framebuffer has no alpha channel.
+        target = Texture((uint)width, (uint)height, null);
+        gl.BindTexture(TextureTarget.Texture2D, 0);
+        framebuffer = gl.GenFramebuffer();
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
+        gl.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment0, TextureTarget.Texture2D, target, 0);
+        var status = gl.CheckFramebufferStatus(FramebufferTarget.Framebuffer);
+        if (status != GLEnum.FramebufferComplete) throw new NotSupportedException($"GL RGBA8 FBO {status}");
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+        gl.Disable(EnableCap.FramebufferSrgb);
+        gl.Disable(EnableCap.Dither);
+        gl.Enable(EnableCap.Blend);
+        gl.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+        gl.Viewport(0, 0, (uint)width, (uint)height);
+        Check("setup");
+        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
+    }
+
+    private uint Texture(uint w, uint h, byte* bytes)
+    {
+        uint texture = gl.GenTexture();
+        gl.BindTexture(TextureTarget.Texture2D, texture);
+        gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba8, w, h, 0, PixelFormat.Rgba, PixelType.UnsignedByte, bytes);
+        gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+        gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+        gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+        gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        return texture;
+    }
+
+    private void Attach(ShaderType type, string file)
+    {
+        using var reader = new StreamReader(typeof(GlOutput).Assembly.GetManifestResourceStream(file)!);
+        if (reader.ReadLine() != "#version 450") throw new InvalidDataException(file);
+        uint shader = gl.CreateShader(type);
+        try
+        {
+            gl.ShaderSource(shader, "#version 330 core\n" + reader.ReadToEnd());
+            gl.CompileShader(shader);
+            gl.GetShader(shader, ShaderParameterName.CompileStatus, out int compiled);
+            if (compiled == 0) throw new InvalidOperationException($"{file}: {gl.GetShaderInfoLog(shader)}");
+            gl.AttachShader(program, shader);
+        }
+        finally { gl.DeleteShader(shader); }
+    }
+
+    private int Location(string name)
+    {
+        int location = gl.GetUniformLocation(program, name);
+        if (location < 0) throw new InvalidOperationException("GL uniform " + name);
+        return location;
+    }
+
+    private void Check(string operation)
+    {
+        var error = gl.GetError();
+        if (error != GLEnum.NoError) throw new InvalidOperationException($"GL {operation}: {error}");
+    }
+
+    public void Present(DrawingFrame frame)
+    {
+        Current();
+        long begin = Stopwatch.GetTimestamp();
+        // Limit outstanding GPU work to two frames. Swap flushes the fence
+        // on this same context. No global glFinish in the render loop.
+        if (pending[slot] != 0)
+        {
+            var result = gl.ClientWaitSync(pending[slot], 0u, 5_000_000_000);
+            if (result != GLEnum.AlreadySignaled && result != GLEnum.ConditionSatisfied)
+                throw new InvalidOperationException($"GL frame fence {result}");
+            gl.DeleteSync(pending[slot]);
+            pending[slot] = 0;
+        }
+        long waited = Stopwatch.GetTimestamp();
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
+        gl.ClearColor(0, 0, 0, 1);
+        gl.Clear(ClearBufferMask.ColorBufferBit);
+        gl.Enable(EnableCap.ScissorTest);
+        foreach (var draw in frame.Commands)
+        {
+            if (!SceneQuad.Project(draw, frame.Projection, (uint)width, (uint)height, TextCommand, out var q)) continue;
+            // Rectangles are top-left based. GL scissor uses the bottom edge.
+            gl.Scissor(q.X, height - q.Y - q.Height, (uint)q.Width, (uint)q.Height);
+            if (q.Texture is { } texture) gl.BindTexture(TextureTarget.Texture2D, images[texture]);
+            gl.Uniform4(bounds, q.Data.Bounds);
+            gl.Uniform4(fill, q.Data.Fill);
+            gl.Uniform4(stroke, q.Data.Stroke);
+            gl.Uniform4(style, q.Data.Style);
+            gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
+        }
+        gl.Disable(EnableCap.ScissorTest);
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, 0);
+        gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        if (Capture is { } capture)
+        {
+            // Read the back buffer after the blit so a flipped or skipped
+            // copy cannot pass on the strength of the offscreen FBO alone.
+            gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, 0);
+            // Read only in the verification run. Store the rows in the
+            // common top-down BGRA format used by the PNG comparator.
+            int stride = width * 4;
+            var bytes = new byte[stride * height];
+            fixed (byte* p = bytes)
+                gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Bgra, PixelType.UnsignedByte, p);
+            var result = new byte[bytes.Length];
+            for (int y = 0; y < height; y++)
+                Array.Copy(bytes, y * stride, result, (height - y - 1) * stride, stride);
+            capture(result);
+        }
+        pending[slot] = gl.FenceSync(SyncCondition.SyncGpuCommandsComplete, 0u);
+        if (pending[slot] == 0) throw new InvalidOperationException("GL fence");
+        slot ^= 1;
+        Check("render");
+        long submitted = Stopwatch.GetTimestamp();
+        Program.Require(SDL_GL_SwapWindow(window), "scene swap GL");
+        LastTicks = (waited - begin, 0, submitted - waited, Stopwatch.GetTimestamp() - submitted);
+    }
+
+    private void ReleaseScene()
+    {
+        foreach (var sync in pending) if (sync != 0) gl.DeleteSync(sync);
+        if (framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
+        if (target != 0) gl.DeleteTexture(target);
+        foreach (var texture in images.Values) gl.DeleteTexture(texture);
+        if (vao != 0) gl.DeleteVertexArray(vao);
+        if (program != 0) gl.DeleteProgram(program);
+    }
+}

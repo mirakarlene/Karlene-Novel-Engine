@@ -116,5 +116,3 @@ internal unsafe sealed partial class VulkanOutput
         finally { while (staging.TryPop(out var release)) release(); }
     }
 }
-
-internal sealed record Pixels(uint Width, uint Height, byte[] Rgba);
