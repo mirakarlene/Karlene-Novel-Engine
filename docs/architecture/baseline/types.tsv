@@ -986,7 +986,8 @@ Tests	Tests	KNE.Tests.Phase4.PluginBindingTests	Public	-	Phase4/PluginBindingTes
 Tests	Tests	KNE.Tests.Phase4.PluginPreflightTests	Public	-	Phase4/PluginPreflightTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
-Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	-	Phase4/PresentationTransport.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	yes	Phase4/PresentationTransport.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	yes	Phase5/GraphicsTransport.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewAdapterTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewGpuTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests	Public	-	Phase4/ReceiverTests.cs
@@ -997,6 +998,8 @@ Tests	Tests	KNE.Tests.Phase4.ShellPluginTests.Context	Private	-	Phase4/ShellPlug
 Tests	Tests	KNE.Tests.Phase4.ShellTrace	Internal	-	Phase4/ShellTrace.cs
 Tests	Tests	KNE.Tests.Phase4.TestSurface	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.WpfAdapterTests	Public	-	Phase4/WpfAdapterTests.cs
+Tests	Tests	KNE.Tests.Phase5.GraphicsSessionTests	Public	-	Phase5/GraphicsSessionTests.cs
+Tests	Tests	KNE.Tests.Phase5.GraphicsSessionTests.SessionTheoryAttribute	Private	-	Phase5/GraphicsSessionTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

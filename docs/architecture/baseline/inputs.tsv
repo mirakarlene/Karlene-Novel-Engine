@@ -360,6 +360,8 @@ Tests	Phase4/RoleCompositionTests.cs
 Tests	Phase4/ShellPluginTests.cs
 Tests	Phase4/ShellTrace.cs
 Tests	Phase4/WpfAdapterTests.cs
+Tests	Phase5/GraphicsSessionTests.cs
+Tests	Phase5/GraphicsTransport.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs

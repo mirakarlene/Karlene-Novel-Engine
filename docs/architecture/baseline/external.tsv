@@ -1809,6 +1809,13 @@ Tests	Phase4/WpfAdapterTests.cs	System.Runtime
 Tests	Phase4/WpfAdapterTests.cs	WindowsBase
 Tests	Phase4/WpfAdapterTests.cs	xunit.assert
 Tests	Phase4/WpfAdapterTests.cs	xunit.core
+Tests	Phase5/GraphicsSessionTests.cs	System.Runtime
+Tests	Phase5/GraphicsSessionTests.cs	xunit.core
+Tests	Phase5/GraphicsTransport.cs	System.Diagnostics.Process
+Tests	Phase5/GraphicsTransport.cs	System.Memory
+Tests	Phase5/GraphicsTransport.cs	System.Runtime
+Tests	Phase5/GraphicsTransport.cs	System.Text.Json
+Tests	Phase5/GraphicsTransport.cs	xunit.assert
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Core
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Wasapi
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.WinMM
