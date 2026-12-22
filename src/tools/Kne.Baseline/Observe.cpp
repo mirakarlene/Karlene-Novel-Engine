@@ -12,6 +12,7 @@
 #include <mutex>
 #include <filesystem>
 #include <memory>
+#include <string_view>
 
 using namespace winrt;
 using namespace winrt::Windows::Graphics::Capture;
@@ -26,6 +27,7 @@ struct Reader {
     com_ptr<ID3D11Texture2D> staging;
     std::mutex gate;
     std::ofstream out;
+    bool rgb = false;
     void read(Direct3D11CaptureFramePool const& frames) {
         std::scoped_lock lock(gate);
         auto frame = frames.TryGetNextFrame();
@@ -46,14 +48,19 @@ struct Reader {
         auto pixels = static_cast<unsigned char*>(data.pData);
         for (int i=0;i<8;i++) for (int c=0;c<3;c++)
             hash = (hash ^ pixels[i*data.RowPitch+c])*16777619u;
-        int red = pixels[2];
+        // The window probe compares solid clears across APIs. Preserve the
+        // original three-column motion trace unless explicitly asked for RGB.
+        int red = pixels[2], green = pixels[1], blue = pixels[0];
         context->Unmap(staging.get(),0);
-        out << frame.SystemRelativeTime().count() << ',' << hash << ',' << red << '\n';
+        out << frame.SystemRelativeTime().count() << ',' << hash << ',' << red;
+        if (rgb) out << ',' << green << ',' << blue;
+        out << '\n';
     }
 };
 
 int wmain(int argc, wchar_t** argv) try {
-    if (argc != 4) return 2;
+    bool rgb = argc == 5 && std::wstring_view(argv[4]) == L"--rgb";
+    if (argc != 4 && !rgb) return 2;
     auto hwnd = reinterpret_cast<HWND>(_wcstoui64(argv[1],nullptr,10));
     DWORD owner = 0;
     GetWindowThreadProcessId(hwnd,&owner);
@@ -62,7 +69,8 @@ int wmain(int argc, wchar_t** argv) try {
     auto folder = std::filesystem::path(argv[3]);
     auto r = std::make_shared<Reader>();
     r->out.open(folder/L"display.csv");
-    r->out << "time100ns,hash,red\n";
+    r->rgb = rgb;
+    r->out << (rgb ? "time100ns,hash,red,green,blue\n" : "time100ns,hash,red\n");
     check_hresult(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr,0,D3D11_SDK_VERSION,r->device.put(),nullptr,r->context.put()));
     D3D11_TEXTURE2D_DESC desc{1,8,1,1,DXGI_FORMAT_B8G8R8A8_UNORM,{1,0},D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0};
