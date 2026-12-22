@@ -1,0 +1,62 @@
+{
+  "mode": "gl",
+  "diagnostic": true,
+  "deliveries": [
+    {
+      "version": 1,
+      "command": "start",
+      "effects": "Clear",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 18,
+      "menu": false
+    },
+    {
+      "version": 2,
+      "command": "advance",
+      "effects": "None",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 125,
+      "previewMs": 375,
+      "commands": 19,
+      "menu": false
+    },
+    {
+      "version": 3,
+      "command": "advance",
+      "effects": "Clear",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 0,
+      "menu": true
+    }
+  ],
+  "Attempts": [
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    }
+  ],
+  "Created": {
+    "window": 2,
+    "context": 2,
+    "texture": 7
+  },
+  "Released": {
+    "texture": 7,
+    "context": 2,
+    "window": 2
+  },
+  "Balanced": true
+}

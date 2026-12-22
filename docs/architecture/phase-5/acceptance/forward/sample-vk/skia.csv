@@ -1,0 +1,3 @@
+frame,api,width,height,knownBytes
+1,vkCmdCopyBufferToImage,512,32,16384
+2,vkCmdCopyBufferToImage,496,35,17360
