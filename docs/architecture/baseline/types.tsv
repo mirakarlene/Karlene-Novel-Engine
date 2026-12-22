@@ -74,6 +74,7 @@ Editor+Player	Editor	KNE.EditorPromptWindow	Internal	-	Editor/Dialogs/EditorProm
 Editor+Player	Editor	KNE.EditorSelection	Public	-	Editor/Testing/EditorPreview.cs
 Editor+Player	Editor	KNE.EditorTheme	Public	-	Editor/Themes/EditorTheme.cs
 Editor+Player	Editor	KNE.EditorThemeOption	Public	-	Editor/Themes/EditorTheme.cs
+Editor+Player	Editor	KNE.EditorWindowFactory	Internal	-	Editor/Workspace/EditorWindowFactory.cs
 Editor+Player	Editor	KNE.GeneralSettingsEditor	Public	-	Editor/Workspace/GeneralSettingsEditor.cs
 Editor+Player	Editor	KNE.GraphPort	Internal	-	Editor/Script/ScriptEditor.Canvas.cs
 Editor+Player	Editor	KNE.GraphResizeThumb	Internal	-	Editor/Script/ScriptEditor.Canvas.cs
@@ -415,6 +416,7 @@ Editor+Player	Player	KNE.PlayerComposition.SessionInput	Private	-	Player/PlayerS
 Editor+Player	Player	KNE.PlayerManifest	Public	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.PlayerPluginBindings	Internal	-	Player/PlayerPluginBindings.cs
 Editor+Player	Player	KNE.PlayerSessions	Internal	-	Player/PlayerSessions.cs
+Editor+Player	Player	KNE.PlayerWindowFactory	Internal	-	Player/PlayerWindowFactory.cs
 Editor+Player	Player	KNE.RuntimeStartupLog	Internal	-	Player/RuntimeStartupLog.cs
 Editor+Player	Player	KNE.SceneSavePolicy	Internal	-	Player/SceneSavePolicy.cs
 Editor+Player	Player	KNE.SdlMixerTrack	Internal	yes	Player/SdlMixerTrack.cs
@@ -629,6 +631,7 @@ Editor+Player	Runtime	KNE.ProcessGameSession	Public	-	Runtime/Worker/ProcessGame
 Editor+Player	Runtime	KNE.ProjectAutosave	Internal	-	Runtime/State/GameRollbackHistory.cs
 Editor+Player	Runtime	KNE.ProjectProgramSource	Internal	-	Runtime/ProjectProgramSource.cs
 Editor+Player	Runtime	KNE.RemoteDebugConnection	Internal	-	Runtime/Debugging/RemoteDebugProtocol.cs
+Editor+Player	Runtime	KNE.RoleShell<T>	Internal	-	Runtime/Plugins/RoleShell.cs
 Editor+Player	Runtime	KNE.RuntimeDebugger	Public	-	Runtime/Debugging/RuntimeDebugger.cs
 Editor+Player	Runtime	KNE.SceneCompilationCache	Internal	-	Runtime/SceneCompilationCache.cs
 Editor+Player	Runtime	KNE.SceneCompilationCache.Entry	Private	-	Runtime/SceneCompilationCache.cs
@@ -983,13 +986,16 @@ Tests	Tests	KNE.Tests.Phase4.PluginBindingTests	Public	-	Phase4/PluginBindingTes
 Tests	Tests	KNE.Tests.Phase4.PluginPreflightTests	Public	-	Phase4/PluginPreflightTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	-	Phase4/PresentationTransport.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewAdapterTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewGpuTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests	Public	-	Phase4/ReceiverTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests.DelayedSession	Private	-	Phase4/ReceiverTests.cs
+Tests	Tests	KNE.Tests.Phase4.RoleCompositionTests	Public	-	Phase4/RoleCompositionTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests	Public	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellPluginTests.Context	Private	-	Phase4/ShellPluginTests.cs
 Tests	Tests	KNE.Tests.Phase4.ShellTrace	Internal	-	Phase4/ShellTrace.cs
+Tests	Tests	KNE.Tests.Phase4.TestSurface	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.WpfAdapterTests	Public	-	Phase4/WpfAdapterTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs

@@ -47,6 +47,7 @@ Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition.SessionInput
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerPluginBindings
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
+Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerWindowFactory
 Editor+Player	KNE.AnimatedBackground	Player	KNE.RuntimeStartupLog
 Editor+Player	KNE.AnimatedBackground	Player	KNE.SceneSavePolicy
 Editor+Player	KNE.AnimatedBackground	Player	KNE.StandalonePlayer
@@ -145,6 +146,8 @@ Editor+Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryPreferences
 Editor+Player	KNE.BlockLibraryPreferenceStore	Editor	KNE.BlockLibraryView
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules
 Scripting.Graph	KNE.CalculationRules	Scripting.Graph	KNE.CalculationRules.Parser
+Editor+Player	KNE.EditorWindowFactory	Editor	KNE.EditorWindowFactory
+Editor+Player	KNE.EditorWindowFactory	Editor	KNE.MainWindow
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.BracketRenderer
 Editor+Player	KNE.KrlCodeEditor	Language	KNE.KrlCodeEditor.SyntaxColors

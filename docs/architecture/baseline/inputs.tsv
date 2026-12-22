@@ -140,6 +140,7 @@ Editor+Player	Editor/Workspace/BreakWindowSurface.cs
 Editor+Player	Editor/Workspace/DistributedSettingsPanel.cs
 Editor+Player	Editor/Workspace/EditorHotkeys.cs
 Editor+Player	Editor/Workspace/EditorPluginBindings.cs
+Editor+Player	Editor/Workspace/EditorWindowFactory.cs
 Editor+Player	Editor/Workspace/GeneralSettingsEditor.cs
 Editor+Player	Editor/Workspace/HotkeySettingsWindow.cs
 Editor+Player	Editor/Workspace/MainWindow.ApplicationPlugins.cs
@@ -352,8 +353,10 @@ Tests	Phase4/PluginBindingTests.cs
 Tests	Phase4/PluginPreflightTests.cs
 Tests	Phase4/PresentationReceiver.cs
 Tests	Phase4/PresentationTests.cs
+Tests	Phase4/PresentationTransport.cs
 Tests	Phase4/PreviewAdapterTests.cs
 Tests	Phase4/ReceiverTests.cs
+Tests	Phase4/RoleCompositionTests.cs
 Tests	Phase4/ShellPluginTests.cs
 Tests	Phase4/ShellTrace.cs
 Tests	Phase4/WpfAdapterTests.cs
@@ -390,6 +393,7 @@ Editor+Player	Player/GameWindow.xaml.cs
 Editor+Player	Player/OpenAlTrack.cs
 Editor+Player	Player/PlayerPluginBindings.cs
 Editor+Player	Player/PlayerSessions.cs
+Editor+Player	Player/PlayerWindowFactory.cs
 Editor+Player	Player/RuntimeStartupLog.cs
 Editor+Player	Player/SceneSavePolicy.cs
 Editor+Player	Player/SdlMixerTrack.cs
@@ -550,6 +554,7 @@ Editor+Player	Runtime/Plugins/PluginPreflight.cs
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs
 Editor+Player	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime/Plugins/PluginTemplates.cs
+Editor+Player	Runtime/Plugins/RoleShell.cs
 Editor+Player	Runtime/ProjectProgramSource.cs
 Editor+Player	Runtime/SceneCompilationCache.cs
 Editor+Player	Runtime/ScriptCatalogInputs.cs

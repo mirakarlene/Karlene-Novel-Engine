@@ -1,9 +1,10 @@
 Build	Id	Size	Areas	SourceOwner	Source	Target	At
 KNE.Analysis	KNE.Analysis.AnalysisRules	5	KNE.Analysis	KNE.Analysis	KNE.Analysis.AnalysisRules	KNE.Analysis.AnalysisRules.GraphRules	AnalysisRules.Project.cs:111
-Editor+Player	KNE.AnimatedBackground	132	Analysis,Build,Editor,Graphics,Infrastructure,Language,Player,Projects,Rendering,Runtime	Projects	KNE.ProjectCompatibility	KNE.ScriptDocument	Projects/ProjectCompatibility.cs:94
+Editor+Player	KNE.AnimatedBackground	133	Analysis,Build,Editor,Graphics,Infrastructure,Language,Player,Projects,Rendering,Runtime	Projects	KNE.ProjectCompatibility	KNE.ScriptDocument	Projects/ProjectCompatibility.cs:94
 Editor+Player	KNE.BlockAccessibility	4	Editor	Editor	KNE.BlockAccessibility	KNE.CategoryIcon	Editor/Accessibility/BlockAccessibility.cs:63
 Editor+Player	KNE.BlockLibraryPreferenceStore	3	Editor	Editor	KNE.BlockLibraryPreferenceStore	KNE.BlockLibraryPreferences	Editor/Blocks/BlockLibraryPreferences.cs:52
 Scripting.Graph	KNE.CalculationRules	2	Scripting.Graph	Scripting.Graph	KNE.CalculationRules	KNE.CalculationRules.Parser	CalculationRules.cs:71
+Editor+Player	KNE.EditorWindowFactory	2	Editor	Editor	KNE.EditorWindowFactory	KNE.MainWindow	Editor/Workspace/EditorWindowFactory.cs:9
 Editor+Player	KNE.KrlCodeEditor	3	Language	Language	KNE.KrlCodeEditor	KNE.KrlCodeEditor.BracketRenderer	Language/KrlCodeEditor.cs:43
 Scripting.Lua	KNE.LuaBindings	2	Scripting.Lua	Scripting.Lua	KNE.LuaBindings	KNE.LuaMachine	LuaBindings.cs:15
 Scripting.Compiler	KNE.LuaCommentAnchors	3	Scripting.Compiler	Scripting.Compiler	KNE.LuaCommentAnchors	KNE.VisualLuaDraft<TNode>	LuaCommentAnchors.cs:12
