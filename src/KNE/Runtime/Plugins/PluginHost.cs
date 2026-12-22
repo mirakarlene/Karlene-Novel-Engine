@@ -14,6 +14,9 @@ internal sealed record ApplicationPluginLoad(bool Loaded, bool Blocked = false, 
 internal sealed class PluginHost : IDisposable
 {
     private CSharpPluginCompiler? compiler;
+    private Action<string, string>? loadWorkerModule;
+    private CancellationTokenSource? uiLifetime;
+    private bool disposed;
     private NLua.Lua? editorLua;
     private readonly List<LuaPluginSandbox> sandboxes = [];
     private readonly HashSet<string> managedSources = new(StringComparer.OrdinalIgnoreCase);
@@ -29,9 +32,11 @@ internal sealed class PluginHost : IDisposable
         policy.Restricted, PluginSandbox.IsRestricted(sandboxMode), disabledSources);
     internal PluginApi Api { get; }
     internal PluginHost(string directory, bool editor, object engine, string? sandboxMode = null,
-        IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null)
+        IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null,
+        Action<string, string>? loadWorkerModule = null)
     {
         this.sandboxMode = sandboxMode;
+        this.loadWorkerModule = loadWorkerModule;
         // Use the same validated policy for plugin loading and all Lua callbacks of this session.
         policy = loadedPolicy ?? ProjectSecuritySettings.Load(directory);
         Api = new(directory, editor, policy) { Engine = engine };
@@ -56,6 +61,18 @@ internal sealed class PluginHost : IDisposable
         }
         return paths;
     }
+    // The WPF hosts own a registration lifetime. Worker invocations instead
+    // use LuaRuntime's operation-scoped context and execution token.
+    internal void LoadUi(CancellationToken token, IEnumerable<string>? applicationPlugins,
+        bool includeProjectPlugins = true, bool deferOptIn = false, StartupTrace? trace = null)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (uiLifetime != null || role == PluginRole.Worker) throw new InvalidOperationException();
+        uiLifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var lifetime = uiLifetime.Token;
+        Load(() => new EditorPluginContext(Api, lifetime), lifetime, applicationPlugins, includeProjectPlugins, deferOptIn, trace);
+    }
+
     internal void Load(Func<IPluginContext> context, CancellationToken token = default,
         IEnumerable<string>? applicationPlugins = null, bool includeProjectPlugins = true, bool deferOptIn = false, StartupTrace? trace = null)
         => PluginFailure.Invoke(Api.ProjectDirectory, "Загрузка плагинов", () =>
@@ -66,6 +83,7 @@ internal sealed class PluginHost : IDisposable
     private void LoadCore(Func<IPluginContext> context, CancellationToken token,
         IEnumerable<string>? applicationPlugins, bool includeProjectPlugins, bool deferOptIn, StartupTrace? trace)
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
         if (!Preflight.Enabled)
         {
             foreach (var path in ApplicationPluginFiles.Normalize(applicationPlugins))
@@ -131,6 +149,7 @@ internal sealed class PluginHost : IDisposable
 
     internal bool LoadDeferred(string source, Func<IPluginContext> context, StartupTrace? trace = null)
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
         if (!deferred.TryGetValue(source, out var item)) return false;
         item.Failure?.Throw();
         if (item.Started) return true;
@@ -180,7 +199,7 @@ internal sealed class PluginHost : IDisposable
                 sandboxes.Add(sandbox);
                 sandbox.Load(code, diagnosticPath);
             }
-            else if (Api.Engine is LuaRuntime runtime) runtime.LoadLuaPluginManifest(diagnosticPath, code);
+            else if (loadWorkerModule != null) loadWorkerModule(diagnosticPath, code);
             else
             {
                 editorLua ??= new NLua.Lua(); editorLua.State.Encoding = System.Text.Encoding.UTF8;
@@ -195,23 +214,38 @@ internal sealed class PluginHost : IDisposable
         var invocation = context();
         try
         {
-            (compiler ??= new()).Execute(diagnosticPath, inspection.Code!, invocation, trace);
+            (compiler ??= new(Api)).Execute(diagnosticPath, inspection.Code!, invocation, trace);
         }
         finally { (invocation as IDisposable)?.Dispose(); }
     }
     internal void Execute(string path, string source, IPluginContext context, StartupTrace? trace = null) => PluginFailure.Invoke(path, "Выполнение C#", () =>
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
         if (PluginSandbox.IsRestricted(sandboxMode)) throw new InvalidOperationException("Для C# нужен доверенный режим.");
         policy.DemandCSharp();
         using var plugin = trace?.Stage("Плагин «" + Path.GetFileName(path) + "»");
-        Api.RegisterSource(path, plugin?.Children, () => (compiler ??= new()).Execute(path, source, context, plugin?.Children));
+        Api.RegisterSource(path, plugin?.Children, () => (compiler ??= new(Api)).Execute(path, source, context, plugin?.Children));
         return true;
     });
     public void Dispose()
     {
-        Api.Dispose(); compiler?.Dispose(); editorLua?.Dispose(); editorLua = null;
-        foreach (var sandbox in sandboxes) sandbox.Dispose();
-        sandboxes.Clear();
+        if (disposed) return;
+        disposed = true;
+        try { uiLifetime?.Cancel(); }
+        catch (AggregateException error) { EngineDiagnostics.Trace("Остановка плагинов", error.Message); }
+        uiLifetime?.Dispose();
+        uiLifetime = null;
+        loadWorkerModule = null;
+        // A failed deferred include may hold a plugin exception and its stack.
+        deferred.Clear();
+        try { Api.Dispose(); }
+        finally
+        {
+            compiler?.Dispose(); compiler = null;
+            editorLua?.Dispose(); editorLua = null;
+            foreach (var sandbox in sandboxes) sandbox.Dispose();
+            sandboxes.Clear();
+        }
     }
 }
 

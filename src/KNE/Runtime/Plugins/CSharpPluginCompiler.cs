@@ -18,18 +18,22 @@ using Microsoft.CodeAnalysis.Text;
 namespace KNE;
 
 /// <summary>Compiles project-owned C# source in memory, without invoking an installed SDK or writing executable files.</summary>
-internal sealed class CSharpPluginCompiler : IDisposable
+internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposable
 {
     private readonly Dictionary<string, CompiledPlugin> cache = new(StringComparer.Ordinal);
     private static readonly Lazy<MetadataReference[]> References = new(CreateReferences);
 
     public void Execute(string relativePath, string source, IPluginContext context, StartupTrace? trace = null)
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        context.CancellationToken.ThrowIfCancellationRequested();
         string key = relativePath + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
         if (!cache.TryGetValue(key, out var plugin))
         {
             plugin = Compile(relativePath, source, context.CancellationToken, trace);
             cache.Add(key, plugin);
+            // Register before Execute so a partial registration is also cleaned up.
+            if (owner != null && plugin.Instance is IDisposable resource) owner.Own(resource);
         }
         using var execute = trace?.Stage("Вызов IKnePlugin.Execute");
         var api = trace == null ? null : context.Api;
@@ -113,6 +117,7 @@ internal sealed class CSharpPluginCompiler : IDisposable
         var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             // Roslyn needs the defining assembly as well as the host's type forwarder.
             .Append(typeof(IKnePlugin).Assembly.Location)
+            .Append(typeof(PluginDescriptor).Assembly.Location)
             .Append(typeof(PathSafety).Assembly.Location)
             .Append(typeof(StoryAction).Assembly.Location)
             .Append(typeof(ResourcePaths).Assembly.Location)
@@ -144,9 +149,20 @@ internal sealed class CSharpPluginCompiler : IDisposable
         }
     }
 
+    private bool disposed;
     public void Dispose()
     {
-        foreach (var plugin in cache.Values) plugin.Context.Unload();
+        if (disposed) return;
+        disposed = true;
+        foreach (var plugin in cache.Values)
+        {
+            try
+            {
+                if (owner == null && plugin.Instance is IDisposable resource) resource.Dispose();
+            }
+            catch (Exception error) { EngineDiagnostics.Trace("Освобождение плагина", error.Message); }
+            finally { plugin.Context.Unload(); }
+        }
         cache.Clear();
     }
 

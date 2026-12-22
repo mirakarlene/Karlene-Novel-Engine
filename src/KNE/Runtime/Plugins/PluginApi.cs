@@ -277,7 +277,14 @@ public sealed class PluginApi : IDisposable
         return PluginDialogues.Apply(graph, format == null ? PluginDialogues.Import(data, extension) : format.Import(data));
     }
     /// <summary>Transfers disposal responsibility to this session.</summary><typeparam name="T">Disposable type.</typeparam><param name="resource">Owned resource.</param><returns>The same resource.</returns>
-    public T Own<T>(T resource) where T : IDisposable { Guard(); ArgumentNullException.ThrowIfNull(resource); resources.Add(resource); return resource; }
+    public T Own<T>(T resource) where T : IDisposable
+    {
+        Guard(); ArgumentNullException.ThrowIfNull(resource);
+        // Existing v1 plugins may already call Own(this) during Execute.
+        if (resource is not IKnePlugin || !resources.Any(item => ReferenceEquals(item, resource)))
+            resources.Add(resource);
+        return resource;
+    }
     /// <summary>Runs every registered validator on an independent graph copy.</summary><param name="graph">Draft to analyze.</param><returns>At most 1000 diagnostics per validator.</returns>
     public IEnumerable<PluginDiagnostic> Validate(VisualScript graph)
     {
