@@ -5,14 +5,25 @@ using Graphics.Abstractions;
 
 namespace Graphics.Backends;
 
-internal sealed record OutputLifetime(OutputMode Api, string LastStep, string? Adapter, Dictionary<string, int> Released);
+internal sealed record FailureDetail(string Stage, string Message);
+internal sealed record OutputLifetime(OutputMode Api, string LastStep, string? Adapter,
+    IReadOnlyList<FailureDetail> Failures, Dictionary<string, int> Created, Dictionary<string, int> Released);
 
-internal sealed class AllocationLog
+internal sealed class AllocationLog(AllocationLog? aggregate = null)
 {
     internal readonly List<OutputLifetime> Lifetimes = [];
     internal readonly Dictionary<string, int> Created = new(), Released = new();
-    internal void Add(string kind, int count = 1) => Created[kind] = Created.GetValueOrDefault(kind) + count;
-    internal void Remove(string kind, int count = 1) => Released[kind] = Released.GetValueOrDefault(kind) + count;
+    internal void Add(string kind, int count = 1)
+    {
+        Created[kind] = Created.GetValueOrDefault(kind) + count;
+        aggregate?.Add(kind, count);
+    }
+    internal void Remove(string kind, int count = 1)
+    {
+        if (count == 0) return;
+        Released[kind] = Released.GetValueOrDefault(kind) + count;
+        aggregate?.Remove(kind, count);
+    }
     internal bool Balanced => Created.Keys.Union(Released.Keys).All(k => Created.GetValueOrDefault(k) == Released.GetValueOrDefault(k));
 }
 
@@ -31,7 +42,13 @@ internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, O
     internal bool Validation => validation;
     internal bool ExactSize => exactSize;
     internal CaptureBuffer Buffer => buffer;
-    internal AllocationLog Log => log;
+    // Each concurrent window has its own ledger. A shared counter alone
+    // could conceal a leak in one client behind a double free in another.
+    internal AllocationLog Log { get; } = new(log);
+    private readonly List<FailureDetail> failures = [];
+    internal void Failed(Exception error) =>
+        failures.Add(new(error is OutputFault fault ? fault.Stage : Stage, error.Message));
+    internal void Complete() => log.Lifetimes.Add(new(api, Stage, Adapter, failures, Log.Created, Log.Released));
     internal string Stage { get; private set; } = "loader";
     internal bool Take(string name)
     {
@@ -45,13 +62,6 @@ internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, O
     {
         Stage = name;
         if (Take(name)) throw new OutputFault(name, "injected");
-        if (name == "submitted" && api == OutputMode.Vulkan && Take("device-lost"))
-            throw new OutputFault(name, "ErrorDeviceLost", OutputLoss.Device);
-        if (name is "acquire" or "present")
-        {
-            if (Take(name + "-outdated")) throw new OutputFault(name, "ErrorOutOfDateKhr", OutputLoss.Outdated);
-            if (Take(name + "-surface")) throw new OutputFault(name, "ErrorSurfaceLostKhr", OutputLoss.Surface);
-        }
     }
 }
 

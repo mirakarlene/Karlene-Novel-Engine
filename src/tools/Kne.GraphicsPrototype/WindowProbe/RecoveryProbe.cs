@@ -186,6 +186,7 @@ internal static unsafe partial class SceneProbe
                     RequirePixels(before, active.Pixels!);
                     if (i == 1) Save(folder, "restored", active.Pixels!);
                     results.Add(new { cycle = i, active.Api, firstSurface, frame = active.Last!.Id, active.View, active.Last.Time });
+                    if (scenario == "normal") VerifyMovement(active);
                     // Last live sample and post-close sample are distinct.
                     if (reuse && i == total) Measure(i);
                 }
@@ -212,6 +213,34 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder, "report.json"), json);
         Console.WriteLine(json);
         return log.Balanced && faults.Count == 0 ? status : 1;
+    }
+
+    // The WGC colour probe can repeat at an extremum. Independently check
+    // 60 different phases on the actual GPU target before desktop conversion.
+    // These synchronous captures are confined to the untimed normal case.
+    private static void VerifyMovement(RecoveryWindow output)
+    {
+        var strip = new Rect(0, 0, 64, 8);
+        var pixels = new byte[64 * 8 * 4];
+        int tick = 0;
+        foreach (var sample in Json("controls.json").GetProperty("movement").EnumerateArray())
+        {
+            var time = TimeSpan.FromMicroseconds(sample.GetProperty("timeUs").GetInt32());
+            int x = (int)Math.Round(time.TotalSeconds * 60);
+            CheckProbe(x == tick && x == sample.GetProperty("x").GetInt32(), "Incorrect movement phase");
+            var frame = new DrawingFrame(new(1, 1, 1, ++tick), new(0, 0, 1, 1), time,
+                FramePlan.Compose([
+                    new(strip, strip, new Rectangle(0xFF000000)),
+                    new(new(x, 0, 3, 8), strip, new Rectangle(0xFFFFFFFF))
+                ], ResourceTable.Empty)) { Width = 1280, Height = 720 };
+            output.Present(frame);
+            for (int row = 0; row < 8; row++)
+                output.Pixels!.AsSpan(row * 1280 * 4, 64 * 4).CopyTo(pixels.AsSpan(row * 64 * 4));
+            var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(pixels));
+            CheckProbe(digest == sample.GetProperty("digest").GetString(), $"Movement raster {x}");
+        }
+        CheckProbe(tick == 60, "Incomplete movement strip");
+        Console.WriteLine($"movement={tick} exact");
     }
 
     private static void RequirePixels(byte[] before, byte[] after)

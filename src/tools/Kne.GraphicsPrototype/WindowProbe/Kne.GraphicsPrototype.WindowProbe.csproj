@@ -15,15 +15,13 @@
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/*.png" Link="C/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/engine/theme.json" Link="C/theme.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../../docs/architecture/phase-5/references/C-1280/session.json" Link="C/session.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="ppy.SDL3-CS" />
-    <PackageReference Include="Silk.NET.OpenGL" />
     <PackageReference Include="Silk.NET.Vulkan" />
-    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" />
     <None Include="../../../../docs/architecture/phase-5/references/C-1280/session.json" Link="C/session.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-5/references/C-1280/scene.json" Link="C/scene.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/negative.kneshader" Link="C/negative.kneshader" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-6/references/1280/controls.json" Link="C/controls.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-5/references/Cmotion-1280/*.json" Link="Cmotion/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="HarfBuzzSharp" />
     <PackageReference Include="SkiaSharp" />

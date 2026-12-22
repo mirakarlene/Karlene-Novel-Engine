@@ -54,7 +54,8 @@ internal unsafe sealed class VulkanDevice : IDisposable
             var supported = extensions.Select(e => Marshal.PtrToStringUTF8((nint)e.ExtensionName)).ToHashSet();
             for (int i = 0; i < count; ++i)
                 if (!supported.Contains(Marshal.PtrToStringUTF8((nint)names[i]))) throw new NotSupportedException("SDL WSI extension");
-            if (white > 1 && !supported.Contains("VK_EXT_swapchain_colorspace"))
+            bool useColorSpace = white > 1 || request.EnableColorSpace;
+            if (useColorSpace && !supported.Contains("VK_EXT_swapchain_colorspace"))
                 throw new NotSupportedException("VK_EXT_swapchain_colorspace required for scRGB");
 
             var enabled = stackalloc byte*[(int)count + 4];
@@ -65,7 +66,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
             fixed (byte* maintenance = "VK_KHR_surface_maintenance1"u8)
             fixed (byte* layer = "VK_LAYER_KHRONOS_validation\0"u8)
             {
-                if (white > 1)
+                if (useColorSpace)
                 {
                     enabled[create.EnabledExtensionCount++] = color;
                 }
@@ -223,8 +224,11 @@ internal unsafe sealed class VulkanDevice : IDisposable
         }
     }
 
+    private bool disposed;
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         if (device.Handle != 0)
         {
             swap?.Dispose();

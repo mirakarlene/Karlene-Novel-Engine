@@ -41,7 +41,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     private const ulong Timeout = 5_000_000_000;
     internal SkiaLayer? Layer { get; init; }
     private VulkanSkia? bridge;
-    private bool Intermediate => LinearOutput || Layer != null;
+    private bool Intermediate => LinearOutput || Layer != null || request.ForceTarget;
     private bool LinearOutput => whiteLevel > 1;
     public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
     public Action<Draw, Projection>? TextCommand { get; init; }
@@ -57,11 +57,13 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
 
     public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
     {
+        CheckOwner();
         var (vert, frag) = shaders;
         bool diagnostic = request.Readback;
         Layout((uint)(assets.Count + slots.Length));
         vertex = Shader(vert);
         fragment = Shader(frag);
+        Sample("modules");
         foreach (var slot in slots)
         {
             var commands = new CommandPoolCreateInfo(StructureType.CommandPoolCreateInfo, queueFamilyIndex: family);
@@ -79,6 +81,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         }
         plan?.Step("assets");
         Upload(assets);
+        Sample("upload");
         fallback = textures.Values.First();
         // Keep device resources, the upload and command pools below the
         // checkpoint. Only extent-dependent objects are retired at resize.
@@ -103,8 +106,9 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     private void CreateTargets(bool diagnostic)
     {
         plan?.Step("targets");
-        scenePass = CreatePass(Sdr, vertex, fragment);
-        displayPass = LinearOutput ? CreatePass(Linear, vertex, fragment) : scenePass;
+        scenePass = CreatePass(Sdr);
+        displayPass = LinearOutput ? CreatePass(Linear) : scenePass;
+        if (!request.DeferredProgram) EnsurePrograms();
         readback = diagnostic ? Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases) : default;
         foreach (var slot in slots)
         {
@@ -125,8 +129,16 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         }
         outputs = images.Select((image, i) => new OutputImage(
             Frame(displayPass, View(image, LinearOutput ? Linear : Sdr)), finishedByImage[i])).ToArray();
+        Sample("targets");
+        if (Layer != null && request.DeferredText != true) EnsureText();
+    }
+
+    private void EnsureText()
+    {
+        if (bridge != null) return;
         plan?.Step("text");
-        if (Layer != null) bridge ??= new VulkanSkia(this);
+        bridge = new VulkanSkia(this);
+        Sample("skia");
     }
 
     private void ReleaseScene()
@@ -173,18 +185,37 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         }
     }
 
+    // Exercise the same result mapping as native failures. An injected loss
+    // must still drain the healthy test device before releasing its buffers.
+    private void CheckStage(string name)
+    {
+        if (plan == null) return;
+        plan.Step(name);
+        if (name == "submitted")
+        {
+            if (plan.Take("device-lost")) CheckResult(Result.ErrorDeviceLost, name);
+            return;
+        }
+        if (plan.Take(name + "-outdated")) CheckResult(Result.ErrorOutOfDateKhr, name);
+        if (plan.Take(name + "-surface")) CheckResult(Result.ErrorSurfaceLostKhr, name);
+    }
+
     public void Present(DrawingFrame frame)
     {
-        if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
+        CheckOwner();
         float effect = ControlPass.Mode(frame, Timing != null || plan != null);
         int split = Layer?.Split(frame) ?? frame.Commands.Length;
+        // Instantiate before acquiring an image so failed bootstrap cannot
+        // strand a semaphore or an in-progress command buffer.
+        EnsurePrograms();
+        if (split < frame.Commands.Length) EnsureText();
         var slot = slots[next];
         long begin = Stopwatch.GetTimestamp();
         Wait(slot);
         if (Timing != null) ReadTimer(slot);
         long waited = Stopwatch.GetTimestamp();
         uint index;
-        plan?.Step("acquire");
+        CheckStage("acquire");
         var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
         if (result == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
         else if (result == Result.Success && plan?.Take("acquire-suboptimal") == true)
@@ -267,13 +298,13 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var current = chain;
         var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
             swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
-        plan?.Step("submitted");
+        CheckStage("submitted");
         var status = swap.QueuePresent(presentation, &present);
         if (status == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
         else if (status == Result.Success && plan?.Take("present-suboptimal") == true)
             RefreshPending = true;
         else Check(status, "scene present");
-        plan?.Step("present");
+        CheckStage("present");
         LastTicks = (waited - begin, acquiredAt - waited, submitted - acquiredAt, Stopwatch.GetTimestamp() - submitted);
         next = (next + 1) % slots.Length;
         if (capture != null)

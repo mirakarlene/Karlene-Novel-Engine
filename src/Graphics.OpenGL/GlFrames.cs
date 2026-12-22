@@ -56,6 +56,29 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             throw new NotSupportedException("GL texture size limit");
 
         if (Timing != null) CreateTimers();
+        if (request.DeferredProgram) deferred = shaders;
+        else Compile(shaders);
+        plan?.Step("assets");
+        foreach (var (asset, pixels) in assets)
+        {
+            if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
+            fixed (byte* bytes = pixels.Rgba)
+                images.Add(asset, Texture(pixels.Width, pixels.Height, bytes));
+            Timing?.Uploaded(pixels);
+            if (images.Count == 1) Sample("texture-recorded");
+        }
+
+        Sample("upload");
+        CreateTarget();
+        Sample("targets");
+        if (Layer != null && request.DeferredText == false) EnsureText();
+        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
+    }
+
+    private ShaderPair? deferred;
+
+    private void Compile(ShaderPair shaders)
+    {
         program = gl.CreateProgram();
         Attach(ShaderType.VertexShader, shaders.Vertex);
         Attach(ShaderType.FragmentShader, shaders.Fragment);
@@ -72,17 +95,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         vao = gl.GenVertexArray();
         gl.BindVertexArray(vao);
 
-        plan?.Step("assets");
-        foreach (var (asset, pixels) in assets)
-        {
-            if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
-            fixed (byte* bytes = pixels.Rgba)
-                images.Add(asset, Texture(pixels.Width, pixels.Height, bytes));
-            Timing?.Uploaded(pixels);
-        }
-
-        CreateTarget();
-        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
+        Sample("pipelines");
     }
 
     private void CreateTarget()
@@ -157,6 +170,11 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
+        if (deferred != null)
+        {
+            Compile(deferred);
+            deferred = null;
+        }
         float effect = ControlPass.Mode(frame, Timing != null || plan != null);
         long begin = Stopwatch.GetTimestamp();
         // Limit outstanding GPU work to two frames. Swap flushes the fence

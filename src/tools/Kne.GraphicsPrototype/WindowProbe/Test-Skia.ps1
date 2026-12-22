@@ -88,6 +88,10 @@ foreach ($file in 'input.json','glyphs.json','controls.png','dialogue.png','typo
 }
 dotnet $probe compare "$root/vk" "$root/gl" "$root/diff" | Tee-Object "$root/diff.txt"
 if ($LASTEXITCODE) { throw 'GPU parity failed' }
+# Equal source pixels do not imply equal post-composition luminance.
+# Keep the separate SDR diagnostic even if its output misses the white level.
+& "$PSScriptRoot/Test-ColorRamp.ps1" -Root $root -Linear vk -Report ramp.csv
+
 $glyphs = Get-Content "$root/vk/glyphs.json" -Raw | ConvertFrom-Json
 if ('RightToLeft' -notin $glyphs.direction -or 'SEGUISYM.TTF' -notin $glyphs.file -or
     [string][char]0xfffd -notin $glyphs.value -or 2 -notin $glyphs.row) { throw 'Typography coverage' }

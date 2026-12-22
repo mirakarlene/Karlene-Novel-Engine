@@ -11,12 +11,13 @@ internal unsafe sealed partial class GlOutput
 {
     internal SkiaLayer? Layer { get; init; }
     private bool lost;
+    private GlTransfers? transfers;
     private GRGlInterface? functions;
     private GRContext? context2D;
     private GRBackendRenderTarget? borrowed;
     private SKSurface? surface;
 
-    private void PaintLayer(DrawingFrame frame, int split)
+    private void EnsureText()
     {
         if (context2D == null)
         {
@@ -24,10 +25,16 @@ internal unsafe sealed partial class GlOutput
             functions = GRGlInterface.CreateOpenGl(name =>
             {
                 var address = window.Resolve(name);
-                return Timing?.Trace.Gl(name, address) ?? address;
+                return Timing == null ? address : (transfers ??= new(Timing.Trace)).Gl(name, address);
             });
             context2D = GRContext.CreateGl(functions) ?? throw new NotSupportedException("Skia GL");
+            Sample("skia");
         }
+    }
+
+    private void PaintLayer(DrawingFrame frame, int split)
+    {
+        EnsureText();
         if (surface == null)
         {
             // GL_RGBA8, no MSAA or stencil. Ownership of the FBO and its
@@ -38,7 +45,7 @@ internal unsafe sealed partial class GlOutput
         }
 
         // Neither user of the context can rely on the other's state cache.
-        context2D.ResetContext((uint)0xffffffff);
+        context2D!.ResetContext((uint)0xffffffff);
         Layer!.Draw(context2D, surface!, frame, split);
         gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
         gl.Viewport(0, 0, (uint)width, (uint)height);

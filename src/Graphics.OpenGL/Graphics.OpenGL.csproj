@@ -11,4 +11,5 @@
     <PackageReference Include="SkiaSharp" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
+  <Import Project="../Graphics.Backends/Backend.Dependencies.targets" />
 </Project>

@@ -9,4 +9,5 @@
     <PackageReference Include="ppy.SDL3-CS" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
+  <Import Project="../Graphics.Backends/Backend.Dependencies.targets" />
 </Project>

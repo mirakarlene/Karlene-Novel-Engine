@@ -189,7 +189,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder, "input.json"), JsonSerializer.Serialize(inputs));
         File.WriteAllText(Path.Combine(folder, "session-report.json"), JsonSerializer.Serialize(new
         {
-            mode, diagnostic, deliveries, game.Attempts, log.Created, log.Released, log.Balanced
+            mode, diagnostic, deliveries, game.Attempts, log.Created, log.Released, log.Lifetimes, log.Balanced
         }, new JsonSerializerOptions { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } }));
     }
 

@@ -28,7 +28,11 @@ try {
     # Inject a forbidden project declaration and an actual local assembly
     # independently. A compiler failure alone does not prove the graph guard ran.
     $probe = "$out/Probe.targets"
-    foreach ($module in 'Graphics.Abstractions','KNE.Rendering') {
+    $backends = 'Graphics.Sdl','Graphics.Backends','Graphics.Vulkan','Graphics.OpenGL'
+    foreach ($module in @('Graphics.Abstractions','KNE.Rendering') + $backends) {
+        $guard = if ($module -in $backends) { 'KNE6201' } else { 'KNE6102' }
+        dotnet build "$module/$module.csproj" -c Release
+        if ($LASTEXITCODE) { throw "Module build failed: $module" }
         foreach ($kind in 'project','assembly') {
             $entry = if ($kind -eq 'project') {
                 '<ProjectReference Include="../KNE.Core/KNE.Core.csproj" ReferenceOutputAssembly="false" />'
@@ -38,7 +42,7 @@ try {
             "<Project><ItemGroup Condition=`"'`$(MSBuildProjectName)' == '$module'`">$entry</ItemGroup></Project>" | Set-Content $probe
             $log = "$out/$module-$kind.log"
             dotnet build "$module/$module.csproj" -c Release --no-restore "-p:CustomAfterMicrosoftCommonTargets=$probe" *> $log
-            if (!$LASTEXITCODE -or !(Select-String -Path $log -SimpleMatch 'KNE6102')) { throw "Guard failed: $log" }
+            if (!$LASTEXITCODE -or !(Select-String -Path $log -SimpleMatch $guard)) { throw "Guard failed: $log" }
             "Rejected $module / $kind"
         }
     }

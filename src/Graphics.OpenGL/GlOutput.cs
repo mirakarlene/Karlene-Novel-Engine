@@ -32,6 +32,7 @@ internal unsafe sealed partial class GlOutput : IOutput
         driver = new(window, plan);
         try
         {
+            Sample("device");
             plan?.Step("format");
             var (r, g, b, a, samples, twice) = window.Format();
             Console.WriteLine($"window rgba={r}/{g}/{b}/{a} msaaBuffers={(samples > 0 ? 1 : 0)}");
@@ -41,9 +42,12 @@ internal unsafe sealed partial class GlOutput : IOutput
             if (interval != 1) throw new NotSupportedException("GL swap interval");
             Info = new(OutputMode.OpenGL, driver.Adapter, width, height, $"RGBA{r}/{g}/{b}/{a}", 2,
                 samples, "interval=1", request.Scene ? "RGBA8" : "none", request.Scene ? pending.Length : 0);
+            Sample("chain");
         }
         catch { driver.Dispose(); throw; }
     }
+
+    private void Sample(string point) => request.Sample?.Invoke(point, null);
 
     private void Current()
     {
@@ -87,12 +91,15 @@ internal unsafe sealed partial class GlOutput : IOutput
         disposed = true;
         try
         {
-            if (!lost) Current();
-            ReleaseScene();
+            // Bind may itself detect a lost context. Still retire borrowed
+            // Skia wrappers and the diagnostic ledger before destroying it.
+            try { if (!lost) Current(); }
+            finally { ReleaseScene(); }
         }
         finally
         {
             driver.Dispose();
+            Sample("retired");
         }
     }
 }

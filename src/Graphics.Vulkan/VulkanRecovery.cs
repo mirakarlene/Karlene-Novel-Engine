@@ -11,7 +11,7 @@ internal unsafe sealed partial class VulkanOutput
     {
         if (w <= 0 || h <= 0) throw new ArgumentOutOfRangeException(nameof(w));
         uint width = (uint)w, height = (uint)h;
-        if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
+        CheckOwner();
         if (loss == OutputLoss.Device) throw new InvalidOperationException("Device must be replaced");
         plan?.Step("rebuild");
         Check(vk.DeviceWaitIdle(device), "retire surface");

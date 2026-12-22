@@ -7,14 +7,13 @@ using Kne.GraphicsPrototype.Adapter;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal sealed unsafe class RecoveryWindow : IFrameOutput
+internal sealed class RecoveryWindow : IFrameOutput
 {
     private SdlWindow window = null!;
     private readonly FaultPlan plan;
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
     private int labels;
-    private readonly Dictionary<string, int> releasedBefore;
     private bool closed;
     private readonly bool diagnostic;
     public OutputMode Api { get; }
@@ -28,7 +27,6 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)
     {
-        releasedBefore = new(plan.Log.Released);
         this.diagnostic = diagnostic;
         Api = api;
         this.plan = plan;
@@ -49,6 +47,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
         }
         catch (Exception ex)
         {
+            plan.Failed(ex);
             Dispose();
             // The input graph, snapshots and plugin descriptors have been
             // validated outside this factory. Do not retry application faults.
@@ -66,17 +65,23 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
         var (w, h) = window.Pixels();
         if (w == 0 || h == 0) return default;
         double scale = window.Scale;
-        Program.Require(scale > 0, "scale");
+        SdlVideo.Require(scale > 0, "scale");
         return new(w / scale, h / scale, scale, scale);
     }
 
     public void Verify(CancellationToken token)
     {
+        try { VerifyOutput(token); }
+        catch (OutputFault error) { plan.Failed(error); throw; }
+    }
+
+    private void VerifyOutput(CancellationToken token)
+    {
         plan.Step("control");
         token.ThrowIfCancellationRequested();
         // Exercise the real font bridge and a native present before any
         // session starts. Check both the ink and the clipped panel.
-        Present(TypographySample.Create());
+        DrawFrame(TypographySample.Create());
         var (w, h) = Size(View);
         if (w < 800 || h < 450 || Pixels == null || labels == 0 ||
             Pixels[(368 * w + 765) * 4 + 2] != 255)
@@ -92,6 +97,12 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     }
 
     public void Present(DrawingFrame frame)
+    {
+        try { DrawFrame(frame); }
+        catch (OutputFault error) { plan.Failed(error); throw; }
+    }
+
+    private void DrawFrame(DrawingFrame frame)
     {
         Pixels = null;
         try { gpu!.Present(frame); }
@@ -117,9 +128,12 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
                 throw new OutputFault("extent", "Could not restore the last client size");
             gpu!.Rebuild(w, h, loss);
         }
+        catch (OutputFault error) { plan.Failed(error); throw; }
         catch (Exception ex) when (ex is SdlFailure or NotSupportedException)
         {
-            throw new OutputFault("rebuild", ex.Message, cause: ex);
+            var error = new OutputFault("rebuild", ex.Message, cause: ex);
+            plan.Failed(error);
+            throw error;
         }
         View = view;
         Console.WriteLine($"rebuild={Api} reason={loss} pixels={w}x{h} dpi={view.DpiX*96}");
@@ -153,11 +167,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
                     plan.Log.Remove("window");
                     window = null!;
                 }
-                // A failed constructor may have released its own partial allocation.
-                // Report this attempt only, even when Auto reuses the process log.
-                var released = plan.Log.Released.ToDictionary(pair => pair.Key,
-                    pair => pair.Value - releasedBefore.GetValueOrDefault(pair.Key));
-                plan.Log.Lifetimes.Add(new(Api, plan.Stage, plan.Adapter, released));
+                plan.Complete();
             }
         }
     }

@@ -50,6 +50,20 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     }
 
     $report = Get-Content "$root/$id/report.json" -Raw | ConvertFrom-Json
+    foreach ($life in $report.Lifetimes) {
+        $keys = @($life.Created.psobject.Properties.Name) + @($life.Released.psobject.Properties.Name)
+        foreach ($key in $keys | Where-Object { $_ } | Sort-Object -Unique) {
+            if ([int]$life.Created.$key -ne [int]$life.Released.$key) { throw "$id leaked $key on $($life.Api)" }
+        }
+        if (!$life.LastStep -or (($life.Created.device -or $life.Created.texture) -and !$life.Adapter)) {
+            throw "$id incomplete lifetime"
+        }
+    }
+    if ($report.Lifetimes.Count -ne $order.Length) { throw "$id missing device history" }
+    if ($scenario.StartsWith('start-') -and $scenario.Substring(6) -notin $report.Lifetimes.Failures.Stage) {
+        throw "$id missing actual failure stage"
+    }
+    if ($scenario -eq 'normal' -and !$log.Contains('movement=60 exact')) { throw "$id missing movement check" }
     $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
     $selected = ($report.results | Select-Object -Last 1).Api
     $sessions = if ($long) { 90 } elseif ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
@@ -137,7 +151,7 @@ $results = & {
         Test-Case $api cycles ($one*20)
         Test-Case $api stress ($one*60)
     }
-    foreach ($step in 'loader','window','context','assets','targets','control','submitted','present','ready') {
+    foreach ($step in 'loader','window','context','format','assets','targets','control','submitted','present','ready') {
         Test-Case gl "start-$step" O 2
     }
     foreach ($step in 'acquire','present') {

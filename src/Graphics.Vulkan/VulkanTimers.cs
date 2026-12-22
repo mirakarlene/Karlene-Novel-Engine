@@ -31,6 +31,7 @@ internal unsafe sealed partial class VulkanOutput
 
     public void Drain()
     {
+        CheckOwner();
         foreach (var slot in slots) { Wait(slot); ReadTimer(slot); }
     }
 }

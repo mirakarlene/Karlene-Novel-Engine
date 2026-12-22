@@ -12,8 +12,11 @@ internal interface IOutput : IDisposable
     void TestSkia();
 }
 
+// Null selects the historical timing for this backend (eager Vulkan, lazy GL).
+// Explicit policies and intrusive samples are reserved for the cost probes.
 internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, bool Validation = false,
-    bool Readback = false, float White = 1, bool SampleColor = false, uint PreferredImages = 0, int Samples = 0)
+    bool Readback = false, float White = 1, bool SampleColor = false, uint PreferredImages = 0, int Samples = 0,
+    bool EnableColorSpace = false, bool DeferredProgram = false, bool? DeferredText = null, bool ForceTarget = false, Action<string, ulong?>? Sample = null)
 {
     internal void Validate()
     {

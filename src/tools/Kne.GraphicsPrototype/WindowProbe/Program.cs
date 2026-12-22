@@ -11,15 +11,13 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 internal static unsafe class Program
 {
-    internal static void Require(bool ok, string step)
-    {
-        if (!ok) throw new SdlFailure($"{step}: {SDL_GetError()}");
-    }
+    internal static void Require(bool ok, string step) => SdlVideo.Require(ok, step);
 
     internal static bool SampleColor { get; private set; }
 
     private static int Main(string[] args)
     {
+        if (args is ["cost", ..]) return SceneProbe.Cost(args);
         if (args is ["devices", ..]) return DeviceProbe.Run(args);
         if (args is ["sessions", ..]) return SceneProbe.Sessions(args);
         if (args is ["recover", ..]) return SceneProbe.Recovery(args);

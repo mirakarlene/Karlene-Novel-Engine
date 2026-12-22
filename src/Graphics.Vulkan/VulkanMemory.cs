@@ -10,6 +10,7 @@ namespace Graphics.Vulkan;
 
 internal unsafe sealed partial class VulkanOutput
 {
+    private ulong allocated;
     private readonly Stack<Action> releases = new();
 
     // Allocations and handles have different lifetimes. Bind first, then
@@ -22,7 +23,12 @@ internal unsafe sealed partial class VulkanOutput
             if ((req.MemoryTypeBits & (1u << i)) == 0 || (props.MemoryTypes[i].PropertyFlags & flags) != flags) continue;
             var alloc = new MemoryAllocateInfo(StructureType.MemoryAllocateInfo, allocationSize: req.Size, memoryTypeIndex: (uint)i);
             Check(vk.AllocateMemory(device, &alloc, null, out var memory), "allocate");
-            return (memory, () => vk.FreeMemory(device, memory, null));
+            allocated += req.Size;
+            return (memory, () =>
+            {
+                vk.FreeMemory(device, memory, null);
+                allocated -= req.Size;
+            });
         }
         throw new NotSupportedException($"memory {flags}");
     }
@@ -111,6 +117,7 @@ internal unsafe sealed partial class VulkanOutput
                     AccessFlags.TransferWriteBit, AccessFlags.ShaderReadBit, PipelineStageFlags.TransferBit, PipelineStageFlags.FragmentShaderBit);
                 Timing?.Uploaded(pixels);
                 textures.Add(asset, Bind(View(image, format)));
+                if (textures.Count == 1) Sample("texture-recorded");
             }
             Check(vk.EndCommandBuffer(cmd), "upload end");
             var submit = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);

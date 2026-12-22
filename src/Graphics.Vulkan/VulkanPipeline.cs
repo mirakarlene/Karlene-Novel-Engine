@@ -68,7 +68,7 @@ internal unsafe sealed partial class VulkanOutput
 
     private record struct Pass(RenderPass Render, Pipeline Pipeline);
 
-    private Pass CreatePass(Format format, ShaderModule vertex, ShaderModule fragment)
+    private Pass CreatePass(Format format)
     {
         var color = new AttachmentDescription(format: format, samples: SampleCountFlags.Count1Bit,
             loadOp: AttachmentLoadOp.Clear, storeOp: AttachmentStoreOp.Store, stencilLoadOp: AttachmentLoadOp.DontCare,
@@ -83,6 +83,21 @@ internal unsafe sealed partial class VulkanOutput
             subpassCount: 1, pSubpasses: &stage, dependencyCount: 1, pDependencies: &dependency);
         Check(vk.CreateRenderPass(device, &passInfo, null, out var render), "render pass");
         releases.Push(() => vk.DestroyRenderPass(device, render, null));
+        return new(render, default);
+    }
+
+    // Framebuffer creation needs the render pass, but the graphics pipeline
+    // can be prepared independently before the first acquire.
+    private void EnsurePrograms()
+    {
+        if (scenePass.Pipeline.Handle != 0) return;
+        scenePass = Compile(scenePass.Render);
+        displayPass = LinearOutput ? Compile(displayPass.Render) : scenePass;
+        Sample("pipelines");
+    }
+
+    private Pass Compile(RenderPass render)
+    {
         var inputs = new PipelineVertexInputStateCreateInfo(StructureType.PipelineVertexInputStateCreateInfo);
         var assembly = new PipelineInputAssemblyStateCreateInfo(StructureType.PipelineInputAssemblyStateCreateInfo,
             topology: PrimitiveTopology.TriangleStrip);

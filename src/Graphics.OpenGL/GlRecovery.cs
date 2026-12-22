@@ -19,8 +19,11 @@ internal unsafe sealed partial class GlOutput
         framebuffer = target = 0;
         width = w;
         height = h;
-        gl.UseProgram(program);
-        gl.Uniform2(Location("p.viewport"), (float)width, (float)height);
+        if (program != 0)
+        {
+            gl.UseProgram(program);
+            gl.Uniform2(Location("p.viewport"), (float)width, (float)height);
+        }
         CreateTarget();
         Info = Info with { Width = w, Height = h };
     }

@@ -34,6 +34,8 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private Fence acquired;
     private PixelSample? sample;
 
+    private void Sample(string point) => request.Sample?.Invoke(point, allocated);
+
     public SurfaceInfo Info { get; private set; } = null!;
 
     internal VulkanOutput(Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request,
@@ -48,7 +50,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         driver = new(window, request, plan);
         try
         {
+            Sample("device");
             CreateChain((uint)request.Width, (uint)request.Height, request.Scene, request.Readback);
+            Sample("chain");
             bool scene = request.Scene;
             if (scene) return;
 
@@ -88,7 +92,11 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         throw new OutputFault(operation, result.ToString(), loss);
     }
 
-    internal Extent2D Size => extent;
+    private void CheckOwner()
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
+    }
 
     private void CreateChain(uint width, uint height, bool scene, bool capture, Extent2D previous = default)
     {
@@ -173,6 +181,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
 
     public void Show(bool red)
     {
+        CheckOwner();
         // Acquire on a fence and finish the one clear before presentation.
         // No binary semaphore is recycled across pending presentations.
         const ulong timeout = 5_000_000_000;
@@ -208,6 +217,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         Check(vk.QueueSubmit(queue, 1, &submit, acquired), "submit");
         Check(vk.WaitForFences(device, 1, in acquired, true, timeout), "clear complete");
         Check(vk.ResetFences(device, 1, in acquired), "reset submit fence");
+        Sample("clear-before-present");
         if (sample != null)
         {
             sample.ReadAfterFence();
@@ -222,8 +232,11 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         Check(swap.QueuePresent(queue, &present), "present");
     }
 
-    public void TestSkia() =>
+    public void TestSkia()
+    {
+        CheckOwner();
         VulkanProbe.Vulkan(vk, instance.Handle, physical.Handle, device.Handle, queue.Handle, family);
+    }
 
     public void Dispose()
     {
@@ -240,5 +253,6 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             if (chain.Handle != 0) { swap!.DestroySwapchain(device, chain, null); plan?.Log.Remove("chain"); }
         }
         driver.Dispose();
+        Sample("retired");
     }
 }

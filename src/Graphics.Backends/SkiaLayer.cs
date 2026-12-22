@@ -6,14 +6,14 @@ using SkiaSharp;
 
 namespace Graphics.Backends;
 
-// This stage accepts one contiguous UI suffix. Reject interleaving instead
-// of moving labels past a later sprite or filter.
 internal interface ITextPainter
 {
     int Layouts { get; }
     void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint);
 }
 
+// This stage accepts one contiguous UI suffix. Reject interleaving instead
+// of moving labels past a later sprite or filter.
 internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection> observe) : IDisposable
 {
     private readonly SKPaint paint = new() { IsAntialias = true };

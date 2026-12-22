@@ -87,7 +87,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         SdlVideo.Require(handle != null, "window");
     }
 
-    internal SDL_Window* Handle
+    private SDL_Window* Handle
     {
         get
         {

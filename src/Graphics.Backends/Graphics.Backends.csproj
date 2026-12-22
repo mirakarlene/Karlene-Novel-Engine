@@ -2,7 +2,6 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Graphics.Abstractions/Graphics.Abstractions.csproj" />
@@ -11,4 +10,5 @@
     <InternalsVisibleTo Include="Graphics.Vulkan" />
     <InternalsVisibleTo Include="Graphics.OpenGL" />
   </ItemGroup>
+  <Import Project="../Graphics.Backends/Backend.Dependencies.targets" />
 </Project>
