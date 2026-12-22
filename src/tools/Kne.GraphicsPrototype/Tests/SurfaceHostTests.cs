@@ -198,6 +198,92 @@ public sealed class SurfaceHostTests
         Assert.Single(host.Attempts, a => a.Stage == "begin");
     }
 
+    [Theory]
+    [InlineData(OutputMode.Vulkan)]
+    [InlineData(OutputMode.Auto)]
+    public async Task RepeatedDeviceLossHasOneBudgetAcrossRestarts(OutputMode mode)
+    {
+        var stream = new SceneSession();
+        var targets = new List<Target>();
+        using var host = new SurfaceHost(stream, mode, (api, _) =>
+        {
+            var next = new Target(api);
+            targets.Add(next);
+            return next;
+        });
+        host.Open([]);
+        for (int i = 1; i <= 4; i++)
+        {
+            var generation = host.BeginSession();
+            await stream.ConfirmAsync(generation, 1, Area, _ => Task.FromResult(Input));
+            host.Draft = "draft";
+            host.Elapsed = TimeSpan.FromSeconds(i);
+            var prior = targets.Last();
+            Assert.Equal(OutputMode.Vulkan, prior.Api);
+            prior.RefreshPending = true;
+            Assert.True(host.Paint(Theme, Empty));
+            Assert.Equal(1, prior.Resizes);
+            prior.OnDraw = () => throw new OutputFault("submit", "lost");
+            if (i == 4 && mode == OutputMode.Vulkan)
+            {
+                Assert.Throws<OutputUnavailable>(() => host.Paint(Theme, Empty));
+                Assert.Throws<OutputUnavailable>(() => host.Open([]));
+                Assert.Null(host.Active);
+                Assert.Equal(4, targets.Count);
+            }
+            else
+            {
+                Assert.True(host.Paint(Theme, Empty));
+                var current = targets.Last();
+                Assert.Equal(i == 4 ? OutputMode.OpenGL : OutputMode.Vulkan, current.Api);
+                var frame = Assert.Single(current.Frames);
+                Assert.Equal(host.Elapsed, frame.Time);
+                Assert.Contains(frame.Commands, c => c.Paint is Text { Value: "draft" });
+            }
+            Assert.Equal(1, prior.Closed);
+            Assert.Equal(generation, stream.Current!.Generation);
+        }
+        Assert.Single(host.Attempts, a => a.Stage == "recovery-limit");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LastRetryCanRecoverAndCancellationStopsFurtherAttempts(bool cancel)
+    {
+        var stream = new SceneSession();
+        await stream.ConfirmAsync(stream.BeginSession(), 1, Area, _ => Task.FromResult(Input));
+        var targets = new List<Target>();
+        SurfaceHost? owner = null;
+        using var host = owner = new SurfaceHost(stream, OutputMode.Auto, (api, _) =>
+        {
+            var target = new Target(api);
+            targets.Add(target);
+            if (targets.Count == 1) target.OnDraw = () => throw new OutputFault("draw", "lost");
+            if (targets.Count is 2 or 3) target.OnVerify = () =>
+            {
+                if (cancel) owner!.RequestClose();
+                throw new OutputFault("verify", "lost");
+            };
+            return target;
+        });
+        host.Open([]);
+        if (cancel)
+        {
+            Assert.Throws<OperationCanceledException>(() => host.Paint(Theme, Empty));
+            Assert.Equal(2, targets.Count);
+            Assert.All(targets, t => Assert.Equal(1, t.Closed));
+        }
+        else
+        {
+            Assert.True(host.Paint(Theme, Empty));
+            Assert.Equal(4, targets.Count);
+            Assert.Single(targets.Last().Frames);
+            Assert.All(targets.Take(3), t => Assert.Equal(1, t.Closed));
+        }
+        Assert.All(targets, t => Assert.Equal(OutputMode.Vulkan, t.Api));
+    }
+
     [Fact]
     public async Task FailedRecoveryAndReserveStopWithoutNewTurn()
     {
@@ -214,7 +300,8 @@ public sealed class SurfaceHostTests
         host.Open([]);
         Assert.Throws<OutputUnavailable>(() => host.Paint(Theme, Empty));
         Assert.Null(host.Active);
-        Assert.Equal([OutputMode.Vulkan, OutputMode.Vulkan, OutputMode.OpenGL], targets.Select(t => t.Api).ToArray());
+        Assert.Equal([OutputMode.Vulkan, OutputMode.Vulkan, OutputMode.Vulkan, OutputMode.Vulkan, OutputMode.OpenGL],
+            targets.Select(t => t.Api).ToArray());
         Assert.All(targets, t => Assert.Equal(1, t.Closed));
         Assert.Equal(generation, session.Current!.Generation);
         Assert.Equal(1, session.Current.Version);

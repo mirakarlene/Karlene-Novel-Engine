@@ -3,9 +3,9 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [switch]$Isolated, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
-if ($Memory -and $ResizePairs) { throw 'Choose one measurement suite' }
+if (($Memory -and $ResizePairs) -or ($Isolated -and ($Memory -or $ResizePairs))) { throw 'Choose one measurement suite' }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
@@ -16,7 +16,7 @@ $probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dl
 # Only code 2 with matching attempt history is an expected rejection.
 function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
     $id = "$mode-$scenario$suffix"
-    $long = $scenario -in 'restart','surfaces','devices','exact'
+    $long = $scenario -in 'restart','surfaces','devices','exact','bounded'
     $measured = $long -or $scenario -eq 'stress'
     $limit = if ($long) { 300000 } else { 90000 }
     $info = [Diagnostics.ProcessStartInfo]::new((Get-Command dotnet).Source)
@@ -41,7 +41,13 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
         if ($code -ne $expected -or $log -match 'Validation (Error|Warning|Performance)|VUID-|SYNC-HAZARD') {
             throw "$id failed with $code, see $id.txt"
         }
-    } finally { $process.Dispose() }
+    } finally {
+        # ReadToEndAsync leaves the two redirected readers owned by the caller.
+        # Release their pipe handles before measuring the supervising process.
+        $process.StandardOutput.Dispose()
+        $process.StandardError.Dispose()
+        $process.Dispose()
+    }
 
     $report = Get-Content "$root/$id/report.json" -Raw | ConvertFrom-Json
     $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
@@ -73,6 +79,23 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
 
 $suffix = ''
 $results = & {
+    if ($Isolated) {
+        # The 5.8 transport starts a separate graphics client for each run.
+        # Measure the supervisor only after the pipes and process are closed.
+        $owner = [Diagnostics.Process]::GetCurrentProcess()
+        try {
+            foreach ($cycle in 1..90) {
+                $suffix = "-$cycle"
+                $test = Test-Case vk loss-device-lost VV
+                $owner.Refresh()
+                [pscustomobject]@{
+                    test=$test.test;attempts=$test.attempts;reads=$test.reads;balanced=$test.balanced
+                    handles=$owner.HandleCount;private=$owner.PrivateMemorySize64;ws=$owner.WorkingSet64
+                }
+            }
+        } finally { $owner.Dispose() }
+        return
+    }
     if ($ResizePairs) {
         # Run both orders in fresh processes. A device without maintenance1
         # can still render correctly. Report the actual number of chains.
@@ -107,7 +130,8 @@ $results = & {
         $one = if ($api -eq 'vk') { 'V' } else { 'O' }
         Test-Case $api normal $one
         Test-Case $api start-text $one 2
-        Test-Case $api exhaust ($one*2) 2
+        $failed = if ($api -eq 'vk') { 'VVVV' } else { 'OO' }
+        Test-Case $api exhaust $failed 2
         Test-Case $api resize $one
         Test-Case $api windows ($one*2)
         Test-Case $api cycles ($one*20)
@@ -121,10 +145,11 @@ $results = & {
     }
     Test-Case vk loss-device-lost VV
     Test-Case gl loss-context-lost OO
-    Test-Case auto resize-switch VVO
-    Test-Case auto switch VVO
+    Test-Case auto bounded VVVVO
+    Test-Case auto resize-switch VVVVO
+    Test-Case auto switch VVVVO
     Test-Case auto surface-switch VO
-    Test-Case auto exhaust VVO 2
+    Test-Case auto exhaust VVVVO 2
 }
 $results | Export-Csv "$root/summary.csv"
 "Checked $($results.Count) cases"

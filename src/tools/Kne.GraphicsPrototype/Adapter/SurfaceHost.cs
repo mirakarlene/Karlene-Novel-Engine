@@ -39,7 +39,11 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     private readonly CancellationTokenSource stop = new();
     private readonly List<Attempt> attempts = [];
     private SceneSurface? surface;
-    private bool closed, paused;
+    private bool closed, paused, stopped;
+    // Some native stacks retain process handles on every device creation.
+    // Charge successful replacements too, even across project restarts.
+    public const int VulkanRecoveryLimit = 3;
+    private int vulkanRecoveries;
     private long revision = -1;
     public IReadOnlyList<Attempt> Attempts => attempts;
     public IFrameOutput? Active { get; private set; }
@@ -50,6 +54,7 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     public void Open(IReadOnlyList<PluginDescriptor>? plugins)
     {
         ObjectDisposedException.ThrowIf(closed, this);
+        if (stopped) throw new OutputUnavailable(attempts.ToArray());
         if (Active != null) throw new InvalidOperationException("Already open");
         if (plugins == null || plugins.Any(p => p == null || p.Role is not (PluginRole.Player or PluginRole.Worker) ||
             !p.Supports(p.Role, PluginShell.Portable)))
@@ -139,17 +144,17 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         old?.Dispose();
     }
 
-    // Only one recovery attempt on the original API. Surface failures keep
-    // the device. Failure of that attempt can only go Vulkan -> GL in auto.
+    // A surface repair keeps the device. Full Vulkan recovery is bounded
+    // across the window's lifetime, not just within a single call to Paint.
     private void Recover(OutputFault fault, GameViewport view, Action replay)
     {
         var api = Current.Api;
         attempts.Add(new(api, fault.Stage, fault.Message));
         surface!.Dispose();
         surface = null;
-        try
+        if (fault.Loss != OutputLoss.Device)
         {
-            if (fault.Loss != OutputLoss.Device)
+            try
             {
                 attempts.Add(new(api, "rebuild-" + fault.Loss));
                 Current.Rebuild(view, fault.Loss);
@@ -157,17 +162,38 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
                 replay();
                 return;
             }
+            catch (OutputFault retry) { attempts.Add(new(api, retry.Stage, retry.Message)); }
             Detach();
-            if (TryOpen(api, restore: view)) { replay(); return; }
         }
-        catch (OutputFault retry) { attempts.Add(new(api, retry.Stage, retry.Message)); }
-        Detach();
+        else
+        {
+            Detach();
+            int remaining = api == OutputMode.Vulkan ? VulkanRecoveryLimit - vulkanRecoveries : 1;
+            while (remaining-- > 0)
+            {
+                stop.Token.ThrowIfCancellationRequested();
+                if (api == OutputMode.Vulkan) vulkanRecoveries++;
+                if (!TryOpen(api, restore: view)) continue;
+                try { replay(); return; }
+                catch (OutputFault retry)
+                {
+                    // Verification succeeded but the first real submission
+                    // failed. Retire this candidate before opening another.
+                    attempts.Add(new(api, retry.Stage, retry.Message));
+                    Detach();
+                }
+            }
+            if (api == OutputMode.Vulkan)
+                attempts.Add(new(api, "recovery-limit", $"Used {VulkanRecoveryLimit} device retries"));
+        }
+        stop.Token.ThrowIfCancellationRequested();
         if (mode == OutputMode.Auto && api == OutputMode.Vulkan && TryOpen(OutputMode.OpenGL, restore: view))
         {
             try { replay(); return; }
             catch (OutputFault reserve) { attempts.Add(new(OutputMode.OpenGL, reserve.Stage, reserve.Message)); }
             Detach();
         }
+        stopped = true;
         throw new OutputUnavailable(attempts.ToArray());
     }
 

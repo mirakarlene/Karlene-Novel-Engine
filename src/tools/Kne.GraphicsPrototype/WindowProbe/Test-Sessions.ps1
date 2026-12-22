@@ -27,7 +27,7 @@ try {
 foreach ($mode in 'vk','gl','auto','reserve') {
     $hostReport = Get-Content "$root/$mode/transport.json" -Raw | ConvertFrom-Json
     $gpu = Get-Content "$root/$mode/session-report.json" -Raw | ConvertFrom-Json
-    $expected = switch ($mode) { 'vk' { 'V' } 'gl' { 'O' } 'auto' { 'VVO' } 'reserve' { 'VO' } }
+    $expected = switch ($mode) { 'vk' { 'V' } 'gl' { 'O' } 'auto' { 'VVVVO' } 'reserve' { 'VO' } }
     $actual = ($gpu.Attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
     if ($actual -ne $expected -or !$gpu.Balanced -or $hostReport.commands -ne 3 -or
         $hostReport.workerCount -ne 1 -or !$hostReport.workerExited -or !$hostReport.clientExited -or

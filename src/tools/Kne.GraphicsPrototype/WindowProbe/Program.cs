@@ -28,6 +28,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["devices", ..]) return DeviceProbe.Run(args);
         if (args is ["sessions", ..]) return SceneProbe.Sessions(args);
         if (args is ["recover", ..]) return SceneProbe.Recovery(args);
         if (args is ["compare" or "compare-wpf" or "compare-sessions", ..])

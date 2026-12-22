@@ -155,7 +155,7 @@ internal static unsafe partial class SceneProbe
             if (version == 2 && mode == "auto")
             {
                 faults.Enqueue("Vulkan/submitted");
-                faults.Enqueue("Vulkan/text");
+                for (int i = 0; i < SurfaceHost.VulkanRecoveryLimit; i++) faults.Enqueue("Vulkan/text");
                 game.Paint(theme, resources);
                 main = (RecoveryWindow)game.Active!;
                 CheckProbe(main.Api == OutputMode.OpenGL && main.Pixels == null &&

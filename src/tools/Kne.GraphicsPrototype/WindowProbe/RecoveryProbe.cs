@@ -52,9 +52,9 @@ internal static unsafe partial class SceneProbe
             SDL_free(ids);
             displays = count;
             bool resizeSeries = scenario is "surfaces" or "exact";
-            bool reuse = scenario == "restart" || resizeSeries;
+            bool reuse = scenario is "restart" or "bounded" || resizeSeries;
             bool measure = reuse || scenario is "devices" or "stress";
-            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "exact" or "devices" => 90, _ => 1 };
+            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
             // The font collection lives with the host, not with a device or
             // process. Even a failed replacement cannot dispose borrowed glyphs.
             using var retainedText = reuse ? new SceneTypography(Fixture("scene.json"), folder) : null;
@@ -103,7 +103,19 @@ internal static unsafe partial class SceneProbe
                     var snapshot = session.Current;
                     var firstSurface = Current().Last!.Id.Surface;
                     int originalDraws = Current().Draws;
-                    if (resizeSeries)
+                    if (scenario == "bounded")
+                    {
+                        // Lose each successive Vulkan device, even though its
+                        // previous replay succeeded. Continue on the reserve.
+                        if (Current().Api == OutputMode.Vulkan)
+                        {
+                            faults.Enqueue("Vulkan/device-lost");
+                            owner.Paint(theme, resources);
+                        }
+                        CheckProbe(Current().Api == (i <= SurfaceHost.VulkanRecoveryLimit
+                            ? OutputMode.Vulkan : OutputMode.OpenGL), "Unexpected recovery limit");
+                    }
+                    else if (resizeSeries)
                     {
                         // Equal pixel counts isolate target reconstruction from
                         // resizing the managed diagnostic readback arrays.
@@ -119,7 +131,7 @@ internal static unsafe partial class SceneProbe
                         owner.Resize(1, changed, theme, resources);
                         var expected = Current().Pixels!.ToArray();
                         faults.Enqueue("Vulkan/submitted");
-                        faults.Enqueue("Vulkan/text");
+                        for (int j = 0; j < SurfaceHost.VulkanRecoveryLimit; j++) faults.Enqueue("Vulkan/text");
                         owner.Paint(theme, resources);
                         CheckProbe(Current().View == changed, "Lost extent across switch");
                         RequirePixels(expected, Current().Pixels!);
@@ -149,7 +161,8 @@ internal static unsafe partial class SceneProbe
                     else if (scenario == "switch" || scenario == "exhaust")
                     {
                         faults.Enqueue($"{first}/submitted");
-                        faults.Enqueue($"{first}/text");
+                        int failures = first == OutputMode.Vulkan ? SurfaceHost.VulkanRecoveryLimit : 1;
+                        for (int j = 0; j < failures; j++) faults.Enqueue($"{first}/text");
                         if (scenario == "exhaust" && mode == OutputMode.Auto) faults.Enqueue("OpenGL/ready");
                         owner.Paint(theme, resources);
                     }
