@@ -120,6 +120,7 @@ public partial class MainWindow
     private void ClearEditorTabs()
     {
         var editors = OpenEditors.ToArray();
+        editorBindings?.CloseTabs();
         DocumentTabs.Items.Clear();
         foreach (var debug in EditorWorkspace.Children.OfType<RemoteDebugView>().ToArray()) _ = debug.DisposeAsync();
         foreach (var view in EditorWorkspace.Children.OfType<FrameworkElement>().Where(view => view.Tag is PluginEditorTab or SceneNavigatorTab or RemoteDebugTab).ToArray()) EditorWorkspace.Children.Remove(view);

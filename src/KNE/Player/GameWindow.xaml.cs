@@ -861,7 +861,7 @@ public partial class GameWindow : Window
         // and Closed must both wait for the same cleanup, including candidates.
         var workers = sessions.DisposeAsync().AsTask();
         try { if (shaders != null) await shaders.DisposeAsync(); }
-        finally { await workers; }
+        finally { await Task.WhenAll(workers, pluginCleanup); }
     }
 
     private void QueueOutput(string text)
