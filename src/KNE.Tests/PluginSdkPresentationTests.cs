@@ -221,6 +221,9 @@ public sealed class PluginSdkPresentationTests
 
     internal sealed class ScreenSession(RuntimeWindowSettings settings) : IGameSession
     {
+        internal Func<PluginInput, CancellationToken, Task>? Notify { get; set; }
+        public Task NotifyPluginInputAsync(PluginInput input, CancellationToken token = default) =>
+            Notify?.Invoke(input, token) ?? Task.CompletedTask;
         public RuntimeWindowSettings WindowSettings => settings;
         public StoryFrame Story => StoryFrame.Empty;
         public SceneVisuals Visuals => SceneVisuals.Empty;

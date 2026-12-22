@@ -44,11 +44,13 @@ public sealed class ShellPluginTests
             var controls = new List<WeakReference>();
             var views = new List<WeakReference>();
             var owners = new List<WeakReference>();
+            var types = new List<WeakReference>();
+            var roots = new List<string> { "cycle\tcontexts\tstock\tviews\towners\tWpfTypeKeys" };
             for (int cycle = 1; cycle <= 10; cycle++)
             {
                 // The same plugin without its derived WPF view is the control.
                 controls.Add(ExecuteBinary(null, window, copy.Root, null, null));
-                references.Add(ExecuteBinary(cycle == 1 ? trace : null, window, copy.Root, views, owners));
+                references.Add(ExecuteBinary(cycle == 1 ? trace : null, window, copy.Root, views, owners, types));
                 if (cycle is 1 or 5 or 10)
                 {
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -57,21 +59,40 @@ public sealed class ShellPluginTests
                         GC.Collect();
                         GC.WaitForPendingFinalizers();
                     }
+                    if (Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") is { Length: > 0 })
+                        roots.Add($"{cycle}\t{references.Count(r => r.IsAlive)}\t{controls.Count(r => r.IsAlive)}\t{views.Count(r => r.IsAlive)}\t{owners.Count(r => r.IsAlive)}\t{CountWpfKeys(types)}");
                     trace.Record("unload", new { cycle, Contexts = references.Count(r => r.IsAlive),
                         WithoutCustomView = controls.Count(r => r.IsAlive), Views = views.Count(r => r.IsAlive),
                         Owners = owners.Count(r => r.IsAlive) });
                 }
+            }
+            if (Environment.GetEnvironmentVariable("KNE_PHASE4_TIMINGS") is { Length: > 0 } directory)
+            {
+                using var output = new StreamWriter(new FileStream(Path.Combine(directory, "plugin-roots.tsv"), FileMode.CreateNew));
+                foreach (var row in roots) output.WriteLine(row);
             }
         }
         finally { await window.CloseForProjectDeletionAsync(); }
         trace.Verify();
     });
 
+    // Optional .NET 11 diagnostic only. Inspect the existing keys after GC.
+    // Calling FromSystemType would itself register a type and invalidate the probe.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string CountWpfKeys(List<WeakReference> types)
+    {
+        var field = typeof(System.Windows.DependencyObjectType).GetField("DTypeFromCLRType",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        if (field?.GetValue(null) is not System.Collections.IDictionary entries) return "unknown";
+        return types.Count(reference => reference.Target is Type type && entries.Contains(type))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     // Keep delegates and WPF controls off the GC caller's stack. A DLL loaded
     // against another copy of IKnePlugin would fail the cast before execution.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference ExecuteBinary(ShellTrace? trace, GameWindow window, string root,
-        List<WeakReference>? views, List<WeakReference>? owners)
+        List<WeakReference>? views, List<WeakReference>? owners, List<WeakReference>? types = null)
     {
         var loader = new AssemblyLoadContext("shell-42cfe57", isCollectible: true);
         try
@@ -81,6 +102,7 @@ public sealed class ShellPluginTests
             Assert.Contains(assembly.GetReferencedAssemblies(), reference => reference.Name == "KNE");
             var plugin = Assert.IsAssignableFrom<IKnePlugin>(assembly.CreateInstance("LegacyShell"));
             Exercise(trace, window, root, plugin.Execute, views, owners, createView: views != null);
+            types?.Add(new WeakReference(assembly.GetType("LegacyShell+View", throwOnError: true)));
             return new WeakReference(loader);
         }
         finally { loader.Unload(); }

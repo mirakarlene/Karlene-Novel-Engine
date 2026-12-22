@@ -197,6 +197,14 @@ public sealed class PluginSdkIntegrationTests
                 var view = Assert.Single(workspace.Children.OfType<TextBlock>(), text => text.Tag is PluginEditorTab);
                 Assert.Equal("Инвентарь проекта", view.Text); Assert.Equal(Visibility.Visible, view.Visibility);
                 Assert.Equal(Visibility.Collapsed, editor.Visibility);
+                var surface = (FrameworkElement)window.Content;
+                foreach (var size in new[] { new Size(1500, 950), new Size(1100, 700) })
+                {
+                    surface.Measure(size);
+                    surface.Arrange(new Rect(size));
+                    Assert.True(view.DesiredSize.Width > 0 && view.ActualWidth >= view.DesiredSize.Width);
+                    Assert.True(view.DesiredSize.Height > 0 && view.ActualHeight >= view.DesiredSize.Height);
+                }
                 Click(((StackPanel)customTab.Header).Children.OfType<Button>().Single());
                 Assert.Single(tabs.Items); Assert.DoesNotContain(view, workspace.Children.OfType<UIElement>());
                 Assert.Equal(Visibility.Visible, editor.Visibility);

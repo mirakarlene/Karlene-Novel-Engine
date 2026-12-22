@@ -31,6 +31,8 @@ $required = @{
         'Phase4.PreviewAdapterTests'
         'Phase4.OverlayTests.E_ScreenOrder'
         'Phase4.ShellPluginTests.E_SourceAndBinary'
+        'Phase4.PluginBindingTests.'
+        'Phase4.PluginPreflightTests.'
         'Phase4.DivergenceTests.FirstDivergence'
         'PlayerSessionTests.'
         'Phase3.SessionTests.EmptyAnswerLimitIsExplicit'
