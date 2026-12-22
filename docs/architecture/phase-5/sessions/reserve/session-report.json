@@ -1,0 +1,80 @@
+{
+  "mode": "reserve",
+  "diagnostic": true,
+  "deliveries": [
+    {
+      "version": 1,
+      "command": "start",
+      "effects": "Clear",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 18,
+      "menu": false
+    },
+    {
+      "version": 2,
+      "command": "advance",
+      "effects": "None",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 125,
+      "previewMs": 375,
+      "commands": 19,
+      "menu": false
+    },
+    {
+      "version": 3,
+      "command": "advance",
+      "effects": "Clear",
+      "player": "OpenGL",
+      "preview": "OpenGL",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 0,
+      "menu": true
+    }
+  ],
+  "Attempts": [
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "text",
+      "Error": "injected"
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    }
+  ],
+  "Created": {
+    "window": 3,
+    "device": 1,
+    "queues": 1,
+    "chain": 1,
+    "image": 4,
+    "context": 2,
+    "texture": 7
+  },
+  "Released": {
+    "image": 4,
+    "chain": 1,
+    "queues": 1,
+    "device": 1,
+    "window": 3,
+    "texture": 7,
+    "context": 2
+  },
+  "Balanced": true
+}

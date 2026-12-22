@@ -1,0 +1,14 @@
+{"series":"base","test":"vk-devices","cycles":90,"reads":180,"created":{"window":180,"device":180,"queues":180,"chain":180,"image":720},"released":{"image":720,"chain":180,"queues":180,"device":180,"window":180},"balanced":true}
+{"series":"base","test":"gl-devices","cycles":90,"reads":180,"created":{"window":180,"context":180,"texture":540},"released":{"texture":540,"context":180,"window":180},"balanced":true}
+{"series":"memory","test":"vk-restart","cycles":90,"reads":180,"created":{"window":1,"device":1,"queues":1,"chain":1,"image":4},"released":{"image":4,"chain":1,"queues":1,"device":1,"window":1},"balanced":true}
+{"series":"memory","test":"vk-surfaces","cycles":90,"reads":180,"created":{"window":1,"device":1,"queues":1,"chain":181,"image":364},"released":{"image":364,"chain":181,"queues":1,"device":1,"window":1},"balanced":true}
+{"series":"memory","test":"vk-devices","cycles":90,"reads":180,"created":{"window":180,"device":180,"queues":180,"chain":180,"image":720},"released":{"image":720,"chain":180,"queues":180,"device":180,"window":180},"balanced":true}
+{"series":"memory","test":"gl-restart","cycles":90,"reads":180,"created":{"window":1,"context":1,"texture":3},"released":{"texture":3,"context":1,"window":1},"balanced":true}
+{"series":"memory","test":"gl-surfaces","cycles":90,"reads":180,"created":{"window":1,"context":1,"texture":183},"released":{"texture":183,"context":1,"window":1},"balanced":true}
+{"series":"memory","test":"gl-devices","cycles":90,"reads":180,"created":{"window":180,"context":180,"texture":540},"released":{"texture":540,"context":180,"window":180},"balanced":true}
+{"series":"final","test":"vk-restart","cycles":90,"reads":180,"created":{"window":1,"device":1,"queues":1,"chain":1,"image":4},"released":{"image":4,"chain":1,"queues":1,"device":1,"window":1},"balanced":true}
+{"series":"final","test":"vk-surfaces","cycles":90,"reads":180,"created":{"window":1,"device":1,"queues":1,"chain":181,"image":364},"released":{"image":364,"chain":181,"queues":1,"device":1,"window":1},"balanced":true}
+{"series":"final","test":"vk-devices","cycles":90,"reads":180,"created":{"window":180,"device":180,"queues":180,"chain":180,"image":720},"released":{"image":720,"chain":180,"queues":180,"device":180,"window":180},"balanced":true}
+{"series":"final","test":"gl-restart","cycles":90,"reads":180,"created":{"window":1,"context":1,"texture":3},"released":{"texture":3,"context":1,"window":1},"balanced":true}
+{"series":"final","test":"gl-surfaces","cycles":90,"reads":180,"created":{"window":1,"context":1,"texture":183},"released":{"texture":183,"context":1,"window":1},"balanced":true}
+{"series":"final","test":"gl-devices","cycles":90,"reads":180,"created":{"window":180,"context":180,"texture":540},"released":{"texture":540,"context":180,"window":180},"balanced":true}

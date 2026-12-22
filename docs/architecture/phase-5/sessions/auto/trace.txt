@@ -1,0 +1,16 @@
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+swap=960x540 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=960x540 dpi=144
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=15
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=15
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=4 primitives=23 layouts=15
+Skia native=119.0 submissions=2 primitives=9 layouts=15

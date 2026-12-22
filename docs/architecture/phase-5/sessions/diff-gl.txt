@@ -1,0 +1,6 @@
+dialogue pixels=921600 different=216 max=1 above1=0 firstMax=172,480
+effect pixels=921600 different=200 max=1 above1=0 firstMax=172,480
+menu pixels=921600 different=0 max=0 above1=0 firstMax=0,0
+preview-1 pixels=518400 different=1534 max=1 above1=0 firstMax=129,360
+preview-2 pixels=518400 different=1530 max=1 above1=0 firstMax=129,360
+preview-3 pixels=518400 different=0 max=0 above1=0 firstMax=0,0
