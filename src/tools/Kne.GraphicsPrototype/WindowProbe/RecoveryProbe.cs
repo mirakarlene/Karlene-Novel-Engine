@@ -51,15 +51,16 @@ internal static unsafe partial class SceneProbe
             var ids = SDL_GetDisplays(&count);
             SDL_free(ids);
             displays = count;
-            bool reuse = scenario is "restart" or "surfaces";
+            bool resizeSeries = scenario is "surfaces" or "exact";
+            bool reuse = scenario == "restart" || resizeSeries;
             bool measure = reuse || scenario is "devices" or "stress";
-            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "devices" => 90, _ => 1 };
+            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "exact" or "devices" => 90, _ => 1 };
             // The font collection lives with the host, not with a device or
             // process. Even a failed replacement cannot dispose borrowed glyphs.
             using var retainedText = reuse ? new SceneTypography(Fixture("scene.json"), folder) : null;
             var stream = new SceneSession();
             IFrameOutput Create(OutputMode api, CancellationToken token, SceneTypography typography) =>
-                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure), typography, shaders, assets, 1280, 720);
+                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact"), typography, shaders, assets, 1280, 720);
             using var retained = reuse ? new SurfaceHost(stream, mode, (api, token) => Create(api, token, retainedText!)) : null;
             retained?.Open([]);
             void Measure(int cycle)
@@ -102,12 +103,13 @@ internal static unsafe partial class SceneProbe
                     var snapshot = session.Current;
                     var firstSurface = Current().Last!.Id.Surface;
                     int originalDraws = Current().Draws;
-                    if (scenario == "surfaces")
+                    if (resizeSeries)
                     {
                         // Equal pixel counts isolate target reconstruction from
                         // resizing the managed diagnostic readback arrays.
                         var originalTarget = Current();
                         owner.Resize(i * 2, originalTarget.Resize(1200, 768), theme, resources);
+                        if (i == 1) WritePng(folder, "alternate", originalTarget.Pixels!, 1200, 768);
                         owner.Resize(i * 2 + 1, originalTarget.Resize(1280, 720), theme, resources);
                         CheckProbe(Current() == originalTarget && Current().Last!.Id.Surface != firstSurface, "Target churn");
                     }
@@ -224,7 +226,7 @@ internal static unsafe partial class SceneProbe
     {
         var target = (RecoveryWindow)owner.Active!;
         long seq = 0;
-        foreach (var (w,h) in new[] { (1920,1080), (1440,810), (1536,1152), (1024,768), (997,563), (0,0), (1280,720) })
+        foreach (var (w,h) in new[] { (1200,768), (1280,720), (1920,1080), (1440,810), (1536,1152), (1024,768), (997,563), (0,0), (1280,720) })
         {
             var view = target.Resize(w, h);
             bool updated = owner.Resize(++seq, view, theme, resources);

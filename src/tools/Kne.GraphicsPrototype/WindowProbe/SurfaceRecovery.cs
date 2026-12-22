@@ -26,9 +26,10 @@ internal sealed class CaptureBuffer
 }
 
 // One queue per test case. Never change process-wide loader settings.
-internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation)
+internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation, bool exactSize = false)
 {
     internal bool Validation => validation;
+    internal bool ExactSize => exactSize;
     internal CaptureBuffer Buffer => buffer;
     internal AllocationLog Log => log;
     internal string Stage { get; private set; } = "loader";
@@ -63,7 +64,19 @@ internal unsafe sealed partial class VulkanOutput
         plan?.Step("rebuild");
         Check(vk.DeviceWaitIdle(device), "retire surface");
         bridge?.ReleaseTargets();
-        while (releases.Count > deviceResources) releases.Pop()();
+        // A resize can keep the WSI images and their presentation semaphores.
+        // A fault at unchanged size, including OUT_OF_DATE, always retires them.
+        var previous = extent;
+        bool keep = loss == OutputLoss.Outdated && !RefreshPending && (width != extent.Width || height != extent.Height) &&
+            reusable && Fits(capacity, new(width, height));
+        int checkpoint = keep ? chainResources : deviceResources;
+        while (releases.Count > checkpoint) releases.Pop()();
+        if (keep)
+        {
+            extent = new(width, height);
+            CreateTargets(Capture != null);
+            return;
+        }
         swap!.DestroySwapchain(device, chain, null);
         plan?.Log.Remove("chain");
         chain = default;
@@ -81,8 +94,9 @@ internal unsafe sealed partial class VulkanOutput
         // Recreate baked viewports, framebuffers, completion semaphores
         // and borrowed targets. Rebind the existing descriptor slots only
         // after their previous submissions have retired.
-        CreateChain(width, height, true, true);
-        CreateTargets(true);
+        CreateChain(width, height, true, true, loss == OutputLoss.Surface ? default : previous);
+        CreateSignals();
+        CreateTargets(Capture != null);
         RefreshPending = false;
     }
 }

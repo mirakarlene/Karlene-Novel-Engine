@@ -60,17 +60,27 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             if (white > 1 && !supported.Contains("VK_EXT_swapchain_colorspace"))
                 throw new NotSupportedException("VK_EXT_swapchain_colorspace required for scRGB");
 
-            var enabled = stackalloc byte*[(int)count + 1];
+            var enabled = stackalloc byte*[(int)count + 4];
             for (int i = 0; i < count; ++i) enabled[i] = names[i];
             fixed (byte* color = "VK_EXT_swapchain_colorspace\0"u8)
+            fixed (byte* properties = "VK_KHR_get_physical_device_properties2"u8)
+            fixed (byte* capabilities = "VK_KHR_get_surface_capabilities2"u8)
+            fixed (byte* maintenance = "VK_KHR_surface_maintenance1"u8)
             fixed (byte* layer = "VK_LAYER_KHRONOS_validation\0"u8)
             {
                 if (white > 1)
                 {
-                    enabled[count] = color;
-                    create.PpEnabledExtensionNames = enabled;
-                    create.EnabledExtensionCount++;
+                    enabled[create.EnabledExtensionCount++] = color;
                 }
+                flexible = plan is { ExactSize: false } && supported.Contains("VK_KHR_get_physical_device_properties2") &&
+                    supported.Contains("VK_KHR_get_surface_capabilities2") && supported.Contains("VK_KHR_surface_maintenance1");
+                if (flexible)
+                {
+                    enabled[create.EnabledExtensionCount++] = properties;
+                    enabled[create.EnabledExtensionCount++] = capabilities;
+                    enabled[create.EnabledExtensionCount++] = maintenance;
+                }
+                create.PpEnabledExtensionNames = enabled;
                 var name = layer;
                 if (validation)
                 {
@@ -176,6 +186,8 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                 }
                 plan?.Step("queue");
                 physical = adapter;
+                flexible = flexible && list.Any(e => Marshal.PtrToStringUTF8((nint)e.ExtensionName) ==
+                    "VK_KHR_swapchain_maintenance1") && SupportsMaintenance();
                 family = graphics;
                 timestampBits = queues[graphics].TimestampValidBits;
                 timestampPeriod = props.Limits.TimestampPeriod;
@@ -199,13 +211,24 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         queues[1].QueueFamilyIndex = presentFamily;
         fixed (byte* name = "VK_KHR_swapchain\0"u8)
         {
-            var extension = name;
+            var extension = stackalloc byte*[2];
+            extension[0] = name;
             var create = new DeviceCreateInfo
             {
                 SType = StructureType.DeviceCreateInfo, PQueueCreateInfos = queues, QueueCreateInfoCount = family == presentFamily ? 1u : 2u,
-                PpEnabledExtensionNames = &extension, EnabledExtensionCount = 1
+                PpEnabledExtensionNames = extension, EnabledExtensionCount = 1
             };
-            Check(vk.CreateDevice(physical, &create, null, out device), "device with VK_KHR_swapchain");
+            fixed (byte* maintenance = "VK_KHR_swapchain_maintenance1"u8)
+            {
+                var feature = new PhysicalDeviceSwapchainMaintenance1FeaturesKHR(
+                    StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesKhr, swapchainMaintenance1: true);
+                if (flexible)
+                {
+                    extension[create.EnabledExtensionCount++] = maintenance;
+                    create.PNext = &feature;
+                }
+                Check(vk.CreateDevice(physical, &create, null, out device), "device with VK_KHR_swapchain");
+            }
             plan?.Log.Add("device");
             plan?.Log.Add("queues", family == presentFamily ? 1 : 2);
         }
@@ -214,7 +237,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         if (!vk.TryGetDeviceExtension(instance, device, out swap)) throw new NotSupportedException("swapchain functions");
     }
 
-    private void CreateChain(uint width, uint height, bool scene, bool capture)
+    private void CreateChain(uint width, uint height, bool scene, bool capture, Extent2D previous = default)
     {
         Check(wsi!.GetPhysicalDeviceSurfaceCapabilities(physical, surface, out var caps), "capabilities");
         var usage = ImageUsageFlags.ColorAttachmentBit;
@@ -262,13 +285,34 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             info.PQueueFamilyIndices = families;
             info.QueueFamilyIndexCount = 2;
         }
+        var scaling = new SwapchainPresentScalingCreateInfoKHR(StructureType.SwapchainPresentScalingCreateInfoKhr,
+            scalingBehavior: PresentScalingFlagsKHR.OneToOneBitKhr, presentGravityX: PresentGravityFlagsKHR.MinBitKhr,
+            presentGravityY: PresentGravityFlagsKHR.MinBitKhr);
+        reusable = false;
+        capacity = extent;
+        if (flexible && TryReserve(previous, out var larger))
+        {
+            capacity = larger;
+            info.ImageExtent = capacity;
+            info.PNext = &scaling;
+        }
         plan?.Step("swapchain");
-        Check(swap!.CreateSwapchain(device, &info, null, out chain), "swapchain");
+        var result = swap!.CreateSwapchain(device, &info, null, out chain);
+        if (reusable && result is Result.ErrorFeatureNotPresent or Result.ErrorInitializationFailed)
+        {
+            // The scaling hint is optional. Do not retry device or surface loss.
+            reusable = false;
+            info.PNext = null;
+            capacity = info.ImageExtent = extent;
+            result = swap.CreateSwapchain(device, &info, null, out chain);
+        }
+        if (result != Result.Success) chain = default;
+        Check(result, "swapchain");
         plan?.Log.Add("chain");
         Check(swap.GetSwapchainImages(device, chain, &n, null), "image count");
         images = new Image[n];
         fixed (Image* p = images) Check(swap.GetSwapchainImages(device, chain, &n, p), "images");
-        Console.WriteLine($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} FIFO images={n}");
+        Console.WriteLine($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} FIFO images={n} capacity={capacity.Width}x{capacity.Height}");
     }
 
     public void Show(bool red)

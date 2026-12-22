@@ -3,8 +3,9 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
+if ($Memory -and $ResizePairs) { throw 'Choose one measurement suite' }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
@@ -14,8 +15,8 @@ $probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dl
 # Separate processes make a native crash, timeout or wrong route a failure.
 # Only code 2 with matching attempt history is an expected rejection.
 function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
-    $id = "$mode-$scenario"
-    $long = $scenario -in 'restart','surfaces','devices'
+    $id = "$mode-$scenario$suffix"
+    $long = $scenario -in 'restart','surfaces','devices','exact'
     $measured = $long -or $scenario -eq 'stress'
     $limit = if ($long) { 300000 } else { 90000 }
     $info = [Diagnostics.ProcessStartInfo]::new((Get-Command dotnet).Source)
@@ -61,15 +62,33 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     if ($long) {
         $devices = [int]$report.Created.device + [int]$report.Created.context
         if ($devices -ne $order.Length -or $log -notmatch 'cycles=90 balanced=True' -or
-            ($scenario -eq 'surfaces' -and @($report.attempts | Where-Object Stage -eq 'rebuild-Outdated').Count -ne 180)) {
+            ($scenario -in 'surfaces','exact' -and @($report.attempts | Where-Object Stage -eq 'rebuild-Outdated').Count -ne 180)) {
             throw "$id unexpected device lifetime"
         }
     }
+    if ($scenario -eq 'exact' -and $report.Created.chain -ne 181) { throw "$id exact-size control" }
     Write-Host "$id passed"
-    [pscustomobject]@{test=$id;code=$code;attempts=$actual;selected=$selected;sessions=$report.sessions;reads=$report.reads;balanced=$report.Balanced}
+    [pscustomobject]@{test=$id;code=$code;attempts=$actual;selected=$selected;sessions=$report.sessions;reads=$report.reads;balanced=$report.Balanced;chains=$report.Created.chain}
 }
 
+$suffix = ''
 $results = & {
+    if ($ResizePairs) {
+        # Run both orders in fresh processes. A device without maintenance1
+        # can still render correctly. Report the actual number of chains.
+        foreach ($round in 1..4) {
+            $suffix = "-$round"
+            $series = if ($round % 2) { 'exact','surfaces' } else { 'surfaces','exact' }
+            foreach ($variant in $series) { Test-Case vk $variant V }
+            foreach ($image in 'alternate','restored') {
+                $reference = (Get-FileHash "$root/vk-exact$suffix/$image.png").Hash
+                if ((Get-FileHash "$root/vk-surfaces$suffix/$image.png").Hash -ne $reference) {
+                    throw "Mismatched $image capture, pair $round"
+                }
+            }
+        }
+        return
+    }
     if ($Memory) {
         foreach ($api in 'vk','gl') {
             $one = if ($api -eq 'vk') { 'V' } else { 'O' }
