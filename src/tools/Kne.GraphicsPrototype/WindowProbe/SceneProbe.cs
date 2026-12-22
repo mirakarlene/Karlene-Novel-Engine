@@ -20,6 +20,8 @@ internal static unsafe class SceneProbe
 
     internal static int Run(string[] args)
     {
+        bool text = args[0] is "text-vk" or "text-gl";
+        if (text) args[0] = "scene-" + args[0][5..];
         bool gl = args[0] == "scene-gl";
         if (args is not (["scene-vk", "verify" or "sdr", _, _, _] or ["scene-vk", "measure", _, _]
             or ["scene-gl", "verify", _, _] or ["scene-gl", "measure" or "missing-fence", _]))
@@ -38,7 +40,7 @@ internal static unsafe class SceneProbe
             window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", 1280, 720,
                 gl ? SDL_WindowFlags.SDL_WINDOW_OPENGL : SDL_WindowFlags.SDL_WINDOW_VULKAN);
             Program.Require(window != null, "window");
-            Execute(window, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
+            Execute(window, text, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
             if (gl)
             {
                 using var process = Process.GetCurrentProcess();
@@ -63,7 +65,7 @@ internal static unsafe class SceneProbe
             SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1), "GL profile");
     }
 
-    private static void Execute(SDL_Window* window, string mode, string? shaders, string folder, string? observer)
+    private static void Execute(SDL_Window* window, bool text, string mode, string? shaders, string folder, string? observer)
     {
         bool verify = mode != "measure";
         float white = SDL_GetFloatProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
@@ -90,9 +92,10 @@ internal static unsafe class SceneProbe
         }
         int labels = 0;
         void ObserveText(Draw draw, Projection projection) => labels++;
+        using var layer = text ? new SkiaLayer(Fixture("scene.json"), folder, ObserveText) : null;
         using ISceneOutput gpu = shaders == null
-            ? new GlOutput(window, width, height) { TextCommand = ObserveText }
-            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" ? 1 : white) { TextCommand = ObserveText };
+            ? new GlOutput(window, width, height) { TextCommand = ObserveText, Layer = layer }
+            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" ? 1 : white) { TextCommand = ObserveText, Layer = layer };
         if (gpu is GlOutput gl)
         {
             gl.Initialize(assets, verify, mode == "missing-fence");
@@ -159,7 +162,7 @@ internal static unsafe class SceneProbe
             $"{times[i]:F4},{Ms(s.Wait):F4},{Ms(s.Acquire):F4},{Ms(s.Submit):F4},{Ms(s.Present):F4}")
             .Prepend("total,fence,acquire,recordSubmit,present"));
         Array.Sort(times);
-        Console.WriteLine($"calls={times.Length} deferredText={labels} p50={times[times.Length/2-1]:F3} p95={times[(int)(.95*times.Length)-1]:F3} ms");
+        Console.WriteLine($"calls={times.Length} textCommands={labels} skia={text} p50={times[times.Length/2-1]:F3} p95={times[(int)(.95*times.Length)-1]:F3} ms");
         if (!verify) return;
 
         // An asymmetric frame tests the drawing target without any KNE layout.
@@ -175,11 +178,79 @@ internal static unsafe class SceneProbe
         gpu.Capture = data => Save(folder, "controls", data);
         gpu.Present(controls);
         gpu.Capture = null;
+        if (text)
+        {
+            // Exercise a fresh native frame after Skia, then resume the same
+            // publication. Both slots must reproduce the original pixels.
+            var original = surface.Prepare(new(1280, 720, 1, 1), TimeSpan.Zero, theme, resources)!;
+            VerifyTextFrames(gpu, folder, original);
+            VerifySensitivity(gpu, original);
+            if (gpu is GlOutput current) SwitchWindows(current);
+            gpu.Capture = data => Save(folder, "resumed", data);
+            DrawScene();
+            gpu.Capture = data => Save(folder, "other-slot", data);
+            DrawScene();
+            gpu.Capture = null;
+        }
         Ramp(window, folder, observer!, green =>
         {
             var commands = controls.Commands.SetItem(0, new(full, full, new Rectangle(0xFF0000FFu | (uint)green << 8)));
             gpu.Present(controls with { Commands = commands });
         });
+    }
+
+    private static void VerifySensitivity(ISceneOutput gpu, DrawingFrame frame)
+    {
+        // Vary one command at a time on the same backend. These deliberately
+        // incorrect frames never replace the reference or enter timing runs.
+        byte[] reference = [];
+        gpu.Capture = pixels => reference = pixels;
+        gpu.Present(frame);
+        if (reference.Length != 1280 * 720 * 4) throw new InvalidDataException("Control capture");
+
+        void Reject(string name, DrawingFrame variant)
+        {
+            int above = 0, maximum = 0;
+            gpu.Capture = pixels =>
+            {
+                for (int i = 0; i < reference.Length; i += 4)
+                {
+                    int delta = SceneComparison.Delta(reference, pixels, i);
+                    if (delta > 1) above++;
+                    maximum = Math.Max(maximum, delta);
+                }
+            };
+            gpu.Present(variant);
+            if (above == 0) throw new InvalidDataException($"Missed defect {name}");
+            Console.WriteLine($"rejected={name} above1={above} max={maximum}");
+        }
+
+        var commands = frame.Commands;
+        var actor = commands.Single(c => c.Paint is Image { Texture.Id: "actor" });
+        var dialogue = commands.Single(c => c.Paint is Text { Value: "Первый\nВторой" });
+        var reversed = ((Text)dialogue.Paint) with { Value = "Второй\nПервый" };
+        Reject("missing-actor", frame with { Commands = commands.Remove(actor) });
+        Reject("shift-2px", frame with { Commands = commands.Replace(actor,
+            actor with { Bounds = actor.Bounds with { X = actor.Bounds.X + 2 } }) });
+        Reject("reversed-lines", frame with { Commands = commands.Replace(dialogue, dialogue with { Paint = reversed }) });
+        gpu.Capture = null;
+    }
+
+    private static void VerifyTextFrames(ISceneOutput gpu, string folder, DrawingFrame frame)
+    {
+        var stage = Json("scene.json").GetProperty("frames")[0].GetProperty("stageInClient");
+        double left = stage[0].GetDouble(), top = stage[1].GetDouble();
+        var projection = new Projection(left, top, (stage[2].GetDouble() - left) / 1280,
+            (stage[3].GetDouble() - top) / 720);
+        gpu.Capture = data => Save(folder, "projected", data);
+        gpu.Present(frame with { Projection = projection });
+
+        // Pure drawing commands. No session, project assets or WPF objects
+        // are needed to lay out the mixed-script and clipping sample.
+        var sample = TypographySample.Create();
+        gpu.Capture = data => Save(folder, "typography", data);
+        gpu.Present(sample);
+        gpu.Capture = null;
     }
 
     private static void SwitchWindows(GlOutput primary)
@@ -299,7 +370,7 @@ internal static unsafe class SceneProbe
             Check(1279, 696, 0x800000);
             Check(640, 719, 0x80207f);
         }
-        else
+        else if (name is "dialogue" or "resumed")
         {
             // C has a 4x4 gradient, a transparent orange actor starting
             // at y=400 and a panel of color ED21162F covering both layers.
@@ -315,8 +386,38 @@ internal static unsafe class SceneProbe
             Check(640, 699, 0x8e60b5);
             Check(640, 700, 0x455264);
         }
+        if (name is "resumed" or "other-slot")
+        {
+            // Comparing the APIs alone could miss the same absent text on
+            // both. Require ink inside each recorded line, away from borders.
+            foreach (var (top, bottom) in new[] { (505, 531), (542, 579), (579, 617) })
+            {
+                int ink = 0;
+                for (int y = top; y < bottom; y++)
+                    for (int x = 185; x < 320; x++)
+                        if (bgra[(y * 1280 + x) * 4 + 2] > 150) ink++;
+                if (ink < 100) throw new InvalidDataException($"Missing text at {top}");
+            }
+        }
+        int width = 1280, height = 720;
+        if (name == "projected")
+        {
+            // Same client bounds as the WPF PNG, no resampling. Only the
+            // diagnostic copy removes the unused right and bottom margins.
+            var frame = Json("scene.json").GetProperty("frames")[0];
+            width = frame.GetProperty("PixelWidth").GetInt32();
+            height = frame.GetProperty("PixelHeight").GetInt32();
+            if (width > 1280 || height > 720) throw new InvalidDataException("WPF extent");
+            for (int y = 0; y < height; y++)
+                Array.Copy(bgra, y * 1280 * 4, bgra, y * width * 4, width * 4);
+        }
+        else if (name == "typography")
+        {
+            Check(740, 410, 0x181228);
+            Check(765, 368, 0xffc465);
+        }
         Console.WriteLine($"{name} samples=ok");
-        using var image = SKImage.FromPixelCopy(new SKImageInfo(1280, 720, SKColorType.Bgra8888, SKAlphaType.Premul), bgra);
+        using var image = SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul), bgra);
         using var stream = File.Create(Path.Combine(folder, name + ".png"));
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
         encoded.SaveTo(stream);

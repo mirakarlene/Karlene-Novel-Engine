@@ -26,9 +26,19 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
-        if (args is ["compare", ..]) return SceneComparison.Compare(args);
+        if (args is ["compare" or "compare-wpf", ..])
+        {
+            // Reserve exit 1 for a measured pixel difference. Bad inputs
+            // must not be reported as a successful WPF audit with warnings.
+            try { return SceneComparison.Compare(args); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 2;
+            }
+        }
         if (args is ["ramp-gl", ..]) return SceneProbe.GlReference(args);
-        if (args is ["scene-vk" or "scene-gl", ..]) return SceneProbe.Run(args);
+        if (args is ["scene-vk" or "scene-gl" or "text-gl" or "text-vk", ..]) return SceneProbe.Run(args);
         if (args is [_, _, _, "--sample"])
         {
             SampleColor = true;

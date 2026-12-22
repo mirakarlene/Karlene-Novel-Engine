@@ -35,7 +35,8 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     internal void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, bool diagnostic, bool denyFence)
     {
         Current();
-        var functions = Required.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        const string interop = " glColorMask glBlendEquation glActiveTexture glBindSampler glFinish";
+        var functions = (Layer == null ? Required : Required + interop).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         foreach (var name in functions)
         {
             // Negative probe masks one symbol in this process only.
@@ -150,6 +151,11 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     private void Check(string operation)
     {
         var error = gl.GetError();
+        if ((uint)error == 0x0507) // GL_CONTEXT_LOST
+        {
+            lost = true;
+            context2D?.AbandonContext(false);
+        }
         if (error != GLEnum.NoError) throw new InvalidOperationException($"GL {operation}: {error}");
     }
 
@@ -172,7 +178,8 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.ClearColor(0, 0, 0, 1);
         gl.Clear(ClearBufferMask.ColorBufferBit);
         gl.Enable(EnableCap.ScissorTest);
-        foreach (var draw in frame.Commands)
+        int split = Layer?.Split(frame) ?? frame.Commands.Length;
+        foreach (var draw in frame.Commands.AsSpan(0, split))
         {
             if (!SceneQuad.Project(draw, frame.Projection, (uint)width, (uint)height, TextCommand, out var q)) continue;
             // Rectangles are top-left based. GL scissor uses the bottom edge.
@@ -185,6 +192,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
         }
         gl.Disable(EnableCap.ScissorTest);
+        if (split < frame.Commands.Length) PaintLayer(frame, split);
         gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, 0);
         gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
         if (Capture is { } capture)
@@ -214,6 +222,8 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
 
     private void ReleaseScene()
     {
+        ReleaseSkia();
+        if (lost) return;
         foreach (var sync in pending) if (sync != 0) gl.DeleteSync(sync);
         if (framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
         if (target != 0) gl.DeleteTexture(target);

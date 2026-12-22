@@ -43,7 +43,10 @@ internal unsafe sealed partial class VulkanOutput
     }
 
     private static ImageSubresourceRange Color => new(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
-    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage)
+    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage) =>
+        CreateImage(size, format, usage, out _);
+
+    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage, out SkiaSharp.GRVkAlloc allocation)
     {
         var info = new ImageCreateInfo(StructureType.ImageCreateInfo, imageType: ImageType.Type2D, format: format,
             extent: new(size.Width, size.Height, 1), mipLevels: 1, arrayLayers: 1, samples: SampleCountFlags.Count1Bit,
@@ -55,6 +58,7 @@ internal unsafe sealed partial class VulkanOutput
             var (memory, release) = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
             releases.Push(release);
             Check(vk.BindImageMemory(device, image, memory, 0), "image memory");
+            allocation = new() { Memory = memory.Handle, Size = req.Size };
             return image;
         }
         finally { releases.Push(() => vk.DestroyImage(device, image, null)); }

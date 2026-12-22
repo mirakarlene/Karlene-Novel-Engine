@@ -148,7 +148,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
                     const FormatFeatureFlags sampling = FormatFeatureFlags.SampledImageBit | FormatFeatureFlags.SampledImageFilterLinearBit;
                     if ((texture.OptimalTilingFeatures & sampling) != sampling) continue;
                     vk.GetPhysicalDeviceFormatProperties(adapter, Sdr, out var sdr);
-                    var required = FormatFeatureFlags.ColorAttachmentBlendBit | (LinearOutput ? sampling : 0);
+                    var required = FormatFeatureFlags.ColorAttachmentBlendBit | (Intermediate ? sampling : 0);
                     if ((sdr.OptimalTilingFeatures & required) != required) continue;
                     vk.GetPhysicalDeviceFormatProperties(adapter, Linear, out var linear);
                     if (LinearOutput && (linear.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBlendBit) == 0) continue;
@@ -300,7 +300,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     {
         if (device.Handle != 0)
         {
-            vk.DeviceWaitIdle(device);
+            if (vk.DeviceWaitIdle(device) == Result.ErrorDeviceLost) bridge?.Abandon();
             ReleaseScene();
             sample?.Dispose();
             if (acquired.Handle != 0) vk.DestroyFence(device, acquired, null);
