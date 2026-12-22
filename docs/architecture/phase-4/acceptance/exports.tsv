@@ -1,0 +1,11 @@
+revision	mode	files	saves	version	verify_exit	story	native_lua	msix_install
+fe558fd	framework_dependent	124	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+fe558fd	portable	601	local	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+fe558fd	msix	605	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	ok
+fe558fd	self_contained	601	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+fe558fd	single_file	3	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	bundle	-
+232ddb3	framework_dependent	126	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+232ddb3	portable	603	local	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+232ddb3	msix	607	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	ok
+232ddb3	self_contained	603	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	lua54.dll	-
+232ddb3	single_file	3	appdata	3.4.5.0	0	exported game:7:shield:2:3.4.5:false	bundle	-
