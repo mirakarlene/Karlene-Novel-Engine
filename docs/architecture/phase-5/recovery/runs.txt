@@ -1,0 +1,1356 @@
+[auto-normal]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=11 ws=205725696 private=282652672 allocated=13770032 managed=10717528 gen2=1
+[auto-both]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+injected=Vulkan/device
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+injected=OpenGL/context
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[auto-start-loader]
+injected=Vulkan/loader
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=129224704 private=123371520 allocated=16681176 managed=14253704 gen2=1
+[auto-start-window]
+injected=Vulkan/window
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=129052672 private=124485632 allocated=16783376 managed=14347496 gen2=1
+[auto-start-instance]
+injected=Vulkan/instance
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=133865472 private=127381504 allocated=17403168 managed=14390744 gen2=1
+[auto-start-surface]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+injected=Vulkan/surface
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=134533120 private=126234624 allocated=17311368 managed=14346376 gen2=1
+[auto-start-adapter]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+injected=Vulkan/adapter
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=134754304 private=127164416 allocated=17417736 managed=14390968 gen2=1
+[auto-start-queue]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+injected=Vulkan/queue
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=134873088 private=125370368 allocated=17514592 managed=14390992 gen2=1
+[auto-start-device]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+injected=Vulkan/device
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=135467008 private=125538304 allocated=17398544 managed=14346424 gen2=1
+[auto-start-format]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+injected=Vulkan/format
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=147509248 private=130560000 allocated=17635704 managed=14391272 gen2=1
+[auto-start-swapchain]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+injected=Vulkan/swapchain
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=147558400 private=132620288 allocated=17636024 managed=14391288 gen2=1
+[auto-start-assets]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/assets
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=177856512 private=172158976 allocated=17565752 managed=14346792 gen2=1
+[auto-start-targets]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/targets
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=180510720 private=175988736 allocated=17677440 managed=14391416 gen2=1
+[auto-start-text]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=182910976 private=188751872 allocated=17571112 managed=14346768 gen2=1
+[auto-start-control]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/control
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=182726656 private=187994112 allocated=17705144 managed=14391496 gen2=1
+[auto-start-acquire]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/acquire
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=183377920 private=190967808 allocated=17707720 managed=14391496 gen2=1
+[auto-start-submitted]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/submitted
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=204062720 private=213962752 allocated=17852616 managed=14319064 gen2=1
+[auto-start-present]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/present
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=220504064 private=316125184 allocated=17861936 managed=14319056 gen2=1
+[auto-start-ready]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/ready
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=221036544 private=318529536 allocated=17749744 managed=14274352 gen2=1
+[vk-normal]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=11 ws=205914112 private=298979328 allocated=13770480 managed=10717528 gen2=1
+[vk-start-text]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[vk-exhaust]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[vk-resize]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+swap=1920x1080 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1920x1080 dpi=144
+swap=1440x810 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1440x810 dpi=144
+swap=1536x1152 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1536x1152 dpi=144
+swap=1024x768 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1024x768 dpi=144
+swap=997x563 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=997x563 dpi=144
+minimized=True submitted=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=10 primitives=65 layouts=14
+cycles=1 balanced=True threads=12 ws=262688768 private=456806400 allocated=43106312 managed=26911984 gen2=2
+[vk-windows]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+restored samples=ok
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+cycles=1 balanced=True threads=11 ws=275316736 private=471232512 allocated=14650328 managed=11589632 gen2=1
+[vk-cycles]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=11 ws=236679168 private=347500544 allocated=14657168 managed=11596256 gen2=1
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=5 balanced=True threads=11 ws=344330240 private=365850624 allocated=21294880 managed=18249880 gen2=1
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=10 balanced=True threads=11 ws=452894720 private=458555392 allocated=29511736 managed=26486656 gen2=1
+[vk-stress]
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=11 ws=236195840 private=340709376 allocated=14550344 managed=11551664 gen2=1
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=5 balanced=True threads=11 ws=353013760 private=428765184 allocated=21187928 managed=18205136 gen2=1
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=10 balanced=True threads=11 ws=421261312 private=451346432 allocated=29404768 managed=26441896 gen2=1
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=20 balanced=True threads=11 ws=463761408 private=427839488 allocated=45840704 managed=26483216 gen2=1
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=30 balanced=True threads=12 ws=461312000 private=465367040 allocated=62281768 managed=26544552 gen2=1
+[gl-normal]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+cycles=1 balanced=True threads=15 ws=129527808 private=125026304 allocated=16796288 managed=14298032 gen2=1
+[gl-start-text]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-exhaust]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-resize]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+rebuild=OpenGL reason=Outdated pixels=1920x1080 dpi=144
+rebuild=OpenGL reason=Outdated pixels=1440x810 dpi=144
+rebuild=OpenGL reason=Outdated pixels=1536x1152 dpi=144
+rebuild=OpenGL reason=Outdated pixels=1024x768 dpi=144
+rebuild=OpenGL reason=Outdated pixels=997x563 dpi=144
+minimized=True submitted=0
+rebuild=OpenGL reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=10 primitives=65 layouts=14
+cycles=1 balanced=True threads=16 ws=190332928 private=247443456 allocated=75115544 managed=68837616 gen2=2
+[gl-windows]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+restored samples=ok
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+cycles=1 balanced=True threads=15 ws=131162112 private=149889024 allocated=17062568 managed=14668984 gen2=1
+[gl-cycles]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=15 ws=130920448 private=132268032 allocated=17131696 managed=14694808 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=5 balanced=True threads=15 ws=144289792 private=148119552 allocated=20677016 managed=18250496 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=10 balanced=True threads=15 ws=170246144 private=186593280 allocated=25120056 managed=22706904 gen2=1
+[gl-stress]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=15 ws=131231744 private=132075520 allocated=17227576 managed=14739400 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=5 balanced=True threads=15 ws=145125376 private=142938112 allocated=20772896 managed=18295088 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=10 balanced=True threads=15 ws=170745856 private=151998464 allocated=25215936 managed=22751400 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=20 balanced=True threads=15 ws=209870848 private=174166016 allocated=34085912 managed=15171312 gen2=1
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=30 balanced=True threads=15 ws=247427072 private=193228800 allocated=42935152 managed=24046472 gen2=1
+[gl-start-loader]
+injected=OpenGL/loader
+[gl-start-window]
+injected=OpenGL/window
+[gl-start-context]
+injected=OpenGL/context
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-start-assets]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+injected=OpenGL/assets
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-start-targets]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+injected=OpenGL/targets
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-start-control]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/control
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+[gl-start-submitted]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/submitted
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+[gl-start-present]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/present
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+[gl-start-ready]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/ready
+Skia native=119.0 submissions=1 primitives=2 layouts=5
+[vk-loss-acquire-outdated]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/acquire-outdated
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+cycles=1 balanced=True threads=11 ws=223084544 private=353910784 allocated=13883432 managed=10824512 gen2=1
+[vk-loss-acquire-suboptimal]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/acquire-suboptimal
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=5 primitives=30 layouts=14
+cycles=1 balanced=True threads=11 ws=223100928 private=352432128 allocated=13691416 managed=10725128 gen2=1
+[vk-loss-acquire-surface]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/acquire-surface
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Surface pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+cycles=1 balanced=True threads=11 ws=219602944 private=356810752 allocated=13861664 managed=10799840 gen2=1
+[vk-loss-present-outdated]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/present-outdated
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=5 primitives=30 layouts=14
+cycles=1 balanced=True threads=11 ws=223461376 private=355217408 allocated=13864480 managed=10799840 gen2=1
+[vk-loss-present-suboptimal]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/present-suboptimal
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=5 primitives=30 layouts=14
+cycles=1 balanced=True threads=11 ws=219684864 private=352935936 allocated=13848696 managed=10791640 gen2=1
+[vk-loss-present-surface]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/present-surface
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Surface pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=5 primitives=30 layouts=14
+cycles=1 balanced=True threads=11 ws=218816512 private=354430976 allocated=13852768 managed=10799840 gen2=1
+[vk-loss-device-lost]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/device-lost
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=11 ws=235765760 private=341229568 allocated=14494872 managed=11535464 gen2=1
+[gl-loss-context-lost]
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=OpenGL/context-lost
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=15 ws=130936832 private=133607424 allocated=17217088 managed=14788488 gen2=1
+[auto-resize-switch]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+swap=997x563 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+rebuild=Vulkan reason=Outdated pixels=997x563 dpi=144
+injected=Vulkan/submitted
+Skia native=119.0 submissions=5 primitives=30 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+rebuild=OpenGL reason=Outdated pixels=997x563 dpi=144
+rebuild=OpenGL reason=Outdated pixels=1280x720 dpi=144
+restored samples=ok
+Skia native=119.0 submissions=3 primitives=16 layouts=13
+cycles=1 balanced=True threads=16 ws=257142784 private=360472576 allocated=38691824 managed=24750184 gen2=2
+[auto-switch]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=15 ws=231428096 private=326164480 allocated=18450672 managed=15457536 gen2=1
+[auto-surface-switch]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/acquire-surface
+injected=Vulkan/rebuild
+Skia native=119.0 submissions=3 primitives=16 layouts=14
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+restored samples=ok
+Skia native=119.0 submissions=2 primitives=9 layouts=13
+cycles=1 balanced=True threads=15 ws=222986240 private=318701568 allocated=17751512 managed=14787896 gen2=1
+[auto-exhaust]
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+session=1 version=1 effects=Clear
+session=1 version=2 effects=None
+injected=Vulkan/submitted
+Skia native=119.0 submissions=4 primitives=23 layouts=14
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+  - Synchronization
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+injected=Vulkan/text
+Skia native=119.0 submissions=0 primitives=0 layouts=0
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+fbo=RGBA8 complete uploads=2 slots=2 readback=True
+injected=OpenGL/ready
+Skia native=119.0 submissions=1 primitives=2 layouts=5
