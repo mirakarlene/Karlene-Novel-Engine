@@ -48,7 +48,7 @@
 - [4.7. SDK v1, привязки WPF и выгрузка плагинов](plugin-sdk.md)
 - [4.8. Сборка ролей и проверка замены представления](role-composition.md)
 - [4.9. Сквозная проверка и передача этапу 5](phase-4-results.md)
-- [Этап 5. Прототип нативного вывода Vulkan и OpenGL](phase-5.md) · [Проверки, измерения и откат](phase-5-checks.md) · [5.0. Эталоны и замеры WPF](phase-5-baseline.md) · [5.1. Сцена и команды](phase-5-scene.md) · [5.2. SDL3 и GPU](phase-5-windows.md) · [5.3. Vulkan и цвет](phase-5-vulkan.md) · [5.4. Сравнение с OpenGL](phase-5-opengl.md) · [5.5. Текст и примитивы SkiaSharp](phase-5-skia.md) · [5.6. Эффекты и кадры](phase-5-effects.md) · [5.7. Выбор API и восстановление](phase-5-recovery.md) · [5.7а. Память](phase-5-memory.md) · [5.8. Живые сессии](phase-5-sessions.md)
+- [Этап 5. Прототип нативного вывода Vulkan и OpenGL](phase-5.md) · [Проверки, измерения и откат](phase-5-checks.md) · [5.0. Эталоны и замеры WPF](phase-5-baseline.md) · [5.1. Сцена и команды](phase-5-scene.md) · [5.2. SDL3 и GPU](phase-5-windows.md) · [5.3. Vulkan и цвет](phase-5-vulkan.md) · [5.4. Сравнение с OpenGL](phase-5-opengl.md) · [5.5. Текст и примитивы SkiaSharp](phase-5-skia.md) · [5.6. Эффекты и кадры](phase-5-effects.md) · [5.7. Выбор API и восстановление](phase-5-recovery.md) · [5.7а. Память](phase-5-memory.md) · [5.7б. Память Vulkan и дескрипторы](phase-5-vulkan-memory.md) · [5.8. Живые сессии](phase-5-sessions.md)
 - [Решения по .NET 11, DI, архитектуре UI и лицензии MIT](decisions.md)
 
 ## Как ведём миграцию

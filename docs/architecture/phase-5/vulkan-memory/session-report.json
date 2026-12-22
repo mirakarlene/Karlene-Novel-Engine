@@ -1,0 +1,120 @@
+{
+  "mode": "auto",
+  "diagnostic": false,
+  "deliveries": [
+    {
+      "version": 1,
+      "command": "start",
+      "effects": "Clear",
+      "player": "Vulkan",
+      "preview": "Vulkan",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 18,
+      "menu": false
+    },
+    {
+      "version": 2,
+      "command": "advance",
+      "effects": "None",
+      "player": "OpenGL",
+      "preview": "Vulkan",
+      "playerMs": 125,
+      "previewMs": 375,
+      "commands": 19,
+      "menu": false
+    },
+    {
+      "version": 3,
+      "command": "advance",
+      "effects": "Clear",
+      "player": "OpenGL",
+      "preview": "Vulkan",
+      "playerMs": 0,
+      "previewMs": 0,
+      "commands": 0,
+      "menu": true
+    }
+  ],
+  "Attempts": [
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "ready",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "submitted",
+      "Error": "injected"
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "text",
+      "Error": "injected"
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "text",
+      "Error": "injected"
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "text",
+      "Error": "injected"
+    },
+    {
+      "Api": "Vulkan",
+      "Stage": "recovery-limit",
+      "Error": "Used 3 device retries"
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "begin",
+      "Error": null
+    },
+    {
+      "Api": "OpenGL",
+      "Stage": "ready",
+      "Error": null
+    }
+  ],
+  "Created": {
+    "window": 6,
+    "device": 5,
+    "queues": 5,
+    "chain": 6,
+    "image": 22,
+    "context": 1,
+    "texture": 3
+  },
+  "Released": {
+    "image": 22,
+    "chain": 6,
+    "queues": 5,
+    "device": 5,
+    "window": 6,
+    "texture": 3,
+    "context": 1
+  },
+  "Balanced": true
+}
