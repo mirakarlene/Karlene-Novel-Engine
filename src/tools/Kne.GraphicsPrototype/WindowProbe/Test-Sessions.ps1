@@ -3,7 +3,7 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [string]$SdkBin = "$env:VULKAN_SDK/Bin", [switch]$Observe)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
@@ -16,11 +16,17 @@ $env:VK_LAYER_PATH = (Resolve-Path $SdkBin).Path
 $env:VK_LAYER_VALIDATE_SYNC = '1'
 $env:VK_LAYER_DEBUG_ACTION = 'VK_DBG_LAYER_ACTION_LOG_MSG'
 $env:VK_LAYER_REPORT_FLAGS = 'warn,error,perf,info'
+if ($Observe) {
+    $env:KNE_SESSION_OBSERVER = (Resolve-Path "$PSScriptRoot/../../Kne.Baseline/bin/Release/net11.0-windows/Observe.exe").Path
+}
 $env:KNE_SESSION_PROBE = $root
 try {
     dotnet test "$PSScriptRoot/../../../KNE.Tests/KNE.Tests.csproj" -c Release --filter 'FullyQualifiedName~Phase5.GraphicsSessionTests'
     if ($LASTEXITCODE) { throw 'Live transport failed' }
-} finally { Remove-Item Env:KNE_SESSION_PROBE }
+} finally {
+    Remove-Item Env:KNE_SESSION_PROBE
+    if ($Observe) { Remove-Item Env:KNE_SESSION_OBSERVER }
+}
 
 # A skipped test, missing exit confirmation or unrequested fallback must
 # fail the script even when the test platform returns a successful exit code.

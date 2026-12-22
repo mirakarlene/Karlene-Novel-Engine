@@ -44,6 +44,7 @@ function Add-Sample($role,$phase,$ws,$priv,$dedicated,$shared,$allocated,$cpu,$g
     })
 }
 $inputs = @{}
+$frames = [Collections.Generic.List[object]]::new()
 $changes = [Collections.Generic.List[object]]::new()
 $stages = [Collections.Generic.List[object]]::new()
 $results = foreach ($item in $plan) {
@@ -52,7 +53,7 @@ $results = foreach ($item in $plan) {
     $run = $mode -eq 'run'
     $stats = [ordered]@{
         round=$round;api=$api;mode=$mode;publishMs=$null;visibleMs=$null;displayMs=$null
-        draws=$null;changedHz=$null;p95=$null;p99=$null;max=$null;over16=$null;over33=$null
+        draws=$null;changedHz=$null;p50=$null;p95=$null;p99=$null;max=$null;over16=$null;over33=$null
         observed=$null;changed=$null;missed=$null;renderCpuMs=$null;workerCpuMs=$null
         deviceMs=$null;setupMs=$null;compileMs=$null;gpu95=$null;submit95=$null;present95=$null
         uploadMiB=$null;readbackMiB=$null;rasterMs=$null;input=$scene.input
@@ -73,7 +74,7 @@ $results = foreach ($item in $plan) {
         if (!($events | Where-Object { $_.action -eq 'gpu.texture.upload' -and $_.detail -eq 'opengl' }) -or
             !($events | Where-Object { $_.action -eq 'shader.frame.published' -and $_.detail -eq 'bitmap' })) { throw "WPF backend $item" }
         $stats.compileMs = [double]($events | Where-Object action -eq 'gpu.shader.compile').ms
-        $ram = @(Read-Rows "$dir/export-*-memory.csv" 'phase,id,ws,priv,cpu,allocated,g0,g1,g2')
+        $ram = @(Read-Rows "$dir/export-*-memory.csv" 'phase,at,id,ws,priv,cpu,allocated,g0,g1,g2')
         $gpu = @(Read-Rows "$dir/export-*-gpu.csv" 'phase,id,dedicated,shared')
         $hostId = $ram[0].id
         if (@($ram.id | Sort-Object -Unique).Count -ne 2) { throw "Expected one worker $item" }
@@ -86,7 +87,11 @@ $results = foreach ($item in $plan) {
             $start = $marks.motionStart
             $end = $marks.motionEnd
             if ($marks.idleEnd-$marks.idleStart -lt 99000000 -or $start-$published -lt 19500000) { throw "WPF timing $item" }
-            $stats.draws = @($publications | Where-Object { $_ -ge $start -and $_ -lt $end }).Count
+            $moving = @($publications | Where-Object { $_ -ge $start -and $_ -lt $end })
+            $stats.draws = $moving.Count
+            foreach ($at in $moving) {
+                $frames.Add([pscustomobject]@{round=$round;api=$api;submit100ns=$at-$start;gpuMs=$null;recordMs=$null;presentMs=$null})
+            }
             $during = @($events | Where-Object phase -eq 'motion')
             foreach ($event in $during) {
                 $stages.Add([pscustomobject]@{round=$round;action=$event.action;count=$event.count;bytes=$event.bytes;ms=$event.ms})
@@ -109,7 +114,10 @@ $results = foreach ($item in $plan) {
             $log -notmatch 'drawable=1920x1080 deviceUs=(\d+) setupUs=(\d+)') { throw "Native stage $item" }
         $stats.deviceMs = [long]$Matches[1]/1000
         $stats.setupMs = [long]$Matches[2]/1000
-        if ($log -notmatch 'hostReadbacks=0 ' -or $log -notmatch 'readback=False' -or
+        if ($log -notmatch 'validation=False displayWhite=3' -or
+            $log -notmatch 'skiaCopies=2 hostReadbacks=0 ' -or $log -notmatch 'slots=2 ' -or
+            $log -notmatch 'desktop=3840x2160 refresh=120 ' -or
+            $log -notmatch 'readback=False' -or
             $log -notmatch 'NVIDIA GeForce RTX 5070 Ti' -or $e.reads -ne 3 -or $e.Uploads -ne 2 -or
             ($api -eq 'vk' -and $log -notmatch 'FIFO images=') -or
             ($api -eq 'gl' -and $log -notmatch 'swapInterval=1')) { throw "Output path $item" }
@@ -133,6 +141,14 @@ $results = foreach ($item in $plan) {
             $moving = @($ticks | Where-Object phase -eq 'motion')
             $stats.draws = $moving.Count
             $stats.missed = $e.Missed
+            # Keep source times relative to the observation window. A late
+            # submit can cross its upper bound when drawing began just before it.
+            foreach ($frame in $moving) {
+                $frames.Add([pscustomobject]@{
+                    round=$round;api=$api;submit100ns=[long]$frame.submitted100ns-$start
+                    gpuMs=$frame.gpu;recordMs=$frame.recordSubmit;presentMs=$frame.present
+                })
+            }
             foreach ($key in 'gpu','recordSubmit','present') {
                 $field = if ($key -eq 'recordSubmit') { 'submit95' } else { $key+'95' }
                 $stats[$field] = Get-Percentile @($moving | ForEach-Object { [double]$_.$key }) .95
@@ -174,6 +190,7 @@ $results = foreach ($item in $plan) {
         $stats.changed = $times.Count
         $stats.changedHz = $times.Count * 1e7 / ($end-$start)
         $dt = @(for ($i=1; $i -lt $times.Count; $i++) { ($times[$i]-$times[$i-1])/10000 })
+        $stats.p50 = Get-Percentile $dt .50
         $stats.p95 = Get-Percentile $dt .95
         $stats.p99 = Get-Percentile $dt .99
         $stats.max = Get-Percentile $dt 1
@@ -196,7 +213,7 @@ $results = foreach ($item in $plan) {
 # APIs, or rounds. The historical span comes from WPF compared to itself.
 $aa = Import-Csv "$base/motion/aa.tsv" -Delimiter "`t"
 $metrics = @{ visibleMs='shader_visible';publishMs='shader_publish';changedHz='visible_fps'
-    p95='visible_p95';p99='visible_p99';max='visible_max';over16='visible_over_16.67';over33='visible_over_33.33' }
+    p50='visible_p50';p95='visible_p95';p99='visible_p99';max='visible_max';over16='visible_over_16.67';over33='visible_over_33.33' }
 $pairs = foreach ($route in 'wpf-vk','wpf-gl','vk-gl') {
     $left,$right = $route.Split('-')
     foreach ($mode in 'first','run') {
@@ -218,6 +235,7 @@ $pairs = foreach ($route in 'wpf-vk','wpf-gl','vk-gl') {
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new report directory' }
 [void](New-Item -ItemType Directory -Path $Output)
 $results | Export-Csv "$Output/runs.csv"
+$frames | Export-Csv "$Output/frames.csv"
 $changes | Export-Csv "$Output/changes.csv"
 $memory | Export-Csv "$Output/memory.csv"
 $stages | Export-Csv "$Output/wpf.csv"

@@ -23,6 +23,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     internal byte[]? Pixels { get; private set; }
     internal DrawingFrame? Last { get; private set; }
     internal int Draws { get; private set; }
+    internal SDL_Window* Handle => window;
 
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)

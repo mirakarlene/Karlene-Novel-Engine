@@ -81,8 +81,14 @@ internal static unsafe partial class SceneProbe
             string command = version == 1 ? "start" : "advance";
             CheckProbe(sample.GetProperty("command").GetString() == command &&
                 sample.GetProperty("version").GetInt32() == version, "Recording order");
+            // Observe only the live transition. A later diagnostic replay or
+            // an injected device loss must never count as a visible reply.
+            using var observer = version == 2 && Environment.GetEnvironmentVariable("KNE_SESSION_OBSERVER") is { } path
+                ? new LiveObserver((RecoveryWindow)game.Active!, path, folder) : null;
+            long requested = Now();
             protocol.WriteLine(command);
             using var reply = JsonDocument.Parse(Console.ReadLine() ?? throw new EndOfStreamException());
+            long received = Now();
             PresentationUpdate Accept(SceneSession stream, long generation, PresentationArea area, JsonElement json)
             {
                 var snapshot = json.Deserialize<RuntimeSnapshot>()!;
@@ -104,7 +110,9 @@ internal static unsafe partial class SceneProbe
                 CheckProbe(draft.Resize(1, view, theme, resources), "No preview");
             }
             else draft.Paint(theme, resources);
+            long prepared = Now();
             game.Paint(theme, resources);
+            observer?.Finish(requested, received, prepared, Now());
             var main = (RecoveryWindow)game.Active!;
             var other = (RecoveryWindow)draft.Active!;
             CheckProbe(main.Last!.Commands.Length == other.Last!.Commands.Length &&
