@@ -9,6 +9,8 @@ param(
     [switch] $Smoke,
     [switch] $FollowUp,
     [switch] $Session,
+    [switch] $SessionRecheck,
+    [ValidateSet('All','Motion','NonMotion')] [string] $Subset = 'All',
     [string] $SessionReference
 )
 
@@ -16,6 +18,8 @@ $ErrorActionPreference = 'Stop'
 if (@($Smoke, $FollowUp, $Session).Where({ $_.IsPresent }).Count -gt 1) {
     throw 'Choose only one of Smoke, FollowUp or Session.'
 }
+if ($Subset -ne 'All' -and !$SessionRecheck) { throw 'Subset requires -SessionRecheck' }
+if ($SessionRecheck -and !$Session) { throw 'SessionRecheck requires -Session' }
 if ($SessionReference -and !$Session) { throw 'SessionReference requires -Session' }
 if ($SessionReference) { $SessionReference = (Resolve-Path -LiteralPath $SessionReference).Path }
 $root = [IO.Path]::GetFullPath($Output, $PWD.Path)
@@ -82,6 +86,9 @@ function Invoke-PairedRound([string] $Name, [string] $Fixtures, [string] $Roles,
             [array]::Reverse($hosts)
             [array]::Reverse($ids)
         }
+        # Recheck the same pair numbers in opposite revision order, preserving
+        # the sign of after minus before and the warm-up order inside each run.
+        if ($SessionRecheck) { [array]::Reverse($order) }
         foreach ($target in $order) {
             $folder = "$root/$target"
             $series = "$folder/$Name-$number"
@@ -92,6 +99,17 @@ function Invoke-PairedRound([string] $Name, [string] $Fixtures, [string] $Roles,
                 & (Join-Path $PWD $builds[$target].driver) $series ($ids -join ',') ($hosts -join ',') 1 $Seconds
                 if ($LASTEXITCODE) { throw "Launch failed in $series" }
             } finally { Pop-Location }
+            # Stop a dedicated recapture early when the desktop has supplied
+            # only a still image. Report.cs also checks the actual transition
+            # against the first publication, even for apparently moving input.
+            if ($Subset -eq 'Motion') {
+                foreach ($cache in 'first','repeat') {
+                    $display = "$source/Cmotion-export-1-$cache/display.csv"
+                    if (@(Import-Csv $display | Select-Object -ExpandProperty hash -Unique).Count -lt 2) {
+                        throw "No changing WGC frames in $display. Check the interactive desktop."
+                    }
+                }
+            }
             foreach ($id in $ids) {
                 $digest = "$folder/input/$id.sha256"
                 if (Test-Path $digest) {
@@ -111,9 +129,15 @@ if ($Smoke) {
 } elseif ($Session) {
     # Match the 3.0 host probes. B adds the exported choice screen. Unlike
     # a single-revision baseline, each round uses a fresh publish on each side.
-    Invoke-PairedRound opening 'A,B,E' export 0
-    Invoke-PairedRound motion Cmotion export 10
-    Invoke-PairedRound graph D scene 0
+    if (!$SessionRecheck) {
+        Invoke-PairedRound opening 'A,B,E' export 0
+    } elseif ($Subset -ne 'Motion') {
+        # Isolate plugin startup from launches of the menu and the choice scene.
+        Invoke-PairedRound opening 'A,B' export 0
+        Invoke-PairedRound plugin E export 0
+    }
+    if ($Subset -ne 'NonMotion') { Invoke-PairedRound motion Cmotion export 10 }
+    if ($Subset -ne 'Motion') { Invoke-PairedRound graph D scene 0 }
 } elseif ($FollowUp) {
     # Keep the second sample independent. Recheck memory during idle, short
     # graphics controls, menu returns, script startup and the large graph.
@@ -132,6 +156,7 @@ if ($Smoke) {
     Invoke-PairedRound graph D 'vm,scene' 0
 }
 $profile = if ($Smoke) { 'Smoke' } elseif ($FollowUp) { 'FollowUp' } elseif ($Session) { 'Session' } else { 'Full' }
+if ($Subset -ne 'All') { $profile = "Session$Subset" }
 foreach ($name in $builds.Keys) {
     $folder = "$root/$name"
     dotnet run --file "$PSScriptRoot/Report.cs" -- ($builds[$name].commit) "$folder/report" "$folder/input"

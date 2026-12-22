@@ -177,8 +177,10 @@ foreach (string dir in directories.OrderBy(Path.GetFileName, StringComparer.Ordi
     // use only the first changed sample after the corresponding KNE publication.
     if (display.Length != 0)
     {
-        var previous = display.Last(x => x.time < shader).hash;
-        var changed = display.First(x => x.time >= publish[0] && x.hash != previous).time;
+        var previous = display.LastOrDefault(x => x.time < shader).hash;
+        var changed = display.FirstOrDefault(x => x.time >= publish[0] && x.hash != previous).time;
+        if (previous is null || changed == 0)
+            throw new InvalidDataException($"Missing WGC transition in {run} ({display.Length} samples). Check the interactive desktop and repeat the motion pairs.");
         Add("latency", "shader_visible", "ms", (changed - shader) / 1e4);
         Add("latency", "publish_visible", "ms", (changed - publish[0]) / 1e4);
     }

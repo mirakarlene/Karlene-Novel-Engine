@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Report,
-    [ValidateSet('Full', 'Additional', 'Smoke', 'FollowUp', 'Session')] [string] $Series = 'Full'
+    [ValidateSet('Full', 'Additional', 'Smoke', 'FollowUp', 'Session', 'SessionNonMotion', 'SessionMotion')] [string] $Series = 'Full'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,8 +24,11 @@ if ($Series -eq 'Full') {
     $matrix.A = 'export,vm'
     $matrix.C = 'export,vm,scene,frame'
 }
-if ($Series -eq 'Session') {
+if ($Series -eq 'SessionMotion') {
     $matrix.Cmotion = 'export'
+} elseif ($Series -in 'Session','SessionNonMotion') {
+    if ($Series -eq 'SessionNonMotion') { $matrix.Remove('Cmotion') }
+    else { $matrix.Cmotion = 'export' }
     $matrix.A = 'export'
     $matrix.B = 'export'
     $matrix.E = 'export'
@@ -63,7 +66,7 @@ foreach ($id in $matrix.Keys) {
                 if (!$metrics["$run/latency/shader_publish"]) { throw "Missing first publication in $run" }
                 if ($id -ne 'Cblind' -and !$metrics["$run/latency/shader_visible"]) { throw "Missing WGC in $run" }
                 if ($control -or ($id -eq 'Cmotion' -and $cache -eq 'repeat')) {
-                    $seconds = if ($control) { 5 } elseif ($Series -eq 'Smoke') { 3 } elseif ($Series -eq 'Session') { 10 } else { 30 }
+                    $seconds = if ($control) { 5 } elseif ($Series -eq 'Smoke') { 3 } elseif ($Series -in 'Session','SessionMotion') { 10 } else { 30 }
                     if ($metrics["$run/motion/interval"] -lt ($seconds - 0.05) -or
                         !$metrics["$run/motion/publish_p95"] -or
                         (!$control -and $metrics["$run/idle/interval"] -lt ($seconds - 0.05))) {
@@ -76,7 +79,7 @@ foreach ($id in $matrix.Keys) {
 }
 if ($runs.Count -ne $expected) { throw "Expected $expected runs, found $($runs.Count)" }
 $motion = @($runs.Where({ ($_.run -split '-')[0] -in 'Cmotion','Clive','Cblind' }).fixtureSHA256 | Sort-Object -Unique)
-if ($motion.Count -ne 1 -or $motion[0] -in $runs.Where({ $_.run -like 'Cflat-*' }).fixtureSHA256) {
+if ($Series -ne 'SessionNonMotion' -and ($motion.Count -ne 1 -or $motion[0] -in $runs.Where({ $_.run -like 'Cflat-*' }).fixtureSHA256)) {
     throw 'Motion fixture mismatch'
 }
 Write-Output "Verified $expected launches ($Series)."
