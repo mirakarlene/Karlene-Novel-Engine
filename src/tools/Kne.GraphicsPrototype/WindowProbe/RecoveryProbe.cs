@@ -51,21 +51,36 @@ internal static unsafe partial class SceneProbe
             var ids = SDL_GetDisplays(&count);
             SDL_free(ids);
             displays = count;
-            int total = scenario switch { "cycles" => 10, "stress" => 30, _ => 1 };
+            bool reuse = scenario is "restart" or "surfaces";
+            bool measure = reuse || scenario is "devices" or "stress";
+            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "devices" => 90, _ => 1 };
+            // The font collection lives with the host, not with a device or
+            // process. Even a failed replacement cannot dispose borrowed glyphs.
+            using var retainedText = reuse ? new SceneTypography(Fixture("scene.json"), folder) : null;
+            var stream = new SceneSession();
+            IFrameOutput Create(OutputMode api, CancellationToken token, SceneTypography typography) =>
+                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure), typography, shaders, assets, 1280, 720);
+            using var retained = reuse ? new SurfaceHost(stream, mode, (api, token) => Create(api, token, retainedText!)) : null;
+            retained?.Open([]);
+            void Measure(int cycle)
+            {
+                process.Refresh();
+                Console.WriteLine($"cycles={cycle} balanced={log.Balanced} handles={process.HandleCount} threads={process.Threads.Count} ws={process.WorkingSet64} private={process.PrivateMemorySize64} allocated={GC.GetTotalAllocatedBytes()} managed={GC.GetTotalMemory(false)} gen2={GC.CollectionCount(2)}");
+            }
+
             for (int i = 1; i <= total; i++)
             {
                 Pump();
                 if (scenario.StartsWith("start-")) faults.Enqueue($"{first}/{scenario[6..]}");
                 if (scenario == "both") { faults.Enqueue("Vulkan/device"); faults.Enqueue("OpenGL/context"); }
-                var session = new SceneSession();
-                IFrameOutput Create(OutputMode api, CancellationToken token) =>
-                    new RecoveryWindow(api, new(token, faults, api, log, buffer, scenario != "stress"), folder, shaders, assets, 1280, 720);
-                using var owner = new SurfaceHost(session, mode, Create);
+                var session = reuse ? stream : new SceneSession();
+                using var text = reuse ? null : new SceneTypography(Fixture("scene.json"), folder);
+                var owner = retained ?? new SurfaceHost(session, mode, (api, token) => Create(api, token, text!));
                 RecoveryWindow Current() => (RecoveryWindow)owner.Active!;
                 try
                 {
-                    owner.Open([]);
-                    var generation = session.BeginSession();
+                    if (!reuse) owner.Open([]);
+                    var generation = owner.BeginSession();
                     sessions++;
                     void Confirm(int version)
                     {
@@ -87,7 +102,16 @@ internal static unsafe partial class SceneProbe
                     var snapshot = session.Current;
                     var firstSurface = Current().Last!.Id.Surface;
                     int originalDraws = Current().Draws;
-                    if (scenario == "resize-switch")
+                    if (scenario == "surfaces")
+                    {
+                        // Equal pixel counts isolate target reconstruction from
+                        // resizing the managed diagnostic readback arrays.
+                        var originalTarget = Current();
+                        owner.Resize(i * 2, originalTarget.Resize(1200, 768), theme, resources);
+                        owner.Resize(i * 2 + 1, originalTarget.Resize(1280, 720), theme, resources);
+                        CheckProbe(Current() == originalTarget && Current().Last!.Id.Surface != firstSurface, "Target churn");
+                    }
+                    else if (scenario == "resize-switch")
                     {
                         var changed = Current().Resize(997, 563);
                         owner.Resize(1, changed, theme, resources);
@@ -105,7 +129,7 @@ internal static unsafe partial class SceneProbe
                     }
                     else if (scenario == "windows")
                     {
-                        using (var second = new SurfaceHost(session, mode, Create) { Elapsed = owner.Elapsed })
+                        using (var second = new SurfaceHost(session, mode, (api, token) => Create(api, token, text!)) { Elapsed = owner.Elapsed })
                         {
                             second.Open([]);
                             second.Paint(theme, resources);
@@ -127,9 +151,9 @@ internal static unsafe partial class SceneProbe
                         if (scenario == "exhaust" && mode == OutputMode.Auto) faults.Enqueue("OpenGL/ready");
                         owner.Paint(theme, resources);
                     }
-                    else if (scenario is "cycles" or "stress" || scenario.StartsWith("loss-"))
+                    else if (scenario is "cycles" or "stress" or "devices" || scenario.StartsWith("loss-"))
                     {
-                        string point = scenario is "cycles" or "stress" ? "submitted" : scenario[5..];
+                        string point = scenario is "cycles" or "stress" or "devices" ? "submitted" : scenario[5..];
                         faults.Enqueue($"{first}/{point}");
                         owner.Paint(theme, resources);
                         if (point.EndsWith("-suboptimal"))
@@ -139,11 +163,11 @@ internal static unsafe partial class SceneProbe
                             owner.Paint(theme, resources);
                         }
                     }
-                    else if (scenario != "normal" && !scenario.StartsWith("start-"))
+                    else if (!reuse && scenario != "normal" && !scenario.StartsWith("start-"))
                         throw new ArgumentException("Unknown recovery test");
 
                     var active = Current();
-                    if (scenario != "windows" && scenario != "normal" && !scenario.StartsWith("start-"))
+                    if (!reuse && scenario != "windows" && scenario != "normal" && !scenario.StartsWith("start-"))
                         CheckProbe(active.Last!.Id.Surface != firstSurface, "No new surface");
                     CheckProbe(!stale.TryPresent(old) && ReferenceEquals(snapshot, session.Current) &&
                         active.Last!.Id.Publication == 2 && active.Last.Time == owner.Elapsed &&
@@ -151,19 +175,20 @@ internal static unsafe partial class SceneProbe
                     RequirePixels(before, active.Pixels!);
                     if (i == 1) Save(folder, "restored", active.Pixels!);
                     results.Add(new { cycle = i, active.Api, firstSurface, frame = active.Last!.Id, active.View, active.Last.Time });
+                    // Last live sample and post-close sample are distinct.
+                    if (reuse && i == total) Measure(i);
                 }
                 finally
                 {
-                    attempts.AddRange(owner.Attempts);
-                    owner.Dispose();
+                    if (!reuse || i == total)
+                    {
+                        attempts.AddRange(owner.Attempts);
+                        owner.Dispose();
+                    }
                 }
-                CheckProbe(log.Balanced && faults.Count == 0, "Unreleased resource or unconsumed fault");
+                CheckProbe((reuse && i < total || log.Balanced) && faults.Count == 0, "Unreleased resource or unconsumed fault");
                 cycles++;
-                if (cycles is 1 or 5 or 10 or 20 or 30)
-                {
-                    process.Refresh();
-                    Console.WriteLine($"cycles={cycles} balanced=True threads={process.Threads.Count} ws={process.WorkingSet64} private={process.PrivateMemorySize64} allocated={GC.GetTotalAllocatedBytes()} managed={GC.GetTotalMemory(false)} gen2={GC.CollectionCount(2)}");
-                }
+                if (cycles is 1 or 5 or 10 or 20 or 30 or 60 or 90) Measure(cycles);
             }
         }
         catch (OutputUnavailable) { status = 2; }

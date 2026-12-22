@@ -20,6 +20,7 @@ internal unsafe sealed partial class VulkanOutput
         private readonly Stack<IDisposable> resources = new();
         private readonly SKSurface[] surfaces;
         private readonly GRContext context;
+        private readonly int deviceResources;
         private readonly GRVkGetProcedureAddressDelegate resolve;
         private readonly PipelineBarrier barrier;
         private bool invalidTransition;
@@ -85,6 +86,7 @@ internal unsafe sealed partial class VulkanOutput
                     Extensions = ext, VkPhysicalDeviceFeatures = (nint)(&enabled), GetProcedureAddress = resolve
                 };
                 context = Own(GRContext.CreateVulkan(backend));
+                deviceResources = resources.Count;
                 if (!registered) throw new NotSupportedException("Skia did not request Vulkan 1.0 barriers");
             }
             catch { Dispose(); throw; }
@@ -108,6 +110,15 @@ internal unsafe sealed partial class VulkanOutput
             var surface = surfaces[index] ??= Borrow(host.slots[index]);
             host.Layer!.Draw(context, surface, frame, split);
             if (invalidTransition) throw new InvalidOperationException("Vulkan attachment state changed in Skia");
+        }
+
+        // Called only after the device is idle. Retire borrowed wrappers
+        // before their VkImages, while keeping the device's glyph atlas.
+        public void ReleaseTargets()
+        {
+            context.Submit(true);
+            while (resources.Count > deviceResources) resources.Pop().Dispose();
+            Array.Clear(surfaces);
         }
 
         public void Abandon() => context.AbandonContext(false);

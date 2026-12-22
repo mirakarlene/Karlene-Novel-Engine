@@ -46,6 +46,34 @@ public sealed class SurfaceHostTests
         new("example", 1, PluginRole.Player, System.Collections.Immutable.ImmutableDictionary<string, int>.Empty, requirements, true);
 
     [Fact]
+    public async Task RestartDropsDraftAndPreparedFrameWithoutReopeningDevice()
+    {
+        var stream = new SceneSession();
+        var output = new Target(OutputMode.Vulkan);
+        int opens = 0;
+        using var host = new SurfaceHost(stream, OutputMode.Auto, (_, _) => { opens++; return output; });
+        host.Open([]);
+        long first = host.BeginSession();
+        await stream.ConfirmAsync(first, 1, Area, _ => Task.FromResult(Input));
+        host.Elapsed = TimeSpan.FromSeconds(2);
+        host.Draft = "old";
+        var stale = host.Surface!;
+        var queued = stale.Prepare(Full, host.Elapsed, Theme, Empty, host.Draft)!;
+
+        long second = host.BeginSession();
+        Assert.True(second > first);
+        Assert.Null(stream.Current);
+        Assert.Equal("", host.Draft);
+        Assert.Equal(TimeSpan.Zero, host.Elapsed);
+        Assert.False(stale.TryPresent(queued));
+        await stream.ConfirmAsync(second, 1, Area, _ => Task.FromResult(Input));
+        host.Paint(Theme, Empty);
+        Assert.Equal(second, Assert.Single(output.Frames).Id.Session);
+        Assert.Equal(1, opens);
+        Assert.Equal(0, output.Closed);
+    }
+
+    [Fact]
     public void PluginPolicyRunsBeforeFactory()
     {
         var count = 0;

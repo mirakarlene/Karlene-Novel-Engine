@@ -117,7 +117,8 @@ internal static unsafe partial class SceneProbe
         var (assets, resources, theme) = LoadScene();
         int labels = 0;
         void ObserveText(Draw draw, Projection projection) => labels++;
-        using var layer = text ? new SkiaLayer(Fixture("scene.json"), folder, ObserveText) : null;
+        using var typography = text ? new SceneTypography(Fixture("scene.json"), folder) : null;
+        using var layer = typography == null ? null : new SkiaLayer(typography, ObserveText);
         using ISceneOutput gpu = shaders == null
             ? new GlOutput(window, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
             : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
@@ -439,6 +440,11 @@ internal static unsafe partial class SceneProbe
             Check(765, 368, 0xffc465);
         }
         Console.WriteLine($"{name} samples=ok");
+        WritePng(folder, name, bgra, width, height);
+    }
+
+    private static void WritePng(string folder, string name, byte[] bgra, int width, int height)
+    {
         using var image = SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul), bgra);
         using var stream = File.Create(Path.Combine(folder, name + ".png"));
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);

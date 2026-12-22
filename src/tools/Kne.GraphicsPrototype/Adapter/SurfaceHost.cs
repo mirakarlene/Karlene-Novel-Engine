@@ -96,6 +96,19 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         finally { candidate?.Dispose(); }
     }
 
+    // A project restart on the same host changes the stream generation,
+    // never the native device. Drop even a prepared but unsubmitted frame.
+    // Keep window geometry and minimization state independent of the story.
+    public long BeginSession()
+    {
+        var output = Current;
+        surface!.Dispose();
+        surface = new(session, output);
+        Draft = "";
+        Elapsed = TimeSpan.Zero;
+        return session.BeginSession();
+    }
+
     public bool Replace(SceneTheme theme, SceneResources resources)
     {
         var api = Current.Api;

@@ -3,31 +3,21 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
 $root = (New-Item -ItemType Directory -Path $Output).FullName
-$layer = Get-Content "$SdkBin/VkLayer_khronos_validation.json" -Raw | ConvertFrom-Json
-"SDK layer $($layer.layer.api_version), .NET $(dotnet --version)" | Set-Content "$root/version.txt"
+& "$PSScriptRoot/Build-Probe.ps1" -Root $root -SdkBin $SdkBin
 $probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
-dotnet build "$PSScriptRoot/Kne.GraphicsPrototype.WindowProbe.csproj" -c Release
-if ($LASTEXITCODE) { throw 'Build failed' }
-dotnet $probe emit-effects "$root/Scene.frag"
-if ($LASTEXITCODE) { throw 'Graph compiler' }
-foreach ($s in 'vert','frag') {
-    $source = if ($s -eq 'vert') { "$PSScriptRoot/Scene.vert" } else { "$root/Scene.frag" }
-    & "$SdkBin/glslangValidator.exe" -V $source -o "$root/$s.spv"
-    if ($LASTEXITCODE) { throw "GLSL $s" }
-    & "$SdkBin/spirv-val.exe" --target-env vulkan1.0 "$root/$s.spv"
-    if ($LASTEXITCODE) { throw "SPIR-V $s" }
-}
-
 # Separate processes make a native crash, timeout or wrong route a failure.
 # Only code 2 with matching attempt history is an expected rejection.
 function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
     $id = "$mode-$scenario"
+    $long = $scenario -in 'restart','surfaces','devices'
+    $measured = $long -or $scenario -eq 'stress'
+    $limit = if ($long) { 300000 } else { 90000 }
     $info = [Diagnostics.ProcessStartInfo]::new((Get-Command dotnet).Source)
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
@@ -43,7 +33,7 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
-        if (!$process.WaitForExit(90000)) { $process.Kill($true); $process.WaitForExit(); throw "$id timeout" }
+        if (!$process.WaitForExit($limit)) { $process.Kill($true); $process.WaitForExit(); throw "$id timeout" }
         $log = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
         $log.TrimEnd() | Set-Content "$root/$id.txt"
         $code = $process.ExitCode
@@ -55,24 +45,40 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     $report = Get-Content "$root/$id/report.json" -Raw | ConvertFrom-Json
     $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
     $selected = ($report.results | Select-Object -Last 1).Api
-    $sessions = if ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
+    $sessions = if ($long) { 90 } elseif ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
     if ($order -ne $actual -or !$report.Balanced -or $report.faults -ne 0 -or
         $report.sessions -ne $sessions -or $report.reads -ne 2*$sessions -or
         (!$expected -and ($report.cycles -ne $sessions -or $selected.Substring(0,1) -ne $order.Substring($order.Length-1)))) {
         throw "$id unexpected route, deliveries or resources"
     }
-    if ($scenario -ne "stress" -and $report.Created.device -and $log -notmatch 'Synchronization') { throw "$id missing validation" }
-    if ($scenario -eq 'stress' -and $log -match 'CURRENT-VALIDATION') { throw "$id unexpected validation" }
+    if (!$measured -and $report.Created.device -and $log -notmatch 'Synchronization') { throw "$id missing validation" }
+    if ($measured -and $log -match 'CURRENT-VALIDATION') { throw "$id unexpected validation" }
     if ($scenario -eq 'resize' -and ($report.Created.device -gt 1 -or $report.Created.context -gt 1 -or
         $log -notmatch 'minimized=True submitted=0')) { throw "$id resize" }
     if ($scenario -eq 'cycles' -and @($log.Split("`n") | Where-Object { $_ -match '^cycles=(1|5|10) balanced=True' }).Count -ne 3) {
         throw "$id incomplete cycle series"
+    }
+    if ($long) {
+        $devices = [int]$report.Created.device + [int]$report.Created.context
+        if ($devices -ne $order.Length -or $log -notmatch 'cycles=90 balanced=True' -or
+            ($scenario -eq 'surfaces' -and @($report.attempts | Where-Object Stage -eq 'rebuild-Outdated').Count -ne 180)) {
+            throw "$id unexpected device lifetime"
+        }
     }
     Write-Host "$id passed"
     [pscustomobject]@{test=$id;code=$code;attempts=$actual;selected=$selected;sessions=$report.sessions;reads=$report.reads;balanced=$report.Balanced}
 }
 
 $results = & {
+    if ($Memory) {
+        foreach ($api in 'vk','gl') {
+            $one = if ($api -eq 'vk') { 'V' } else { 'O' }
+            Test-Case $api restart $one
+            Test-Case $api surfaces $one
+            Test-Case $api devices ($one*180)
+        }
+        return
+    }
     Test-Case auto normal V
     Test-Case auto both VO 2
     foreach ($step in 'loader','window','instance','surface','adapter','queue','device','format','swapchain','assets','targets','text','control','acquire','submitted','present','ready') {

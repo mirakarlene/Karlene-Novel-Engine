@@ -62,8 +62,7 @@ internal unsafe sealed partial class VulkanOutput
         if (loss == OutputLoss.Device) throw new InvalidOperationException("Device must be replaced");
         plan?.Step("rebuild");
         Check(vk.DeviceWaitIdle(device), "retire surface");
-        bridge?.Dispose();
-        bridge = null;
+        bridge?.ReleaseTargets();
         while (releases.Count > deviceResources) releases.Pop()();
         swap!.DestroySwapchain(device, chain, null);
         plan?.Log.Remove("chain");
@@ -95,11 +94,7 @@ internal unsafe sealed partial class GlOutput
         Current();
         plan?.Step("rebuild");
         if (width == w && height == h) return;
-        ReleaseSkia();
-        functions = null;
-        borrowed = null;
-        context2D = null;
-        surface = null;
+        ReleaseSkiaTarget();
         gl.DeleteFramebuffer(framebuffer);
         gl.DeleteTexture(target);
         plan?.Log.Remove("texture");

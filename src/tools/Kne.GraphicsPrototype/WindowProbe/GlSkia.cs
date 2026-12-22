@@ -28,6 +28,9 @@ internal unsafe sealed partial class GlOutput
                 return Timing?.Trace.Gl(name, address) ?? address;
             });
             context2D = GRContext.CreateGl(functions) ?? throw new NotSupportedException("Skia GL");
+        }
+        if (surface == null)
+        {
             // GL_RGBA8, no MSAA or stencil. Ownership of the FBO and its
             // color texture stays with GlOutput through the last GPU fence.
             borrowed = new GRBackendRenderTarget(width, height, 0, 0, new GRGlFramebufferInfo(framebuffer, 0x8058));
@@ -59,15 +62,22 @@ internal unsafe sealed partial class GlOutput
         Check("return from Skia");
     }
 
-    private void ReleaseSkia()
+    private void ReleaseSkiaTarget()
     {
-        if (context2D == null) { functions?.Dispose(); return; }
+        if (context2D == null) return;
         // Only at teardown. During rendering, the slot fence covers the
         // background, the Skia calls and the final blit on this context.
         if (!context2D.IsAbandoned) gl.Finish();
         surface?.Dispose();
         borrowed?.Dispose();
-        context2D.Dispose();
+        surface = null;
+        borrowed = null;
+    }
+
+    private void ReleaseSkia()
+    {
+        ReleaseSkiaTarget();
+        context2D?.Dispose();
         functions?.Dispose();
     }
 }

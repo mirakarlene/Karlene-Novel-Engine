@@ -115,7 +115,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         }
         outputs = images.Select(image => new OutputImage(Frame(displayPass, View(image, LinearOutput ? Linear : Sdr)), Signal())).ToArray();
         plan?.Step("text");
-        if (Layer != null) bridge = new VulkanSkia(this);
+        if (Layer != null) bridge ??= new VulkanSkia(this);
     }
 
     private void ReleaseScene()

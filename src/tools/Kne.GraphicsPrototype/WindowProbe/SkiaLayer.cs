@@ -9,9 +9,8 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 // This stage accepts one contiguous UI suffix. Reject interleaving instead
 // of moving labels past a later sprite or filter.
-internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Projection> observe) : IDisposable
+internal sealed class SkiaLayer(SceneTypography typography, Action<Draw, Projection> observe) : IDisposable
 {
-    private readonly SceneTypography typography = new(reference, folder);
     private readonly SKPaint paint = new() { IsAntialias = true };
     private int submissions, primitives;
 
@@ -101,7 +100,6 @@ internal sealed class SkiaLayer(string reference, string folder, Action<Draw, Pr
     public void Dispose()
     {
         Console.WriteLine($"Skia native={SkiaSharpVersion.Native} submissions={submissions} primitives={primitives} layouts={typography.Layouts}");
-        typography.Dispose();
         paint.Dispose();
     }
 }

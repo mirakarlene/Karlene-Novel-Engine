@@ -16,6 +16,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
     private int labels;
+    private readonly bool diagnostic;
     public OutputMode Api { get; }
     public GameViewport View { get; private set; }
     public bool RefreshPending => gpu is VulkanOutput { RefreshPending: true };
@@ -23,9 +24,10 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
     internal DrawingFrame? Last { get; private set; }
     internal int Draws { get; private set; }
 
-    internal RecoveryWindow(OutputMode api, FaultPlan plan, string folder, string shaders,
-        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height)
+    internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
+        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)
     {
+        this.diagnostic = diagnostic;
         Api = api;
         this.plan = plan;
         bool vk = api == OutputMode.Vulkan;
@@ -41,7 +43,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             plan.Log.Add("window");
             View = Metrics();
             var size = Size(View);
-            layer = new(Path.Combine(AppContext.BaseDirectory, "C", "scene.json"), folder, (_, _) => labels++);
+            layer = new(typography, (_, _) => labels++);
             if (vk)
             {
                 var output = new VulkanOutput(window, (uint)size.W, (uint)size.H, true, plan.Validation, true, 1, plan) { Layer = layer };
@@ -98,6 +100,8 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
                 if (Pixels[(y * w + x) * 4 + 2] > 170) bright++;
         if (bright < 100) throw new OutputFault("text", "No visible glyphs");
         plan.Step("ready");
+        // Only the readiness test requires pixels in a live window.
+        if (!diagnostic) { gpu!.Capture = null; Pixels = null; }
     }
 
     public void Present(DrawingFrame frame)
@@ -109,7 +113,7 @@ internal sealed unsafe class RecoveryWindow : IFrameOutput
             throw new OutputFault("text", ex.Message, cause: ex);
         }
         var (w, h) = Size(View);
-        if (Pixels?.Length != w * h * 4) throw new InvalidDataException("Stale framebuffer dimensions");
+        if (gpu.Capture != null && Pixels?.Length != w * h * 4) throw new InvalidDataException("Stale framebuffer dimensions");
         Last = frame;
         Draws++;
     }

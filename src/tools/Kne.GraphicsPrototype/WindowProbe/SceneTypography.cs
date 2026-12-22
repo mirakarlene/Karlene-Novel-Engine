@@ -52,7 +52,13 @@ internal sealed class SceneTypography : IDisposable
     {
         if (!cache.TryGetValue((bounds, text), out var runs))
         {
-            if (cache.Count == 64) Clear();
+            // Diagnostic glyph data must not keep retired layouts alive
+            // when the same window is reused by many sessions.
+            if (cache.Count == 64)
+            {
+                Clear();
+                trace.Clear();
+            }
             cache.Add((bounds, text), runs = []);
             Layout(text, bounds, runs);
             Layouts++;
