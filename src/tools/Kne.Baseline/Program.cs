@@ -7,6 +7,10 @@ using System.Security.Cryptography;
 using System.Text;
 using KNE;
 
+// The graphics comparison clones this pristine export for each round.
+// Never run the template or carry a save or a log across different pairs.
+bool templateOnly = args is [_, "Cmotion", "export", "1", "10", "--prepare"];
+if (templateOnly) args = args[..5];
 if (args.Length != 5 || args[1].Split(',').Any(id => id is not ("A" or "B" or "C" or "D" or "E" or "Cmotion" or "Clive" or "Cflat" or "Cblind")) ||
     args[2].Split(',').Any(role => role is not ("export" or "scene" or "frame" or "vm")) ||
     !int.TryParse(args[3], out int count) || count < 1 || !int.TryParse(args[4], out int seconds) || seconds < 0)
@@ -73,6 +77,11 @@ for (int round = 1; round <= (controls ? count : 1); round++)
             };
             var result = await new GameBuildExporter().BuildAsync(await ProjectLoader.LoadProjectAsync(template), settings, game);
             executable = result.Executable;
+            if (templateOnly)
+            {
+                File.WriteAllText(Path.Combine(root, "player.txt"), Path.GetRelativePath(root, executable));
+                return;
+            }
         }
         for (int pair = round; pair <= (controls ? round : count); pair++)
         {

@@ -21,6 +21,12 @@ internal static unsafe partial class SceneProbe
     internal static int Run(string[] args)
     {
         bool motion = args[0] is "motion-gl" or "motion-vk";
+        bool paired = motion && args[^1] == "--paired";
+        if (paired)
+        {
+            args = args[..^1];
+            if (args[1] == "verify") throw new ArgumentException("Fixed references use 1280x720");
+        }
         if (motion)
         {
             if (args is not (["motion-gl", "verify" or "bare", _] or ["motion-gl", "run" or "first", _, _]
@@ -44,11 +50,16 @@ internal static unsafe partial class SceneProbe
         SDL_Window* window = null;
         try
         {
+            if (paired) SampleHost(folder, "before");
             if (gl) ConfigureGl();
-            window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", 1280, 720,
+            // The comparison uses the same logical canvas as the exported
+            // WPF player. Keep historical probes at their original pixel size.
+            float scale = paired ? SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()) : 1;
+            int width = (int)Math.Round(1280 * scale), height = (int)Math.Round(720 * scale);
+            window = SDL_CreateWindow(gl ? "KNE OpenGL / C" : "KNE Vulkan / C", width, height,
                 gl ? SDL_WindowFlags.SDL_WINDOW_OPENGL : SDL_WindowFlags.SDL_WINDOW_VULKAN);
             Program.Require(window != null, "window");
-            Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1));
+            Execute(window, text || motion, motion, args[1], gl ? null : args[2], folder, args.ElementAtOrDefault(output + 1), scale, paired);
             if (gl)
             {
                 using var process = Process.GetCurrentProcess();
@@ -62,7 +73,20 @@ internal static unsafe partial class SceneProbe
         {
             if (window != null) SDL_DestroyWindow(window);
             SDL_Quit();
+            if (paired) SampleHost(folder, "closed");
         }
+    }
+
+    private static void SampleHost(string folder, string stage)
+    {
+        using var host = Process.GetCurrentProcess();
+        long? Usage(string kind) => GpuMemory.Read(kind).TryGetValue(host.Id, out var value) ? value : null;
+        File.WriteAllText(Path.Combine(folder, stage + ".json"), JsonSerializer.Serialize(new
+        {
+            at = Now(), ws = host.WorkingSet64, priv = host.PrivateMemorySize64,
+            allocated = GC.GetTotalAllocatedBytes(), cpuMs = host.TotalProcessorTime.TotalMilliseconds,
+            dedicated = Usage("Dedicated"), sharedBytes = Usage("Shared")
+        }));
     }
 
     private static (Dictionary<Asset, Pixels>, SceneResources, SceneTheme) LoadScene()
@@ -98,7 +122,7 @@ internal static unsafe partial class SceneProbe
             SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1), "GL profile");
     }
 
-    private static void Execute(SDL_Window* window, bool text, bool motion, string mode, string? shaders, string folder, string? observer)
+    private static void Execute(SDL_Window* window, bool text, bool motion, string mode, string? shaders, string folder, string? observer, float rasterScale, bool paired)
     {
         bool verify = motion ? mode == "verify" : mode != "measure";
         var timing = motion ? new GpuSamples() : null;
@@ -106,7 +130,9 @@ internal static unsafe partial class SceneProbe
         int pixelWidth, pixelHeight;
         Program.Require(SDL_GetWindowSizeInPixels(window, &pixelWidth, &pixelHeight), "client size");
         int width = pixelWidth, height = pixelHeight;
-        if (width != 1280 || height != 720) throw new InvalidOperationException("Expected 1280x720 pixels");
+        if (width != Math.Round(1280 * rasterScale) || height != Math.Round(720 * rasterScale))
+            throw new InvalidOperationException("Unexpected drawable extent");
+        if (timing != null) timing.RasterHeight = height;
         var display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
         Program.Require(display != null, "current display");
         float hz = display->refresh_rate;
@@ -119,9 +145,11 @@ internal static unsafe partial class SceneProbe
         void ObserveText(Draw draw, Projection projection) => labels++;
         using var typography = text ? new SceneTypography(Fixture("scene.json"), folder) : null;
         using var layer = typography == null ? null : new SkiaLayer(typography, ObserveText);
+        long deviceStart = Now();
         using ISceneOutput gpu = shaders == null
             ? new GlOutput(window, width, height) { Timing = timing, TextCommand = ObserveText, Layer = layer }
-            : new VulkanOutput(window, 1280, 720, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
+            : new VulkanOutput(window, (uint)width, (uint)height, true, verify, verify, mode == "sdr" || (motion && verify) ? 1 : white) { Timing = timing, TextCommand = ObserveText, Layer = layer };
+        long deviceEnd = Now();
         if (gpu is GlOutput gl)
         {
             gl.Initialize(assets, verify, mode == "missing-fence");
@@ -137,7 +165,9 @@ internal static unsafe partial class SceneProbe
         }
         if (motion)
         {
-            Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets);
+            if (paired)
+                Console.WriteLine($"drawable={width}x{height} deviceUs={(deviceEnd-deviceStart)/10} setupUs={(Now()-deviceEnd)/10}");
+            Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets, rasterScale, paired);
             return;
         }
         var snapshot = Json("session.json")[0].GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!;

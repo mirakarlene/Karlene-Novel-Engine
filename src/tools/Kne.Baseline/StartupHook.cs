@@ -222,6 +222,14 @@ public static class StartupHook
         Mark("line");
         Snapshot("line");
         var dpi = VisualTreeHelper.GetDpi(w);
+        // The WPF frame includes non-client chrome. Compare the transformed
+        // scene itself to SDL's drawable, never the outer window rectangle.
+        if (Env("_PAIRED") == "1" && Id == "Cmotion" && Owner == "export")
+        {
+            var stage = (FrameworkElement)w.FindName("SceneArea");
+            var rect = stage.TransformToAncestor(w).TransformBounds(new Rect(stage.RenderSize));
+            Write("stage", $"{stage.ActualWidth},{stage.ActualHeight},{rect.Width * dpi.DpiScaleX},{rect.Height * dpi.DpiScaleY},{dpi.DpiScaleX},{dpi.DpiScaleY}");
+        }
         Write("window", $"{w.ActualWidth},{w.ActualHeight},{dpi.DpiScaleX},{dpi.DpiScaleY},{Environment.Version},{Stopwatch.Frequency}");
         if (Id == "A" && !preview)
         {

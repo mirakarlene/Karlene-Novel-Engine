@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Kne.Baseline/GpuMemory.cs" Link="GpuMemory.cs" />
     <EmbeddedResource Include="Scene.vert;Scene.frag" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/game/*.png" Link="C/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

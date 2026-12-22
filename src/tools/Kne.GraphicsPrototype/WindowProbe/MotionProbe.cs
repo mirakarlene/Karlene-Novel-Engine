@@ -20,13 +20,13 @@ internal static unsafe partial class SceneProbe
     private static long Now() => Stamp(Stopwatch.GetTimestamp());
 
     private static void Play(SDL_Window* window, ISceneOutput gpu, SceneTheme theme, SceneResources resources,
-        string folder, string mode, string? observer, float white, float hz, Dictionary<Asset, Pixels> assets)
+        string folder, string mode, string? observer, float white, float hz, Dictionary<Asset, Pixels> assets, float rasterScale, bool paired)
     {
         bool verify = mode == "verify";
         var session = new SceneSession();
         using var surface = new SceneSurface(session, gpu);
         var timing = gpu.Timing!;
-        var viewport = new GameViewport(1280, 720, 1, 1);
+        var viewport = new GameViewport(1280, 720, rasterScale, rasterScale);
         var samples = new List<Tick>(1024);
         var inputs = new List<object>();
         var deliveries = new List<object>();
@@ -36,9 +36,13 @@ internal static unsafe partial class SceneProbe
         var memory = new List<object>();
         void Mark(string point)
         {
+            // Keep WDDM enumeration out of the ten-second steady interval.
+            long? Usage(string kind) => GpuMemory.Read(kind).TryGetValue(process.Id, out var value) ? value : null;
+            bool sample = paired && point is ("dialogue" or "effect" or "end");
             process.Refresh();
             memory.Add(new { point, at = Now(), ws = process.WorkingSet64, priv = process.PrivateMemorySize64,
                 allocated = GC.GetTotalAllocatedBytes(), cpuMs = process.TotalProcessorTime.TotalMilliseconds,
+                dedicated = sample ? Usage("Dedicated") : null, shared = sample ? Usage("Shared") : null,
                 gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2) });
         }
         JsonElement JsonMotion() => JsonSerializer.Deserialize<JsonElement>(
