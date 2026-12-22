@@ -39,27 +39,44 @@ public static class SceneBuilder
         foreach (var id in screens)
             if (!resources.Screens.ContainsKey(id)) throw new NotSupportedException("missing-screen: " + id);
 
-        if (scene.Shaders.Length > 1 || story.TextEffect != null || scene.UiConfigurations.Length != 0 ||
-            scene.ScreenOpacity != 1 || scene.Title.Length != 0 || scene.Watermark != null)
-            throw new NotSupportedException("Outside the prototype scene subset");
-        commands.Add(new(Stage, Stage, new Rectangle(Color(snapshot.Window.Background))));
-        if (scene.Background is { } background) Picture(background, true);
+        if (story.TextEffect != null || scene.UiConfigurations.Length != 0 || scene.Title.Length != 0 ||
+            scene.Watermark != null || scene.Shake.Amount != 0 || scene.Flash.Duration != 0 ||
+            scene.BackgroundAnimation.Kind != "none" || scene.CharacterAnimation.Kind != "none")
+            throw new NotSupportedException("Unsupported scene animation or UI");
+        if (!scene.BackgroundsCleared)
+            commands.Add(new(Stage, Stage, new Rectangle(Color(snapshot.Window.Background)), Layer: "base"));
+        if (!scene.BackgroundsCleared && scene.Background is { } background) Picture(background, true);
         if (scene.Character is { } character) Picture(character, false);
-        if (mainCount != 0) commands.AddRange(resources.Screens[screens[0]]);
+        if (mainCount != 0) Screen(0);
+        int startUi = commands.Count;
         if (state.ShowDialogue || story.Kind is "preview" or "text_pause") Dialogue();
         else if (story.Kind is not ("idle" or "wait" or "completed"))
             throw new NotSupportedException("story: " + story.Kind);
-        if (scene.Shaders is [var path])
+        for (int i = startUi; i < commands.Count; i++)
+            commands[i] = commands[i] with { Layer = "dialogue" };
+
+        // Shaders are already resolved by the session in execution order.
+        // Do not run activation scripts or replay a suppressed flow here.
+        foreach (var path in scene.Shaders)
         {
             if (!resources.Programs.TryGetValue(SceneResources.Key(path), out var effect))
                 throw new NotSupportedException("missing-filter: " + path);
-            commands.Add(new(Stage, Stage, new ApplyFilter(new(effect.Id, resources.Revision), effect.Filter)));
+            commands.Add(new(Stage, Stage, new ApplyProgram(resources.ProgramKey(effect), effect.EntryPoint,
+                effect.Source, effect.Textures, effect.Parameters, effect.UsesTime), Blend: BlendMode.Replace, Layer: "effect"));
         }
-        for (int i = mainCount; i < screens.Count; i++) commands.AddRange(resources.Screens[screens[i]]);
+        for (int i = mainCount; i < screens.Count; i++) Screen(i);
+
+        void Screen(int index)
+        {
+            bool script = index == 0 && scene.OverlayScreen != null;
+            var layer = (script ? scene.ScreenLayer : "plugin") + ":" + screens[index];
+            foreach (var draw in resources.Screens[screens[index]])
+                commands.Add(draw with { Layer = layer, Opacity = draw.Opacity * (script ? scene.ScreenOpacity : 1) });
+        }
 
         return new(commands.ToImmutable(), answers.ToImmutable(), story.ChoiceTimer, screens.ToImmutable(), false)
         {
-            Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
+            Visuals = scene, Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
             Suffix = story.VisibleSuffix.HasValue, Boundaries = boundaries
         };
 
@@ -79,7 +96,7 @@ public static class SceneBuilder
                 _ => throw new NotSupportedException("position: " + scene.Position)
             };
             commands.Add(new(new(x, backdrop ? 0 : Stage.Height - h, w, h), Stage,
-                new Image(new(texture.Id, resources.Revision))));
+                new Image(resources.ImageKey(texture)), Layer: backdrop ? "background" : "sprite"));
         }
 
         Text Label(string value, double size, uint color, int weight = 400) =>

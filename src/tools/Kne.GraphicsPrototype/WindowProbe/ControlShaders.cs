@@ -69,15 +69,15 @@ internal static class ControlShaders
 
     internal static float Mode(DrawingFrame frame, bool enabled)
     {
-        if (frame.Commands.IsEmpty || frame.Commands[^1].Paint is not ApplyFilter filter) return 0;
+        if (frame.Commands.IsEmpty || frame.Commands[^1].Paint is not ApplyProgram filter) return 0;
         var last = frame.Commands[^1];
-        if (!enabled || filter.Program != new Asset("negative", 1) ||
+        if (!enabled || filter.Source != "scene" || !filter.Textures.IsEmpty || !filter.Parameters.IsEmpty || filter.Program != new Asset("negative", 1) ||
             last.Bounds != new Rect(0, 0, 1280, 720) || last.Bounds != last.Clip)
             throw new NotSupportedException("Expected a full scene filter at the end");
-        return filter.Operation switch
+        return (filter.EntryPoint, filter.UsesTime) switch
         {
-            Filter.Invert => 3,
-            Filter.Scanlines => 4,
+            ("invertScene", false) => 3,
+            ("movingScene", true) => 4,
             _ => throw new NotSupportedException("Unknown filter")
         };
     }

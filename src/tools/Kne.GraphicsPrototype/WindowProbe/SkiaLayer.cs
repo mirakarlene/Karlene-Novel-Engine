@@ -20,11 +20,13 @@ internal sealed class SkiaLayer(SceneTypography typography, Action<Draw, Project
         bool text = false;
         for (int i = 0; i < frame.Commands.Length; i++)
         {
+            if (frame.Commands[i].Opacity != 1)
+                throw new NotSupportedException("The phase 5 host cannot composite translucent screens");
             switch (frame.Commands[i].Paint)
             {
                 case Image when !text: start = i + 1; break;
                 case Text: text = true; break;
-                case ApplyFilter when i == frame.Commands.Length - 1 && text: break;
+                case ApplyProgram when i == frame.Commands.Length - 1 && text: break;
                 case Rectangle: break;
                 default: throw new NotSupportedException("Skia requires a contiguous UI suffix");
             }
@@ -44,7 +46,7 @@ internal sealed class SkiaLayer(SceneTypography typography, Action<Draw, Project
             canvas.Translate((float)p.Left, (float)p.Top);
             canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
             // The last filter belongs to the output pass, after the text.
-            int end = frame.Commands.Length - (frame.Commands[^1].Paint is ApplyFilter ? 1 : 0);
+            int end = frame.Commands.Length - (frame.Commands[^1].Paint is ApplyProgram ? 1 : 0);
             foreach (var draw in frame.Commands.AsSpan(start..end))
             {
                 canvas.Save();

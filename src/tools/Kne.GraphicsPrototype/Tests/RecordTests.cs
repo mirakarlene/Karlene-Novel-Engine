@@ -124,7 +124,7 @@ public class RecordTests
 
     // Use real remapped assets. Reading the PNG header is sufficient for
     // layout and avoids loading a windowing system or a native decoder.
-    private static SceneResources Resources(bool motion)
+    internal static SceneResources Resources(bool motion)
     {
         var resources = SceneResources.Empty;
         var images = resources.Images.ToBuilder();
@@ -141,14 +141,14 @@ public class RecordTests
         var nodes = JsonSerializer.Deserialize<JsonElement>(text).GetProperty("Nodes");
         var filter = nodes[1].GetProperty("Kind").GetString() switch
         {
-            "ShaderInvert" => Filter.Invert,
-            "ShaderScanlines" => Filter.Scanlines,
+            "ShaderInvert" => RecordedScene.Control("C"),
+            "ShaderScanlines" => RecordedScene.Control("Cmotion"),
             _ => throw new InvalidDataException()
         };
-        return new(1, images.ToImmutable(), resources.Programs.Add(shader, new("negative", filter)), resources.Screens);
+        return new(1, images.ToImmutable(), resources.Programs.Add(shader, filter), resources.Screens);
     }
 
-    private static SceneTheme Theme()
+    internal static SceneTheme Theme()
     {
         var theme = Json("C/engine/theme.json");
         var panel = theme.GetProperty("dialogue");
@@ -188,9 +188,9 @@ public class RecordTests
             var update = await session.ConfirmAsync(generation, version, Area, _ =>
             {
                 reads++;
-                return Task.FromResult(snapshots[version - 1].GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!);
+                return Task.FromResult(RecordedScene.Snapshot(snapshots, version));
             });
-            var time = TimeSpan.FromMilliseconds(sample.GetProperty("shaderMs").Deserialize<int?>() ?? 0);
+            var time = RecordedScene.Time(sample);
             var frame = surface.Prepare(view, time, theme, resources)!;
             Assert.True(surface.TryPresent(frame));
             Assert.Equal(time, frame.Time);
@@ -256,11 +256,11 @@ public class RecordTests
                 Assert.Equal(28, line.Size);
                 Assert.Equal(400, line.Weight);
                 Assert.Contains(line.Spans, r => r.Start == 0 && r.Length == 6 && r.Weight == 700);
-                Assert.DoesNotContain(list, c => c.Paint is ApplyFilter);
+                Assert.DoesNotContain(list, c => c.Paint is ApplyProgram);
             }
             else
             {
-                Assert.Equal(scene == "C" ? Filter.Invert : Filter.Scanlines, Assert.IsType<ApplyFilter>(list.Last().Paint).Operation);
+                Assert.Equal(scene == "C" ? "invertScene" : "movingScene", Assert.IsType<ApplyProgram>(list.Last().Paint).EntryPoint);
                 if (time > TimeSpan.Zero)
                 {
                     Assert.Equal(PresentationEffects.None, update!.Value.Effects);

@@ -44,7 +44,7 @@ internal static unsafe partial class SceneProbe
     {
         var (assets, baseResources, theme) = LoadScene();
         var resources = baseResources with { Programs = baseResources.Programs.Add("game/negative.kneshader",
-            new("negative", Filter.Invert)) };
+            RecordedScene.Control("C")) };
         var records = Json("session.json");
         var log = new AllocationLog();
         var faults = new Queue<string>();
@@ -197,5 +197,5 @@ internal static unsafe partial class SceneProbe
     }
 
     private static string Signature(DrawingFrame frame) => JsonSerializer.Serialize(
-        frame.Commands.Select(d => new { d.Bounds, d.Clip, Kind = d.Paint.GetType().Name, Paint = (object)d.Paint }));
+        frame.Commands.Select(d => new { d.Layer, d.Bounds, d.Clip, d.Opacity, d.Blend, Kind = d.Paint.GetType().Name, Paint = (object)d.Paint }));
 }

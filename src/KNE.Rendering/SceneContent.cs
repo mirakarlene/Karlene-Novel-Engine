@@ -10,8 +10,13 @@ namespace KNE.Rendering;
 
 // The host resolves these descriptors once per resource revision. A drawing
 // consumer can look up an opaque asset, never a project path or a Lua object.
-public sealed record Texture(string Id, int Width, int Height);
-public sealed record ProgramAsset(string Id, Filter Filter);
+public sealed record Texture(string Id, int Width, int Height, string Variant = "original", ColorFormat Format = default);
+public sealed record ProgramAsset(string Id, string EntryPoint, bool UsesTime = false)
+{
+    public string Source { get; init; } = "scene";
+    public ImmutableArray<TextureBinding> Textures { get; init; } = [];
+    public ImmutableArray<Uniform> Parameters { get; init; } = [];
+}
 public sealed record SceneResources(long Revision,
     ImmutableDictionary<string, Texture> Images,
     ImmutableDictionary<string, ProgramAsset> Programs,
@@ -19,6 +24,25 @@ public sealed record SceneResources(long Revision,
 {
     public static SceneResources Empty { get; } = new(0, ImmutableDictionary<string, Texture>.Empty,
         ImmutableDictionary<string, ProgramAsset>.Empty, ImmutableDictionary<string, ImmutableArray<Draw>>.Empty);
+
+    public string Project { get; init; } = "prototype";
+    public ColorFormat Format { get; init; }
+    internal Asset ImageKey(Texture texture) => new(texture.Id, Revision, Project, texture.Variant);
+    internal Asset ProgramKey(ProgramAsset program) => new(program.Id, Revision, Project);
+
+    internal ResourceTable Bind()
+    {
+        var requests = ImmutableDictionary.CreateBuilder<Asset, TextureRequest>();
+        foreach (var texture in Images.Values)
+        {
+            var key = ImageKey(texture);
+            var request = new TextureRequest(key, texture.Width, texture.Height, texture.Format);
+            if (requests.TryGetValue(key, out var existing) && existing != request)
+                throw new InvalidDataException("Conflicting texture descriptors: " + texture.Id);
+            requests[key] = request;
+        }
+        return new(Project, Revision, requests.ToImmutable(), Programs.Values.Select(ProgramKey).ToImmutableHashSet());
+    }
 
     internal static string Key(string value)
     {
@@ -41,6 +65,7 @@ public sealed record Answer(int Index, ChoiceOptionState Option, Rect Bounds);
 public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<Answer> Answers,
     ChoiceTimerState? Timer, ImmutableArray<string> Screens, bool ReturnToMenu)
 {
+    internal SceneSnapshot Visuals { get; init; } = SceneSnapshot.Empty;
     internal int Body { get; init; } = -1;
     internal int Editor { get; init; } = -1;
     internal bool Password { get; init; }
@@ -50,9 +75,9 @@ public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<
     // Keep source text, styles and placement stable for an entire publication.
     // Only the two volatile slots may change on a repaint. A shader-only tick
     // shares the original immutable array, including its text and images.
-    internal ImmutableArray<Draw> At(PresentationFrame frame)
+    internal ImmutableArray<Draw> At(PresentationFrame frame, ImmutableArray<Draw> posed)
     {
-        var result = Commands;
+        var result = posed;
         if (Body >= 0 && frame.VisibleCharacters is int visible)
         {
             var draw = result[Body];

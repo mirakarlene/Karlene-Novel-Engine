@@ -171,7 +171,7 @@ internal static unsafe partial class SceneProbe
             Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets, rasterScale, paired);
             return;
         }
-        var snapshot = Json("session.json")[0].GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!;
+        var snapshot = RecordedScene.Snapshot(Json("session.json"), 1);
         var session = new SceneSession();
         session.ConfirmAsync(session.BeginSession(), 1, new("ru", 1280, 720), _ => Task.FromResult(snapshot)).GetAwaiter().GetResult();
         using var surface = new SceneSurface(session, gpu);
@@ -221,14 +221,14 @@ internal static unsafe partial class SceneProbe
 
         // An asymmetric frame tests the drawing target without any KNE layout.
         Rect full = new(0, 0, 1280, 720);
-        var controls = new DrawingFrame(default, new(0, 0, 1, 1), default, [
+        var controls = new DrawingFrame(default, new(0, 0, 1, 1), default, FramePlan.Compose([
             new(full, full, new Rectangle(0xFF0040FF)),
             new(new(0, 0, 48, 48), new(12, 12, 24, 24), new Rectangle(0xFFFF0000)),
             new(new(1232, 0, 48, 48), full, new Rectangle(0xFF00FF00)),
             new(new(0, 672, 48, 48), full, new Rectangle(0xFFFFFFFF)),
             new(new(1232, 672, 48, 48), full, new Rectangle(0xFF000000)),
             new(new(0, 696, 1280, 24), full, new Rectangle(0x80FF0000))
-        ]);
+        ], ResourceTable.Empty)) { Width = 1280, Height = 720 };
         gpu.Capture = data => Save(folder, "controls", data);
         gpu.Present(controls);
         gpu.Capture = null;
@@ -249,7 +249,7 @@ internal static unsafe partial class SceneProbe
         Ramp(window, folder, observer!, green =>
         {
             var commands = controls.Commands.SetItem(0, new(full, full, new Rectangle(0xFF0000FFu | (uint)green << 8)));
-            gpu.Present(controls with { Commands = commands });
+            gpu.Present(controls.WithCommands(commands));
         });
     }
 
@@ -283,10 +283,10 @@ internal static unsafe partial class SceneProbe
         var actor = commands.Single(c => c.Paint is Image { Texture.Id: "actor" });
         var dialogue = commands.Single(c => c.Paint is Text { Value: "Первый\nВторой" });
         var reversed = ((Text)dialogue.Paint) with { Value = "Второй\nПервый" };
-        Reject("missing-actor", frame with { Commands = commands.Remove(actor) });
-        Reject("shift-2px", frame with { Commands = commands.Replace(actor,
-            actor with { Bounds = actor.Bounds with { X = actor.Bounds.X + 2 } }) });
-        Reject("reversed-lines", frame with { Commands = commands.Replace(dialogue, dialogue with { Paint = reversed }) });
+        Reject("missing-actor", frame.WithCommands(commands.Remove(actor)));
+        Reject("shift-2px", frame.WithCommands(commands.Replace(actor,
+            actor with { Bounds = actor.Bounds with { X = actor.Bounds.X + 2 } })));
+        Reject("reversed-lines", frame.WithCommands(commands.Replace(dialogue, dialogue with { Paint = reversed })));
         gpu.Capture = null;
     }
 

@@ -83,12 +83,13 @@ internal static unsafe partial class SceneProbe
 
         foreach (var scene in verify ? new[] { "C", "Cmotion" } : ["Cmotion"])
         {
-            var operation = scene == "C" ? Filter.Invert : Filter.Scanlines;
-            current = resources with { Programs = resources.Programs.Add("game/negative.kneshader", new("negative", operation)) };
+            var operation = RecordedScene.Control(scene);
+            current = resources with { Programs = resources.Programs.Add("game/negative.kneshader", operation) };
             long generation = session.BeginSession();
             JsonElement Read(string file) => JsonSerializer.Deserialize<JsonElement>(
                 File.ReadAllText(Path.Combine(AppContext.BaseDirectory, scene, file)));
-            var snapshots = Read("session.json").EnumerateArray().Select(s => s.GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!).ToArray();
+            var records = Read("session.json");
+            var snapshots = Enumerable.Range(1, records.GetArrayLength()).Select(i => RecordedScene.Snapshot(records, i)).ToArray();
             void Confirm(int version)
             {
                 var update = session.ConfirmAsync(generation, version, new("ru", 1280, 720),

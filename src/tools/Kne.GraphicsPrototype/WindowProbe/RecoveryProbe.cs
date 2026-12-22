@@ -31,9 +31,10 @@ internal static unsafe partial class SceneProbe
             throw new InvalidDataException("Stale shader");
         var (assets, baseResources, theme) = LoadScene();
         var resources = baseResources with { Programs = baseResources.Programs.Add("game/negative.kneshader",
-            new("negative", Filter.Scanlines)) };
-        var states = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
-            "Cmotion", "session.json"))).EnumerateArray().Select(e => e.GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!).ToArray();
+            RecordedScene.Control("Cmotion")) };
+        var records = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+            "Cmotion", "session.json")));
+        var states = Enumerable.Range(1, records.GetArrayLength()).Select(i => RecordedScene.Snapshot(records, i)).ToArray();
         var log = new AllocationLog();
         var buffer = new CaptureBuffer();
         var faults = new Queue<string>();

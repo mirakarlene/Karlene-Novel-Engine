@@ -22,11 +22,10 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
         out SceneQuad quad)
     {
         quad = default;
-        static int Edge(double x, uint max) => (int)Math.Clamp(Math.Ceiling(x - .5), 0, max);
+        if (draw.Opacity != 1 || draw.Blend != BlendMode.SourceOver)
+            throw new NotSupportedException("Unsupported phase 5 composition");
         var bounds = p.Pixels(draw.Bounds);
-        var clip = p.Pixels(draw.Clip);
-        int x = Edge(clip.X, width), y = Edge(clip.Y, height);
-        int w = Edge(clip.X + clip.Width, width) - x, h = Edge(clip.Y + clip.Height, height) - y;
+        var (x, y, w, h) = p.Scissor(draw.Clip, checked((int)width), checked((int)height));
         if (w <= 0 || h <= 0 || bounds.Width <= 0 || bounds.Height <= 0) return false;
         var data = new QuadParams { Bounds = new((float)bounds.X, (float)bounds.Y, (float)bounds.Width, (float)bounds.Height) };
         Asset? texture = null;
