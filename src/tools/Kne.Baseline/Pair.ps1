@@ -11,7 +11,8 @@ param(
     [switch] $Session,
     [switch] $SessionRecheck,
     [ValidateSet('All','Motion','NonMotion')] [string] $Subset = 'All',
-    [string] $SessionReference
+    [string] $SessionReference,
+    [switch] $OriginalMotionOrder
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,7 @@ if (@($Smoke, $FollowUp, $Session).Where({ $_.IsPresent }).Count -gt 1) {
 }
 if ($Subset -ne 'All' -and !$SessionRecheck) { throw 'Subset requires -SessionRecheck' }
 if ($SessionRecheck -and !$Session) { throw 'SessionRecheck requires -Session' }
+if ($OriginalMotionOrder -and $Subset -ne 'Motion') { throw 'OriginalMotionOrder requires -Subset Motion' }
 if ($SessionReference -and !$Session) { throw 'SessionReference requires -Session' }
 if ($SessionReference) { $SessionReference = (Resolve-Path -LiteralPath $SessionReference).Path }
 $root = [IO.Path]::GetFullPath($Output, $PWD.Path)
@@ -88,7 +90,9 @@ function Invoke-PairedRound([string] $Name, [string] $Fixtures, [string] $Roles,
         }
         # Recheck the same pair numbers in opposite revision order, preserving
         # the sign of after minus before and the warm-up order inside each run.
-        if ($SessionRecheck) { [array]::Reverse($order) }
+        # Repeat an isolated Motion A/A in the original order without
+        # running unrelated profiles or changing the before/after labels.
+        if ($SessionRecheck -and !$OriginalMotionOrder) { [array]::Reverse($order) }
         foreach ($target in $order) {
             $folder = "$root/$target"
             $series = "$folder/$Name-$number"

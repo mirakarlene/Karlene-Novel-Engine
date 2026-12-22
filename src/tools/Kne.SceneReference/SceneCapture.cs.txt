@@ -1,0 +1,241 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using KNE.Tests.Compatibility;
+using Xunit;
+using static KNE.Tests.Compatibility.PlayerTests;
+
+namespace KNE.Tests.Phase5;
+
+// Compiled only in the disposable WPF archive. Capture the actual rendered
+// window independently of the portable replay and of the timed WGC runs.
+public sealed class SceneCapture
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+
+    [GpuTheory]
+    [InlineData("C", 1280, 720)]
+    [InlineData("C", 960, 540)]
+    [InlineData("Cmotion", 1280, 720)]
+    [InlineData("Cmotion", 960, 540)]
+    public Task Capture(string scene, int width, int height) => WorkspaceTabsTests.Sta(async () =>
+    {
+        var path = Path.Combine(Environment.GetEnvironmentVariable("KNE_SCENE_OUTPUT")!, $"{scene}-{width}");
+        Directory.CreateDirectory(path);
+        using var copy = new CompatibilityProject("C");
+        var shader = Path.Combine(copy.Root, "game/negative.kneshader");
+        if (scene == "Cmotion")
+        {
+            string source = File.ReadAllText(shader);
+            Assert.Contains("ShaderInvert", source);
+            File.WriteAllText(shader, source.Replace("ShaderInvert", "ShaderScanlines"));
+        }
+
+        // Match Kne.Baseline.Prepare exactly, before project loading creates files.
+        var files = Directory.EnumerateFiles(copy.Root, "*", SearchOption.AllDirectories)
+            .ToDictionary(f => Path.GetRelativePath(copy.Root, f).Replace('\\', '/'), Hash);
+        string digest = string.Concat(files.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key} {x.Value}\n"));
+        var input = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(digest)));
+        var project = await copy.LoadAsync();
+        var window = CreateWindow(project);
+        var frames = new List<object>();
+        var observations = new List<RuntimeSnapshot>();
+        var fonts = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            window.Show();
+            await Start(window);
+            window.Width = width;
+            window.Height = height;
+            await Settle();
+            var session = Field<IGameSession>(window, "runtime").AsRuntimeSession();
+            var presenter = Field<SceneShaderPresenter>(window, "shaders");
+            var text = window.DialogueText;
+            Assert.Equal("Первый\nВторой", text.Text.ReplaceLineEndings("\n"));
+            Assert.Equal("Мира", window.SpeakerText.Text);
+            Assert.NotNull(window.CharacterImage.Source);
+            Assert.NotNull(window.BackgroundImage.Source);
+            observations.Add(session.Snapshot);
+            var first = CaptureFrame("dialogue", 1, null);
+
+            if (scene == "C" && width == 1280)
+            {
+                // Change only the disposable visual tree. Restore the original
+                // inline objects (including the bold run) before advancing Lua.
+                var actor = window.CharacterImage;
+                var original = actor.RenderTransform;
+                var opacity = actor.Opacity;
+                actor.Opacity = 0;
+                Render("missing");
+                actor.Opacity = opacity;
+                double zoom = window.GameStage.TransformToVisual((Visual)window.Content)
+                    .TransformBounds(new Rect(0, 0, 1, 1)).Width;
+                actor.RenderTransform = new TranslateTransform(2 / (zoom * VisualTreeHelper.GetDpi(window).DpiScaleX), 0);
+                await Settle();
+                Render("shifted");
+                actor.RenderTransform = original;
+                var lines = text.Inlines.ToArray();
+                text.Inlines.Clear();
+                text.Text = "Второй\nПервый";
+                window.UpdateLayout();
+                Render("swapped");
+                text.Inlines.Clear();
+                text.Inlines.AddRange(lines);
+                await Settle();
+            }
+
+            // A published frame may still be in flight when the next timestamp
+            // is requested. Wait for the requested shader time, not just a tick.
+            presenter.ReferenceSeconds = 0;
+            await window.ContinueDialogueAsync();
+            await Until(() => window.CanContinueDialogue && presenter.PublishedSeconds == 0);
+            await Settle();
+            Assert.Equal("Инверсия", text.Text);
+            Assert.Single(presenter.ActiveProgramPaths);
+            Assert.False(presenter.Disabled);
+            Assert.Equal("opengl", presenter.ReferenceBackend);
+            observations.Add(session.Snapshot);
+            var effect = CaptureFrame("effect", 2, 0);
+            if (scene == "C")
+            {
+                for (int i = 0; i < 3; i++) Assert.InRange(first[i] + effect[i], 249, 261);
+            }
+            else
+            {
+                // In ShaderScanlines a 125 ms step changes the sine phase by pi.
+                presenter.ReferenceSeconds = .125f;
+                await Until(() => presenter.PublishedSeconds == .125f);
+                await Settle();
+                var moved = CaptureFrame("motion", 2, 125);
+                Assert.False(effect.SequenceEqual(moved));
+            }
+
+            await window.ContinueDialogueAsync();
+            await Field<Task>(window, "openingPreparation").WaitAsync(TimeSpan.FromSeconds(20));
+            await Until(() => window.MenuOverlay.IsVisible && window.MenuOverlay.Opacity == 1 &&
+                window.StartButton.IsVisible && window.StartButton.IsEnabled && window.StartButton.ActualWidth > 0);
+            await Settle();
+            Assert.Null(window.CharacterImage.Source);
+            Assert.Null(window.BackgroundImage.Source);
+            Assert.Empty(presenter.ActiveProgramPaths);
+            Assert.Null(window.PresentationMismatch);
+            // The window now owns a different opening. Keep the final state
+            // of the session which actually executed the second advance.
+            observations.Add(session.Snapshot);
+            Assert.Equal("menu", observations[2].Story.EndAction);
+            CaptureFrame("menu", 3, null);
+
+            var dpi = VisualTreeHelper.GetDpi(window);
+            var client = (FrameworkElement)window.Content;
+            var manifest = new
+            {
+                schema = 1, scene, input, files = files.OrderBy(x => x.Key, StringComparer.Ordinal),
+                fonts, theme = "engine/theme.json", shaderTarget = "SceneArea",
+                backend = presenter.ReferenceBackend, output = "bitmap",
+                windowDip = new[] { width, height }, clientDip = new[] { client.ActualWidth, client.ActualHeight },
+                stageDip = new[] { window.GameStage.ActualWidth, window.GameStage.ActualHeight },
+                dpi = new[] { dpi.PixelsPerInchX, dpi.PixelsPerInchY }, captureDpi = 96, backdropPhase = 0,
+                frames
+            };
+            Save("scene", manifest);
+            Save("session", observations.Select((snapshot, i) => new
+            {
+                version = i + 1, command = i == 0 ? "start" : "advance",
+                snapshot = snapshot with { Variables = JsonSerializer.SerializeToElement(Canonical(snapshot.Variables)) }
+            }));
+
+            // Lua tables enumerate keys in process-dependent order. Only
+            // sort object keys, preserving array order and JSON scalar types.
+            static object Canonical(JsonElement element) => element.ValueKind switch
+            {
+                JsonValueKind.Object => element.EnumerateObject().OrderBy(x => x.Name, StringComparer.Ordinal)
+                    .ToDictionary(x => x.Name, x => Canonical(x.Value)),
+                JsonValueKind.Array => element.EnumerateArray().Select(Canonical).ToArray(),
+                _ => element
+            };
+
+            void Save(string name, object value)
+            {
+                // The worker returns absolute resource paths. Store a portable
+                // project-root token. Never publish paths from the test account.
+                string root = JsonSerializer.Serialize(copy.Root)[1..^1];
+                var json = JsonSerializer.Serialize(value, Json).Replace(root, "$PROJECT", StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(@":\\", json);
+                File.WriteAllText(Path.Combine(path, name + ".json"), json.ReplaceLineEndings("\n") + "\n");
+            }
+
+            async Task Settle()
+            {
+                await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+                window.UpdateLayout();
+            }
+
+            RenderTargetBitmap Render(string name)
+            {
+                var clientArea = (FrameworkElement)window.Content;
+                var bitmap = new RenderTargetBitmap((int)clientArea.ActualWidth, (int)clientArea.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(clientArea);
+                string file = name + ".png";
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                using (var stream = File.Create(Path.Combine(path, file))) encoder.Save(stream);
+                return bitmap;
+            }
+
+            byte[] CaptureFrame(string name, int version, int? shaderMs)
+            {
+                var stage = window.GameStage;
+                var clientArea = (FrameworkElement)window.Content;
+                string file = name + ".png";
+                var bitmap = Render(name);
+                var sample = new byte[32];
+                bitmap.CopyPixels(new Int32Rect(bitmap.PixelWidth / 4, bitmap.PixelHeight / 4, 1, 8), sample, 4, 0);
+                Assert.Equal(255, sample[3]);
+                FrameworkElement[] layers = name == "menu"
+                    ? [window.MenuOverlay, window.MenuTitle, window.StartButton]
+                    : [window.DefaultBackground, window.AnimatedBackdrop, window.BackgroundImage, window.CharacterImage,
+                       window.DialoguePanel, window.SpeakerText, text, window.DialogueFooter, window.PauseButton];
+                var bounds = layers.Select(element =>
+                {
+                    var p = element.TranslatePoint(new Point(), stage);
+                    var glyphs = new List<object>();
+                    if (element is TextBlock block && VisualTreeHelper.GetDrawing(block) is { } drawing)
+                        foreach (var run in Glyphs(drawing))
+                        {
+                            var face = run.GlyphTypeface;
+                            string font = Path.GetFileName(face.FontUri.LocalPath);
+                            if (!fonts.ContainsKey(font)) fonts.Add(font, Hash(face.FontUri.LocalPath));
+                            glyphs.Add(new { font, weight = face.Weight.ToOpenTypeWeight(), size = run.FontRenderingEmSize,
+                                baseline = new[] { run.BaselineOrigin.X, run.BaselineOrigin.Y }, advances = run.AdvanceWidths.ToArray() });
+                        }
+                    return new { element.Name, x = p.X, y = p.Y, width = element.ActualWidth,
+                        height = element.ActualHeight, element.IsVisible, text = (element as TextBlock)?.Text, glyphs };
+                }).ToArray();
+                var origin = stage.TranslatePoint(new Point(), clientArea);
+                var corner = stage.TranslatePoint(new Point(stage.ActualWidth, stage.ActualHeight), clientArea);
+                frames.Add(new { name, version, shaderMs, file, sha256 = Hash(Path.Combine(path, file)),
+                    bitmap.PixelWidth, bitmap.PixelHeight, stageInClient = new[] { origin.X, origin.Y, corner.X, corner.Y }, bounds });
+                return sample;
+            }
+        }
+        finally { await window.CloseForProjectDeletionAsync(); }
+    });
+
+    private static IEnumerable<GlyphRun> Glyphs(Drawing drawing)
+    {
+        if (drawing is GlyphRunDrawing { GlyphRun: { } glyphs }) yield return glyphs;
+        if (drawing is DrawingGroup group)
+            foreach (var child in group.Children)
+                foreach (var run in Glyphs(child)) yield return run;
+    }
+}
