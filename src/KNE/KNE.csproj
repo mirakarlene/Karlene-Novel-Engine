@@ -29,6 +29,7 @@
     <ProjectReference Include="../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
     <ProjectReference Include="../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
     <ProjectReference Include="../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
+    <ProjectReference Include="../KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
     <ProjectReference Include="../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
     <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />

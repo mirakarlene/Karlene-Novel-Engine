@@ -15,6 +15,17 @@ public sealed class PluginApi : IDisposable
     private readonly List<IDisposable> resources = [];
     private bool disposed;
     internal string SourcePath { get; set; } = "Плагин";
+
+    // v1 registers synchronously, including through nested includes. Each callback
+    // must keep its own diagnostic path after the outer registration resumes.
+    internal void RegisterSource(string path, StartupTrace? trace, Action execute)
+    {
+        var previous = (SourcePath, StartupTrace);
+        (SourcePath, StartupTrace) = (path, trace);
+        try { execute(); }
+        finally { (SourcePath, StartupTrace) = previous; }
+    }
+
     private Func<T, TResult> Protect<T, TResult>(string operation, Func<T, TResult> callback)
     {
         string source = SourcePath;

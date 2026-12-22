@@ -21,19 +21,20 @@ internal sealed class PluginHost : IDisposable
     internal bool InitializedPlugin { get; private set; }
     private readonly ProjectSecuritySettings policy;
     private readonly string? sandboxMode;
-    private readonly HashSet<string> disabledApplicationPlugins;
+    internal PluginPreflight Preflight { get; }
     internal PluginApi Api { get; }
     internal PluginHost(string directory, bool editor, object engine, string? sandboxMode = null,
         IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null)
     {
         this.sandboxMode = sandboxMode;
-        this.disabledApplicationPlugins = new(ApplicationPluginFiles.Normalize(disabledApplicationPlugins), StringComparer.OrdinalIgnoreCase);
         // Use the same validated policy for plugin loading and all Lua callbacks of this session.
         policy = loadedPolicy ?? ProjectSecuritySettings.Load(directory);
         Api = new(directory, editor, policy) { Engine = engine };
+        Preflight = new(Api.ProjectDirectory, policy, sandboxMode, disabledApplicationPlugins,
+            editor ? PluginRole.Editor : Api.IsPlayer ? PluginRole.Player : PluginRole.Worker);
     }
     internal bool Manages(string source) => managedSources.Contains(source);
-    internal bool IsDisabled(string source) => disabledApplicationPlugins.Contains(source);
+    internal bool IsDisabled(string source) => Preflight.IsDisabled(source);
     internal static HashSet<string> ManifestSourcePaths(string directory)
         => PluginFailure.Invoke(directory, "Поиск манифестов плагинов", () => ManifestSourcePathsCore(directory));
     private static HashSet<string> ManifestSourcePathsCore(string directory)
@@ -60,7 +61,7 @@ internal sealed class PluginHost : IDisposable
     private void LoadCore(Func<IPluginContext> context, CancellationToken token,
         IEnumerable<string>? applicationPlugins, bool includeProjectPlugins, bool deferOptIn, StartupTrace? trace)
     {
-        if (!EngineLaunch.PluginsEnabled || !policy.AllowPlugins)
+        if (!Preflight.Enabled)
         {
             foreach (var path in ApplicationPluginFiles.Normalize(applicationPlugins))
                 ApplicationLoads[path] = new(false, Blocked: true, Warning: "Загрузка запрещена политикой.");
@@ -75,14 +76,16 @@ internal sealed class PluginHost : IDisposable
             {
                 PluginFailure.Invoke(source, "Загрузка плагина", () =>
                 {
-                    PluginPrivileges.EnsureUserProcess();
-                    ApplicationPluginFiles.Validate(source);
-                    if (BlockedBySandbox(source))
+                    if (Preflight.Access(source) == PluginAccess.Sandbox)
+                    {
+                        PluginPrivileges.EnsureUserProcess();
+                        ApplicationPluginFiles.Validate(source);
                         ApplicationLoads[source] = new(false, Blocked: true, Warning: "Для C# нужен доверенный режим.");
+                    }
                     else
                     {
-                        var declarations = LoadSource(source, source, context, null, trace);
-                        ApplicationLoads[source] = new(true, Warning: declarations.IsCompatible ? null :
+                        var descriptor = LoadSource(source, source, context, null, trace);
+                        ApplicationLoads[source] = new(true, Warning: descriptor.MatchesEngine ? null :
                             "Текущая версия KNE вне заявленного диапазона.");
                     }
                     return true;
@@ -107,16 +110,11 @@ internal sealed class PluginHost : IDisposable
             token.ThrowIfCancellationRequested(); PluginPrivileges.EnsureUserProcess();
             PluginFailure.Invoke(path, "Загрузка манифеста", () =>
             {
-                PathSafety.EnsureInside(Api.ProjectDirectory, path);
                 PluginManifest manifest;
+                string source;
                 using (trace?.Stage("Диск · " + Path.GetFileName(path)))
-                    manifest = PluginMetadata.ReadManifest(path);
-                PluginApi.Id(manifest.Id);
-                if (!ids.Add(manifest.Id)) throw new InvalidDataException("Повторный ID плагина: " + manifest.Id);
-                string source = PathSafety.EnsureInside(Api.ProjectDirectory, VisualLua.ResolveTwin(PathSafety.ResolveRelative(Api.ProjectDirectory, manifest.Source)));
-                if (!ScriptDocument.IsLuaPath(source) && !Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Расширение требует исходный .cs, .lua или .vlua до 8 МБ.");
-                if (managedSources.Add(source) && !IsDisabled(source) && !BlockedBySandbox(source))
+                    (manifest, source) = PluginPreflight.ReadProject(Api.ProjectDirectory, path, ids);
+                if (managedSources.Add(source) && Preflight.Access(source) is not (PluginAccess.Disabled or PluginAccess.Sandbox))
                 {
                     if (deferOptIn && manifest.LoadOnDemand) deferred.Add(source, new(manifest));
                     else LoadSource(source, manifest.Source, context, manifest, trace);
@@ -145,40 +143,35 @@ internal sealed class PluginHost : IDisposable
         internal bool Started { get; set; }
         internal ExceptionDispatchInfo? Failure { get; set; }
     }
-    private bool BlockedBySandbox(string source) =>
-        PluginSandbox.IsRestricted(sandboxMode) && Path.GetExtension(source).Equals(".cs", StringComparison.OrdinalIgnoreCase);
 
-    private PluginDeclarations LoadSource(string source, string diagnosticPath, Func<IPluginContext> context, PluginManifest? manifest, StartupTrace? trace)
+    private PluginDescriptor LoadSource(string source, string diagnosticPath, Func<IPluginContext> context, PluginManifest? manifest, StartupTrace? trace)
         => PluginFailure.Invoke(diagnosticPath, "Загрузка исходника", () =>
         {
             using var plugin = trace?.Stage("Плагин «" + Path.GetFileName(source) + "»");
             var steps = plugin?.Children;
-            PluginDeclarations declarations;
-            using (steps?.Stage("Диск и разбор · метаданные плагина"))
-                declarations = PluginMetadata.ReadDeclarations(source, manifest);
-            string previous = Api.SourcePath; Api.SourcePath = diagnosticPath;
-            var previousTrace = Api.StartupTrace;
-            Api.StartupTrace = steps;
-            try
-            {
-                LoadSourceCore(source, diagnosticPath, context, declarations, steps);
-                InitializedPlugin = true;
-                return declarations;
-            }
-            finally { Api.SourcePath = previous; Api.StartupTrace = previousTrace; }
+            PluginInspection inspection;
+            using (steps?.Stage("Диск и разбор · исходник и метаданные плагина"))
+                inspection = Preflight.Inspect(source, manifest, PluginShell.LegacyWpf);
+            if (inspection.Access == PluginAccess.Policy && !ScriptDocument.IsLuaPath(source)) policy.DemandCSharp();
+            if (inspection.Access != PluginAccess.Allowed)
+                throw new InvalidOperationException("Плагин недоступен: " + inspection.Access);
+
+            Api.RegisterSource(diagnosticPath, steps,
+                () => LoadSourceCore(source, diagnosticPath, context, inspection, steps));
+            InitializedPlugin = true;
+            return inspection.Descriptor!;
         });
-    private void LoadSourceCore(string source, string diagnosticPath, Func<IPluginContext> context, PluginDeclarations declarations, StartupTrace? trace)
+
+    private void LoadSourceCore(string source, string diagnosticPath, Func<IPluginContext> context, PluginInspection inspection, StartupTrace? trace)
     {
         if (ScriptDocument.IsLuaPath(source))
         {
-            string code;
-            using (trace?.Stage("Диск · чтение исходника Lua"))
-                code = VisualLua.ReadProjectSource(source);
+            string code = VisualLua.PrepareProjectSource(source, inspection.Code!);
             using var execute = trace?.Stage("Lua · выполнение модуля");
             Api.StartupTrace = execute?.Children;
             if (PluginSandbox.IsRestricted(sandboxMode))
             {
-                var sandbox = new LuaPluginSandbox(Api, source, PluginSandbox.LuaRights(sandboxMode!, declarations.Permissions));
+                var sandbox = new LuaPluginSandbox(Api, source, PluginSandbox.LuaRights(sandboxMode!, inspection.Permissions));
                 sandboxes.Add(sandbox);
                 sandbox.Load(code, diagnosticPath);
             }
@@ -197,10 +190,7 @@ internal sealed class PluginHost : IDisposable
         var invocation = context();
         try
         {
-            string code;
-            using (trace?.Stage("Диск · чтение исходника C#"))
-                code = ScriptProtection.ReadText(source);
-            (compiler ??= new()).Execute(diagnosticPath, code, invocation, trace);
+            (compiler ??= new()).Execute(diagnosticPath, inspection.Code!, invocation, trace);
         }
         finally { (invocation as IDisposable)?.Dispose(); }
     }
@@ -208,10 +198,9 @@ internal sealed class PluginHost : IDisposable
     {
         if (PluginSandbox.IsRestricted(sandboxMode)) throw new InvalidOperationException("Для C# нужен доверенный режим.");
         policy.DemandCSharp();
-        string previous = Api.SourcePath; Api.SourcePath = path;
         using var plugin = trace?.Stage("Плагин «" + Path.GetFileName(path) + "»");
-        try { (compiler ??= new()).Execute(path, source, context, plugin?.Children); return true; }
-        finally { Api.SourcePath = previous; }
+        Api.RegisterSource(path, plugin?.Children, () => (compiler ??= new()).Execute(path, source, context, plugin?.Children));
+        return true;
     });
     public void Dispose()
     {

@@ -9,7 +9,7 @@
        if they supply no compile assets, then check the resolved references
        so an indirect assembly or a local HintPath cannot bypass the rule. -->
   <Target Name="CheckKneFoundationDependencies" BeforeTargets="CoreCompile"
-          Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Presentation' or '$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
+          Condition="'$(MSBuildProjectName)' == 'KNE.Plugins.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Presentation' or '$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'

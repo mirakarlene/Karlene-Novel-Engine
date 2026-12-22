@@ -26,10 +26,7 @@ internal sealed record PluginMetadata(string Name, string Author, string Created
             csharp?.Declarations ?? PluginDeclarations.FromManifest(manifest));
     }
 
-    internal static PluginDeclarations ReadDeclarations(string source, PluginManifest? manifest = null) =>
-        ReadCSharp(source)?.Declarations ?? PluginDeclarations.FromManifest(manifest ?? ReadSidecar(source));
-
-    private static PluginManifest? ReadSidecar(string source)
+    internal static PluginManifest? ReadSidecar(string source)
     {
         string path = Path.ChangeExtension(source, ".kneplugin.json");
         return File.Exists(path) ? ReadManifest(path) : null;

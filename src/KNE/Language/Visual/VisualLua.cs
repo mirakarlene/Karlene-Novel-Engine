@@ -11,8 +11,10 @@ internal static class VisualLua
     internal const string LayoutDirectory = ".kne-vlua-layout";
 
     internal static string ReadProjectSource(string path)
+        => PrepareProjectSource(path, ScriptProtection.ReadText(path));
+
+    internal static string PrepareProjectSource(string path, string text)
     {
-        string text = ScriptProtection.ReadText(path);
         if (!ScriptPaths.IsVisualLuaPath(path)) return text;
         var graph = VisualScript.Parse(text);
         if (!graph.IsVisualLua) throw new InvalidDataException("Для .vlua нужна блок-схема Visual Lua.");

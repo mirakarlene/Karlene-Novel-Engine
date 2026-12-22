@@ -36,8 +36,11 @@ public sealed class KnePluginContributionAttribute(string kind, int count) : Att
 internal sealed record CSharpPluginMetadata(IReadOnlyDictionary<string, string> Fields, PluginDeclarations Declarations)
 {
     internal static CSharpPluginMetadata? Read(string source)
+        => Parse(ScriptProtection.ReadText(ApplicationPluginFiles.Validate(source)));
+
+    internal static CSharpPluginMetadata? Parse(string code)
     {
-        var classes = CSharpSyntaxTree.ParseText(ScriptProtection.ReadText(ApplicationPluginFiles.Validate(source)))
+        var classes = CSharpSyntaxTree.ParseText(code)
             .GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>();
         var owner = classes.FirstOrDefault(declaration => declaration.AttributeLists.SelectMany(list => list.Attributes)
             .Any(attribute => Named(attribute, "KnePluginMetadata") || Named(attribute, "KnePluginContribution")));
