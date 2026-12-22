@@ -1,0 +1,481 @@
+rev	pair	cache	process	stage	seconds
+19a0029	1	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	1	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	1	first	player	Плагин «Ui.cs»	0.699
+19a0029	1	first	player	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	1	first	player	Roslyn · компиляция DLL и PDB	0.589
+19a0029	1	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	1	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	1	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	1	first	worker	Плагин «Ui.cs»	0.742
+19a0029	1	first	worker	Диск и разбор · исходник и метаданные плагина	0.054
+19a0029	1	first	worker	Roslyn · компиляция DLL и PDB	0.620
+19a0029	1	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	1	repeat	player	Диск · поиск манифестов плагинов	0.001
+19a0029	1	repeat	player	Диск · ui.kneplugin.json	0.010
+19a0029	1	repeat	player	Плагин «Ui.cs»	0.713
+19a0029	1	repeat	player	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	1	repeat	player	Roslyn · компиляция DLL и PDB	0.604
+19a0029	1	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	1	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	1	repeat	worker	Диск · ui.kneplugin.json	0.002
+19a0029	1	repeat	worker	Плагин «Ui.cs»	0.896
+19a0029	1	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.064
+19a0029	1	repeat	worker	Roslyn · компиляция DLL и PDB	0.756
+19a0029	1	repeat	worker	Вызов IKnePlugin.Execute	0.007
+19a0029	2	first	player	Диск · поиск манифестов плагинов	0.001
+19a0029	2	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	2	first	player	Плагин «Ui.cs»	0.700
+19a0029	2	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	2	first	player	Roslyn · компиляция DLL и PDB	0.590
+19a0029	2	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	2	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	2	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	2	first	worker	Плагин «Ui.cs»	0.747
+19a0029	2	first	worker	Диск и разбор · исходник и метаданные плагина	0.055
+19a0029	2	first	worker	Roslyn · компиляция DLL и PDB	0.625
+19a0029	2	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	2	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	2	repeat	player	Диск · ui.kneplugin.json	0.011
+19a0029	2	repeat	player	Плагин «Ui.cs»	0.689
+19a0029	2	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	2	repeat	player	Roslyn · компиляция DLL и PDB	0.581
+19a0029	2	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	2	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	2	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	2	repeat	worker	Плагин «Ui.cs»	0.719
+19a0029	2	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	2	repeat	worker	Roslyn · компиляция DLL и PDB	0.603
+19a0029	2	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	3	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	3	first	player	Диск · ui.kneplugin.json	0.011
+19a0029	3	first	player	Плагин «Ui.cs»	0.700
+19a0029	3	first	player	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	3	first	player	Roslyn · компиляция DLL и PDB	0.589
+19a0029	3	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	3	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	3	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	3	first	worker	Плагин «Ui.cs»	0.739
+19a0029	3	first	worker	Диск и разбор · исходник и метаданные плагина	0.060
+19a0029	3	first	worker	Roslyn · компиляция DLL и PDB	0.613
+19a0029	3	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	3	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	3	repeat	player	Диск · ui.kneplugin.json	0.012
+19a0029	3	repeat	player	Плагин «Ui.cs»	0.795
+19a0029	3	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	3	repeat	player	Roslyn · компиляция DLL и PDB	0.687
+19a0029	3	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	3	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	3	repeat	worker	Диск · ui.kneplugin.json	0.002
+19a0029	3	repeat	worker	Плагин «Ui.cs»	0.781
+19a0029	3	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.070
+19a0029	3	repeat	worker	Roslyn · компиляция DLL и PDB	0.635
+19a0029	3	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	4	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	4	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	4	first	player	Плагин «Ui.cs»	0.710
+19a0029	4	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	4	first	player	Roslyn · компиляция DLL и PDB	0.602
+19a0029	4	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	4	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	4	first	worker	Диск · ui.kneplugin.json	0.002
+19a0029	4	first	worker	Плагин «Ui.cs»	0.740
+19a0029	4	first	worker	Диск и разбор · исходник и метаданные плагина	0.054
+19a0029	4	first	worker	Roslyn · компиляция DLL и PDB	0.616
+19a0029	4	first	worker	Вызов IKnePlugin.Execute	0.006
+19a0029	4	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	4	repeat	player	Диск · ui.kneplugin.json	0.011
+19a0029	4	repeat	player	Плагин «Ui.cs»	0.723
+19a0029	4	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	4	repeat	player	Roslyn · компиляция DLL и PDB	0.603
+19a0029	4	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	4	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	4	repeat	worker	Диск · ui.kneplugin.json	0.002
+19a0029	4	repeat	worker	Плагин «Ui.cs»	0.842
+19a0029	4	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.059
+19a0029	4	repeat	worker	Roslyn · компиляция DLL и PDB	0.711
+19a0029	4	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	5	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	5	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	5	first	player	Плагин «Ui.cs»	0.695
+19a0029	5	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	5	first	player	Roslyn · компиляция DLL и PDB	0.587
+19a0029	5	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	5	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	5	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	5	first	worker	Плагин «Ui.cs»	0.730
+19a0029	5	first	worker	Диск и разбор · исходник и метаданные плагина	0.053
+19a0029	5	first	worker	Roslyn · компиляция DLL и PDB	0.610
+19a0029	5	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	5	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	5	repeat	player	Диск · ui.kneplugin.json	0.011
+19a0029	5	repeat	player	Плагин «Ui.cs»	0.695
+19a0029	5	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	5	repeat	player	Roslyn · компиляция DLL и PDB	0.589
+19a0029	5	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	5	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	5	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	5	repeat	worker	Плагин «Ui.cs»	0.719
+19a0029	5	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+19a0029	5	repeat	worker	Roslyn · компиляция DLL и PDB	0.606
+19a0029	5	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	1	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	1	first	player	Диск · ui.kneplugin.json	0.010
+f4daecf	1	first	player	Плагин «Ui.cs»	0.701
+f4daecf	1	first	player	Диск и разбор · исходник и метаданные плагина	0.052
+f4daecf	1	first	player	Roslyn · компиляция DLL и PDB	0.592
+f4daecf	1	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	1	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	1	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	1	first	worker	Плагин «Ui.cs»	0.742
+f4daecf	1	first	worker	Диск и разбор · исходник и метаданные плагина	0.057
+f4daecf	1	first	worker	Roslyn · компиляция DLL и PDB	0.614
+f4daecf	1	first	worker	Вызов IKnePlugin.Execute	0.007
+f4daecf	1	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	1	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	1	repeat	player	Плагин «Ui.cs»	0.698
+f4daecf	1	repeat	player	Диск и разбор · исходник и метаданные плагина	0.052
+f4daecf	1	repeat	player	Roslyn · компиляция DLL и PDB	0.588
+f4daecf	1	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	1	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	1	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	1	repeat	worker	Плагин «Ui.cs»	0.708
+f4daecf	1	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+f4daecf	1	repeat	worker	Roslyn · компиляция DLL и PDB	0.597
+f4daecf	1	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	2	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	2	first	player	Диск · ui.kneplugin.json	0.010
+f4daecf	2	first	player	Плагин «Ui.cs»	0.694
+f4daecf	2	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	2	first	player	Roslyn · компиляция DLL и PDB	0.586
+f4daecf	2	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	2	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	2	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	2	first	worker	Плагин «Ui.cs»	0.739
+f4daecf	2	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+f4daecf	2	first	worker	Roslyn · компиляция DLL и PDB	0.616
+f4daecf	2	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	2	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	2	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	2	repeat	player	Плагин «Ui.cs»	0.698
+f4daecf	2	repeat	player	Диск и разбор · исходник и метаданные плагина	0.052
+f4daecf	2	repeat	player	Roslyn · компиляция DLL и PDB	0.588
+f4daecf	2	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	2	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	2	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	2	repeat	worker	Плагин «Ui.cs»	0.710
+f4daecf	2	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	2	repeat	worker	Roslyn · компиляция DLL и PDB	0.599
+f4daecf	2	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	3	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	3	first	player	Диск · ui.kneplugin.json	0.011
+f4daecf	3	first	player	Плагин «Ui.cs»	0.694
+f4daecf	3	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	3	first	player	Roslyn · компиляция DLL и PDB	0.585
+f4daecf	3	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	3	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	3	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	3	first	worker	Плагин «Ui.cs»	0.723
+f4daecf	3	first	worker	Диск и разбор · исходник и метаданные плагина	0.054
+f4daecf	3	first	worker	Roslyn · компиляция DLL и PDB	0.603
+f4daecf	3	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	3	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	3	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	3	repeat	player	Плагин «Ui.cs»	0.699
+f4daecf	3	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	3	repeat	player	Roslyn · компиляция DLL и PDB	0.593
+f4daecf	3	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	3	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	3	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	3	repeat	worker	Плагин «Ui.cs»	0.723
+f4daecf	3	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	3	repeat	worker	Roslyn · компиляция DLL и PDB	0.608
+f4daecf	3	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	4	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	4	first	player	Диск · ui.kneplugin.json	0.010
+f4daecf	4	first	player	Плагин «Ui.cs»	0.699
+f4daecf	4	first	player	Диск и разбор · исходник и метаданные плагина	0.053
+f4daecf	4	first	player	Roslyn · компиляция DLL и PDB	0.589
+f4daecf	4	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	4	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	4	first	worker	Диск · ui.kneplugin.json	0.002
+f4daecf	4	first	worker	Плагин «Ui.cs»	0.762
+f4daecf	4	first	worker	Диск и разбор · исходник и метаданные плагина	0.057
+f4daecf	4	first	worker	Roslyn · компиляция DLL и PDB	0.638
+f4daecf	4	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	4	repeat	player	Диск · поиск манифестов плагинов	0.001
+f4daecf	4	repeat	player	Диск · ui.kneplugin.json	0.011
+f4daecf	4	repeat	player	Плагин «Ui.cs»	0.702
+f4daecf	4	repeat	player	Диск и разбор · исходник и метаданные плагина	0.056
+f4daecf	4	repeat	player	Roslyn · компиляция DLL и PDB	0.591
+f4daecf	4	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	4	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	4	repeat	worker	Диск · ui.kneplugin.json	0.002
+f4daecf	4	repeat	worker	Плагин «Ui.cs»	0.768
+f4daecf	4	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.054
+f4daecf	4	repeat	worker	Roslyn · компиляция DLL и PDB	0.640
+f4daecf	4	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	5	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	5	first	player	Диск · ui.kneplugin.json	0.011
+f4daecf	5	first	player	Плагин «Ui.cs»	0.693
+f4daecf	5	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	5	first	player	Roslyn · компиляция DLL и PDB	0.586
+f4daecf	5	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	5	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	5	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	5	first	worker	Плагин «Ui.cs»	0.729
+f4daecf	5	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+f4daecf	5	first	worker	Roslyn · компиляция DLL и PDB	0.604
+f4daecf	5	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	5	repeat	player	Диск · поиск манифестов плагинов	0.001
+f4daecf	5	repeat	player	Диск · ui.kneplugin.json	0.011
+f4daecf	5	repeat	player	Плагин «Ui.cs»	0.711
+f4daecf	5	repeat	player	Диск и разбор · исходник и метаданные плагина	0.055
+f4daecf	5	repeat	player	Roslyn · компиляция DLL и PDB	0.597
+f4daecf	5	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	5	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	5	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	5	repeat	worker	Плагин «Ui.cs»	0.724
+f4daecf	5	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+f4daecf	5	repeat	worker	Roslyn · компиляция DLL и PDB	0.613
+f4daecf	5	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	6	first	player	Диск · поиск манифестов плагинов	0.001
+19a0029	6	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	6	first	player	Плагин «Ui.cs»	0.714
+19a0029	6	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	6	first	player	Roslyn · компиляция DLL и PDB	0.605
+19a0029	6	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	6	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	6	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	6	first	worker	Плагин «Ui.cs»	0.736
+19a0029	6	first	worker	Диск и разбор · исходник и метаданные плагина	0.057
+19a0029	6	first	worker	Roslyn · компиляция DLL и PDB	0.612
+19a0029	6	first	worker	Вызов IKnePlugin.Execute	0.006
+19a0029	6	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	6	repeat	player	Диск · ui.kneplugin.json	0.012
+19a0029	6	repeat	player	Плагин «Ui.cs»	0.699
+19a0029	6	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	6	repeat	player	Roslyn · компиляция DLL и PDB	0.591
+19a0029	6	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	6	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	6	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	6	repeat	worker	Плагин «Ui.cs»	0.718
+19a0029	6	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	6	repeat	worker	Roslyn · компиляция DLL и PDB	0.600
+19a0029	6	repeat	worker	Вызов IKnePlugin.Execute	0.007
+19a0029	7	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	7	first	player	Диск · ui.kneplugin.json	0.010
+19a0029	7	first	player	Плагин «Ui.cs»	0.698
+19a0029	7	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+19a0029	7	first	player	Roslyn · компиляция DLL и PDB	0.587
+19a0029	7	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	7	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	7	first	worker	Диск · ui.kneplugin.json	0.002
+19a0029	7	first	worker	Плагин «Ui.cs»	0.747
+19a0029	7	first	worker	Диск и разбор · исходник и метаданные плагина	0.057
+19a0029	7	first	worker	Roslyn · компиляция DLL и PDB	0.620
+19a0029	7	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	7	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	7	repeat	player	Диск · ui.kneplugin.json	0.012
+19a0029	7	repeat	player	Плагин «Ui.cs»	0.702
+19a0029	7	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	7	repeat	player	Roslyn · компиляция DLL и PDB	0.594
+19a0029	7	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	7	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	7	repeat	worker	Диск · ui.kneplugin.json	0.002
+19a0029	7	repeat	worker	Плагин «Ui.cs»	0.774
+19a0029	7	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.068
+19a0029	7	repeat	worker	Roslyn · компиляция DLL и PDB	0.641
+19a0029	7	repeat	worker	Вызов IKnePlugin.Execute	0.006
+19a0029	8	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	8	first	player	Диск · ui.kneplugin.json	0.011
+19a0029	8	first	player	Плагин «Ui.cs»	0.697
+19a0029	8	first	player	Диск и разбор · исходник и метаданные плагина	0.052
+19a0029	8	first	player	Roslyn · компиляция DLL и PDB	0.587
+19a0029	8	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	8	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	8	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	8	first	worker	Плагин «Ui.cs»	0.726
+19a0029	8	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+19a0029	8	first	worker	Roslyn · компиляция DLL и PDB	0.603
+19a0029	8	first	worker	Вызов IKnePlugin.Execute	0.006
+19a0029	8	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	8	repeat	player	Диск · ui.kneplugin.json	0.011
+19a0029	8	repeat	player	Плагин «Ui.cs»	0.696
+19a0029	8	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	8	repeat	player	Roslyn · компиляция DLL и PDB	0.588
+19a0029	8	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	8	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	8	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	8	repeat	worker	Плагин «Ui.cs»	0.711
+19a0029	8	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+19a0029	8	repeat	worker	Roslyn · компиляция DLL и PDB	0.601
+19a0029	8	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	9	first	player	Диск · поиск манифестов плагинов	0.000
+19a0029	9	first	player	Диск · ui.kneplugin.json	0.011
+19a0029	9	first	player	Плагин «Ui.cs»	0.697
+19a0029	9	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+19a0029	9	first	player	Roslyn · компиляция DLL и PDB	0.587
+19a0029	9	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	9	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	9	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	9	first	worker	Плагин «Ui.cs»	0.725
+19a0029	9	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+19a0029	9	first	worker	Roslyn · компиляция DLL и PDB	0.603
+19a0029	9	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	9	repeat	player	Диск · поиск манифестов плагинов	0.000
+19a0029	9	repeat	player	Диск · ui.kneplugin.json	0.011
+19a0029	9	repeat	player	Плагин «Ui.cs»	0.697
+19a0029	9	repeat	player	Диск и разбор · исходник и метаданные плагина	0.050
+19a0029	9	repeat	player	Roslyn · компиляция DLL и PDB	0.592
+19a0029	9	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	9	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	9	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	9	repeat	worker	Плагин «Ui.cs»	0.725
+19a0029	9	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	9	repeat	worker	Roslyn · компиляция DLL и PDB	0.610
+19a0029	9	repeat	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	10	first	player	Диск · поиск манифестов плагинов	0.001
+19a0029	10	first	player	Диск · ui.kneplugin.json	0.011
+19a0029	10	first	player	Плагин «Ui.cs»	0.697
+19a0029	10	first	player	Диск и разбор · исходник и метаданные плагина	0.053
+19a0029	10	first	player	Roslyn · компиляция DLL и PDB	0.587
+19a0029	10	first	player	Вызов IKnePlugin.Execute	0.001
+19a0029	10	first	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	10	first	worker	Диск · ui.kneplugin.json	0.001
+19a0029	10	first	worker	Плагин «Ui.cs»	0.724
+19a0029	10	first	worker	Диск и разбор · исходник и метаданные плагина	0.055
+19a0029	10	first	worker	Roslyn · компиляция DLL и PDB	0.603
+19a0029	10	first	worker	Вызов IKnePlugin.Execute	0.005
+19a0029	10	repeat	player	Диск · поиск манифестов плагинов	0.001
+19a0029	10	repeat	player	Диск · ui.kneplugin.json	0.010
+19a0029	10	repeat	player	Плагин «Ui.cs»	0.700
+19a0029	10	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	10	repeat	player	Roslyn · компиляция DLL и PDB	0.590
+19a0029	10	repeat	player	Вызов IKnePlugin.Execute	0.001
+19a0029	10	repeat	worker	Диск · поиск манифестов плагинов	0.000
+19a0029	10	repeat	worker	Диск · ui.kneplugin.json	0.001
+19a0029	10	repeat	worker	Плагин «Ui.cs»	0.732
+19a0029	10	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.051
+19a0029	10	repeat	worker	Roslyn · компиляция DLL и PDB	0.617
+19a0029	10	repeat	worker	Вызов IKnePlugin.Execute	0.006
+f4daecf	6	first	player	Диск · поиск манифестов плагинов	0.001
+f4daecf	6	first	player	Диск · ui.kneplugin.json	0.010
+f4daecf	6	first	player	Плагин «Ui.cs»	0.709
+f4daecf	6	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	6	first	player	Roslyn · компиляция DLL и PDB	0.600
+f4daecf	6	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	6	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	6	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	6	first	worker	Плагин «Ui.cs»	0.748
+f4daecf	6	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+f4daecf	6	first	worker	Roslyn · компиляция DLL и PDB	0.622
+f4daecf	6	first	worker	Вызов IKnePlugin.Execute	0.006
+f4daecf	6	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	6	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	6	repeat	player	Плагин «Ui.cs»	0.694
+f4daecf	6	repeat	player	Диск и разбор · исходник и метаданные плагина	0.054
+f4daecf	6	repeat	player	Roslyn · компиляция DLL и PDB	0.584
+f4daecf	6	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	6	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	6	repeat	worker	Диск · ui.kneplugin.json	0.002
+f4daecf	6	repeat	worker	Плагин «Ui.cs»	0.771
+f4daecf	6	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.069
+f4daecf	6	repeat	worker	Roslyn · компиляция DLL и PDB	0.625
+f4daecf	6	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	7	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	7	first	player	Диск · ui.kneplugin.json	0.011
+f4daecf	7	first	player	Плагин «Ui.cs»	0.700
+f4daecf	7	first	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	7	first	player	Roslyn · компиляция DLL и PDB	0.593
+f4daecf	7	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	7	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	7	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	7	first	worker	Плагин «Ui.cs»	0.777
+f4daecf	7	first	worker	Диск и разбор · исходник и метаданные плагина	0.056
+f4daecf	7	first	worker	Roslyn · компиляция DLL и PDB	0.654
+f4daecf	7	first	worker	Вызов IKnePlugin.Execute	0.006
+f4daecf	7	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	7	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	7	repeat	player	Плагин «Ui.cs»	0.698
+f4daecf	7	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	7	repeat	player	Roslyn · компиляция DLL и PDB	0.588
+f4daecf	7	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	7	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	7	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	7	repeat	worker	Плагин «Ui.cs»	0.739
+f4daecf	7	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	7	repeat	worker	Roslyn · компиляция DLL и PDB	0.627
+f4daecf	7	repeat	worker	Вызов IKnePlugin.Execute	0.006
+f4daecf	8	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	8	first	player	Диск · ui.kneplugin.json	0.011
+f4daecf	8	first	player	Плагин «Ui.cs»	0.696
+f4daecf	8	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	8	first	player	Roslyn · компиляция DLL и PDB	0.586
+f4daecf	8	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	8	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	8	first	worker	Диск · ui.kneplugin.json	0.002
+f4daecf	8	first	worker	Плагин «Ui.cs»	0.752
+f4daecf	8	first	worker	Диск и разбор · исходник и метаданные плагина	0.055
+f4daecf	8	first	worker	Roslyn · компиляция DLL и PDB	0.630
+f4daecf	8	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	8	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	8	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	8	repeat	player	Плагин «Ui.cs»	0.690
+f4daecf	8	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	8	repeat	player	Roslyn · компиляция DLL и PDB	0.584
+f4daecf	8	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	8	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	8	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	8	repeat	worker	Плагин «Ui.cs»	0.708
+f4daecf	8	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+f4daecf	8	repeat	worker	Roslyn · компиляция DLL и PDB	0.598
+f4daecf	8	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	9	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	9	first	player	Диск · ui.kneplugin.json	0.010
+f4daecf	9	first	player	Плагин «Ui.cs»	0.708
+f4daecf	9	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	9	first	player	Roslyn · компиляция DLL и PDB	0.602
+f4daecf	9	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	9	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	9	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	9	first	worker	Плагин «Ui.cs»	0.729
+f4daecf	9	first	worker	Диск и разбор · исходник и метаданные плагина	0.057
+f4daecf	9	first	worker	Roslyn · компиляция DLL и PDB	0.604
+f4daecf	9	first	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	9	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	9	repeat	player	Диск · ui.kneplugin.json	0.010
+f4daecf	9	repeat	player	Плагин «Ui.cs»	0.699
+f4daecf	9	repeat	player	Диск и разбор · исходник и метаданные плагина	0.052
+f4daecf	9	repeat	player	Roslyn · компиляция DLL и PDB	0.589
+f4daecf	9	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	9	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	9	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	9	repeat	worker	Плагин «Ui.cs»	0.734
+f4daecf	9	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.052
+f4daecf	9	repeat	worker	Roslyn · компиляция DLL и PDB	0.618
+f4daecf	9	repeat	worker	Вызов IKnePlugin.Execute	0.005
+f4daecf	10	first	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	10	first	player	Диск · ui.kneplugin.json	0.011
+f4daecf	10	first	player	Плагин «Ui.cs»	0.694
+f4daecf	10	first	player	Диск и разбор · исходник и метаданные плагина	0.050
+f4daecf	10	first	player	Roslyn · компиляция DLL и PDB	0.586
+f4daecf	10	first	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	10	first	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	10	first	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	10	first	worker	Плагин «Ui.cs»	0.737
+f4daecf	10	first	worker	Диск и разбор · исходник и метаданные плагина	0.054
+f4daecf	10	first	worker	Roslyn · компиляция DLL и PDB	0.612
+f4daecf	10	first	worker	Вызов IKnePlugin.Execute	0.007
+f4daecf	10	repeat	player	Диск · поиск манифестов плагинов	0.000
+f4daecf	10	repeat	player	Диск · ui.kneplugin.json	0.011
+f4daecf	10	repeat	player	Плагин «Ui.cs»	0.722
+f4daecf	10	repeat	player	Диск и разбор · исходник и метаданные плагина	0.051
+f4daecf	10	repeat	player	Roslyn · компиляция DLL и PDB	0.616
+f4daecf	10	repeat	player	Вызов IKnePlugin.Execute	0.001
+f4daecf	10	repeat	worker	Диск · поиск манифестов плагинов	0.000
+f4daecf	10	repeat	worker	Диск · ui.kneplugin.json	0.001
+f4daecf	10	repeat	worker	Плагин «Ui.cs»	0.725
+f4daecf	10	repeat	worker	Диск и разбор · исходник и метаданные плагина	0.049
+f4daecf	10	repeat	worker	Roslyn · компиляция DLL и PDB	0.612
+f4daecf	10	repeat	worker	Вызов IKnePlugin.Execute	0.005

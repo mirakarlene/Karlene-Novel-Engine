@@ -63,6 +63,7 @@ Editor+Player	Editor	KNE.EditorAction	Internal	-	Editor/Workspace/EditorHotkeys.
 Editor+Player	Editor	KNE.EditorHotkeys	Internal	-	Editor/Workspace/EditorHotkeys.cs
 Editor+Player	Editor	KNE.EditorHotkeys.ProfileDocument	Private	-	Editor/Workspace/EditorHotkeys.cs
 Editor+Player	Editor	KNE.EditorMinimap	Public	-	Editor/Script/EditorMinimap.cs
+Editor+Player	Editor	KNE.EditorPluginBindings	Internal	-	Editor/Workspace/EditorPluginBindings.cs
 Editor+Player	Editor	KNE.EditorPreview	Public	-	Editor/Testing/EditorPreview.cs
 Editor+Player	Editor	KNE.EditorPreview.PreviewChoice	Private	-	Editor/Testing/EditorPreview.cs
 Editor+Player	Editor	KNE.EditorPreview.PreviewInput	Private	-	Editor/Testing/EditorPreview.cs
@@ -412,6 +413,7 @@ Editor+Player	Player	KNE.OpenAlTrack.CurrentDevice	Private	-	Player/OpenAlTrack.
 Editor+Player	Player	KNE.PlayerComposition	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.PlayerComposition.SessionInput	Private	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.PlayerManifest	Public	-	Player/StandalonePlayer.cs
+Editor+Player	Player	KNE.PlayerPluginBindings	Internal	-	Player/PlayerPluginBindings.cs
 Editor+Player	Player	KNE.PlayerSessions	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.RuntimeStartupLog	Internal	-	Player/RuntimeStartupLog.cs
 Editor+Player	Player	KNE.SceneSavePolicy	Internal	-	Player/SceneSavePolicy.cs
@@ -977,6 +979,7 @@ Tests	Tests	KNE.Tests.Phase4.LaunchTests	Public	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.LaunchTests.Role	Private	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests	Public	-	Phase4/OverlayTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests.Live	Private	-	Phase4/OverlayTests.cs
+Tests	Tests	KNE.Tests.Phase4.PluginBindingTests	Public	-	Phase4/PluginBindingTests.cs
 Tests	Tests	KNE.Tests.Phase4.PluginPreflightTests	Public	-	Phase4/PluginPreflightTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs

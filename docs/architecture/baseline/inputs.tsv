@@ -139,6 +139,7 @@ Editor+Player	Editor/Welcome/WelcomeBubbles.cs
 Editor+Player	Editor/Workspace/BreakWindowSurface.cs
 Editor+Player	Editor/Workspace/DistributedSettingsPanel.cs
 Editor+Player	Editor/Workspace/EditorHotkeys.cs
+Editor+Player	Editor/Workspace/EditorPluginBindings.cs
 Editor+Player	Editor/Workspace/GeneralSettingsEditor.cs
 Editor+Player	Editor/Workspace/HotkeySettingsWindow.cs
 Editor+Player	Editor/Workspace/MainWindow.ApplicationPlugins.cs
@@ -347,6 +348,7 @@ Tests	Phase4/FrameCoordinates.cs
 Tests	Phase4/GameLaunchTests.cs
 Tests	Phase4/LaunchTests.cs
 Tests	Phase4/OverlayTests.cs
+Tests	Phase4/PluginBindingTests.cs
 Tests	Phase4/PluginPreflightTests.cs
 Tests	Phase4/PresentationReceiver.cs
 Tests	Phase4/PresentationTests.cs
@@ -386,6 +388,7 @@ Editor+Player	Player/GameWindow.VmPlacement.cs
 Editor+Player	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player/GameWindow.xaml.cs
 Editor+Player	Player/OpenAlTrack.cs
+Editor+Player	Player/PlayerPluginBindings.cs
 Editor+Player	Player/PlayerSessions.cs
 Editor+Player	Player/RuntimeStartupLog.cs
 Editor+Player	Player/SceneSavePolicy.cs

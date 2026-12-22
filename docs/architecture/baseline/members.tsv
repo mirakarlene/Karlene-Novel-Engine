@@ -45,6 +45,7 @@ Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow
 Editor+Player	KNE.AnimatedBackground	Player	KNE.GameWindow.WpfPlayerAdapter
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerComposition.SessionInput
+Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerPluginBindings
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
 Editor+Player	KNE.AnimatedBackground	Player	KNE.RuntimeStartupLog
 Editor+Player	KNE.AnimatedBackground	Player	KNE.SceneSavePolicy

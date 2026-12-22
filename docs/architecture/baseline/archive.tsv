@@ -225,6 +225,7 @@ Player	src/KNE/Editor/Welcome/WelcomeBubbles.cs
 Player	src/KNE/Editor/Workspace/BreakWindowSurface.cs
 Player	src/KNE/Editor/Workspace/DistributedSettingsPanel.cs
 Player	src/KNE/Editor/Workspace/EditorHotkeys.cs
+Player	src/KNE/Editor/Workspace/EditorPluginBindings.cs
 Player	src/KNE/Editor/Workspace/GeneralSettingsEditor.cs
 Player	src/KNE/Editor/Workspace/HotkeySettingsWindow.cs
 Player	src/KNE/Editor/Workspace/MainWindow.ApplicationPlugins.cs
@@ -347,6 +348,7 @@ Player	src/KNE/Player/GameWindow.WpfAdapter.cs
 Player	src/KNE/Player/GameWindow.xaml
 Player	src/KNE/Player/GameWindow.xaml.cs
 Player	src/KNE/Player/OpenAlTrack.cs
+Player	src/KNE/Player/PlayerPluginBindings.cs
 Player	src/KNE/Player/PlayerSessions.cs
 Player	src/KNE/Player/RuntimeStartupLog.cs
 Player	src/KNE/Player/SceneSavePolicy.cs
