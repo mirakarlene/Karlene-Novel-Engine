@@ -71,7 +71,13 @@ foreach ($mode in 'silk-vk','silk-gl','veldrid-vk','veldrid-gl') {
     } catch {
         $failed += $_.Exception.Message
         Write-Warning $_.Exception.Message
-    } finally { $process.Dispose() }
+    } finally {
+        # ReadToEndAsync leaves the two redirected readers owned by the caller.
+        # Release their pipe handles before measuring the supervising process.
+        $process.StandardOutput.Dispose()
+        $process.StandardError.Dispose()
+        $process.Dispose()
+    }
 }
 if ($failed.Count) { throw ($failed -join "`n") }
 [IO.File]::WriteAllText("$root/windows.txt", ($logs -join "`n") + "`n")

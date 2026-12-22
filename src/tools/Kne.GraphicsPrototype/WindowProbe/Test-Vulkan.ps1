@@ -58,7 +58,13 @@ foreach ($mode in 'sdr','gl','verify','measure') {
         if ($mode -eq 'measure' -and ($log -match 'CURRENT-VALIDATION' -or $log -notmatch 'readback=False' -or $log -notmatch 'calls=300 ')) {
             throw 'Invalid measurement mode'
         }
-    } finally { $process.Dispose() }
+    } finally {
+        # ReadToEndAsync leaves the two redirected readers owned by the caller.
+        # Release their pipe handles before measuring the supervising process.
+        $process.StandardOutput.Dispose()
+        $process.StandardError.Dispose()
+        $process.Dispose()
+    }
 }
 
 # Compare SDR composition *before* display conversion, then compare colors

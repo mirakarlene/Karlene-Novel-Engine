@@ -68,7 +68,13 @@ function Invoke-Motion([string]$api, [string]$operation) {
             if ($log -notmatch 'hostReadbacks=10 ' -or $log -notmatch 'reads=6 frames=10') { throw 'Diagnostic coverage' }
         } elseif ($log -notmatch 'hostReadbacks=0 ' -or $log -notmatch 'readback=False' -or
             $log -match 'CURRENT-VALIDATION' -or $log -notmatch 'Cmotion reads=3 ') { throw "Invalid timing $mode" }
-    } finally { $process.Dispose() }
+    } finally {
+        # ReadToEndAsync leaves the two redirected readers owned by the caller.
+        # Release their pipe handles before measuring the supervising process.
+        $process.StandardOutput.Dispose()
+        $process.StandardError.Dispose()
+        $process.Dispose()
+    }
 }
 
 foreach ($operation in 'verify','first','run','bare') {

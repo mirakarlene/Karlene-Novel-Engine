@@ -55,7 +55,11 @@ internal static partial class PresentationTransport
         // either session until both native windows have passed their controls.
         var route = RoleShell<Process>.Select(PluginRole.Player, [], null, () => Process.Start(info)!);
         using var client = route.Factory;
-        var errors = client.StandardError.ReadToEndAsync();
+        // Explicit ownership also covers cancellation and early client exit.
+        using var requests = client.StandardInput;
+        using var responses = client.StandardOutput;
+        using var diagnostics = client.StandardError;
+        var errors = diagnostics.ReadToEndAsync();
         Process? child = null;
         int commands = 0;
         bool workerExited = false;
@@ -81,15 +85,15 @@ internal static partial class PresentationTransport
                 Assert.Equal(child.Id, worker.WorkerProcessId);
                 await preview.ExecuteAsync(command, token);
                 var pair = new { player = SceneCopy(player.Snapshot, game.Root), preview = SceneCopy(preview.Snapshot, draft.Root) };
-                await client.StandardInput.WriteLineAsync(JsonSerializer.Serialize(pair).AsMemory(), token);
+                await requests.WriteLineAsync(JsonSerializer.Serialize(pair).AsMemory(), token);
             }
             await Expect(client, "done", errors, token);
-            client.StandardInput.Close();
+            requests.Close();
             await client.WaitForExitAsync(token);
             Assert.True(client.ExitCode == 0, await errors);
             // The layer prints one buffered notice per instance on exit.
             // No other trailing text (especially a command) is acceptable.
-            while (await client.StandardOutput.ReadLineAsync(token) is { } line)
+            while (await responses.ReadLineAsync(token) is { } line)
             {
                 Assert.NotEqual("gl", mode);
                 Assert.StartsWith("Validation Layer Info - Logging validation error", line);

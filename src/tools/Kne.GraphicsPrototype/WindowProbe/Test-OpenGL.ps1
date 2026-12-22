@@ -53,7 +53,13 @@ function Invoke-SceneProcess([string]$api, [string]$mode, [string]$name) {
         if ($mode -eq 'measure' -and ($log -notmatch 'readback=False' -or $log -notmatch 'calls=300 ')) {
             throw "$name wrong load"
         }
-    } finally { $process.Dispose() }
+    } finally {
+        # ReadToEndAsync leaves the two redirected readers owned by the caller.
+        # Release their pipe handles before measuring the supervising process.
+        $process.StandardOutput.Dispose()
+        $process.StandardError.Dispose()
+        $process.Dispose()
+    }
 }
 
 Invoke-SceneProcess gl missing-fence denied
