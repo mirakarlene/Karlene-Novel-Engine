@@ -1,0 +1,448 @@
+{
+  "schema": 1,
+  "scene": "C",
+  "input": "6FC06418B9CE90F3D82F72910339452720281681EC1C7AFFF184CEB8BEA51596",
+  "files": [
+    {
+      "Key": "engine/game.json",
+      "Value": "EBDA8006E9BD32546D2A4D6C601571A8A09D88E95B5D7053A7935F72420668D6"
+    },
+    {
+      "Key": "engine/theme.json",
+      "Value": "3DDBFD57BA302BAED7D9461F0F79E5BD755861A7338A52EB16A9BCD4430E4B5F"
+    },
+    {
+      "Key": "engine/window.json",
+      "Value": "E6557A591495DCF731A596A567BA42B6663244BEE6D808EB16927D8BD3767FC1"
+    },
+    {
+      "Key": "game/actor.png",
+      "Value": "0FC834635591578B5FA937157C5F674A055935D48365B65CA8ACB5EB11E66C6A"
+    },
+    {
+      "Key": "game/bg.png",
+      "Value": "9E728DEFED92E318B675DC8C78F50802ACCB1A5072F67A7806C4C7F5937D487E"
+    },
+    {
+      "Key": "game/negative.kneshader",
+      "Value": "1319565A54C77FEF37EC957196B995AC2E9BE83649790924212A36C42BAA265F"
+    },
+    {
+      "Key": "game/scenes/main.krl",
+      "Value": "7B288748AEBDCF51779A5BA46FA0D3824DD3FE44788318A2A493C10AF107B5CE"
+    },
+    {
+      "Key": "game/scripts/gamelogic.lua",
+      "Value": "A40F526F621A132511236DC85878D7355B8782E6C14F55DC04A15A81DDA9605F"
+    },
+    {
+      "Key": "project.json",
+      "Value": "C74FC6BA8489E80A425C96A4510D1A9AC91615A2D5959AEDD9F8D3F34B67A62C"
+    }
+  ],
+  "fonts": {
+    "SEGOEUI.TTF": "704EADA12961A27FD271F7D3B09E2066520E758390C1776744EFF430FEE30F6E",
+    "SEGOEUIB.TTF": "B169E636719880976A97E94E3B1CB3DBE5F4A38EABC037BF9F2A9165154C3AD2",
+    "SEGOEUIL.TTF": "0DBDDF9E20B2DC0FACD568C877AA1155B3597C09A7CA41D00CA580AF25D1CC51",
+    "SEGUISB.TTF": "6C3FD894B19950B10C34BF64069EF821EAF2F58F959146306FEE5B367472E501"
+  },
+  "theme": "engine/theme.json",
+  "shaderTarget": "SceneArea",
+  "backend": "opengl",
+  "output": "bitmap",
+  "windowDip": [
+    960,
+    540
+  ],
+  "clientDip": [
+    945.3333333333334,
+    502.6666666666667
+  ],
+  "stageDip": [
+    1280,
+    720
+  ],
+  "dpi": [
+    144,
+    144
+  ],
+  "captureDpi": 96,
+  "backdropPhase": 0,
+  "frames": [
+    {
+      "name": "dialogue",
+      "version": 1,
+      "shaderMs": null,
+      "file": "dialogue.png",
+      "sha256": "F154440BCB574AF50C7152638A2FC247DCA1DCFE981DE0A5DB3658CE676E6526",
+      "PixelWidth": 945,
+      "PixelHeight": 502,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        919.4814814814815,
+        502.6666666666667
+      ],
+      "bounds": [
+        {
+          "Name": "DefaultBackground",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "AnimatedBackdrop",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "BackgroundImage",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 1280,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "CharacterImage",
+          "x": 960,
+          "y": 400.00000000000006,
+          "width": 320,
+          "height": 320,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "DialoguePanel",
+          "x": 160,
+          "y": 480,
+          "width": 960,
+          "height": 220,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "SpeakerText",
+          "x": 185,
+          "y": 505,
+          "width": 910,
+          "height": 26.6,
+          "IsVisible": true,
+          "text": "\u041C\u0438\u0440\u0430",
+          "glyphs": [
+            {
+              "font": "SEGUISB.TTF",
+              "weight": 600,
+              "size": 20,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "DialogueText",
+          "x": 185,
+          "y": 541.6,
+          "width": 910,
+          "height": 74.48666666666666,
+          "IsVisible": true,
+          "text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439",
+          "glyphs": [
+            {
+              "font": "SEGOEUIB.TTF",
+              "weight": 700,
+              "size": 28,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                21.42,
+                15.148000000000003,
+                17.360000000000003,
+                16.240000000000002,
+                22.820000000000004,
+                17.584000000000003
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "weight": 400,
+              "size": 28,
+              "baseline": [
+                0,
+                67.45666666666666
+              ],
+              "advances": [
+                16.044000000000004,
+                11.480000000000002,
+                16.408,
+                16.464000000000002,
+                16.408,
+                16.268
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "DialogueFooter",
+          "x": 185,
+          "y": 651.54,
+          "width": 910,
+          "height": 23.46,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "PauseButton",
+          "x": 781.4183333333333,
+          "y": 651.54,
+          "width": 51.23666666666667,
+          "height": 23.46,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        }
+      ]
+    },
+    {
+      "name": "effect",
+      "version": 2,
+      "shaderMs": 0,
+      "file": "effect.png",
+      "sha256": "388F9BA5C7BD01A7B5858444C7C54F3C5B2AF8D317AB8BCE7F944EE37DCFF4BC",
+      "PixelWidth": 945,
+      "PixelHeight": 502,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        919.4814814814815,
+        502.6666666666667
+      ],
+      "bounds": [
+        {
+          "Name": "DefaultBackground",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "AnimatedBackdrop",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "BackgroundImage",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 1280,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "CharacterImage",
+          "x": 960,
+          "y": 400.00000000000006,
+          "width": 320,
+          "height": 320,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "DialoguePanel",
+          "x": 160,
+          "y": 480,
+          "width": 960,
+          "height": 220,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "SpeakerText",
+          "x": 185,
+          "y": 505,
+          "width": 910,
+          "height": 26.6,
+          "IsVisible": true,
+          "text": "\u041C\u0438\u0440\u0430",
+          "glyphs": [
+            {
+              "font": "SEGUISB.TTF",
+              "weight": 600,
+              "size": 20,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "DialogueText",
+          "x": 185,
+          "y": 541.6,
+          "width": 910,
+          "height": 37.24333333333333,
+          "IsVisible": true,
+          "text": "\u0418\u043D\u0432\u0435\u0440\u0441\u0438\u044F",
+          "glyphs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "weight": 400,
+              "size": 28,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                20.972,
+                16.156000000000002,
+                14.840000000000003,
+                14.644000000000002,
+                16.464000000000002,
+                12.936000000000002,
+                16.268,
+                14.084000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "DialogueFooter",
+          "x": 185,
+          "y": 651.54,
+          "width": 910,
+          "height": 23.46,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "PauseButton",
+          "x": 781.4183333333333,
+          "y": 651.54,
+          "width": 51.23666666666667,
+          "height": 23.46,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        }
+      ]
+    },
+    {
+      "name": "menu",
+      "version": 3,
+      "shaderMs": null,
+      "file": "menu.png",
+      "sha256": "C237A01B1D04862AE2F4C37BF3F831FAC8684410ADAB6F64671D1398AB7FC7A3",
+      "PixelWidth": 945,
+      "PixelHeight": 502,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        919.4814814814815,
+        502.6666666666667
+      ],
+      "bounds": [
+        {
+          "Name": "MenuOverlay",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        },
+        {
+          "Name": "MenuTitle",
+          "x": 450,
+          "y": 112.00000000000001,
+          "width": 380,
+          "height": 116,
+          "IsVisible": true,
+          "text": "Compatibility C",
+          "glyphs": [
+            {
+              "font": "SEGOEUIL.TTF",
+              "weight": 300,
+              "size": 44,
+              "baseline": [
+                0,
+                47.480000000000004
+              ],
+              "advances": [
+                27.323999999999998,
+                24.684,
+                36.168000000000006,
+                24.64,
+                21.736,
+                13.068,
+                9.020000000000001,
+                24.64,
+                9.020000000000001,
+                9.020000000000001,
+                9.020000000000001,
+                13.068,
+                19.932000000000002,
+                12.056000000000001,
+                27.323999999999998
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "StartButton",
+          "x": 450,
+          "y": 300,
+          "width": 380,
+          "height": 46,
+          "IsVisible": true,
+          "text": null,
+          "glyphs": []
+        }
+      ]
+    }
+  ]
+}

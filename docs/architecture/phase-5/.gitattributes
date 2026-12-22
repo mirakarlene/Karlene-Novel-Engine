@@ -1,0 +1,4 @@
+# Whole-file hashes in comparison.tsv refer to the original LF records.
+*.json text eol=lf
+*.png binary
+*.zip binary
