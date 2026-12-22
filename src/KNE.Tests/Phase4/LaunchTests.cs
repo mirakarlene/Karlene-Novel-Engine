@@ -62,7 +62,7 @@ public sealed class LaunchTests
             string marker = Path.Combine(copy.Root, process.Id + ".trace");
             if (restart)
             {
-                while (!File.Exists(marker) || !File.ReadAllLines(marker).Contains("original closed"))
+                while (!HasEvent(marker, "original closed"))
                 {
                     Assert.False(process.HasExited);
                     await Task.Delay(50, timeout.Token);
@@ -301,7 +301,7 @@ public sealed class LaunchTests
                         Assert.Equal(role.Effect, string.Join(",", lines));
                         break;
                     case "stdin":
-                        while (!File.Exists(marker) || !File.ReadAllLines(marker).Contains(role.Effect))
+                        while (!HasEvent(marker, role.Effect))
                         {
                             Assert.False(child.HasExited, role.Id);
                             await Task.Delay(50, token);
@@ -379,6 +379,18 @@ public sealed class LaunchTests
             using var stream = new StreamWriter(new FileStream(Path.Combine(destination, build + ".tsv"), FileMode.CreateNew));
             foreach (var row in durations) stream.WriteLine(row);
         }
+    }
+
+    private static bool HasEvent(string marker, string expected)
+    {
+        if (!File.Exists(marker)) return false;
+        // The hook opens the trace for each append. A default ReadAllLines handle
+        // can deny that write and trigger recovery in a healthy child process.
+        // Ignore an incomplete last event until its newline has been written.
+        using var stream = File.Open(marker, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        var lines = reader.ReadToEnd().Split('\n');
+        return Array.IndexOf(lines, expected, 0, lines.Length - 1) >= 0;
     }
 
     private static async Task<string[]> WaitForHelpersAsync(string path, string marker, int expected, CancellationToken token)
