@@ -1,0 +1,34 @@
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=verify validation=True displayWhite=3
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Validation Information: [ CURRENT-VALIDATION-ENABLED ] | MessageID = 0xfd7b2292
+vkCreateInstance(): Current Validation Enabled:
+  - Core Checks
+  - Synchronization
+  - Stateless Parameter
+  - Object lifetime
+  - Thread Safety
+  - Handle Wrapping
+
+Objects: 1
+    [0] VkInstance 0x29dedb9d1b0
+
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ImageUsageTransferSrcBit, ColorAttachmentBit
+swap=1280x720 format=B8G8R8A8Unorm color=SpaceSrgbNonlinearKhr FIFO images=3
+slots=2 uploads=2 intermediate=True readback=True
+C-dialogue samples=ok
+C-effect samples=ok
+projected-C-effect samples=ok
+C-menu samples=ok
+Cmotion-dialogue samples=ok
+Cmotion-effect samples=ok
+projected-Cmotion-effect samples=ok
+Cmotion-motion samples=ok
+projected-Cmotion-motion samples=ok
+Cmotion-menu samples=ok
+skiaCopies=3 hostReadbacks=10 parameterBytes=2448
+Cmotion reads=6 frames=10 missed=0 uploads=2 bytes=128
+Skia Vulkan targets=2 layout=ColorAttachmentOptimal changed=False barriers=12
+Skia native=119.0 submissions=8 primitives=56 layouts=10

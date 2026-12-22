@@ -1,0 +1,12 @@
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=first validation=False displayWhite=3
+WSI=VK_KHR_surface
+WSI=VK_KHR_win32_surface
+Vulkan NVIDIA GeForce RTX 5070 Ti id=10DE:2C05 api=1.4.357 driver=2605432832 queue=0 present=0
+limits images=2..8 extent=1280x720..1280x720 usage=ColorAttachmentBit
+swap=1280x720 format=R16G16B16A16Sfloat color=ColorSpaceExtendedSrgbLinearExt FIFO images=3
+slots=2 uploads=2 intermediate=True readback=False
+skiaCopies=2 hostReadbacks=0 parameterBytes=13320
+Cmotion reads=3 frames=47 missed=0 uploads=2 bytes=128
+Skia Vulkan targets=2 layout=ColorAttachmentOptimal changed=False barriers=49
+Skia native=119.0 submissions=46 primitives=322 layouts=9

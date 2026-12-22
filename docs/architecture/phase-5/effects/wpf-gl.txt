@@ -1,0 +1,3 @@
+projected-C-effect pixels=862730 different=94780 max=213 above1=19134 firstMax=204,523
+projected-Cmotion-effect pixels=862730 different=317353 max=205 above1=19516 firstMax=276,529
+projected-Cmotion-motion pixels=862730 different=322051 max=211 above1=19297 firstMax=204,523

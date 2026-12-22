@@ -1,0 +1,10 @@
+desktop=3840x2160 refresh=120 runtime=11.0.1 SDL=3005000
+mode=bare validation=False displayWhite=3
+GL NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 version=3.3.0 NVIDIA 621.47
+window rgba=8/8/8/8 msaaBuffers=0
+GL=3.3 core profileMask=1 vendor=NVIDIA Corporation GLSL=3.30 NVIDIA via Cg compiler functions=51 swapInterval=1
+fbo=RGBA8 complete uploads=2 slots=2 readback=False
+skiaCopies=2 hostReadbacks=0 parameterBytes=184448
+Cmotion reads=3 frames=722 missed=1 uploads=2 bytes=128
+Skia native=119.0 submissions=721 primitives=5047 layouts=9
+GL only, vulkan-1.dll loaded=False
