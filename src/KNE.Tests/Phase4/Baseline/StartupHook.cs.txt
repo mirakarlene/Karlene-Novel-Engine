@@ -89,8 +89,17 @@ public static class StartupHook
                 {
                     var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                     Write("count=" + window.GetType().GetProperty("CountSystemLaunch", flags).GetValue(window));
-                    window.Dispatcher.BeginInvoke(new Action(() =>
-                        window.GetType().GetMethod("CloseForProjectDeletionAsync", flags).Invoke(window, null)));
+                    window.Dispatcher.BeginInvoke(new Action(async () =>
+                    {
+                        // On slow starts Loaded may only show the loading screen. Closing there
+                        // would race plugin initialization and truncate the assembly trace.
+                        var presented = (System.Threading.Tasks.TaskCompletionSource)window.GetType()
+                            .GetField("presented", flags).GetValue(window);
+                        await presented.Task;
+                        if ((bool)window.GetType().GetField("startupFailed", flags).GetValue(window))
+                            Write("startup failed");
+                        window.GetType().GetMethod("CloseForProjectDeletionAsync", flags).Invoke(window, null);
+                    }));
                 }
                 if (window.GetType().Name == "EngineRecoveryWindow")
                     window.Dispatcher.BeginInvoke(new Action(window.Close));

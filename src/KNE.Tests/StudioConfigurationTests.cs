@@ -298,8 +298,7 @@ public sealed class StudioConfigurationTests
             int selections = 0; var launches = new List<System.Diagnostics.ProcessStartInfo>();
             Func<Window, string, string?> choose = (_, suggested) => { selections++; Assert.EndsWith(".lua", suggested); return cancel ? null : selected; };
             Action<System.Diagnostics.ProcessStartInfo> launch = launches.Add;
-            var constructor = typeof(MainWindow).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single(info => info.GetParameters().Length == 4);
-            var window = (MainWindow)constructor.Invoke([null, null, choose, launch]);
+            var window = new MainWindow(null, null, choose, launch);
             var editor = Find<ScriptEditor>(window, "SceneEditor");
             try
             {
