@@ -391,6 +391,10 @@ Persistence	KNE.Persistence	Persistence	KNE.SlotCodec<T>
 Persistence	KNE.Persistence	Persistence	KNE.SlotFields<T>
 Persistence	KNE.Persistence	Persistence	KNE.SlotStore<T>
 Persistence	KNE.Persistence	Persistence	KNE.SlotSummary
+Plugins.Contracts	KNE.Plugins.Contracts	Plugins.Contracts	KNE.PluginDescriptor
+Plugins.Contracts	KNE.Plugins.Contracts	Plugins.Contracts	KNE.PluginRequirements
+Plugins.Contracts	KNE.Plugins.Contracts	Plugins.Contracts	KNE.PluginRole
+Plugins.Contracts	KNE.Plugins.Contracts	Plugins.Contracts	KNE.PluginShell
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.EntryPoints
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.GameInfo
 KNE.Projects	KNE.Projects	KNE.Projects	KNE.ProjectAuthoringMode

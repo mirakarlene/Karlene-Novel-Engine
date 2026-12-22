@@ -1723,6 +1723,12 @@ Tests	Phase4/OverlayTests.cs	System.Text.Json
 Tests	Phase4/OverlayTests.cs	WindowsBase
 Tests	Phase4/OverlayTests.cs	xunit.assert
 Tests	Phase4/OverlayTests.cs	xunit.core
+Tests	Phase4/PluginPreflightTests.cs	System.Collections
+Tests	Phase4/PluginPreflightTests.cs	System.Collections.Immutable
+Tests	Phase4/PluginPreflightTests.cs	System.Runtime
+Tests	Phase4/PluginPreflightTests.cs	System.Text.Json
+Tests	Phase4/PluginPreflightTests.cs	xunit.assert
+Tests	Phase4/PluginPreflightTests.cs	xunit.core
 Tests	Phase4/PresentationReceiver.cs	System.Runtime
 Tests	Phase4/PresentationReceiver.cs	System.Threading
 Tests	Phase4/PresentationTests.cs	PresentationCore
@@ -1992,6 +1998,8 @@ Tests	PlayerSessionTests.cs	System.Runtime
 Tests	PlayerSessionTests.cs	System.Threading
 Tests	PlayerSessionTests.cs	xunit.assert
 Tests	PlayerSessionTests.cs	xunit.core
+Plugins.Contracts	PluginDescriptor.cs	System.Collections.Immutable
+Plugins.Contracts	PluginDescriptor.cs	System.Runtime
 Scripting.Graph	PluginNodeSettings.cs	System.Linq
 Scripting.Graph	PluginNodeSettings.cs	System.Runtime
 Scripting.Graph	PluginNodeSettings.cs	System.Text.Json
@@ -2704,6 +2712,7 @@ Editor+Player	Runtime/Plugins/PluginFailure.cs	System.Runtime
 Editor+Player	Runtime/Plugins/PluginHost.cs	KeraLua
 Editor+Player	Runtime/Plugins/PluginHost.cs	NLua
 Editor+Player	Runtime/Plugins/PluginHost.cs	System.Collections
+Editor+Player	Runtime/Plugins/PluginHost.cs	System.Collections.Immutable
 Editor+Player	Runtime/Plugins/PluginHost.cs	System.Linq
 Editor+Player	Runtime/Plugins/PluginHost.cs	System.Runtime
 Editor+Player	Runtime/Plugins/PluginMedia.cs	NAudio.Core
@@ -2714,10 +2723,15 @@ Editor+Player	Runtime/Plugins/PluginMedia.cs	System.Memory
 Editor+Player	Runtime/Plugins/PluginMedia.cs	System.Runtime
 Editor+Player	Runtime/Plugins/PluginMedia.cs	System.Speech
 Editor+Player	Runtime/Plugins/PluginMedia.cs	System.Threading
+Editor+Player	Runtime/Plugins/PluginMetadata.Inspection.cs	System.Collections
+Editor+Player	Runtime/Plugins/PluginMetadata.Inspection.cs	System.Runtime
+Editor+Player	Runtime/Plugins/PluginMetadata.Inspection.cs	System.Security.Cryptography
 Editor+Player	Runtime/Plugins/PluginMetadata.cs	System.Collections
 Editor+Player	Runtime/Plugins/PluginMetadata.cs	System.Runtime
 Editor+Player	Runtime/Plugins/PluginMetadata.cs	System.Text.Encoding.Extensions
 Editor+Player	Runtime/Plugins/PluginMetadata.cs	System.Text.Json
+Editor+Player	Runtime/Plugins/PluginPreflight.cs	System.Collections.Immutable
+Editor+Player	Runtime/Plugins/PluginPreflight.cs	System.Runtime
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs	Microsoft.Win32.Primitives
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs	PresentationFramework
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs	System.Diagnostics.Process

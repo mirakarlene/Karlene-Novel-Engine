@@ -3497,6 +3497,35 @@ Editor+Player	KNE.PluginBlock	Public	Property	System.String KNE.PluginBlock.Id
 Editor+Player	KNE.PluginBlock	Public	Property	System.String KNE.PluginBlock.Title
 Editor+Player	KNE.PluginBlock	Public	Property	System.String[]? KNE.PluginBlock.Inputs
 Editor+Player	KNE.PluginBlock	Public	Property	System.String[]? KNE.PluginBlock.Outputs
+Plugins.Contracts	KNE.PluginDescriptor	Public	Field	const System.Int32 KNE.PluginDescriptor.CurrentSchema
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	KNE.PluginDescriptor KNE.PluginDescriptor.<Clone>$()
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	KNE.PluginDescriptor.PluginDescriptor(System.String, System.Int32, KNE.PluginRole, System.Collections.Immutable.ImmutableDictionary<System.String, System.Int32>, KNE.PluginRequirements, System.Boolean)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	KNE.PluginRequirements KNE.PluginDescriptor.Requirements.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	KNE.PluginRole KNE.PluginDescriptor.Role.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.Boolean KNE.PluginDescriptor.Equals(KNE.PluginDescriptor?)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.Boolean KNE.PluginDescriptor.MatchesEngine.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.Boolean KNE.PluginDescriptor.Supports(KNE.PluginRole, KNE.PluginShell)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.Collections.Immutable.ImmutableDictionary<System.String, System.Int32> KNE.PluginDescriptor.Contributions.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.Int32 KNE.PluginDescriptor.SchemaVersion.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	System.String KNE.PluginDescriptor.Id.get
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	override System.Boolean KNE.PluginDescriptor.Equals(System.Object?)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	override System.Int32 KNE.PluginDescriptor.GetHashCode()
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	override System.String KNE.PluginDescriptor.ToString()
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	static System.Boolean KNE.PluginDescriptor.operator !=(KNE.PluginDescriptor?, KNE.PluginDescriptor?)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	static System.Boolean KNE.PluginDescriptor.operator ==(KNE.PluginDescriptor?, KNE.PluginDescriptor?)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.Contributions.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.Deconstruct(out System.String, out System.Int32, out KNE.PluginRole, out System.Collections.Immutable.ImmutableDictionary<System.String, System.Int32>, out KNE.PluginRequirements, out System.Boolean)
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.Id.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.MatchesEngine.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.Requirements.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.Role.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Method	void KNE.PluginDescriptor.SchemaVersion.init
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	KNE.PluginRequirements KNE.PluginDescriptor.Requirements
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	KNE.PluginRole KNE.PluginDescriptor.Role
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	System.Boolean KNE.PluginDescriptor.MatchesEngine
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	System.Collections.Immutable.ImmutableDictionary<System.String, System.Int32> KNE.PluginDescriptor.Contributions
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	System.Int32 KNE.PluginDescriptor.SchemaVersion
+Plugins.Contracts	KNE.PluginDescriptor	Public	Property	System.String KNE.PluginDescriptor.Id
 Editor+Player	KNE.PluginDiagnostic	Public	Method	KNE.PluginDiagnostic KNE.PluginDiagnostic.<Clone>$()
 Editor+Player	KNE.PluginDiagnostic	Public	Method	KNE.PluginDiagnostic.PluginDiagnostic(System.String, System.String?, System.Boolean)
 Editor+Player	KNE.PluginDiagnostic	Public	Method	System.Boolean KNE.PluginDiagnostic.Equals(KNE.PluginDiagnostic?)
@@ -3816,6 +3845,17 @@ Editor+Player	KNE.PluginPermission	Public	Method	KNE.PluginPermission.PluginPerm
 Editor+Player	KNE.PluginPrivileges	Public	Method	static System.Boolean KNE.PluginPrivileges.IsElevated.get
 Editor+Player	KNE.PluginPrivileges	Public	Method	static System.Boolean KNE.PluginPrivileges.RequestAdministrator(System.String, System.Collections.Generic.IReadOnlyList<System.String>, System.String)
 Editor+Player	KNE.PluginPrivileges	Public	Property	static System.Boolean KNE.PluginPrivileges.IsElevated
+Plugins.Contracts	KNE.PluginRequirements	Public	Field	KNE.PluginRequirements.Portable
+Plugins.Contracts	KNE.PluginRequirements	Public	Field	KNE.PluginRequirements.Unknown
+Plugins.Contracts	KNE.PluginRequirements	Public	Field	KNE.PluginRequirements.Wpf
+Plugins.Contracts	KNE.PluginRequirements	Public	Method	KNE.PluginRequirements.PluginRequirements()
+Plugins.Contracts	KNE.PluginRole	Public	Field	KNE.PluginRole.Editor
+Plugins.Contracts	KNE.PluginRole	Public	Field	KNE.PluginRole.Player
+Plugins.Contracts	KNE.PluginRole	Public	Field	KNE.PluginRole.Worker
+Plugins.Contracts	KNE.PluginRole	Public	Method	KNE.PluginRole.PluginRole()
+Plugins.Contracts	KNE.PluginShell	Public	Field	KNE.PluginShell.LegacyWpf
+Plugins.Contracts	KNE.PluginShell	Public	Field	KNE.PluginShell.Portable
+Plugins.Contracts	KNE.PluginShell	Public	Method	KNE.PluginShell.PluginShell()
 Runtime.Presentation	KNE.PresentationArea	Public	Method	KNE.PresentationArea.PresentationArea()
 Runtime.Presentation	KNE.PresentationArea	Public	Method	KNE.PresentationArea.PresentationArea(System.String, System.Double, System.Double, System.Double)
 Runtime.Presentation	KNE.PresentationArea	Public	Method	System.Boolean KNE.PresentationArea.Equals(KNE.PresentationArea)

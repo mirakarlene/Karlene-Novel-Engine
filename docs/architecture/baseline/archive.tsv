@@ -28,6 +28,8 @@ Player	src/KNE.Persistence/KNE.Persistence.csproj
 Player	src/KNE.Persistence/PersistentGameStore.cs
 Player	src/KNE.Persistence/SlotCodec.cs
 Player	src/KNE.Persistence/SlotStore.cs
+Player	src/KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj
+Player	src/KNE.Plugins.Contracts/PluginDescriptor.cs
 Player	src/KNE.Projects/KNE.Projects.csproj
 Player	src/KNE.Projects/ProjectConfiguration.cs
 Player	src/KNE.Runtime.Contracts/DialogueJournalRules.cs
@@ -461,7 +463,9 @@ Player	src/KNE/Runtime/Plugins/PluginDialogues.cs
 Player	src/KNE/Runtime/Plugins/PluginFailure.cs
 Player	src/KNE/Runtime/Plugins/PluginHost.cs
 Player	src/KNE/Runtime/Plugins/PluginMedia.cs
+Player	src/KNE/Runtime/Plugins/PluginMetadata.Inspection.cs
 Player	src/KNE/Runtime/Plugins/PluginMetadata.cs
+Player	src/KNE/Runtime/Plugins/PluginPreflight.cs
 Player	src/KNE/Runtime/Plugins/PluginPrivileges.cs
 Player	src/KNE/Runtime/Plugins/PluginSandbox.cs
 Player	src/KNE/Runtime/Plugins/PluginTemplates.cs

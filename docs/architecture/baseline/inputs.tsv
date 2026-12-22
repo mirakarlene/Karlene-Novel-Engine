@@ -347,6 +347,7 @@ Tests	Phase4/FrameCoordinates.cs
 Tests	Phase4/GameLaunchTests.cs
 Tests	Phase4/LaunchTests.cs
 Tests	Phase4/OverlayTests.cs
+Tests	Phase4/PluginPreflightTests.cs
 Tests	Phase4/PresentationReceiver.cs
 Tests	Phase4/PresentationTests.cs
 Tests	Phase4/PreviewAdapterTests.cs
@@ -397,6 +398,7 @@ Tests	PlayerProgressOptionsTests.cs
 Editor+Player	PlayerRoles.cs
 Tests	PlayerSecurityOptionsTests.cs
 Tests	PlayerSessionTests.cs
+Plugins.Contracts	PluginDescriptor.cs
 Scripting.Graph	PluginNodeSettings.cs
 Tests	PluginRuntimeTests.cs
 Tests	PluginSdkExampleTests.cs
@@ -539,7 +541,9 @@ Editor+Player	Runtime/Plugins/PluginDialogues.cs
 Editor+Player	Runtime/Plugins/PluginFailure.cs
 Editor+Player	Runtime/Plugins/PluginHost.cs
 Editor+Player	Runtime/Plugins/PluginMedia.cs
+Editor+Player	Runtime/Plugins/PluginMetadata.Inspection.cs
 Editor+Player	Runtime/Plugins/PluginMetadata.cs
+Editor+Player	Runtime/Plugins/PluginPreflight.cs
 Editor+Player	Runtime/Plugins/PluginPrivileges.cs
 Editor+Player	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime/Plugins/PluginTemplates.cs

@@ -12,7 +12,7 @@
 
 На уровне проектов циклов нет. На уровне типов алгоритм Тарьяна объединяет в одну компоненту все типы, между которыми существуют пути в обе стороны. Это позволяет учесть все циклы, в том числе пересекающиеся. Идентификатор компоненты — первое имя по порядку строк. Он не указывает на причину цикла. Каждая строка `cycles.tsv` содержит владельца и пример внутренней связи. Разрыв одной связи может оставить другие циклы в той же компоненте.
 
-В редакторе и плеере 10 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Scripting.Compiler`, `Shaders.Compiler`, `KNE.Analysis`, `Diagnostics`, `KNE.Projects`, `Runtime.Core`, `Runtime.Contracts`, `Persistence`, `Scripting.Lua`, `Runtime.Ipc`, `Runtime.Presentation` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Persistence → Assets → Core → Scripting.Lua → Runtime.Core → Runtime.Ipc → Runtime.Presentation → Runtime.Contracts → Diagnostics → KNE.Projects → KNE.Analysis → Shaders.Compiler → Scripting.Compiler → Scripting.Graph → Scripting.Syntax. В обеих сборках 25 из 160 направлений между областями с учётом шестнадцати направлений между библиотеками идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 25 направлений, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
+В редакторе и плеере 10 областей приложения образуют одну компоненту. Библиотеки `Core`, `Scripting.Syntax`, `Scripting.Graph`, `Scripting.Compiler`, `Shaders.Compiler`, `KNE.Analysis`, `Diagnostics`, `KNE.Projects`, `Runtime.Core`, `Runtime.Contracts`, `Persistence`, `Scripting.Lua`, `Runtime.Ipc`, `Runtime.Presentation`, `Plugins.Contracts` и `Assets` находятся за её пределами. Для планирования проверяем порядок Host → Editor → Build → Player → Analysis → Rendering → Graphics → Runtime → Language → Projects → Infrastructure → Persistence → Assets → Core → Scripting.Lua → Runtime.Core → Runtime.Ipc → Plugins.Contracts → Runtime.Presentation → Runtime.Contracts → Diagnostics → KNE.Projects → KNE.Analysis → Shaders.Compiler → Scripting.Compiler → Scripting.Graph → Scripting.Syntax. В обеих сборках 25 из 161 направлений между областями с учётом шестнадцати направлений между библиотеками идут против этого порядка. Они помечены `cut` в `areas.tsv`. Если устранить все 25 направлений, остальные связи между областями станут ацикличными. Это один возможный набор разрывов. Порядок не предписывает будущим сборкам зависеть от всех последующих. В частности, входы редактора и игры должны стать независимыми.
 
 После выделения [KNE.Projects](projects.md) исчезло направление `Infrastructure → Projects` внутри хоста. `UserSettingsStore` по-прежнему использует `ProjectConfiguration.JsonOptions`, но получает их из независимой библиотеки. В папке `Projects` остались загрузчик, настройки движка и операции с файлами.
 
@@ -25,6 +25,8 @@
 В [4.2](launch-roles.md) удалены четыре обратных направления в Host. Синтаксический анализ, экспорт, автономная игра и запуск дочерних процессов используют `HostBinary`. При замене окна `GameWindow` передаёт преемника обработчику владельца. Host вышел из циклической компоненты областей.
 
 В [4.5](editor-preview.md) устранено направление Rendering → Player. Владелец шейдеров передаёт функцию получения текущей трассировки. В Editor → Player остались две пары для имени файла лога и горячей клавиши консоли. Прямых обращений из редактора и рендеринга к `GameWindow` нет. Отделение команд открытия от фабрики сессий позволило избежать нового цикла с `SceneTestingWindow` и `ScenePreview`.
+
+В [4.6](plugin-capabilities.md) появилось направление Runtime → Plugins.Contracts. После отделения чтения файлов от решения о допуске `PluginPreflight` не входит в циклические компоненты. В `PluginMetadata` осталась зависимость от хоста, в том числе через `PluginPrivileges → GameWindow`. Состав компонент совпадает со срезом 4.5.
 
 ## Обратные направления
 
@@ -64,7 +66,7 @@
 
 Остальные компоненты локальны для одной области. Их можно переносить вместе до появления реального требования разделять типы. После выделения синтаксиса группы `CalculationCompiler` и `KrlCodeEditor` вышли из крупнейшей компоненты редактора. В [KNE.Diagnostics](diagnostics.md) сохранилась взаимная связь `StartupTrace` и `StartupScope`. Этап создаёт трассу дочерних операций, а трасса открывает следующий этап. Обратная ссылка `Timing` на `RuntimeProfile` устранена. Завершение замера передаёт событие внутреннему провайдеру `RuntimeEvents`.
 
-На 4.5 состав локальных компонент одинаков в KNE и Game. Раньше в редакторе некоторые из этих групп входили в крупнейшую компоненту.
+На 4.6 состав локальных компонент одинаков в KNE и Game. Раньше в редакторе некоторые из этих групп входили в крупнейшую компоненту.
 
 | Владелец | Пример пары или группы | Граница переноса |
 | --- | --- | --- |

@@ -7,6 +7,7 @@ Editor+Player+Tests	KNE.Assets	1.0.0.0
 Assets+Editor+Persistence+Player+Tests	KNE.Core	1.0.0.0
 Editor+Player+Tests	KNE.Diagnostics	1.0.0.0
 Editor+Player+Tests	KNE.Persistence	1.0.0.0
+Editor+Player+Tests	KNE.Plugins.Contracts	1.0.0.0
 Editor+Persistence+Player+Tests	KNE.Projects	1.0.0.0
 Editor+Persistence+Player+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Lua+Tests	KNE.Runtime.Contracts	1.0.0.0
 Editor+Player+Scripting.Lua+Tests	KNE.Runtime.Core	1.0.0.0
@@ -37,9 +38,9 @@ Editor+Player	SharpGen.Runtime	2.0.0.0
 Editor+Player	Silk.NET.Core	2.23.0.0
 Editor+Player	Silk.NET.OpenGL	2.23.0.0
 Editor+Player	SkiaSharp	3.119.0.0
-Diagnostics+Editor+KNE.Analysis+KNE.Projects+Persistence+Player+Runtime.Contracts+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Compiler+Scripting.Graph+Scripting.Lua+Scripting.Syntax+Shaders.Compiler+Tests	System.Collections	11.0.0.0
+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Persistence+Player+Plugins.Contracts+Runtime.Contracts+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Compiler+Scripting.Graph+Scripting.Lua+Scripting.Syntax+Shaders.Compiler+Tests	System.Collections	11.0.0.0
 Editor+Player+Tests	System.Collections.Concurrent	11.0.0.0
-Editor+Persistence+Player+Runtime.Contracts+Runtime.Core+Runtime.Presentation+Tests	System.Collections.Immutable	11.0.0.0
+Editor+Persistence+Player+Plugins.Contracts+Runtime.Contracts+Runtime.Core+Runtime.Presentation+Tests	System.Collections.Immutable	11.0.0.0
 Editor+Player	System.ComponentModel	11.0.0.0
 Editor+Player+Tests	System.ComponentModel.Primitives	11.0.0.0
 Editor+Player+Tests	System.ComponentModel.TypeConverter	11.0.0.0
@@ -64,7 +65,7 @@ Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0
 Editor+Player+Tests	System.ObjectModel	11.0.0.0
 Editor+Player+Tests	System.Reflection.Metadata	11.0.0.0
-Assets+Core+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Persistence+Player+Runtime.Contracts+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Compiler+Scripting.Graph+Scripting.Lua+Scripting.Syntax+Shaders.Compiler+Tests	System.Runtime	11.0.0.0
+Assets+Core+Diagnostics+Editor+KNE.Analysis+KNE.Projects+Persistence+Player+Plugins.Contracts+Runtime.Contracts+Runtime.Core+Runtime.Ipc+Runtime.Presentation+Scripting.Compiler+Scripting.Graph+Scripting.Lua+Scripting.Syntax+Shaders.Compiler+Tests	System.Runtime	11.0.0.0
 Editor+Player+Scripting.Compiler+Scripting.Graph+Shaders.Compiler+Tests	System.Runtime.InteropServices	11.0.0.0
 Editor+Player+Tests	System.Runtime.Loader	11.0.0.0
 Tests	System.Security.AccessControl	11.0.0.0

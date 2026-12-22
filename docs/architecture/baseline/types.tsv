@@ -421,6 +421,10 @@ Editor+Player	Player	KNE.StandalonePlayer	Internal	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.TestPauseShortcut	Internal	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.TestPauseShortcut.HookProcedure	Private	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.VideoSkipShortcut	Internal	-	Player/VideoSkipShortcut.cs
+Plugins.Contracts	Plugins.Contracts	KNE.PluginDescriptor	Public	-	PluginDescriptor.cs
+Plugins.Contracts	Plugins.Contracts	KNE.PluginRequirements	Public	-	PluginDescriptor.cs
+Plugins.Contracts	Plugins.Contracts	KNE.PluginRole	Public	-	PluginDescriptor.cs
+Plugins.Contracts	Plugins.Contracts	KNE.PluginShell	Public	-	PluginDescriptor.cs
 Editor+Player	Projects	KNE.AppearanceDocument	Public	-	Projects/ScreenLayouts.cs
 Editor+Player	Projects	KNE.DialogueTheme	Public	-	Projects/EngineSettings.cs
 Editor+Player	Projects	KNE.EngineSettings	Public	-	Projects/EngineSettings.cs
@@ -584,6 +588,7 @@ Editor+Player	Runtime	KNE.LuaRuntime.SceneFrame	Private	-	Runtime/LuaRuntime.Sce
 Editor+Player	Runtime	KNE.LuaWorker	Internal	-	Runtime/Worker/LuaWorker.cs
 Editor+Player	Runtime	KNE.NarrativeValidation	Internal	-	Runtime/Narrative/NarrativeModels.cs
 Editor+Player	Runtime	KNE.PersistentDirectorySelection	Internal	-	Runtime/State/GameSystemServices.cs
+Editor+Player	Runtime	KNE.PluginAccess	Internal	-	Runtime/Plugins/PluginPreflight.cs
 Editor+Player	Runtime	KNE.PluginApi	Public	-	Runtime/Plugins/PluginApi.cs
 Editor+Player	Runtime	KNE.PluginAssets	Public	-	Runtime/Plugins/PluginAssets.cs
 Editor+Player	Runtime	KNE.PluginAudio	Public	-	Runtime/Plugins/PluginMedia.cs
@@ -605,12 +610,15 @@ Editor+Player	Runtime	KNE.PluginFailureException	Internal	-	Runtime/Plugins/Plug
 Editor+Player	Runtime	KNE.PluginGameScreen	Public	-	Runtime/Plugins/PluginContracts.cs
 Editor+Player	Runtime	KNE.PluginHost	Internal	-	Runtime/Plugins/PluginHost.cs
 Editor+Player	Runtime	KNE.PluginHost.DeferredPlugin	Private	-	Runtime/Plugins/PluginHost.cs
+Editor+Player	Runtime	KNE.PluginInspection	Internal	-	Runtime/Plugins/PluginPreflight.cs
 Editor+Player	Runtime	KNE.PluginManifest	Public	-	Runtime/Plugins/PluginContracts.cs
 Editor+Player	Runtime	KNE.PluginMedia	Public	-	Runtime/Plugins/PluginMedia.cs
-Editor+Player	Runtime	KNE.PluginMetadata	Internal	-	Runtime/Plugins/PluginMetadata.cs
+Editor+Player	Runtime	KNE.PluginMetadata	Internal	yes	Runtime/Plugins/PluginMetadata.Inspection.cs
+Editor+Player	Runtime	KNE.PluginMetadata	Internal	yes	Runtime/Plugins/PluginMetadata.cs
 Editor+Player	Runtime	KNE.PluginPalette	Public	-	Runtime/Plugins/PluginContracts.cs
 Editor+Player	Runtime	KNE.PluginParameter	Public	-	Runtime/Plugins/PluginContracts.cs
 Editor+Player	Runtime	KNE.PluginPermission	Public	-	Runtime/Plugins/PluginDeclarations.cs
+Editor+Player	Runtime	KNE.PluginPreflight	Internal	-	Runtime/Plugins/PluginPreflight.cs
 Editor+Player	Runtime	KNE.PluginPrivileges	Public	-	Runtime/Plugins/PluginPrivileges.cs
 Editor+Player	Runtime	KNE.PluginSandbox	Internal	-	Runtime/Plugins/PluginSandbox.cs
 Editor+Player	Runtime	KNE.PluginSourceException	Internal	-	Runtime/Plugins/CSharpPluginCompiler.cs
@@ -969,6 +977,7 @@ Tests	Tests	KNE.Tests.Phase4.LaunchTests	Public	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.LaunchTests.Role	Private	-	Phase4/LaunchTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests	Public	-	Phase4/OverlayTests.cs
 Tests	Tests	KNE.Tests.Phase4.OverlayTests.Live	Private	-	Phase4/OverlayTests.cs
+Tests	Tests	KNE.Tests.Phase4.PluginPreflightTests	Public	-	Phase4/PluginPreflightTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/PresentationReceiver.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewAdapterTests	Public	-	Phase4/PreviewAdapterTests.cs
