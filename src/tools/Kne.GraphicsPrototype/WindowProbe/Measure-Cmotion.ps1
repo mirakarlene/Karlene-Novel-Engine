@@ -45,6 +45,7 @@ function Add-Sample($role,$phase,$ws,$priv,$dedicated,$shared,$allocated,$cpu,$g
 }
 $inputs = @{}
 $frames = [Collections.Generic.List[object]]::new()
+$sensor = [Collections.Generic.List[object]]::new()
 $changes = [Collections.Generic.List[object]]::new()
 $stages = [Collections.Generic.List[object]]::new()
 $results = foreach ($item in $plan) {
@@ -84,6 +85,8 @@ $results = foreach ($item in $plan) {
             Add-Sample $role $sample.phase $sample.ws $sample.priv $(if ($g) {$g.dedicated}) $(if ($g) {$g.shared}) $sample.allocated ([long]$sample.cpu/10000) $sample.g0 $sample.g1 $sample.g2
         }
         if ($run) {
+            $idle = $marks.idleStart
+            $idleEnd = $marks.idleEnd
             $start = $marks.motionStart
             $end = $marks.motionEnd
             if ($marks.idleEnd-$marks.idleStart -lt 99000000 -or $start-$published -lt 19500000) { throw "WPF timing $item" }
@@ -135,6 +138,8 @@ $results = foreach ($item in $plan) {
             Add-Sample client $phase $sample.ws $sample.priv $sample.dedicated $sample.sharedBytes $sample.allocated $sample.cpuMs $null $null $null
         }
         if ($run) {
+            $idle = $e.idle
+            $idleEnd = $trigger
             $start = $e.start
             $end = $e.end
             if ($trigger-$e.idle -lt 100000000 -or $start-$e.warm -ne 20000000) { throw "Native timing $item" }
@@ -166,15 +171,21 @@ $results = foreach ($item in $plan) {
     $before = $null
     $visible = 0L
     $times = [Collections.Generic.List[long]]::new()
-    $samples = 0
+    $repeats = [Collections.Generic.List[long]]::new()
+    $samples = $still = $idleSamples = 0
+    $lastHash = $null
     foreach ($row in $observed) {
         $at = [long]$row.time100ns
         if ($at -le $previous) { throw "Non-monotone display time $item" }
         if ($at -lt $trigger) { $before = $row.hash }
         if (!$visible -and $at -ge $published -and $row.hash -ne $before) { $visible = $at }
+        if ($run -and $at -ge $idle -and $at -lt $idleEnd) {
+            $idleSamples++
+            if ($null -ne $lastHash -and $row.hash -ne $lastHash) { $still++ }
+        }
         if ($run -and $at -ge $start -and $at -lt $end) {
             $samples++
-            if ($row.hash -ne $lastHash) { $times.Add($at) }
+            if ($row.hash -ne $lastHash) { $times.Add($at) } else { $repeats.Add($at-$start) }
         }
         $lastHash = $row.hash
         $previous = $at
@@ -186,6 +197,20 @@ $results = foreach ($item in $plan) {
     if ($run) {
         if ($times.Count -lt 2 -or $end-$start -lt 99000000 -or $end-$start -gt 110000000 -or
             $times[0]-$start -gt 5000000 -or $end-$times[-1] -gt 5000000) { throw "Missing or short motion $item" }
+        # A 4 Hz scanline has a period of 250 ms. Count repeated hashes
+        # one period apart (within a 60 Hz tick), separately from lost samples.
+        $near = 0
+        for ($i=1; $i -lt $repeats.Count; $i++) {
+            if ([math]::Abs($repeats[$i]-$repeats[$i-1]-2500000) -le 166667) { $near++ }
+        }
+        $submits = @($frames | Where-Object { $_.round -eq $round -and $_.api -eq $api } | ForEach-Object { $_.submit100ns })
+        if ($submits.Count -ne $stats.draws) { throw "Publication count $item" }
+        $intervals = @(for ($i=1; $i -lt $submits.Count; $i++) { ($submits[$i]-$submits[$i-1])/10000 })
+        $sensor.Add([pscustomobject]@{
+            round=$round;api=$api;idleObserved=$idleSamples;idleChanges=$still
+            publicationP95=Get-Percentile $intervals .95
+            duplicates=$repeats.Count;near250ms=$near;repeated100ns=$repeats -join ' '
+        })
         $stats.observed = $samples
         $stats.changed = $times.Count
         $stats.changedHz = $times.Count * 1e7 / ($end-$start)
@@ -235,6 +260,7 @@ $pairs = foreach ($route in 'wpf-vk','wpf-gl','vk-gl') {
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new report directory' }
 [void](New-Item -ItemType Directory -Path $Output)
 $results | Export-Csv "$Output/runs.csv"
+$sensor | Export-Csv "$Output/sensor.csv"
 $frames | Export-Csv "$Output/frames.csv"
 $changes | Export-Csv "$Output/changes.csv"
 $memory | Export-Csv "$Output/memory.csv"
