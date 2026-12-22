@@ -1,0 +1,1 @@
+projected pixels=862730 different=72888 max=213 above1=14597 firstMax=293,522
