@@ -29,13 +29,18 @@ public partial class SceneTestingWindow : Window
         if (!closed) Close();
         if (closingResources != null) await closingResources;
     }
+    private readonly EditorPreviewFactory previews;
     public SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest)
+        : this(project, selection, sceneTest, new()) { }
+
+    internal SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest, EditorPreviewFactory previews)
     {
+        this.previews = previews;
         InitializeComponent(); GraphicsEnvironment.SetSettings(this, project.Engine.Performance.LayerGraphics); this.project = project; this.selection = selection; sceneMode = sceneTest;
         Title = (sceneMode ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + project.Title;
         InitializeTestingTriggers();
         Width = project.Engine.Window.Width; Height = project.Engine.Window.Height;
-        SceneSurface.UseStandaloneSurface();
+        SceneSurface.UseStandaloneSurface(previews);
         NextFrameButton.Visibility = sceneMode ? Visibility.Visible : Visibility.Collapsed;
         SceneSurface.MouseLeftButtonUp += async (_, e) =>
         {
@@ -72,7 +77,7 @@ public partial class SceneTestingWindow : Window
     {
         if (sceneMode)
         {
-            scene = EditorPreviewFactory.CreateScene(project, selection);
+            scene = previews.CreateScene(project, selection);
             await scene.RestartAsync(lifetime.Token);
             if (closed) return;
             lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -80,7 +85,7 @@ public partial class SceneTestingWindow : Window
         }
         else
         {
-            frame = EditorPreviewFactory.CreateFrame(project);
+            frame = previews.CreateFrame(project);
             await frame.SeekAsync(selection with { FromMain = false }, lifetime.Token);
             if (!closed) await SeekTextFrameAsync();
         }

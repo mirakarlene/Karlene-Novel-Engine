@@ -6,7 +6,7 @@ using System.IO;
 
 namespace KNE;
 
-internal sealed class EditorRole : IDisposable
+internal sealed class EditorRole(EditorWindowFactory? factory = null) : IDisposable
 {
     private FileStream? instance;
     private bool disposed;
@@ -23,7 +23,7 @@ internal sealed class EditorRole : IDisposable
 
         bool opened = TryOpen(store.SettingsPath, profile?.Editor.AllowMultipleInstances == true, () =>
         {
-            var editor = new MainWindow();
+            var editor = (factory ?? new EditorWindowFactory()).Create();
             adopt(editor);
             editor.PrepareStartup(preferences);
             if (!EngineLaunch.PluginsEnabled) editor.Title += " · Без плагинов";

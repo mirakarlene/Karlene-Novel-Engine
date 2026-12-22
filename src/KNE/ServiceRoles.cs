@@ -11,19 +11,20 @@ namespace KNE;
 // recovery window and process termination. Each helper owns its own channel.
 internal static class ServiceRoles
 {
-    internal static (EngineFailureReport Report, string Path) ReadRecovery(LaunchSelection.Recovery role)
+    internal static (EngineFailureReport Report, string Path) ReadRecovery(LaunchSelection.Recovery role,
+        Func<string, EngineJournal> read, Func<string, EngineFailureReport> unexpected)
     {
-        var journal = EngineDiagnostics.Read(role.Journal);
-        var report = journal.Failure ?? EngineDiagnostics.RecordUnexpectedExit(role.Journal, -1)!;
+        var journal = read(role.Journal);
+        var report = journal.Failure ?? unexpected(role.Journal);
         return (report, Path.ChangeExtension(role.Journal, ".txt"));
     }
 
     // Keep the syntax protocol off the dispatcher and wait for EOF before exit.
-    internal static int RunSyntax() => Task.Run(SyntaxCheckWorker.RunAsync).GetAwaiter().GetResult();
+    internal static int RunSyntax(Func<Task<int>> start) => Task.Run(start).GetAwaiter().GetResult();
 
-    internal static async Task<int> RunConsoleAsync(LaunchSelection.GameConsole role)
+    internal static async Task<int> RunConsoleAsync(LaunchSelection.GameConsole role, Func<string, string, Task<int>> start)
     {
-        try { return await GameTerminal.RunHelperAsync(role.Pipe, GameConsoleShortcut.Normalize(role.Shortcut)); }
+        try { return await start(role.Pipe, GameConsoleShortcut.Normalize(role.Shortcut)); }
         catch (Exception error) { Trace.TraceError("Game console: {0}", error); return 1; }
     }
 }

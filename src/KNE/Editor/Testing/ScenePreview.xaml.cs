@@ -13,7 +13,11 @@ namespace KNE;
 /// <summary>Scaled rendering of an editor worker, with coalesced selection changes and explicit branch choices.</summary>
 public partial class ScenePreview : UserControl
 {
-    private readonly PreviewAdapter adapter = EditorPreviewFactory.CreateAdapter();
+    // XAML constructs the control before its owning window can supply the
+    // preview factories. Resolve the adapter on first use, once per surface.
+    private EditorPreviewFactory factories = new();
+    private PreviewAdapter? view;
+    private PreviewAdapter adapter => view ??= factories.CreateAdapter();
     internal PresentedState? Presentation => adapter.Current;
     private EditorPreview? preview;
     private ProjectInfo? project;
@@ -72,8 +76,9 @@ public partial class ScenePreview : UserControl
     private GameViewport Viewport => WpfScenePresentation.Viewport(PreviewStage, ViewportContent.RenderSize);
     private double PreviewRasterScale => Viewport.RasterScale;
 
-    internal void UseStandaloneSurface()
+    internal void UseStandaloneSurface(EditorPreviewFactory? owner = null)
     {
+        if (owner != null) factories = owner;
         standalone = true;
         PreviewToolbar.Visibility = PreviewStatus.Visibility = Visibility.Collapsed;
         PreviewBorder.BorderThickness = new(0);
@@ -165,7 +170,7 @@ public partial class ScenePreview : UserControl
     public void Open(ProjectInfo value)
     {
         Stop(); project = value; assets.Configure(value.Engine.Performance.Graphics); active = true; ConfigureShaders();
-        preview = EditorPreviewFactory.CreateFrame(value);
+        preview = factories.CreateFrame(value);
         ApplyTheme();
     }
 

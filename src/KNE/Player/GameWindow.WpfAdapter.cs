@@ -8,22 +8,22 @@ namespace KNE;
 
 public partial class GameWindow
 {
-    private readonly WpfPlayerAdapter playerView = new();
+    private readonly PlayerWindowFactory windows;
+    private readonly WpfPlayerAdapter playerView;
     private void RenderOutput() => playerView.Present(this, clock: false);
 
     private GameViewport Viewport(Size size) => WpfScenePresentation.Viewport(GameStage, size);
 
     // One receiver per window. It borrows the active session and its host-specific
     // drawing resources. GameSessionOwner remains the sole owner of its lifetime.
-    private sealed class WpfPlayerAdapter
+    private sealed class WpfPlayerAdapter(RuntimePresenter presenter, string? initialMode)
     {
-        private readonly RuntimePresenter presenter = new();
         private SessionSnapshotReader reader = new();
         private IGameSession? source;
         private long generation, version;
         private RuntimeSnapshot? painted;
         private SessionView last;
-        private string? mode = Environment.GetEnvironmentVariable("KNE_PLAYER_PRESENTATION");
+        private string? mode = initialMode;
 
         internal void Present(GameWindow window, bool clock)
         {

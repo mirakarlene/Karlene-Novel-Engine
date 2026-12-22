@@ -50,6 +50,12 @@ namespace KNE
             }
         }
 
+        // Only the selected window role needs a shell. The shipped v1 host
+        // cannot exclude dynamic registrations, so no second manifest scan,
+        // device probe or script execution is needed before choosing WPF.
+        private static PlayerRoles CreatePlayerRole() =>
+            new(RoleShell<PlayerWindowFactory>.Select(PluginRole.Player, null, static () => new()).Factory);
+
         private int recovering;
         private int pluginRecoveryQueued;
 #if !KNE_PLAYER
@@ -70,7 +76,8 @@ namespace KNE
                     ShutdownMode = ShutdownMode.OnExplicitShutdown;
                     try
                     {
-                        var (report, path) = ServiceRoles.ReadRecovery(recovery);
+                        var (report, path) = ServiceRoles.ReadRecovery(recovery, EngineDiagnostics.Read,
+                            static journal => EngineDiagnostics.RecordUnexpectedExit(journal, -1)!);
                         ShowRecovery(report, path);
                     }
                     catch (Exception error)
@@ -80,11 +87,11 @@ namespace KNE
                     }
                     return;
                 case LaunchSelection.Syntax:
-                    Shutdown(ServiceRoles.RunSyntax());
+                    Shutdown(ServiceRoles.RunSyntax(SyntaxCheckWorker.RunAsync));
                     return;
                 case LaunchSelection.GameConsole console:
                     ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                    Shutdown(await ServiceRoles.RunConsoleAsync(console));
+                    Shutdown(await ServiceRoles.RunConsoleAsync(console, GameTerminal.RunHelperAsync));
                     return;
                 case null:
                     break;
@@ -100,7 +107,7 @@ namespace KNE
             if (LaunchSelection.VerifyPlayer(e.Args, LaunchSelection.Build.Player))
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                Shutdown(await PlayerRoles.VerifyAsync(standaloneProject));
+                Shutdown(await CreatePlayerRole().VerifyAsync(standaloneProject));
                 return;
             }
 #endif
@@ -120,19 +127,20 @@ namespace KNE
                 base.OnStartup(e);
 #if KNE_PLAYER
                 var game = (LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player);
-                await PlayerRoles.RunGameAsync(game, standaloneProject, OwnPlayer);
+                await CreatePlayerRole().RunGameAsync(game, standaloneProject, OwnPlayer);
 #else
                 switch (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor))
                 {
                     case LaunchSelection.Playtest request:
                         ShutdownMode = ShutdownMode.OnExplicitShutdown;
                         playtestLifetime = new CancellationTokenSource();
-                        playtest = PlayerRoles.RunPlaytestAsync(request, OwnPlayer, () => MainWindow as GameWindow,
+                        playtest = CreatePlayerRole().RunPlaytestAsync(request, OwnPlayer, () => MainWindow as GameWindow,
                             () => diagnostics.Record("Интерфейс готов"), playtestLifetime.Token);
                         await playtest;
                         return;
                     case LaunchSelection.Editor:
-                        editorRole = new EditorRole();
+                        editorRole = new EditorRole(RoleShell<EditorWindowFactory>.Select(
+                            PluginRole.Editor, null, static () => new()).Factory);
                         if (!await editorRole.OpenAsync(AdoptEditor, ShowDuplicateEditor)) return;
                         break;
                     default:

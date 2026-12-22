@@ -13,13 +13,18 @@ namespace KNE;
 
 public sealed partial class LuaRuntime
 {
+    internal static PluginHost CreateWorkerPlugins(ProjectInfo project, LuaRuntime runtime, Action<string, string> load) =>
+        new(project.Path, false, runtime, project.PluginSandboxMode, project.DisabledApplicationPlugins,
+            project.Engine.Security, load);
+
+    internal Func<ProjectInfo, LuaRuntime, Action<string, string>, PluginHost> CreatePlugins { get; init; } =
+        CreateWorkerPlugins;
     private PluginHost? pluginHost;
     private StartupTrace? initScriptTrace;
 
     private void InitializePlugins()
     {
-        pluginHost = new(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security,
-            LoadLuaPluginManifest);
+        pluginHost = CreatePlugins(project, this, LoadLuaPluginManifest);
         lua!["kne_plugins_enabled"] = pluginsEnabled;
         lua!.BindPlugins(new(ReadPluginForLua, ExecuteCSharpPlugin, MarkPluginFailure), project.Engine.Security.Restricted);
         lua!.InstallPlugins();

@@ -11,20 +11,21 @@ namespace KNE;
 // The watchdog is best effort. Only the worker supplies a process exit code.
 internal static class EarlyRoles
 {
-    internal static void RunWatchdog(LaunchSelection.Watchdog role)
+    internal static void RunWatchdog(LaunchSelection.Watchdog role, Func<int, long, string, Task> watch)
     {
         try
         {
-            EngineLaunch.WatchAsync(int.Parse(role.Pid, CultureInfo.InvariantCulture),
+            watch(int.Parse(role.Pid, CultureInfo.InvariantCulture),
                 long.Parse(role.Ticks, CultureInfo.InvariantCulture), role.Journal).GetAwaiter().GetResult();
         }
         catch (Exception error) { Trace.TraceError("Engine watchdog: {0}", error); }
     }
 
-    internal static int RunWorker(LaunchSelection.Worker role, string[] arguments)
+    internal static int RunWorker(LaunchSelection.Worker role, string[] arguments,
+        Func<string, string?, bool, Task<int>> start)
     {
         WineCompatibility.ApplyOverride(arguments);
         // WorkerComposition owns stdin/stdout, the debug connection and the VM.
-        return WorkerComposition.RunAsync(role.Project, role.Scene, role.Preview).GetAwaiter().GetResult();
+        return start(role.Project, role.Scene, role.Preview).GetAwaiter().GetResult();
     }
 }

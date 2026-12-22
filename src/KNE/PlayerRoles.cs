@@ -7,20 +7,19 @@ using System.Windows;
 
 namespace KNE;
 
-internal static class PlayerRoles
+internal sealed class PlayerRoles(PlayerWindowFactory windows)
 {
 #if KNE_PLAYER
-    internal static async Task<int> VerifyAsync(ProjectInfo project)
+    internal async Task<int> VerifyAsync(ProjectInfo project)
     {
         try
         {
-            var window = await GameWindow.CreateOwnedAsync(PlayerComposition.CreateSessions(),
-                sessions => new GameWindow(project, StandalonePlayer.Saves(project), false, false, sessions));
+            var window = await windows.CreateAsync(project, StandalonePlayer.Saves(project), deferBackground: false);
             await window.CloseForProjectDeletionAsync();
 
             // Validate WPF resources above without showing the window. Only
             // this independent session runs init and the checkpoint roundtrip.
-            await using var sessions = PlayerComposition.CreateSessions();
+            await using var sessions = windows.Sessions();
             await using var owner = sessions.Create(new(project, _ => { }), default);
             var session = owner.Session;
             await owner.RunAsync(session.StartAsync, default);
@@ -42,17 +41,15 @@ internal static class PlayerRoles
         }
     }
 
-    internal static async Task RunGameAsync(LaunchSelection.Game role, ProjectInfo project, Action<GameWindow> adopt)
+    internal async Task RunGameAsync(LaunchSelection.Game role, ProjectInfo project, Action<GameWindow> adopt)
     {
-        var player = await GameWindow.CreateOwnedAsync(PlayerComposition.CreateSessions(),
-            sessions => new GameWindow(project, StandalonePlayer.Saves(project), false, true, sessions)
-            { CountSystemLaunch = role.CountSystemLaunch });
+        var player = await windows.CreateAsync(project, StandalonePlayer.Saves(project), countLaunch: role.CountSystemLaunch);
         adopt(player);
         if (!EngineLaunch.PluginsEnabled) player.Title += " · Без плагинов";
         await player.ShowPreparedAsync();
     }
 #else
-    internal static async Task RunPlaytestAsync(LaunchSelection.Playtest role, Action<GameWindow> adopt,
+    internal async Task RunPlaytestAsync(LaunchSelection.Playtest role, Action<GameWindow> adopt,
         Func<GameWindow?> current, Action ready, CancellationToken token)
     {
         var area = Rect.Parse(role.WorkArea);
@@ -66,8 +63,7 @@ internal static class PlayerRoles
         project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
         project.PluginSandboxMode = settings.PluginSandboxMode;
 
-        var player = await GameWindow.CreateOwnedAsync(PlayerComposition.CreateSessions(),
-            sessions => new GameWindow(project, null, false, true, sessions));
+        var player = await windows.CreateAsync(project);
         adopt(player);
         if (!EngineLaunch.PluginsEnabled) player.Title += " · Без плагинов";
 

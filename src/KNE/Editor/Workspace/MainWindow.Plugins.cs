@@ -28,7 +28,7 @@ public partial class MainWindow
         if (projectDirectory == null && !settings.ActiveApplicationPlugins.Any()) { RefreshThemeChoices(); return; }
         string directory = projectDirectory ?? System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(settingsStore.SettingsPath))!;
         System.IO.Directory.CreateDirectory(directory);
-        var host = new PluginHost(directory, true, this, settings.PluginSandboxMode, settings.DisabledApplicationPlugins);
+        var host = windows.Plugins(directory, this, settings);
         try
         {
             host.LoadUi(lifetime.Token, settings.ActiveApplicationPlugins, includeProjectPlugins: projectDirectory != null);

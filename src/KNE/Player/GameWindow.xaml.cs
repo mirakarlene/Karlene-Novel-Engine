@@ -54,9 +54,12 @@ public partial class GameWindow : Window
     internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground)
         : this(project, saves, preview, deferOpeningBackground, PlayerComposition.CreateSessions()) { }
 
-    internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground, PlayerSessions sessions)
+    internal GameWindow(ProjectInfo project, GameSaveStore? saves, bool preview, bool deferOpeningBackground, PlayerSessions sessions,
+        PlayerWindowFactory? factory = null)
     {
         this.sessions = sessions;
+        windows = factory ?? new();
+        playerView = new(windows.Presenter(), windows.PresentationMode);
         startupLog = RuntimeStartupLog.Start(project, StandalonePlayer.RuntimeManifest, preview);
         using var windowStage = startupLog?.Stage("WPF · создание окна");
         using (windowStage?.Children.Stage("Чтение XAML и построение элементов"))

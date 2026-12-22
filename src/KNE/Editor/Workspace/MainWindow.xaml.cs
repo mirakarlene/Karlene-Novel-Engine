@@ -30,13 +30,17 @@ public partial class MainWindow : Window
     private bool closeApproved;
     private bool checkingClose;
 
+    private readonly EditorWindowFactory windows;
+
     public MainWindow() : this(null, null) { }
 
     internal MainWindow(Action<Window>? showTestingWindow, Action<string>? openAnalysisReport) : this(showTestingWindow, openAnalysisReport, null, null) { }
 
     internal MainWindow(Action<Window>? showTestingWindow, Action<string>? openAnalysisReport,
-        Func<Window, string, string?>? selectProjectScript, Action<ProcessStartInfo>? openProjectScript)
+        Func<Window, string, string?>? selectProjectScript, Action<ProcessStartInfo>? openProjectScript,
+        EditorWindowFactory? factory = null)
     {
+        windows = factory ?? new();
         InitializeComponent();
         ProjectFilesTree.AddHandler(TreeViewItem.CollapsedEvent, new RoutedEventHandler(ProjectFilesTree_Collapsed));
         BehaviorSettingsPage.Content = GeneralSettingsPage.BehaviorPage;
@@ -53,7 +57,7 @@ public partial class MainWindow : Window
         UpdateDesignPreferences();
         SceneEditor.ProjectScriptRequested += SceneEditor_ProjectScriptRequested;
         SceneEditor.SubsystemRequested += SceneEditor_SubsystemRequested;
-        previews = new(DocumentTabs, showTestingWindow ?? (window => { window.Owner = this; window.Show(); }));
+        previews = new(DocumentTabs, showTestingWindow ?? (window => { window.Owner = this; window.Show(); }), windows.Previews);
         presentAnalysisReport = openAnalysisReport ?? (path => { using (Process.Start(EditorLauncher.CreateStartInfo(settings.EditorPath, path))) { } });
         chooseProjectScript = selectProjectScript ?? ShowProjectScriptDialog;
         launchProjectScript = openProjectScript ?? (info => { using (Process.Start(info)) { } });

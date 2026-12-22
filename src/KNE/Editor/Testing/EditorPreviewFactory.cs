@@ -6,18 +6,21 @@ using System.Windows.Controls;
 
 namespace KNE;
 
-// The controls can create their sessions without depending on the command that opens them.
-internal static class EditorPreviewFactory
+// The launcher carries factories, never a document or a worker shared by two drafts.
+internal sealed class EditorPreviewFactory
 {
-    internal static PreviewAdapter CreateAdapter() => new();
-    internal static EditorPreview CreateFrame(ProjectInfo project) => new(project, _ => { });
-    internal static SceneTestSession CreateScene(ProjectInfo project, EditorSelection selection) => new(project, selection);
+    internal Func<PreviewAdapter> CreateAdapter { get; init; } = () => new();
+    internal Func<ProjectInfo, EditorPreview> CreateFrame { get; init; } = project => new(project, _ => { });
+    internal Func<ProjectInfo, EditorSelection, SceneTestSession> CreateScene { get; init; } =
+        (project, selection) => new(project, selection);
+    internal Func<string, Window, ProjectPlaytest> StartProject { get; init; } =
+        (path, owner) => ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
 }
 
-internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show)
+internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show, EditorPreviewFactory? factory = null)
 {
-    internal static ProjectPlaytest StartProject(string path, Window owner) =>
-        ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
+    private readonly EditorPreviewFactory previews = factory ?? new();
+    internal ProjectPlaytest StartProject(string path, Window owner) => previews.StartProject(path, owner);
 
     internal async Task OpenAsync(ProjectInfo project, ScriptEditor editor, bool sceneTest, string theme,
         Func<bool> isCurrent, CancellationToken lifetime)
@@ -56,7 +59,7 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
             var selection = await editor.CapturePreviewAsync(sceneTest, request.Token);
             if (request.IsCancellationRequested || selection == null || !isCurrent() ||
                 !ReferenceEquals(document, editor.Document)) return;
-            waiting = new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest);
+            waiting = new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest, previews);
             show(waiting);
             // Loaded and the launcher await the same task. A host may also capture
             // an unopened window and initialize it later on its own schedule.

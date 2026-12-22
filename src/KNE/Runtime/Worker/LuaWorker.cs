@@ -13,7 +13,7 @@ namespace KNE;
 // Only the adapter owns the underlying runtime. Keep checkpoint and display data
 // on the direct path to avoid projecting the whole scene twice for every tick.
 internal sealed class LuaWorker(ProjectInfo project, WorkerServer server, bool preview,
-    WorkerDebugConnection? debug) : IAsyncDisposable
+    WorkerDebugConnection? debug, Func<ProjectInfo, LuaRuntime, Action<string, string>, PluginHost> plugins) : IAsyncDisposable
 {
     private static readonly SessionCommand.Start Start = new();
     private static readonly SessionCommand.Advance Advance = new();
@@ -50,6 +50,7 @@ internal sealed class LuaWorker(ProjectInfo project, WorkerServer server, bool p
                     runtime.Location, value, runtime.TransitionInProgress, DialogueSpeed: runtime.CurrentDialogueSpeed)));
             }, debugger: debug?.Debugger)
         {
+            CreatePlugins = plugins,
             SystemHost = CallHostAsync,
             SendCommandVariablesSeparately = false,
             // LoadProjectAsync has already indexed this fresh worker's project.

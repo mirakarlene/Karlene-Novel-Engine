@@ -51,7 +51,7 @@ internal static class WorkerComposition
                 project.Configuration.EntryPoints.MainScene = scenePath;
             }
             await using var debug = WorkerDebugConnection.Connect(paused => server.Send(new(paused ? "debug_paused" : "debug_running")));
-            await using var session = new LuaWorker(project, server, preview, debug);
+            await using var session = new LuaWorker(project, server, preview, debug, LuaRuntime.CreateWorkerPlugins);
             await server.RunAsync(first, session.ExecuteAsync, session.Failure, Environment.Exit).ConfigureAwait(false);
             return 0;
         }

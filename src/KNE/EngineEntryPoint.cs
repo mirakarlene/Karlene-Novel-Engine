@@ -12,10 +12,10 @@ internal static class EngineEntryPoint
         switch (LaunchSelection.BeforeWpf(args))
         {
             case LaunchSelection.Watchdog watchdog:
-                EarlyRoles.RunWatchdog(watchdog);
+                EarlyRoles.RunWatchdog(watchdog, static (id, ticks, path) => EngineLaunch.WatchAsync(id, ticks, path));
                 return;
             case LaunchSelection.Worker worker:
-                Environment.ExitCode = EarlyRoles.RunWorker(worker, args);
+                Environment.ExitCode = EarlyRoles.RunWorker(worker, args, WorkerComposition.RunAsync);
                 return;
             case null:
                 App.Main();

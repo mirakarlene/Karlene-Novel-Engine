@@ -353,8 +353,8 @@ public partial class GameWindow
             loadedProject.ApplicationPlugins = project.ApplicationPlugins;
             loadedProject.PluginSandboxMode = project.PluginSandboxMode;
             loadedProject.DisabledApplicationPlugins = project.DisabledApplicationPlugins;
-            var replacement = await CreateOwnedAsync(PlayerComposition.CreateSessions(),
-                sessions => new GameWindow(loadedProject, null, preview, deferOpeningBackground, sessions) { CountSystemLaunch = false });
+            var replacement = await windows.CreateAsync(loadedProject, preview: preview,
+                deferBackground: deferOpeningBackground, countLaunch: false);
             if (Application.Current?.MainWindow == this)
             {
                 if (AdoptReplacement != null) AdoptReplacement(replacement);

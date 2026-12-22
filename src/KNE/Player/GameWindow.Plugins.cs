@@ -21,7 +21,7 @@ public partial class GameWindow
     {
         Dispatcher.VerifyAccess();
         if (closed || playerPlugins != null || !EngineLaunch.PluginsEnabled || !project.Engine.Security.AllowPlugins) return;
-        var host = new PluginHost(project.Path, false, this, project.PluginSandboxMode, project.DisabledApplicationPlugins, project.Engine.Security);
+        var host = windows.Plugins(project, this);
         try
         {
             host.LoadUi(default, project.ApplicationPlugins, deferOptIn: true, trace: trace);
