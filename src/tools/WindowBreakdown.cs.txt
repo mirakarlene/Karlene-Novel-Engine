@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase3;
+
+// Separate from the normal lifetime run. Instrumentation and a second window
+// change the first-use costs that the unmodified acceptance test measures.
+public sealed class WindowBreakdown
+{
+    [MeasurementFact]
+    public Task TwoWindows() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var output = new StreamWriter(new FileStream(
+            Environment.GetEnvironmentVariable("KNE_PHASE3_MEASURE")!, FileMode.CreateNew));
+        output.WriteLine("window\tstage\tms\tui_jit_ms\tui_methods\tui_allocated\tkill_ms");
+        foreach (var run in new[] { "first", "repeat" })
+        {
+            using var copy = new CompatibilityProject("A");
+            var project = await copy.LoadAsync();
+            var window = new GameWindow(project, new GameSaveStore(copy.Root).WithInstantDialogue());
+            Task Invoke(string name, params object[] args) =>
+                (Task)typeof(GameWindow).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
+            try
+            {
+                await Invoke("PrepareNextGameAsync", CancellationToken.None, false);
+                var active = Assert.IsType<ProcessGameSession>(window.PreparedSession);
+                using var first = Process.GetProcessById(active.WorkerProcessId!.Value);
+                var start = Stamp.Now();
+                await Invoke("StartGameAsync");
+                var playing = Stamp.Now();
+                Assert.Equal("first|second", active.Story.Text);
+                Assert.Equal(first.Id, active.WorkerProcessId);
+                await Invoke("PrepareNextGameAsync", CancellationToken.None, false);
+                var next = Assert.IsType<ProcessGameSession>(window.PreparedSession);
+                using var second = Process.GetProcessById(next.WorkerProcessId!.Value);
+                Assert.NotEqual(first.Id, second.Id);
+
+                // Close() dispatches Closed synchronously. Workers can already
+                // be exiting before it returns the shared cleanup task.
+                var closing = Stamp.Now();
+                var cleanup = window.CloseForProjectDeletionAsync();
+                // The markers must already exist when the synchronous part ends.
+                var firstTime = AppContext.GetData("KNE.Probe." + first.Id);
+                var secondTime = AppContext.GetData("KNE.Probe." + second.Id);
+                var returned = Stamp.Now();
+                await cleanup;
+                var done = Stamp.Now();
+                Assert.True(first.HasExited && second.HasExited);
+                Write("play", start, playing);
+                var kill = Assert.IsType<TimeSpan>(firstTime) + Assert.IsType<TimeSpan>(secondTime);
+                Write("close_sync", closing, returned, kill);
+                Write("close_wait", returned, done);
+                void Write(string stage, Stamp from, Stamp to, TimeSpan killTime = default)
+                {
+                    Assert.Equal(from.Thread, to.Thread);
+                    double ms = Stopwatch.GetElapsedTime(from.Time, to.Time).TotalMilliseconds;
+                    output.WriteLine(FormattableString.Invariant($"{run}\t{stage}\t{ms:F4}\t{(to.Jit - from.Jit).TotalMilliseconds:F4}\t{to.Methods - from.Methods}\t{to.Bytes - from.Bytes}\t{killTime.TotalMilliseconds:F4}"));
+                }
+            }
+            finally { await window.CloseForProjectDeletionAsync(); }
+        }
+    });
+
+    private readonly record struct Stamp(long Time, int Thread, TimeSpan Jit, long Methods, long Bytes)
+    {
+        public static Stamp Now() => new(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId,
+            JitInfo.GetCompilationTime(true), JitInfo.GetCompiledMethodCount(true), GC.GetAllocatedBytesForCurrentThread());
+    }
+}
