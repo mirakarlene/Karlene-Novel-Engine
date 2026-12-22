@@ -1,0 +1,5 @@
+{"Version":1,"IsShader":true,"Nodes":[
+  {"Id":"texture","Kind":"ShaderTexture","Shader":{"Target":"scene"}},
+  {"Id":"lines","Kind":"ShaderScanlines","Shader":{"Values":{"amount":0.8},"Inputs":{"Color":{"Node":"texture"}}},"X":320},
+  {"Id":"output","Kind":"ShaderOutput","Shader":{"Inputs":{"Color":{"Node":"lines"}}},"X":640}
+]}

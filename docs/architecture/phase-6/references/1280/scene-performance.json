@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "scenes": {},
+  "functions": {
+    "game/scenes/main.krl": {
+      "lighthouse": {
+        "name": "",
+        "window_width": null,
+        "window_height": null,
+        "music": null,
+        "loop_music": true,
+        "music_volume": null,
+        "stop_music_on_exit": false,
+        "entry_transition": {
+          "kind": "wipeleft",
+          "duration": 0.15,
+          "shader": null
+        },
+        "exit_transition": {
+          "kind": "none",
+          "duration": 1,
+          "shader": null
+        },
+        "allow_saves": true,
+        "allow_autosave": true,
+        "checkpoint_on_entry": false,
+        "initial_state": {},
+        "max_call_depth": null,
+        "allow_triggers": true,
+        "effects_quality": "high",
+        "post_processing": true,
+        "hide_shaders": false
+      }
+    }
+  }
+}

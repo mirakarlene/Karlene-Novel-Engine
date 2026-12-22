@@ -1,0 +1,1866 @@
+{
+  "schema": 1,
+  "seed": 1729,
+  "files": [
+    {
+      "Key": "engine/game.json",
+      "Value": "EBDA8006E9BD32546D2A4D6C601571A8A09D88E95B5D7053A7935F72420668D6"
+    },
+    {
+      "Key": "engine/scene-performance.json",
+      "Value": "87BC9950B2F077E9666A670873284D47BADCC36E32D2C4C6695F7DE86D43F52C"
+    },
+    {
+      "Key": "engine/theme.json",
+      "Value": "3DDBFD57BA302BAED7D9461F0F79E5BD755861A7338A52EB16A9BCD4430E4B5F"
+    },
+    {
+      "Key": "engine/window.json",
+      "Value": "E6557A591495DCF731A596A567BA42B6663244BEE6D808EB16927D8BD3767FC1"
+    },
+    {
+      "Key": "game/actor.png",
+      "Value": "0FC834635591578B5FA937157C5F674A055935D48365B65CA8ACB5EB11E66C6A"
+    },
+    {
+      "Key": "game/bg.png",
+      "Value": "9E728DEFED92E318B675DC8C78F50802ACCB1A5072F67A7806C4C7F5937D487E"
+    },
+    {
+      "Key": "game/lines.kneshader",
+      "Value": "C2E8AC6864A1F6D6B0FF03F9404ACCD19C27899FA3ED1AAA96617710738CE115"
+    },
+    {
+      "Key": "game/negative.kneshader",
+      "Value": "1319565A54C77FEF37EC957196B995AC2E9BE83649790924212A36C42BAA265F"
+    },
+    {
+      "Key": "game/night.png",
+      "Value": "52C2E6D934184EAAD64328F180508AF5FB5F051A4DDFF9E84FFA5143B3BDDC37"
+    },
+    {
+      "Key": "game/scenes/main.krl",
+      "Value": "1B5DFD9468907470B94FCD1448589F6F867E2987A9989106042C18F79A7585C8"
+    },
+    {
+      "Key": "game/scripts/gamelogic.lua",
+      "Value": "A40F526F621A132511236DC85878D7355B8782E6C14F55DC04A15A81DDA9605F"
+    },
+    {
+      "Key": "game/strong.kneshader",
+      "Value": "01C1C6D77F566C2FF05704A67821976198DCC1C08252ABDF70D07C1E6DBD8A6D"
+    },
+    {
+      "Key": "project.json",
+      "Value": "C74FC6BA8489E80A425C96A4510D1A9AC91615A2D5959AEDD9F8D3F34B67A62C"
+    }
+  ],
+  "fonts": {
+    "SEGOEUI.TTF": "704EADA12961A27FD271F7D3B09E2066520E758390C1776744EFF430FEE30F6E",
+    "SEGOEUIB.TTF": "B169E636719880976A97E94E3B1CB3DBE5F4A38EABC037BF9F2A9165154C3AD2",
+    "SEGOEUII.TTF": "F9FEAEEE8B20751C15700B4FB03571B335F52E91EDECE7FB7AA1CEAA6EEB0DB7",
+    "SEGUISB.TTF": "6C3FD894B19950B10C34BF64069EF821EAF2F58F959146306FEE5B367472E501"
+  },
+  "windowDip": [
+    1280,
+    720
+  ],
+  "clientDip": [
+    1265.3333333333333,
+    682.6666666666666
+  ],
+  "dpi": [
+    144,
+    144
+  ],
+  "clientPixels": [
+    1898,
+    1024
+  ],
+  "captureDpi": 96,
+  "backend": "opengl",
+  "frames": [
+    {
+      "name": "dialogue",
+      "version": 1,
+      "timeMs": 0,
+      "file": "dialogue.png",
+      "sha256": "ECC64990B14AA6616DB604C856ABE9794D1D7F5B8059CA95E6BF35D67A206963",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            1280
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            960,
+            400,
+            320,
+            320
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            74.48666666666666
+          ],
+          "Opacity": 1,
+          "text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439",
+          "runs": [
+            {
+              "font": "SEGOEUIB.TTF",
+              "size": 28,
+              "weight": 700,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                21.42,
+                15.148000000000003,
+                17.360000000000003,
+                16.240000000000002,
+                22.820000000000004,
+                17.584000000000003
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                67.45666666666666
+              ],
+              "advances": [
+                16.044000000000004,
+                11.480000000000002,
+                16.408,
+                16.464000000000002,
+                16.408,
+                16.268
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "motion",
+      "version": 2,
+      "timeMs": 0,
+      "file": "motion.png",
+      "sha256": "0AC91ED9C161937A136A219F92E4DDB8D7216CE7BF4FE24DFEB6001E71558016",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440",
+          "runs": [
+            {
+              "font": "SEGOEUII.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                19.544000000000004,
+                14.336000000000002,
+                15.624000000000004,
+                19.936,
+                13.636000000000001,
+                15.792000000000003,
+                15.624000000000004,
+                13.636000000000001
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                128.11666666666667,
+                30.213333333333335
+              ],
+              "advances": [
+                7.6720000000000015
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                135.78666666666666,
+                30.213333333333335
+              ],
+              "advances": [
+                28.000000000000004
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                163.7866666666667,
+                30.213333333333335
+              ],
+              "advances": [
+                7.6720000000000015
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                171.45666666666668,
+                30.213333333333335
+              ],
+              "advances": [
+                18.060000000000002,
+                6.0760000000000005,
+                7.6720000000000015
+              ]
+            },
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                203.2566666666667,
+                30.213333333333335
+              ],
+              "advances": [
+                19.656000000000006,
+                16.268,
+                16.464000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "choice",
+      "version": 3,
+      "timeMs": 0,
+      "file": "choice.png",
+      "sha256": "B427A7BA48FE535E780933871FFF8900C5F6D2B74CF5A1721441EA313D95CE64",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u041A\u0443\u0434\u0430 \u0438\u0434\u0442\u0438?",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                16.240000000000002,
+                13.552000000000001,
+                15.316000000000003,
+                14.252000000000002,
+                7.6720000000000015,
+                16.268,
+                15.316000000000003,
+                11.480000000000002,
+                16.268,
+                12.544000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ChoicePanel",
+          "z": 0,
+          "rect": [
+            185,
+            558.2433333333333,
+            910,
+            97.33333333333334
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "choice1",
+          "z": 0,
+          "rect": [
+            185,
+            558.2433333333333,
+            910,
+            41.333333333333336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "choice2",
+          "z": 0,
+          "rect": [
+            185,
+            607.5766666666667,
+            910,
+            40
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "version": 4,
+      "timeMs": 0,
+      "file": "main.png",
+      "sha256": "ADA329038AE2690DED7A3F50A3CE3F68819633F07C071157D9FA83650ACD4BC9",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "MainScriptScreenViewbox",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 0.4,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                25.144000000000005,
+                14.252000000000002,
+                16.464000000000002,
+                22.400000000000006,
+                16.464000000000002,
+                13.552000000000001,
+                11.480000000000002,
+                7.6720000000000015,
+                15.092000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "overlay",
+      "version": 5,
+      "timeMs": 0,
+      "file": "overlay.png",
+      "sha256": "0BA21D334F15ADAD66B6E682AE6A861E949796F78C984A7071C9114427CFC149",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u042D\u043A\u0440\u0430\u043D",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                17.248,
+                13.916000000000002,
+                16.464000000000002,
+                14.252000000000002,
+                16.156000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "ScriptScreenViewbox",
+          "z": 20,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 0.4,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "lines",
+      "version": 6,
+      "timeMs": 0,
+      "file": "lines.png",
+      "sha256": "B30F97DE73B266612407966810A222AB880C121951F887E74B5072602F093636",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u0421\u0442\u0440\u043E\u043A\u0438",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                17.332,
+                11.480000000000002,
+                16.464000000000002,
+                16.408,
+                13.916000000000002,
+                16.268
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "phase125",
+      "version": 6,
+      "timeMs": 125,
+      "file": "phase125.png",
+      "sha256": "31454B9149884C73B06F2E2C8AD56E0A5AAE511B32D14936D9347F56C0DD9034",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u0421\u0442\u0440\u043E\u043A\u0438",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                17.332,
+                11.480000000000002,
+                16.464000000000002,
+                16.408,
+                13.916000000000002,
+                16.268
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "strong",
+      "version": 7,
+      "timeMs": 0,
+      "file": "strong.png",
+      "sha256": "43F49ACBCE744D16C2BD32E094CC1037ABE8320BFE1721A3E1C15C679DCCA213",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                16.240000000000002,
+                16.408,
+                16.156000000000002,
+                11.480000000000002,
+                16.464000000000002,
+                14.252000000000002,
+                12.936000000000002,
+                11.480000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "restore",
+      "version": 8,
+      "timeMs": 0,
+      "file": "restore.png",
+      "sha256": "957084FDA9B7DFF154C99678202D88ED38D99C19B3BACC109D3C4E3DA9E98F7E",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1007.9999599512694
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            883.2,
+            368.40000000000003,
+            336,
+            336
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                16.240000000000002,
+                16.408,
+                16.156000000000002,
+                11.480000000000002,
+                16.464000000000002,
+                14.252000000000002,
+                12.936000000000002,
+                11.480000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "after",
+      "version": 9,
+      "timeMs": 0,
+      "file": "after.png",
+      "sha256": "A373A3634ED3FE5C51AA51AE292ED8B18E6A43FFF7C89B904EA330E228592AAF",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            756
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            -24,
+            -18,
+            1344,
+            1344
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            1219.2,
+            704.4,
+            0,
+            0
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "DialoguePanel",
+          "z": 0,
+          "rect": [
+            160,
+            480,
+            960,
+            220
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "SpeakerText",
+          "z": 0,
+          "rect": [
+            185,
+            505,
+            910,
+            26.6
+          ],
+          "Opacity": 1,
+          "text": "\u041C\u0438\u0440\u0430",
+          "runs": [
+            {
+              "font": "SEGUISB.TTF",
+              "size": 20,
+              "weight": 600,
+              "baseline": [
+                0,
+                21.583333333333336
+              ],
+              "advances": [
+                18.48,
+                12.04,
+                11.82,
+                10.440000000000001
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DialogueText",
+          "z": 0,
+          "rect": [
+            185,
+            541.6,
+            910,
+            37.24333333333333
+          ],
+          "Opacity": 1,
+          "text": "\u041F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430",
+          "runs": [
+            {
+              "font": "SEGOEUI.TTF",
+              "size": 28,
+              "weight": 400,
+              "baseline": [
+                0,
+                30.213333333333335
+              ],
+              "advances": [
+                19.964000000000002,
+                16.408,
+                12.936000000000002,
+                14.756000000000002,
+                14.644000000000002,
+                7.6720000000000015,
+                16.156000000000002,
+                14.644000000000002,
+                16.464000000000002,
+                14.644000000000002,
+                12.852000000000002,
+                16.408,
+                15.316000000000003,
+                14.252000000000002
+              ]
+            }
+          ]
+        },
+        {
+          "id": "PauseButton",
+          "z": 0,
+          "rect": [
+            781.4183333333333,
+            651.54,
+            51.23666666666667,
+            23.46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    },
+    {
+      "name": "menu",
+      "version": 10,
+      "timeMs": 0,
+      "file": "menu.png",
+      "sha256": "D1E13731C6F8872FB66DB6BFF2A097FC7000023F56A9EDA91AF95A6DA9753895",
+      "PixelWidth": 1265,
+      "PixelHeight": 682,
+      "stageInClient": [
+        25.851851851851848,
+        0,
+        1239.4814814814813,
+        682.6666666666666
+      ],
+      "layers": [
+        {
+          "id": "DefaultBackground",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "AnimatedBackdrop",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "BackgroundImage",
+          "z": 0,
+          "rect": [
+            640,
+            360,
+            0,
+            0
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "CharacterImage",
+          "z": 0,
+          "rect": [
+            1280,
+            720,
+            0,
+            0
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "MenuOverlay",
+          "z": 0,
+          "rect": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        },
+        {
+          "id": "StartButton",
+          "z": 0,
+          "rect": [
+            450,
+            300,
+            380,
+            46
+          ],
+          "Opacity": 1,
+          "text": null,
+          "runs": []
+        }
+      ]
+    }
+  ]
+}

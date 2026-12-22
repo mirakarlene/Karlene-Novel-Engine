@@ -1,0 +1,2436 @@
+[
+  {
+    "version": 1,
+    "command": "start",
+    "name": "dialogue",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          }
+        ],
+        "LastId": 1,
+        "Position": {
+          "Id": 1,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-0797A95DBFA162AE0A56",
+          "GlobalFrameId": 28,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 22
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 1,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "{b}\u041F\u0435\u0440\u0432\u044B\u0439{/b}\n\u0412\u0442\u043E\u0440\u043E\u0439",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:5 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {},
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\bg.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0,
+          "Zoom": 1
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {},
+        "ScreenVersion": 0,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 2,
+    "command": "advance",
+    "name": "motion",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          }
+        ],
+        "LastId": 2,
+        "Position": {
+          "Id": 2,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-77391B9F0F66655EDBD9",
+          "GlobalFrameId": 29,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 23
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 2,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "{i}\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435{/i} \u2014 A\u0301, \u043C\u0438\u0440",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:9 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {},
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {},
+        "ScreenVersion": 0,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 3,
+    "command": "advance",
+    "name": "choice",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          }
+        ],
+        "LastId": 2,
+        "Position": {
+          "Id": 2,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": false,
+        "Character": null,
+        "ChoiceOptions": [
+          {
+            "Effect": "dim",
+            "Hint": "",
+            "HintPlacement": "side",
+            "IsEnabled": true,
+            "Text": "\u0414\u043E\u043C\u043E\u0439"
+          },
+          {
+            "Effect": "dim",
+            "Hint": "",
+            "HintPlacement": "side",
+            "IsEnabled": true,
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          }
+        ],
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-6848FEDE70644B49EA79",
+          "GlobalFrameId": 30,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 24
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "choice",
+        "NeedsTick": false,
+        "Options": [
+          "\u0414\u043E\u043C\u043E\u0439",
+          "\u041A \u043C\u0430\u044F\u043A\u0443"
+        ],
+        "PresentationId": 3,
+        "RemainingSeconds": null,
+        "Speaker": "",
+        "Text": "\u041A\u0443\u0434\u0430 \u0438\u0434\u0442\u0438?",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:10 (#1/3)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {},
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {},
+        "ScreenVersion": 0,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 4,
+    "command": "choose:2",
+    "name": "main",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          }
+        ],
+        "LastId": 4,
+        "Position": {
+          "Id": 4,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-FE36137367742ADE95E3",
+          "GlobalFrameId": 31,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 25
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 4,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:12 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": "settings",
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "main",
+        "ScreenOpacity": 0.4,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 1,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 5,
+    "command": "advance",
+    "name": "overlay",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          }
+        ],
+        "LastId": 5,
+        "Position": {
+          "Id": 5,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-9F64834F443F728BF47B",
+          "GlobalFrameId": 32,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 26
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 5,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u042D\u043A\u0440\u0430\u043D",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:14 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": "settings",
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 0.4,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 2,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 6,
+    "command": "advance",
+    "name": "lines",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          },
+          {
+            "Choice": false,
+            "Id": 6,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0421\u0442\u0440\u043E\u043A\u0438"
+          }
+        ],
+        "LastId": 6,
+        "Position": {
+          "Id": 6,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-3FDDAEA8AC487FFDDC13",
+          "GlobalFrameId": 33,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 27
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 6,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u0421\u0442\u0440\u043E\u043A\u0438",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:17 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 3,
+        "ShaderSuppressions": [],
+        "Shaders": [
+          "game/lines.kneshader"
+        ],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 7,
+    "command": "advance",
+    "name": "strong",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          },
+          {
+            "Choice": false,
+            "Id": 6,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0421\u0442\u0440\u043E\u043A\u0438"
+          },
+          {
+            "Choice": false,
+            "Id": 7,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442"
+          }
+        ],
+        "LastId": 7,
+        "Position": {
+          "Id": 7,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-355DB3D3FBC695F83955",
+          "GlobalFrameId": 34,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 28
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 7,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:20 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 3,
+        "ShaderSuppressions": [],
+        "Shaders": [
+          "game/strong.kneshader"
+        ],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 8,
+    "command": "restore",
+    "name": "restore",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          },
+          {
+            "Choice": false,
+            "Id": 6,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0421\u0442\u0440\u043E\u043A\u0438"
+          },
+          {
+            "Choice": false,
+            "Id": 7,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442"
+          }
+        ],
+        "LastId": 7,
+        "Position": {
+          "Id": 7,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-355DB3D3FBC695F83955",
+          "GlobalFrameId": 34,
+          "Scene": "GAME/SCENES/MAIN.KRL::main",
+          "SceneFrameId": 28
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 7,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:20 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\night.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": "$PROJECT\\game\\actor.png",
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "main",
+          "LastVisit": 1,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 1
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 3,
+        "ShaderSuppressions": [],
+        "Shaders": [
+          "game/strong.kneshader"
+        ],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 9,
+    "command": "advance",
+    "name": "after",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          },
+          {
+            "Choice": false,
+            "Id": 6,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0421\u0442\u0440\u043E\u043A\u0438"
+          },
+          {
+            "Choice": false,
+            "Id": 7,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442"
+          },
+          {
+            "Choice": false,
+            "Id": 8,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430"
+          }
+        ],
+        "LastId": 8,
+        "Position": {
+          "Id": 8,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": true,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": false,
+        "EndAction": null,
+        "EndScreen": null,
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": {
+          "BlockId": "code-21FB2A310F916ED224DE",
+          "GlobalFrameId": 35,
+          "Scene": "GAME/SCENES/MAIN.KRL::lighthouse",
+          "SceneFrameId": 7
+        },
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "dialogue",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 8,
+        "RemainingSeconds": null,
+        "Speaker": "\u041C\u0438\u0440\u0430",
+        "Text": "\u041F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {
+          "game/scenes/main.krl:28 (#1/4)": {}
+        },
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\bg.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": null,
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": false,
+          "File": "game/scenes/main.krl",
+          "Function": "lighthouse",
+          "LastVisit": 2,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 0.15,
+              "Kind": "wipeleft",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 2
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 3,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  },
+  {
+    "version": 10,
+    "command": "advance",
+    "name": "menu",
+    "snapshot": {
+      "DialogueJournal": {
+        "Entries": [
+          {
+            "Choice": false,
+            "Id": 1,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u0435\u0440\u0432\u044B\u0439\n\u0412\u0442\u043E\u0440\u043E\u0439"
+          },
+          {
+            "Choice": false,
+            "Id": 2,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 A\u0301, \u043C\u0438\u0440"
+          },
+          {
+            "Choice": true,
+            "Id": 3,
+            "RolledBack": false,
+            "Speaker": "",
+            "Text": "\u041A \u043C\u0430\u044F\u043A\u0443"
+          },
+          {
+            "Choice": false,
+            "Id": 4,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041C\u0430\u0440\u0448\u0440\u0443\u0442 2"
+          },
+          {
+            "Choice": false,
+            "Id": 5,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u042D\u043A\u0440\u0430\u043D"
+          },
+          {
+            "Choice": false,
+            "Id": 6,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u0421\u0442\u0440\u043E\u043A\u0438"
+          },
+          {
+            "Choice": false,
+            "Id": 7,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041A\u043E\u043D\u0442\u0440\u0430\u0441\u0442"
+          },
+          {
+            "Choice": false,
+            "Id": 8,
+            "RolledBack": false,
+            "Speaker": "\u041C\u0438\u0440\u0430",
+            "Text": "\u041F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430"
+          }
+        ],
+        "LastId": 8,
+        "Position": {
+          "Id": 8,
+          "Limit": 100
+        }
+      },
+      "PluginScreens": [],
+      "Story": {
+        "CanAdvance": false,
+        "Character": null,
+        "ChoiceOptions": null,
+        "ChoiceTimer": null,
+        "Completed": true,
+        "EndAction": "menu",
+        "EndScreen": "",
+        "EraseProgress": 0,
+        "HasBackgroundTasks": false,
+        "Identity": null,
+        "Input": null,
+        "InputFeedback": "",
+        "IsSkippable": true,
+        "Kind": "completed",
+        "NeedsTick": false,
+        "Options": [],
+        "PresentationId": 0,
+        "RemainingSeconds": null,
+        "Speaker": "",
+        "Text": "",
+        "TextEffect": null,
+        "Triggers": []
+      },
+      "Variables": {
+        "Frames": {},
+        "Globals": {
+          "apply_shader": "\u003Cfunction\u003E",
+          "call_vlua": "\u003Cfunction\u003E",
+          "clear_layer_shaders": "\u003Cfunction\u003E",
+          "clear_shaders": "\u003Cfunction\u003E",
+          "clear_text": "\u003Cfunction\u003E",
+          "console_write": "\u003Cfunction\u003E",
+          "d": "\u003Cfunction\u003E",
+          "dofile": "\u003Cfunction\u003E",
+          "include_cs": "\u003Cfunction\u003E",
+          "include_lua": "\u003Cfunction\u003E",
+          "kne": {
+            "before_text": "\u003Cfunction\u003E",
+            "download": "\u003Cfunction\u003E",
+            "http_get": "\u003Cfunction\u003E",
+            "is_editor": false,
+            "is_player": false,
+            "on": "\u003Cfunction\u003E",
+            "read_file": "\u003Cfunction\u003E",
+            "register_block": "\u003Cfunction\u003E",
+            "register_group": "\u003Cfunction\u003E",
+            "register_palette": "\u003Cfunction\u003E",
+            "speak": "\u003Cfunction\u003E",
+            "write_file": "\u003Cfunction\u003E"
+          },
+          "lighthouse": "\u003Cfunction\u003E",
+          "loadfile": "\u003Cfunction\u003E",
+          "main": "\u003Cfunction\u003E",
+          "register_character": "\u003Cfunction\u003E",
+          "reset_speakers": "\u003Cfunction\u003E",
+          "run_script": "\u003Cfunction\u003E",
+          "set_history_size": "\u003Cfunction\u003E",
+          "set_speaker": "\u003Cfunction\u003E",
+          "set_text_speed": "\u003Cfunction\u003E",
+          "state": {
+            "route": 2
+          },
+          "text_input": "\u003Cfunction\u003E",
+          "text_pause": "\u003Cfunction\u003E",
+          "update_character": "\u003Cfunction\u003E"
+        }
+      },
+      "Visuals": {
+        "AudioChannels": [],
+        "Background": "$PROJECT\\game\\bg.png",
+        "BackgroundAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "BackgroundMotion": {
+          "Duration": 0,
+          "Version": 0,
+          "X": 0,
+          "Y": 0
+        },
+        "BackgroundsCleared": false,
+        "Camera": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": 8,
+          "Y": 0,
+          "Zoom": 1.05
+        },
+        "Character": null,
+        "CharacterAnimation": {
+          "Amount": 1,
+          "Duration": 0,
+          "Kind": "none",
+          "Version": 0
+        },
+        "CharacterMotion": {
+          "Duration": 0.1,
+          "Version": 1,
+          "X": -96,
+          "Y": -32
+        },
+        "Flash": {
+          "Color": "#FFFFFF",
+          "Duration": 0,
+          "Version": 0
+        },
+        "Fonts": {},
+        "GlobalTimer": null,
+        "InputVisible": false,
+        "LoopMusic": false,
+        "MasterVolume": 1,
+        "Music": null,
+        "MusicVersion": 0,
+        "OverlayScreen": null,
+        "Position": "right",
+        "Scene": {
+          "Exited": true,
+          "File": "game/scenes/main.krl",
+          "Function": "lighthouse",
+          "LastVisit": 2,
+          "Settings": {
+            "AllowAutosave": true,
+            "AllowSaves": true,
+            "AllowTriggers": true,
+            "CheckpointOnEntry": false,
+            "EffectsQuality": "high",
+            "EntryTransition": {
+              "Duration": 0.15,
+              "Kind": "wipeleft",
+              "Shader": null
+            },
+            "ExitTransition": {
+              "Duration": 1,
+              "Kind": "none",
+              "Shader": null
+            },
+            "HideShaders": false,
+            "InitialState": {},
+            "LoopMusic": true,
+            "MaxCallDepth": null,
+            "Music": null,
+            "MusicVolume": null,
+            "Name": "",
+            "PostProcessing": true,
+            "StopMusicOnExit": false,
+            "WindowHeight": null,
+            "WindowWidth": null
+          },
+          "Visit": 2
+        },
+        "ScreenLayer": "overlay",
+        "ScreenOpacity": 1,
+        "ScreenTexts": {
+          "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F": "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F",
+          "\u0417\u0432\u0443\u043A\u0438": "\u0417\u0432\u0443\u043A\u0438",
+          "\u041C\u0443\u0437\u044B\u043A\u0430": "\u041C\u0443\u0437\u044B\u043A\u0430",
+          "\u041D\u0430\u0437\u0430\u0434": "\u041D\u0430\u0437\u0430\u0434",
+          "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+          "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D": "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D",
+          "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430",
+          "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438": "\u0424\u043E\u043D \u043F\u0430\u043D\u0435\u043B\u0438"
+        },
+        "ScreenVersion": 3,
+        "ShaderSuppressions": [],
+        "Shaders": [],
+        "Shake": {
+          "Amount": 0,
+          "Duration": 0,
+          "Version": 0
+        },
+        "Sound": null,
+        "SoundVersion": 0,
+        "Title": "",
+        "UiConfigurations": [],
+        "UiVersion": 0,
+        "Watermark": null
+      },
+      "Window": {
+        "Background": "#FF201134",
+        "Height": 720,
+        "Title": "Compatibility C",
+        "Width": 1280
+      }
+    }
+  }
+]
