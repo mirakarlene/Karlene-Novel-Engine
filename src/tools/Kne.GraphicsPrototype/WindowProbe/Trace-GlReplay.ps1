@@ -4,7 +4,8 @@
 # Isolate the recurring OpenGL recording stall without adding timestamps
 # to the shipped backend or to the paired measurements. Run in fresh pwsh.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[string]$Revision='54b8baa')
+param([Parameter(Mandatory)][string]$Output,[string]$Revision='54b8baa',
+      [switch]$LongPair)
 $ErrorActionPreference='Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture=[Globalization.CultureInfo]::InvariantCulture
 $root=(New-Item -ItemType Directory -Path $Output).FullName
@@ -28,7 +29,7 @@ using System.Diagnostics;
 namespace KNE.Graphics.Backends;
 internal static class GlSample
 {
-    static readonly List<(long Frame,string Part,long Ticks)> Spans = new(16384);
+    static readonly List<(long Frame,string Part,long Ticks)> Spans = new(65536);
     static long begin,frame;
     public static void Start(long id) { frame=id; begin=Stopwatch.GetTimestamp(); }
     public static void Mark(string part)
@@ -65,9 +66,13 @@ Push-Location $src
 try {
     dotnet build "$probe/Kne.GraphicsPrototype.WindowProbe.csproj" -c Release *> "$root/build.log"
     if ($LASTEXITCODE) { Get-Content "$root/build.log" -Tail 10; throw 'Probe build' }
-    $env:KNE_BUDGET_SECONDS='10'
+    # Keep the original short series for 6.9. The long pair also catches
+    # work deferred beyond the ten-second window, without adding idle time.
+    $env:KNE_BUDGET_SECONDS=if ($LongPair) { '90' } else { '10' }
     $env:KNE_BUDGET_OBSERVER=$null
-    $rows=foreach ($id in '1-normal','1-idle','1-noTier','2-noTier','2-idle','2-normal') {
+    $cases=if ($LongPair) { '1-noTier','1-normal' }
+           else { '1-normal','1-idle','1-noTier','2-noTier','2-idle','2-normal' }
+    $rows=foreach ($id in $cases) {
         $env:KNE_IDLE=if ($id.EndsWith('idle')) {'1'} else {'0'}
         $env:DOTNET_TieredCompilation=if ($id.EndsWith('noTier')) {'0'} else {$null}
         $dir="$root/$id"

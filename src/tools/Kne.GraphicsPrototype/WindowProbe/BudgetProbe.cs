@@ -52,6 +52,7 @@ internal static unsafe partial class SceneProbe
         CheckProbe(window.Handle.Pixels()==(1898,1024),"unexpected drawable extent");
         // Preserve the control readback separately. Any later capture fails.
         int checks = timing.Trace.Captures;
+        int motionHits = 0;
         long generation = 0, trigger = 0, published = 0, start = 0, end = 0;
         var style = theme;
         var bound = resources;
@@ -141,6 +142,7 @@ internal static unsafe partial class SceneProbe
                     trigger=request;
                     published=sent;
                     Animate(Now()+20_000_000,"warm");
+                    int warmHits = window.Device.Resources.SourceHits;
                     Mark("start");
                     start=Now();
                     end=start+seconds*10_000_000L;
@@ -152,6 +154,7 @@ internal static unsafe partial class SceneProbe
                     }
                     Animate(end,"motion");
                     Mark("end");
+                    motionHits = window.Device.Resources.SourceHits - warmHits;
                     SampleHost(folder,"effectEnd");
                     if (watcher!=null)
                     {
@@ -181,7 +184,7 @@ internal static unsafe partial class SceneProbe
         var stats = window.Device.Resources.Stats;
         int sourceHits = window.Device.Resources.SourceHits;
         // The animated filter changes every frame, its input stays fixed during motion.
-        CheckProbe(sourceHits >= frames.Count(f => f.Phase == "motion") - 1, "static shader input redrawn");
+        CheckProbe(motionHits == frames.Count(f => f.Phase == "motion"), "static shader input redrawn");
         player.Dispose();
         SampleHost(folder,"closed");
         CheckProbe(log.Balanced && frames.Count>seconds*10,"unbalanced or stalled");
@@ -192,7 +195,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
             mode,live,seconds,view,opens,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
-            start,end,trigger,published,checks,stats,sourceHits,timing.Uploads, log.Balanced
+            start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }
 }
