@@ -24,7 +24,7 @@ function Invoke-FrameSuite($project, $label, $required, $filters) {
 
 Push-Location $src
 try {
-    Invoke-FrameSuite "$PSScriptRoot/Tests" portable 44 @()
+    Invoke-FrameSuite "$PSScriptRoot/Tests" portable 59 @()
     # Inject a forbidden project declaration and an actual local assembly
     # independently. A compiler failure alone does not prove the graph guard ran.
     $probe = "$out/Probe.targets"
@@ -51,7 +51,7 @@ try {
         $env:KNE_FRAME_CAPTURE = $out
         Invoke-FrameSuite KNE.Tests/KNE.Tests.csproj host 1 @('--filter','FullyQualifiedName~FrameSessionTests')
         if (!(Test-Path "$out/sessions.json")) { throw 'No live records' }
-        Invoke-FrameSuite "$PSScriptRoot/Tests" live 44 @()
+        Invoke-FrameSuite "$PSScriptRoot/Tests" live 59 @()
     }
 } finally {
     if ($Live) { Remove-Item Env:KNE_FRAME_CAPTURE -ErrorAction SilentlyContinue }

@@ -1,0 +1,11 @@
+{
+  "Profile": "Windows x64, RTX 5070 Ti, 1080p probes",
+  "Limits": {
+    "Queue": 134217728,
+    "Workers": 2,
+    "Textures": 134217728,
+    "Targets": 67108864,
+    "Optional": 67108864
+  },
+  "Cycles": 30
+}

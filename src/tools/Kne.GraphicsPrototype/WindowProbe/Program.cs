@@ -17,6 +17,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["resources", ..]) return SceneProbe.Resources(args);
         if (args is ["cost", ..]) return SceneProbe.Cost(args);
         if (args is ["devices", ..]) return DeviceProbe.Run(args);
         if (args is ["sessions", ..]) return SceneProbe.Sessions(args);

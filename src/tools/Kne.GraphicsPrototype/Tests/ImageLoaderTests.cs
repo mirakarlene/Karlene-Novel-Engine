@@ -25,10 +25,15 @@ public sealed class ImageLoaderTests
         using var second = await loader.LoadAsync(source, default);
         Assert.Same(first.Value, second.Value);
         Assert.Equal(width * width * 4, first.Value.Rgba.Length);
+        using var cache = new DeviceResources(new());
+        var decoded = new Dictionary<Asset, Pixels> { [source.Request.Key] = first.Value };
+        cache.Replace(DeviceResources.Describe(decoded), decoded, p => new DeviceResources.Entry<int>(1, p.Rgba.Length, () => { }), default);
+        Assert.True(cache.Contains(source.Identity));
         Assert.Equal(1, loader.Stats.Reads);
         Assert.Equal(1, loader.Stats.Decodes);
         first.Dispose();
         first.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => first.Value);
         Assert.Equal(source.Describe().Reservation, loader.Stats.Reserved);
         second.Dispose();
         Assert.Equal(0, loader.Stats.Reserved);
