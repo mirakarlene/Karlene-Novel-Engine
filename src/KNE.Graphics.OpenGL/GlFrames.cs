@@ -22,7 +22,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         glFenceSync glClientWaitSync glDeleteSync glReadPixels
         """;
 
-    private readonly Dictionary<Asset, uint> images = new();
+    private Dictionary<Asset, uint> images = new();
     private readonly nint[] pending = new nint[2];
     private uint program, vao, framebuffer, target;
     private int bounds, fill, stroke, style, slot;
@@ -59,15 +59,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         if (request.DeferredProgram) deferred = shaders;
         else Compile(shaders);
         plan?.Step("assets");
-        foreach (var (asset, pixels) in assets)
-        {
-            if (pixels.Rgba.Length != checked(pixels.Width * pixels.Height * 4)) throw new InvalidDataException("RGBA size");
-            fixed (byte* bytes = pixels.Rgba)
-                images.Add(asset, Texture(pixels.Width, pixels.Height, bytes));
-            Timing?.Uploaded(pixels);
-            if (images.Count == 1) Sample("texture-recorded");
-        }
-
+        images = Resources.Replace(DeviceResources.Describe(assets), assets, Upload, default);
         Sample("upload");
         CreateTarget();
         Sample("targets");
@@ -98,12 +90,30 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         Sample("pipelines");
     }
 
+    public void Replace(IReadOnlyList<TextureRequest> requests, IReadOnlyDictionary<Asset, Pixels> decoded, CancellationToken token)
+    {
+        Drain();
+        images = Resources.Replace(requests, decoded, Upload, token);
+    }
+
+    private DeviceResources.Entry<uint> Upload(Pixels pixels)
+    {
+        fixed (byte* bytes = pixels.Rgba)
+        {
+            var entry = Texture(pixels.Width, pixels.Height, bytes);
+            Timing?.Uploaded(pixels);
+            if (Resources.Stats.Uploads == 0) Sample("texture-recorded");
+            return entry;
+        }
+    }
+
     private void CreateTarget()
     {
         plan?.Step("targets");
         // RGBA8 preserves the same SDR blend space and alpha as Vulkan even
         // when the default window framebuffer has no alpha channel.
-        target = Texture((uint)width, (uint)height, null);
+        target = Resources.Rent(new((uint)width, (uint)height, (uint)InternalFormat.Rgba8, 0),
+            () => Texture((uint)width, (uint)height, null));
         gl.BindTexture(TextureTarget.Texture2D, 0);
         framebuffer = gl.GenFramebuffer();
         gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
@@ -119,7 +129,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         Check("setup");
     }
 
-    private uint Texture(uint w, uint h, byte* bytes)
+    private DeviceResources.Entry<uint> Texture(uint w, uint h, byte* bytes)
     {
         uint texture = gl.GenTexture();
         plan?.Log.Add("texture");
@@ -129,7 +139,14 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
         gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
         gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
-        return texture;
+        void Release()
+        {
+            if (!lost) gl.DeleteTexture(texture);
+            plan?.Log.Remove("texture");
+        }
+        try { Check("texture allocation"); }
+        catch { Release(); throw; }
+        return new(texture, checked((long)w * h * 4), Release);
     }
 
     private void Attach(ShaderType type, byte[] code)
@@ -170,6 +187,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
+        Resources.Validate(frame.Plan);
         if (deferred != null)
         {
             Compile(deferred);
@@ -273,13 +291,11 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     {
         ReleaseSkia();
         // A lost context retires the names when SDL destroys it.
-        plan?.Log.Remove("texture", images.Count + (target == 0 ? 0 : 1));
+        if (!lost && framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
+        Resources.Dispose();
         if (lost) return;
         foreach (var timer in timers) if (timer != 0) gl.DeleteQuery(timer);
         foreach (var sync in pending) if (sync != 0) gl.DeleteSync(sync);
-        if (framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
-        if (target != 0) gl.DeleteTexture(target);
-        foreach (var texture in images.Values) gl.DeleteTexture(texture);
         if (vao != 0) gl.DeleteVertexArray(vao);
         if (program != 0) gl.DeleteProgram(program);
     }

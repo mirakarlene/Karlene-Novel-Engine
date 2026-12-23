@@ -49,10 +49,8 @@ internal unsafe sealed partial class VulkanOutput
     }
 
     private static ImageSubresourceRange Color => new(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
-    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage) =>
-        CreateImage(size, format, usage, out _);
-
-    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage, out SkiaSharp.GRVkAlloc allocation)
+    private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage, out SkiaSharp.GRVkAlloc allocation,
+        Stack<Action> cleanup, bool target)
     {
         var info = new ImageCreateInfo(StructureType.ImageCreateInfo, imageType: ImageType.Type2D, format: format,
             extent: new(size.Width, size.Height, 1), mipLevels: 1, arrayLayers: 1, samples: SampleCountFlags.Count1Bit,
@@ -62,21 +60,22 @@ internal unsafe sealed partial class VulkanOutput
         try
         {
             vk.GetImageMemoryRequirements(device, image, out var req);
+            Resources.CheckAllocation(checked((long)req.Size), target);
             var (memory, release) = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
-            releases.Push(release);
+            cleanup.Push(release);
             Check(vk.BindImageMemory(device, image, memory, 0), "image memory");
             allocation = new() { Memory = memory.Handle, Size = req.Size };
             return image;
         }
-        finally { releases.Push(() => { vk.DestroyImage(device, image, null); plan?.Log.Remove("image"); }); }
+        finally { cleanup.Push(() => { vk.DestroyImage(device, image, null); plan?.Log.Remove("image"); }); }
     }
 
-    private ImageView View(Image image, Format format)
+    private ImageView View(Image image, Format format, Stack<Action>? cleanup = null)
     {
         var info = new ImageViewCreateInfo(StructureType.ImageViewCreateInfo, image: image,
             viewType: ImageViewType.Type2D, format: format, subresourceRange: Color);
         Check(vk.CreateImageView(device, &info, null, out var view), "view");
-        releases.Push(() => vk.DestroyImageView(device, view, null));
+        (cleanup ?? releases).Push(() => vk.DestroyImageView(device, view, null));
         return view;
     }
 
@@ -89,43 +88,76 @@ internal unsafe sealed partial class VulkanOutput
         vk.CmdPipelineBarrier(cmd, start, end, 0, 0, null, 0, null, 1, &change);
     }
 
-    private void Upload(IReadOnlyDictionary<Asset, Pixels> assets)
+    public void Replace(IReadOnlyList<TextureRequest> requests, IReadOnlyDictionary<Asset, Pixels> decoded, CancellationToken token)
+    {
+        CheckOwner();
+        // Replacement is a publication boundary, never part of Present.
+        // Wait for both frame slots before recycling descriptors and slot 0.
+        Drain();
+        textures = Resources.Replace(requests, decoded, Upload, token);
+        fallback = textures.Values.First();
+    }
+
+    private static void Free(Stack<Action> cleanup)
+    {
+        while (cleanup.TryPop(out var release)) release();
+    }
+
+    private readonly record struct Attachment(Image Image, SkiaSharp.GRVkAlloc Allocation);
+
+    private DeviceResources.Entry<Attachment> AttachmentFor(ImageUsageFlags usage)
+    {
+        var cleanup = new Stack<Action>();
+        try
+        {
+            var image = CreateImage(extent, Sdr, usage, out var allocation, cleanup, true);
+            return new(new(image, allocation), checked((long)allocation.Size), () => Free(cleanup));
+        }
+        catch { Free(cleanup); throw; }
+    }
+
+    private DeviceResources.Entry<DescriptorSet> Upload(Pixels pixels)
     {
         var staging = new Stack<Action>();
+        var cleanup = new Stack<Action>();
         var slot = slots[0];
         var cmd = slot.Cmd;
         try
         {
             Begin(slot);
-            foreach (var (asset, pixels) in assets)
-            {
-                ulong size = (ulong)pixels.Rgba.Length;
-                if (size != 4UL * pixels.Width * pixels.Height) throw new InvalidDataException("RGBA size");
-                var (source, memory) = Host(size, BufferUsageFlags.TransferSrcBit, staging);
-                void* data;
-                Check(vk.MapMemory(device, memory, 0, size, 0, &data), "map upload");
-                try { pixels.Rgba.CopyTo(new Span<byte>(data, checked((int)size))); }
-                finally { vk.UnmapMemory(device, memory); }
-                const Format format = Format.R8G8B8A8Unorm;
-                var image = CreateImage(new(pixels.Width, pixels.Height), format, ImageUsageFlags.TransferDstBit);
-                Barrier(cmd, image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 0, AccessFlags.TransferWriteBit,
-                    PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit);
-                var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
-                    imageExtent: new(pixels.Width, pixels.Height, 1));
-                vk.CmdCopyBufferToImage(cmd, source, image, ImageLayout.TransferDstOptimal, 1, &copy);
-                Barrier(cmd, image, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
-                    AccessFlags.TransferWriteBit, AccessFlags.ShaderReadBit, PipelineStageFlags.TransferBit, PipelineStageFlags.FragmentShaderBit);
-                Timing?.Uploaded(pixels);
-                textures.Add(asset, Bind(View(image, format)));
-                if (textures.Count == 1) Sample("texture-recorded");
-            }
+            ulong size = (ulong)pixels.Rgba.Length;
+            if (size != 4UL * pixels.Width * pixels.Height) throw new InvalidDataException("RGBA size");
+            var (source, memory) = Host(size, BufferUsageFlags.TransferSrcBit, staging);
+            void* data;
+            Check(vk.MapMemory(device, memory, 0, size, 0, &data), "map upload");
+            try { pixels.Rgba.CopyTo(new Span<byte>(data, checked((int)size))); }
+            finally { vk.UnmapMemory(device, memory); }
+            const Format format = Format.R8G8B8A8Unorm;
+            var image = CreateImage(new(pixels.Width, pixels.Height), format, ImageUsageFlags.TransferDstBit, out var allocation, cleanup, false);
+            Barrier(cmd, image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 0, AccessFlags.TransferWriteBit,
+                PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit);
+            var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
+                imageExtent: new(pixels.Width, pixels.Height, 1));
+            vk.CmdCopyBufferToImage(cmd, source, image, ImageLayout.TransferDstOptimal, 1, &copy);
+            Barrier(cmd, image, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
+                AccessFlags.TransferWriteBit, AccessFlags.ShaderReadBit, PipelineStageFlags.TransferBit, PipelineStageFlags.FragmentShaderBit);
+            Timing?.Uploaded(pixels);
+            var descriptor = Bind(View(image, format, cleanup));
+            cleanup.Push(() => vk.FreeDescriptorSets(device, descriptors, 1, in descriptor));
+            if (Resources.Stats.Uploads == 0) Sample("texture-recorded");
             Check(vk.EndCommandBuffer(cmd), "upload end");
             var submit = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
             Check(vk.ResetFences(device, 1, in slot.Done), "upload fence");
             Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "upload");
             Wait(slot);
+            return new(descriptor, checked((long)allocation.Size), () => Free(cleanup));
         }
-        catch { if (!deviceLost) vk.DeviceWaitIdle(device); throw; }
-        finally { while (staging.TryPop(out var release)) release(); }
+        catch
+        {
+            if (!deviceLost) vk.DeviceWaitIdle(device);
+            Free(cleanup);
+            throw;
+        }
+        finally { Free(staging); }
     }
 }

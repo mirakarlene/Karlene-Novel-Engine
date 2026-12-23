@@ -12,10 +12,10 @@ internal unsafe sealed partial class GlOutput
         Current();
         plan?.Step("rebuild");
         if (width == w && height == h) return;
+        Drain();
         ReleaseSkiaTarget();
         gl.DeleteFramebuffer(framebuffer);
-        gl.DeleteTexture(target);
-        plan?.Log.Remove("texture");
+        Resources.RetireTargets();
         framebuffer = target = 0;
         width = w;
         height = h;

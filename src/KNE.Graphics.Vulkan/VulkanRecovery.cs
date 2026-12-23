@@ -23,11 +23,12 @@ internal unsafe sealed partial class VulkanOutput
             reusable && Fits(capacity, new(width, height));
         int checkpoint = keep ? chainResources : deviceResources;
         while (releases.Count > checkpoint) releases.Pop()();
+        Resources.RetireTargets();
         if (keep)
         {
             extent = new(width, height);
             Info = Info with { Width = w, Height = h };
-            CreateTargets(Capture != null);
+            CreateTargets(request.Readback);
             return;
         }
         swap!.DestroySwapchain(device, chain, null);
@@ -44,7 +45,7 @@ internal unsafe sealed partial class VulkanOutput
         // after their previous submissions have retired.
         CreateChain(width, height, true, request.Readback, loss == OutputLoss.Surface ? default : previous);
         CreateSignals();
-        CreateTargets(Capture != null);
+        CreateTargets(request.Readback);
         RefreshPending = false;
     }
 }

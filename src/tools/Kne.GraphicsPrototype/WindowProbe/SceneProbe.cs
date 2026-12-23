@@ -99,16 +99,18 @@ internal static unsafe partial class SceneProbe
         using var loader = new ImageLoader(new());
         // C and Cmotion use two 4x4 reference images. Decode concurrently,
         // keeping all SDL and graphics calls on the owning thread.
-        var jobs = Sources().Select(source => loader.LoadAsync(source, default)).ToArray();
+        var sources = Sources();
+        var jobs = sources.Select(source => loader.LoadAsync(source, default)).ToArray();
         try
         {
             var pending = Task.WhenAll(jobs);
             while (!pending.IsCompleted) { if (pump) Pump(); Thread.Sleep(1); }
-            foreach (var (lease, id) in pending.GetAwaiter().GetResult().Zip(new[] { "bg", "actor" }))
+            foreach (var (lease, source) in pending.GetAwaiter().GetResult().Zip(sources))
             {
+                var id = source.Request.Key.Id;
                 var rgba = lease.Value;
                 images.Add("game/" + id + ".png", new(id, (int)rgba.Width, (int)rgba.Height));
-                assets.Add(new(id, 1), rgba);
+                assets.Add(source.Request.Key, rgba);
             }
         }
         finally

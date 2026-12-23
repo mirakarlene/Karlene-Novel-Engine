@@ -24,27 +24,35 @@ internal sealed class ResourceLimit(string kind, long needed, long allowed)
 internal readonly record struct ImageSource(TextureRequest Request, string Path, long EncodedBytes)
 {
     // Path is resolved by the host. A frame cannot supply a filesystem path.
-    internal TextureRequest Identity => Request with
+    internal TextureRequest Identity => IdentityOf(Request);
+    internal static TextureRequest IdentityOf(TextureRequest request) => request with
     {
-        Key = Request.Key with { Revision = Request.ContentRevision ?? Request.Key.Revision },
+        Key = request.Key with { Revision = request.ContentRevision ?? request.Key.Revision },
         ContentRevision = null
     };
 
     internal (int Width, int Height, long Reservation) Describe()
     {
-        var (key, w, h, format) = Request;
+        if (EncodedBytes is <= 0 or > int.MaxValue) throw new InvalidDataException("Encoded size");
+        var (w, h) = Dimensions(Request);
+        long bytes = checked(Request.Width * Request.Height * 4);
+        if (w != Request.Width || h != Request.Height) bytes += w * h * 4;
+        return (w, h, EncodedBytes + bytes);
+    }
+
+    internal static (int Width, int Height) Dimensions(TextureRequest request)
+    {
+        var (key, w, h, format) = request;
         int divisor = key.Variant switch
         {
             "original" => 1, "half" => 2, "quarter" => 4,
             _ => throw new InvalidDataException("Unknown decode variant")
         };
-        if (format != default || w <= 0 || h <= 0 || key.Revision < 0 || Request.ContentRevision < 0 ||
-            string.IsNullOrWhiteSpace(key.Id) || string.IsNullOrWhiteSpace(key.Project) ||
-            EncodedBytes is <= 0 or > int.MaxValue)
+        if (format != default || w <= 0 || h <= 0 || key.Revision < 0 || request.ContentRevision < 0 ||
+            string.IsNullOrWhiteSpace(key.Id) || string.IsNullOrWhiteSpace(key.Project))
             throw new InvalidDataException("Expected versioned premultiplied RGBA8");
-        int width = Math.Max(1, w / divisor), height = Math.Max(1, h / divisor);
-        int original = checked(w * h * 4);
-        return (width, height, EncodedBytes + original + (divisor == 1 ? 0 : width * height * 4));
+        _ = checked(w * h * 4);
+        return (Math.Max(1, w / divisor), Math.Max(1, h / divisor));
     }
 }
 
@@ -192,8 +200,15 @@ internal sealed class ImageLoader : IDisposable
     internal sealed class Lease(Pixels pixels, Action release) : IDisposable
     {
         private Action? done = release;
-        internal Pixels Value => done != null ? pixels : throw new ObjectDisposedException(nameof(Lease));
-        public void Dispose() => Interlocked.Exchange(ref done, null)?.Invoke();
+        // Completed tasks can stay reachable from a pending publication.
+        // Drop the buffer along with the accounting reference.
+        private Pixels? buffer = pixels;
+        internal Pixels Value => buffer ?? throw new ObjectDisposedException(nameof(Lease));
+        public void Dispose()
+        {
+            buffer = null;
+            Interlocked.Exchange(ref done, null)?.Invoke();
+        }
     }
 
     private async Task<Pixels> ReadAsync(ImageSource source, CancellationToken token)
@@ -206,7 +221,7 @@ internal sealed class ImageLoader : IDisposable
         await file.ReadExactlyAsync(data, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         Interlocked.Increment(ref decodes);
-        return Decode(data, source);
+        return Decode(data, source) with { Source = source.Identity };
     }
 
     private static unsafe Pixels Decode(byte[] encoded, ImageSource source)

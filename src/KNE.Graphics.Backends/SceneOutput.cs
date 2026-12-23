@@ -16,7 +16,7 @@ internal interface IOutput : IDisposable
 // Explicit policies and intrusive samples are reserved for the cost probes.
 internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, bool Validation = false,
     bool Readback = false, float White = 1, bool SampleColor = false, uint PreferredImages = 0, int Samples = 0,
-    bool EnableColorSpace = false, bool DeferredProgram = false, bool? DeferredText = null, bool ForceTarget = false, Action<string, ulong?>? Sample = null)
+    bool EnableColorSpace = false, bool DeferredProgram = false, bool? DeferredText = null, bool ForceTarget = false, Action<string, ulong?>? Sample = null, MemoryLimits? Limits = null, bool ExactSize = false)
 {
     internal void Validate()
     {
@@ -33,6 +33,8 @@ internal sealed record ShaderPair(byte[] Vertex, byte[] Fragment);
 internal interface ISceneOutput : IDrawingTarget, IDisposable
 {
     SurfaceInfo Info { get; }
+    DeviceResources Resources { get; }
+    void Replace(IReadOnlyList<TextureRequest> requests, IReadOnlyDictionary<Asset, Pixels> decoded, CancellationToken token);
     bool RefreshPending { get; }
     void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders);
     void Rebuild(int width, int height, OutputLoss loss);
@@ -91,4 +93,7 @@ internal struct QuadParams
     public Vector2 Viewport;
 }
 
-internal sealed record Pixels(uint Width, uint Height, byte[] Rgba);
+internal sealed record Pixels(uint Width, uint Height, byte[] Rgba)
+{
+    internal TextureRequest? Source { get; init; }
+}

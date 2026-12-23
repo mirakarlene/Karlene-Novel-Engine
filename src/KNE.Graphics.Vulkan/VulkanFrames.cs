@@ -60,7 +60,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         CheckOwner();
         var (vert, frag) = shaders;
         bool diagnostic = request.Readback;
-        Layout((uint)(assets.Count + slots.Length));
+        Layout((uint)(DeviceResources.MaxTextures + slots.Length));
+        releases.Push(Resources.Dispose);
         vertex = Shader(vert);
         fragment = Shader(frag);
         Sample("modules");
@@ -80,7 +81,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
                 Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Resume), "post-Skia commands");
         }
         plan?.Step("assets");
-        Upload(assets);
+        textures = Resources.Replace(DeviceResources.Describe(assets), assets, Upload, default);
         Sample("upload");
         fallback = textures.Values.First();
         // Keep device resources, the upload and command pools below the
@@ -122,7 +123,10 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             {
                 slot.Usage |= ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
             }
-            slot.Intermediate = CreateImage(extent, Sdr, slot.Usage, out slot.Allocation);
+            var attachment = Resources.Rent(new(extent.Width, extent.Height, (uint)Sdr, (uint)slot.Usage),
+                () => AttachmentFor(slot.Usage));
+            slot.Intermediate = attachment.Image;
+            slot.Allocation = attachment.Allocation;
             var view = View(slot.Intermediate, Sdr);
             slot.Scene = Frame(scenePass, view);
             slot.Source = Bind(view, slot.Source);
@@ -203,6 +207,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         CheckOwner();
+        Resources.Validate(frame.Plan);
         float effect = ControlPass.Mode(frame, Timing != null || plan != null);
         int split = Layer?.Split(frame) ?? frame.Commands.Length;
         // Instantiate before acquiring an image so failed bootstrap cannot

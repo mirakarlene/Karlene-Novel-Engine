@@ -12,7 +12,7 @@ internal unsafe sealed partial class VulkanOutput
     private DescriptorPool descriptors;
     private PipelineLayout layout;
     private Sampler sampler;
-    private readonly Dictionary<Asset, DescriptorSet> textures = new();
+    private Dictionary<Asset, DescriptorSet> textures = new();
     private const ShaderStageFlags Stages = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit;
 
     private void Layout(uint count)
@@ -30,7 +30,7 @@ internal unsafe sealed partial class VulkanOutput
         releases.Push(() => vk.DestroyPipelineLayout(device, layout, null));
 
         var size = new DescriptorPoolSize(DescriptorType.CombinedImageSampler, count);
-        var poolInfo = new DescriptorPoolCreateInfo(StructureType.DescriptorPoolCreateInfo, maxSets: count,
+        var poolInfo = new DescriptorPoolCreateInfo(StructureType.DescriptorPoolCreateInfo, flags: DescriptorPoolCreateFlags.FreeDescriptorSetBit, maxSets: count,
             poolSizeCount: 1, pPoolSizes: &size);
         Check(vk.CreateDescriptorPool(device, &poolInfo, null, out descriptors), "descriptors");
         releases.Push(() => vk.DestroyDescriptorPool(device, descriptors, null));

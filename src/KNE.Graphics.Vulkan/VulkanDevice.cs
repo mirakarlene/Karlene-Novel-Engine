@@ -70,7 +70,9 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 {
                     enabled[create.EnabledExtensionCount++] = color;
                 }
-                flexible = plan is { ExactSize: false } && supported.Contains("VK_KHR_get_physical_device_properties2") &&
+                // Resize reuse is a device capability. Normal windows have no
+                // fault injector and must still be able to opt into it.
+                flexible = request.Scene && !request.ExactSize && plan?.ExactSize != true && supported.Contains("VK_KHR_get_physical_device_properties2") &&
                     supported.Contains("VK_KHR_get_surface_capabilities2") && supported.Contains("VK_KHR_surface_maintenance1");
                 if (flexible)
                 {

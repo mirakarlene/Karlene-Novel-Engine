@@ -13,6 +13,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
 {
     private readonly FaultPlan? plan;
     private readonly SurfaceRequest request;
+    public DeviceResources Resources { get; }
     private readonly VulkanDevice driver;
     private bool disposed;
     private Extent2D extent;
@@ -44,6 +45,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         request.Validate();
         if (request.Samples != 0) throw new NotSupportedException("Single sample only");
         this.request = request;
+        Resources = new(request.Limits);
         this.plan = plan;
         Layer = layer;
         whiteLevel = request.White;

@@ -11,6 +11,7 @@ internal unsafe sealed partial class GlOutput : IOutput
     private readonly GlDevice driver;
     private readonly FaultPlan? plan;
     private readonly SurfaceRequest request;
+    public DeviceResources Resources { get; }
     private GL gl => driver.Api;
     private bool sample, disposed;
     private int width, height;
@@ -23,6 +24,7 @@ internal unsafe sealed partial class GlOutput : IOutput
         request.Validate();
         if (request.White != 1) throw new NotSupportedException("GL requires SDR");
         this.request = request;
+        Resources = new(request.Limits);
         this.plan = plan;
         this.window = window;
         Layer = layer;
