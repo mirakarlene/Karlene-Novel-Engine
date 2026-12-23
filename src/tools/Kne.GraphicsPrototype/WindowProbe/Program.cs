@@ -17,6 +17,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["typecheck", ..]) return SceneProbe.TypeCheck(args);
         if (args is ["layers", ..]) return SceneProbe.Layers(args);
         if (args is ["resources", ..]) return SceneProbe.Resources(args);
         if (args is ["cost", ..]) return SceneProbe.Cost(args);

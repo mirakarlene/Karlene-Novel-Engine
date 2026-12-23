@@ -24,11 +24,11 @@ function Invoke-FrameSuite($project, $label, $required, $filters) {
 
 Push-Location $src
 try {
-    Invoke-FrameSuite "$PSScriptRoot/Tests" portable 67 @()
+    Invoke-FrameSuite "$PSScriptRoot/Tests" portable 71 @()
     # Inject a forbidden project declaration and an actual local assembly
     # independently. A compiler failure alone does not prove the graph guard ran.
     $probe = "$out/Probe.targets"
-    $backends = 'KNE.Graphics.Sdl','KNE.Graphics.Backends','KNE.Graphics.Vulkan','KNE.Graphics.OpenGL'
+    $backends = 'KNE.Graphics.Sdl','KNE.Graphics.Typography','KNE.Graphics.Backends','KNE.Graphics.Vulkan','KNE.Graphics.OpenGL'
     foreach ($module in @('KNE.Graphics.Abstractions','KNE.Rendering') + $backends) {
         $guard = if ($module -in $backends) { 'KNE6201' } else { 'KNE6102' }
         dotnet build "$module/$module.csproj" -c Release
@@ -51,7 +51,7 @@ try {
         $env:KNE_FRAME_CAPTURE = $out
         Invoke-FrameSuite KNE.Tests/KNE.Tests.csproj host 1 @('--filter','FullyQualifiedName~FrameSessionTests')
         if (!(Test-Path "$out/sessions.json")) { throw 'No live records' }
-        Invoke-FrameSuite "$PSScriptRoot/Tests" live 67 @()
+        Invoke-FrameSuite "$PSScriptRoot/Tests" live 71 @()
     }
 } finally {
     if ($Live) { Remove-Item Env:KNE_FRAME_CAPTURE -ErrorAction SilentlyContinue }
