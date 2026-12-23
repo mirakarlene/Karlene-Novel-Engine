@@ -43,6 +43,14 @@ function Add-Sample($role,$phase,$ws,$priv,$dedicated,$shared,$allocated,$cpu,$g
         allocated=ConvertTo-MiB $allocated;cpuMs=$cpu;gen0=$gc0;gen1=$gc1;gen2=$gc2
     })
 }
+# The paired Windows fixture now primes two masks per panel (dialogue
+# and six buttons) plus ten runs of glyphs. Pin their dimensions, frame
+# and RGBA byte count, so even one re-upload or a frame copy is visible.
+$initial = @('55x55','55x55','80x30','165x44','138x43')
+foreach ($caption in '52x17','72x19','44x15','91x19','84x19','54x15') {
+    $initial += '31x31','31x31',$caption
+}
+$initial += '188x42'
 $inputs = @{}
 $frames = [Collections.Generic.List[object]]::new()
 $sensor = [Collections.Generic.List[object]]::new()
@@ -117,8 +125,20 @@ $results = foreach ($item in $plan) {
             $log -notmatch 'drawable=1920x1080 deviceUs=(\d+) setupUs=(\d+)') { throw "Native stage $item" }
         $stats.deviceMs = [long]$Matches[1]/1000
         $stats.setupMs = [long]$Matches[2]/1000
+        $copies = @(Import-Csv "$dir/skia.csv")
+        $copyApi = if ($api -eq 'vk') { 'vkCmdCopyBufferToImage' } else { 'glTexSubImage2D' }
+        if ($copies.Count -ne $initial.Count) { throw "Incomplete or repeated Skia uploads $item" }
+        for ($i=0; $i -lt $copies.Count; $i++) {
+            $copy = $copies[$i]
+            $expectedFrame = if ($i -eq $initial.Count-1) { 2 } else { 1 }
+            if ($copy.api -ne $copyApi -or [int]$copy.frame -ne $expectedFrame -or
+                "$($copy.width)x$($copy.height)" -ne $initial[$i] -or
+                [int]$copy.knownBytes -ne 4 * [int]$copy.width * [int]$copy.height) {
+                throw "Unexpected Skia upload $item at index $i"
+            }
+        }
         if ($log -notmatch 'validation=False displayWhite=3' -or
-            $log -notmatch 'skiaCopies=2 hostReadbacks=0 ' -or $log -notmatch 'slots=2 ' -or
+            $log -notmatch "skiaCopies=$($copies.Count) hostReadbacks=0 " -or $log -notmatch 'slots=2 ' -or
             $log -notmatch 'desktop=3840x2160 refresh=120 ' -or
             $log -notmatch 'readback=False' -or
             $log -notmatch 'NVIDIA GeForce RTX 5070 Ti' -or $e.reads -ne 3 -or $e.Uploads -ne 2 -or
@@ -158,7 +178,7 @@ $results = foreach ($item in $plan) {
                 $field = if ($key -eq 'recordSubmit') { 'submit95' } else { $key+'95' }
                 $stats[$field] = Get-Percentile @($moving | ForEach-Object { [double]$_.$key }) .95
             }
-            if (Import-Csv "$dir/skia.csv" | Where-Object { [int]$_.frame -ge [int]$moving[0].frame }) { throw "Unexpected Skia copies $item" }
+            if ($copies | Where-Object { [int]$_.frame -ge [int]$moving[0].frame }) { throw "Unexpected Skia copies $item" }
             $stats.uploadMiB = 0
             $stats.readbackMiB = 0
         }

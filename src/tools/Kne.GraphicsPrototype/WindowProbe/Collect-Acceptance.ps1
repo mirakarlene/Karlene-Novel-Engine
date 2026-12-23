@@ -50,6 +50,17 @@ try {
             Write-Result "$dir/$file.csv" "motion-$series/$file.csv" -Archive
         }
     }
+    # The observer comparison is a separate experiment. Older runs do
+    # not include it. Reject partial pairs rather than publish a subset.
+    if (Test-Path "$root/cadence") {
+        $runs = @(Import-Csv "$root/cadence/cadence.csv")
+        $observations = @(Import-Csv "$root/cadence/observations.csv")
+        $expected = foreach ($round in 1..5) { "$round-default"; "$round-every" }
+        if (($runs.id | Sort-Object) -join ',' -ne ($expected -join ',') -or
+            ($runs.id -join ',') -ne ($observations.id -join ',')) { throw 'Incomplete WGC pairs' }
+        Write-Result "$root/cadence/cadence.csv" 'cadence.csv'
+        Write-Result "$root/cadence/observations.csv" 'cadence/observations.csv' -Archive
+    }
     Write-Result "$root/history/report/summary.tsv" 'history/summary.tsv' -Archive
     Write-Result "$root/history/history.csv" 'history.csv'
     Write-Result "$Reduced/long/memory.csv" 'long-memory.csv'
@@ -72,7 +83,8 @@ $inputs=foreach ($path in '../docs/architecture/phase-6/references/1280/session.
     '../docs/architecture/phase-6/references/1280/scene.json','../docs/architecture/phase-5/references/Cmotion-1280/session.json',
     'tools/Kne.SceneReference/Full/*.cs.txt','tools/Kne.SceneReference/Full/*.ps1',
     'tools/Kne.GraphicsPrototype/WindowProbe/*Budget*','tools/Kne.GraphicsPrototype/WindowProbe/*Track*.cs',
-    'tools/Kne.GraphicsPrototype/WindowProbe/*Cmotion.ps1','tools/Kne.GraphicsPrototype/WindowProbe/Test-History.ps1',
+    'tools/Kne.GraphicsPrototype/WindowProbe/*Cmotion*.ps1','tools/Kne.Baseline/Observe.cpp',
+    'tools/Kne.GraphicsPrototype/WindowProbe/Test-History.ps1',
     'tools/Kne.GraphicsPrototype/WindowProbe/Trace-GlReplay.ps1') {
     foreach ($item in Get-Item "$src/$path" -ErrorAction Stop) {
         $data=[Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($item.FullName).Replace("`r`n","`n"))
