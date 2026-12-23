@@ -108,6 +108,15 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         return display->refresh_rate;
     }
 
+    // SDL window coordinates are client pixels on the DPI-aware Windows
+    // host. Sample after a move so ScreenPosition follows the window.
+    internal (int X, int Y) ScreenOrigin()
+    {
+        int x, y;
+        SdlVideo.Require(SDL_GetWindowPosition(Handle,&x,&y),"window position");
+        return (x,y);
+    }
+
     internal (int Width, int Height) Pixels()
     {
         int w, h;

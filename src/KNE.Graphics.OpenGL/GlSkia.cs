@@ -73,7 +73,7 @@ internal unsafe sealed partial class GlOutput
             borrowed[index] ??= new GRBackendRenderTarget(width,height,0,0,new GRGlFramebufferInfo(buffer,0x8058));
             var surface = surfaces[index] ??= SKSurface.Create(context2D,borrowed[index]!,GRSurfaceOrigin.BottomLeft,SKColorType.Rgba8888)
                 ?? throw new NotSupportedException("Skia GL FBO");
-            Layer!.Draw(context2D,surface,frame,start,end,Import);
+            Layer!.Draw(context2D,surface,frame,start,end,Import,Resources);
         }
         finally { RestoreState(buffer); }
     }
@@ -120,6 +120,7 @@ internal unsafe sealed partial class GlOutput
     private void ReleaseSkia()
     {
         ReleaseSkiaTarget();
+        Resources.ReleaseScratch();
         context2D?.Dispose();
         functions?.Dispose();
     }

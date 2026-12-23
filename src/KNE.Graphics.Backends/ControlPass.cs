@@ -5,7 +5,8 @@ using KNE.Graphics.Abstractions;
 
 namespace KNE.Graphics.Backends;
 
-// Restricted to the two reference programs until the general shader stage.
+// Historical captures keep their exact native reference path. Project
+// kernels use a separate validated route, never a reference substitute.
 internal static class ControlPass
 {
     internal static System.Numerics.Vector4 Stage(DrawingFrame frame)
@@ -14,8 +15,15 @@ internal static class ControlPass
         return new((float)p.Left, (float)p.Top, (float)(1280 * p.ScaleX), (float)(720 * p.ScaleY));
     }
 
-    internal static float Mode(DrawingFrame frame, bool enabled, out int end)
+    internal static float Mode(DrawingFrame frame, bool enabled, out int end, SkiaLayer? layer = null, bool vulkan = false)
     {
+        if (SkiaLayer.ProjectPass(frame))
+        {
+            if (layer == null) throw new NotSupportedException("Project shaders require a GPU Skia layer");
+            layer.Effects.Validate(frame,vulkan);
+            end = frame.Commands.Length;
+            return 0;
+        }
         // One control filter may be followed by unfiltered UI. Never skip
         // a second program or silently move it past an overlay.
         end = frame.Commands.Length;

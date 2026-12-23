@@ -55,7 +55,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             .Any(name => renderer.Contains(name, StringComparison.OrdinalIgnoreCase)))
             throw new NotSupportedException("Software GL: " + renderer);
 
-        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval=1");
+        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval={(request.VSync ? 1 : 0)}");
         if (gl.GetInteger(GetPName.MaxTextureSize) < Math.Max(width, height))
             throw new NotSupportedException("GL texture size limit");
 
@@ -198,7 +198,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             Compile(deferred);
             deferred = null;
         }
-        float effect = ControlPass.Mode(frame, controls, out int end);
+        float effect = ControlPass.Mode(frame, controls, out int end, Layer, false);
         bool overlay = end+1 < frame.Commands.Length;
         if (overlay && Layer == null) throw new NotSupportedException("Filtered UI needs Skia");
         if (overlay) EnsureFiltered();

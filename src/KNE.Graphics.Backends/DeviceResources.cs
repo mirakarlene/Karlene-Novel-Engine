@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE.Graphics.Abstractions;
+using SkiaSharp;
 
 namespace KNE.Graphics.Backends;
 
@@ -213,6 +214,28 @@ internal sealed class DeviceResources : IDisposable
         peakTargets = Math.Max(peakTargets, targetBytes);
         creates++;
         return resource.Value;
+    }
+
+    // Ganesh owns synchronization and retains references until queued
+    // draws finish. A scratch surface may be reused on this same context
+    // after its last snapshot is released. Native targets stay pinned.
+    internal Entry<SKSurface> Scratch(GRContext context, SKImageInfo info)
+    {
+        long bytes = checked(4L * info.Width * info.Height);
+        var key = new TargetSpec((uint)info.Width,(uint)info.Height,(uint)info.ColorType,uint.MaxValue);
+        var surface = Rent<SKSurface>(key, () =>
+        {
+            var value = SKSurface.Create(context,false,info)
+                ?? throw new OutputFault("filter",$"GPU surface {info.Width}x{info.Height}");
+            return new(value,bytes,value.Dispose);
+        });
+        var item = targets.Single(t => t.Resource is Entry<SKSurface> slot && ReferenceEquals(slot.Value,surface));
+        return new(surface,bytes,() => { Return(item); Trim(); });
+    }
+
+    internal void ReleaseScratch()
+    {
+        foreach (var item in targets.Where(t => t.Resource is Entry<SKSurface>).ToArray()) Remove(item);
     }
 
     // Only after device completion AND detachment of Skia and framebuffers.

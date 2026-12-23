@@ -14,14 +14,17 @@ internal interface ITextPainter
 
 // Native quads produce the background. Once a label or group is reached,
 // subsequent sprites borrow already resident textures without reordering.
-internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection> observe) : IDisposable
+internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Projection> observe,
+    Func<(int X,int Y)>? screenOrigin = null) : IDisposable
 {
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
+    internal EffectLibrary Effects { get; } = new();
 
     public int Split(DrawingFrame frame, int end)
     {
+        if (ProjectPass(frame)) return 0;
         int start = 0;
         for (int i=0;i<end;i++)
         {
@@ -33,11 +36,36 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
     }
 
     public void Draw(GRContext context, SKSurface surface, DrawingFrame frame, int start, int end,
-        Func<Asset,SKImage> image)
+        Func<Asset,SKImage> image, DeviceResources resources)
     {
         if (context.IsAbandoned || surface.Context == null) throw new OutputFault("text", "GPU surface unavailable");
         var canvas = surface.Canvas;
         int original = canvas.SaveCount;
+        canvas.Save();
+        try
+        {
+            var p = frame.Projection;
+            canvas.Translate((float)p.Left, (float)p.Top);
+            canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
+            if (ProjectPass(frame)) DrawFiltered(context, canvas, frame, image, resources);
+            else PaintRange(canvas, frame, start, end, image, p);
+        }
+        finally
+        {
+            // Even a throwing host must relinquish the canvas and submit its
+            // pending work before the owner can discard or reuse this target.
+            canvas.RestoreToCount(original);
+            surface.Flush(false, false);
+            context.Submit(false);
+        }
+        if (context.IsAbandoned) throw new OutputFault("text", "Skia submission failed");
+        submissions++;
+    }
+
+    private void PaintRange(SKCanvas canvas, DrawingFrame frame, int start, int end,
+        Func<Asset,SKImage> image, Projection p)
+    {
+        int initial = canvas.SaveCount;
         void Isolate(double opacity)
         {
             alpha.Color = SKColors.White.WithAlpha((byte)Math.Round(opacity*255));
@@ -46,9 +74,6 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
         canvas.Save();
         try
         {
-            var p = frame.Projection;
-            canvas.Translate((float)p.Left, (float)p.Top);
-            canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
             string? group = null;
             double opacity = 1;
             foreach (var draw in frame.Commands.AsSpan(start..end))
@@ -69,6 +94,9 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
                     canvas.ClipRect(Bounds(draw.Clip), SKClipOperation.Intersect, false);
                     switch (draw.Paint)
                     {
+                        case Pattern pattern:
+                            PatternFill(canvas, draw, pattern, p);
+                            break;
                         case Rectangle panel:
                             if (draw.Opacity != 1)
                             {
@@ -96,16 +124,7 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
                 finally { canvas.RestoreToCount(parent); }
             }
         }
-        finally
-        {
-            // Even a throwing host must relinquish the canvas and submit its
-            // pending work before the owner can discard or reuse this target.
-            canvas.RestoreToCount(original);
-            surface.Flush(false, false);
-            context.Submit(false);
-        }
-        if (context.IsAbandoned) throw new OutputFault("text", "Skia submission failed");
-        submissions++;
+        finally { canvas.RestoreToCount(initial); }
     }
 
     private static SKRect Bounds(Rect r) => SKRect.Create((float)r.X, (float)r.Y, (float)r.Width, (float)r.Height);
@@ -131,6 +150,8 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
     public void Dispose()
     {
         Console.WriteLine($"Skia native={SkiaSharpVersion.Native} submissions={submissions} primitives={primitives} layouts={typography.Layouts}");
+        backdrop?.Dispose();
+        Effects.Dispose();
         alpha.Dispose();
         paint.Dispose();
     }

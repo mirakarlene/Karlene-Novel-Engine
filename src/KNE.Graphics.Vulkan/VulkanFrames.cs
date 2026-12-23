@@ -272,7 +272,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     {
         CheckOwner();
         Resources.Validate(frame.Plan);
-        float effect = ControlPass.Mode(frame, controls,out int end);
+        float effect = ControlPass.Mode(frame, controls, out int end, Layer, true);
         bool overlay = end+1 < frame.Commands.Length;
         if (overlay && Layer == null) throw new NotSupportedException("Filtered UI needs Skia");
         int split = Layer?.Split(frame,end) ?? end;

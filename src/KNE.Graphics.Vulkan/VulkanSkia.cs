@@ -125,7 +125,7 @@ internal unsafe sealed partial class VulkanOutput
         public void Draw(int index, Slot target, DrawingFrame frame, int start, int end)
         {
             var surface = surfaces[index] ??= Borrow(target);
-            host.Layer!.Draw(context, surface, frame, start, end, Import);
+            host.Layer!.Draw(context, surface, frame, start, end, Import, host.Resources);
             if (invalidTransition) throw new InvalidOperationException("Vulkan attachment state changed in Skia");
         }
 
@@ -143,6 +143,7 @@ internal unsafe sealed partial class VulkanOutput
         public void Dispose()
         {
             ClearImports();
+            host.Resources.ReleaseScratch();
             while (resources.TryPop(out var item)) item.Dispose();
             GC.KeepAlive(resolve);
             GC.KeepAlive(barrier);
