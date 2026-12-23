@@ -16,7 +16,7 @@ internal static class ControlShaders
         {
             if (effects && File.ReadAllText(Path.Combine(directory, "Scene.frag")) != Source())
                 throw new InvalidDataException("Stale shader source. Rebuild the SPIR-V files.");
-            return new(File.ReadAllBytes(Path.Combine(directory, "vert.spv")), File.ReadAllBytes(Path.Combine(directory, "frag.spv")));
+            return new(File.ReadAllBytes(Path.Combine(directory, "vert.spv")), File.ReadAllBytes(Path.Combine(directory, "frag.spv"))) { Controls = effects };
         }
 
         static byte[] Embedded(string name)
@@ -26,7 +26,7 @@ internal static class ControlShaders
             stream.CopyTo(data);
             return data.ToArray();
         }
-        return new(Embedded("Scene.vert"), effects ? System.Text.Encoding.UTF8.GetBytes(Source()) : Embedded("Scene.frag"));
+        return new(Embedded("Scene.vert"), effects ? System.Text.Encoding.UTF8.GetBytes(Source()) : Embedded("Scene.frag")) { Controls = effects };
     }
 
     internal static string Source()

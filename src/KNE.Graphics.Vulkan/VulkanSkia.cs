@@ -20,6 +20,22 @@ internal unsafe sealed partial class VulkanOutput
         private VulkanTransfers? transfers;
         private readonly Stack<IDisposable> resources = new();
         private readonly SKSurface[] surfaces;
+        private readonly Dictionary<Asset,SKImage> imported = [];
+
+        private SKImage Import(Asset asset)
+        {
+            if (imported.TryGetValue(asset,out var image)) return image;
+            var texture = host.textures[asset];
+            using var native = new GRBackendTexture(texture.Width,texture.Height,texture.Info);
+            return imported[asset] = SKImage.FromTexture(context,native,GRSurfaceOrigin.TopLeft,
+                SKColorType.Rgba8888,SKAlphaType.Premul) ?? throw new OutputFault("texture","Skia Vulkan import");
+        }
+
+        public void ClearImports()
+        {
+            foreach (var image in imported.Values) image.Dispose();
+            imported.Clear();
+        }
         private readonly GRContext context;
         private readonly int deviceResources;
         private readonly GRVkGetProcedureAddressDelegate resolve;
@@ -43,7 +59,7 @@ internal unsafe sealed partial class VulkanOutput
             {
                 ref var change = ref images[i];
                 foreach (var slot in host.slots)
-                    if (change.Image.Handle == slot.Intermediate.Handle &&
+                    if ((change.Image.Handle == slot.Intermediate.Handle || change.Image.Handle == slot.Filtered?.Intermediate.Handle) &&
                         (change.NewLayout != ImageLayout.ColorAttachmentOptimal ||
                          (change.DstQueueFamilyIndex != Vk.QueueFamilyIgnored && change.DstQueueFamilyIndex != host.family)))
                         invalidTransition = true;
@@ -61,7 +77,7 @@ internal unsafe sealed partial class VulkanOutput
         internal VulkanSkia(VulkanOutput host)
         {
             this.host = host;
-            surfaces = new SKSurface[host.slots.Length];
+            surfaces = new SKSurface[2*host.slots.Length];
             barrier = Observe;
             var wrapper = Marshal.GetFunctionPointerForDelegate(barrier);
             bool registered = false;
@@ -106,10 +122,10 @@ internal unsafe sealed partial class VulkanOutput
             return Own(SKSurface.Create(context, target, GRSurfaceOrigin.TopLeft, SKColorType.Bgra8888));
         }
 
-        public void Draw(int index, DrawingFrame frame, int split)
+        public void Draw(int index, Slot target, DrawingFrame frame, int start, int end)
         {
-            var surface = surfaces[index] ??= Borrow(host.slots[index]);
-            host.Layer!.Draw(context, surface, frame, split);
+            var surface = surfaces[index] ??= Borrow(target);
+            host.Layer!.Draw(context, surface, frame, start, end, Import);
             if (invalidTransition) throw new InvalidOperationException("Vulkan attachment state changed in Skia");
         }
 
@@ -126,6 +142,7 @@ internal unsafe sealed partial class VulkanOutput
 
         public void Dispose()
         {
+            ClearImports();
             while (resources.TryPop(out var item)) item.Dispose();
             GC.KeepAlive(resolve);
             GC.KeepAlive(barrier);

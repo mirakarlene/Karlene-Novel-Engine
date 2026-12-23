@@ -12,35 +12,28 @@ internal interface ITextPainter
     void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint);
 }
 
-// This stage accepts one contiguous UI suffix. Reject interleaving instead
-// of moving labels past a later sprite or filter.
+// Native quads produce the background. Once a label or group is reached,
+// subsequent sprites borrow already resident textures without reordering.
 internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection> observe) : IDisposable
 {
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
 
-    public int Split(DrawingFrame frame)
+    public int Split(DrawingFrame frame, int end)
     {
         int start = 0;
-        bool text = false;
-        for (int i = 0; i < frame.Commands.Length; i++)
+        for (int i=0;i<end;i++)
         {
-            if (frame.Commands[i].GroupOpacity != 1) text = true;
-            switch (frame.Commands[i].Paint)
-            {
-                case Image or Pattern when !text: start = i + 1; break;
-                case Text: text = true; break;
-                case ApplyProgram when i == frame.Commands.Length - 1 && text: break;
-                case Rectangle: break;
-                default: throw new NotSupportedException("Skia requires a contiguous UI suffix");
-            }
+            var draw = frame.Commands[i];
+            if (draw.GroupOpacity != 1 || draw.Paint is Text) return start;
+            if (draw.Paint is Image or Pattern) start = i+1;
         }
-        // No label or translucent group means a native-only control frame for the hand-back test.
-        return text ? start : frame.Commands.Length;
+        return end;
     }
 
-    public void Draw(GRContext context, SKSurface surface, DrawingFrame frame, int start)
+    public void Draw(GRContext context, SKSurface surface, DrawingFrame frame, int start, int end,
+        Func<Asset,SKImage> image)
     {
         if (context.IsAbandoned || surface.Context == null) throw new OutputFault("text", "GPU surface unavailable");
         var canvas = surface.Canvas;
@@ -56,8 +49,6 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
             var p = frame.Projection;
             canvas.Translate((float)p.Left, (float)p.Top);
             canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
-            // The last filter belongs to the output pass, after the text.
-            int end = frame.Commands.Length - (frame.Commands[^1].Paint is ApplyProgram ? 1 : 0);
             string? group = null;
             double opacity = 1;
             foreach (var draw in frame.Commands.AsSpan(start..end))
@@ -88,6 +79,12 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
                             Panel(canvas, Bounds(draw.Bounds), panel);
                             primitives++;
                             break;
+                        case Image sprite:
+                            var rect = Bounds(draw.Bounds);
+                            if (sprite.Angle != 0) canvas.RotateDegrees((float)sprite.Angle,rect.MidX,rect.MidY);
+                            alpha.Color = SKColors.White.WithAlpha((byte)Math.Round(draw.Opacity*255));
+                            canvas.DrawImage(image(sprite.Texture),rect,new SKSamplingOptions(SKFilterMode.Linear),alpha);
+                            break;
                         case Text label:
                             if (draw.Opacity != 1) Isolate(draw.Opacity);
                             typography.Draw(canvas, draw.Bounds, label, paint);
@@ -99,12 +96,14 @@ internal sealed class SkiaLayer(ITextPainter typography, Action<Draw, Projection
                 finally { canvas.RestoreToCount(parent); }
             }
         }
-        finally { canvas.RestoreToCount(original); }
-
-        // Flush records pending surface operations. Submit queues them but
-        // does not block the CPU. The renderer fences the complete frame.
-        surface.Flush(false, false);
-        context.Submit(false);
+        finally
+        {
+            // Even a throwing host must relinquish the canvas and submit its
+            // pending work before the owner can discard or reuse this target.
+            canvas.RestoreToCount(original);
+            surface.Flush(false, false);
+            context.Submit(false);
+        }
         if (context.IsAbandoned) throw new OutputFault("text", "Skia submission failed");
         submissions++;
     }

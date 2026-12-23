@@ -17,7 +17,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         public QueryPool Timestamps;
         public long Sample;
         public CommandPool Pool;
-        public CommandBuffer Cmd, Resume;
+        public CommandBuffer Cmd, Resume, Finish;
+        public Slot? Filtered;
         public SkiaSharp.GRVkAlloc Allocation;
         public ImageUsageFlags Usage;
         public Fence Done;
@@ -55,12 +56,15 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         return signal;
     }
 
+    private bool controls;
+
     public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
     {
+        controls = shaders.Controls;
         CheckOwner();
         var (vert, frag) = shaders;
         bool diagnostic = request.Readback;
-        Layout((uint)(DeviceResources.MaxTextures + slots.Length));
+        Layout((uint)(DeviceResources.MaxTextures + 2*slots.Length));
         releases.Push(Resources.Dispose);
         vertex = Shader(vert);
         fragment = Shader(frag);
@@ -83,7 +87,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         plan?.Step("assets");
         textures = Resources.Replace(DeviceResources.Describe(assets), assets, Upload, default);
         Sample("upload");
-        fallback = textures.Values.First();
+        fallback = textures.Values.First().Descriptor;
         // Keep device resources, the upload and command pools below the
         // checkpoint. Only extent-dependent objects are retired at resize.
         deviceResources = releases.Count;
@@ -114,6 +118,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         foreach (var slot in slots)
         {
             slot.Ready = Signal();
+            if (slot.Filtered != null) slot.Filtered.Intermediate = default;
             if (!Intermediate) continue;
             // Skia borrows this slot's own SDR image. It never needs a
             // swapchain image or an acquire/present semaphore.
@@ -135,6 +140,53 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             Frame(displayPass, View(image, LinearOutput ? Linear : Sdr)), finishedByImage[i])).ToArray();
         Sample("targets");
         if (Layer != null && request.DeferredText != true) EnsureText();
+    }
+
+    // Only frames that actually draw above a filter need a second SDR
+    // target. Descriptor slots survive resize, borrowed views do not.
+    private Slot FilteredTarget(Slot slot)
+    {
+        var target = slot.Filtered ??= new();
+        if (target.Intermediate.Handle != 0) return target;
+        if (slot.Finish.Handle == 0)
+        {
+            var info = new CommandBufferAllocateInfo(StructureType.CommandBufferAllocateInfo,
+                commandPool:slot.Pool, commandBufferCount:1);
+            Check(vk.AllocateCommandBuffers(device,&info,out slot.Finish),"overlay commands");
+        }
+        var attachment = Resources.Rent(new(extent.Width,extent.Height,(uint)Sdr,(uint)slot.Usage),
+            () => AttachmentFor(slot.Usage));
+        var view = View(attachment.Image,Sdr);
+        target.Scene = Frame(scenePass,view);
+        target.Source = Bind(view,target.Source);
+        target.Allocation = attachment.Allocation;
+        target.Usage = slot.Usage;
+        target.Intermediate = attachment.Image;
+        return target;
+    }
+
+    private CommandBuffer PaintLayer(Slot target,int index,CommandBuffer cmd,CommandBuffer resume,
+        DrawingFrame frame,int start,int end)
+    {
+        // Skia submits on our graphics queue. The final fence covers every
+        // earlier submission, including a second handoff after a filter.
+        Barrier(cmd,target.Intermediate,ImageLayout.ColorAttachmentOptimal,ImageLayout.ColorAttachmentOptimal,
+            AccessFlags.ColorAttachmentWriteBit,AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit,
+            PipelineStageFlags.ColorAttachmentOutputBit,PipelineStageFlags.ColorAttachmentOutputBit);
+        Check(vk.EndCommandBuffer(cmd),"end native drawing");
+        var draw = new SubmitInfo(StructureType.SubmitInfo,commandBufferCount:1,pCommandBuffers:&cmd);
+        Check(vk.QueueSubmit(queue,1,&draw,default),"submit native drawing");
+        try { bridge!.Draw(index,target,frame,start,end); }
+        catch
+        {
+            // No slot fence will be submitted for this failed frame. Drain
+            // that queue before resetting its pool. No swap image is held yet.
+            if (!deviceLost) Check(vk.QueueWaitIdle(queue),"retire failed drawing");
+            throw;
+        }
+        var begin = new CommandBufferBeginInfo(StructureType.CommandBufferBeginInfo,flags:CommandBufferUsageFlags.OneTimeSubmitBit);
+        Check(vk.BeginCommandBuffer(resume,&begin),"resume after Skia");
+        return resume;
     }
 
     private void EnsureText()
@@ -184,7 +236,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         foreach (var draw in frame.Commands.AsSpan(0, count))
         {
             if (!SceneQuad.Project(draw, frame.Projection, extent.Width, extent.Height, TextCommand, out var quad)) continue;
-            Quad(cmd, quad.Data, quad.Texture is { } asset ? textures[asset] : fallback,
+            Quad(cmd, quad.Data, quad.Texture is { } asset ? textures[asset].Descriptor : fallback,
                 new(new(quad.X, quad.Y), new((uint)quad.Width, (uint)quad.Height)));
         }
     }
@@ -204,21 +256,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         if (plan.Take(name + "-surface")) CheckResult(Result.ErrorSurfaceLostKhr, name);
     }
 
-    public void Present(DrawingFrame frame)
+    private uint Acquire(Slot slot)
     {
-        CheckOwner();
-        Resources.Validate(frame.Plan);
-        float effect = ControlPass.Mode(frame, Timing != null || plan != null);
-        int split = Layer?.Split(frame) ?? frame.Commands.Length;
-        // Instantiate before acquiring an image so failed bootstrap cannot
-        // strand a semaphore or an in-progress command buffer.
-        EnsurePrograms();
-        if (split < frame.Commands.Length) EnsureText();
-        var slot = slots[next];
-        long begin = Stopwatch.GetTimestamp();
-        Wait(slot);
-        if (Timing != null) ReadTimer(slot);
-        long waited = Stopwatch.GetTimestamp();
         uint index;
         CheckStage("acquire");
         var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
@@ -226,8 +265,32 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         else if (result == Result.Success && plan?.Take("acquire-suboptimal") == true)
             RefreshPending = true;
         else Check(result, "acquire");
+        return index;
+    }
+
+    public void Present(DrawingFrame frame)
+    {
+        CheckOwner();
+        Resources.Validate(frame.Plan);
+        float effect = ControlPass.Mode(frame, controls,out int end);
+        bool overlay = end+1 < frame.Commands.Length;
+        if (overlay && Layer == null) throw new NotSupportedException("Filtered UI needs Skia");
+        int split = Layer?.Split(frame,end) ?? end;
+        // Instantiate before acquiring an image so failed bootstrap cannot
+        // strand a semaphore or an in-progress command buffer.
+        EnsurePrograms();
+        if (split < end || overlay) EnsureText();
+        var slot = slots[next];
+        long begin = Stopwatch.GetTimestamp();
+        Wait(slot);
+        if (Timing != null) ReadTimer(slot);
+        long waited = Stopwatch.GetTimestamp();
+        // Only direct output requires a swap image while drawing. Defer
+        // acquisition for Skia so an exception cannot strand a WSI semaphore.
+        bool late = split < end || overlay;
+        var target = overlay ? FilteredTarget(slot) : slot;
+        uint index = late ? 0 : Acquire(slot);
         long acquiredAt = Stopwatch.GetTimestamp();
-        var output = outputs[index];
         Begin(slot);
         var cmd = slot.Cmd;
         if (Timing != null)
@@ -235,26 +298,37 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             vk.CmdResetQueryPool(cmd, slot.Timestamps, 0, 2);
             vk.CmdWriteTimestamp(cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
         }
-        StartPass(cmd, scenePass, Intermediate ? slot.Scene : output.Target);
+        StartPass(cmd, scenePass, Intermediate ? slot.Scene : outputs[index].Target);
         PaintScene(cmd, frame, split);
         vk.CmdEndRenderPass(cmd);
 
-        var scene = Intermediate ? slot.Intermediate : images[index];
-        if (split < frame.Commands.Length)
+        if (split < end) cmd = PaintLayer(slot,next,cmd,slot.Resume,frame,split,end);
+        if (overlay)
         {
-            // Serialize the producer, Skia and presentation on the same
-            // graphics queue. Only the last submission needs the slot fence.
-            Barrier(cmd, scene, ImageLayout.ColorAttachmentOptimal, ImageLayout.ColorAttachmentOptimal,
-                AccessFlags.ColorAttachmentWriteBit, AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit,
-                PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.ColorAttachmentOutputBit);
-            Check(vk.EndCommandBuffer(cmd), "end background");
-            var draw = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
-            Check(vk.QueueSubmit(queue, 1, &draw, default), "submit background");
-            bridge!.Draw(next, frame, split);
-            cmd = slot.Resume;
-            var resume = new CommandBufferBeginInfo(StructureType.CommandBufferBeginInfo, flags: CommandBufferUsageFlags.OneTimeSubmitBit);
-            Check(vk.BeginCommandBuffer(cmd, &resume), "resume after Skia");
+            Barrier(cmd,slot.Intermediate,ImageLayout.ColorAttachmentOptimal,ImageLayout.ShaderReadOnlyOptimal,
+                AccessFlags.ColorAttachmentWriteBit,AccessFlags.ShaderReadBit,
+                PipelineStageFlags.ColorAttachmentOutputBit,PipelineStageFlags.FragmentShaderBit);
+            StartPass(cmd,scenePass,target.Scene);
+            Quad(cmd,new QuadParams { Bounds=new(0,0,extent.Width,extent.Height),
+                Fill=new((float)frame.Time.TotalSeconds,Timing?.RasterHeight ?? (int)extent.Height,0,0),
+                Stroke=ControlPass.Stage(frame),Style=new(0,0,effect,1) },slot.Source,new(default,extent));
+            vk.CmdEndRenderPass(cmd);
+            cmd = PaintLayer(target,next+slots.Length,cmd,slot.Finish,frame,end+1,frame.Commands.Length);
+            effect = 0;
         }
+        if (late)
+        {
+            var before = Stopwatch.GetTimestamp();
+            try { index = Acquire(slot); }
+            catch
+            {
+                if (!deviceLost) Check(vk.QueueWaitIdle(queue),"retire unpresented frame");
+                throw;
+            }
+            acquiredAt += Stopwatch.GetTimestamp()-before;
+        }
+        var output = outputs[index];
+        var scene = Intermediate ? target.Intermediate : images[index];
         // In the effects check capture the final SDR swap image. The
         // live FP16 route never requests a transfer from the swapchain.
         bool finalCapture = (Timing != null || plan != null) && Capture != null;
@@ -272,7 +346,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             StartPass(cmd, displayPass, output.Target);
             Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlPass.Stage(frame),
                 Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
-                slot.Source, new(default, extent));
+                target.Source, new(default, extent));
             vk.CmdEndRenderPass(cmd);
             if (finalCapture)
             {
@@ -304,7 +378,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
             swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
         CheckStage("submitted");
-        var status = swap.QueuePresent(presentation, &present);
+        var status = swap!.QueuePresent(presentation, &present);
         if (status == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
         else if (status == Result.Success && plan?.Take("present-suboptimal") == true)
             RefreshPending = true;

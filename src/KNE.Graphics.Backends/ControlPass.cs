@@ -14,13 +14,24 @@ internal static class ControlPass
         return new((float)p.Left, (float)p.Top, (float)(1280 * p.ScaleX), (float)(720 * p.ScaleY));
     }
 
-    internal static float Mode(DrawingFrame frame, bool enabled)
+    internal static float Mode(DrawingFrame frame, bool enabled, out int end)
     {
-        if (frame.Commands.IsEmpty || frame.Commands[^1].Paint is not ApplyProgram filter) return 0;
-        var last = frame.Commands[^1];
+        // One control filter may be followed by unfiltered UI. Never skip
+        // a second program or silently move it past an overlay.
+        end = frame.Commands.Length;
+        if (frame.Plan.Passes.Length == 1) return 0;
+        foreach (var pass in frame.Plan.Passes)
+        {
+            if (frame.Commands[pass.First].Paint is not ApplyProgram) continue;
+            if (end != frame.Commands.Length) throw new NotSupportedException("Multiple scene filters");
+            end = pass.First;
+        }
+        if (end == frame.Commands.Length) return 0;
+        var last = frame.Commands[end];
+        var filter = (ApplyProgram)last.Paint;
         if (!enabled || filter.Source != "scene" || !filter.Textures.IsEmpty || !filter.Parameters.IsEmpty || filter.Program != new Asset("negative", 1) ||
             last.Bounds != new Rect(0, 0, 1280, 720) || last.Bounds != last.Clip)
-            throw new NotSupportedException("Expected a full scene filter at the end");
+            throw new NotSupportedException("Expected a full scene filter");
         return (filter.EntryPoint, filter.UsesTime) switch
         {
             ("invertScene", false) => 3,

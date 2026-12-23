@@ -28,7 +28,10 @@ internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, 
 internal sealed record SurfaceInfo(OutputMode Api, string Adapter, int Width, int Height, string Format,
     int Images, int Samples, string Sync, string Intermediate, int Slots);
 
-internal sealed record ShaderPair(byte[] Vertex, byte[] Fragment);
+internal sealed record ShaderPair(byte[] Vertex, byte[] Fragment)
+{
+    public bool Controls { get; init; }
+}
 
 internal interface ISceneOutput : IDrawingTarget, IDisposable
 {

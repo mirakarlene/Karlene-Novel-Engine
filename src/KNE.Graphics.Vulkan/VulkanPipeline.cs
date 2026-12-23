@@ -12,7 +12,8 @@ internal unsafe sealed partial class VulkanOutput
     private DescriptorPool descriptors;
     private PipelineLayout layout;
     private Sampler sampler;
-    private Dictionary<Asset, DescriptorSet> textures = new();
+    private readonly record struct Resident(DescriptorSet Descriptor, SkiaSharp.GRVkImageInfo Info, int Width, int Height);
+    private Dictionary<Asset, Resident> textures = new();
     private const ShaderStageFlags Stages = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit;
 
     private void Layout(uint count)

@@ -22,7 +22,8 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         glFenceSync glClientWaitSync glDeleteSync glReadPixels
         """;
 
-    private Dictionary<Asset, uint> images = new();
+    private readonly record struct Resident(uint Id,uint Width,uint Height);
+    private Dictionary<Asset, Resident> images = new();
     private readonly nint[] pending = new nint[2];
     private uint program, vao, framebuffer, target;
     private int bounds, fill, stroke, style, slot;
@@ -30,8 +31,11 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public Action<byte[]>? Capture { get; set; }
     public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
 
+    private bool controls;
+
     public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
     {
+        controls = shaders.Controls;
         bool diagnostic = request.Readback, denyFence = DenyFence;
         Current();
         const string interop = " glColorMask glBlendEquation glActiveTexture glBindSampler glFinish";
@@ -93,17 +97,18 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Replace(IReadOnlyList<TextureRequest> requests, IReadOnlyDictionary<Asset, Pixels> decoded, CancellationToken token)
     {
         Drain();
+        ClearImports();
         images = Resources.Replace(requests, decoded, Upload, token);
     }
 
-    private DeviceResources.Entry<uint> Upload(Pixels pixels)
+    private DeviceResources.Entry<Resident> Upload(Pixels pixels)
     {
         fixed (byte* bytes = pixels.Rgba)
         {
             var entry = Texture(pixels.Width, pixels.Height, bytes);
             Timing?.Uploaded(pixels);
             if (Resources.Stats.Uploads == 0) Sample("texture-recorded");
-            return entry;
+            return new(new(entry.Value,pixels.Width,pixels.Height),entry.Bytes,entry.Dispose);
         }
     }
 
@@ -193,7 +198,10 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             Compile(deferred);
             deferred = null;
         }
-        float effect = ControlPass.Mode(frame, Timing != null || plan != null);
+        float effect = ControlPass.Mode(frame, controls, out int end);
+        bool overlay = end+1 < frame.Commands.Length;
+        if (overlay && Layer == null) throw new NotSupportedException("Filtered UI needs Skia");
+        if (overlay) EnsureFiltered();
         long begin = Stopwatch.GetTimestamp();
         // Limit outstanding GPU work to two frames. Swap flushes the fence
         // on this same context. No global glFinish in the render loop.
@@ -212,13 +220,13 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.ClearColor(0, 0, 0, 1);
         gl.Clear(ClearBufferMask.ColorBufferBit);
         gl.Enable(EnableCap.ScissorTest);
-        int split = Layer?.Split(frame) ?? frame.Commands.Length;
+        int split = Layer?.Split(frame,end) ?? end;
         foreach (var draw in frame.Commands.AsSpan(0, split))
         {
             if (!SceneQuad.Project(draw, frame.Projection, (uint)width, (uint)height, TextCommand, out var q)) continue;
             // Rectangles are top-left based. GL scissor uses the bottom edge.
             gl.Scissor(q.X, height - q.Y - q.Height, (uint)q.Width, (uint)q.Height);
-            if (q.Texture is { } texture) gl.BindTexture(TextureTarget.Texture2D, images[texture]);
+            if (q.Texture is { } texture) gl.BindTexture(TextureTarget.Texture2D, images[texture].Id);
             if (Timing != null) Timing.Trace.Parameters += 4 * 16;
             gl.Uniform4(bounds, q.Data.Bounds);
             gl.Uniform4(fill, q.Data.Fill);
@@ -227,8 +235,8 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
         }
         gl.Disable(EnableCap.ScissorTest);
-        if (split < frame.Commands.Length) PaintLayer(frame, split);
-        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, 0);
+        if (split < end) PaintLayer(frame,split,end,0);
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,overlay ? filteredBuffer : 0);
         if (effect == 0)
             gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
         else
@@ -243,6 +251,12 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.Uniform4(style, 0f, 0f, effect, 1f);
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
             gl.BindTexture(TextureTarget.Texture2D, 0);
+            if (overlay)
+            {
+                PaintLayer(frame,end+1,frame.Commands.Length,1);
+                gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,0);
+                gl.BlitFramebuffer(0,0,width,height,0,0,width,height,ClearBufferMask.ColorBufferBit,BlitFramebufferFilter.Nearest);
+            }
         }
         if (Timing != null)
         {

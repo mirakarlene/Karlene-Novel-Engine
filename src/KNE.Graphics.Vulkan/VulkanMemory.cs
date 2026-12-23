@@ -94,8 +94,9 @@ internal unsafe sealed partial class VulkanOutput
         // Replacement is a publication boundary, never part of Present.
         // Wait for both frame slots before recycling descriptors and slot 0.
         Drain();
+        bridge?.ClearImports();
         textures = Resources.Replace(requests, decoded, Upload, token);
-        fallback = textures.Values.First();
+        fallback = textures.Values.First().Descriptor;
     }
 
     private static void Free(Stack<Action> cleanup)
@@ -116,7 +117,7 @@ internal unsafe sealed partial class VulkanOutput
         catch { Free(cleanup); throw; }
     }
 
-    private DeviceResources.Entry<DescriptorSet> Upload(Pixels pixels)
+    private DeviceResources.Entry<Resident> Upload(Pixels pixels)
     {
         var staging = new Stack<Action>();
         var cleanup = new Stack<Action>();
@@ -133,7 +134,10 @@ internal unsafe sealed partial class VulkanOutput
             try { pixels.Rgba.CopyTo(new Span<byte>(data, checked((int)size))); }
             finally { vk.UnmapMemory(device, memory); }
             const Format format = Format.R8G8B8A8Unorm;
-            var image = CreateImage(new(pixels.Width, pixels.Height), format, ImageUsageFlags.TransferDstBit, out var allocation, cleanup, false);
+            // Ganesh requires both transfer capabilities for borrowed sampled
+            // textures. Importing the image itself issues no transfer.
+            const ImageUsageFlags uploadUsage = ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit;
+            var image = CreateImage(new(pixels.Width, pixels.Height), format, uploadUsage, out var allocation, cleanup, false);
             Barrier(cmd, image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 0, AccessFlags.TransferWriteBit,
                 PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit);
             var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
@@ -150,7 +154,14 @@ internal unsafe sealed partial class VulkanOutput
             Check(vk.ResetFences(device, 1, in slot.Done), "upload fence");
             Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "upload");
             Wait(slot);
-            return new(descriptor, checked((long)allocation.Size), () => Free(cleanup));
+            var info = new SkiaSharp.GRVkImageInfo
+            {
+                Image=image.Handle, Alloc=allocation, ImageTiling=(uint)ImageTiling.Optimal,
+                ImageLayout=(uint)ImageLayout.ShaderReadOnlyOptimal, Format=(uint)format,
+                ImageUsageFlags=(uint)(uploadUsage | ImageUsageFlags.SampledBit),
+                SampleCount=1, LevelCount=1, CurrentQueueFamily=family, SharingMode=(uint)SharingMode.Exclusive
+            };
+            return new(new(descriptor,info,(int)pixels.Width,(int)pixels.Height), checked((long)allocation.Size), () => Free(cleanup));
         }
         catch
         {
