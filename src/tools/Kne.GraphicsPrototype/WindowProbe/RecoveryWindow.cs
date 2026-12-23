@@ -96,6 +96,8 @@ internal sealed class RecoveryWindow : IFrameOutput
         if (!diagnostic) { gpu!.Capture = null; Pixels = null; }
     }
 
+    public void ReleaseTransition(long surface) => gpu?.ReleaseTransition(surface);
+
     public void Present(DrawingFrame frame)
     {
         try { DrawFrame(frame); }
