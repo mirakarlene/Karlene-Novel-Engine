@@ -105,6 +105,9 @@ internal static class SceneComparison
                 diff[i + 3] = 255;
             }
             if (wpf && text && !motion) TextAudit.Compare(args[1],args[2],args[3],diff,width,height);
+            if (wpf && text && motion)
+                TextAudit.Filtered(Path.Combine(args[1], Path.GetDirectoryName(reference)!, "scene.json"),
+                    Path.GetFileName(reference), Path.Combine(args[3], $"{name}-areas.csv"), diff, width, height);
             using var image = SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque), diff);
             using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
             using var stream = File.Create(Path.Combine(args[3], $"{name}-diff.png"));

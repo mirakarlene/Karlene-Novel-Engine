@@ -48,11 +48,19 @@ if ($Continuation) {
     $first=[int]($tail[0].Split(' ')[0])
     $order=@($order | Where-Object { [int]($_.Split(' ')[0]) -lt $first }) + $tail
 }
+# A continuation can come from another process or observer build.
+# Do not aggregate two capture intervals in the same live series.
+$protocols = [Collections.Generic.HashSet[string]]::new()
 $summary=foreach ($line in $order) {
     $round,$api=$line.Split(' ')
     $id="$round-$api"
     $base=if ($Continuation -and [int]$round -ge $first) { $Continuation } else { $root }
     $path=if ($playback) { "$base/$id" } else { "$base/$round/$api" }
+    if (Test-Path "$path/display.csv") {
+        $mode = if (Test-Path "$path/interval.txt") { 'every-update' } else { 'default' }
+        [void]$protocols.Add($mode)
+        if ($protocols.Count -gt 1) { throw 'Mixed WGC capture intervals' }
+    }
     if (Test-Path "$path/positions.csv") {
         $positions=Import-Csv "$path/positions.csv"
         Copy-Item "$path/positions.csv" "$out/$id.csv"
@@ -192,6 +200,7 @@ $summary=foreach ($line in $order) {
     $intervals.Add([pscustomobject]@{id=$id;submits100ns=$sent -join ' ';changes100ns=$changes -join ' ';samples100ns=$observed -join ' '})
     [pscustomobject]$stats
 }
+if ($protocols.Count) { $protocols | Set-Content "$out/capture.txt" }
 $summary | Export-Csv "$out/runs.csv"
 if ($intervals.Count) {
     $intervals | Export-Csv "$out/intervals.csv"

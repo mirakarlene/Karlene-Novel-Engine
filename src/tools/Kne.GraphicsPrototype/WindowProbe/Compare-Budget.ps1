@@ -9,7 +9,13 @@ $ErrorActionPreference='Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture=[Globalization.CultureInfo]::InvariantCulture
 $inputRows=@{}
 $apis='wpf','vk','gl','reserve'
+$protocols = [Collections.Generic.HashSet[string]]::new()
 foreach ($series in 'aa','forward','reverse') {
+    # Old reports predate the optional WGC interval and used the default.
+    $path = "$Source/$series/capture.txt"
+    $protocol = if (Test-Path $path) { (Get-Content $path -Raw).Trim() } else { 'default' }
+    [void]$protocols.Add($protocol)
+    if ($protocols.Count -gt 1) { throw 'Mixed WGC capture intervals' }
     $rows=Import-Csv "$Source/$series/runs.csv"
     $order=foreach ($round in 1..5) {
         $current=$apis.Clone()

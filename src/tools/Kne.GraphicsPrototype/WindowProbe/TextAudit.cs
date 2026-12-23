@@ -30,8 +30,6 @@ internal static class TextAudit
     {
         var scene = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(wpf, "scene.json")));
         var reference = scene.GetProperty("frames")[0];
-        var stage = reference.GetProperty("stageInClient").Deserialize<double[]>()!;
-        var projection = new Projection(stage[0], stage[1], (stage[2] - stage[0]) / 1280, (stage[3] - stage[1]) / 720);
         var bounds = reference.GetProperty("bounds").EnumerateArray().ToDictionary(b => b.GetProperty("Name").GetString()!);
         var glyphs = JsonSerializer.Deserialize<GlyphSample[]>(File.ReadAllText(Path.Combine(capture, "glyphs.json")))!;
         var rows = new List<string> { "label,row,glyphs,baselineWpf,baselineActual,maxAdvanceDelta" };
@@ -57,6 +55,23 @@ internal static class TextAudit
         }
         File.WriteAllLines(Path.Combine(output, "metrics.csv"), rows);
 
+        Areas(reference, Path.Combine(output, "areas.csv"), diff, width, height);
+    }
+
+    // Use the bounds of the filtered frame, not the opening dialogue.
+    // These measurements include the effect and the final resampling.
+    internal static void Filtered(string scenePath, string name, string output, byte[] diff, int width, int height)
+    {
+        var scene = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(scenePath));
+        var reference = scene.GetProperty("frames").EnumerateArray().Single(f => f.GetProperty("name").GetString() == name);
+        Areas(reference, output, diff, width, height);
+    }
+
+    private static void Areas(JsonElement reference, string file, byte[] diff, int width, int height)
+    {
+        var stage = reference.GetProperty("stageInClient").Deserialize<double[]>()!;
+        var projection = new Projection(stage[0], stage[1], (stage[2] - stage[0]) / 1280, (stage[3] - stage[1]) / 720);
+        var bounds = reference.GetProperty("bounds").EnumerateArray().ToDictionary(b => b.GetProperty("Name").GetString()!);
         var names = new[] { "SpeakerText", "DialogueText", "PauseButton", "DialogueFooter", "DialoguePanel", "Background" };
         var areas = names.Select(_ => new Area()).ToArray();
         var boxes = names.SkipLast(1).Select(name =>
@@ -83,6 +98,6 @@ internal static class TextAudit
             if (a.Pixels == 0) throw new InvalidDataException("Empty region " + names[i]);
             stats.Add(FormattableString.Invariant($"{names[i]},{a.Pixels},{a.Changed},{a.Above},{100d * a.Above / a.Pixels:F4},{a.Max},{a.X},{a.Y}"));
         }
-        File.WriteAllLines(Path.Combine(output, "areas.csv"), stats);
+        File.WriteAllLines(file, stats);
     }
 }

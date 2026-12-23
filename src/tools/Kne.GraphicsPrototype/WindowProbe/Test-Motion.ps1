@@ -3,7 +3,7 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$RequireWpfMatch, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$RequireWpfMatch, [switch]$VerifyOnly, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
@@ -77,7 +77,10 @@ function Invoke-Motion([string]$api, [string]$operation) {
     }
 }
 
-foreach ($operation in 'verify','first','run','bare') {
+# A deterministic pixel audit can be repeated without manufacturing
+# timing samples. The default still requires the complete timed matrix.
+$operations = if ($VerifyOnly) { 'verify' } else { 'verify','first','run','bare' }
+foreach ($operation in $operations) {
     foreach ($api in 'vk','gl') { Invoke-Motion $api $operation }
     foreach ($file in 'input.json','glyphs.json') {
         if ((Get-FileHash "$root/$operation-vk/$file").Hash -ne (Get-FileHash "$root/$operation-gl/$file").Hash) {
@@ -100,7 +103,9 @@ foreach ($api in 'vk','gl') {
         Write-Warning "$api differs from WPF"
     }
 }
-& "$PSScriptRoot/Measure-Motion.ps1" -Source $root | Export-Csv "$root/summary.csv"
-Import-Csv "$root/summary.csv" | Format-Table
+if (!$VerifyOnly) {
+    & "$PSScriptRoot/Measure-Motion.ps1" -Source $root | Export-Csv "$root/summary.csv"
+    Import-Csv "$root/summary.csv" | Format-Table
+}
 if ($mismatch -and $RequireWpfMatch) { exit 3 }
 exit 0

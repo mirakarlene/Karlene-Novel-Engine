@@ -3,7 +3,7 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$RequireWpfMatch, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$RequireWpfMatch, [switch]$RequireWpfTextMatch, [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
@@ -115,6 +115,18 @@ foreach ($api in 'vk','gl') {
         if ($LASTEXITCODE -ne 1 -or (Get-Content "$root/wpf-$api.txt" -Raw) -notmatch 'above1=[1-9]') { throw 'WPF audit failed' }
         $mismatch = $true
         Write-Warning "$api differs from WPF, see wpf-$api/projected-diff.png"
+    }
+    # Keep the dialogue regression check independent of known differences
+    # on rounded controls. The full-frame gate still counts every pixel.
+    if ($RequireWpfTextMatch) {
+        $areas = Import-Csv "$root/wpf-$api/areas.csv"
+        foreach ($name in 'SpeakerText','DialogueText') {
+            $area = @($areas | Where-Object region -eq $name)
+            if ($area.Count -ne 1 -or [int]$area[0].pixels -lt 1 -or
+                $area[0].above1 -ne '0' -or [int]$area[0].max -gt 1) {
+                throw "$api WPF text mismatch in $name"
+            }
+        }
     }
 }
 if ($mismatch -and $RequireWpfMatch) { exit 3 }
