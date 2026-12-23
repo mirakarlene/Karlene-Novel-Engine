@@ -95,9 +95,10 @@ internal static unsafe partial class SceneProbe
             CheckProbe(ReferenceEquals(metrics, engine.Measure(box, label with { Length = i })), "reveal layout");
         }
         CheckProbe(engine.Layouts == layouts && engine.Shapes == shapes, "reveal cache");
-        int blobs = engine.Blobs;
+        int blobs = engine.Blobs, masks = engine.MaskBuilds;
+        CheckProbe(masks > 0 && engine.CachedMaskBytes is > 0 and <= 8388608, "Windows glyph masks");
         var last = Capture(label.Length);
-        CheckProbe(blobs == engine.Blobs, "draw cache");
+        CheckProbe(blobs == engine.Blobs && masks == engine.MaskBuilds, "draw cache");
         CheckProbe(!first.SequenceEqual(last), "reveal pixels");
         void Pixel(int x, int y, int r, int g, int b)
         {

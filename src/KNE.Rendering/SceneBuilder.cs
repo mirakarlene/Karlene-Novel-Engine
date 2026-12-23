@@ -259,9 +259,12 @@ public static class SceneBuilder
                     // WPF specifies the centreline radius. The drawing command
                     // takes the outer radius, including half the border width.
                     double opacity = caption.Enabled ? 1 : .4;
-                    commands.Add(new(bounds,panel,new Rectangle(theme.Button,8+.75/2,theme.Name,.75),opacity));
+                    // Disabled buttons fade as a unit. Compositing the caption
+                    // separately would let the button fill show through the ink.
+                    commands.Add(new Draw(bounds,panel,new Rectangle(theme.Button,8+.75/2,theme.Name,.75))
+                        { GroupOpacity = opacity });
                     commands.Add(new(bounds,bounds,Label(caption.Text,12,theme.Foreground)
-                        with { Alignment=Alignment.Center },opacity));
+                        with { Alignment=Alignment.Center }) { GroupOpacity = opacity });
                     left += bounds.Width + gap;
                 }
             }

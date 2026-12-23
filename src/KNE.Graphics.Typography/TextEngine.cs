@@ -27,7 +27,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     private sealed record Glyph(ushort Id, int Index, int End, double Advance, double Dx, double Dy);
     private sealed record Shape(Key Key, string Direction, Glyph[] Glyphs);
     private sealed record Part(Shape Shape, int Start, int Span, int Weight, double Spacing, bool Gap, bool Continues);
-    private sealed record Placed(Part Part, int Row, double X, double Y, double Width);
+    private sealed record Placed(Part Part, int Row, double X, double Y, double Width, double LineTop = 0);
     private sealed record Layout(TextMetrics Metrics, List<Placed> Runs);
     private readonly record struct Ink(Shape Shape, double Spacing, int Start, int End);
     private readonly record struct Box(double Width, double Height, Text Label);
@@ -65,6 +65,8 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     private bool disposed;
     public int Shapes { get; private set; }
     public int Layouts { get; private set; }
+    public int MaskBuilds { get; private set; }
+    public int CachedMaskBytes => maskBytes;
     public int Blobs { get; private set; }
     public Action<GlyphSample>? Trace { get; init; }
 
@@ -221,7 +223,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             for (int i = first; i < runs.Count; i++)
             {
                 var r = runs[i];
-                runs[i] = r with { X = r.X + shift, Y = baseline };
+                runs[i] = r with { X = r.X + shift, Y = baseline, LineTop = y };
                 if (r.Part.Gap && i < runs.Count - 1) shift += extra;
             }
             lines.Add(new(lineStart, end - lineStart, baseline, x + extra * gaps, height));
@@ -298,6 +300,84 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
 
     public TextMetrics Measure(Rect bounds, Text text) => Resolve(bounds, text).Metrics;
 
+    private readonly record struct RasterKey(Ink Ink, float Scale, int Phase, int Vertical, SKColor Color);
+    private sealed record Raster(SKImage Image, SKPointI Offset);
+    private readonly Dictionary<RasterKey, Raster?> masks = new();
+    private int maskBytes;
+    private bool useDirectWrite = OperatingSystem.IsWindows();
+
+    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, Placed run, SKColor color)
+    {
+        if (!useDirectWrite || color.Alpha != 255 || ink.Shape.Direction != "LeftToRight") return false;
+        var m = canvas.TotalMatrix;
+        if (m.SkewX != 0 || m.SkewY != 0 || m.ScaleX <= 0 || Math.Abs(m.ScaleX - m.ScaleY) > .002 ||
+            m.Persp0 != 0 || m.Persp1 != 0 || m.Persp2 != 1) return false;
+        var point = m.MapPoint(x, y);
+        float left = MathF.Floor(point.X);
+        if (!float.IsFinite(point.X) || !float.IsFinite(point.Y)) return false;
+        int phase = (int)Math.Round((point.X - left) * (3 * 65536));
+        // Snap the line origin and ascent in the same precision as the
+        // transform. Their sum need not equal the transformed baseline.
+        // Keep this residual in inverse texture coordinates (16.16).
+        float top = (float)run.LineTop * m.ScaleY;
+        float ascent = (float)(run.Y - run.LineTop) * m.ScaleY;
+        float baseline = (float)run.Y * m.ScaleY;
+        int vertical = (int)MathF.Floor(((top + ascent) - baseline) * 65536);
+        if (vertical is < -65535 or > 65535) return false;
+        var key = new RasterKey(ink, m.ScaleX, phase, vertical, color);
+        if (!masks.TryGetValue(key, out var mask))
+        {
+            try { mask = CreateMask(key); }
+            catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+            {
+                useDirectWrite = false;
+                return false;
+            }
+            int bytes = mask == null ? 0 : mask.Image.Width * mask.Image.Height * 4;
+            if (masks.Count >= 512 || maskBytes + bytes > 8 * 1024 * 1024) ClearMasks();
+            if (mask != null) MaskBuilds++;
+            maskBytes += bytes;
+            masks.Add(key, mask);
+        }
+        if (mask == null) return false;
+        // The clip and compositing group are still active in device space.
+        // Never resample a glyph that has already been hinted at this scale.
+        canvas.Save();
+        try
+        {
+            canvas.ResetMatrix();
+            canvas.DrawImage(mask.Image, left + mask.Offset.X, MathF.Round(point.Y) + mask.Offset.Y);
+        }
+        finally { canvas.Restore(); }
+        return true;
+    }
+
+    private Raster? CreateMask(RasterKey key)
+    {
+        var ink = key.Ink;
+        var shape = ink.Shape;
+        if (shape.Glyphs.Length > 1024 || ink.Start != 0) return null;
+        var visible = shape.Glyphs.TakeWhile(g => g.End <= ink.End).ToArray();
+        if (visible.Length == 0 || visible.Any(g => g.Dx != 0 || g.Dy != 0 || g.Id == 0)) return null;
+        // Preserve cluster-level spacing. An offset or a non-monotone
+        // sequence must keep the original positioned Skia run.
+        for (int i = 1; i < visible.Length; i++)
+            if (visible[i].Index < visible[i-1].Index ||
+                (visible[i].Index == visible[i-1].Index && ink.Spacing != 0)) return null;
+        var image = WindowsGlyphs.Rasterize(Path.Combine(fontDirectory, shape.Key.File),
+            (float)shape.Key.Size, key.Scale, [.. visible.Select(g => g.Id)],
+            [.. visible.Select(g => (float)(g.Advance + ink.Spacing))],
+            key.Phase, key.Vertical, key.Color, out var offset);
+        return image == null ? null : new(image, offset);
+    }
+
+    private void ClearMasks()
+    {
+        foreach (var mask in masks.Values) mask?.Image.Dispose();
+        masks.Clear();
+        maskBytes = 0;
+    }
+
     public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint)
     {
         foreach (var run in Resolve(bounds, label).Runs)
@@ -311,40 +391,43 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             if (glyphs.Length == 0 || end <= start) continue;
             end = Math.Min(end, Math.Max(key.Value.Length, glyphs[^1].End));
             var ink = new Ink(shape, part.Spacing, start, end);
-            if (!blobs.TryGetValue(ink, out var blob))
-            {
-                var ids = new List<ushort>();
-                var positions = new List<SKPoint>();
-                double cursor = 0;
-                for (int i = 0; i < glyphs.Length; i++)
-                {
-                    var g = glyphs[i];
-                    if (g.Index >= start && g.End <= end)
-                    {
-                        ids.Add(g.Id);
-                        positions.Add(new((float)(cursor + g.Dx), (float)-g.Dy));
-                    }
-                    cursor += Step(part, i);
-                }
-                if (ids.Count == 0) continue;
-                using var font = new SKFont(Font(key.File).Typeface, (float)key.Size)
-                {
-                    Edging = SKFontEdging.Antialias,
-                    Subpixel = true,
-                    // Fit stems at rasterization time. HarfBuzz advances and
-                    // cluster bounds still control layout and pointer hits.
-                    Hinting = SKFontHinting.Normal
-                };
-                using var builder = new SKTextBlobBuilder();
-                builder.AddPositionedRun(ids.ToArray(), font, positions.ToArray());
-                if (blobs.Count >= 512) ClearBlobs();
-                blobs.Add(ink, blob = builder.Build() ?? throw new InvalidDataException("Text blob"));
-                Blobs++;
-            }
             var style = part.Span < 0 ? null : label.Spans[part.Span];
             paint.Color = new SKColor(style?.Argb ?? label.Argb);
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
-            canvas.DrawText(blob, x, y, paint);
+            if (!DrawMask(canvas, ink, x, y, run, paint.Color))
+            {
+                if (!blobs.TryGetValue(ink, out var blob))
+                {
+                    var ids = new List<ushort>();
+                    var positions = new List<SKPoint>();
+                    double cursor = 0;
+                    for (int i = 0; i < glyphs.Length; i++)
+                    {
+                        var g = glyphs[i];
+                        if (g.Index >= start && g.End <= end)
+                        {
+                            ids.Add(g.Id);
+                            positions.Add(new((float)(cursor + g.Dx), (float)-g.Dy));
+                        }
+                        cursor += Step(part, i);
+                    }
+                    if (ids.Count == 0) continue;
+                    using var font = new SKFont(Font(key.File).Typeface, (float)key.Size)
+                    {
+                        Edging = SKFontEdging.Antialias,
+                        Subpixel = true,
+                        // Fit stems at rasterization time. HarfBuzz advances and
+                        // cluster bounds still control layout and pointer hits.
+                        Hinting = SKFontHinting.Normal
+                    };
+                    using var builder = new SKTextBlobBuilder();
+                    builder.AddPositionedRun(ids.ToArray(), font, positions.ToArray());
+                    if (blobs.Count >= 512) ClearBlobs();
+                    blobs.Add(ink, blob = builder.Build() ?? throw new InvalidDataException("Text blob"));
+                    Blobs++;
+                }
+                canvas.DrawText(blob, x, y, paint);
+            }
             if (style?.Strike == true)
             {
                 float offset = (float)key.Size * .3f;
@@ -383,6 +466,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     {
         if (disposed) return;
         disposed = true;
+        ClearMasks();
         ClearBlobs();
         shapes.Clear();
         layouts.Clear();
