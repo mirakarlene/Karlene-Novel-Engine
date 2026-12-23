@@ -136,20 +136,38 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
 
     private void Panel(SKCanvas canvas, SKRect bounds, Rectangle panel)
     {
-        // Skia centers the stroke on its contour. Inset the path so the
-        // outer edge stays inside the logical bounds of the control.
-        float inset = (float)panel.Thickness / 2;
-        bounds.Inflate(-inset, -inset);
-        float radius = Math.Max(0, (float)panel.Radius - inset);
         paint.Style = SKPaintStyle.Fill;
+        float radius = (float)panel.Radius;
+        float thickness = (float)panel.Thickness;
+        if (thickness > 0)
+        {
+            // WPF covers the ring first, then the interior. An inset fill
+            // under a centred stroke otherwise paints fractional edges twice.
+            var matrix = canvas.TotalMatrix;
+            // WPF quantizes edges to sixteenths before sampling an 8x8 grid.
+            static float Snap(float v, float scale, float offset)
+                => (MathF.Ceiling(MathF.Floor((v*scale+offset)*16+.5f)*.5f)*.125f-offset)/scale;
+            SKRect Align(SKRect r) => matrix.SkewX != 0 || matrix.SkewY != 0 ||
+                matrix.ScaleX <= 0 || matrix.ScaleY <= 0 ? r : new(
+                Snap(r.Left,matrix.ScaleX,matrix.TransX), Snap(r.Top,matrix.ScaleY,matrix.TransY),
+                Snap(r.Right,matrix.ScaleX,matrix.TransX), Snap(r.Bottom,matrix.ScaleY,matrix.TransY));
+
+            var outer = Align(bounds);
+            bounds.Inflate(-thickness,-thickness);
+            bounds = Align(bounds);
+            paint.Color = new SKColor(panel.Stroke);
+            if (bounds.IsEmpty)
+            {
+                canvas.DrawRoundRect(outer, radius, radius, paint);
+                return;
+            }
+            using var outside = new SKRoundRect(outer,radius);
+            radius = Math.Max(0,radius-thickness);
+            using var inside = new SKRoundRect(bounds,radius);
+            canvas.DrawRoundRectDifference(outside,inside,paint);
+        }
         paint.Color = new SKColor(panel.Argb);
-        canvas.DrawRoundRect(bounds, radius, radius, paint);
-        if (inset <= 0) return;
-        paint.Style = SKPaintStyle.Stroke;
-        paint.Color = new SKColor(panel.Stroke);
-        paint.StrokeWidth = 2 * inset;
-        canvas.DrawRoundRect(bounds, radius, radius, paint);
-        paint.Style = SKPaintStyle.Fill;
+        canvas.DrawRoundRect(bounds,radius,radius,paint);
     }
 
     public void Dispose()

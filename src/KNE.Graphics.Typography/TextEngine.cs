@@ -331,7 +331,9 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
                 {
                     Edging = SKFontEdging.Antialias,
                     Subpixel = true,
-                    Hinting = SKFontHinting.None
+                    // Fit stems at rasterization time. HarfBuzz advances and
+                    // cluster bounds still control layout and pointer hits.
+                    Hinting = SKFontHinting.Normal
                 };
                 using var builder = new SKTextBlobBuilder();
                 builder.AddPositionedRun(ids.ToArray(), font, positions.ToArray());
