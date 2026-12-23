@@ -6,7 +6,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
     [ValidateSet('aa','forward','reverse','replay','control','long')][string]$Series,
-    [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
+    [switch]$EveryUpdate, [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
     [ValidateRange(1,5)][int]$Rounds=5,
     [ValidateRange(1,5)][int]$FirstRound=1)
 if ($FirstRound -gt $Rounds) { throw 'Empty range' }
@@ -20,10 +20,20 @@ $probe="$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
 $refs=(Resolve-Path "$src/../docs/architecture/phase-6/references/1280").Path
 $observer=(Resolve-Path "$src/tools/Kne.Baseline/bin/Release/net11.0-windows/Observe.exe").Path
 $timed=$Series -in 'aa','forward','reverse'
+if ($EveryUpdate -and !$timed -and $Series -ne 'control') { throw 'No observer for this series' }
+if ($EveryUpdate) { $env:KNE_WGC_ALL='1' }
+else { Remove-Item Env:KNE_WGC_ALL -ErrorAction SilentlyContinue }
 if ($timed) {
     $Wpf=(Resolve-Path $Wpf).Path
     if ((Get-Content "$Wpf/mode.txt") -ne 'timing') { throw 'Full/Run.ps1 -Mode timing -BuildOnly required' }
     $env:KNE_FULL_INPUT="$Wpf/input"
+    if ($EveryUpdate) {
+        # Use the same observer binary for WPF and both APIs. Leave the
+        # historical timing tree unchanged for earlier protocol repeats.
+        Copy-Item "$Wpf/input" "$dir/input" -Recurse
+        Copy-Item $observer "$dir/input/Observe.exe" -Force
+        $env:KNE_FULL_INPUT="$dir/input"
+    }
     $env:KNE_FULL_WIDTH='1280'
     $env:KNE_GPU_TEST='1'
     $env:KNE_TEST_PROFILE='GPU'
@@ -78,6 +88,7 @@ foreach ($round in $FirstRound..$Rounds) {
                     $data.end-[long]$moving[-1].time100ns -gt 5000000) { throw "Incomplete capture $id" }
             }
         }
+        if ($EveryUpdate -and !(Test-Path "$target/interval.txt")) { throw "Missing WGC interval confirmation $id" }
         Write-Output "$Series $id passed"
     }
 }

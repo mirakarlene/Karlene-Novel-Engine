@@ -112,6 +112,15 @@ struct Reader {
     }
 };
 
+// Older Windows SDKs can still build the default observer.
+template<class Session> bool requestEveryUpdate(Session const& session) {
+    if constexpr (requires { session.MinUpdateInterval(); }) {
+        session.MinUpdateInterval(std::chrono::milliseconds(0));
+        return session.MinUpdateInterval().count() == 0;
+    }
+    return false;
+}
+
 int wmain(int argc, wchar_t** argv) try {
     bool rgb = argc == 5 && std::wstring_view(argv[4]) == L"--rgb";
     bool linear = argc == 5 && std::wstring_view(argv[4]) == L"--linear";
@@ -148,6 +157,12 @@ int wmain(int argc, wchar_t** argv) try {
     });
     auto session = pool.CreateCaptureSession(item);
     session.IsCursorCaptureEnabled(false);
+    // The default WGC interval can coalesce adjacent Vulkan presents.
+    // Opt in for paired measurements only. Never silently mix the modes.
+    if (GetEnvironmentVariableW(L"KNE_WGC_ALL", nullptr, 0)) {
+        if (!requestEveryUpdate(session)) return 7;
+        std::ofstream(folder/L"interval.txt") << "0";
+    }
     session.StartCapture();
     std::ofstream(folder/L"observer.ready") << GetCurrentProcessId();
     while (IsWindow(hwnd) && !std::filesystem::exists(folder/L"observer.stop")) Sleep(50);
