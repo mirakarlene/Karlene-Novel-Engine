@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 using SkiaSharp;
 using HB = HarfBuzzSharp;
 

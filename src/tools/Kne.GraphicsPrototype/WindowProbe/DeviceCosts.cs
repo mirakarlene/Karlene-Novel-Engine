@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 using Kne.GraphicsPrototype.Adapter;
 using KNE;
 using KNE.Rendering;

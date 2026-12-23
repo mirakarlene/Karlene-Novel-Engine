@@ -4,7 +4,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using KNE;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 
 namespace KNE.Rendering;
 

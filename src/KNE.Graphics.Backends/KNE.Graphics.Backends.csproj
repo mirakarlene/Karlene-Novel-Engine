@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
+    <PackageReference Include="SkiaSharp" />
+    <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
+    <InternalsVisibleTo Include="KNE.Graphics.Vulkan" />
+    <InternalsVisibleTo Include="KNE.Graphics.OpenGL" />
+  </ItemGroup>
+  <Import Project="../KNE.Graphics.Backends/Backend.Dependencies.targets" />
+</Project>

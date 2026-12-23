@@ -96,8 +96,8 @@ Analysis           → Scripting.Graph + Scripting.Syntax
 
 Player.UI, Editor.UI → UI.Controls → UI.Core
 UI.Skia              → UI.Core + SkiaSharp
-KNE.Rendering        → Graphics.Abstractions
-Graphics.Vulkan, Graphics.OpenGL → Graphics.Abstractions
+KNE.Rendering        → KNE.Graphics.Abstractions
+KNE.Graphics.Vulkan, KNE.Graphics.OpenGL → KNE.Graphics.Abstractions
 ```
 
 - **Общая основа.** Правила путей, данные проекта, ресурсы, диагностика и синтаксис не знают об окнах. Диагностика получает факты от вызывающего кода. Граф и компилятор не создают элементы редактора.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Collections.Immutable;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 using KNE;
 using KNE.Rendering;
 using Kne.GraphicsPrototype.Adapter;

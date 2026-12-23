@@ -1,0 +1,21 @@
+<Project>
+  <!-- The host is the only project that can combine the two bindings with SDL.
+       Check resolved references too, including a transitive package or HintPath. -->
+  <Target Name="CheckBackendBoundaries" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_WindowOnly Include="@(ReferencePathWithRefAssemblies)" Condition="'$(MSBuildProjectName)' != 'KNE.Graphics.Sdl' and
+        ('%(ReferencePathWithRefAssemblies.Filename)' == 'KNE.Graphics.Sdl' or '%(ReferencePathWithRefAssemblies.Filename)' == 'SDL3-CS')" />
+      <_BackendForbidden Include="@(ReferencePathWithRefAssemblies)" Condition="
+        ($([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('KNE.'))
+         and '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Graphics.Abstractions'
+         and !('%(ReferencePathWithRefAssemblies.Filename)' == 'KNE.Graphics.Backends' and ('$(MSBuildProjectName)' == 'KNE.Graphics.Vulkan' or '$(MSBuildProjectName)' == 'KNE.Graphics.OpenGL'))) or
+        $([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('Veldrid')) or
+        ('$(MSBuildProjectName)' != 'KNE.Graphics.Vulkan' and $([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('Silk.NET.Vulkan'))) or
+        ('$(MSBuildProjectName)' != 'KNE.Graphics.OpenGL' and $([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('Silk.NET.OpenGL')))" />
+      <_InvalidBackendProject Include="@(ProjectReference)" Condition="'%(ProjectReference.Filename)' != 'KNE.Graphics.Abstractions'
+        and !('%(ProjectReference.Filename)' == 'KNE.Graphics.Backends' and ('$(MSBuildProjectName)' == 'KNE.Graphics.Vulkan' or '$(MSBuildProjectName)' == 'KNE.Graphics.OpenGL'))" />
+    </ItemGroup>
+    <Error Code="KNE6201" Condition="'@(_WindowOnly)@(_BackendForbidden)@(_InvalidBackendProject)' != '' or '$(TargetFramework)' != 'net11.0'"
+           Text="$(MSBuildProjectName) unexpected dependency: @(_WindowOnly) @(_BackendForbidden) @(_InvalidBackendProject)" />
+  </Target>
+</Project>

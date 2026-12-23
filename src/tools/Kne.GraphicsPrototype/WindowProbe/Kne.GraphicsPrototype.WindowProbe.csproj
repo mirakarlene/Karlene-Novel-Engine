@@ -6,10 +6,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../Graphics.Sdl/Graphics.Sdl.csproj" />
-    <ProjectReference Include="../../../Graphics.Backends/Graphics.Backends.csproj" />
-    <ProjectReference Include="../../../Graphics.Vulkan/Graphics.Vulkan.csproj" />
-    <ProjectReference Include="../../../Graphics.OpenGL/Graphics.OpenGL.csproj" />
+    <ProjectReference Include="../../../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <ProjectReference Include="../../../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
+    <ProjectReference Include="../../../KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />
+    <ProjectReference Include="../../../KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
     <Compile Include="../../Kne.Baseline/GpuMemory.cs" Link="GpuMemory.cs" />
     <EmbeddedResource Include="Scene.vert;Scene.frag" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />

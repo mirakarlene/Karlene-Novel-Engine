@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-    <RootNamespace>Graphics.Abstractions</RootNamespace>
-  </PropertyGroup>
-  <Import Project="Graphics.Dependencies.targets" />
-</Project>

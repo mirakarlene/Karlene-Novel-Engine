@@ -3,7 +3,7 @@
 
 using KNE;
 using Kne.GraphicsPrototype.Adapter;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 using Xunit;
 

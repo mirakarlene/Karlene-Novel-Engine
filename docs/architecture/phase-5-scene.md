@@ -10,7 +10,7 @@
 
 | Сборка | Вход и выход | Зависимости |
 | --- | --- | --- |
-| [Drawing](../../src/Graphics.Abstractions/Commands.cs) | Прямоугольники, изображения, текст со стилями и один проход фильтра. Получатель принимает готовый DrawingFrame | Только системные типы .NET. Нет ссылок на KNE и графические библиотеки |
+| [Drawing](../../src/KNE.Graphics.Abstractions/Commands.cs) | Прямоугольники, изображения, текст со стилями и один проход фильтра. Получатель принимает готовый DrawingFrame | Только системные типы .NET. Нет ссылок на KNE и графические библиотеки |
 | [Adapter](../../src/tools/Kne.GraphicsPrototype/Adapter/Kne.GraphicsPrototype.Adapter.csproj) | Снимки, тема, таблица ресурсов и параметры окна превращаются в команды Drawing | Drawing, Runtime.Presentation, Runtime.Contracts, Scripting.Syntax и Scripting.Graph |
 | [Tests](../../src/tools/Kne.GraphicsPrototype/Tests/Kne.GraphicsPrototype.Tests.csproj) | Читает записи и передаёт команды тестовому получателю. Проверяет результат независимо от изображения на экране | Adapter, xUnit, VSTest. Тестовые данные копируются только в выходной каталог тестов |
 

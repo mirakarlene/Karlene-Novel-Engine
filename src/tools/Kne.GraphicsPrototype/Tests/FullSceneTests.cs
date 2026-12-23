@@ -3,7 +3,7 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
-using Graphics.Abstractions;
+using KNE.Graphics.Abstractions;
 using KNE;
 using KNE.Rendering;
 using Kne.GraphicsPrototype.Adapter;

@@ -6,6 +6,7 @@
   </Configurations>
   <Folder Name="/tests/">
     <Project Path="KNE.Tests/KNE.Tests.csproj" />
+    <Project Path="tools/Kne.GraphicsPrototype/Tests/Kne.GraphicsPrototype.Tests.csproj" />
   </Folder>
   <Project Path="KNE/KNE.csproj" />
   <Project Path="KNE.Assets/KNE.Assets.csproj" />
@@ -24,4 +25,18 @@
   <Project Path="KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
   <Project Path="KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
   <Project Path="KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
+  <Folder Name="/graphics/">
+    <Project Path="KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
+    <Project Path="KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
+    <Project Path="KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
+    <Project Path="KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <Project Path="KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />
+    <Project Path="KNE.Rendering/KNE.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Kne.Baseline/Kne.Baseline.csproj" />
+    <Project Path="tools/Kne.DependencyMap/Kne.DependencyMap.csproj" />
+    <Project Path="tools/Kne.GraphicsPrototype/Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
+    <Project Path="tools/Kne.GraphicsPrototype/WindowProbe/Kne.GraphicsPrototype.WindowProbe.csproj" />
+  </Folder>
 </Solution>

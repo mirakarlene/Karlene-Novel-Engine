@@ -1,0 +1,340 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Silk.NET.Vulkan;
+using KNE.Graphics.Abstractions;
+using System.Diagnostics;
+using Buffer = Silk.NET.Vulkan.Buffer;
+using Image = Silk.NET.Vulkan.Image;
+using Semaphore = Silk.NET.Vulkan.Semaphore;
+
+namespace KNE.Graphics.Vulkan;
+
+internal unsafe sealed partial class VulkanOutput : ISceneOutput
+{
+    private sealed class Slot
+    {
+        public QueryPool Timestamps;
+        public long Sample;
+        public CommandPool Pool;
+        public CommandBuffer Cmd, Resume;
+        public SkiaSharp.GRVkAlloc Allocation;
+        public ImageUsageFlags Usage;
+        public Fence Done;
+        public Semaphore Ready;
+        public Image Intermediate;
+        public Framebuffer Scene;
+        public DescriptorSet Source;
+    }
+
+    private readonly Slot[] slots = [new(), new()];
+    private readonly record struct OutputImage(Framebuffer Target, Semaphore Finished);
+    private OutputImage[] outputs = [];
+    private Pass scenePass, displayPass;
+    private float whiteLevel;
+    private int next;
+    private readonly int owner = Environment.CurrentManagedThreadId;
+    private (Buffer Buffer, DeviceMemory Memory) readback;
+    private DescriptorSet fallback;
+    private const Format Sdr = Format.B8G8R8A8Unorm;
+    private const Format Linear = Format.R16G16B16A16Sfloat;
+    private const ulong Timeout = 5_000_000_000;
+    internal SkiaLayer? Layer { get; init; }
+    private VulkanSkia? bridge;
+    private bool Intermediate => LinearOutput || Layer != null || request.ForceTarget;
+    private bool LinearOutput => whiteLevel > 1;
+    public (long Wait, long Acquire, long Submit, long Present) LastTicks { get; private set; }
+    public Action<Draw, Projection>? TextCommand { get; init; }
+    public Action<byte[]>? Capture { get; set; }
+
+    private Semaphore Signal()
+    {
+        var info = new SemaphoreCreateInfo(StructureType.SemaphoreCreateInfo);
+        Check(vk.CreateSemaphore(device, &info, null, out var signal), "semaphore");
+        releases.Push(() => vk.DestroySemaphore(device, signal, null));
+        return signal;
+    }
+
+    public void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders)
+    {
+        CheckOwner();
+        var (vert, frag) = shaders;
+        bool diagnostic = request.Readback;
+        Layout((uint)(assets.Count + slots.Length));
+        vertex = Shader(vert);
+        fragment = Shader(frag);
+        Sample("modules");
+        foreach (var slot in slots)
+        {
+            var commands = new CommandPoolCreateInfo(StructureType.CommandPoolCreateInfo, queueFamilyIndex: family);
+            Check(vk.CreateCommandPool(device, &commands, null, out slot.Pool), "frame pool");
+            releases.Push(() => vk.DestroyCommandPool(device, slot.Pool, null));
+            var allocation = new CommandBufferAllocateInfo(StructureType.CommandBufferAllocateInfo,
+                commandPool: slot.Pool, commandBufferCount: 1);
+            Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Cmd), "frame commands");
+            var fence = new FenceCreateInfo(StructureType.FenceCreateInfo, flags: FenceCreateFlags.SignaledBit);
+            Check(vk.CreateFence(device, &fence, null, out slot.Done), "frame fence");
+            releases.Push(() => vk.DestroyFence(device, slot.Done, null));
+            if (Timing != null) CreateTimer(slot);
+            if (Layer != null)
+                Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Resume), "post-Skia commands");
+        }
+        plan?.Step("assets");
+        Upload(assets);
+        Sample("upload");
+        fallback = textures.Values.First();
+        // Keep device resources, the upload and command pools below the
+        // checkpoint. Only extent-dependent objects are retired at resize.
+        deviceResources = releases.Count;
+        CreateSignals();
+        CreateTargets(diagnostic);
+        Console.WriteLine($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
+    }
+
+    private ShaderModule vertex, fragment;
+    private int deviceResources, chainResources;
+    private Semaphore[] finishedByImage = [];
+
+    private void CreateSignals()
+    {
+        finishedByImage = images.Select(_ => Signal()).ToArray();
+        chainResources = releases.Count;
+    }
+
+    public bool RefreshPending { get; private set; }
+
+    private void CreateTargets(bool diagnostic)
+    {
+        plan?.Step("targets");
+        scenePass = CreatePass(Sdr);
+        displayPass = LinearOutput ? CreatePass(Linear) : scenePass;
+        if (!request.DeferredProgram) EnsurePrograms();
+        readback = diagnostic ? Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases) : default;
+        foreach (var slot in slots)
+        {
+            slot.Ready = Signal();
+            if (!Intermediate) continue;
+            // Skia borrows this slot's own SDR image. It never needs a
+            // swapchain image or an acquire/present semaphore.
+            slot.Usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit |
+                (diagnostic ? ImageUsageFlags.TransferSrcBit : 0);
+            if (Layer != null)
+            {
+                slot.Usage |= ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
+            }
+            slot.Intermediate = CreateImage(extent, Sdr, slot.Usage, out slot.Allocation);
+            var view = View(slot.Intermediate, Sdr);
+            slot.Scene = Frame(scenePass, view);
+            slot.Source = Bind(view, slot.Source);
+        }
+        outputs = images.Select((image, i) => new OutputImage(
+            Frame(displayPass, View(image, LinearOutput ? Linear : Sdr)), finishedByImage[i])).ToArray();
+        Sample("targets");
+        if (Layer != null && request.DeferredText != true) EnsureText();
+    }
+
+    private void EnsureText()
+    {
+        if (bridge != null) return;
+        plan?.Step("text");
+        bridge = new VulkanSkia(this);
+        Sample("skia");
+    }
+
+    private void ReleaseScene()
+    {
+        bridge?.Dispose();
+        while (releases.TryPop(out var release)) release();
+    }
+
+    private void Wait(Slot slot) => Check(vk.WaitForFences(device, 1, in slot.Done, true, Timeout), "frame fence");
+
+    private void Begin(Slot slot)
+    {
+        Check(vk.ResetCommandPool(device, slot.Pool, 0), "reset commands");
+        var start = new CommandBufferBeginInfo(StructureType.CommandBufferBeginInfo, flags: CommandBufferUsageFlags.OneTimeSubmitBit);
+        Check(vk.BeginCommandBuffer(slot.Cmd, &start), "record");
+    }
+
+    private void StartPass(CommandBuffer cmd, Pass pass, Framebuffer frame)
+    {
+        var clear = new ClearValue { Color = new ClearColorValue(0f, 0f, 0f, 1f) };
+        var start = new RenderPassBeginInfo(StructureType.RenderPassBeginInfo, renderPass: pass.Render,
+            framebuffer: frame, renderArea: new(default, extent), clearValueCount: 1, pClearValues: &clear);
+        vk.CmdBeginRenderPass(cmd, &start, SubpassContents.Inline);
+        vk.CmdBindPipeline(cmd, PipelineBindPoint.Graphics, pass.Pipeline);
+    }
+
+    private void Quad(CommandBuffer cmd, QuadParams data, DescriptorSet texture, Rect2D clip)
+    {
+        data.Viewport = new(extent.Width, extent.Height);
+        vk.CmdSetScissor(cmd, 0, 1, &clip);
+        vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Graphics, layout, 0, 1, &texture, 0, null);
+        if (Timing != null) Timing.Trace.Parameters += sizeof(QuadParams);
+        vk.CmdPushConstants(cmd, layout, Stages, 0, (uint)sizeof(QuadParams), &data);
+        vk.CmdDraw(cmd, 4, 1, 0, 0);
+    }
+
+    private void PaintScene(CommandBuffer cmd, DrawingFrame frame, int count)
+    {
+        foreach (var draw in frame.Commands.AsSpan(0, count))
+        {
+            if (!SceneQuad.Project(draw, frame.Projection, extent.Width, extent.Height, TextCommand, out var quad)) continue;
+            Quad(cmd, quad.Data, quad.Texture is { } asset ? textures[asset] : fallback,
+                new(new(quad.X, quad.Y), new((uint)quad.Width, (uint)quad.Height)));
+        }
+    }
+
+    // Exercise the same result mapping as native failures. An injected loss
+    // must still drain the healthy test device before releasing its buffers.
+    private void CheckStage(string name)
+    {
+        if (plan == null) return;
+        plan.Step(name);
+        if (name == "submitted")
+        {
+            if (plan.Take("device-lost")) CheckResult(Result.ErrorDeviceLost, name);
+            return;
+        }
+        if (plan.Take(name + "-outdated")) CheckResult(Result.ErrorOutOfDateKhr, name);
+        if (plan.Take(name + "-surface")) CheckResult(Result.ErrorSurfaceLostKhr, name);
+    }
+
+    public void Present(DrawingFrame frame)
+    {
+        CheckOwner();
+        float effect = ControlPass.Mode(frame, Timing != null || plan != null);
+        int split = Layer?.Split(frame) ?? frame.Commands.Length;
+        // Instantiate before acquiring an image so failed bootstrap cannot
+        // strand a semaphore or an in-progress command buffer.
+        EnsurePrograms();
+        if (split < frame.Commands.Length) EnsureText();
+        var slot = slots[next];
+        long begin = Stopwatch.GetTimestamp();
+        Wait(slot);
+        if (Timing != null) ReadTimer(slot);
+        long waited = Stopwatch.GetTimestamp();
+        uint index;
+        CheckStage("acquire");
+        var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
+        if (result == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
+        else if (result == Result.Success && plan?.Take("acquire-suboptimal") == true)
+            RefreshPending = true;
+        else Check(result, "acquire");
+        long acquiredAt = Stopwatch.GetTimestamp();
+        var output = outputs[index];
+        Begin(slot);
+        var cmd = slot.Cmd;
+        if (Timing != null)
+        {
+            vk.CmdResetQueryPool(cmd, slot.Timestamps, 0, 2);
+            vk.CmdWriteTimestamp(cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
+        }
+        StartPass(cmd, scenePass, Intermediate ? slot.Scene : output.Target);
+        PaintScene(cmd, frame, split);
+        vk.CmdEndRenderPass(cmd);
+
+        var scene = Intermediate ? slot.Intermediate : images[index];
+        if (split < frame.Commands.Length)
+        {
+            // Serialize the producer, Skia and presentation on the same
+            // graphics queue. Only the last submission needs the slot fence.
+            Barrier(cmd, scene, ImageLayout.ColorAttachmentOptimal, ImageLayout.ColorAttachmentOptimal,
+                AccessFlags.ColorAttachmentWriteBit, AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit,
+                PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.ColorAttachmentOutputBit);
+            Check(vk.EndCommandBuffer(cmd), "end background");
+            var draw = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
+            Check(vk.QueueSubmit(queue, 1, &draw, default), "submit background");
+            bridge!.Draw(next, frame, split);
+            cmd = slot.Resume;
+            var resume = new CommandBufferBeginInfo(StructureType.CommandBufferBeginInfo, flags: CommandBufferUsageFlags.OneTimeSubmitBit);
+            Check(vk.BeginCommandBuffer(cmd, &resume), "resume after Skia");
+        }
+        // In the effects check capture the final SDR swap image. The
+        // live FP16 route never requests a transfer from the swapchain.
+        bool finalCapture = (Timing != null || plan != null) && Capture != null;
+        if (finalCapture && LinearOutput) throw new InvalidOperationException("Expected SDR verification");
+        var capture = finalCapture ? null : Capture;
+        if (capture != null) RecordCapture(cmd, scene);
+        Barrier(cmd, scene, capture == null ? ImageLayout.ColorAttachmentOptimal : ImageLayout.TransferSrcOptimal,
+            Intermediate ? ImageLayout.ShaderReadOnlyOptimal : ImageLayout.PresentSrcKhr,
+            capture == null ? AccessFlags.ColorAttachmentWriteBit : AccessFlags.TransferReadBit,
+            Intermediate ? AccessFlags.ShaderReadBit : 0,
+            capture == null ? PipelineStageFlags.ColorAttachmentOutputBit : PipelineStageFlags.TransferBit,
+            Intermediate ? PipelineStageFlags.FragmentShaderBit : PipelineStageFlags.BottomOfPipeBit);
+        if (Intermediate)
+        {
+            StartPass(cmd, displayPass, output.Target);
+            Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlPass.Stage(frame),
+                Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
+                slot.Source, new(default, extent));
+            vk.CmdEndRenderPass(cmd);
+            if (finalCapture)
+            {
+                RecordCapture(cmd, images[index]);
+                capture = Capture;
+            }
+            Barrier(cmd, images[index], finalCapture ? ImageLayout.TransferSrcOptimal : ImageLayout.ColorAttachmentOptimal,
+                ImageLayout.PresentSrcKhr, finalCapture ? AccessFlags.TransferReadBit : AccessFlags.ColorAttachmentWriteBit,
+                0, finalCapture ? PipelineStageFlags.TransferBit : PipelineStageFlags.ColorAttachmentOutputBit,
+                PipelineStageFlags.BottomOfPipeBit);
+        }
+        if (Timing != null) vk.CmdWriteTimestamp(cmd, PipelineStageFlags.BottomOfPipeBit, slot.Timestamps, 1);
+        Check(vk.EndCommandBuffer(cmd), "end scene");
+
+        // A submission fence protects the frame slot, not the presentation
+        // engine. Reuse Finished only after reacquiring that particular image.
+        var ready = slot.Ready;
+        var finished = output.Finished;
+        var stage = PipelineStageFlags.ColorAttachmentOutputBit;
+        var submit = new SubmitInfo(StructureType.SubmitInfo, waitSemaphoreCount: 1, pWaitSemaphores: &ready,
+            pWaitDstStageMask: &stage, commandBufferCount: 1, pCommandBuffers: &cmd, signalSemaphoreCount: 1,
+            pSignalSemaphores: &finished);
+        Check(vk.ResetFences(device, 1, in slot.Done), "reset submit fence");
+        Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "scene submit");
+        if (Timing != null) slot.Sample = frame.Id.Frame;
+        long submitted = Stopwatch.GetTimestamp();
+        if (Timing != null) Timing.Submitted = submitted;
+        var current = chain;
+        var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
+            swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
+        CheckStage("submitted");
+        var status = swap.QueuePresent(presentation, &present);
+        if (status == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
+        else if (status == Result.Success && plan?.Take("present-suboptimal") == true)
+            RefreshPending = true;
+        else Check(status, "scene present");
+        CheckStage("present");
+        LastTicks = (waited - begin, acquiredAt - waited, submitted - acquiredAt, Stopwatch.GetTimestamp() - submitted);
+        next = (next + 1) % slots.Length;
+        if (capture != null)
+        {
+            Wait(slot);
+            int size = checked((int)(4 * extent.Width * extent.Height));
+            void* p;
+            Check(vk.MapMemory(device, readback.Memory, 0, (ulong)size, 0, &p), "map diagnostic");
+            try
+            {
+                var pixels = plan == null ? new byte[size] : CaptureBuffer.Size(ref plan.Buffer.Frame, size);
+                new ReadOnlySpan<byte>(p, size).CopyTo(pixels);
+                capture(pixels);
+            }
+            finally { vk.UnmapMemory(device, readback.Memory); }
+        }
+    }
+
+    private void RecordCapture(CommandBuffer cmd, Image scene)
+    {
+        if (readback.Buffer.Handle == 0) throw new InvalidOperationException("Diagnostic capture disabled");
+        Barrier(cmd, scene, ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
+            AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferReadBit, PipelineStageFlags.ColorAttachmentOutputBit,
+            PipelineStageFlags.TransferBit);
+        var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
+            imageExtent: new(extent.Width, extent.Height, 1));
+        if (Timing != null) Timing.Trace.Captures++;
+        vk.CmdCopyImageToBuffer(cmd, scene, ImageLayout.TransferSrcOptimal, readback.Buffer, 1, &copy);
+        var host = new MemoryBarrier(StructureType.MemoryBarrier, srcAccessMask: AccessFlags.TransferWriteBit,
+            dstAccessMask: AccessFlags.HostReadBit);
+        vk.CmdPipelineBarrier(cmd, PipelineStageFlags.TransferBit, PipelineStageFlags.HostBit, 0, 1, &host, 0, null, 0, null);
+    }
+}

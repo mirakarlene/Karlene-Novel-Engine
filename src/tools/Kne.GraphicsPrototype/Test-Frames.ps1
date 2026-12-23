@@ -28,8 +28,8 @@ try {
     # Inject a forbidden project declaration and an actual local assembly
     # independently. A compiler failure alone does not prove the graph guard ran.
     $probe = "$out/Probe.targets"
-    $backends = 'Graphics.Sdl','Graphics.Backends','Graphics.Vulkan','Graphics.OpenGL'
-    foreach ($module in @('Graphics.Abstractions','KNE.Rendering') + $backends) {
+    $backends = 'KNE.Graphics.Sdl','KNE.Graphics.Backends','KNE.Graphics.Vulkan','KNE.Graphics.OpenGL'
+    foreach ($module in @('KNE.Graphics.Abstractions','KNE.Rendering') + $backends) {
         $guard = if ($module -in $backends) { 'KNE6201' } else { 'KNE6102' }
         dotnet build "$module/$module.csproj" -c Release
         if ($LASTEXITCODE) { throw "Module build failed: $module" }
