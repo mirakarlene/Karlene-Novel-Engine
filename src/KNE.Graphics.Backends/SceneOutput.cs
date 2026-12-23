@@ -48,8 +48,8 @@ internal interface ISceneOutput : IDrawingTarget, IDisposable
     (long Wait, long Acquire, long Submit, long Present) LastTicks { get; }
 }
 
-// The same projected quad drives both pipelines. Scissor edges include a
-// pixel iff its center is inside the half-open clip in top-left coordinates.
+// The same projected quad drives both pipelines. Ordinary scissors test
+// pixel centres. ProjectEdges expands only the affected scene primitives.
 internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, Asset? Texture, QuadParams Data)
 {
     internal static bool Project(Draw draw, Projection p, uint width, uint height, Action<Draw, Projection>? text,
@@ -60,6 +60,17 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
             throw new NotSupportedException("Grouped screens need a composition layer");
         if (draw.Opacity == 0) return false;
         var bounds = p.Pixels(draw.Bounds);
+        // Preserve centre-based scissors for logical clips and rotations.
+        // Axis-aligned scene images need the entire pixel envelope when
+        // either the viewport or a sprite edge cuts through a pixel.
+        var clip = p.Pixels(draw.Clip);
+        static bool Fractional(Rect r) => r.X != Math.Round(r.X) || r.Y != Math.Round(r.Y) ||
+            r.X+r.Width != Math.Round(r.X+r.Width) || r.Y+r.Height != Math.Round(r.Y+r.Height);
+        bool backdrop = draw is { Layer: "base", Paint: Rectangle { Radius: 0, Thickness: 0 } };
+        if ((backdrop || draw is { Layer: "theme" or "background" or "sprite", Paint: Image { Angle: 0 } } or { Layer: "pattern", Paint: Pattern }) &&
+            draw.Clip == new Rect(0,0,1280,720) && (Fractional(bounds) || Fractional(clip)))
+            return ProjectEdges(draw,bounds,clip,width,height,out quad);
+
         var (x, y, w, h) = p.Scissor(draw.Clip, checked((int)width), checked((int)height));
         if (w <= 0 || h <= 0 || bounds.Width <= 0 || bounds.Height <= 0) return false;
         var data = new QuadParams { Bounds = new((float)bounds.X, (float)bounds.Y, (float)bounds.Width, (float)bounds.Height) };
@@ -89,6 +100,35 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
             default: throw new NotSupportedException(draw.Paint.GetType().Name);
         }
         quad = new(x, y, w, h, texture, data);
+        return true;
+    }
+
+    private static bool ProjectEdges(Draw draw, Rect bounds, Rect clip, uint width, uint height, out SceneQuad quad)
+    {
+        quad = default;
+        int x = (int)Math.Clamp(Math.Floor(Math.Max(bounds.X,clip.X)),0,width);
+        int y = (int)Math.Clamp(Math.Floor(Math.Max(bounds.Y,clip.Y)),0,height);
+        int right = (int)Math.Clamp(Math.Ceiling(Math.Min(bounds.X+bounds.Width,clip.X+clip.Width)),0,width);
+        int bottom = (int)Math.Clamp(Math.Ceiling(Math.Min(bounds.Y+bounds.Height,clip.Y+clip.Height)),0,height);
+        if (right <= x || bottom <= y || bounds.Width <= 0 || bounds.Height <= 0) return false;
+        // Snap device coordinates to sixteenths before selecting the
+        // first covered sample of the eight-by-eight coverage grid.
+        static float Snap(double x) => (float)(Math.Ceiling(Math.Floor(x*16+.5)*.5)*.125);
+        var data = new QuadParams
+        {
+            Bounds = new(x,y,right-x,bottom-y),
+            Stroke = new(Snap(clip.X),Snap(clip.Y),Snap(clip.X+clip.Width),Snap(clip.Y+clip.Height)),
+            Style = new(0,0,draw.Paint is Image ? 8 : 9,(float)draw.Opacity)
+        };
+        if (data.Stroke.Z <= data.Stroke.X || data.Stroke.W <= data.Stroke.Y) return false;
+        if (draw.Paint is Pattern pattern)
+        {
+            data.Style = new((float)pattern.Phase,(float)pattern.Amplitude,5+(int)pattern.Kind,1);
+            data.Fill = ColorOf(pattern.Argb)*(float)draw.Opacity;
+        }
+        else data.Fill = draw.Paint is Rectangle solid ? ColorOf(solid.Argb) :
+            new((float)bounds.X,(float)bounds.Y,(float)bounds.Width,(float)bounds.Height);
+        quad = new(x,y,right-x,bottom-y,(draw.Paint as Image)?.Texture,data);
         return true;
     }
 

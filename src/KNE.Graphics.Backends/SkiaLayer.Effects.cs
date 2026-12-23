@@ -158,18 +158,25 @@ internal sealed partial class SkiaLayer
                 float a = coverage.x * coverage.y;
                 // WPF walks the source with a 16.16 inverse transform
                 // and uses the top eight fraction bits as bilinear weights.
-                float2 pos = floor(p)*mapping.zw+mapping.xy;
-                float4 color = bitmap.eval(floor(pos*256.)/256.+.5);
+                // Use integer products before extracting the fraction.
+                // Single precision loses low bits at typical client widths.
+                int2 fixedPos = int2(p)*int2(mapping.zw)+int2(mapping.xy);
+                float2 pos = floor(float2(fixedPos)/256.)/256.;
+                float2 tl = floor(pos)+.5;
+                float2 weight = fract(pos);
+                float4 c0 = mix(float4(bitmap.eval(tl)),float4(bitmap.eval(tl+float2(1,0))),weight.x);
+                float4 c1 = mix(float4(bitmap.eval(tl+float2(0,1))),float4(bitmap.eval(tl+float2(1,1))),weight.x);
+                float4 color = floor(mix(c0,c1,weight.y)*255.+.50001)/255.;
                 if (stage == 0.) return half4(color*(a*opacity));
                 return half4((color+background*(1.-color.a*a))*a*a);
             }
             """,out string error) ?? throw new InvalidDataException(error);
         using var sample = image.ToShader(SKShaderTileMode.Clamp,SKShaderTileMode.Clamp,
-            new SKSamplingOptions(SKFilterMode.Linear));
+            new SKSamplingOptions(SKFilterMode.Nearest));
         var dst = canvas.TotalMatrix.MapRect(bounds);
         var c = new SKColor(background ?? 0);
         float alpha = c.Alpha/255f;
-        static float Fixed(double x) => (float)(Math.Round(x*65536)/65536);
+        static float Fixed(double x) => (float)Math.Round(x*65536);
         double sx = image.Width/(double)dst.Width, sy = image.Height/(double)dst.Height;
         var args = new SKRuntimeEffectUniforms(projection)
         {

@@ -144,6 +144,9 @@ internal static unsafe partial class SceneProbe
         if (!motion) Console.WriteLine($"client={width}x{height} scale={window.Scale} scene=C publication=1 time=0 warmup=30");
 
         var (assets, resources, theme) = LoadScene();
+        // C uses the default wave backdrop. It is visible through the
+        // fractional clip of the otherwise opaque foreground image.
+        theme = theme with { Backdrop = new(PatternKind.Waves,0xFF704697,24,1) };
         int labels = 0;
         void ObserveText(Draw draw, Projection projection) => labels++;
         using var typography = text ? new SceneTypography(folder) : null;
