@@ -75,6 +75,7 @@ internal static unsafe partial class SceneProbe
             frames.Add(new(window.Draws,phase,begin,window.PrepareEnd,timing.Submitted,returned,
                 ticks.Wait,ticks.Acquire,ticks.Submit,ticks.Present,Ms(window.CompileEnd-window.PrepareEnd)));
         }
+        var clock = new CompositorClock();
         long epoch = Now();
         void Animate(long until,string phase)
         {
@@ -83,7 +84,8 @@ internal static unsafe partial class SceneProbe
                 Pump();
                 player.Elapsed = TimeSpan.FromTicks(Now()-epoch);
                 Draw(phase);
-                long remaining = Math.Min(until,epoch+(player.Deadline?.Ticks ?? until-epoch))-Now();
+                long wake = player.Deadline is {} due ? clock.Align(epoch+due.Ticks,Now()) : until;
+                long remaining = Math.Min(until,wake)-Now();
                 if (remaining>0) SdlVideo.Delay(Math.Min(remaining,200000));
             }
         }
@@ -194,7 +196,7 @@ internal static unsafe partial class SceneProbe
             record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,seconds,view,opens,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }

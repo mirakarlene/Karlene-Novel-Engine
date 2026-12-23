@@ -36,6 +36,7 @@ internal static unsafe partial class SceneProbe
         }
         Paint(0,20);
         using var watcher = StartObserver(window.Handle,observer,folder,track:true);
+        var clock = new CompositorClock();
         long origin;
         try
         {
@@ -51,7 +52,8 @@ internal static unsafe partial class SceneProbe
                 if (tick>=600) break;
                 if (tick!=previous) Paint(at,(int)(32+tick*2));
                 previous = tick;
-                long wait = origin+((tick+1)*10_000_000+59)/60-Now();
+                long deadline = origin+((tick+1)*10_000_000+59)/60;
+                long wait = clock.Align(deadline,Now())-Now();
                 if (wait>0) SdlVideo.Delay(wait);
             }
             Thread.Sleep(400);
@@ -80,6 +82,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllLines(Path.Combine(folder,"positions.csv"),
             issued.Select(t=>$"predicted,{t.At},{t.X}").Concat(observed.Select(t=>$"observed,{t.At},{t.X-offset}"))
                 .Prepend("kind,at100ns,x"));
+        Console.WriteLine($"samples={clock.Samples} period={clock.Period}");
         Console.WriteLine($"issued={issued.Count-1} observed={observed.Length} distinct={observed.Select(t=>t.X).Distinct().Count()}");
         return 0;
     }

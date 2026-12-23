@@ -160,6 +160,7 @@ internal static unsafe partial class SceneProbe
                 start = warm + 20_000_000;
                 end = mode == "first" ? warm + 7_500_000 : start + 100_000_000;
                 long epoch = Stopwatch.GetTimestamp();
+                var clock = new CompositorClock();
                 bool measured = false;
                 while (Now() < end)
                 {
@@ -174,7 +175,7 @@ internal static unsafe partial class SceneProbe
                         Draw(elapsed, Now() < start ? "warm" : "motion");
                     else
                     {
-                        long ticks = (schedule.Deadline - elapsed).Ticks;
+                        long ticks = clock.Align(Stamp(epoch)+schedule.Deadline.Ticks,Now())-Now();
                         if (ticks > 0) SdlVideo.Delay(ticks);
                     }
                 }
