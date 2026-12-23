@@ -9,6 +9,22 @@ namespace KNE.Graphics.Backends;
 // kernels use a separate validated route, never a reference substitute.
 internal static class ControlPass
 {
+    // The historical presenter draws at the requested DPI into a bitmap
+    // whose dimensions are truncated independently, then stretches it back
+    // over the stage. Account for the cropped fraction only in the filter
+    // input. Its output viewport, scanline phase and overlay remain fixed.
+    internal static DrawingFrame Input(DrawingFrame frame, float effect, GpuSamples? samples)
+    {
+        if (effect == 0 || samples?.CaptureScale is not double scale) return frame;
+        static double Ratio(double length) => length / Math.Max(1, Math.Truncate(length));
+        var p = frame.Projection;
+        return frame with { Projection = p with
+        {
+            ScaleX = p.ScaleX * Ratio(1280*scale),
+            ScaleY = p.ScaleY * Ratio(720*scale)
+        } };
+    }
+
     internal static System.Numerics.Vector4 Stage(DrawingFrame frame)
     {
         var p = frame.Projection;

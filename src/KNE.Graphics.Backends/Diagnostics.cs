@@ -73,6 +73,7 @@ internal sealed class GpuSamples
     internal readonly Dictionary<long, double> Milliseconds = new(1024);
     internal readonly TransferTrace Trace = new();
     internal int RasterHeight = 720;
+    internal double? CaptureScale;
     internal long Submitted;
     internal int Uploads;
     internal long Bytes;

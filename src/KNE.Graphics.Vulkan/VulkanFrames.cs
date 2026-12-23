@@ -300,10 +300,11 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             vk.CmdWriteTimestamp(cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
         }
         StartPass(cmd, scenePass, Intermediate ? slot.Scene : outputs[index].Target);
-        PaintScene(cmd, frame, split);
+        var input = ControlPass.Input(frame,effect,Timing);
+        PaintScene(cmd, input, split);
         vk.CmdEndRenderPass(cmd);
 
-        if (split < end || frame.Transition != null) cmd = PaintLayer(slot,next,cmd,slot.Resume,frame,split,end);
+        if (split < end || frame.Transition != null) cmd = PaintLayer(slot,next,cmd,slot.Resume,input,split,end);
         if (overlay)
         {
             Barrier(cmd,slot.Intermediate,ImageLayout.ColorAttachmentOptimal,ImageLayout.ShaderReadOnlyOptimal,

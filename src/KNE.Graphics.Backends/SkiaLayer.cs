@@ -137,7 +137,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private void Panel(SKCanvas canvas, SKRect bounds, Rectangle panel)
     {
         paint.Style = SKPaintStyle.Fill;
-        float radius = (float)panel.Radius;
+        float radius = (float)panel.Radius, radiusY = radius;
         float thickness = (float)panel.Thickness;
         if (thickness > 0)
         {
@@ -145,29 +145,44 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             // under a centred stroke otherwise paints fractional edges twice.
             var matrix = canvas.TotalMatrix;
             // WPF quantizes edges to sixteenths before sampling an 8x8 grid.
-            static float Snap(float v, float scale, float offset)
-                => (MathF.Ceiling(MathF.Floor((v*scale+offset)*16+.5f)*.5f)*.125f-offset)/scale;
-            SKRect Align(SKRect r) => matrix.SkewX != 0 || matrix.SkewY != 0 ||
-                matrix.ScaleX <= 0 || matrix.ScaleY <= 0 ? r : new(
-                Snap(r.Left,matrix.ScaleX,matrix.TransX), Snap(r.Top,matrix.ScaleY,matrix.TransY),
-                Snap(r.Right,matrix.ScaleX,matrix.TransX), Snap(r.Bottom,matrix.ScaleY,matrix.TransY));
-
-            var outer = Align(bounds);
+            static float Snap(float value) => MathF.Ceiling(MathF.Floor(value*16+.5f)*.5f)*.125f;
+            static SKRect Align(SKRect r) => new(Snap(r.Left),Snap(r.Top),Snap(r.Right),Snap(r.Bottom));
+            float thicknessY = thickness;
+            var outer = bounds;
             bounds.Inflate(-thickness,-thickness);
-            bounds = Align(bounds);
+            if (matrix.SkewX == 0 && matrix.SkewY == 0 && matrix.ScaleX > 0 && matrix.ScaleY > 0)
+            {
+                // Emit aligned contours directly in device coordinates.
+                // A second transform can move a corner across a sample.
+                outer = Align(matrix.MapRect(outer));
+                bounds = Align(matrix.MapRect(bounds));
+                canvas.ResetMatrix();
+                radius *= matrix.ScaleX;
+                thickness *= matrix.ScaleX;
+                radiusY *= matrix.ScaleY;
+                thicknessY *= matrix.ScaleY;
+            }
             paint.Color = new SKColor(panel.Stroke);
             if (bounds.IsEmpty)
             {
-                canvas.DrawRoundRect(outer, radius, radius, paint);
+                canvas.DrawRoundRect(outer, radius, radiusY, paint);
                 return;
             }
-            using var outside = new SKRoundRect(outer,radius);
+            // A fraction cropped at the edge of a DPI-scaled bitmap
+            // should not turn a circular corner into an ellipse. Skia uses
+            // different coverage paths for those two primitives. Preserve
+            // genuine nonuniform scaling beyond the same subpixel bin.
+            static float Vertical(float x, float y) => Snap(x) == Snap(y) ? x : y;
+            using var outside = new SKRoundRect();
+            outside.SetRect(outer,radius,Vertical(radius,radiusY));
             radius = Math.Max(0,radius-thickness);
-            using var inside = new SKRoundRect(bounds,radius);
+            radiusY = Vertical(radius,Math.Max(0,radiusY-thicknessY));
+            using var inside = new SKRoundRect();
+            inside.SetRect(bounds,radius,radiusY);
             canvas.DrawRoundRectDifference(outside,inside,paint);
         }
         paint.Color = new SKColor(panel.Argb);
-        canvas.DrawRoundRect(bounds,radius,radius,paint);
+        canvas.DrawRoundRect(bounds,radius,radiusY,paint);
     }
 
     public void Dispose()

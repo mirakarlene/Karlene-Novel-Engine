@@ -222,9 +222,10 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         gl.Clear(ClearBufferMask.ColorBufferBit);
         gl.Enable(EnableCap.ScissorTest);
         int split = Layer?.Split(frame,end) ?? end;
-        foreach (var draw in frame.Commands.AsSpan(0, split))
+        var input = ControlPass.Input(frame,effect,Timing);
+        foreach (var draw in input.Commands.AsSpan(0, split))
         {
-            if (!SceneQuad.Project(draw, frame.Projection, (uint)width, (uint)height, TextCommand, out var q)) continue;
+            if (!SceneQuad.Project(draw, input.Projection, (uint)width, (uint)height, TextCommand, out var q)) continue;
             // Rectangles are top-left based. GL scissor uses the bottom edge.
             gl.Scissor(q.X, height - q.Y - q.Height, (uint)q.Width, (uint)q.Height);
             if (q.Texture is { } texture) gl.BindTexture(TextureTarget.Texture2D, images[texture].Id);
@@ -236,7 +237,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
         }
         gl.Disable(EnableCap.ScissorTest);
-        if (split < end || frame.Transition != null) PaintLayer(frame,split,end,0);
+        if (split < end || frame.Transition != null) PaintLayer(input,split,end,0);
         gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,overlay ? filteredBuffer : 0);
         if (effect == 0)
             gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);

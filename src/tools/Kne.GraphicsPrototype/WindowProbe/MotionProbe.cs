@@ -57,7 +57,7 @@ internal static unsafe partial class SceneProbe
             long prepared = Stopwatch.GetTimestamp();
             if (capture != null)
             {
-                inputs.Add(new { capture, timing.RasterHeight, frame.Id, frame.Time, frame.Projection, commands = frame.Commands.Select(d =>
+                inputs.Add(new { capture, timing.RasterHeight, timing.CaptureScale, frame.Id, frame.Time, frame.Projection, commands = frame.Commands.Select(d =>
                     new { d.Bounds, d.Clip, Kind = d.Paint.GetType().Name, Paint = (object)d.Paint }).ToArray() });
                 gpu.Capture = pixels =>
                 {
@@ -115,10 +115,12 @@ internal static unsafe partial class SceneProbe
                     // Match SceneShaderPresenter's truncation at device DPI.
                     // The PNG client itself was captured at 96 DPI.
                     double dpi = manifest.GetProperty("dpi")[0].GetDouble() / 96;
-                    timing.RasterHeight = (int)(720 * (reference.Scale * dpi));
+                    timing.CaptureScale = reference.Scale * dpi;
+                    timing.RasterHeight = (int)(720 * timing.CaptureScale.Value);
                     viewport = reference;
                     Draw(time, "projection", "projected-" + name);
                     viewport = new(1280, 720, 1, 1);
+                    timing.CaptureScale = null;
                     timing.RasterHeight = 720;
                 }
                 continue;
