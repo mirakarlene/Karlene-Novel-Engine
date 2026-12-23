@@ -1,0 +1,53 @@
+mode,version,point,api,draws,effects,progress,menu
+vk,1,publication,Vulkan,18,"Clear",,false
+vk,2,publication,Vulkan,18,"None",,false
+vk,3,publication,Vulkan,21,"None",,false
+vk,4,publication,Vulkan,20,"SyncScreen",,false
+vk,5,publication,Vulkan,20,"SyncScreen",,false
+vk,6,publication,Vulkan,19,"SyncScreen",,false
+vk,6,phase125,Vulkan,19,"None",,false
+vk,7,publication,Vulkan,19,"None",,false
+vk,8,publication,Vulkan,19,"Clear, SyncScreen",,false
+vk,9,start,Vulkan,17,"None",0,false
+vk,9,middle,Vulkan,17,"None",0.5,false
+vk,9,end,Vulkan,17,"None",,false
+vk,10,publication,Vulkan,0,"Clear",,true
+gl,1,publication,OpenGL,18,"Clear",,false
+gl,2,publication,OpenGL,18,"None",,false
+gl,3,publication,OpenGL,21,"None",,false
+gl,4,publication,OpenGL,20,"SyncScreen",,false
+gl,5,publication,OpenGL,20,"SyncScreen",,false
+gl,6,publication,OpenGL,19,"SyncScreen",,false
+gl,6,phase125,OpenGL,19,"None",,false
+gl,7,publication,OpenGL,19,"None",,false
+gl,8,publication,OpenGL,19,"Clear, SyncScreen",,false
+gl,9,start,OpenGL,17,"None",0,false
+gl,9,middle,OpenGL,17,"None",0.5,false
+gl,9,end,OpenGL,17,"None",,false
+gl,10,publication,OpenGL,0,"Clear",,true
+auto,1,publication,Vulkan,18,"Clear",,false
+auto,2,publication,Vulkan,18,"None",,false
+auto,3,publication,Vulkan,21,"None",,false
+auto,4,publication,Vulkan,20,"SyncScreen",,false
+auto,5,publication,Vulkan,20,"SyncScreen",,false
+auto,6,publication,Vulkan,19,"SyncScreen",,false
+auto,6,phase125,Vulkan,19,"None",,false
+auto,7,publication,Vulkan,19,"None",,false
+auto,8,publication,Vulkan,19,"Clear, SyncScreen",,false
+auto,9,start,Vulkan,17,"None",0,false
+auto,9,middle,OpenGL,17,"None",0.5,false
+auto,9,end,OpenGL,17,"None",,false
+auto,10,publication,OpenGL,0,"Clear",,true
+reserve,1,publication,OpenGL,18,"Clear",,false
+reserve,2,publication,OpenGL,18,"None",,false
+reserve,3,publication,OpenGL,21,"None",,false
+reserve,4,publication,OpenGL,20,"SyncScreen",,false
+reserve,5,publication,OpenGL,20,"SyncScreen",,false
+reserve,6,publication,OpenGL,19,"SyncScreen",,false
+reserve,6,phase125,OpenGL,19,"None",,false
+reserve,7,publication,OpenGL,19,"None",,false
+reserve,8,publication,OpenGL,19,"Clear, SyncScreen",,false
+reserve,9,start,OpenGL,17,"None",0,false
+reserve,9,middle,OpenGL,17,"None",0.5,false
+reserve,9,end,OpenGL,17,"None",,false
+reserve,10,publication,OpenGL,0,"Clear",,true

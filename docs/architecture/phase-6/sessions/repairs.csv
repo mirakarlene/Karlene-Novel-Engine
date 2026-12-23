@@ -1,0 +1,11 @@
+mode,version,point,fault,previous,active,presentMs,observedMs,attachMs,estimateMs
+vk,2,publication,borrow,Vulkan,Vulkan,199.2260,1165.5968,938.9392,226.6576
+vk,6,publication,apply,Vulkan,Vulkan,220.7776,1217.9948,993.1525,224.8423
+vk,9,middle,transition,Vulkan,Vulkan,208.3848,1145.8929,938.2317,207.6612
+gl,2,publication,borrow,OpenGL,OpenGL,50.5561,1037.9835,969.5136,68.4699
+gl,6,publication,apply,OpenGL,OpenGL,49.8812,1028.9956,959.9464,69.0492
+gl,9,middle,transition,OpenGL,OpenGL,68.8983,1036.0997,966.0881,70.0116
+auto,2,publication,borrow,Vulkan,Vulkan,201.2967,1197.4221,1003.6615,193.7606
+auto,6,publication,apply,Vulkan,Vulkan,194.4634,1158.6520,947.6036,211.0484
+auto,7,publication,submitted,Vulkan,Vulkan,201.0325,1135.5771,938.4187,197.1584
+auto,9,middle,transition,Vulkan,OpenGL,128.2369,1151.3211,997.6179,153.7032
