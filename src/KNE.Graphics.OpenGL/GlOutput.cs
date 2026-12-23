@@ -40,10 +40,11 @@ internal unsafe sealed partial class GlOutput : IOutput
             Console.WriteLine($"window rgba={r}/{g}/{b}/{a} msaaBuffers={(samples > 0 ? 1 : 0)}");
             if (Math.Min(r, Math.Min(g, b)) < 8 || samples != request.Samples || !twice)
                 throw new NotSupportedException($"GL needs double buffered RGB8 with samples={request.Samples}");
-            int interval = window.SetInterval(1);
-            if (interval != 1) throw new NotSupportedException("GL swap interval");
+            int requested = request.VSync ? 1 : 0;
+            int interval = window.SetInterval(requested);
+            if (interval != requested) throw new NotSupportedException("GL swap interval");
             Info = new(OutputMode.OpenGL, driver.Adapter, width, height, $"RGBA{r}/{g}/{b}/{a}", 2,
-                samples, "interval=1", request.Scene ? "RGBA8" : "none", request.Scene ? pending.Length : 0);
+                samples, $"interval={interval}", request.Scene ? "RGBA8" : "none", request.Scene ? pending.Length : 0);
             Sample("chain");
         }
         catch { driver.Dispose(); throw; }

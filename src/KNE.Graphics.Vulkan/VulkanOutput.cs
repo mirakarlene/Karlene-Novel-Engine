@@ -29,6 +29,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private KhrSwapchain? swap => driver.swap;
     private uint presentFamily => driver.presentFamily;
     private SwapchainKHR chain;
+    private PresentModeKHR presentMode;
     private Image[] images = [];
     private CommandPool pool;
     private CommandBuffer buffer;
@@ -116,6 +117,17 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             throw new NotSupportedException($"opaque target usage={usage}");
         if (scene) Console.WriteLine($"limits images={caps.MinImageCount}..{caps.MaxImageCount} extent={caps.MinImageExtent.Width}x{caps.MinImageExtent.Height}..{caps.MaxImageExtent.Width}x{caps.MaxImageExtent.Height} usage={usage}");
         uint n;
+        presentMode = PresentModeKHR.FifoKhr;
+        if (!request.VSync)
+        {
+            Check(wsi.GetPhysicalDeviceSurfacePresentModes(physical, surface, &n, null), "present mode count");
+            var modes = new PresentModeKHR[n];
+            fixed (PresentModeKHR* ptr = modes)
+                Check(wsi.GetPhysicalDeviceSurfacePresentModes(physical, surface, &n, ptr), "present modes");
+            if (!modes.Contains(PresentModeKHR.ImmediateKhr))
+                throw new NotSupportedException("Immediate presentation is unavailable on this surface");
+            presentMode = PresentModeKHR.ImmediateKhr;
+        }
         Check(wsi.GetPhysicalDeviceSurfaceFormats(physical, surface, &n, null), "format count");
         var formats = new SurfaceFormatKHR[n];
         fixed (SurfaceFormatKHR* p = formats)
@@ -139,7 +151,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             ImageFormat = format.Format, ImageColorSpace = format.ColorSpace, ImageExtent = extent,
             ImageArrayLayers = 1, ImageUsage = usage, ImageSharingMode = SharingMode.Exclusive,
             PreTransform = caps.CurrentTransform, CompositeAlpha = CompositeAlphaFlagsKHR.OpaqueBitKhr,
-            PresentMode = PresentModeKHR.FifoKhr, Clipped = true
+            PresentMode = presentMode, Clipped = true
         };
         // Concurrent WSI images need no ownership transfer between families.
         var families = stackalloc uint[2] { family, presentFamily };
@@ -177,8 +189,8 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         images = new Image[n];
         fixed (Image* p = images) Check(swap.GetSwapchainImages(device, chain, &n, p), "images");
         Info = new(OutputMode.Vulkan, driver.Adapter, (int)extent.Width, (int)extent.Height, format.Format.ToString(),
-            (int)n, 0, "FIFO", Intermediate ? "BGRA8" : "none", scene ? slots.Length : 0);
-        Console.WriteLine($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} FIFO images={n} capacity={capacity.Width}x{capacity.Height}");
+            (int)n, 0, request.VSync ? "FIFO" : "Immediate", Intermediate ? "BGRA8" : "none", scene ? slots.Length : 0);
+        Console.WriteLine($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} {Info.Sync} images={n} capacity={capacity.Width}x{capacity.Height}");
     }
 
     public void Show(bool red)

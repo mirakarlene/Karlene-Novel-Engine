@@ -72,7 +72,7 @@ internal sealed class SceneTypography : ITextPainter, IDisposable
 
     private void Layout(Text text, Rect bounds, List<Run> runs)
     {
-        if (text.Family != "Segoe UI" || text.Alignment == Alignment.Justify)
+        if (text.Family is not ("Segoe UI" or "Consolas") || text.Alignment == Alignment.Justify)
             throw new NotSupportedException($"Prototype typography: {text.Family} {text.Alignment}");
         bool recorded = reference.TryGetValue(text.Value, out var source) &&
             Math.Abs(source.GetProperty("x").GetDouble() - bounds.X) <= 1 &&
@@ -108,7 +108,7 @@ internal sealed class SceneTypography : ITextPainter, IDisposable
                 throw new NotSupportedException("Style changes within a word");
             var weight = style?.Weight ?? text.Weight;
             var size = (float)(style?.Size ?? text.Size);
-            string file = (weight, style?.Italic == true) switch
+            string file = text.Family == "Consolas" ? "consola.ttf" : (weight, style?.Italic == true) switch
             {
                 (700, true) => "SEGOEUIZ.TTF", (700, false) => "SEGOEUIB.TTF",
                 (600, false) => "SEGUISB.TTF", (400, true) => "SEGOEUII.TTF",

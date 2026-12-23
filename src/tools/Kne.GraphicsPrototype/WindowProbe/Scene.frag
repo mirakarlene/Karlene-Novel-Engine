@@ -24,7 +24,7 @@ layout(location=0) out vec4 result;
 // KNE_EFFECTS
 void main() {
 #ifdef KNE_CONTROLS
-    if (p.style.z >= 3) {
+    if (p.style.z == 3 || p.style.z == 4) {
         vec2 logical = (uv * p.viewport - p.stroke.xy) / p.stroke.zw;
         if (any(lessThan(logical,vec2(0))) || any(greaterThanEqual(logical,vec2(1)))) {
             result = vec4(0,0,0,1);
@@ -49,7 +49,27 @@ void main() {
     }
 #endif
     if (p.style.z == 1) {
-        result = texture(source, uv);
+        // Source pixels are already premultiplied. Fade RGB and alpha once.
+        result = texture(source, uv) * p.style.w;
+    } else if (p.style.z >= 5) {
+        // Evaluate the repeating pattern in logical units. No per-frame
+        // raster upload or offscreen texture is needed to move the pattern.
+        vec2 point = uv * vec2(1280.0,720.0);
+        float edge;
+        if (p.style.z == 5) {
+            float phase = (uv.x * 2.0 + p.style.x) * 6.28318530718;
+            float row = floor(point.y * 7.0 / 720.0 + 1.0);
+            edge = 1000.0;
+            for (int j=-1; j<=1; ++j) {
+                float i = clamp(row + float(j), 0.0, 8.0);
+                float y = (i - 0.5) * 720.0 / 7.0 + p.style.y * sin(phase + i * 0.5);
+                edge = min(edge, abs(point.y - y) - 0.75);
+            }
+        } else {
+            vec2 d = abs(mod(point - p.style.x * 60.0 + 30.0, 60.0) - 30.0);
+            edge = p.style.z == 6 ? length(d) - 2.5 : min(d.x, d.y) - 0.75;
+        }
+        result = p.fill * clamp(0.5 - edge * p.bounds.w / 720.0, 0.0, 1.0);
     } else if (p.style.z == 2) {
         // Composite in the same encoded SDR space on both routes. Decode
         // once after blending, then scale to the monitor's SDR reference white.

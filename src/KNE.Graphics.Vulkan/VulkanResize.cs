@@ -39,8 +39,8 @@ internal sealed unsafe partial class VulkanOutput
         {
             // Scaling and gravity support are per surface and present mode.
             // A centered or stretched crop would move the UI relative to input.
-            var fifo = new SurfacePresentModeKHR(StructureType.SurfacePresentModeKhr, presentMode: PresentModeKHR.FifoKhr);
-            var source = new PhysicalDeviceSurfaceInfo2KHR(StructureType.PhysicalDeviceSurfaceInfo2Khr, &fifo, surface);
+            var mode = new SurfacePresentModeKHR(StructureType.SurfacePresentModeKhr, presentMode: presentMode);
+            var source = new PhysicalDeviceSurfaceInfo2KHR(StructureType.PhysicalDeviceSurfaceInfo2Khr, &mode, surface);
             var limits = new SurfacePresentScalingCapabilitiesKHR(StructureType.SurfacePresentScalingCapabilitiesKhr);
             var target = new SurfaceCapabilities2KHR(StructureType.SurfaceCapabilities2Khr, &limits);
             if (query!.GetPhysicalDeviceSurfaceCapabilities2(physical, &source, &target) != Result.Success) return false;

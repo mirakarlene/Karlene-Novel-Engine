@@ -16,7 +16,7 @@ internal interface IOutput : IDisposable
 // Explicit policies and intrusive samples are reserved for the cost probes.
 internal sealed record SurfaceRequest(int Width, int Height, bool Scene = true, bool Validation = false,
     bool Readback = false, float White = 1, bool SampleColor = false, uint PreferredImages = 0, int Samples = 0,
-    bool EnableColorSpace = false, bool DeferredProgram = false, bool? DeferredText = null, bool ForceTarget = false, Action<string, ulong?>? Sample = null, MemoryLimits? Limits = null, bool ExactSize = false)
+    bool EnableColorSpace = false, bool DeferredProgram = false, bool? DeferredText = null, bool ForceTarget = false, Action<string, ulong?>? Sample = null, MemoryLimits? Limits = null, bool ExactSize = false, bool VSync = true)
 {
     internal void Validate()
     {
@@ -52,8 +52,9 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
         out SceneQuad quad)
     {
         quad = default;
-        if (draw.Opacity != 1 || draw.Blend != BlendMode.SourceOver)
-            throw new NotSupportedException("Unsupported phase 5 composition");
+        if (draw.Blend != BlendMode.SourceOver || draw.GroupOpacity != 1)
+            throw new NotSupportedException("Grouped screens need a composition layer");
+        if (draw.Opacity == 0) return false;
         var bounds = p.Pixels(draw.Bounds);
         var (x, y, w, h) = p.Scissor(draw.Clip, checked((int)width), checked((int)height));
         if (w <= 0 || h <= 0 || bounds.Width <= 0 || bounds.Height <= 0) return false;
@@ -62,13 +63,21 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
         switch (draw.Paint)
         {
             case Rectangle r:
-                data.Fill = ColorOf(r.Argb);
-                data.Stroke = ColorOf(r.Stroke);
+                data.Fill = ColorOf(r.Argb) * (float)draw.Opacity;
+                data.Stroke = ColorOf(r.Stroke) * (float)draw.Opacity;
                 data.Style = new((float)(r.Radius * p.ScaleX), (float)(r.Thickness * p.ScaleX), 0, 0);
                 break;
             case Image picture:
                 texture = picture.Texture;
-                data.Style.Z = 1;
+                data.Style = new((float)((picture.Angle % 360) * Math.PI / 180), 0, 1, (float)draw.Opacity);
+                break;
+            case Pattern pattern:
+                data.Fill = ColorOf(pattern.Argb) * (float)draw.Opacity;
+                data.Style = new((float)pattern.Phase, (float)pattern.Amplitude, pattern.Kind switch
+                {
+                    PatternKind.Waves => 5, PatternKind.Dots => 6, PatternKind.Grid => 7,
+                    _ => throw new NotSupportedException("Backdrop kind")
+                }, 0);
                 break;
             case Text when text != null:
                 text(draw, p);
