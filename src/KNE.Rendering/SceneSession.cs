@@ -30,6 +30,19 @@ public sealed class SceneSession
         }
     }
 
+    // Closing a playback invalidates its outstanding receives, including
+    // sources that ignore cancellation. An older host cannot end its successor.
+    public void EndSession(long id)
+    {
+        lock (sync)
+        {
+            if (id == 0 || generation != id) return;
+            generation = 0;
+            project = null;
+            presenter.BeginSession();
+        }
+    }
+
     public PresentedState? Current { get { lock (sync) return presenter.Current; } }
 
     public async Task<PresentationUpdate?> ConfirmAsync(long session, long version, PresentationArea area,
@@ -56,7 +69,7 @@ public sealed class SceneSession
                 }
             }
             var snapshot = await receive(token).ConfigureAwait(false);
-            lock (sync) return presenter.Apply(session, version, snapshot, area);
+            lock (sync) return session == generation ? presenter.Apply(session, version, snapshot, area) : null;
         }
         finally { gate.Release(); }
     }

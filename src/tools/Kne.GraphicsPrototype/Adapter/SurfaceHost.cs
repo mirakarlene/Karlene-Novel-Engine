@@ -31,6 +31,31 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     private readonly CancellationTokenSource stop = new();
     private readonly List<Attempt> attempts = [];
     private SceneSurface? surface;
+    private ScenePlayback? playback;
+    private long playbackGeneration;
+    private bool redraw;
+
+    // A replacement output owns new native resources. The publication,
+    // draft, animation clock and interrupted transitions belong to the window.
+    private sealed class Destination(SurfaceHost host) : IDrawingTarget
+    {
+        public void Present(DrawingFrame frame) => host.Current.Present(frame);
+        public void ReleaseTransition(long surface) => host.Active?.ReleaseTransition(surface);
+    }
+
+    // A pending local preview can observe window cancellation without
+    // acquiring the device or a second worker. The UI joins it on close.
+    public CancellationToken Closing => stop.Token;
+    public TimeSpan? Deadline => playback?.Deadline;
+    public bool InTransition => playback?.InTransition == true;
+    public bool SkipTransition() => playback?.SkipTransition() == true;
+
+    public long BeginPlayback(ITextMetrics? typography = null, int fps = 60, string project = "prototype")
+    {
+        playbackGeneration = BeginSession(project);
+        playback = new ScenePlayback(session,new Destination(this),fps,typography:typography);
+        return playbackGeneration;
+    }
     private bool closed, paused, stopped;
     // Some native stacks retain process handles on every device creation.
     // Charge successful replacements too, even across project restarts.
@@ -78,6 +103,7 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
             var old = Active;
             surface?.Dispose();
             Active = candidate;
+            redraw = playback != null;
             surface = new(session, candidate);
             candidate = null;
             old?.Dispose();
@@ -96,14 +122,17 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     // A project restart on the same host changes the stream generation,
     // never the native device. Drop even a prepared but unsubmitted frame.
     // Keep window geometry and minimization state independent of the story.
-    public long BeginSession()
+    public long BeginSession(string project = "prototype")
     {
         var output = Current;
+        playback?.Dispose();
+        playback = null;
+        playbackGeneration = 0;
         surface!.Dispose();
         surface = new(session, output);
         Draft = "";
         Elapsed = TimeSpan.Zero;
-        return session.BeginSession();
+        return session.BeginSession(project);
     }
 
     public bool Replace(SceneTheme theme, SceneResources resources)
@@ -198,7 +227,8 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         paused = view.Width <= 0 || view.Height <= 0;
         if (paused)
         {
-            surface!.Prepare(default, Elapsed, theme, resources);
+            if (playback != null) playback.Render(Elapsed,default,theme,resources,input:Draft);
+            else surface!.Prepare(default, Elapsed, theme, resources);
             return false;
         }
         if (output.View == view && !output.RefreshPending)
@@ -210,6 +240,13 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     private void Replay(SceneTheme theme, SceneResources resources)
     {
         var output = Current;
+        if (playback != null)
+        {
+            if (!playback.Render(Elapsed,output.View,theme,resources,input:Draft,restored:true))
+                throw new InvalidOperationException("Stale playback");
+            redraw = false;
+            return;
+        }
         var frame = surface!.Prepare(output.View, Elapsed, theme, resources, Draft);
         if (frame == null || !surface.TryPresent(frame)) throw new InvalidOperationException("Stale replay");
     }
@@ -224,7 +261,16 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
             Recover(new("suboptimal", "completed previous frame", OutputLoss.Outdated), output.View, () => Replay(theme, resources));
         else
         {
-            try { Replay(theme, resources); }
+            try
+            {
+                if (playback != null)
+                {
+                    bool painted = playback.Render(Elapsed,output.View,theme,resources,input:Draft,restored:redraw);
+                    if (painted) redraw = false;
+                    return painted;
+                }
+                Replay(theme, resources);
+            }
             catch (OutputFault failure) { Recover(failure, output.View, () => Replay(theme, resources)); }
         }
         return true;
@@ -232,14 +278,20 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
 
     public void RequestClose()
     {
-        if (!closed) stop.Cancel();
+        if (closed) return;
+        stop.Cancel();
+        session.EndSession(playbackGeneration);
     }
     public void Dispose()
     {
         if (closed) return;
+        RequestClose();
         closed = true;
-        stop.Cancel();
-        try { Detach(); }
+        try
+        {
+            try { playback?.Dispose(); }
+            finally { Detach(); }
+        }
         finally { stop.Dispose(); }
     }
 }

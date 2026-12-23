@@ -75,6 +75,60 @@ public sealed class SurfaceHostTests
     }
 
     [Fact]
+    public async Task PlaybackRestoresDraftAndResumesAtFrozenTimeAfterMinimize()
+    {
+        var stream = new SceneSession();
+        var clients = new List<Target>();
+        using var host = new SurfaceHost(stream,OutputMode.Auto,(api,_) =>
+        {
+            var next = new Target(api);
+            clients.Add(next);
+            return next;
+        });
+        host.Open([]);
+        long id = host.BeginPlayback();
+        int reads = 0;
+        await stream.ConfirmAsync(id,1,Area,_=>{reads++; return Task.FromResult(Input);});
+        host.Draft = "unsent";
+        Assert.True(host.Paint(Theme,Empty));
+        Assert.False(host.Paint(Theme,Empty));
+        host.Elapsed = TimeSpan.FromMilliseconds(125);
+        Assert.False(host.Resize(1,default,Theme,Empty));
+        host.Elapsed = TimeSpan.FromSeconds(15);
+        clients[0].OnDraw = ()=>throw new OutputFault("borrow","lost");
+        Assert.True(host.Resize(2,Full,Theme,Empty));
+        var restored = Assert.Single(clients[1].Frames);
+        Assert.Equal(TimeSpan.FromMilliseconds(125),restored.Time);
+        Assert.Contains(restored.Commands,c=>c.Paint is Text { Value: "unsent" });
+        Assert.True(host.Replace(Theme,Empty));
+        Assert.True(host.Paint(Theme,Empty));
+        Assert.Single(clients[2].Frames);
+        Assert.Equal(1,reads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClosingAPlaybackRejectsLateDataWithoutInvalidatingOtherOwners(bool replace)
+    {
+        var stream = new SceneSession();
+        var output = new Target(OutputMode.Vulkan);
+        using var host = new SurfaceHost(stream,OutputMode.Auto,(_,_)=>output);
+        host.Open([]);
+        var id = host.BeginPlayback();
+        var response = new TaskCompletionSource<RuntimeSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = stream.ConfirmAsync(id,1,Area,_=>response.Task,host.Closing);
+        if (replace) await stream.ConfirmAsync(stream.BeginSession(),1,Area,_=>Task.FromResult(Input));
+        host.RequestClose();
+        host.Dispose();
+        response.SetResult(Input);
+        Assert.Null(await pending);
+        Assert.Equal(replace,stream.Current!=null);
+        Assert.Empty(output.Frames);
+        Assert.Equal(1,output.Closed);
+    }
+
+    [Fact]
     public void PluginPolicyRunsBeforeFactory()
     {
         var count = 0;
