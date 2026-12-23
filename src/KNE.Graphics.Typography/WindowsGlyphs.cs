@@ -76,10 +76,15 @@ internal static unsafe partial class WindowsGlyphs
             if (((delegate* unmanaged[Stdcall]<nint, int, Bounds*, int>)Method(analysis, 3))
                 (analysis, 1, &box) < 0) return null;
             long w = (long)box.Right - box.Left, h = (long)box.Bottom - box.Top;
-            if (w is <= 0 or > 4094 || h is <= 0 or > 512 || (w + 2) * h > 262144) return null;
-            box.Left--;
-            box.Right++;
-            int width = (int)w + 2, height = (int)h;
+            if (w is <= 0 or > 4092 || h is <= 0 or > 510 || (w + 4) * (h + 2) > 262144) return null;
+            // The outer texels must stay transparent when Skia samples
+            // across a glyph edge at another DPI. Horizontal subpixel
+            // interpolation can also consume one column of this padding.
+            box.Left -= 2;
+            box.Right += 2;
+            box.Top--;
+            box.Bottom++;
+            int width = (int)w + 4, height = (int)h + 2;
             var samples = new byte[width * height * 3];
             fixed (byte* pixels = samples)
                 if (((delegate* unmanaged[Stdcall]<nint, int, Bounds*, byte*, int, int>)Method(analysis, 4))

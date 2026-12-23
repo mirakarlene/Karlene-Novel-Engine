@@ -306,25 +306,27 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     private int maskBytes;
     private bool useDirectWrite = OperatingSystem.IsWindows();
 
-    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, Placed run, SKColor color)
+    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, Placed run, SKColor color, double? sourceScale)
     {
         if (!useDirectWrite || color.Alpha != 255 || ink.Shape.Direction != "LeftToRight") return false;
         var m = canvas.TotalMatrix;
         if (m.SkewX != 0 || m.SkewY != 0 || m.ScaleX <= 0 || Math.Abs(m.ScaleX - m.ScaleY) > .002 ||
             m.Persp0 != 0 || m.Persp1 != 0 || m.Persp2 != 1) return false;
-        var point = m.MapPoint(x, y);
+        float scale = (float)(sourceScale ?? m.ScaleX);
+        if (!float.IsFinite(scale) || scale <= 0) return false;
+        var point = sourceScale == null ? m.MapPoint(x, y) : new SKPoint(x * scale, y * scale);
         float left = MathF.Floor(point.X);
         if (!float.IsFinite(point.X) || !float.IsFinite(point.Y)) return false;
         int phase = (int)Math.Round((point.X - left) * (3 * 65536));
         // Snap the line origin and ascent in the same precision as the
         // transform. Their sum need not equal the transformed baseline.
         // Keep this residual in inverse texture coordinates (16.16).
-        float top = (float)run.LineTop * m.ScaleY;
-        float ascent = (float)(run.Y - run.LineTop) * m.ScaleY;
-        float baseline = (float)run.Y * m.ScaleY;
+        float top = (float)run.LineTop * scale;
+        float ascent = (float)(run.Y - run.LineTop) * scale;
+        float baseline = (float)run.Y * scale;
         int vertical = (int)MathF.Floor(((top + ascent) - baseline) * 65536);
         if (vertical is < -65535 or > 65535) return false;
-        var key = new RasterKey(ink, m.ScaleX, phase, vertical, color);
+        var key = new RasterKey(ink, scale, phase, vertical, color);
         if (!masks.TryGetValue(key, out var mask))
         {
             try { mask = CreateMask(key); }
@@ -341,12 +343,23 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         }
         if (mask == null) return false;
         // The clip and compositing group are still active in device space.
-        // Never resample a glyph that has already been hinted at this scale.
+        // Native-scale text needs no second sampling pass.
         canvas.Save();
         try
         {
             canvas.ResetMatrix();
-            canvas.DrawImage(mask.Image, left + mask.Offset.X, MathF.Round(point.Y) + mask.Offset.Y);
+            float dx = left + mask.Offset.X, dy = MathF.Round(point.Y) + mask.Offset.Y;
+            if (sourceScale == null)
+                canvas.DrawImage(mask.Image, dx, dy);
+            else
+            {
+                // Only the glyph texture needs the source grid. Sampling
+                // the cached ink here avoids another full-size render target.
+                float sx = m.ScaleX / scale, sy = m.ScaleY / scale;
+                var dest = SKRect.Create(m.TransX + dx * sx, m.TransY + dy * sy,
+                    mask.Image.Width * sx, mask.Image.Height * sy);
+                canvas.DrawImage(mask.Image, dest, new SKSamplingOptions(SKFilterMode.Linear));
+            }
         }
         finally { canvas.Restore(); }
         return true;
@@ -358,7 +371,11 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         var shape = ink.Shape;
         if (shape.Glyphs.Length > 1024 || ink.Start != 0) return null;
         var visible = shape.Glyphs.TakeWhile(g => g.End <= ink.End).ToArray();
-        if (visible.Length == 0 || visible.Any(g => g.Dx != 0 || g.Dy != 0 || g.Id == 0)) return null;
+        // Multi-code-unit clusters (including a precomposed glyph formed
+        // from base + accent) must use the same positioned run through
+        // preview, recovery and replay. Never split the cluster for a mask.
+        if (visible.Length == 0 || visible.Any(g => g.Dx != 0 || g.Dy != 0 ||
+            g.Id == 0 || g.End - g.Index != 1)) return null;
         // Preserve cluster-level spacing. An offset or a non-monotone
         // sequence must keep the original positioned Skia run.
         for (int i = 1; i < visible.Length; i++)
@@ -378,7 +395,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         maskBytes = 0;
     }
 
-    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint)
+    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint, double? sourceScale = null)
     {
         foreach (var run in Resolve(bounds, label).Runs)
         {
@@ -394,7 +411,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var style = part.Span < 0 ? null : label.Spans[part.Span];
             paint.Color = new SKColor(style?.Argb ?? label.Argb);
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
-            if (!DrawMask(canvas, ink, x, y, run, paint.Color))
+            if (!DrawMask(canvas, ink, x, y, run, paint.Color, sourceScale))
             {
                 if (!blobs.TryGetValue(ink, out var blob))
                 {

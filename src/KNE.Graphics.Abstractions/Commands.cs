@@ -89,6 +89,10 @@ public readonly record struct Draw(Rect Bounds, Rect Clip, Paint Paint,
 
 public readonly record struct Projection(double Left, double Top, double ScaleX, double ScaleY)
 {
+    // When a filter samples a source rendered at another DPI, glyph
+    // hinting belongs to that source grid, not the output viewport.
+    public double? SourceScale { get; init; }
+
     // Round the client extent once, separately from half-open scissors.
     public static int Physical(double dip, double dpi)
     {

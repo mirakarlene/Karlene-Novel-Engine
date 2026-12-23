@@ -9,7 +9,7 @@ namespace KNE.Graphics.Backends;
 internal interface ITextPainter
 {
     int Layouts { get; }
-    void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint);
+    void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale);
 }
 
 // Native quads produce the background. Once a label or group is reached,
@@ -120,7 +120,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                             break;
                         case Text label:
                             if (draw.Opacity != 1) Isolate(draw.Opacity);
-                            typography.Draw(canvas, draw.Bounds, label, paint);
+                            typography.Draw(canvas, draw.Bounds, label, paint, p.SourceScale);
                             observe(draw, p);
                             break;
                         default: throw new NotSupportedException(draw.Paint.GetType().Name);

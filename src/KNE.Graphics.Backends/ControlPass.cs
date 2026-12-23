@@ -20,6 +20,7 @@ internal static class ControlPass
         var p = frame.Projection;
         return frame with { Projection = p with
         {
+            SourceScale = scale,
             ScaleX = p.ScaleX * Ratio(1280*scale),
             ScaleY = p.ScaleY * Ratio(720*scale)
         } };

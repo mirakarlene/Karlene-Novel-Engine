@@ -24,10 +24,10 @@ internal sealed class SceneTypography : ITextPainter, IDisposable
         Engine = new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)) { Trace = samples.Add };
     }
 
-    public void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint)
+    public void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale)
     {
         if (recorded.Count < 64 && recorded.Add((bounds,text))) Engine.Describe(bounds,text);
-        Engine.Draw(canvas,bounds,text,paint);
+        Engine.Draw(canvas,bounds,text,paint,sourceScale);
     }
 
     public void Dispose()
