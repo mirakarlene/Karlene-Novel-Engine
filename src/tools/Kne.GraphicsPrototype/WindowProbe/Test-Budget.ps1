@@ -7,7 +7,9 @@
 param([Parameter(Mandatory)][string]$Output,
     [ValidateSet('aa','forward','reverse','replay','control','long')][string]$Series,
     [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
-    [ValidateRange(1,5)][int]$Rounds=5)
+    [ValidateRange(1,5)][int]$Rounds=5,
+    [ValidateRange(1,5)][int]$FirstRound=1)
+if ($FirstRound -gt $Rounds) { throw 'Empty range' }
 $ErrorActionPreference='Stop'
 if (!$IsWindows -or !$Series -or (Test-Path -LiteralPath $Output)) { throw 'Choose a series and new output directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE -or $env:DOTNET_STARTUP_HOOKS) { throw 'Remove forced hooks' }
@@ -41,7 +43,7 @@ function Invoke-TestHost($project,$case,$id,$file) {
 
 # AA repeats the same configuration. The other series reverse the whole
 # order to change the sign of each pairwise order effect.
-foreach ($round in 1..$Rounds) {
+foreach ($round in $FirstRound..$Rounds) {
     $order=if ($timed) { 'wpf','vk','gl','reserve' } elseif ($Series -eq 'control') { 'vk','gl' } else { 'vk','gl','reserve' }
     if ($Series -ne 'aa' -and (($round % 2 -eq 0) -xor ($Series -eq 'reverse'))) { [array]::Reverse($order) }
     $root=(New-Item -ItemType Directory "$dir/$round").FullName

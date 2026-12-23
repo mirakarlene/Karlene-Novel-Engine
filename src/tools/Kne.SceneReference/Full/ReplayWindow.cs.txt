@@ -1,0 +1,110 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.Diagnostics.Tracing;
+using System.IO;
+using System.Text.Json;
+using Xunit;
+
+namespace KNE.Tests.Phase6;
+
+public sealed partial class FullCapture
+{
+    // One trace cursor survives a quick-load, but the window gets a fresh
+    // session object. Each instance retains its own last published frame.
+    private sealed class Recording
+    {
+        internal readonly RuntimeSnapshot[] States;
+        internal int Index { get; private set; }
+        private readonly string root;
+
+        internal Recording(string path)
+        {
+            root = path;
+            string Resolve(string asset)
+            {
+                const string prefix = "$PROJECT\\";
+                Assert.StartsWith(prefix,asset);
+                return ResourcePaths.Resolve(root,asset[prefix.Length..]);
+            }
+            var trace = JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText(Path.Combine(Input,"session.json")))!;
+            States = trace.Select((row,i)=>
+            {
+                Assert.Equal(i+1,row.GetProperty("version").GetInt32());
+                Assert.Equal(Commands[i],row.GetProperty("command").GetString());
+                var snapshot = row.GetProperty("snapshot").Deserialize<RuntimeSnapshot>()!;
+                var scene = snapshot.Visuals;
+                return snapshot with { Visuals = scene with
+                {
+                    Background = string.IsNullOrEmpty(scene.Background) ? scene.Background : Resolve(scene.Background),
+                    Character = string.IsNullOrEmpty(scene.Character) ? scene.Character : Resolve(scene.Character)
+                }};
+            }).ToArray();
+            Assert.Equal(10,States.Length);
+        }
+
+        internal IRuntimeSession NewSession() => new Reader(this);
+        private sealed class Reader(Recording source) : IRuntimeSession
+        {
+            public RuntimeSnapshot Snapshot { get; private set; } =
+                new(source.States[0].Window,StorySnapshot.Empty,SceneSnapshot.Empty);
+
+            private Task Publish(string action,CancellationToken token)
+            {
+                token.ThrowIfCancellationRequested();
+                Assert.Equal(Commands[source.Index],action);
+                Snapshot = source.States[source.Index++];
+                return Task.CompletedTask;
+            }
+            public Task ExecuteAsync(SessionCommand command,CancellationToken token) => command switch
+            {
+                SessionCommand.Start => Publish("start",token),
+                SessionCommand.Advance => Publish("advance",token),
+                SessionCommand.Choose choice => Publish("choose:"+choice.Option,token),
+                SessionCommand.Tick or SessionCommand.Trigger => Task.CompletedTask,
+                _ => throw new InvalidOperationException(command.ToString())
+            };
+            public Task<SessionCheckpoint> CaptureCheckpointAsync(CancellationToken token) =>
+                Task.FromResult(new SessionCheckpoint(1,source.root,"recording",1729,[],Snapshot.Story,
+                    JsonSerializer.SerializeToElement(new {})));
+            public Task<SessionCheckpoint> GetCheckpointAsync(CancellationToken token) => CaptureCheckpointAsync(token);
+            public Task RestoreAsync(SessionCheckpoint point,CancellationToken token)
+            {
+                Assert.Equal("recording",point.Fingerprint);
+                return Publish("restore",token);
+            }
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class PublicationClock : EventListener
+    {
+        internal readonly List<long> Times = [];
+        protected override void OnEventSourceCreated(EventSource source)
+        {
+            if (source.Name=="KNE-Runtime") EnableEvents(source,EventLevel.Informational,(EventKeywords)1);
+        }
+        protected override void OnEventWritten(EventWrittenEventArgs ev)
+        {
+            if (Times!=null && ev.EventId==1 && ev.Payload?[0] is "shader.frame.published")
+                lock (Times) Times.Add(Stopwatch.GetTimestamp());
+        }
+    }
+
+    // WPF publications without an observer, paired with replay-budget.
+    // These are submission intervals, not observed changes on the desktop.
+    private static async Task RecordPlayback()
+    {
+        using var clock = new PublicationClock();
+        await Task.Delay(2000);
+        long origin=Stopwatch.GetTimestamp();
+        await Task.Delay(10000);
+        long[] times;
+        lock (clock.Times)
+            times=clock.Times.Where(t=>t>=origin).Select(t=>Stopwatch.GetElapsedTime(origin,t).Ticks)
+                .Where(t=>t<100_000_000).ToArray();
+        Assert.True(times.Length>1 && times[0]<5_000_000 && times[^1]>95_000_000);
+        Write("playback",times);
+    }
+}

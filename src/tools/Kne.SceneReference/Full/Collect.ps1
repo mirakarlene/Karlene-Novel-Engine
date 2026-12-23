@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Root, [ValidateSet('reference','timing')][string]$Mode,
+param([Parameter(Mandatory)][string]$Root, [ValidateSet('reference','timing','replay')][string]$Mode,
       [int]$Rounds=5)
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path $Root).Path
@@ -27,6 +27,8 @@ try {
         foreach ($side in 'first','repeat') {
             foreach ($width in 1280,960) { Invoke-Capture "$side-$width" $width }
         }
+    } elseif ($Mode -eq 'replay') {
+        foreach ($i in 1..$Rounds) { Invoke-Capture "$i-wpf" 1280 }
     } else {
         foreach ($i in 1..$Rounds) {
             $order = if ($i % 2) { 'A','B' } else { 'B','A' }

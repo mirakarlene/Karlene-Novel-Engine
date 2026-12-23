@@ -89,7 +89,16 @@ public sealed partial class FullCapture
         var watch = Stopwatch.StartNew();
         var project = await copy.LoadAsync();
         int width = int.Parse(Environment.GetEnvironmentVariable("KNE_FULL_WIDTH")!);
+#if FULL_REPLAY
+        var recorded = new Recording(copy.Root);
+        await using var sessions = PlayerComposition.CreateSessions(_=>recorded.NewSession().AsGameSession());
+        var window = new GameWindow(project,new GameSaveStore(project.Path).WithInstantDialogue(),false,false,sessions)
+        {
+            ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=WindowStartupLocation.Manual
+        };
+#else
         var window = CreateWindow(project);
+#endif
 #if !FULL_REFERENCE
         window.Left = window.Top = 10;
 #endif
@@ -162,11 +171,18 @@ public sealed partial class FullCapture
                 var state = active.AsRuntimeSession().Snapshot;
                 states.Add(state);
                 Assert.Null(window.PresentationMismatch);
+#if FULL_REPLAY
+                Assert.Equal(recorded.States[index].Story.Text,state.Story.Text);
+                Assert.Equal(recorded.States[index].Visuals.Background,state.Visuals.Background);
+                Assert.Equal(recorded.States[index].Visuals.Shaders.ToArray(),state.Visuals.Shaders.ToArray());
+                if (name=="lines") await RecordPlayback();
+#else
                 if (name != "menu")
                 {
                     var id = Assert.IsType<ProcessGameSession>(active).WorkerProcessId!.Value;
                     if (processes.All(x => x.Id != id)) processes.Add(Process.GetProcessById(id));
                 }
+#endif
                 Measure(name, duration);
                 if (observer != null) await observer.Finish();
                 // Separate the end of the move from time-to-command completion.
@@ -201,10 +217,19 @@ public sealed partial class FullCapture
                     Assert.Null(window.BackgroundImage.Source);
                     Assert.Empty(presenter.ActiveProgramPaths);
                     Assert.Equal("menu", state.Story.EndAction);
+#if FULL_REPLAY
+                    Assert.NotNull(window.PreparedSession);
+                    Assert.IsNotType<ProcessGameSession>(window.PreparedSession);
+#else
                     processes.Add(Process.GetProcessById(Assert.IsType<ProcessGameSession>(window.PreparedSession).WorkerProcessId!.Value));
+#endif
                 }
             }
+#if FULL_REPLAY
+            Assert.Empty(processes);
+#else
             Assert.Equal(3, processes.Count);
+#endif
             var dpi = VisualTreeHelper.GetDpi(window);
             var client = (FrameworkElement)window.Content;
 #if FULL_REFERENCE
@@ -230,7 +255,11 @@ public sealed partial class FullCapture
             processes.Clear();
             Measure("closed", Elapsed(close));
         }
+#if FULL_REPLAY
+        Assert.Equal(10, recorded.Index);
+#else
         await VerifyLocal(states, copy.Root, measures);
+#endif
         Write("timing", measures);
 
         async Task Settle()

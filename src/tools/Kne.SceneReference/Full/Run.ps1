@@ -4,7 +4,7 @@
 # PowerShell 7, Windows x64. Keep instrumentation outside the checkout.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output, [string]$Revision='1faf3f7',
-      [ValidateSet('reference','timing')][string]$Mode='reference', [switch]$BuildOnly)
+      [ValidateSet('reference','timing','replay')][string]$Mode='reference', [switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:KNE_PHASE3_CAPTURE -or $env:KNE_PHASE4_CAPTURE -or $env:DOTNET_STARTUP_HOOKS) { throw 'Use an isolated Windows shell' }
 $dir = (New-Item -ItemType Directory -Path $Output).FullName
@@ -64,6 +64,11 @@ if ($Mode -eq 'reference') {
     foreach ($inputName in 'animated.kneshader','nested.kneshader') {
         Copy-Item "$test/Phase2/Inputs/$inputName" $env:KNE_FULL_INPUT
     }
+}
+if ($Mode -eq 'replay') {
+    Copy-Item "$PSScriptRoot/../../../../docs/architecture/phase-6/references/1280/session.json" $env:KNE_FULL_INPUT
+    Copy-Item "$PSScriptRoot/ReplayWindow.cs.txt" "$test/ReplayWindow.cs"
+    [IO.File]::WriteAllText("$test/FullCapture.cs","#define FULL_REPLAY`n$code")
 }
 $sha | Set-Content "$dir/sha.txt"
 Push-Location $src
