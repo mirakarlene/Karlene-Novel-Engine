@@ -15,7 +15,13 @@ public enum PixelEncoding { Srgb8, Linear16F }
 public enum AlphaMode { Premultiplied, Straight }
 public enum BlendMode { SourceOver, Replace }
 public readonly record struct ColorFormat(PixelEncoding Encoding, AlphaMode Alpha);
-public readonly record struct TextureRequest(Asset Key, int Width, int Height, ColorFormat Format);
+public readonly record struct TextureRequest(Asset Key, int Width, int Height, ColorFormat Format)
+{
+    // A snapshot revision still guards frame publication. The host can also
+    // identify unchanged bytes across two independently validated snapshots.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? ContentRevision { get; init; }
+}
 public readonly record struct PixelRect(int X, int Y, int Width, int Height);
 public enum Alignment { Left, Center, Right, Justify }
 

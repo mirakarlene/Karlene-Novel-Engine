@@ -6,6 +6,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
   </ItemGroup>
   <ItemGroup>

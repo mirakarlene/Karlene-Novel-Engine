@@ -131,7 +131,7 @@ public sealed class FramePlan
         void Require(Asset key)
         {
             if (!Current(key) || !resources.Textures.TryGetValue(key, out var texture) || texture.Key != key ||
-                texture.Width <= 0 || texture.Height <= 0 || !Enum.IsDefined(texture.Format.Encoding) ||
+                texture.ContentRevision < 0 || texture.Width <= 0 || texture.Height <= 0 || !Enum.IsDefined(texture.Format.Encoding) ||
                 !Enum.IsDefined(texture.Format.Alpha) || resources.Programs.Contains(key))
                 throw new InvalidDataException($"Draw {cursor}: incompatible texture {key.Id}");
             if (seen.Add(key)) requests.Add(texture);

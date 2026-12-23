@@ -86,17 +86,34 @@ internal static unsafe partial class SceneProbe
         }));
     }
 
-    private static (Dictionary<Asset, Pixels>, SceneResources, SceneTheme) LoadScene()
+    private static ImageSource[] Sources() =>
+    [
+        new(new(new("bg", 1), 4, 4, default), Fixture("bg.png"), 166),
+        new(new(new("actor", 1), 4, 4, default), Fixture("actor.png"), 133)
+    ];
+
+    private static (Dictionary<Asset, Pixels>, SceneResources, SceneTheme) LoadScene(bool pump = true)
     {
         var assets = new Dictionary<Asset, Pixels>();
         var images = SceneResources.Empty.Images.ToBuilder();
-        foreach (var id in new[] { "bg", "actor" })
+        using var loader = new ImageLoader(new());
+        // C and Cmotion use two 4x4 reference images. Decode concurrently,
+        // keeping all SDL and graphics calls on the owning thread.
+        var jobs = Sources().Select(source => loader.LoadAsync(source, default)).ToArray();
+        try
         {
-            using var png = SKBitmap.Decode(Fixture(id + ".png"));
-            using var rgba = png.Copy(SKColorType.Rgba8888);
-            if (rgba.AlphaType == SKAlphaType.Unpremul) throw new InvalidDataException("Expected premultiplied RGBA");
-            images.Add("game/" + id + ".png", new(id, rgba.Width, rgba.Height));
-            assets.Add(new(id, 1), new((uint)rgba.Width, (uint)rgba.Height, rgba.Bytes));
+            var pending = Task.WhenAll(jobs);
+            while (!pending.IsCompleted) { if (pump) Pump(); Thread.Sleep(1); }
+            foreach (var (lease, id) in pending.GetAwaiter().GetResult().Zip(new[] { "bg", "actor" }))
+            {
+                var rgba = lease.Value;
+                images.Add("game/" + id + ".png", new(id, (int)rgba.Width, (int)rgba.Height));
+                assets.Add(new(id, 1), rgba);
+            }
+        }
+        finally
+        {
+            foreach (var job in jobs) if (job.IsCompletedSuccessfully) job.Result.Dispose();
         }
         var resources = SceneResources.Empty with { Revision = 1, Images = images.ToImmutable() };
         var json = Json("theme.json");

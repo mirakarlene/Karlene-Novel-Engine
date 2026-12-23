@@ -27,7 +27,7 @@ internal static unsafe partial class SceneProbe
         string shaders = args[2];
         if (File.ReadAllText(Path.Combine(shaders, "Scene.frag")) != ControlShaders.Source())
             throw new InvalidDataException("Stale shader");
-        var (assets, baseResources, theme) = LoadScene();
+        var (assets, baseResources, theme) = LoadScene(pump: false);
         var resources = baseResources with { Programs = baseResources.Programs.Add("game/negative.kneshader",
             RecordedScene.Control("Cmotion")) };
         var records = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,

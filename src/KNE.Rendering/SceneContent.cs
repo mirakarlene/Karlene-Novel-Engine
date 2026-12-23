@@ -10,7 +10,10 @@ namespace KNE.Rendering;
 
 // The host resolves these descriptors once per resource revision. A drawing
 // consumer can look up an opaque asset, never a project path or a Lua object.
-public sealed record Texture(string Id, int Width, int Height, string Variant = "original", ColorFormat Format = default);
+public sealed record Texture(string Id, int Width, int Height, string Variant = "original", ColorFormat Format = default)
+{
+    public long? ContentRevision { get; init; }
+}
 public sealed record ProgramAsset(string Id, string EntryPoint, bool UsesTime = false)
 {
     public string Source { get; init; } = "scene";
@@ -36,7 +39,8 @@ public sealed record SceneResources(long Revision,
         foreach (var texture in Images.Values)
         {
             var key = ImageKey(texture);
-            var request = new TextureRequest(key, texture.Width, texture.Height, texture.Format);
+            var request = new TextureRequest(key, texture.Width, texture.Height, texture.Format)
+                { ContentRevision = texture.ContentRevision };
             if (requests.TryGetValue(key, out var existing) && existing != request)
                 throw new InvalidDataException("Conflicting texture descriptors: " + texture.Id);
             requests[key] = request;
