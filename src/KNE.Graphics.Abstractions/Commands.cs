@@ -56,6 +56,12 @@ public sealed record Text(string Value, string Family, string Language, double S
 // texture keys. The backend resolves a program by key and entry point.
 public readonly record struct Uniform(string Name, ImmutableArray<double> Values);
 public readonly record struct TextureBinding(string Name, Asset Texture);
+// Supplied at resource publication only. Draw commands carry opaque keys,
+// never the project graph, scripts, or API-specific binaries.
+public sealed record EffectKernel(Asset Key, string Origin, string Code, int Slots)
+{
+    public const string Entry = "kne.graph.1";
+}
 public sealed record ApplyProgram(Asset Program, string EntryPoint, string Source,
     ImmutableArray<TextureBinding> Textures, ImmutableArray<Uniform> Parameters, bool UsesTime) : Paint;
 public readonly record struct Draw(Rect Bounds, Rect Clip, Paint Paint,

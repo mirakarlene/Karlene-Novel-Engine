@@ -21,21 +21,16 @@ public sealed class FullSceneTests
     private static SceneResources Resources(int width)
     {
         var c = RecordTests.Resources(false);
-        var programs = c.Programs.ToBuilder();
-        foreach (string key in new[] {"lines", "strong"})
-        {
-            var graph = Read($"{width}/{key}.kneshader");
-            var amount = graph.GetProperty("Nodes")[1].GetProperty("Shader").GetProperty("Values").GetProperty("amount");
-            programs.Add($"game/{key}.kneshader", new(key, "scanlines", true)
-            {
-                Parameters = [new("amount", [amount.GetDouble()])]
-            });
-        }
+        var files = new[] { "lines", "strong" }.ToImmutableDictionary(
+            key => $"game/{key}.kneshader",key => Read($"{width}/{key}.kneshader").GetRawText());
+        var batch = new ProjectShaderCache().Prepare(c, SceneSnapshot.Empty with { Shaders = [.. files.Keys] },files);
+        Assert.Equal(2,batch.Kernels.Length);
+        Assert.NotEqual(batch.Kernels[0].Key.Id,batch.Kernels[1].Key.Id);
         Rect panel = new(294,76,692,568);
         return c with
         {
             Project = "full", Images = c.Images.Add("game/night.png", new("night",4,3)),
-            Programs = programs.ToImmutable(),
+            Programs = batch.Resources.Programs,
             Screens = c.Screens.Add("settings", [
                 new(panel,panel,new Rectangle(0xFF21162F)),
                 new(new(340,114,600,66),panel,new Text("Настройки","Segoe UI","ru",40,400,0xFFFFFFFF,[]))
@@ -150,7 +145,10 @@ public sealed class FullSceneTests
                     {
                         Assert.Equal(2,frame.Plan.Passes.Length);
                         var fx = Assert.IsType<ApplyProgram>(frame.Commands[^1].Paint);
-                        Assert.Equal(version == 6 ? .2 : .8,Assert.Single(Assert.Single(fx.Parameters).Values));
+                        string key = version == 6 ? "game/lines.kneshader" : "game/strong.kneshader";
+                        Assert.Equal(resources.Programs[key].Id,fx.Program.Id);
+                        Assert.Equal(EffectKernel.Entry,fx.EntryPoint);
+                        Assert.Empty(fx.Parameters); // scanline strength is a node constant
                         Assert.True(fx.UsesTime);
                     }
                     else Assert.DoesNotContain(frame.Commands,d => d.Paint is ApplyProgram);

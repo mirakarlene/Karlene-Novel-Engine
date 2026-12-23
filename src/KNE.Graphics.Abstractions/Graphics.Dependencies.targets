@@ -3,7 +3,7 @@
        inputs separately so an alias, HintPath or transitive package cannot add a GPU API. -->
   <Target Name="CheckFrameDependencies" BeforeTargets="CoreCompile">
     <ItemGroup>
-      <_FrameModule Include="KNE.Graphics.Abstractions;KNE.Runtime.Contracts;KNE.Runtime.Presentation;KNE.Scripting.Graph;KNE.Scripting.Syntax"
+      <_FrameModule Include="KNE.Graphics.Abstractions;KNE.Runtime.Contracts;KNE.Runtime.Presentation;KNE.Scripting.Graph;KNE.Scripting.Syntax;KNE.Shaders.Compiler"
                     Condition="'$(MSBuildProjectName)' == 'KNE.Rendering'" />
       <_FrameProject Include="@(_FrameModule->'$(MSBuildThisFileDirectory)../%(Identity)/%(Identity).csproj')" />
       <_BadFrameProject Include="@(ProjectReference)" />

@@ -20,6 +20,10 @@ public sealed record ShaderCompilation(string Glsl, string Target, string Screen
     public string ActivationScript { get; init; } = "";
 }
 
+/// <summary>Generated node functions with slots kneArg0… in traversal order. The
+/// host supplies kne_sample, kneOrigin, kneFrame and the final color conversion.</summary>
+public sealed record ShaderKernel(ShaderCompilation Graph, string Functions, string Output);
+
 /// <summary>Canonical project-relative key and deferred reader. Cycles are rejected before opening the file.</summary>
 public sealed record ShaderInclude(string Key, Func<GraphDocumentData> Read);
 
@@ -43,7 +47,23 @@ public static class ShaderCompiler
     /// <summary>Compile a stable graph revision. Resolve each container's relative Path in the same key space as sourceKey.</summary>
     public static ShaderCompilation Compile(GraphDocumentData graph, string? sourceKey = null,
         Func<GraphNodeData, ShaderInclude>? resolve = null, IReadOnlyDictionary<string, double[]>? exposed = null,
-        Func<GraphNodeData, string>? title = null)
+        Func<GraphNodeData, string>? title = null) =>
+        CompileCore(graph, sourceKey, resolve, exposed, title, null, out _);
+
+    // Keep the original GLSL and activation script byte-for-byte. Emit the
+    // portable body in the same traversal, before parameter values get baked
+    // into the legacy program. No parsing of user strings as shader code.
+    public static ShaderKernel CompileKernel(GraphDocumentData graph, string sourceKey,
+        Func<GraphNodeData, ShaderInclude>? resolve = null)
+    {
+        var functions = new StringBuilder(Header[Header.IndexOf("vec2 kne_rotate", StringComparison.Ordinal)..]);
+        var result = CompileCore(graph, sourceKey, resolve, null, null, functions, out var output);
+        return new(result, functions.ToString(), output);
+    }
+
+    private static ShaderCompilation CompileCore(GraphDocumentData graph, string? sourceKey,
+        Func<GraphNodeData, ShaderInclude>? resolve, IReadOnlyDictionary<string, double[]>? exposed,
+        Func<GraphNodeData, string>? title, StringBuilder? functions, out string outputName)
     {
         ArgumentNullException.ThrowIfNull(graph);
         graph.ValidateStructure();
@@ -69,7 +89,12 @@ public static class ShaderCompiler
             // each expansion contributes to the total node and sampling budgets.
             if (!files.Add(nested.Key)) Fail(node, title, "циклическое включение контейнеров");
             // The key is canonical, but saved parameter IDs use the original reference.
-            string child = CompileGraph(nested.Read(), node.Path, depth);
+            string child;
+            try { child = CompileGraph(nested.Read(), node.Path, depth); }
+            catch (InvalidDataException e) when (functions != null)
+            {
+                throw new InvalidDataException($"{nested.Key} ({node.Id}): {e.Message}", e);
+            }
             files.Remove(nested.Key);
             return child;
         }
@@ -112,6 +137,7 @@ public static class ShaderCompiler
                         "B" => "vec4(0.5)", _ => "kne_sample(" + uv + ")" };
                 }
                 string color = I("Color"), coord = "(" + I("UV") + ").xy";
+                string? slot = null;
                 string body; int loopSamples = 1; bool isIdentity = false, isAnimated = false;
                 switch (node.Kind)
                 {
@@ -135,6 +161,7 @@ public static class ShaderCompiler
                             if (replacement.Length != values.Length || replacement.Any(v => !double.IsFinite(v) || v < minimum || v > maximum)) Fail(node, title, "внешний параметр вне диапазона");
                             values = replacement;
                         }
+                        slot = "return kneArg" + parameters.Count + ";";
                         parameters.Add(new(id, node.Shader.Name, node.Kind, values, minimum, maximum));
                         body = "return vec4(" + string.Join(",", values.Select(N)) + ");"; break;
                     case ScriptNodeKind.ShaderTilingOffset: body = $"return vec4({coord}*vec2({P("x")},{P("y")})+vec2({P("z")},{P("w")}),0,1);"; break;
@@ -200,7 +227,10 @@ public static class ShaderCompiler
                 samplingCosts[names[node.Id]] = cost;
                 identities[names[node.Id]] = isIdentity;
                 animations[names[node.Id]] = isAnimated || node.Shader.Inputs.Values.Any(link => animations[names[link.Node]]);
-                source.Append("// block ").Append(Convert.ToHexString(Encoding.UTF8.GetBytes(node.Id))).Append("\r\n");
+                string marker = Convert.ToHexString(Encoding.UTF8.GetBytes(node.Id));
+                functions?.Append("// block ").Append(marker).Append('\n')
+                    .Append("vec4 ").Append(names[node.Id]).Append("(vec2 uv){").Append(slot ?? body).Append("}\n");
+                source.Append("// block ").Append(marker).Append("\r\n");
                 source.Append("vec4 ").Append(names[node.Id]).Append("(vec2 uv){").Append(body).Append("}\r\n");
                 active.Remove(node.Id); done.Add(node.Id); return names[node.Id];
             }
@@ -220,6 +250,7 @@ public static class ShaderCompiler
             return names[outputs[0].Id];
         }
         string final = CompileGraph(graph, sourceKey ?? "shader", 0);
+        outputName = final;
         if (samples > 512 || source.Length > 256 * 1024) throw new InvalidDataException("Шейдер слишком сложный: уменьшите вложенность размытия / количество блоков.");
         // Keep TEXCOORD0 in the D3D11 pixel signature even for graphs that never sample UV.
         source.Append("void main(){if(any(isnan(fsUv)))discard;vec4 c=clamp(").Append(final).Append("(fsUv),0.0,1.0);outputColor=vec4(c.rgb*c.a,c.a)*fsColor;}");

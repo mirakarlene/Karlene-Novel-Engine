@@ -94,8 +94,11 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         if (scene.GlobalTimer is { Visible: true } ||
             story.ChoiceTimer is { Display: "bar" or "numeric" } timer && timer.RemainingSeconds > elapsed.TotalSeconds ||
             story.Reveal != null && story.RemainingSeconds > elapsed.TotalSeconds) return true;
-        foreach (var shader in scene.Shaders)
-            if (assets.Programs.TryGetValue(SceneResources.Key(shader), out var program) && program.UsesTime) return true;
+        if (scene.ShaderSuppressions.IsEmpty)
+        {
+            foreach (var shader in scene.Shaders)
+                if (assets.Programs.TryGetValue(SceneResources.Key(shader), out var program) && !program.Identity && program.UsesTime) return true;
+        }
         if (!theme.Animate || scene.Scene?.Settings.EffectsQuality == "low") return false;
         if (!scene.BackgroundsCleared && theme.BackgroundImage == null && theme.Backdrop is { Speed: > 0 } &&
             theme.UsesDefault(snapshot.Window.Background)) return true;

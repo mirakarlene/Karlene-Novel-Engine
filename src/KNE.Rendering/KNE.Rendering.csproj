@@ -8,6 +8,7 @@
     <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <ProjectReference Include="../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
+    <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
     <ProjectReference Include="../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
     <ProjectReference Include="../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   </ItemGroup>

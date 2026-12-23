@@ -71,12 +71,20 @@ public static class SceneBuilder
 
         // Shaders are already resolved by the session in execution order.
         // Do not run activation scripts or replay a suppressed flow here.
-        foreach (var path in scene.Shaders)
+        if (scene.ShaderSuppressions.IsEmpty)
         {
-            if (!resources.Programs.TryGetValue(SceneResources.Key(path), out var effect))
-                throw new NotSupportedException("missing-filter: " + path);
-            commands.Add(new(Stage, Stage, new ApplyProgram(resources.ProgramKey(effect), effect.EntryPoint,
-                effect.Source, effect.Textures, effect.Parameters, effect.UsesTime), Blend: BlendMode.Replace, Layer: "effect"));
+            foreach (var path in scene.Shaders)
+            {
+                if (!resources.Programs.TryGetValue(SceneResources.Key(path), out var effect))
+                    throw new NotSupportedException("missing-filter: " + path);
+                if (effect.Identity) continue;
+                // A procedural shader may still produce pixels after a
+                // clear. Supply a transparent input for its first pass.
+                if (commands.Count == 0)
+                    commands.Add(new(Stage,Stage,new Rectangle(0),Layer:"empty"));
+                commands.Add(new(Stage, Stage, new ApplyProgram(resources.ProgramKey(effect), effect.EntryPoint,
+                    effect.Source, effect.Textures, effect.Parameters, effect.UsesTime), Blend: BlendMode.Replace, Layer: "effect"));
+            }
         }
         for (int i = mainCount; i < screens.Count; i++) Screen(i);
 

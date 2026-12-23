@@ -16,6 +16,7 @@ public sealed record Texture(string Id, int Width, int Height, string Variant = 
 }
 public sealed record ProgramAsset(string Id, string EntryPoint, bool UsesTime = false)
 {
+    public bool Identity { get; init; }
     public string Source { get; init; } = "scene";
     public ImmutableArray<TextureBinding> Textures { get; init; } = [];
     public ImmutableArray<Uniform> Parameters { get; init; } = [];
