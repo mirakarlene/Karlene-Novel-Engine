@@ -23,7 +23,7 @@ public static class SceneBuilder
         var answers = ImmutableArray.CreateBuilder<Answer>();
         var screens = ImmutableArray.CreateBuilder<string>();
         string language = state.Area.Language;
-        int body = -1, editor = -1;
+        int body = -1, editor = -1, countdown = -1;
         ImmutableArray<int> boundaries = [];
 
         // Resolve every screen first, even the last plugin overlay. Never hand
@@ -39,21 +39,33 @@ public static class SceneBuilder
         foreach (var id in screens)
             if (!resources.Screens.ContainsKey(id)) throw new NotSupportedException("missing-screen: " + id);
 
-        if (story.TextEffect != null || scene.UiConfigurations.Length != 0 || scene.Title.Length != 0 ||
-            scene.Watermark != null || scene.Shake.Amount != 0 || scene.Flash.Duration != 0 ||
-            scene.BackgroundAnimation.Kind != "none" || scene.CharacterAnimation.Kind != "none")
-            throw new NotSupportedException("Unsupported scene animation or UI");
+        if (story.TextEffect != null || scene.UiConfigurations.Length != 0)
+            throw new NotSupportedException("Unsupported dialogue effect or UI configuration");
         if (!scene.BackgroundsCleared)
+        {
             commands.Add(new(Stage, Stage, new Rectangle(Color(snapshot.Window.Background)), Layer: "base"));
+            if (theme.UsesDefault(snapshot.Window.Background))
+            {
+                if (theme.BackgroundImage is { } path) Picture(path, true, "theme");
+                else if (theme.Backdrop is { } pattern)
+                    commands.Add(new(Stage, Stage, new Pattern(pattern.Kind, pattern.Ink, pattern.Amplitude), .28, Layer: "pattern"));
+            }
+        }
         if (!scene.BackgroundsCleared && scene.Background is { } background) Picture(background, true);
         if (scene.Character is { } character) Picture(character, false);
         if (mainCount != 0) Screen(0);
+        if (scene.Title.Length > 0)
+            commands.Add(new(new(48,48,1184,624), Stage, Label(InlineText.Parse(scene.Title).Text, 36, theme.Foreground)
+                with { Alignment = Alignment.Center }, Layer: "title"));
         int startUi = commands.Count;
         if (state.ShowDialogue || story.Kind is "preview" or "text_pause") Dialogue();
         else if (story.Kind is not ("idle" or "wait" or "completed"))
             throw new NotSupportedException("story: " + story.Kind);
         for (int i = startUi; i < commands.Count; i++)
             commands[i] = commands[i] with { Layer = "dialogue" };
+
+        if (scene.Flash is { Version: > 0, Duration: > 0 })
+            commands.Add(new(Stage, Stage, new Rectangle(Color(scene.Flash.Color)), 0, Layer: "flash"));
 
         // Shaders are already resolved by the session in execution order.
         // Do not run activation scripts or replay a suppressed flow here.
@@ -66,21 +78,47 @@ public static class SceneBuilder
         }
         for (int i = mainCount; i < screens.Count; i++) Screen(i);
 
+        // WPF places the choice countdown above the script screen (z=25).
+        // Keep it independent of the dialogue's placement and scrolling.
+        if (story.ChoiceTimer is { Display: "bar" or "numeric" } timer)
+        {
+            bool bar = timer.Display == "bar";
+            var bounds = new Rect(34,22,1212,bar ? 8 : 32);
+            commands.Add(new(new(24,16,1232,bounds.Height+12),Stage,new Rectangle(0xD2191124,8),Layer:"choice-timer"));
+            countdown = commands.Count;
+            commands.Add(new(bounds,Stage,bar ? new Rectangle(theme.Name) :
+                Label("",24,theme.Name,600) with { Alignment = Alignment.Center }, Layer:"choice-timer"));
+        }
+
+        if (scene.Watermark is { } mark)
+        {
+            var align = mark.Position.EndsWith("left", StringComparison.Ordinal) ? Alignment.Left :
+                mark.Position.EndsWith("right", StringComparison.Ordinal) ? Alignment.Right : Alignment.Center;
+            const double height = 12 * 1.33;
+            double y = mark.Position.StartsWith("top", StringComparison.Ordinal) ? 16 :
+                mark.Position.StartsWith("bottom", StringComparison.Ordinal) ? 704-height : (720-height)/2;
+            commands.Add(new(new(16,y,1248,height), Stage, Label(InlineText.Parse(mark.Text).Text, 12, 0xFFFFFFFF)
+                with { Alignment = align }, mark.Opacity, Layer: "watermark"));
+        }
+        if (scene.GlobalTimer is { Visible: true })
+            commands.Add(new(new(16,16,1248,24), Stage, new Text("", "Consolas", language, 18, 400, 0xFFFFFFFF, [],
+                Alignment.Center), Layer: "timer"));
+
         void Screen(int index)
         {
             bool script = index == 0 && scene.OverlayScreen != null;
             var layer = (script ? scene.ScreenLayer : "plugin") + ":" + screens[index];
             foreach (var draw in resources.Screens[screens[index]])
-                commands.Add(draw with { Layer = layer, Opacity = draw.Opacity * (script ? scene.ScreenOpacity : 1) });
+                commands.Add(draw with { Layer = layer, GroupOpacity = script ? scene.ScreenOpacity : 1 });
         }
 
         return new(commands.ToImmutable(), answers.ToImmutable(), story.ChoiceTimer, screens.ToImmutable(), false)
         {
-            Visuals = scene, Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
+            Visuals = scene, Countdown = countdown, Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
             Suffix = story.VisibleSuffix.HasValue, Boundaries = boundaries
         };
 
-        void Picture(string path, bool backdrop)
+        void Picture(string path, bool backdrop, string? layer = null)
         {
             if (!resources.Images.TryGetValue(SceneResources.Key(path), out var texture))
                 throw new NotSupportedException("missing-image: " + path);
@@ -96,7 +134,7 @@ public static class SceneBuilder
                 _ => throw new NotSupportedException("position: " + scene.Position)
             };
             commands.Add(new(new(x, backdrop ? 0 : Stage.Height - h, w, h), Stage,
-                new Image(resources.ImageKey(texture)), Layer: backdrop ? "background" : "sprite"));
+                new Image(resources.ImageKey(texture)), Layer: layer ?? (backdrop ? "background" : "sprite")));
         }
 
         Text Label(string value, double size, uint color, int weight = 400) =>
@@ -181,11 +219,6 @@ public static class SceneBuilder
                         caption.Enabled ? theme.Foreground : 0x80FFFFFF) with { Alignment = Alignment.Center }));
                     left += bounds.Width + gap;
                 }
-            }
-            if (story.ChoiceTimer is { } timer)
-            {
-                double fraction = timer.Seconds > 0 ? Math.Clamp(timer.RemainingSeconds / timer.Seconds, 0, 1) : 0;
-                commands.Add(new(new(x, y, inner * fraction, 3), centered ? Stage : panel, new Rectangle(theme.Name)));
             }
         }
     }

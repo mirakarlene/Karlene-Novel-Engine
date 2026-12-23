@@ -25,14 +25,18 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : 
     public SceneContent? Content => last != null && plan != null && session.IsCurrent(last, plan) ? content : null;
 
     public DrawingFrame? Prepare(GameViewport viewport, TimeSpan elapsed, SceneTheme theme,
-        SceneResources resources, string draft = "", SceneMotion? motion = null)
+        SceneResources resources, string draft = "", SceneMotion? motion = null) =>
+        PrepareSnapshot(session.Current, viewport, elapsed, theme, resources, draft, motion);
+
+    internal DrawingFrame? PrepareSnapshot(PresentedState? state, GameViewport viewport, TimeSpan elapsed,
+        SceneTheme theme, SceneResources resources, string draft, SceneMotion? motion)
     {
         ObjectDisposedException.ThrowIf(closed, this);
         // A minimized window or failed preparation must also invalidate any
         // earlier not-yet-presented frame, even at the same publication.
         pending = null;
         ArgumentOutOfRangeException.ThrowIfLessThan(elapsed, TimeSpan.Zero);
-        var state = session.Current;
+        // Acceptance below also checks that this exact snapshot is still current.
         if (state == null || viewport.Width <= 0 || viewport.Height <= 0)
         {
             Forget();
@@ -51,7 +55,7 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : 
             table = bindings ?? resources.Bind();
             // The common case is a static publication or a time uniform.
             // Keep the verified plan across ticks, DPI changes and resizes.
-            plan = FramePlan.Compose(SceneMotion.Project(next), table, resources.Format);
+            plan = FramePlan.Compose(SceneMotion.Project(next, theme), table, resources.Format);
             content = next;
             last = state;
             lastTheme = theme;
@@ -62,7 +66,7 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : 
         var projection = new Projection(origin.X, origin.Y, viewport.Scale * viewport.DpiX, viewport.Scale * viewport.DpiY);
         var frame = new DrawingFrame(new(state.Generation, state.Version, generation, ++number),
             projection, local.Elapsed, plan!.WithCommands(content!.At(local,
-                motion == null ? plan.Commands : SceneMotion.Project(content, motion))))
+                motion == null ? plan.Commands : SceneMotion.Project(content, theme, motion))))
         {
             Width = Projection.Physical(viewport.Width, viewport.DpiX),
             Height = Projection.Physical(viewport.Height, viewport.DpiY)

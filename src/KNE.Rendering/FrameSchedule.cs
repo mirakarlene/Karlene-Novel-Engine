@@ -3,7 +3,7 @@
 
 using KNE;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Rendering;
 
 // Input commands are acknowledged by SceneSession before scheduling. Only
 // redraw requests can merge. A late host samples the current phase once.

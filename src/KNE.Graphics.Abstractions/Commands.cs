@@ -29,7 +29,9 @@ public enum Alignment { Left, Center, Right, Justify }
 // destination colour space and premultiply exactly once for source-over.
 public abstract record Paint;
 public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, double Thickness = 0) : Paint;
-public sealed record Image(Asset Texture) : Paint;
+public sealed record Image(Asset Texture, double Angle = 0) : Paint;
+public enum PatternKind { Waves, Dots, Grid }
+public sealed record Pattern(PatternKind Kind, uint Argb, double Amplitude, double Phase = 0) : Paint;
 public sealed record TextSpan(int Start, int Length, int Weight, bool Italic, double Size, uint Argb);
 public sealed record Text(string Value, string Family, string Language, double Size, int Weight, uint Argb,
     ImmutableArray<TextSpan> Spans, Alignment Alignment = Alignment.Left) : Paint
@@ -46,7 +48,27 @@ public readonly record struct TextureBinding(string Name, Asset Texture);
 public sealed record ApplyProgram(Asset Program, string EntryPoint, string Source,
     ImmutableArray<TextureBinding> Textures, ImmutableArray<Uniform> Parameters, bool UsesTime) : Paint;
 public readonly record struct Draw(Rect Bounds, Rect Clip, Paint Paint,
-    double Opacity = 1, BlendMode Blend = BlendMode.SourceOver, string Layer = "scene");
+    double Opacity = 1, BlendMode Blend = BlendMode.SourceOver, string Layer = "scene")
+{
+    // Adjacent commands for one script screen are composited together.
+    // Opacity belongs to the individual primitive, not to that group.
+    public double GroupOpacity { get; init; } = 1;
+
+    public (double U, double V)? Hit(Projection projection, double pixelX, double pixelY)
+    {
+        var (x, y) = projection.Logical(pixelX, pixelY);
+        if (Opacity * GroupOpacity <= 0 || Bounds.Width <= 0 || Bounds.Height <= 0 ||
+            x < Clip.X || y < Clip.Y || x >= Clip.X + Clip.Width || y >= Clip.Y + Clip.Height) return null;
+        double dx = x - Bounds.X - Bounds.Width / 2, dy = y - Bounds.Y - Bounds.Height / 2;
+        if (Paint is Image { Angle: not 0 } image)
+        {
+            var (sin, cos) = Math.SinCos(image.Angle * (Math.PI / 180));
+            (dx, dy) = (dx * cos + dy * sin, dy * cos - dx * sin);
+        }
+        double u = dx / Bounds.Width + .5, v = dy / Bounds.Height + .5;
+        return u is >= 0 and < 1 && v is >= 0 and < 1 ? (u, v) : null;
+    }
+}
 
 public readonly record struct Projection(double Left, double Top, double ScaleX, double ScaleY)
 {

@@ -61,15 +61,24 @@ public sealed record SceneTheme(int CharacterWidth = 420, int Height = 240, int 
     int FontSize = 24, string Font = "Segoe UI", uint Panel = 0xED21162F, uint Border = 0xFF8E60B5,
     uint Name = 0xFFD3ACFF, uint Foreground = 0xFFF5EEFF)
 {
+    public bool Animate { get; init; } = true;
+    public bool PostProcessing { get; init; } = true;
+    public Backdrop? Backdrop { get; init; }
+    public string? BackgroundImage { get; init; }
+    public string? BackgroundColor { get; init; }
+    internal bool UsesDefault(string color) => BackgroundColor == null || BackgroundColor == color;
     // Supplied by the host. A preview need not have game controls.
     public ImmutableArray<Caption> Footer { get; init; } = [];
 }
+
+public sealed record Backdrop(PatternKind Kind, uint Ink, double Amplitude, double Speed);
 
 public sealed record Answer(int Index, ChoiceOptionState Option, Rect Bounds);
 public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<Answer> Answers,
     ChoiceTimerState? Timer, ImmutableArray<string> Screens, bool ReturnToMenu)
 {
     internal SceneSnapshot Visuals { get; init; } = SceneSnapshot.Empty;
+    internal int Countdown { get; init; } = -1;
     internal int Body { get; init; } = -1;
     internal int Editor { get; init; } = -1;
     internal bool Password { get; init; }
@@ -82,6 +91,20 @@ public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<
     internal ImmutableArray<Draw> At(PresentationFrame frame, ImmutableArray<Draw> posed)
     {
         var result = posed;
+        if (Countdown >= 0 && Timer is { Seconds: > 0 } timer)
+        {
+            // Only project the countdown. Expiry and auto-selection remain
+            // authoritative in the session, even on delayed or paused frames.
+            var draw = result[Countdown];
+            var seconds = Math.Clamp(timer.RemainingSeconds - frame.Elapsed.TotalSeconds, 0, timer.Seconds);
+            if (draw.Paint is Text label)
+            {
+                string value = seconds.ToString("0.0", CultureInfo.InvariantCulture) + " с";
+                draw = draw with { Paint = label with { Value = value, Length = value.Length } };
+            }
+            else draw = draw with { Bounds = draw.Bounds with { Width = draw.Bounds.Width * (seconds / timer.Seconds) } };
+            result = result.SetItem(Countdown, draw);
+        }
         if (Body >= 0 && frame.VisibleCharacters is int visible)
         {
             var draw = result[Body];

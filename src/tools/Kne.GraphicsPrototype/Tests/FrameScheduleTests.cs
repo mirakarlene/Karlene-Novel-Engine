@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
-using Kne.GraphicsPrototype.Adapter;
+using KNE.Rendering;
 using Xunit;
 
 namespace Kne.GraphicsPrototype.Tests;

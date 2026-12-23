@@ -46,7 +46,7 @@ public sealed class FullSceneTests
     private static string Signature(DrawingFrame frame) => JsonSerializer.Serialize(new
     {
         frame.Time, frame.Plan.Passes, frame.Plan.Textures,
-        list = frame.Commands.Select(d => new { d.Layer, d.Bounds, d.Clip, d.Opacity, d.Blend,
+        list = frame.Commands.Select(d => new { d.Layer, d.Bounds, d.Clip, d.Opacity, d.GroupOpacity, d.Blend,
             kind = d.Paint.GetType().Name, paint = (object)d.Paint })
     });
 
@@ -103,6 +103,29 @@ public sealed class FullSceneTests
                     Assert.Equal(sample.GetProperty("version").GetInt32(),frame.Id.Publication);
                     Assert.Equal(manifest.GetProperty("clientPixels")[0].GetInt32(),frame.Width);
                     Assert.Equal(manifest.GetProperty("clientPixels")[1].GetInt32(),frame.Height);
+                    // Independent WPF bounds, including the overflowing portion
+                    // of UniformToFill and the two different screen parents.
+                    foreach (var item in sample.GetProperty("layers").EnumerateArray())
+                    {
+                        var id = item.GetProperty("id").GetString();
+                        double[] rect = item.GetProperty("rect").Deserialize<double[]>()!;
+                        if (rect[2] == 0) continue;
+                        Rect actual;
+                        if (id is "BackgroundImage" or "CharacterImage")
+                            actual = frame.Commands.Single(c => c.Layer == (id == "BackgroundImage" ? "background" : "sprite")).Bounds;
+                        else if (id is "MainScriptScreenViewbox" or "ScriptScreenViewbox")
+                        {
+                            var prefix = id == "MainScriptScreenViewbox" ? "main:" : "overlay:";
+                            var panel = frame.Commands.First(c => c.Layer.StartsWith(prefix,StringComparison.Ordinal)).Bounds;
+                            double scale = rect[2]/1280;
+                            actual = new(panel.X-294*scale,panel.Y-76*scale,panel.Width/692*1280,panel.Height/568*720);
+                        }
+                        else continue;
+                        Assert.Equal(rect[0],actual.X,id == "CharacterImage" ? 6 : 3);
+                        Assert.Equal(rect[1],actual.Y,id == "CharacterImage" ? 6 : 3);
+                        Assert.Equal(rect[2],actual.Width,id == "CharacterImage" ? 6 : 3);
+                        Assert.Equal(rect[3],actual.Height,id == "CharacterImage" ? 6 : 3);
+                    }
                     var signature = Signature(frame);
                     if (width == 1280 && role == "record") expected.Add(signature);
                     else Assert.True(expected[index] == signature, $"{role} {width} {name}");
@@ -119,7 +142,7 @@ public sealed class FullSceneTests
                     {
                         var settings = frame.Commands.Where(x => x.Layer == name+":settings").ToArray();
                         Assert.Equal(2,settings.Length);
-                        Assert.All(settings,x => Assert.Equal(.4,x.Opacity));
+                        Assert.All(settings,x => Assert.Equal(.4,x.GroupOpacity));
                         Assert.Equal(name == "main",frame.Commands.IndexOf(settings[0]) <
                             frame.Commands.IndexOf(frame.Commands.First(x=>x.Layer=="dialogue")));
                     }
@@ -131,15 +154,6 @@ public sealed class FullSceneTests
                         Assert.True(fx.UsesTime);
                     }
                     else Assert.DoesNotContain(frame.Commands,d => d.Paint is ApplyProgram);
-                    if (version < 9)
-                    {
-                        // Compare geometry to independently measured WPF bounds.
-                        var actor = frame.Commands.Single(c => c.Layer == "sprite");
-                        var box = sample.GetProperty("layers").EnumerateArray()
-                            .Single(e => e.GetProperty("id").GetString()=="CharacterImage").GetProperty("rect");
-                        var actual = new[] { actor.Bounds.X,actor.Bounds.Y,actor.Bounds.Width,actor.Bounds.Height };
-                        for (int i=0;i<4;i++) Assert.Equal(box[i].GetDouble(),actual[i],6);
-                    }
                     if (version == 10)
                     {
                         Assert.True(surface.Content!.ReturnToMenu);

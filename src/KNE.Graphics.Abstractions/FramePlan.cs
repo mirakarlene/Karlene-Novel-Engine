@@ -31,8 +31,33 @@ public sealed class FramePlan
         ImmutableArray<TextureRequest> textures, ResourceTable resources) =>
         (Commands, Passes, Textures, this.resources) = (commands, passes, textures, resources);
 
-    public FramePlan WithCommands(ImmutableArray<Draw> commands) =>
-        commands == Commands ? this : Compose(commands, resources, Result.Format);
+    public FramePlan WithCommands(ImmutableArray<Draw> commands)
+    {
+        if (commands == Commands) return this;
+        if (commands.IsDefault || commands.Length != Commands.Length) return Compose(commands, resources, Result.Format);
+        // A pose can reuse the validated passes and resident texture requests.
+        // Fall back to complete validation for any new binding, label or filter.
+        for (int i = 0; i < commands.Length; i++)
+        {
+            ref readonly var next = ref commands.ItemRef(i);
+            ref readonly var old = ref Commands.ItemRef(i);
+            if (!ValidDraw(next)) throw new InvalidDataException($"Draw {i}: geometry or blend");
+            if (next.Blend != old.Blend) return Compose(commands, resources, Result.Format);
+            if (ReferenceEquals(next.Paint,old.Paint)) continue;
+            if (next.Paint is Image image && old.Paint is Image prior &&
+                image.Texture == prior.Texture && double.IsFinite(image.Angle)) continue;
+            if (next.Paint is Pattern pattern && old.Paint is Pattern && ValidPattern(pattern)) continue;
+            return Compose(commands, resources, Result.Format);
+        }
+        return new(commands,Passes,Textures,resources);
+    }
+
+    private static bool ValidDraw(in Draw draw) =>
+        Valid(draw.Bounds) && Valid(draw.Clip) && draw.Opacity is >=0 and <=1 &&
+        draw.GroupOpacity is >=0 and <=1 && Enum.IsDefined(draw.Blend) && !string.IsNullOrWhiteSpace(draw.Layer);
+
+    private static bool ValidPattern(Pattern pattern) => Enum.IsDefined(pattern.Kind) &&
+        double.IsFinite(pattern.Phase) && double.IsFinite(pattern.Amplitude);
 
     public static FramePlan Compose(ImmutableArray<Draw> commands, ResourceTable resources, ColorFormat format = default)
     {
@@ -84,8 +109,7 @@ public sealed class FramePlan
             for (int j = 0; j < pass.Count; j++,cursor++)
             {
                 var draw = commands[cursor];
-                if (!Valid(draw.Bounds) || !Valid(draw.Clip) || !double.IsFinite(draw.Opacity) ||
-                    draw.Opacity is <0 or >1 || !Enum.IsDefined(draw.Blend) || string.IsNullOrWhiteSpace(draw.Layer))
+                if (!ValidDraw(draw))
                     throw new InvalidDataException($"Draw {cursor}: geometry or blend");
                 switch (draw.Paint)
                 {
@@ -107,7 +131,8 @@ public sealed class FramePlan
                                 p.Values.IsDefaultOrEmpty || p.Values.Any(v => !double.IsFinite(v)))
                                 throw new InvalidDataException($"Draw {cursor}: uniform");
                         break;
-                    case Image image:
+                    case Pattern pattern when ValidPattern(pattern): break;
+                    case Image image when double.IsFinite(image.Angle):
                         Require(image.Texture);
                         break;
                     case Text text when text.Value != null && !text.Spans.IsDefault &&
