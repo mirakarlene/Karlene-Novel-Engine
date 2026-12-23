@@ -32,7 +32,7 @@ internal sealed class RecoveryWindow : IFrameOutput
     internal Action<RecoveryWindow>? Verified { get; init; }
 
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
-        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true, bool controls = true, GpuSamples? timing = null)
+        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true, bool controls = true, GpuSamples? timing = null, VulkanDeviceSlot? slot = null)
     {
         this.diagnostic = diagnostic;
         Api = api;
@@ -48,7 +48,7 @@ internal sealed class RecoveryWindow : IFrameOutput
             var size = Size(View);
             layer = new(typography, (_, _) => labels++) { Faults = plan };
             var request = new SurfaceRequest(size.W, size.H, Validation: plan.Validation, Readback: true);
-            gpu = vk ? new VulkanOutput(window, request, plan, layer) { Timing = timing }
+            gpu = vk ? new VulkanOutput(window, request, plan, layer, slot) { Timing = timing }
                 : new GlOutput(window, request, plan, layer) { Timing = timing };
             gpu.Initialize(assets, ControlShaders.For(vk ? shaders : null, controls));
             gpu.Capture = data => Pixels = data;
@@ -190,6 +190,13 @@ internal sealed class RecoveryWindow : IFrameOutput
     {
         window.Restore();
         return Metrics();
+    }
+
+    // Only the owner can opt in after a successful session. Recovery and
+    // failed construction always use ordinary disposal, including simulated loss.
+    internal void ReuseOnClose()
+    {
+        if (!closed && Last != null && gpu is VulkanOutput output) output.ReuseOnClose = true;
     }
 
     public void Dispose()

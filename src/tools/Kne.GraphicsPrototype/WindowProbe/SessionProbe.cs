@@ -53,11 +53,12 @@ internal static unsafe partial class SceneProbe
         var replay = new SceneSession();
         var choice = mode switch { "vk" => OutputMode.Vulkan, "gl" => OutputMode.OpenGL, _ => OutputMode.Auto };
         bool diagnostic = mode != "auto";
-        SurfaceHost Open(SceneSession stream, OutputMode route, Queue<string> failures)
+        using var previewDevice = new VulkanDeviceSlot();
+        SurfaceHost Open(SceneSession stream, OutputMode route, Queue<string> failures, VulkanDeviceSlot? slot = null)
         {
             var buffer = new CaptureBuffer();
             var host = new SurfaceHost(stream, route, (api, token) => new RecoveryWindow(api,
-                new(token, failures, api, log, buffer, true), typography, shaders, assets, 1280, 720, diagnostic));
+                new(token, failures, api, log, buffer, true), typography, shaders, assets, 1280, 720, diagnostic, slot: slot));
             try { host.Open([]); return host; }
             catch { host.Dispose(); throw; }
         }
@@ -66,7 +67,7 @@ internal static unsafe partial class SceneProbe
         using var game = Open(player, choice, faults);
         var first = mode is "gl" or "reserve" ? OutputMode.OpenGL : OutputMode.Vulkan;
         CheckProbe(game.Active!.Api == first && faults.Count == 0, "Wrong initial API");
-        using var draft = Open(preview, first, new());
+        using var draft = Open(preview, first, new(), previewDevice);
         CheckProbe(log.Created["window"] - log.Released.GetValueOrDefault("window") == 2, "Two windows");
         protocol.WriteLine("ready");
         long g = game.BeginSession(), p = draft.BeginSession(), r = replay.BeginSession();
@@ -179,11 +180,20 @@ internal static unsafe partial class SceneProbe
         var waiting = new TaskCompletionSource<RuntimeSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         var late = preview.ConfirmAsync(p, 4, small, _ => waiting.Task);
         preview.BeginSession();
+        ((RecoveryWindow)draft.Active!).ReuseOnClose();
         draft.RequestClose();
         draft.Dispose();
         waiting.SetResult(player.Current!.Snapshot);
         CheckProbe(late.GetAwaiter().GetResult() == null && preview.Current == null, "Late preview reply");
         CheckProbe(game.Paint(theme, resources) && player.Current!.ReturnToMenu, "Player stopped with preview");
+        // Recreate the preview window from the confirmed recording without a
+        // new worker call. The still-live player cannot lend us its device.
+        int devices = log.Created.GetValueOrDefault("device");
+        using (var reopened = Open(replay, first, new(), previewDevice))
+        {
+            CheckProbe(reopened.Paint(theme, resources) && replay.Current!.ReturnToMenu &&
+                log.Created.GetValueOrDefault("device") == devices, "preview device churn");
+        }
         game.Dispose();
         CheckProbe(log.Balanced && faults.Count == 0, "Outstanding device resources");
         File.WriteAllText(Path.Combine(folder, "input.json"), JsonSerializer.Serialize(inputs));

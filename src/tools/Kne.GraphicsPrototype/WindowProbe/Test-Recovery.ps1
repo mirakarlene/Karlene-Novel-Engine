@@ -3,9 +3,9 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [switch]$Isolated, [switch]$Clients, [int[]]$Adapters = @(0), [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [switch]$Isolated, [switch]$Clients, [switch]$Reopen, [int[]]$Adapters = @(0), [string]$SdkBin = "$env:VULKAN_SDK/Bin")
 $ErrorActionPreference = 'Stop'
-if (@(@($Memory,$ResizePairs,$Isolated,$Clients) | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one measurement suite' }
+if (@(@($Memory,$ResizePairs,$Isolated,$Clients,$Reopen) | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one measurement suite' }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
@@ -16,7 +16,7 @@ $probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dl
 # Only code 2 with matching attempt history is an expected rejection.
 function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
     $id = "$mode-$scenario$suffix"
-    $long = $scenario -in 'paired','restart','surfaces','devices','exact','bounded'
+    $long = $scenario -in 'paired','restart','surfaces','devices','exact','bounded','fresh','reopen'
     $measured = $long -or $scenario -eq 'stress'
     $limit = if ($long) { 300000 } else { 90000 }
     $info = [Diagnostics.ProcessStartInfo]::new((Get-Command dotnet).Source)
@@ -67,7 +67,7 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     if ($scenario -eq 'normal' -and !$log.Contains('movement=60 exact')) { throw "$id missing movement check" }
     $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
     $selected = ($report.results | Select-Object -Last 1).Api
-    $sessions = if ($long) { 90 } elseif ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
+    $sessions = if ($long) { 90 } elseif ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($scenario -in 'reopen-checked','reopen-loss') { 3 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
     if ($order -ne $actual -or !$report.Balanced -or $report.faults -ne 0 -or
         $report.sessions -ne $sessions -or $report.reads -ne 2*$sessions -or
         (!$expected -and ($report.cycles -ne $sessions -or $selected.Substring(0,1) -ne $order.Substring($order.Length-1)))) {
@@ -83,7 +83,8 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     if ($long) {
         $devices = [int]$report.Created.device + [int]$report.Created.context
         if ($scenario -eq 'paired' -and $report.Created.window -ne 2) { throw "$id missing second window" }
-        if ($devices -ne $order.Length -or $log -notmatch 'cycles=90 balanced=True' -or
+        $expectedDevices = if ($scenario -eq 'reopen') { 1 } else { $order.Length }
+        if ($devices -ne $expectedDevices -or $log -notmatch 'cycles=90 balanced=True' -or
             ($scenario -in 'surfaces','exact' -and @($report.attempts | Where-Object Stage -eq 'rebuild-Outdated').Count -ne 180)) {
             throw "$id unexpected device lifetime"
         }
@@ -95,6 +96,13 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
 
 $suffix = ''
 $results = & {
+    if ($Reopen) {
+        Test-Case vk reopen-checked VVV
+        Test-Case vk reopen-loss VVVV
+        Test-Case vk fresh ('V'*90)
+        Test-Case vk reopen ('V'*90)
+        return
+    }
     if ($Clients) {
         # Pin the physical device only for diagnostics. Keep automatic
         # selection and the GL driver's adapter policy in the other runs.

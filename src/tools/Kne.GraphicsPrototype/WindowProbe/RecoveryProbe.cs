@@ -55,14 +55,17 @@ internal static unsafe partial class SceneProbe
             displays = SdlVideo.Displays;
             bool resizeSeries = scenario is "surfaces" or "exact";
             bool reuse = scenario is "restart" or "paired" or "bounded" || resizeSeries;
-            bool measure = reuse || scenario is "devices" or "stress";
-            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "paired" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
+            bool validateSlot = scenario is "reopen-checked" or "reopen-loss";
+            bool reopen = validateSlot || scenario is "fresh" or "reopen";
+            using var slot = validateSlot || scenario == "reopen" ? new VulkanDeviceSlot() : null;
+            bool measure = reuse || scenario is "fresh" or "reopen" or "devices" or "stress";
+            int total = scenario switch { "fresh" or "reopen" => 90, "reopen-checked" or "reopen-loss" => 3, "cycles" => 10, "stress" => 30, "restart" or "paired" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
             // The font collection lives with the host, not with a device or
             // process. Even a failed replacement cannot dispose borrowed glyphs.
             using var retainedText = reuse ? new SceneTypography(folder) : null;
             var stream = new SceneSession();
             IFrameOutput Create(OutputMode api, CancellationToken token, SceneTypography typography) =>
-                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact") { AdapterIndex = adapter }, typography, shaders, assets, 1280, 720);
+                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact") { AdapterIndex = adapter }, typography, shaders, assets, 1280, 720, slot: slot);
             using var retained = reuse ? new SurfaceHost(stream, mode, (api, token) => Create(api, token, retainedText!)) : null;
             retained?.Open([]);
             using var companion = scenario == "paired"
@@ -113,6 +116,12 @@ internal static unsafe partial class SceneProbe
                         companion.Elapsed = owner.Elapsed;
                         companion.Paint(theme,resources);
                         RequirePixels(before,((RecoveryWindow)companion.Active!).Pixels!);
+                    }
+                    else if (scenario == "reopen-loss" && i == 2)
+                    {
+                        faults.Enqueue("Vulkan/submitted");
+                        owner.Paint(theme, resources);
+                        CheckProbe(Current().Last!.Id.Surface != firstSurface, "lost device returned to slot");
                     }
                     else if (scenario == "bounded")
                     {
@@ -189,11 +198,11 @@ internal static unsafe partial class SceneProbe
                             owner.Paint(theme, resources);
                         }
                     }
-                    else if (!reuse && scenario != "normal" && !scenario.StartsWith("start-"))
+                    else if (!reuse && !reopen && scenario != "normal" && !scenario.StartsWith("start-"))
                         throw new ArgumentException("Unknown recovery test");
 
                     var active = Current();
-                    if (!reuse && scenario != "windows" && scenario != "normal" && !scenario.StartsWith("start-"))
+                    if (!reuse && !reopen && scenario != "windows" && scenario != "normal" && !scenario.StartsWith("start-"))
                         CheckProbe(active.Last!.Id.Surface != firstSurface, "No new surface");
                     CheckProbe(!stale.TryPresent(old) && ReferenceEquals(snapshot, session.Current) &&
                         active.Last!.Id.Publication == 2 && active.Last.Time == owner.Elapsed &&
@@ -202,6 +211,7 @@ internal static unsafe partial class SceneProbe
                     if (i == 1) Save(folder, "restored", active.Pixels!);
                     results.Add(new { cycle = i, active.Api, firstSurface, frame = active.Last!.Id, active.View, active.Last.Time });
                     if (scenario == "normal") VerifyMovement(active);
+                    if (slot != null && i < total) active.ReuseOnClose();
                     // Last live sample and post-close sample are distinct.
                     if (reuse && i == total) Measure(i);
                 }
@@ -218,7 +228,14 @@ internal static unsafe partial class SceneProbe
                         owner.Dispose();
                     }
                 }
-                CheckProbe((reuse && i < total || log.Balanced) && faults.Count == 0, "Unreleased resource or unconsumed fault");
+                if (reopen)
+                {
+                    int extra = scenario == "reopen-loss" && i >= 2 ? 1 : 0;
+                    CheckProbe(log.Created["window"] == i + extra && log.Created["surface"] == i + extra &&
+                        log.Created["chain"] == i + extra && log.Created["device"] == (slot == null ? i : 1 + extra),
+                        "unexpected window or device reuse");
+                }
+                CheckProbe(((reuse || slot != null) && i < total || log.Balanced) && faults.Count == 0, "Unreleased resource or unconsumed fault");
                 cycles++;
                 if (adapter != null || scenario == "paired" || cycles is 1 or 5 or 10 or 20 or 30 or 60 or 90) Measure(cycles);
             }

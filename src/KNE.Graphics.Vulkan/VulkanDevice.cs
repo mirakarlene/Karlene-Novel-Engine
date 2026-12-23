@@ -11,8 +11,9 @@ namespace KNE.Graphics.Vulkan;
 // WSI needs a temporary surface before the presentation queue can be selected.
 internal unsafe sealed class VulkanDevice : IDisposable
 {
-    private readonly FaultPlan? plan;
-    private readonly KNE.Graphics.Abstractions.IExplicitWindow window;
+    private FaultPlan? plan;
+    private readonly AllocationLog? deviceLog;
+    private KNE.Graphics.Abstractions.IExplicitWindow? window;
     internal string Adapter { get; private set; } = "unselected";
     internal bool flexible;
     internal uint timestampBits;
@@ -31,6 +32,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
     internal VulkanDevice(KNE.Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request, FaultPlan? plan)
     {
         this.window = window;
+        deviceLog = plan?.Log;
         float white = request.White;
         bool validation = request.Validation;
         try
@@ -100,15 +102,40 @@ internal unsafe sealed class VulkanDevice : IDisposable
         catch { Dispose(); throw; }
     }
 
-    internal void ReplaceSurface()
+    private void DestroySurface()
     {
         if (surface.Handle != 0)
         {
-            window.DestroySurface(instance.Handle, surface.Handle);
+            window!.DestroySurface(instance.Handle, surface.Handle);
             plan?.Log.Remove("surface");
             surface = default;
         }
-        surface = new(window.CreateSurface(instance.Handle));
+    }
+
+    internal void Detach()
+    {
+        DestroySurface();
+        window = null;
+        plan = null;
+    }
+
+    internal bool Attach(KNE.Graphics.Abstractions.IExplicitWindow target, FaultPlan? next)
+    {
+        window = target;
+        plan = next;
+        plan?.Step("surface");
+        ReplaceSurface();
+        // Presentation support belongs to a surface/queue pair, even on
+        // the same adapter. A different monitor may need a new selection.
+        Check(wsi!.GetPhysicalDeviceSurfaceSupport(physical, presentFamily, surface, out var supported), "present family");
+        if (plan != null) plan.Adapter = Adapter;
+        return supported;
+    }
+
+    internal void ReplaceSurface()
+    {
+        DestroySurface();
+        surface = new(window!.CreateSurface(instance.Handle));
         plan?.Log.Add("surface");
     }
 
@@ -238,14 +265,10 @@ internal unsafe sealed class VulkanDevice : IDisposable
         {
             swap?.Dispose();
             vk.DestroyDevice(device, null);
-            plan?.Log.Remove("queues", family == presentFamily ? 1 : 2);
-            plan?.Log.Remove("device");
+            deviceLog?.Remove("queues", family == presentFamily ? 1 : 2);
+            deviceLog?.Remove("device");
         }
-        if (surface.Handle != 0)
-        {
-            window.DestroySurface(instance.Handle, surface.Handle);
-            plan?.Log.Remove("surface");
-        }
+        DestroySurface();
         wsi?.Dispose();
         if (instance.Handle != 0) vk.DestroyInstance(instance, null);
         vk.Dispose();

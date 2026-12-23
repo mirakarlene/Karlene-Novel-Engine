@@ -15,6 +15,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private readonly SurfaceRequest request;
     public DeviceResources Resources { get; }
     private readonly VulkanDevice driver;
+    private readonly VulkanDeviceSlot? slot;
+    private readonly Type platform;
+    internal bool ReuseOnClose { private get; set; }
     private bool disposed;
     private Extent2D extent;
     private Vk vk => driver.vk;
@@ -41,7 +44,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     public SurfaceInfo Info { get; private set; } = null!;
 
     internal VulkanOutput(KNE.Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request,
-        FaultPlan? plan = null, SkiaLayer? layer = null)
+        FaultPlan? plan = null, SkiaLayer? layer = null, VulkanDeviceSlot? slot = null)
     {
         request.Validate();
         if (request.Samples != 0) throw new NotSupportedException("Single sample only");
@@ -50,7 +53,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         this.plan = plan;
         Layer = layer;
         whiteLevel = request.White;
-        driver = new(window, request, plan);
+        this.slot = slot;
+        platform = window.GetType();
+        driver = slot?.Open(window, request, plan) ?? new(window, request, plan);
         try
         {
             Sample("device");
@@ -257,16 +262,20 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         if (disposed) return;
         if (owner != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Vulkan owner thread");
         disposed = true;
+        bool reusable = false;
         if (device.Handle != 0)
         {
-            if (deviceLost || vk.DeviceWaitIdle(device) == Result.ErrorDeviceLost) bridge?.Abandon();
+            var status = deviceLost ? Result.ErrorDeviceLost : vk.DeviceWaitIdle(device);
+            if (status == Result.ErrorDeviceLost) bridge?.Abandon();
+            reusable = ReuseOnClose && status == Result.Success;
             ReleaseScene();
             sample?.Dispose();
             if (acquired.Handle != 0) vk.DestroyFence(device, acquired, null);
             if (pool.Handle != 0) vk.DestroyCommandPool(device, pool, null);
             if (chain.Handle != 0) { swap!.DestroySwapchain(device, chain, null); plan?.Log.Remove("chain"); }
         }
-        driver.Dispose();
+        if (reusable && slot != null) slot.Return(driver, platform, request, plan);
+        else driver.Dispose();
         Sample("retired");
     }
 }
