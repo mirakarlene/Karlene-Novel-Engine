@@ -1,0 +1,10 @@
+C-dialogue pixels=921600 different=216 max=1 above1=0 firstMax=172,480
+C-effect pixels=921600 different=200 max=1 above1=0 firstMax=172,480
+C-menu pixels=921600 different=0 max=0 above1=0 firstMax=0,0
+Cmotion-dialogue pixels=921600 different=216 max=1 above1=0 firstMax=172,480
+Cmotion-effect pixels=921600 different=169 max=1 above1=0 firstMax=172,480
+Cmotion-motion pixels=921600 different=171 max=1 above1=0 firstMax=172,480
+Cmotion-menu pixels=921600 different=0 max=0 above1=0 firstMax=0,0
+projected-C-effect pixels=862730 different=1209 max=1 above1=0 firstMax=1075,455
+projected-Cmotion-effect pixels=862730 different=1621 max=1 above1=0 firstMax=729,16
+projected-Cmotion-motion pixels=862730 different=1810 max=1 above1=0 firstMax=982,1
