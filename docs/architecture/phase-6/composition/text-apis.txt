@@ -1,0 +1,4 @@
+dialogue pixels=921600 different=108 max=1 above1=0 firstMax=175,480
+controls pixels=921600 different=0 max=0 above1=0 firstMax=0,0
+typography pixels=921600 different=19 max=1 above1=0 firstMax=349,78
+projected pixels=862730 different=274 max=1 above1=0 firstMax=1080,457
