@@ -104,6 +104,7 @@ internal sealed partial class SkiaLayer
             foreach (var filter in filters)
             {
                 using var input = source.Snapshot();
+                Faults?.Step("apply");
                 programs.Filter(destination.Canvas,input,filter,frame.Time,area);
                 (source,destination) = (destination,source);
             }

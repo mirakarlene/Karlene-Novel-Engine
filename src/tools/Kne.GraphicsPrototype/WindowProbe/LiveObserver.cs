@@ -29,7 +29,7 @@ internal static unsafe partial class SceneProbe
             do { Pump(); Thread.Sleep(10); } while (Now() < until);
         }
 
-        public void Finish(long request, long received, long prepared, long returned)
+        public double Finish(long request, long received, long prepared, long returned)
         {
             Settle();
             File.WriteAllText(Path.Combine(folder, "observer.stop"), "");
@@ -56,6 +56,7 @@ internal static unsafe partial class SceneProbe
                 paintMs = (returned - prepared) / 10000d,
                 visibleMs = (visible - request) / 10000d
             }));
+            return (visible-request)/10000d;
         }
 
         public void Dispose()

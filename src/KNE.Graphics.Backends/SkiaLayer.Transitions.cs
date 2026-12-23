@@ -153,6 +153,7 @@ internal sealed partial class SkiaLayer
             Prepare(mix.Front?.Picture);
             canvas.ClipRect(SKRect.Create(1280,720));
             canvas.Scale(1280f/w,720f/h);
+            Faults?.Step("transition");
             Composite(canvas,mix);
             foreach (var key in frames.Keys.ToArray()) ReleaseChild(key);
         }

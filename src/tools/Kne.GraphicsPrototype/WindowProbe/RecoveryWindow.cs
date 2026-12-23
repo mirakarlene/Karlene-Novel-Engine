@@ -14,6 +14,9 @@ internal sealed class RecoveryWindow : IFrameOutput
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
     private int labels;
+    private IReadOnlyDictionary<Asset,EffectKernel>? kernels;
+    internal int Uploads => gpu!.Resources.Stats.Uploads;
+    internal int Frozen => gpu!.Resources.Pictures.Frames.Count;
     private bool closed;
     private readonly bool diagnostic;
     public OutputMode Api { get; }
@@ -23,9 +26,10 @@ internal sealed class RecoveryWindow : IFrameOutput
     internal DrawingFrame? Last { get; private set; }
     internal int Draws { get; private set; }
     internal SdlWindow Handle => window;
+    internal Action<RecoveryWindow>? Verified { get; init; }
 
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
-        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true)
+        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true, bool controls = true)
     {
         this.diagnostic = diagnostic;
         Api = api;
@@ -39,10 +43,10 @@ internal sealed class RecoveryWindow : IFrameOutput
             plan.Log.Add("window");
             View = Metrics();
             var size = Size(View);
-            layer = new(typography, (_, _) => labels++);
+            layer = new(typography, (_, _) => labels++) { Faults = plan };
             var request = new SurfaceRequest(size.W, size.H, Validation: plan.Validation, Readback: true);
             gpu = vk ? new VulkanOutput(window, request, plan, layer) : new GlOutput(window, request, plan, layer);
-            gpu.Initialize(assets, ControlShaders.For(vk ? shaders : null, true));
+            gpu.Initialize(assets, ControlShaders.For(vk ? shaders : null, controls));
             gpu.Capture = data => Pixels = data;
         }
         catch (Exception ex)
@@ -92,15 +96,37 @@ internal sealed class RecoveryWindow : IFrameOutput
                 if (Pixels[(y * w + x) * 4 + 2] > 170) bright++;
         if (bright < 100) throw new OutputFault("text", "No visible glyphs");
         plan.Step("ready");
+        Verified?.Invoke(this);
         // Only the readiness test requires pixels in a live window.
         if (!diagnostic) { gpu!.Capture = null; Pixels = null; }
+    }
+
+    internal void CheckCompilation(EffectKernel kernel)
+    {
+        try
+        {
+            layer!.Effects.Publish([kernel with { Code = "broken" }],Api==OutputMode.Vulkan,default,()=>true);
+            throw new InvalidOperationException("Bad SkSL accepted");
+        }
+        catch (InvalidDataException ex) when (ex.Message.Contains(kernel.Origin)) { }
     }
 
     public void ReleaseTransition(long surface) => gpu?.ReleaseTransition(surface);
 
     public void Present(DrawingFrame frame)
     {
-        try { DrawFrame(frame); }
+        try
+        {
+            // Publish before acquire, including on a fresh output after
+            // recovery. Invalid project data never consumes a device retry.
+            if (!ReferenceEquals(kernels,frame.Plan.Kernels))
+            {
+                layer!.Effects.Publish([..frame.Plan.Kernels.Values],Api==OutputMode.Vulkan,
+                    frame.Plan.Result.Format,()=>true);
+                kernels = frame.Plan.Kernels;
+            }
+            DrawFrame(frame);
+        }
         catch (OutputFault error) { plan.Failed(error); throw; }
     }
 

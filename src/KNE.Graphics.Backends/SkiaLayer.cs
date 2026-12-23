@@ -20,6 +20,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
+    internal FaultPlan? Faults { get; init; }
     internal EffectLibrary Effects { get; } = new();
 
     public int Split(DrawingFrame frame, int end)
@@ -44,6 +45,9 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
         canvas.Save();
         try
         {
+            // Exercise failures while the surface is borrowed. Always run
+            // the same restore/submit path as a real failed draw.
+            Faults?.Step("borrow");
             var p = frame.Projection;
             canvas.Translate((float)p.Left, (float)p.Top);
             canvas.Scale((float)p.ScaleX, (float)p.ScaleY);

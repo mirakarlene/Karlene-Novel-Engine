@@ -25,14 +25,8 @@ internal static partial class PresentationTransport
         return source with { Visuals = scene with { Background = Image(scene.Background), Character = Image(scene.Character) } };
     }
 
-    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token)
+    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token, bool full = false)
     {
-        using var game = new CompatibilityProject("C");
-        using var draft = new CompatibilityProject("C");
-        var project = await game.LoadAsync();
-        var copy = await draft.LoadAsync();
-        Assert.NotEqual(game.Root, draft.Root);
-        var original = File.ReadAllText(copy.MainScenePath);
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
             root = root.Parent ?? throw new DirectoryNotFoundException("KNE.Tests checkout");
@@ -43,8 +37,11 @@ internal static partial class PresentationTransport
         {
             WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { probe, "sessions", mode, directory, output }
+            ArgumentList = { probe, full ? "live" : "sessions", mode, directory, output }
         };
+
+        if (full) info.ArgumentList.Add(Path.GetFullPath(Path.Combine(root.FullName,
+            "../../docs/architecture/phase-6/references/1280")));
 
         // Native validation output bypasses Console.SetOut. Keep it off
         // the command pipe and check the log after the child has exited.
@@ -52,7 +49,7 @@ internal static partial class PresentationTransport
         info.Environment["VK_LAYER_LOG_FILENAME"] = validation;
 
         // C is a verified fixture with no extensions. Do not select or start
-        // either session until both native windows have passed their controls.
+        // either session until all native windows have passed their controls.
         var route = RoleShell<Process>.Select(PluginRole.Player, [], null, () => Process.Start(info)!);
         using var client = route.Factory;
         // Explicit ownership also covers cancellation and early client exit.
@@ -66,26 +63,64 @@ internal static partial class PresentationTransport
         try
         {
             Assert.Equal(PluginShell.Portable, route.Shell);
-            await Expect(client, "ready", errors, token);
-            await using var workers = PlayerComposition.CreateSessions();
-            await using var owner = workers.Create(new(project, _ => { }), token);
-            var worker = Assert.IsType<ProcessGameSession>(owner.Session);
-            var player = worker.AsRuntimeSession();
-            // The local path is limited to the trusted copy of C. No visual
-            // client receives a project path or starts another Lua worker.
-            await using var preview = new LuaRuntime(copy, _ => { }, interactive: true, preview: true,
-                pluginsEnabled: false).AsRuntimeSession();
-            foreach (string request in new[] { "start", "advance", "advance" })
+            // Only a typed bootstrap failure may select WPF. Once ready,
+            // a renderer failure must never start another game session.
+            var status = await responses.ReadLineAsync(token);
+            if (full && status=="unavailable")
             {
-                await Expect(client, request, errors, token);
-                SessionCommand command = request == "start" ? new SessionCommand.Start() : new SessionCommand.Advance();
-                await player.ExecuteAsync(command, token);
-                commands++;
-                child ??= Process.GetProcessById(Assert.IsType<int>(worker.WorkerProcessId));
-                Assert.Equal(child.Id, worker.WorkerProcessId);
-                await preview.ExecuteAsync(command, token);
-                var pair = new { player = SceneCopy(player.Snapshot, game.Root), preview = SceneCopy(preview.Snapshot, draft.Root) };
-                await requests.WriteLineAsync(JsonSerializer.Serialize(pair).AsMemory(), token);
+                Assert.True(mode is "auto" or "reserve" or "both");
+                var fallback = RoleShell<PlayerWindowFactory>.Select(PluginRole.Player,[],static ()=>new());
+                Assert.Equal(PluginShell.LegacyWpf,fallback.Shell);
+                Assert.NotNull(fallback.Factory);
+            }
+            else Assert.True(status=="ready",status ?? await errors.WaitAsync(token));
+            if (full && status=="ready")
+            {
+                await Phase6.FrameSessionTests.PlayAsync(token,
+                    version => Expect(client,version switch
+                    {
+                        1 => "start", 4 => "choose 2", 7 => "advance+save", 8 => "load", _ => "advance"
+                    },errors,token),
+                    async (version,player,preview) =>
+                    {
+                        commands++;
+                        // A frozen local frame has its own unsaved source and
+                        // never joins the player's advance/restore sequence.
+                        var frame = version == 1 ? await LocalFrameAsync(token) : null;
+                        var json = JsonSerializer.Serialize(new { version,player,preview,frame });
+                        await requests.WriteLineAsync(json.AsMemory(),token);
+                    });
+                workerExited = true; // PlayAsync joins the one verified PID.
+            }
+            else if (!full)
+            {
+                using var game = new CompatibilityProject("C");
+                using var draft = new CompatibilityProject("C");
+                var project = await game.LoadAsync();
+                var copy = await draft.LoadAsync();
+                Assert.NotEqual(game.Root, draft.Root);
+                var original = File.ReadAllText(copy.MainScenePath);
+                await using var workers = PlayerComposition.CreateSessions();
+                await using var owner = workers.Create(new(project, _ => { }), token);
+                var worker = Assert.IsType<ProcessGameSession>(owner.Session);
+                var player = worker.AsRuntimeSession();
+                // The local path is limited to the trusted copy of C. No visual
+                // client receives a project path or starts another Lua worker.
+                await using var preview = new LuaRuntime(copy, _ => { }, interactive: true, preview: true,
+                    pluginsEnabled: false).AsRuntimeSession();
+                foreach (string request in new[] { "start", "advance", "advance" })
+                {
+                    await Expect(client, request, errors, token);
+                    SessionCommand command = request == "start" ? new SessionCommand.Start() : new SessionCommand.Advance();
+                    await player.ExecuteAsync(command, token);
+                    commands++;
+                    child ??= Process.GetProcessById(Assert.IsType<int>(worker.WorkerProcessId));
+                    Assert.Equal(child.Id, worker.WorkerProcessId);
+                    await preview.ExecuteAsync(command, token);
+                    var pair = new { player = SceneCopy(player.Snapshot, game.Root), preview = SceneCopy(preview.Snapshot, draft.Root) };
+                    await requests.WriteLineAsync(JsonSerializer.Serialize(pair).AsMemory(), token);
+                }
+                Assert.Equal(original, File.ReadAllText(copy.MainScenePath));
             }
             await Expect(client, "done", errors, token);
             requests.Close();
@@ -99,7 +134,6 @@ internal static partial class PresentationTransport
                 Assert.StartsWith("Validation Layer Info - Logging validation error", line);
                 Assert.Contains(Path.GetFileName(validation), line);
             }
-            Assert.Equal(original, File.ReadAllText(copy.MainScenePath));
             if (mode != "gl")
             {
                 string log = File.ReadAllText(validation);
@@ -123,8 +157,26 @@ internal static partial class PresentationTransport
         }
         File.WriteAllText(Path.Combine(output, "transport.json"), JsonSerializer.Serialize(new
         {
-            commands, workerCount = child == null ? 0 : 1,
-            workerExited, preview = "local", clientExited = client.HasExited
+            commands, workerCount = workerExited ? 1 : 0,
+            workerExited, preview = workerExited ? "local" : null, clientExited = client.HasExited
         }));
+    }
+
+    internal static async Task<RuntimeSnapshot> LocalFrameAsync(CancellationToken token)
+    {
+        using var draft = new CompatibilityProject("D");
+        var project = await draft.LoadAsync();
+        string original = File.ReadAllText(project.MainScenePath);
+        var graph = VisualScript.Parse(original.Replace("\"Строка 101\"","\"Черновик 101\""));
+        var source = new EditorPreviewSource(project.MainScenePath,graph.Compile(editorPreview:true),StepCommands:false);
+        await using var frame = new LuaRuntime(project,_=>{},interactive:true,preview:true,
+            editorSource:source,pluginsEnabled:false).AsRuntimeSession();
+        await frame.ExecuteAsync(new SessionCommand.Start(),token);
+        await frame.ExecuteAsync(new SessionCommand.Choose(2),token);
+        var result = SceneCopy(frame.Snapshot,draft.Root);
+        Assert.Equal("Черновик 101",result.Story.Text);
+        Assert.Equal("line101",result.Story.Identity?.BlockId);
+        Assert.Equal(original,File.ReadAllText(project.MainScenePath));
+        return result;
     }
 }

@@ -20,6 +20,24 @@ public sealed class FrameSessionTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         CancellationToken token = timeout.Token;
+        var pairs = new List<object>();
+        await PlayAsync(token, null, (version,a,b) =>
+        {
+            pairs.Add(new { version, player = a, preview = b });
+            return Task.CompletedTask;
+        });
+        if (Environment.GetEnvironmentVariable("KNE_FRAME_CAPTURE") is { Length: >0 } directory)
+        {
+            using var output = new FileStream(Path.Combine(directory, "sessions.json"), FileMode.CreateNew);
+            JsonSerializer.Serialize(output,pairs);
+        }
+    }
+
+    // Only the transport advances the game. A GPU retry has no command
+    // path back to Lua, the slot store, plugins or the persistent state.
+    internal static async Task PlayAsync(CancellationToken token, Func<int,Task>? request,
+        Func<int,RuntimeSnapshot,RuntimeSnapshot,Task> publish)
+    {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
             root = root.Parent ?? throw new DirectoryNotFoundException("KNE.Tests checkout");
@@ -42,17 +60,18 @@ public sealed class FrameSessionTests
         using var draft = new CompatibilityProject("C");
         var project = await Prepare(game);
         var local = await Prepare(draft);
-        var pairs = new List<object>();
-        using var child = await Run();
-        await child.WaitForExitAsync(token);
-
-        if (Environment.GetEnvironmentVariable("KNE_FRAME_CAPTURE") is { Length: >0 } directory)
+        var store = new SlotStore<SessionCheckpoint>(game.Root,new GameSaveStore(game.Root).DirectoryPath,SlotCodec.Portable);
+        Process? child = null;
+        try { await Run(); }
+        finally
         {
-            using var output = new FileStream(Path.Combine(directory, "sessions.json"), FileMode.CreateNew);
-            JsonSerializer.Serialize(output, pairs);
+            if (child != null)
+            {
+                using (child) await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            }
         }
 
-        async Task<Process> Run()
+        async Task Run()
         {
             await using var workers = PlayerComposition.CreateSessions();
             await using var owner = workers.Create(new(project, _ => { }), token);
@@ -60,13 +79,13 @@ public sealed class FrameSessionTests
             var player = worker.AsRuntimeSession();
             await using var preview = new LuaRuntime(local, _ => { }, interactive: true, preview: true,
                 pluginsEnabled: false).AsRuntimeSession();
-            SessionCheckpoint? saved = null, localSave = null;
-            int? pid = null;
+            SessionCheckpoint? localSave = null;
             for (int version = 1; version <= 10; version++)
             {
+                if (request != null) await request(version);
                 if (version == 8)
                 {
-                    await player.RestoreAsync(saved!, token);
+                    await player.RestoreAsync(await store.LoadAsync("play"), token);
                     await preview.RestoreAsync(localSave!, token);
                 }
                 else
@@ -80,8 +99,8 @@ public sealed class FrameSessionTests
                     await player.ExecuteAsync(command, token);
                     await preview.ExecuteAsync(command, token);
                 }
-                pid ??= Assert.IsType<int>(worker.WorkerProcessId);
-                Assert.Equal(pid, worker.WorkerProcessId);
+                child ??= Process.GetProcessById(Assert.IsType<int>(worker.WorkerProcessId));
+                Assert.Equal(child.Id,worker.WorkerProcessId);
                 var a = SceneCopy(player.Snapshot, game.Root);
                 var b = SceneCopy(preview.Snapshot, draft.Root);
                 Assert.Equal(a.Story.Text, b.Story.Text);
@@ -90,14 +109,29 @@ public sealed class FrameSessionTests
                 Assert.Equal(a.Visuals.Shaders.ToArray(), b.Visuals.Shaders.ToArray());
                 if (version == 7)
                 {
-                    saved = await player.GetCheckpointAsync(token);
+                    var checkpoint = await player.GetCheckpointAsync(token);
+                    await store.SaveAsync("play",checkpoint,token);
+                    if (request != null)
+                    {
+                        // Fail a staged replacement on Windows. The next
+                        // publication must load the original slot, once.
+                        string file = store.SlotPath("play");
+                        var before = File.ReadAllBytes(file);
+                        using (File.OpenRead(file))
+                        {
+                            var error = await Record.ExceptionAsync(() =>
+                                store.SaveAsync("play",checkpoint with { Seed = checkpoint.Seed ^ 1 },token));
+                            Assert.True(error is IOException or UnauthorizedAccessException,error?.ToString());
+                        }
+                        Assert.Equal(before,File.ReadAllBytes(file));
+                        Assert.Empty(Directory.GetFiles(store.DirectoryPath,"*.tmp"));
+                    }
                     localSave = await preview.GetCheckpointAsync(token);
                 }
                 if (version == 8) Assert.Equal("Контраст", a.Story.Text);
                 if (version == 10) Assert.Equal("menu", a.Story.EndAction);
-                pairs.Add(new { version, player = a, preview = b });
+                await publish(version,a,b);
             }
-            return Process.GetProcessById(pid!.Value);
         }
     }
 }
