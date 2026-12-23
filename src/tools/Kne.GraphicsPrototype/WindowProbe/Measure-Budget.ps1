@@ -108,6 +108,7 @@ $summary=foreach ($line in $order) {
         $stats.sharedMiB=Get-MiB $effect.shared
     } else {
         $d=Get-Content "$path/budget.json" -Raw | ConvertFrom-Json
+        if ($d.phases) { throw "Stamped captures include extra drawing. Use Measure-Stamp.ps1 for $id" }
         if (!$d.Balanced -or $d.mode -ne $api -or $d.stats.Uploads -ne 3 -or $d.end-$d.start -ne 10000000*$d.seconds) { throw $id }
         $stats.openMs=$d.open/10000
         $stats.decodeSetupMs=$d.decodeAndSetup/10000

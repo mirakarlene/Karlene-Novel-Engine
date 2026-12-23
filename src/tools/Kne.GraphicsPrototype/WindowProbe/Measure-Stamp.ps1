@@ -6,7 +6,7 @@ param([Parameter(Mandatory)][string]$Folder)
 $ErrorActionPreference='Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture=[Globalization.CultureInfo]::InvariantCulture
 $run=Get-Content "$Folder/budget.json" -Raw | ConvertFrom-Json -AsHashtable
-if (!$run.phases -or !(Test-Path "$Folder/interval.txt")) { throw 'Expected a stamped capture' }
+if (!$run.phases -or (Get-Content "$Folder/interval.txt" -Raw).Trim() -ne '0') { throw 'Expected a stamped capture' }
 $issued=@{}
 foreach ($tick in $run.raw) { $issued[[int]$tick.Frame]=$tick }
 $last=0
