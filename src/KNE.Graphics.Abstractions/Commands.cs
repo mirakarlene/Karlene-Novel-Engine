@@ -116,6 +116,32 @@ public readonly record struct Projection(double Left, double Top, double ScaleX,
 public readonly record struct FrameId(long Session, long Publication, long Surface, long Frame);
 public sealed record DrawingFrame(FrameId Id, Projection Projection, TimeSpan Time, FramePlan Plan)
 {
+    public FrameTransition? Transition { get; init; }
+
+    // Only on a binding change or device recovery. A frozen child may
+    // use an earlier texture revision absent from the current plan.
+    public ImmutableArray<TextureRequest> ReplayTextures()
+    {
+        if (Transition == null) return Plan.Textures;
+        var requests = new Dictionary<Asset,TextureRequest>();
+        var seen = new HashSet<DrawingFrame>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<DrawingFrame>();
+        pending.Push(this);
+        while (pending.TryPop(out var part))
+        {
+            if (!seen.Add(part)) continue;
+            if (part.Id.Session != Id.Session || part.Id.Surface != Id.Surface || part.Plan.Project != Plan.Project)
+                throw new InvalidDataException("Stale transition picture");
+            if (part.Transition?.Back?.Picture is {} back) pending.Push(back);
+            if (part.Transition?.Front?.Picture is {} front) pending.Push(front);
+            if (part.Transition != null && !ReferenceEquals(this,part)) continue;
+            foreach (var request in part.Plan.Textures)
+                if (!requests.TryAdd(request.Key,request) && requests[request.Key] != request)
+                    throw new InvalidDataException("Conflicting replay texture: " + request.Key.Id);
+        }
+        return [..requests.Values];
+    }
+
     public required int Width { get; init; }
     public required int Height { get; init; }
     public ImmutableArray<Draw> Commands => Plan.Commands;
@@ -126,4 +152,8 @@ public sealed record DrawingFrame(FrameId Id, Projection Projection, TimeSpan Ti
 public interface IDrawingTarget
 {
     void Present(DrawingFrame frame);
+
+    // A window can outlive its presenting session. Release only this
+    // surface's frozen pictures, even when no closing frame is submitted.
+    void ReleaseTransition(long surface) { }
 }

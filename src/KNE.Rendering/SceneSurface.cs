@@ -76,11 +76,13 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
         return null;
     }
 
-    public bool TryPresent(DrawingFrame frame)
+    public bool TryPresent(DrawingFrame frame) => TryPresent(frame,frame);
+
+    internal bool TryPresent(DrawingFrame frame, DrawingFrame result)
     {
         if (closed || !ReferenceEquals(pending, frame)) return false;
         pending = null;
-        return session.Submit(frame, target);
+        return session.Submit(result, target);
     }
 
     private void Forget()
@@ -92,6 +94,8 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
         lastResources = null;
         lastTheme = null;
     }
+
+    internal void ReleaseTransition() => target.ReleaseTransition(generation);
 
     public void Dispose()
     {

@@ -23,6 +23,30 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
     private TimeSpan previous, clock, published;
     private bool suspended, repaint = true;
     private Tracks tracks = new();
+    private DrawingFrame? shown;
+    private SceneVisit? visit;
+    private SceneResources? shownResources;
+    private VisitTransition? transition;
+    public bool InTransition => transition != null;
+
+    // Skip changes only the presentation. Repeated input cannot finish
+    // a second time or advance the story on behalf of the player.
+    public bool SkipTransition()
+    {
+        if (transition == null) return false;
+        transition = null;
+        repaint = true;
+        return true;
+    }
+
+    private void ResetPictures()
+    {
+        if (shown?.Transition != null) surface.ReleaseTransition();
+        transition = null;
+        shown = null;
+        visit = null;
+        shownResources = null;
+    }
     public FrameChange Changes { get; private set; }
     public TimeSpan PlayTime => initialPlayTime + clock;
     public TimeSpan? Deadline { get; private set; }
@@ -39,6 +63,7 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         previous = now;
         Changes = FrameChange.None;
         Deadline = null;
+        if (state == null || state.Generation != last?.Generation || state.ReturnToMenu) ResetPictures();
         if (state == null || hidden)
         {
             suspended = true;
@@ -65,7 +90,12 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         // motion commands in this presentation generation.
         var sample = tracks.Sample(clock) with { Elapsed = PlayTime };
         var elapsed = clock - published;
-        bool moving = !freeze && !state.ReturnToMenu && Moving(state.Snapshot, style, assets, sample, elapsed);
+        if (!style.Animate) SkipTransition();
+        var mix = transition?.Sample(clock);
+        if (transition != null && mix == null) SkipTransition();
+        if (repaint) Changes |= FrameChange.Repaint;
+        bool moving = !freeze && !state.ReturnToMenu &&
+            (mix != null || Moving(state.Snapshot, style, assets, sample, elapsed));
         bool due = schedule.Request(now, state.Generation, state.Version, view, assets.Revision,
             moving, Changes != FrameChange.None);
         if (moving) Deadline = schedule.Deadline;
@@ -81,7 +111,31 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         viewport = view;
         draft = input;
         var frame = surface.PrepareSnapshot(state,view,elapsed,style,assets,input,sample);
-        if (frame == null || !surface.TryPresent(frame)) return false;
+        if (frame == null) return false;
+        var next = state.Snapshot.Visuals.Scene;
+        var active = transition;
+        if (state.ReturnToMenu || next == null)
+        {
+            active = null;
+            mix = null;
+        }
+        else if (shown != null && style.Animate && (next.Visit != visit?.Visit || next.Exited != visit?.Exited))
+        {
+            // Use the last successful composite, including a partially
+            // completed transition. Resize/repaint is not a new visit.
+            active = VisitTransition.Begin(visit,next,shown,frame,clock,shownResources!,assets);
+            mix = active?.Sample(clock);
+        }
+        var result = mix == null ? frame : frame with { Transition = mix };
+        if (!surface.TryPresent(frame,result)) return false;
+        transition = active;
+        if (active != null && !freeze) Deadline = schedule.Deadline;
+        if (!state.ReturnToMenu)
+        {
+            shown = result;
+            shownResources = assets;
+            visit = next;
+        }
         repaint = false;
         return true;
     }
@@ -159,5 +213,9 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         }
     }
 
-    public void Dispose() => surface.Dispose();
+    public void Dispose()
+    {
+        ResetPictures();
+        surface.Dispose();
+    }
 }

@@ -16,6 +16,7 @@ public sealed record Texture(string Id, int Width, int Height, string Variant = 
 }
 public sealed record ProgramAsset(string Id, string EntryPoint, bool UsesTime = false)
 {
+    public EffectKernel? Kernel { get; init; }
     public bool Identity { get; init; }
     public string Source { get; init; } = "scene";
     public ImmutableArray<TextureBinding> Textures { get; init; } = [];
@@ -46,7 +47,11 @@ public sealed record SceneResources(long Revision,
                 throw new InvalidDataException("Conflicting texture descriptors: " + texture.Id);
             requests[key] = request;
         }
-        return new(Project, Revision, requests.ToImmutable(), Programs.Values.Select(ProgramKey).ToImmutableHashSet());
+        return new(Project, Revision, requests.ToImmutable(), Programs.Values.Select(ProgramKey).ToImmutableHashSet())
+        {
+            Kernels = Programs.Values.Where(p => p.Kernel != null).Select(p => p.Kernel!).DistinctBy(k => k.Key)
+                .ToImmutableDictionary(k => k.Key)
+        };
     }
 
     internal static string Key(string value)

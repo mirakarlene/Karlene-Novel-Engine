@@ -13,6 +13,7 @@ public readonly record struct FramePass(RenderTarget Output, RenderTarget? Sourc
 public sealed record ResourceTable(string Project, long Revision,
     ImmutableDictionary<Asset, TextureRequest> Textures, ImmutableHashSet<Asset> Programs)
 {
+    public ImmutableDictionary<Asset,EffectKernel> Kernels { get; init; } = ImmutableDictionary<Asset,EffectKernel>.Empty;
     public static ResourceTable Empty { get; } = new("prototype", 0,
         ImmutableDictionary<Asset, TextureRequest>.Empty, ImmutableHashSet<Asset>.Empty);
 }
@@ -25,6 +26,7 @@ public sealed class FramePlan
     public RenderTarget Result => Passes[^1].Output;
 
     private readonly ResourceTable resources;
+    public IReadOnlyDictionary<Asset,EffectKernel> Kernels => resources.Kernels;
     public string Project => resources.Project;
     public long Revision => resources.Revision;
     private FramePlan(ImmutableArray<Draw> commands, ImmutableArray<FramePass> passes,

@@ -28,7 +28,17 @@ public sealed class ProjectShaderCache
         var programs = ImmutableDictionary.CreateBuilder<string,ProgramAsset>(StringComparer.OrdinalIgnoreCase);
         var kernels = ImmutableArray.CreateBuilder<EffectKernel>();
         var next = new Dictionary<string,Entry>();
-        foreach (var path in scene.ShaderSuppressions.IsEmpty ? scene.Shaders : [])
+        // Exit belongs to the outgoing visit. Keep its description in
+        // that revision even if the next visit no longer uses the graph.
+        IEnumerable<string> Required()
+        {
+            if (scene.ShaderSuppressions.IsEmpty)
+                foreach (string shader in scene.Shaders) yield return shader;
+            if (scene.Scene is not { Exited: false } visit) yield break;
+            if (visit.Settings.EntryTransition is { Kind: "custom", Duration: > 0, Shader: {} entry }) yield return entry;
+            if (visit.Settings.ExitTransition is { Kind: "custom", Duration: > 0, Shader: {} exit }) yield return exit;
+        }
+        foreach (var path in Required())
         {
             string key = Key(path);
             if (programs.ContainsKey(key)) continue;
@@ -55,12 +65,13 @@ public sealed class ProjectShaderCache
                     throw new InvalidDataException($"Parameter outside range: {parameter.Id}");
                 slots.Add(new("kneArg" + slots.Count, [.. values]));
             }
+            EffectKernel? effect = graph.IsIdentity ? null :
+                new(new(id, resources.Revision, resources.Project),key,source,slots.Count);
             programs.Add(key, new(id, EffectKernel.Entry, graph.Animated)
             {
-                Source = target, Parameters = slots.ToImmutable(), Identity = graph.IsIdentity
+                Kernel = effect, Source = target, Parameters = slots.ToImmutable(), Identity = graph.IsIdentity
             });
-            if (!graph.IsIdentity)
-                kernels.Add(new(new(id, resources.Revision, resources.Project),key, source, slots.Count));
+            if (effect != null) kernels.Add(effect);
         }
         previous = next;
         return new(resources with { Programs = programs.ToImmutable() }, kernels.ToImmutable());
