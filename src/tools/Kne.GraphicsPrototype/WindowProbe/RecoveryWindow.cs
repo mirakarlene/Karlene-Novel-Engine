@@ -28,6 +28,7 @@ internal sealed class RecoveryWindow : IFrameOutput
     internal long PrepareEnd { get; private set; }
     internal long CompileEnd { get; private set; }
     internal int Draws { get; private set; }
+    internal Action<SkiaSharp.SKCanvas, long>? DiagnosticOverlay { set => layer!.DiagnosticOverlay = value; }
     internal SdlWindow Handle => window;
     internal Action<RecoveryWindow>? Verified { get; init; }
 

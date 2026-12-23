@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text.Json;
+using SkiaSharp;
 using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
@@ -50,6 +51,24 @@ internal static unsafe partial class SceneProbe
         var window = (RecoveryWindow)player.Active!;
         CheckProbe(window.Api==(mode=="vk"?OutputMode.Vulkan:OutputMode.OpenGL) && faults.Count==0,"budget selection");
         CheckProbe(window.Handle.Pixels()==(1898,1024),"unexpected drawable extent");
+        bool stamp = Environment.GetEnvironmentVariable("KNE_BUDGET_STAMP") == "1";
+        using var marker = stamp ? new SKPaint { IsAntialias = false } : null;
+        var phases = stamp ? new Dictionary<int, long>() : null;
+        if (stamp)
+        {
+            // Fixed 1898 x 1024 diagnostic client. A tall stripe tolerates
+            // the caption height included in WGC's centre row. The first
+            // byte detects cropping or scaling errors in the observer.
+            window.DiagnosticOverlay = (canvas, frame) =>
+            {
+                int code = 0xA50000 | checked((ushort)frame);
+                for (int bit = 0; bit < 24; bit++)
+                {
+                    marker!.Color = (code & (1 << bit)) != 0 ? SKColors.White : SKColors.Black;
+                    canvas.DrawRect(949 - 12 + bit, 448, 1, 128, marker);
+                }
+            };
+        }
         // Preserve the control readback separately. Any later capture fails.
         int checks = timing.Trace.Captures;
         int motionHits = 0;
@@ -71,6 +90,7 @@ internal static unsafe partial class SceneProbe
             long begin = Stopwatch.GetTimestamp();
             if (!player.Paint(style,bound)) return;
             long returned = Stopwatch.GetTimestamp();
+            phases?.Add(window.Draws, window.Last!.Time.Ticks);
             var ticks = window.Device.LastTicks;
             frames.Add(new(window.Draws,phase,begin,window.PrepareEnd,timing.Submitted,returned,
                 ticks.Wait,ticks.Acquire,ticks.Submit,ticks.Present,Ms(window.CompileEnd-window.PrepareEnd)));
@@ -102,7 +122,7 @@ internal static unsafe partial class SceneProbe
                 };
             }
             var expected = RecordedScene.Snapshot(samples,version);
-            using var watcher = version==6 && observe!=null ? StartObserver(window.Handle,observe,folder) : null;
+            using var watcher = version==6 && observe!=null ? StartObserver(window.Handle,observe,folder,stamp:stamp) : null;
             try
             {
                 if (version==6 && observe!=null)
@@ -196,7 +216,7 @@ internal static unsafe partial class SceneProbe
             record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }

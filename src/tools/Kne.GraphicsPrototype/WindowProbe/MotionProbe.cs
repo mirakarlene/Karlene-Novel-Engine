@@ -214,7 +214,7 @@ internal static unsafe partial class SceneProbe
         Console.WriteLine($"Cmotion reads={reads} frames={samples.Count} missed={schedule.Missed} uploads={timing.Uploads} bytes={timing.Bytes}");
     }
 
-    private static Process StartObserver(SdlWindow window, string observer, string folder, bool track = false)
+    private static Process StartObserver(SdlWindow window, string observer, string folder, bool track = false, bool stamp = false)
     {
         nint hwnd = window.Hwnd;
         var info = new ProcessStartInfo(observer)
@@ -223,6 +223,7 @@ internal static unsafe partial class SceneProbe
             ArgumentList = { hwnd.ToString(), Environment.ProcessId.ToString(), folder }
         };
         if (track) info.ArgumentList.Add("--track");
+        if (stamp) info.ArgumentList.Add("--stamp");
         var process = Process.Start(info)!;
         try
         {

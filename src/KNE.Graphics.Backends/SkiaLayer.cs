@@ -20,6 +20,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
+    internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
     internal FaultPlan? Faults { get; init; }
     internal EffectLibrary Effects { get; } = new();
 
@@ -54,6 +55,13 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             if (frame.Transition != null) DrawTransition(context,canvas,frame,image,resources);
             else if (ProjectPass(frame)) DrawFiltered(context, canvas, frame, image, resources, Effects);
             else PaintRange(canvas, frame, start, end, image, p);
+            if (DiagnosticOverlay != null)
+            {
+                // Instrument the composed output only. Never put a changing
+                // frame id into the cached input of an animated filter.
+                canvas.ResetMatrix();
+                DiagnosticOverlay(canvas, frame.Id.Frame);
+            }
         }
         finally
         {

@@ -5,7 +5,7 @@
 # process. An interrupted round leaves its input and raw traces intact.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [ValidateSet('aa','forward','reverse','replay','control','long')][string]$Series,
+    [ValidateSet('aa','forward','reverse','replay','control','long','stamp')][string]$Series,
     [switch]$EveryUpdate, [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
     [ValidateRange(1,5)][int]$Rounds=5,
     [ValidateRange(1,5)][int]$FirstRound=1)
@@ -19,11 +19,15 @@ $src=(Resolve-Path "$PSScriptRoot/../../..").Path
 $probe="$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
 $refs=(Resolve-Path "$src/../docs/architecture/phase-6/references/1280").Path
 $observer=(Resolve-Path "$src/tools/Kne.Baseline/bin/Release/net11.0-windows/Observe.exe").Path
-$timed=$Series -in 'aa','forward','reverse'
+$timed=$Series -in 'aa','forward','reverse','stamp'
+if ($Series -eq 'stamp') {
+    $env:KNE_BUDGET_STAMP='1'
+    $EveryUpdate=$true
+} else { Remove-Item Env:KNE_BUDGET_STAMP -ErrorAction SilentlyContinue }
 if ($EveryUpdate -and !$timed -and $Series -ne 'control') { throw 'No observer for this series' }
 if ($EveryUpdate) { $env:KNE_WGC_ALL='1' }
 else { Remove-Item Env:KNE_WGC_ALL -ErrorAction SilentlyContinue }
-if ($timed) {
+if ($timed -and $Series -ne 'stamp') {
     $Wpf=(Resolve-Path $Wpf).Path
     if ((Get-Content "$Wpf/mode.txt") -ne 'timing') { throw 'Full/Run.ps1 -Mode timing -BuildOnly required' }
     $env:KNE_FULL_INPUT="$Wpf/input"
@@ -35,6 +39,8 @@ if ($timed) {
         $env:KNE_FULL_INPUT="$dir/input"
     }
     $env:KNE_FULL_WIDTH='1280'
+}
+if ($timed) {
     $env:KNE_GPU_TEST='1'
     $env:KNE_TEST_PROFILE='GPU'
     $env:KNE_BUDGET_OBSERVER=$observer
@@ -54,7 +60,7 @@ function Invoke-TestHost($project,$case,$id,$file) {
 # AA repeats the same configuration. The other series reverse the whole
 # order to change the sign of each pairwise order effect.
 foreach ($round in $FirstRound..$Rounds) {
-    $order=if ($timed) { 'wpf','vk','gl','reserve' } elseif ($Series -eq 'control') { 'vk','gl' } else { 'vk','gl','reserve' }
+    $order=if ($Series -eq 'stamp') { 'gl','reserve','vk' } elseif ($timed) { 'wpf','vk','gl','reserve' } elseif ($Series -eq 'control') { 'vk','gl' } else { 'vk','gl','reserve' }
     if ($Series -ne 'aa' -and (($round % 2 -eq 0) -xor ($Series -eq 'reverse'))) { [array]::Reverse($order) }
     $root=(New-Item -ItemType Directory "$dir/$round").FullName
     Copy-Item "$dir/*.spv" $root
@@ -89,6 +95,10 @@ foreach ($round in $FirstRound..$Rounds) {
             }
         }
         if ($EveryUpdate -and !(Test-Path "$target/interval.txt")) { throw "Missing WGC interval confirmation $id" }
+        if ($Series -eq 'stamp') {
+            if (!$data.phases -or !$moving[0].frame) { throw "No frame id for $id" }
+            & "$PSScriptRoot/Measure-Stamp.ps1" -Folder $target
+        }
         Write-Output "$Series $id passed"
     }
 }
