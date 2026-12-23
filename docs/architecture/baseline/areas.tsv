@@ -191,4 +191,4 @@ Scripting.Lua	Scripting.Lua	Runtime.Core	5	-	-	KNE.LuaMachine	KNE.IStoryProgramS
 Scripting.Lua	Scripting.Lua	Scripting.Lua	16	-	-	KNE.LuaBindings	KNE.LuaBindings.GuardedCallback	LuaBindings.cs:36
 Scripting.Syntax	Scripting.Syntax	Scripting.Syntax	21	-	-	KNE.InlineText	KNE.InlineTextDocument	InlineText.cs:76
 Shaders.Compiler	Shaders.Compiler	Scripting.Graph	14	-	-	KNE.ExposedShaderParameter	KNE.ScriptNodeKind	ShaderCompiler.cs:13
-Shaders.Compiler	Shaders.Compiler	Shaders.Compiler	4	-	-	KNE.ShaderCompilation	KNE.ExposedShaderParameter	ShaderCompiler.cs:15
+Shaders.Compiler	Shaders.Compiler	Shaders.Compiler	6	-	-	KNE.ShaderCompilation	KNE.ExposedShaderParameter	ShaderCompiler.cs:15

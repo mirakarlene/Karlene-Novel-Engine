@@ -558,3 +558,4 @@ Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ExposedShaderParamete
 Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompilation
 Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompiler
 Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderInclude
+Shaders.Compiler	KNE.Shaders.Compiler	Shaders.Compiler	KNE.ShaderKernel

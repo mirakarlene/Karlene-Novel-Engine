@@ -836,6 +836,7 @@ Shaders.Compiler	Shaders.Compiler	KNE.ExposedShaderParameter	Public	-	ShaderComp
 Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompilation	Public	-	ShaderCompiler.cs
 Shaders.Compiler	Shaders.Compiler	KNE.ShaderCompiler	Public	-	ShaderCompiler.cs
 Shaders.Compiler	Shaders.Compiler	KNE.ShaderInclude	Public	-	ShaderCompiler.cs
+Shaders.Compiler	Shaders.Compiler	KNE.ShaderKernel	Public	-	ShaderCompiler.cs
 Tests	Tests	KNE.Tests.AccessibilityPresentationTests	Public	-	AccessibilityPresentationTests.cs
 Tests	Tests	KNE.Tests.AccessibilitySettingsTests	Public	-	AccessibilitySettingsTests.cs
 Tests	Tests	KNE.Tests.AccessibilitySettingsTests.SettingsFixture	Internal	-	AccessibilitySettingsTests.cs
@@ -1000,6 +1001,10 @@ Tests	Tests	KNE.Tests.Phase4.TestSurface	Internal	-	Phase4/PresentationReceiver.
 Tests	Tests	KNE.Tests.Phase4.WpfAdapterTests	Public	-	Phase4/WpfAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase5.GraphicsSessionTests	Public	-	Phase5/GraphicsSessionTests.cs
 Tests	Tests	KNE.Tests.Phase5.GraphicsSessionTests.SessionTheoryAttribute	Private	-	Phase5/GraphicsSessionTests.cs
+Tests	Tests	KNE.Tests.Phase6.FrameSessionTests	Public	-	Phase6/FrameSessionTests.cs
+Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests	Public	-	Phase6/LiveGraphicsTests.cs
+Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.MeasureAttribute	Private	-	Phase6/LiveGraphicsTests.cs
+Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.SessionTheoryAttribute	Private	-	Phase6/LiveGraphicsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

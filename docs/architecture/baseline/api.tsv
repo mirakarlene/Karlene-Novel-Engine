@@ -6068,6 +6068,7 @@ Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderC
 Shaders.Compiler	KNE.ShaderCompilation	Public	Property	System.String KNE.ShaderCompilation.Target
 Shaders.Compiler	KNE.ShaderCompiler	Public	Method	static KNE.GraphDocument KNE.ShaderCompiler.Create()
 Shaders.Compiler	KNE.ShaderCompiler	Public	Method	static KNE.ShaderCompilation KNE.ShaderCompiler.Compile(KNE.GraphDocumentData, System.String?, System.Func<KNE.GraphNodeData, KNE.ShaderInclude>?, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Double[]>?, System.Func<KNE.GraphNodeData, System.String>?)
+Shaders.Compiler	KNE.ShaderCompiler	Public	Method	static KNE.ShaderKernel KNE.ShaderCompiler.CompileKernel(KNE.GraphDocumentData, System.String, System.Func<KNE.GraphNodeData, KNE.ShaderInclude>?)
 Scripting.Graph	KNE.ShaderConnection	Public	Method	KNE.ShaderConnection KNE.ShaderConnection.<Clone>$()
 Scripting.Graph	KNE.ShaderConnection	Public	Method	KNE.ShaderConnection.ShaderConnection(System.String, System.Int32)
 Scripting.Graph	KNE.ShaderConnection	Public	Method	System.Boolean KNE.ShaderConnection.Equals(KNE.ShaderConnection?)
@@ -6123,6 +6124,24 @@ Shaders.Compiler	KNE.ShaderInclude	Public	Method	void KNE.ShaderInclude.Key.init
 Shaders.Compiler	KNE.ShaderInclude	Public	Method	void KNE.ShaderInclude.Read.init
 Shaders.Compiler	KNE.ShaderInclude	Public	Property	System.Func<KNE.GraphDocumentData> KNE.ShaderInclude.Read
 Shaders.Compiler	KNE.ShaderInclude	Public	Property	System.String KNE.ShaderInclude.Key
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	KNE.ShaderCompilation KNE.ShaderKernel.Graph.get
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	KNE.ShaderKernel KNE.ShaderKernel.<Clone>$()
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	KNE.ShaderKernel.ShaderKernel(KNE.ShaderCompilation, System.String, System.String)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	System.Boolean KNE.ShaderKernel.Equals(KNE.ShaderKernel?)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	System.String KNE.ShaderKernel.Functions.get
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	System.String KNE.ShaderKernel.Output.get
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	override System.Boolean KNE.ShaderKernel.Equals(System.Object?)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	override System.Int32 KNE.ShaderKernel.GetHashCode()
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	override System.String KNE.ShaderKernel.ToString()
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	static System.Boolean KNE.ShaderKernel.operator !=(KNE.ShaderKernel?, KNE.ShaderKernel?)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	static System.Boolean KNE.ShaderKernel.operator ==(KNE.ShaderKernel?, KNE.ShaderKernel?)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	void KNE.ShaderKernel.Deconstruct(out KNE.ShaderCompilation, out System.String, out System.String)
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	void KNE.ShaderKernel.Functions.init
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	void KNE.ShaderKernel.Graph.init
+Shaders.Compiler	KNE.ShaderKernel	Public	Method	void KNE.ShaderKernel.Output.init
+Shaders.Compiler	KNE.ShaderKernel	Public	Property	KNE.ShaderCompilation KNE.ShaderKernel.Graph
+Shaders.Compiler	KNE.ShaderKernel	Public	Property	System.String KNE.ShaderKernel.Functions
+Shaders.Compiler	KNE.ShaderKernel	Public	Property	System.String KNE.ShaderKernel.Output
 Editor+Player	KNE.ShaderLibrary	Public	Method	static KNE.ShaderDefinition KNE.ShaderLibrary.Get(KNE.ScriptNodeKind)
 Editor+Player	KNE.ShaderLibrary	Public	Method	static System.Boolean KNE.ShaderLibrary.IsShader(KNE.ScriptNodeKind)
 Editor+Player	KNE.ShaderLibrary	Public	Method	static System.Collections.Generic.IReadOnlyList<KNE.ShaderDefinition> KNE.ShaderLibrary.Definitions.get
