@@ -70,7 +70,7 @@ internal static unsafe partial class SceneProbe
             var request = new SurfaceRequest(w, h, Scene: !clear, White: white, PreferredImages: variant == "two" ? 2u : 0,
                 Samples: msaa, EnableColorSpace: variant == "colorspace", ForceTarget: variant == "target", DeferredProgram: variant == "late-program",
                 DeferredText: variant == "lazy", Sample: Mark);
-            using var typography = clear || native ? null : new SceneTypography(Fixture("scene.json"), folder);
+            using var typography = clear || native ? null : new SceneTypography(folder);
             using var layer = typography == null ? null : new SkiaLayer(typography, (_, _) => { });
             if (layer != null) Mark("fonts");
             var timing = new GpuSamples { RasterHeight = h };

@@ -30,6 +30,7 @@
     <Project Path="KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <Project Path="KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
     <Project Path="KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <Project Path="KNE.Graphics.Typography/KNE.Graphics.Typography.csproj" />
     <Project Path="KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />
     <Project Path="KNE.Rendering/KNE.Rendering.csproj" />
   </Folder>

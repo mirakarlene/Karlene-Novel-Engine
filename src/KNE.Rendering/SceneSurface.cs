@@ -7,7 +7,7 @@ using KNE.Graphics.Abstractions;
 namespace KNE.Rendering;
 
 /// <summary>Owned by one window thread. Targets are borrowed from the host.</summary>
-public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : IDisposable
+public sealed class SceneSurface(SceneSession session, IDrawingTarget target, ITextMetrics? typography = null) : IDisposable
 {
     private static long nextSurface;
     private readonly long generation = Interlocked.Increment(ref nextSurface);
@@ -51,7 +51,7 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target) : 
         {
             var bindings = ReferenceEquals(lastResources, resources) ? table : null;
             Forget();
-            var next = SceneBuilder.Build(state, theme, resources);
+            var next = SceneBuilder.Build(state, theme, resources, typography);
             table = bindings ?? resources.Bind();
             // The common case is a static publication or a time uniform.
             // Keep the verified plan across ticks, DPI changes and resizes.

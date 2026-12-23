@@ -37,7 +37,7 @@ internal static unsafe partial class SceneProbe
                 new(new(100,120,240,100),stage,new Rectangle(0xFF00FF00))
             ])
         };
-        using var font = new SceneTypography(Fixture("scene.json"),folder);
+        using var font = new SceneTypography(folder);
         using var layer = new SkiaLayer(font,(_,_)=>{});
         var request = new SurfaceRequest(1280,720,Validation:vk,Readback:true,VSync:sync);
         using ISceneOutput gpu = vk ? new VulkanOutput(window,request,layer:layer) : new GlOutput(window,request,layer:layer);
@@ -98,7 +98,7 @@ internal static unsafe partial class SceneProbe
         // WPF capture, which includes the original window's letterboxing.
         var records = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(reference,"session.json")));
         Publish(RecordedScene.Snapshot(records,2));
-        using (var surface = new SceneSurface(session,gpu))
+        using (var surface = new SceneSurface(session,gpu,font.Engine))
         {
             CheckProbe(surface.TryPresent(surface.Prepare(view,default,theme,resources)!),"snapshot");
             Compare("motion");
@@ -111,7 +111,7 @@ internal static unsafe partial class SceneProbe
             }
         }
 
-        using var player = new ScenePlayback(session,gpu,60);
+        using var player = new ScenePlayback(session,gpu,60,typography:font.Engine);
         int ms = 0;
         void Start(SceneSnapshot scene) => Publish(new(new("C",1280,720,"#000000"),new("idle","","",[]),scene));
         void Tick(string name,int delta=0)

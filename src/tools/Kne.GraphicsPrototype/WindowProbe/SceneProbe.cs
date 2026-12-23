@@ -146,7 +146,7 @@ internal static unsafe partial class SceneProbe
         var (assets, resources, theme) = LoadScene();
         int labels = 0;
         void ObserveText(Draw draw, Projection projection) => labels++;
-        using var typography = text ? new SceneTypography(Fixture("scene.json"), folder) : null;
+        using var typography = text ? new SceneTypography(folder) : null;
         using var layer = typography == null ? null : new SkiaLayer(typography, ObserveText);
         long deviceStart = Now();
         using ISceneOutput gpu = shaders == null
@@ -169,7 +169,7 @@ internal static unsafe partial class SceneProbe
         var snapshot = RecordedScene.Snapshot(Json("session.json"), 1);
         var session = new SceneSession();
         session.ConfirmAsync(session.BeginSession(), 1, new("ru", 1280, 720), _ => Task.FromResult(snapshot)).GetAwaiter().GetResult();
-        using var surface = new SceneSurface(session, gpu);
+        using var surface = new SceneSurface(session, gpu, typography?.Engine);
         // C is static. Fix animation time so all renderers receive identical frames.
         void DrawScene()
         {
@@ -418,7 +418,7 @@ internal static unsafe partial class SceneProbe
             Check(640, 480, 0x8e60b5);
             Check(640, 550, 0x241933);
             Check(1110, 550, 0x31202c);
-            Check(460, 658, 0x322046);
+            Check(460, 658, 0x2C1E3F);
             Check(640, 699, 0x8e60b5);
             Check(640, 700, 0x455264);
         }

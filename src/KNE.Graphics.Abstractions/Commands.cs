@@ -32,13 +32,24 @@ public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, do
 public sealed record Image(Asset Texture, double Angle = 0) : Paint;
 public enum PatternKind { Waves, Dots, Grid }
 public sealed record Pattern(PatternKind Kind, uint Argb, double Amplitude, double Phase = 0) : Paint;
-public sealed record TextSpan(int Start, int Length, int Weight, bool Italic, double Size, uint Argb);
+public sealed record TextSpan(int Start, int Length, int Weight, bool Italic, double Size, uint Argb)
+{
+    public double Spacing { get; init; }
+    public string? Language { get; init; }
+    public string? Family { get; init; }
+    public string? Direction { get; init; }
+    public bool Strike { get; init; }
+}
 public sealed record Text(string Value, string Family, string Language, double Size, int Weight, uint Argb,
     ImmutableArray<TextSpan> Spans, Alignment Alignment = Alignment.Left) : Paint
 {
     // Shape the complete string first. Only the UTF-16 range below is visible.
     public int Start { get; init; }
     public int Length { get; init; } = Value.Length;
+    public double LineHeight { get; init; } = 100;
+    public double Indent { get; init; }
+    public double Left { get; init; }
+    public double Right { get; init; }
 }
 
 // The preceding target is bound as Source. Other samplers use project

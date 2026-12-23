@@ -136,9 +136,10 @@ public sealed class FramePlan
                         Require(image.Texture);
                         break;
                     case Text text when text.Value != null && !text.Spans.IsDefault &&
-                        Range(text.Value, text.Start, text.Length) && text.Size > 0 && double.IsFinite(text.Size):
+                        Range(text.Value, text.Start, text.Length) && text.Size > 0 && double.IsFinite(text.Size) &&
+                        text.LineHeight > 0 && double.IsFinite(text.LineHeight + text.Indent + text.Left + text.Right):
                         foreach (var span in text.Spans)
-                            if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0)
+                            if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0 || !double.IsFinite(span.Spacing))
                                 throw new InvalidDataException($"Draw {cursor}: text span");
                         break;
                     case Rectangle r when r.Radius >= 0 && r.Thickness >= 0 && double.IsFinite(r.Radius + r.Thickness):

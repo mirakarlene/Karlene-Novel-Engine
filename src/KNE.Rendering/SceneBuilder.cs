@@ -13,7 +13,8 @@ public static class SceneBuilder
 {
     private static readonly Rect Stage = new(0, 0, 1280, 720);
 
-    public static SceneContent Build(PresentedState state, SceneTheme theme, SceneResources resources)
+    public static SceneContent Build(PresentedState state, SceneTheme theme, SceneResources resources,
+        ITextMetrics? typography = null)
     {
         if (state.ReturnToMenu) return new([], [], null, [], true);
         var snapshot = state.Snapshot;
@@ -25,6 +26,7 @@ public static class SceneBuilder
         string language = state.Area.Language;
         int body = -1, editor = -1, countdown = -1;
         ImmutableArray<int> boundaries = [];
+        var interactions = ImmutableArray.CreateBuilder<InlineTarget>();
 
         // Resolve every screen first, even the last plugin overlay. Never hand
         // the receiver a partial list if an upper layer requires another host.
@@ -114,6 +116,7 @@ public static class SceneBuilder
 
         return new(commands.ToImmutable(), answers.ToImmutable(), story.ChoiceTimer, screens.ToImmutable(), false)
         {
+            InlineTargets = interactions.ToImmutable(),
             Visuals = scene, Countdown = countdown, Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
             Suffix = story.VisibleSuffix.HasValue, Boundaries = boundaries
         };
@@ -161,21 +164,51 @@ public static class SceneBuilder
 
             var parsed = InlineText.Parse(story.Text);
             var spans = ImmutableArray.CreateBuilder<TextSpan>();
+            var paragraph = parsed.Runs.FirstOrDefault()?.GetStyle();
             foreach (var run in parsed.Runs)
             {
-                if (run.HasExtendedStyle() || run.Font != null) throw new NotSupportedException("extended text");
-                spans.Add(new(run.Start, run.Length, run.Bold ? 700 : 400, run.Italic,
-                    run.Size ?? theme.FontSize, run.Color == null ? theme.Foreground : Color(run.Color)));
+                var style = run.GetStyle();
+                if (style.Shadow || style.Glow || style.Outline || style.Ruby != null || style.Phonetic != null ||
+                    style.Spoiler != null || style.Rotate != null || style.Scale != null || style.SmallCaps ||
+                    style.Blockquote || run.Font != null)
+                    throw new NotSupportedException("Unsupported inline effect or project font");
+                // One label has one paragraph style. Do not silently flatten
+                // distinct paragraph settings or discard the host's actions.
+                if (style.Alignment != paragraph?.Alignment || style.LineHeight != paragraph?.LineHeight ||
+                    style.Indent != paragraph?.Indent || style.MarginLeft != paragraph?.MarginLeft ||
+                    style.MarginRight != paragraph?.MarginRight)
+                    throw new NotSupportedException("Mixed paragraph settings");
+                if (style.Link != null || style.Tooltip != null)
+                    interactions.Add(new(run.Start,run.Length,style.Link,style.Tooltip));
+                uint ink = run.Color == null ? theme.Foreground : Color(run.Color);
+                if (style.Opacity is double alpha)
+                    ink = (ink & 0xFFFFFF) | ((uint)Math.Round((ink >> 24)*alpha) << 24);
+                spans.Add(new(run.Start,run.Length,run.Bold ? 700 : 400,run.Italic,run.Size ?? theme.FontSize,ink)
+                {
+                    Language=style.Language, Direction=style.Direction, Strike=style.Strike,
+                    Family=style.Monospace ? "Consolas" : null, Spacing=style.LetterSpacing ?? 0
+                });
             }
             if (story.VisiblePrefix.HasValue || story.VisibleSuffix.HasValue)
                 boundaries = [.. StringInfo.ParseCombiningCharacters(parsed.Text), parsed.Text.Length];
 
-            // Line boxes use the Segoe UI metrics of the reference. Actual
-            // shaping and automatic wrapping belong to the text adapter.
-            double textHeight = (1 + parsed.Text.Count(c => c == '\n')) * theme.FontSize * (37.24333333333333 / 28);
+            var bodyText = Label(parsed.Text,theme.FontSize,theme.Foreground) with
+            {
+                Spans=spans.ToImmutable(), LineHeight=paragraph?.LineHeight ?? 100, Indent=paragraph?.Indent ?? 0,
+                Left=paragraph?.MarginLeft ?? 0, Right=paragraph?.MarginRight ?? 0,
+                Alignment=paragraph?.Alignment switch
+                {
+                    "center"=>Alignment.Center, "right"=>Alignment.Right, "justify"=>Alignment.Justify, _=>Alignment.Left
+                }
+            };
+            // The headless recorder still accepts snapshots without a font
+            // provider. With one, wrap first and position following fields once.
+            double textHeight = (1 + parsed.Text.Count(c => c == '\n')) * theme.FontSize * (37.24333333333333 / 28)
+                * bodyText.LineHeight/100;
+            if (typography != null)
+                textHeight=typography.Measure(new(x,y,inner,textHeight),bodyText).Lines.Sum(line=>line.Height);
             body = commands.Count;
-            commands.Add(new(new(x, y, inner, textHeight), panel,
-                Label(parsed.Text, theme.FontSize, theme.Foreground) with { Spans = spans.ToImmutable() }));
+            commands.Add(new(new(x,y,inner,textHeight),panel,bodyText));
             y += textHeight + 8;
             if (state.ShowInput)
             {
@@ -214,9 +247,13 @@ public static class SceneBuilder
                 {
                     var bounds = new Rect(left, panel.Y + panel.Height - inset - buttonHeight,
                         caption.Advance + padding, buttonHeight);
-                    commands.Add(new(bounds, panel, new Rectangle(0xFF322046, 7, theme.Name, .75)));
-                    commands.Add(new(bounds, bounds, Label(caption.Text, 12,
-                        caption.Enabled ? theme.Foreground : 0x80FFFFFF) with { Alignment = Alignment.Center }));
+                    // Match DialogueFooterButton and its disabled trigger.
+                    // WPF specifies the centreline radius. The drawing command
+                    // takes the outer radius, including half the border width.
+                    double opacity = caption.Enabled ? 1 : .4;
+                    commands.Add(new(bounds,panel,new Rectangle(theme.Button,8+.75/2,theme.Name,.75),opacity));
+                    commands.Add(new(bounds,bounds,Label(caption.Text,12,theme.Foreground)
+                        with { Alignment=Alignment.Center },opacity));
                     left += bounds.Width + gap;
                 }
             }

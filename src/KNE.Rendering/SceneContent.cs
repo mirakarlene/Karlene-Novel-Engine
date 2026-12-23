@@ -61,6 +61,7 @@ public sealed record SceneTheme(int CharacterWidth = 420, int Height = 240, int 
     int FontSize = 24, string Font = "Segoe UI", uint Panel = 0xED21162F, uint Border = 0xFF8E60B5,
     uint Name = 0xFFD3ACFF, uint Foreground = 0xFFF5EEFF)
 {
+    public uint Button { get; init; } = 0xEB3C2654;
     public bool Animate { get; init; } = true;
     public bool PostProcessing { get; init; } = true;
     public Backdrop? Backdrop { get; init; }
@@ -73,10 +74,23 @@ public sealed record SceneTheme(int CharacterWidth = 420, int Height = 240, int 
 
 public sealed record Backdrop(PatternKind Kind, uint Ink, double Amplitude, double Speed);
 
+public sealed record InlineTarget(int Start,int Length,string? Link,string? Tooltip);
 public sealed record Answer(int Index, ChoiceOptionState Option, Rect Bounds);
 public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<Answer> Answers,
     ChoiceTimerState? Timer, ImmutableArray<string> Screens, bool ReturnToMenu)
 {
+    public ImmutableArray<InlineTarget> InlineTargets { get; init; } = [];
+
+    public InlineTarget? TargetAt(DrawingFrame frame, ITextMetrics typography, double x, double y)
+    {
+        if (InlineTargets.IsEmpty || Body < 0 || Body >= frame.Commands.Length) return null;
+        var draw = frame.Commands[Body];
+        if (draw.Paint is not Text text || Commands[Body].Paint is not Text source || source.Value != text.Value) return null;
+        var hit = typography.Measure(draw.Bounds,text).Hit(draw,frame.Projection,x,y);
+        return hit is { } h ? InlineTargets.FirstOrDefault(action => h.Start >= action.Start &&
+            h.Start + h.Length <= action.Start + action.Length) : null;
+    }
+
     internal SceneSnapshot Visuals { get; init; } = SceneSnapshot.Empty;
     internal int Countdown { get; init; } = -1;
     internal int Body { get; init; } = -1;

@@ -11,9 +11,9 @@ public enum FrameChange { None = 0, Content = 1, Geometry = 2, Time = 4, Repaint
 // One owner and one monotonic clock per window. Replacing the GPU surface
 // does not require restarting a session or running any gameplay command.
 public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, int framesPerSecond,
-    TimeSpan initialPlayTime = default) : IDisposable
+    TimeSpan initialPlayTime = default, ITextMetrics? typography = null) : IDisposable
 {
-    private readonly SceneSurface surface = new(session, target);
+    private readonly SceneSurface surface = new(session, target, typography);
     private readonly FrameSchedule schedule = new(framesPerSecond);
     private PresentedState? last;
     private SceneResources? resources;

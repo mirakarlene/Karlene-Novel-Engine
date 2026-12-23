@@ -1,0 +1,390 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Buffers.Binary;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using KNE.Graphics.Abstractions;
+using SkiaSharp;
+using HB = HarfBuzzSharp;
+
+namespace KNE.Graphics.Typography;
+
+public sealed record GlyphSample(string input, string value, int Index, string file, double size, int weight,
+    int row, double x, double baseline, string direction, ushort[] glyphs, double[] advances, int Start, int Length);
+
+// Window-owned. No dependence on a recording, UI toolkit or graphics API.
+// Cache keys deliberately exclude absolute position, current colour and reveal.
+public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
+{
+    private sealed record Face(SKTypeface Typeface, HB.Face OpenType, double Ascent, double LineSpacing) : IDisposable
+    {
+        public void Dispose() { OpenType.Dispose(); Typeface.Dispose(); }
+    }
+
+    private readonly record struct Key(string Value, string File, double Size, string Language, string? Direction);
+    private sealed record Glyph(ushort Id, int Index, int End, double Advance, double Dx, double Dy);
+    private sealed record Shape(Key Key, string Direction, Glyph[] Glyphs);
+    private sealed record Part(Shape Shape, int Start, int Span, int Weight, double Spacing, bool Gap, bool Continues);
+    private sealed record Placed(Part Part, int Row, double X, double Y, double Width);
+    private sealed record Layout(TextMetrics Metrics, List<Placed> Runs);
+    private readonly record struct Ink(Shape Shape, double Spacing, int Start, int End);
+    private readonly record struct Box(double Width, double Height, Text Label);
+
+    // ImmutableArray compares storage identities. Two separately decoded snapshots
+    // of the same line must still share a layout, including during typewriter ticks.
+    private sealed class LayoutComparer : IEqualityComparer<Box>
+    {
+        public int GetHashCode(Box obj) => HashCode.Combine(obj.Width, obj.Height, obj.Label.Value, obj.Label.Size);
+        public bool Equals(Box x, Box y)
+        {
+            var a = x.Label;
+            var b = y.Label;
+            if (x.Width != y.Width || x.Height != y.Height || a.Value != b.Value || a.Family != b.Family ||
+                a.Language != b.Language || a.Size != b.Size || a.Weight != b.Weight || a.Alignment != b.Alignment ||
+                a.Indent != b.Indent || a.LineHeight != b.LineHeight || a.Left != b.Left || a.Right != b.Right ||
+                a.Spans.Length != b.Spans.Length) return false;
+            if (a.Spans == b.Spans) return true;
+            for (int i = 0; i < a.Spans.Length; i++)
+            {
+                var s = a.Spans[i];
+                var t = b.Spans[i];
+                if (s.Start != t.Start || s.Length != t.Length || s.Weight != t.Weight || s.Italic != t.Italic ||
+                    s.Size != t.Size || s.Spacing != t.Spacing || s.Language != t.Language ||
+                    s.Direction != t.Direction || s.Family != t.Family) return false;
+            }
+            return true;
+        }
+    }
+
+    private readonly Dictionary<string, Face> faces = new();
+    private readonly Dictionary<Key, Shape> shapes = new();
+    private readonly Dictionary<Box, Layout> layouts = new(new LayoutComparer());
+    private readonly Dictionary<Ink, SKTextBlob> blobs = new();
+    private bool disposed;
+    public int Shapes { get; private set; }
+    public int Layouts { get; private set; }
+    public int Blobs { get; private set; }
+    public Action<GlyphSample>? Trace { get; init; }
+
+    private Face Font(string file)
+    {
+        if (faces.TryGetValue(file, out var face)) return face;
+        string path = Path.Combine(fontDirectory, file);
+        using var data = HB.Blob.FromFile(path);
+        var typeface = SKTypeface.FromFile(path) ?? throw new InvalidDataException(file);
+        try
+        {
+            // Use the installed font's horizontal header, not a measured
+            // reference frame. Ascender, descender and gap are signed FUnits.
+            var header = typeface.GetTableData(0x68686561); // hhea
+            double Metric(int offset) => (double)BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(offset)) / typeface.UnitsPerEm;
+            double ascent = Metric(4);
+            double spacing = ascent - Metric(6) + Metric(8);
+            return faces[file] = new(typeface, new HB.Face(data, 0), ascent, spacing);
+        }
+        catch { typeface.Dispose(); throw; }
+    }
+
+    private Shape Form(Key key)
+    {
+        if (shapes.TryGetValue(key, out var result)) return result;
+        using var font = new HB.Font(Font(key.File).OpenType);
+        font.SetFunctionsOpenType();
+        // WPF glyph advances are expressed in thousandths of the em.
+        // Keep offsets at the same scale until placement in logical units.
+        font.SetScale(1000, 1000);
+        using var buffer = new HB.Buffer();
+        buffer.AddUtf16(key.Value);
+        buffer.GuessSegmentProperties();
+        buffer.Language = new HB.Language(key.Language);
+        if (key.Direction != null) buffer.Direction = key.Direction == "rtl" ? HB.Direction.RightToLeft : HB.Direction.LeftToRight;
+        font.Shape(buffer);
+        var info = buffer.GlyphInfos;
+        var positions = buffer.GlyphPositions;
+        var clusters = info.Select(g => (int)g.Cluster).Append(key.Value.Length).Distinct().Order().ToArray();
+        var glyphs = new Glyph[info.Length];
+        double unit = key.Size / 1000;
+        for (int i = 0; i < info.Length; i++)
+        {
+            int index = (int)info[i].Cluster;
+            var pos = positions[i];
+            glyphs[i] = new(checked((ushort)info[i].Codepoint), index, clusters[Array.BinarySearch(clusters, index) + 1],
+                pos.XAdvance * unit, pos.XOffset * unit, -pos.YOffset * unit);
+        }
+        if (shapes.Count >= 512) shapes.Clear();
+        Shapes++;
+        return shapes[key] = new(key, buffer.Direction.ToString(), glyphs);
+    }
+
+    private static string FileName(string family, int weight, bool italic) => family switch
+    {
+        "Consolas" => (weight >= 600, italic) switch
+        {
+            (true, true) => "consolaz.ttf",
+            (true, false) => "consolab.ttf",
+            (false, true) => "consolai.ttf",
+            _ => "consola.ttf"
+        },
+        "Segoe UI" => (weight, italic) switch
+        {
+            (700, true) => "SEGOEUIZ.TTF",
+            (700, false) => "SEGOEUIB.TTF",
+            (600, true) => "SEGUISBI.TTF",
+            (600, false) => "SEGUISB.TTF",
+            (400, true) => "SEGOEUII.TTF",
+            (400, false) => "SEGOEUI.TTF",
+            _ => throw new NotSupportedException("Font weight")
+        },
+        _ => throw new NotSupportedException(family)
+    };
+
+    private IEnumerable<Part> Parts(Text label, Match word)
+    {
+        // Split at style and fallback boundaries, never between a base and
+        // a combining mark. Preserve source offsets if replacement uses one glyph.
+        var starts = StringInfo.ParseCombiningCharacters(word.Value);
+        for (int n = 0; n < starts.Length;)
+        {
+            int first = n;
+            int start = word.Index + starts[n];
+            int i = 0;
+            while (i < label.Spans.Length && label.Spans[i].Start + label.Spans[i].Length <= start) i++;
+            int span = i < label.Spans.Length && label.Spans[i].Start <= start ? i : -1;
+            var style = span >= 0 ? label.Spans[span] : null;
+            int end = style != null ? style.Start + style.Length : i < label.Spans.Length ? label.Spans[i].Start : label.Value.Length;
+            int weight = style?.Weight ?? label.Weight;
+            string file = FileName(style?.Family ?? label.Family, weight, style?.Italic == true);
+            string Segment(int k) => word.Value[starts[k]..(k + 1 < starts.Length ? starts[k + 1] : word.Length)];
+            string value = Segment(n++);
+            bool replacement = false;
+            if (!Font(file).Typeface.ContainsGlyphs(value))
+            {
+                file = "SEGUISYM.TTF";
+                if (!Font(file).Typeface.ContainsGlyphs(value))
+                {
+                    replacement = true;
+                    file = "SEGOEUI.TTF";
+                    value = "\uFFFD";
+                }
+            }
+            else
+            {
+                while (n < starts.Length && word.Index + starts[n] < end && Font(file).Typeface.ContainsGlyphs(Segment(n))) n++;
+                value = word.Value[starts[first]..(n < starts.Length ? starts[n] : word.Length)];
+            }
+            var shape = Form(new(value, file, style?.Size ?? label.Size, style?.Language ?? label.Language, style?.Direction));
+            if (replacement && Segment(first).Length > 1)
+                shape = shape with { Glyphs = [.. shape.Glyphs.Select(g => g with { End = Segment(first).Length })] };
+            yield return new(shape, start, span, weight, style?.Spacing ?? 0, string.IsNullOrWhiteSpace(value),
+                start + (replacement ? Segment(first).Length : value.Length) < end);
+        }
+    }
+
+    private static double Step(Part part, int i)
+    {
+        var g = part.Shape.Glyphs;
+        return g[i].Advance + ((i + 1 < g.Length ? g[i + 1].Index != g[i].Index : part.Continues) ? part.Spacing : 0);
+    }
+
+    private Layout Resolve(Rect bounds, Text label)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        var box = new Box(bounds.Width, label.Alignment == Alignment.Center ? bounds.Height : 0, label);
+        if (layouts.TryGetValue(box, out var cached)) return cached;
+        var lines = ImmutableArray.CreateBuilder<LineMetrics>();
+        var runs = new List<Placed>();
+        var hits = ImmutableArray.CreateBuilder<TextHit>();
+        double width = Math.Max(0, bounds.Width - label.Left - label.Right);
+        var primary = Font(FileName(label.Family, label.Weight, false));
+        double x = label.Indent, y = 0, size = label.Size;
+        int lineStart = 0, first = 0;
+        void EndLine(int end, bool wrap)
+        {
+            double lineSpacing = primary.LineSpacing;
+            double height = Math.Round(size * lineSpacing * label.LineHeight / 100 * 300) / 300;
+            // Round the paragraph font ascent and line
+            // spacing individually to the reference's 1/300 DIP grid.
+            double baseline = y + Math.Round(size * primary.Ascent * 300) / 300
+                + size * lineSpacing * (label.LineHeight / 100 - 1) / 2;
+            double shift = label.Left + (label.Alignment switch
+            {
+                Alignment.Center => (width - x) / 2,
+                Alignment.Right => width - x,
+                _ => 0
+            });
+            int gaps = 0;
+            if (wrap && label.Alignment == Alignment.Justify)
+                for (int i = first; i < runs.Count - 1; i++) if (runs[i].Part.Gap) gaps++;
+            double extra = gaps > 0 ? Math.Max(0, width - x) / gaps : 0;
+            for (int i = first; i < runs.Count; i++)
+            {
+                var r = runs[i];
+                runs[i] = r with { X = r.X + shift, Y = baseline };
+                if (r.Part.Gap && i < runs.Count - 1) shift += extra;
+            }
+            lines.Add(new(lineStart, end - lineStart, baseline, x + extra * gaps, height));
+            lineStart = end;
+            first = runs.Count;
+            x = 0;
+            y += height;
+            size = label.Size;
+        }
+
+        foreach (Match token in Regex.Matches(label.Value, @"\r\n|[\r\n]|[^\S\r\n\u00a0]+|[\S\u00a0]+"))
+        {
+            if (token.Value is "\n" or "\r" or "\r\n")
+            {
+                EndLine(token.Index, false);
+                lineStart = token.Index + token.Length;
+                x = label.Indent;
+                continue;
+            }
+            int start = runs.Count;
+            double advance = 0;
+            foreach (var part in Parts(label, token))
+            {
+                double w = 0;
+                for (int i = 0; i < part.Shape.Glyphs.Length; i++) w += Step(part, i);
+                runs.Add(new(part, 0, advance, 0, w));
+                advance += w;
+            }
+            // Wrap the complete word even when it contains multiple styles.
+            if (start > first && !runs[start].Part.Gap && x + advance > width)
+            {
+                var word = runs.GetRange(start, runs.Count - start);
+                runs.RemoveRange(start, word.Count);
+                EndLine(token.Index, true);
+                runs.AddRange(word);
+            }
+            for (int i = start; i < runs.Count; i++)
+            {
+                var run = runs[i];
+                runs[i] = run with { X = x + run.X, Row = lines.Count };
+                size = Math.Max(size, run.Part.Shape.Key.Size);
+            }
+            x += advance;
+        }
+        EndLine(label.Value.Length, false);
+        double vertical = label.Alignment == Alignment.Center ? (bounds.Height - y) / 2 : 0;
+        var tops = new double[lines.Count];
+        for (int i = 0; i < lines.Count; i++)
+        {
+            tops[i] = i == 0 ? vertical : tops[i - 1] + lines[i - 1].Height;
+            lines[i] = lines[i] with { Baseline = lines[i].Baseline + vertical };
+        }
+        for (int i = 0; i < runs.Count; i++)
+        {
+            var run = runs[i] = runs[i] with { Y = runs[i].Y + vertical };
+            var part = run.Part;
+            var glyphs = part.Shape.Glyphs;
+            double left = run.X;
+            double top = tops[run.Row];
+            for (int g = 0; g < glyphs.Length;)
+            {
+                var cluster = glyphs[g];
+                double right = left;
+                do { right += Step(part, g++); } while (g < glyphs.Length && glyphs[g].Index == cluster.Index);
+                hits.Add(new(part.Start + cluster.Index, cluster.End - cluster.Index, run.Row,
+                    new(left, top, Math.Max(0, right - left), lines[run.Row].Height)));
+                left = right;
+            }
+        }
+        if (layouts.Count >= 64) layouts.Clear();
+        Layouts++;
+        return layouts[box] = new(new(lines.ToImmutable(), hits.ToImmutable()), runs);
+    }
+
+    public TextMetrics Measure(Rect bounds, Text text) => Resolve(bounds, text).Metrics;
+
+    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint)
+    {
+        foreach (var run in Resolve(bounds, label).Runs)
+        {
+            var part = run.Part;
+            var shape = part.Shape;
+            var key = shape.Key;
+            var glyphs = shape.Glyphs;
+            int start = Math.Max(0, label.Start - part.Start);
+            int end = label.Start + label.Length - part.Start;
+            if (glyphs.Length == 0 || end <= start) continue;
+            end = Math.Min(end, Math.Max(key.Value.Length, glyphs[^1].End));
+            var ink = new Ink(shape, part.Spacing, start, end);
+            if (!blobs.TryGetValue(ink, out var blob))
+            {
+                var ids = new List<ushort>();
+                var positions = new List<SKPoint>();
+                double cursor = 0;
+                for (int i = 0; i < glyphs.Length; i++)
+                {
+                    var g = glyphs[i];
+                    if (g.Index >= start && g.End <= end)
+                    {
+                        ids.Add(g.Id);
+                        positions.Add(new((float)(cursor + g.Dx), (float)-g.Dy));
+                    }
+                    cursor += Step(part, i);
+                }
+                if (ids.Count == 0) continue;
+                using var font = new SKFont(Font(key.File).Typeface, (float)key.Size)
+                {
+                    Edging = SKFontEdging.Antialias,
+                    Subpixel = true,
+                    Hinting = SKFontHinting.None
+                };
+                using var builder = new SKTextBlobBuilder();
+                builder.AddPositionedRun(ids.ToArray(), font, positions.ToArray());
+                if (blobs.Count >= 512) ClearBlobs();
+                blobs.Add(ink, blob = builder.Build() ?? throw new InvalidDataException("Text blob"));
+                Blobs++;
+            }
+            var style = part.Span < 0 ? null : label.Spans[part.Span];
+            paint.Color = new SKColor(style?.Argb ?? label.Argb);
+            float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
+            canvas.DrawText(blob, x, y, paint);
+            if (style?.Strike == true)
+            {
+                float offset = (float)key.Size * .3f;
+                foreach (var hit in Resolve(bounds, label).Metrics.Clusters)
+                    if (hit.Start >= part.Start + start && hit.Start + hit.Length <= part.Start + end)
+                        canvas.DrawRect((float)(bounds.X + hit.Bounds.X), y - offset, (float)hit.Bounds.Width,
+                            Math.Max(1, (float)key.Size / 16), paint);
+            }
+        }
+    }
+
+    // Diagnostics are opt-in. Avoid retaining traces or recomputing shaping in
+    // normal rendering. Even a partially revealed cluster uses the full advance.
+    public void Describe(Rect bounds, Text label)
+    {
+        if (Trace == null) return;
+        foreach (var run in Resolve(bounds, label).Runs)
+        {
+            var p = run.Part;
+            var s = p.Shape;
+            var k = s.Key;
+            var visible = s.Glyphs.Where(g => p.Start + g.Index >= label.Start && p.Start + g.End <= label.Start + label.Length);
+            Trace(new(label.Value.Substring(p.Start, Math.Min(label.Value.Length - p.Start, k.Value.Length)), k.Value,
+                p.Start, k.File, k.Size, p.Weight, run.Row, run.X, run.Y, s.Direction,
+                [.. visible.Select(g => g.Id)], [.. s.Glyphs.Select(g => g.Advance)], label.Start, label.Length));
+        }
+    }
+
+    private void ClearBlobs()
+    {
+        foreach (var blob in blobs.Values) blob.Dispose();
+        blobs.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        ClearBlobs();
+        shapes.Clear();
+        layouts.Clear();
+        foreach (var face in faces.Values) face.Dispose();
+        faces.Clear();
+    }
+}

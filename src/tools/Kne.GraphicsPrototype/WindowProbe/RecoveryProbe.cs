@@ -53,7 +53,7 @@ internal static unsafe partial class SceneProbe
             int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
             // The font collection lives with the host, not with a device or
             // process. Even a failed replacement cannot dispose borrowed glyphs.
-            using var retainedText = reuse ? new SceneTypography(Fixture("scene.json"), folder) : null;
+            using var retainedText = reuse ? new SceneTypography(folder) : null;
             var stream = new SceneSession();
             IFrameOutput Create(OutputMode api, CancellationToken token, SceneTypography typography) =>
                 new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact"), typography, shaders, assets, 1280, 720);
@@ -71,7 +71,7 @@ internal static unsafe partial class SceneProbe
                 if (scenario.StartsWith("start-")) faults.Enqueue($"{first}/{scenario[6..]}");
                 if (scenario == "both") { faults.Enqueue("Vulkan/device"); faults.Enqueue("OpenGL/context"); }
                 var session = reuse ? stream : new SceneSession();
-                using var text = reuse ? null : new SceneTypography(Fixture("scene.json"), folder);
+                using var text = reuse ? null : new SceneTypography(folder);
                 var owner = retained ?? new SurfaceHost(session, mode, (api, token) => Create(api, token, text!));
                 RecoveryWindow Current() => (RecoveryWindow)owner.Active!;
                 try

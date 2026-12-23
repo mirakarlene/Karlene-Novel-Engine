@@ -47,7 +47,7 @@ internal static unsafe partial class SceneProbe
         var faults = new Queue<string>();
         var deliveries = new List<object>();
         var inputs = new List<JsonElement>();
-        using var typography = new SceneTypography(Fixture("scene.json"), folder);
+        using var typography = new SceneTypography(folder);
         var player = new SceneSession();
         var preview = new SceneSession();
         var replay = new SceneSession();
