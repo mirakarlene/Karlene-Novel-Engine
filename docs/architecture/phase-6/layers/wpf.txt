@@ -1,0 +1,15 @@
+skia/wpf-vk
+projected pixels=862730 different=72888 max=213 above1=14597 firstMax=293,522
+
+skia/wpf-gl
+projected pixels=862730 different=72888 max=213 above1=14597 firstMax=293,522
+
+motion/wpf-vk
+projected-C-effect pixels=862730 different=94780 max=213 above1=19132 firstMax=204,523
+projected-Cmotion-effect pixels=862730 different=317675 max=205 above1=19516 firstMax=276,529
+projected-Cmotion-motion pixels=862730 different=322193 max=211 above1=19297 firstMax=204,523
+
+motion/wpf-gl
+projected-C-effect pixels=862730 different=94780 max=213 above1=19134 firstMax=204,523
+projected-Cmotion-effect pixels=862730 different=317353 max=205 above1=19516 firstMax=276,529
+projected-Cmotion-motion pixels=862730 different=322051 max=211 above1=19297 firstMax=204,523

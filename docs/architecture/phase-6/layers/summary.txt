@@ -1,0 +1,4 @@
+layers vk FIFO frames=15 max=0 WPF=5 uploads=4 extra=0 idle=0/120
+layers gl interval=1 frames=15 max=1 WPF=5 uploads=4 extra=0 idle=0/120
+layers vk Immediate frames=15 max=0 WPF=5 uploads=4 extra=0 idle=0/120
+layers gl interval=0 frames=15 max=1 WPF=5 uploads=4 extra=0 idle=0/120
