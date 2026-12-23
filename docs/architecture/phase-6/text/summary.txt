@@ -1,0 +1,2 @@
+typecheck vk ticks=37 shapeDelta=0 layoutDelta=0 uploadDelta=0 recovery=2 max=0
+typecheck gl ticks=37 shapeDelta=0 layoutDelta=0 uploadDelta=0 recovery=2 max=0
