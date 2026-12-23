@@ -84,19 +84,27 @@ internal sealed partial class SkiaLayer
 
             // Lease distinct targets from the device budget. Delay the
             // second lease until child layers have returned theirs.
-            using var a = resources.Scratch(context,info);
+            // Only a single scene filter leaves its input untouched. Child
+            // filters can change with time and ping-pong passes overwrite it.
+            bool cache = chains.Count == 1 && filters.Count == 1 && filters == scene &&
+                filters[0].UsesTime && ReferenceEquals(programs,Effects);
+            using var a = resources.Scratch(context,info,cache ? frame : null,out bool cached);
             var source = a.Value;
-            var layer = source.Canvas;
-            layer.Clear(SKColors.Transparent);
-            int saved = layer.SaveCount;
-            layer.Save();
-            try
+            if (!cached)
             {
-                layer.Scale(w/bounds.Width,h/bounds.Height);
-                layer.Translate(-bounds.Left,-bounds.Top);
-                draw(layer);
+                var layer = source.Canvas;
+                layer.Clear(SKColors.Transparent);
+                int saved = layer.SaveCount;
+                layer.Save();
+                try
+                {
+                    layer.Scale(w/bounds.Width,h/bounds.Height);
+                    layer.Translate(-bounds.Left,-bounds.Top);
+                    draw(layer);
+                }
+                finally { layer.RestoreToCount(saved); }
+                if (cache) resources.RememberSource(frame,source);
             }
-            finally { layer.RestoreToCount(saved); }
 
             // Release each snapshot before reusing its surface for output.
             using var b = resources.Scratch(context,info);

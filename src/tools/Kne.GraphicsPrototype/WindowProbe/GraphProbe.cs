@@ -78,7 +78,7 @@ internal static unsafe partial class SceneProbe
             CheckProbe(Math.Abs(pixels[i]-b)<=1 && Math.Abs(pixels[i+1]-g)<=1 && Math.Abs(pixels[i+2]-r)<=1,
                 $"({x},{y}) RGB {pixels[i+2]},{pixels[i+1]},{pixels[i]} expected {r},{g},{b}");
         }
-        void Render(RuntimeSnapshot snapshot, string? timing = null, double? value = null, int ms = 0)
+        DrawingFrame Render(RuntimeSnapshot snapshot, string? timing = null, double? value = null, int ms = 0)
         {
             session.ConfirmAsync(session.BeginSession(),1,new("ru",1280,720),_=>Task.FromResult(snapshot)).GetAwaiter().GetResult();
             var state = session.Current!;
@@ -97,6 +97,7 @@ internal static unsafe partial class SceneProbe
             if (timing != null)
                 Console.WriteLine(FormattableString.Invariant($"sample {timing} graph={graph:F3} sksl={compile-graph:F3} total={watch.Elapsed.TotalMilliseconds:F3} builds={library.Compilations} sinceEntry={sinceEntry.Elapsed.TotalMilliseconds:F3}"));
             Pump();
+            return frame;
         }
         static string Node(ScriptNodeKind kind)
         {
@@ -221,6 +222,26 @@ internal static unsafe partial class SceneProbe
         Render(project with { Visuals = project.Visuals with { Shaders = [rootKey,scan,child] } });
         Pixel(100,0,77,102,128);
         Compare("three");
+        // Hold the publication constant. Only the time changes first, then
+        // the scene colour changes as well. A cache indexed by publication
+        // alone would continue to display the original blue background.
+        var animated = Render(project with { Visuals = project.Visuals with { Shaders = [scan] } });
+        Pixel(100,0,26,51,77);
+        int hits = gpu.Resources.SourceHits;
+        var later = animated with { Time = TimeSpan.FromMilliseconds(125) };
+        gpu.Present(later);
+        Pixel(100,0,32,64,96);
+        CheckProbe(gpu.Resources.SourceHits == hits+1,"missing static input");
+        var edited = later.WithCommands(later.Commands.SetItem(0,
+            later.Commands[0] with { Paint = new Rectangle(0xFFFF0000) }));
+        gpu.Present(edited);
+        Pixel(100,0,255,0,0);
+        CheckProbe(gpu.Resources.SourceHits == hits+1,"stale static input");
+        gpu.Drain();
+        gpu.Resources.ReleaseScratch();
+        gpu.Present(later);
+        Pixel(100,0,32,64,96);
+        CheckProbe(gpu.Resources.SourceHits == hits+1,"evicted static input");
         var records = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(reference,"session.json")));
         foreach (int version in new[] { 6,7,8 })
         {

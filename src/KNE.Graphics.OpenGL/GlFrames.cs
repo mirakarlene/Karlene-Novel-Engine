@@ -192,7 +192,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
-        if (frame.Transition == null) Resources.ClearPictures();
+        Resources.BeginFrame(frame);
         Resources.Validate(frame.Plan);
         if (deferred != null)
         {

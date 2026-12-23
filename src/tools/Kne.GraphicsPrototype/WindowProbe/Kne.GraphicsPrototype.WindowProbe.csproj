@@ -6,6 +6,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Count calls from startup in this isolated graphics client. Keep
+         tiering and dynamic PGO enabled without a pre-game idle period. -->
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
     <ProjectReference Include="../../../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
     <ProjectReference Include="../../../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <ProjectReference Include="../../../KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />

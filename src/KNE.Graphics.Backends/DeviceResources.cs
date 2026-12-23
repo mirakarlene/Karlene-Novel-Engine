@@ -34,6 +34,16 @@ internal sealed class DeviceResources : IDisposable
     // Headless resource accounting must not initialize a graphics binding.
     private TransitionPictures? pictures;
     internal TransitionPictures Pictures => pictures ??= new();
+    internal void BeginFrame(DrawingFrame frame)
+    {
+        if (frame.Transition == null) ClearPictures();
+        // Drop the previous plan even when this publication no longer
+        // uses filters. The pool can keep its unpinned storage.
+        if (sourceFrame is { } old && (frame.Transition != null ||
+            old.Id.Session != frame.Id.Session || old.Id.Surface != frame.Id.Surface ||
+            old.Id.Publication != frame.Id.Publication)) ForgetSource();
+    }
+
     internal void ClearPictures(long? surface = null)
     {
         if (pictures != null && (surface == null || surface == pictures.Owner)) pictures.Clear();
@@ -42,6 +52,11 @@ internal sealed class DeviceResources : IDisposable
     private readonly Dictionary<TextureRequest, Item> textures = [];
     private readonly List<Item> targets = [];
     private readonly LinkedList<Item> idle = [];
+    // A cached source stays evictable. Borrowing its surface for any other
+    // pass invalidates the contents even when the dimensions are identical.
+    private Item? sourceItem;
+    private DrawingFrame? sourceFrame;
+    internal int SourceHits { get; private set; }
     private Dictionary<Asset, TextureRequest> binding = [];
     private long textureBytes, targetBytes, optional, peakTextures, peakTargets, uploadBytes;
     private int uploads, creates, hits, evictions;
@@ -112,10 +127,17 @@ internal sealed class DeviceResources : IDisposable
 
     private void Pin(Item item)
     {
+        if (item == sourceItem) ForgetSource();
         if (item.Idle == null) return;
         idle.Remove(item.Idle);
         item.Idle = null;
         optional -= item.Bytes;
+    }
+
+    private void ForgetSource()
+    {
+        sourceItem = null;
+        sourceFrame = null;
     }
 
     private void Return(Item item)
@@ -200,6 +222,7 @@ internal sealed class DeviceResources : IDisposable
 
         foreach (var old in binding.Values.Except(next.Values)) Return(textures[old]);
         binding = next;
+        ForgetSource();
         Trim();
         return result;
     }
@@ -227,17 +250,57 @@ internal sealed class DeviceResources : IDisposable
     // draws finish. A scratch surface may be reused on this same context
     // after its last snapshot is released. Native targets stay pinned.
     internal Entry<SKSurface> Scratch(GRContext context, SKImageInfo info)
+        => Scratch(context, info, null, out _);
+
+    internal Entry<SKSurface> Scratch(GRContext context, SKImageInfo info, DrawingFrame? frame, out bool cached)
     {
         long bytes = checked(4L * info.Width * info.Height);
         var key = new TargetSpec((uint)info.Width,(uint)info.Height,(uint)info.ColorType,uint.MaxValue);
+        // Time belongs to the filter. All time-dependent input (including
+        // text reveal, animation and scrolling) is already in the commands.
+        cached = frame != null && sourceItem?.Idle != null && sourceItem.Key.Equals(key) &&
+            sourceFrame is {} previous && previous.Id.Session == frame.Id.Session &&
+            previous.Id.Surface == frame.Id.Surface && previous.Id.Publication == frame.Id.Publication &&
+            previous.Projection == frame.Projection && previous.Plan.Project == frame.Plan.Project &&
+            previous.Plan.Revision == frame.Plan.Revision &&
+            (previous.Plan == frame.Plan || previous.Commands.AsSpan().SequenceEqual(frame.Commands.AsSpan()));
+        if (cached)
+        {
+            var item = sourceItem!;
+            var reuse = ((Entry<SKSurface>)item.Resource).Value;
+            Pin(item);
+            // This lease reads the existing contents. Preserve the tag
+            // cleared by the general-purpose (writable) Pin path.
+            sourceItem = item;
+            sourceFrame = frame;
+            hits++;
+            SourceHits++;
+            return Lease(item,reuse);
+        }
         var surface = Rent<SKSurface>(key, () =>
         {
             var value = SKSurface.Create(context,false,info)
                 ?? throw new OutputFault("filter",$"GPU surface {info.Width}x{info.Height}");
             return new(value,bytes,value.Dispose);
         });
-        var item = targets.Single(t => t.Resource is Entry<SKSurface> slot && ReferenceEquals(slot.Value,surface));
-        return new(surface,bytes,() => { Return(item); Trim(); });
+        foreach (var target in targets)
+            if (target.Resource is Entry<SKSurface> slot && ReferenceEquals(slot.Value,surface))
+                return Lease(target,surface);
+        throw new InvalidOperationException("Missing scratch target");
+
+        Entry<SKSurface> Lease(Item item,SKSurface value) => new(value,bytes,() => { Return(item); Trim(); });
+    }
+
+    internal void RememberSource(DrawingFrame frame, SKSurface surface)
+    {
+        // Publish only after the input has been completely drawn.
+        foreach (var item in targets)
+            if (item.Resource is Entry<SKSurface> entry && entry.Value == surface)
+            {
+                sourceItem = item;
+                sourceFrame = frame;
+                return;
+            }
     }
 
     internal void ReleaseScratch()
@@ -260,6 +323,7 @@ internal sealed class DeviceResources : IDisposable
     {
         if (closed) return;
         Check();
+        ForgetSource();
         ClearPictures();
         foreach (var item in targets.Concat(textures.Values).ToArray()) Remove(item);
         binding.Clear();

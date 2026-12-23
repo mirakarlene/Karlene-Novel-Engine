@@ -179,6 +179,9 @@ internal static unsafe partial class SceneProbe
             log.Created["window"]==opens.Count && stream.Current!.ReturnToMenu,"unexpected transfer or recovery");
         var view = window.View;
         var stats = window.Device.Resources.Stats;
+        int sourceHits = window.Device.Resources.SourceHits;
+        // The animated filter changes every frame, its input stays fixed during motion.
+        CheckProbe(sourceHits >= frames.Count(f => f.Phase == "motion") - 1, "static shader input redrawn");
         player.Dispose();
         SampleHost(folder,"closed");
         CheckProbe(log.Balanced && frames.Count>seconds*10,"unbalanced or stalled");
@@ -189,7 +192,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
             mode,live,seconds,view,opens,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
-            start,end,trigger,published,checks,stats,timing.Uploads, log.Balanced
+            start,end,trigger,published,checks,stats,sourceHits,timing.Uploads, log.Balanced
         }));
     }
 }

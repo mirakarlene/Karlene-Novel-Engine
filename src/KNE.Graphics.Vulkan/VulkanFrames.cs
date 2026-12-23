@@ -271,7 +271,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         CheckOwner();
-        if (frame.Transition == null) Resources.ClearPictures();
+        Resources.BeginFrame(frame);
         Resources.Validate(frame.Plan);
         float effect = ControlPass.Mode(frame, controls, out int end, Layer, true);
         bool overlay = end+1 < frame.Commands.Length;
