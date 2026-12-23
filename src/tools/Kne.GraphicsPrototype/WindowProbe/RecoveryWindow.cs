@@ -24,12 +24,15 @@ internal sealed class RecoveryWindow : IFrameOutput
     public bool RefreshPending => gpu?.RefreshPending == true;
     internal byte[]? Pixels { get; private set; }
     internal DrawingFrame? Last { get; private set; }
+    internal ISceneOutput Device => gpu!;
+    internal long PrepareEnd { get; private set; }
+    internal long CompileEnd { get; private set; }
     internal int Draws { get; private set; }
     internal SdlWindow Handle => window;
     internal Action<RecoveryWindow>? Verified { get; init; }
 
     internal RecoveryWindow(OutputMode api, FaultPlan plan, SceneTypography typography, string shaders,
-        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true, bool controls = true)
+        IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, bool diagnostic = true, bool controls = true, GpuSamples? timing = null)
     {
         this.diagnostic = diagnostic;
         Api = api;
@@ -45,7 +48,8 @@ internal sealed class RecoveryWindow : IFrameOutput
             var size = Size(View);
             layer = new(typography, (_, _) => labels++) { Faults = plan };
             var request = new SurfaceRequest(size.W, size.H, Validation: plan.Validation, Readback: true);
-            gpu = vk ? new VulkanOutput(window, request, plan, layer) : new GlOutput(window, request, plan, layer);
+            gpu = vk ? new VulkanOutput(window, request, plan, layer) { Timing = timing }
+                : new GlOutput(window, request, plan, layer) { Timing = timing };
             gpu.Initialize(assets, ControlShaders.For(vk ? shaders : null, controls));
             gpu.Capture = data => Pixels = data;
         }
@@ -117,6 +121,7 @@ internal sealed class RecoveryWindow : IFrameOutput
     {
         try
         {
+            if (gpu!.Timing != null) PrepareEnd = System.Diagnostics.Stopwatch.GetTimestamp();
             // Publish before acquire, including on a fresh output after
             // recovery. Invalid project data never consumes a device retry.
             if (!ReferenceEquals(kernels,frame.Plan.Kernels))
@@ -125,6 +130,7 @@ internal sealed class RecoveryWindow : IFrameOutput
                     frame.Plan.Result.Format,()=>true);
                 kernels = frame.Plan.Kernels;
             }
+            if (gpu.Timing != null) CompileEnd = System.Diagnostics.Stopwatch.GetTimestamp();
             DrawFrame(frame);
         }
         catch (OutputFault error) { plan.Failed(error); throw; }
@@ -133,7 +139,14 @@ internal sealed class RecoveryWindow : IFrameOutput
     private void DrawFrame(DrawingFrame frame)
     {
         Pixels = null;
-        try { gpu!.Present(frame); }
+        // Restoring a slot resets logical frame ids. Query slots need a
+        // unique key even for the readiness check and across playbacks.
+        if (gpu!.Timing is { } timing)
+        {
+            timing.Trace.Frame = Draws + 1;
+            frame = frame with { Id = frame.Id with { Frame = Draws + 1 } };
+        }
+        try { gpu.Present(frame); }
         catch (NotSupportedException ex) when (ex.Message.StartsWith("Skia", StringComparison.Ordinal))
         {
             throw new OutputFault("text", ex.Message, cause: ex);

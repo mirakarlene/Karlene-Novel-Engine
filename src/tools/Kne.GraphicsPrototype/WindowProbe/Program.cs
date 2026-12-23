@@ -17,6 +17,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["track", ..]) return SceneProbe.Track(args);
         if (args is ["transitions", ..]) return SceneProbe.Transitions(args);
         if (args is ["graphs", ..]) return SceneProbe.Graphs(args);
         if (args is ["typecheck", ..]) return SceneProbe.TypeCheck(args);
@@ -25,7 +26,7 @@ internal static unsafe class Program
         if (args is ["cost", ..]) return SceneProbe.Cost(args);
         if (args is ["devices", ..]) return DeviceProbe.Run(args);
         if (args is ["compare-live",var liveRoot]) return SceneProbe.CompareLive(liveRoot);
-        if (args is ["live", ..]) return SceneProbe.Live(args);
+        if (args is ["live" or "budget" or "replay-budget", ..]) return SceneProbe.Live(args);
         if (args is ["sessions", ..]) return SceneProbe.Sessions(args);
         if (args is ["recover", ..]) return SceneProbe.Recovery(args);
         if (args is ["compare" or "compare-wpf" or "compare-sessions", ..])

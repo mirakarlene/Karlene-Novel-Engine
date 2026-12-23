@@ -17,6 +17,23 @@ public sealed class LiveGraphicsTests
         }
     }
 
+    private sealed class MeasureAttribute : FactAttribute
+    {
+        public MeasureAttribute()
+        {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KNE_BUDGET")))
+                Skip = "Use Test-Budget.ps1 on an idle desktop.";
+        }
+    }
+
+    [Measure]
+    public async Task MeasurePlayer()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        await PresentationTransport.RunGraphicsAsync(Environment.GetEnvironmentVariable("KNE_BUDGET_API")!,
+            Environment.GetEnvironmentVariable("KNE_BUDGET")!,timeout.Token,full:true,measure:true);
+    }
+
     [Fact]
     public async Task UnsavedFrameUsesLocalSource()
     {

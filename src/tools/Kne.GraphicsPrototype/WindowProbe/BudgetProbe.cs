@@ -1,0 +1,195 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Text.Json;
+using KNE;
+using KNE.Graphics.Abstractions;
+using KNE.Rendering;
+using Kne.GraphicsPrototype.Adapter;
+
+namespace Kne.GraphicsPrototype.WindowProbe;
+
+internal static unsafe partial class SceneProbe
+{
+    // One foreground player. Neither an editor VM nor readback of the
+    // displayed scene belongs in a frame-time comparison with WPF.
+    private static void Budget(TextWriter protocol,string mode,string shaders,string folder,
+        Dictionary<Asset,Pixels> assets,SceneResources resources,SceneTheme theme,
+        ImmutableDictionary<string,string> files,JsonElement samples,SceneTypography typography,
+        long started,bool live)
+    {
+        long decoded = Now();
+        var stream = new SceneSession();
+        var log = new AllocationLog();
+        var faults = new Queue<string>();
+        var timing = new GpuSamples { RasterHeight=1024 };
+        var route = mode switch { "vk"=>OutputMode.Vulkan, "gl"=>OutputMode.OpenGL, "reserve"=>OutputMode.Auto,
+            _=>throw new ArgumentException(mode) };
+        if (route==OutputMode.Auto) faults.Enqueue("Vulkan/borrow");
+        var opens = new List<long>();
+        using var player = new SurfaceHost(stream,route,(api,token)=>
+        {
+            opens.Add(Now()-started);
+            return new RecoveryWindow(api,new(token,faults,api,log,new(),false),typography,shaders,
+                assets,1898,1024,diagnostic:false,controls:false,timing:api==OutputMode.Vulkan && mode=="reserve" ? null : timing);
+        });
+        int seconds = int.Parse(Environment.GetEnvironmentVariable("KNE_BUDGET_SECONDS") ?? "10");
+        if (seconds is < 1 or > 90) throw new ArgumentOutOfRangeException(nameof(seconds));
+        var frames = new List<Tick>(60*(seconds+5));
+        timing.Milliseconds.EnsureCapacity(frames.Capacity);
+        var commands = new List<object>();
+        var cache = new ProjectShaderCache();
+        var area = new PresentationArea("ru",1280,720);
+        string? observe = Environment.GetEnvironmentVariable("KNE_BUDGET_OBSERVER");
+        SampleHost(folder,"before");
+        long opening = Now();
+        player.Open([]);
+        long ready = Now();
+        var window = (RecoveryWindow)player.Active!;
+        CheckProbe(window.Api==(mode=="vk"?OutputMode.Vulkan:OutputMode.OpenGL) && faults.Count==0,"budget selection");
+        CheckProbe(window.Handle.Pixels()==(1898,1024),"unexpected drawable extent");
+        // Preserve the control readback separately. Any later capture fails.
+        int checks = timing.Trace.Captures;
+        long generation = 0, trigger = 0, published = 0, start = 0, end = 0;
+        var style = theme;
+        var bound = resources;
+        static double Ms(long value) => value * 1000d / Stopwatch.Frequency;
+        using var process = Process.GetCurrentProcess();
+        var memory = new List<object>();
+        void Mark(string point)
+        {
+            process.Refresh();
+            memory.Add(new { point, at=Now()-started, ws=process.WorkingSet64, priv=process.PrivateMemorySize64,
+                allocated=GC.GetTotalAllocatedBytes(), cpuMs=process.TotalProcessorTime.TotalMilliseconds,
+                resources=window.Device.Resources.Stats,gen0=GC.CollectionCount(0), gen1=GC.CollectionCount(1), gen2=GC.CollectionCount(2) });
+        }
+        void Draw(string phase)
+        {
+            long begin = Stopwatch.GetTimestamp();
+            if (!player.Paint(style,bound)) return;
+            long returned = Stopwatch.GetTimestamp();
+            var ticks = window.Device.LastTicks;
+            frames.Add(new(window.Draws,phase,begin,window.PrepareEnd,timing.Submitted,returned,
+                ticks.Wait,ticks.Acquire,ticks.Submit,ticks.Present,Ms(window.CompileEnd-window.PrepareEnd)));
+        }
+        long epoch = Now();
+        void Animate(long until,string phase)
+        {
+            while (Now()<until)
+            {
+                Pump();
+                player.Elapsed = TimeSpan.FromTicks(Now()-epoch);
+                Draw(phase);
+                long remaining = Math.Min(until,epoch+(player.Deadline?.Ticks ?? until-epoch))-Now();
+                if (remaining>0) SdlVideo.Delay(Math.Min(remaining,200000));
+            }
+        }
+        if (live) protocol.WriteLine("ready");
+        for (int version=1;version<=10;version++)
+        {
+            if (version is 1 or 8)
+            {
+                generation = player.BeginPlayback(typography.Engine);
+                epoch = Now();
+                if (version==8) style = theme with
+                {
+                    Footer = [.. theme.Footer.Select(c=>c.Text=="Загрузить" ? c with { Enabled=true } : c)]
+                };
+            }
+            var expected = RecordedScene.Snapshot(samples,version);
+            using var watcher = version==6 && observe!=null ? StartObserver(window.Handle,observe,folder) : null;
+            try
+            {
+                if (version==6 && observe!=null)
+                {
+                    // Same idle and warm intervals as Full/Observation.cs.txt.
+                    long until=Now()+107_500_000;
+                    while (Now()<until) { Pump(); Thread.Sleep(10); }
+                }
+                var state = expected;
+                long request = Now();
+                if (live)
+                {
+                    protocol.WriteLine(version switch
+                    {
+                        1=>"start",4=>"choose 2",7=>"advance+save",8=>"load",_=>"advance"
+                    });
+                    var reply = JsonSerializer.Deserialize<JsonElement>(Console.ReadLine() ?? throw new EndOfStreamException());
+                    CheckProbe(reply.GetProperty("version").GetInt32()==version,"publication sequence");
+                    state = reply.GetProperty("player").Deserialize<RuntimeSnapshot>()!;
+                }
+                long received = Now();
+                var update = stream.ConfirmAsync(generation,version,area,_=>Task.FromResult(state)).GetAwaiter().GetResult()!.Value;
+                long confirmed = Now();
+                bound = cache.Prepare(resources,state.Visuals,files).Resources;
+                long prepared = Now();
+                player.Elapsed = TimeSpan.FromTicks(Now()-epoch);
+                int prior = window.Draws;
+                Draw("step"+version);
+                long returned = Now();
+                CheckProbe(window.Draws==prior+1 && window.Last!.Id.Publication==version,"stale presentation");
+                long sent = Stamp(timing.Submitted);
+                commands.Add(new { version, reply=received-request, confirm=confirmed-received, graph=prepared-confirmed,
+                    submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length });
+                CheckSnapshot(expected,state,false,version);
+                if (version is 1 or 6 or 7 or 8 or 10) SampleHost(folder,"step"+version);
+                if (version==2) Animate(Now()+2_500_000,"move");
+                if (version==6)
+                {
+                    trigger=request;
+                    published=sent;
+                    Animate(Now()+20_000_000,"warm");
+                    Mark("start");
+                    start=Now();
+                    end=start+seconds*10_000_000L;
+                    // Bracket long playback without sampling WDDM in the loop.
+                    for (int slice=10;slice<seconds;slice+=10)
+                    {
+                        Animate(start+slice*10_000_000L,"motion");
+                        Mark("second"+slice);
+                    }
+                    Animate(end,"motion");
+                    Mark("end");
+                    SampleHost(folder,"effectEnd");
+                    if (watcher!=null)
+                    {
+                        Thread.Sleep(400);
+                        File.WriteAllText(Path.Combine(folder,"observer.stop"),"");
+                        if (!watcher.WaitForExit(5000) || watcher.ExitCode!=0) throw new IOException("WGC failed");
+                    }
+                }
+                if (version==9)
+                {
+                    CheckProbe(player.InTransition,"transition not entered");
+                    Mark("transition");
+                    SampleHost(folder,"transition");
+                    Animate(Now()+2_000_000,"wipe");
+                    CheckProbe(!player.InTransition && window.Frozen==0,"transition not released");
+                }
+            }
+            finally
+            {
+                if (watcher!=null && !watcher.HasExited) { watcher.Kill(); watcher.WaitForExit(); }
+            }
+        }
+        window.Device.Drain();
+        CheckProbe(window.Uploads==3 && window.Device.Capture==null && checks==timing.Trace.Captures &&
+            log.Created["window"]==opens.Count && stream.Current!.ReturnToMenu,"unexpected transfer or recovery");
+        var view = window.View;
+        var stats = window.Device.Resources.Stats;
+        player.Dispose();
+        SampleHost(folder,"closed");
+        CheckProbe(log.Balanced && frames.Count>seconds*10,"unbalanced or stalled");
+        long Offset(long at) => Stamp(at)-start;
+        var raw = frames.Select(t=>new { t.Frame,t.Phase, begin=Offset(t.Start),sent=Offset(t.Submitted),
+            returned=Offset(t.End),layout=Ms(t.Prepared-t.Start),compile=t.ShaderMs,wait=Ms(t.Wait),acquire=Ms(t.Acquire),
+            record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
+        File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
+        {
+            mode,live,seconds,view,opens,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            start,end,trigger,published,checks,stats,timing.Uploads, log.Balanced
+        }));
+    }
+}

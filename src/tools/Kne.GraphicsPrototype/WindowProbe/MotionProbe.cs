@@ -211,14 +211,16 @@ internal static unsafe partial class SceneProbe
         Console.WriteLine($"Cmotion reads={reads} frames={samples.Count} missed={schedule.Missed} uploads={timing.Uploads} bytes={timing.Bytes}");
     }
 
-    private static Process StartObserver(SdlWindow window, string observer, string folder)
+    private static Process StartObserver(SdlWindow window, string observer, string folder, bool track = false)
     {
         nint hwnd = window.Hwnd;
-        var process = Process.Start(new ProcessStartInfo(observer)
+        var info = new ProcessStartInfo(observer)
         {
             UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden,
             ArgumentList = { hwnd.ToString(), Environment.ProcessId.ToString(), folder }
-        })!;
+        };
+        if (track) info.ArgumentList.Add("--track");
+        var process = Process.Start(info)!;
         try
         {
             var clock = Stopwatch.StartNew();

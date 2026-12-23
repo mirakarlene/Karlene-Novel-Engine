@@ -36,7 +36,7 @@ public sealed class FrameSessionTests
     // Only the transport advances the game. A GPU retry has no command
     // path back to Lua, the slot store, plugins or the persistent state.
     internal static async Task PlayAsync(CancellationToken token, Func<int,Task>? request,
-        Func<int,RuntimeSnapshot,RuntimeSnapshot,Task> publish)
+        Func<int,RuntimeSnapshot,RuntimeSnapshot,Task> publish, Action<int,Process>? sample = null)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
@@ -77,7 +77,7 @@ public sealed class FrameSessionTests
             await using var owner = workers.Create(new(project, _ => { }), token);
             var worker = Assert.IsType<ProcessGameSession>(owner.Session);
             var player = worker.AsRuntimeSession();
-            await using var preview = new LuaRuntime(local, _ => { }, interactive: true, preview: true,
+            await using var preview = sample != null ? null : new LuaRuntime(local, _ => { }, interactive: true, preview: true,
                 pluginsEnabled: false).AsRuntimeSession();
             SessionCheckpoint? localSave = null;
             for (int version = 1; version <= 10; version++)
@@ -86,7 +86,7 @@ public sealed class FrameSessionTests
                 if (version == 8)
                 {
                     await player.RestoreAsync(await store.LoadAsync("play"), token);
-                    await preview.RestoreAsync(localSave!, token);
+                    if (preview != null) await preview.RestoreAsync(localSave!, token);
                 }
                 else
                 {
@@ -97,12 +97,12 @@ public sealed class FrameSessionTests
                         _ => new SessionCommand.Advance()
                     };
                     await player.ExecuteAsync(command, token);
-                    await preview.ExecuteAsync(command, token);
+                    if (preview != null) await preview.ExecuteAsync(command, token);
                 }
                 child ??= Process.GetProcessById(Assert.IsType<int>(worker.WorkerProcessId));
                 Assert.Equal(child.Id,worker.WorkerProcessId);
                 var a = SceneCopy(player.Snapshot, game.Root);
-                var b = SceneCopy(preview.Snapshot, draft.Root);
+                var b = preview == null ? a : SceneCopy(preview.Snapshot, draft.Root);
                 Assert.Equal(a.Story.Text, b.Story.Text);
                 Assert.Equal(a.Story.Kind, b.Story.Kind);
                 Assert.Equal(a.Visuals.Background, b.Visuals.Background);
@@ -111,7 +111,7 @@ public sealed class FrameSessionTests
                 {
                     var checkpoint = await player.GetCheckpointAsync(token);
                     await store.SaveAsync("play",checkpoint,token);
-                    if (request != null)
+                    if (request != null && sample == null)
                     {
                         // Fail a staged replacement on Windows. The next
                         // publication must load the original slot, once.
@@ -126,11 +126,12 @@ public sealed class FrameSessionTests
                         Assert.Equal(before,File.ReadAllBytes(file));
                         Assert.Empty(Directory.GetFiles(store.DirectoryPath,"*.tmp"));
                     }
-                    localSave = await preview.GetCheckpointAsync(token);
+                    if (preview != null) localSave = await preview.GetCheckpointAsync(token);
                 }
                 if (version == 8) Assert.Equal("Контраст", a.Story.Text);
                 if (version == 10) Assert.Equal("menu", a.Story.EndAction);
                 await publish(version,a,b);
+                sample?.Invoke(version,child);
             }
         }
     }

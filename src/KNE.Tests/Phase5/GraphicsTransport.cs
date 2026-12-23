@@ -25,7 +25,7 @@ internal static partial class PresentationTransport
         return source with { Visuals = scene with { Background = Image(scene.Background), Character = Image(scene.Character) } };
     }
 
-    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token, bool full = false)
+    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token, bool full = false, bool measure = false)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
@@ -37,7 +37,7 @@ internal static partial class PresentationTransport
         {
             WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { probe, full ? "live" : "sessions", mode, directory, output }
+            ArgumentList = { probe, measure ? "budget" : full ? "live" : "sessions", mode, directory, output }
         };
 
         if (full) info.ArgumentList.Add(Path.GetFullPath(Path.Combine(root.FullName,
@@ -50,6 +50,18 @@ internal static partial class PresentationTransport
 
         // C is a verified fixture with no extensions. Do not select or start
         // either session until all native windows have passed their controls.
+        var samples = new List<object>();
+        using var supervisor = Process.GetCurrentProcess();
+        void Sample(int version, Process worker)
+        {
+            // Read after sending the snapshot, outside command latency.
+            worker.Refresh();
+            supervisor.Refresh();
+            samples.Add(new { version, hostWs=supervisor.WorkingSet64, hostPrivate=supervisor.PrivateMemorySize64,
+                workerWs=worker.WorkingSet64, workerPrivate=worker.PrivateMemorySize64,
+                hostCpuMs=supervisor.TotalProcessorTime.TotalMilliseconds, workerCpuMs=worker.TotalProcessorTime.TotalMilliseconds });
+        }
+        long begin = Stopwatch.GetTimestamp();
         var route = RoleShell<Process>.Select(PluginRole.Player, [], null, () => Process.Start(info)!);
         using var client = route.Factory;
         // Explicit ownership also covers cancellation and early client exit.
@@ -66,6 +78,7 @@ internal static partial class PresentationTransport
             // Only a typed bootstrap failure may select WPF. Once ready,
             // a renderer failure must never start another game session.
             var status = await responses.ReadLineAsync(token);
+            double readyMs = Stopwatch.GetElapsedTime(begin).TotalMilliseconds;
             if (full && status=="unavailable")
             {
                 Assert.True(mode is "auto" or "reserve" or "both");
@@ -86,10 +99,12 @@ internal static partial class PresentationTransport
                         commands++;
                         // A frozen local frame has its own unsaved source and
                         // never joins the player's advance/restore sequence.
-                        var frame = version == 1 ? await LocalFrameAsync(token) : null;
-                        var json = JsonSerializer.Serialize(new { version,player,preview,frame });
+                        var frame = !measure && version == 1 ? await LocalFrameAsync(token) : null;
+                        var json = measure ? JsonSerializer.Serialize(new { version,player })
+                            : JsonSerializer.Serialize(new { version,player,preview,frame });
                         await requests.WriteLineAsync(json.AsMemory(),token);
-                    });
+                    },measure ? Sample : null);
+                if (measure) File.WriteAllText(Path.Combine(output,"roles.json"),JsonSerializer.Serialize(new { readyMs,samples }));
                 workerExited = true; // PlayAsync joins the one verified PID.
             }
             else if (!full)
@@ -134,7 +149,7 @@ internal static partial class PresentationTransport
                 Assert.StartsWith("Validation Layer Info - Logging validation error", line);
                 Assert.Contains(Path.GetFileName(validation), line);
             }
-            if (mode != "gl")
+            if (!measure && mode != "gl")
             {
                 string log = File.ReadAllText(validation);
                 Assert.Contains("Synchronization", log);
@@ -158,7 +173,7 @@ internal static partial class PresentationTransport
         File.WriteAllText(Path.Combine(output, "transport.json"), JsonSerializer.Serialize(new
         {
             commands, workerCount = workerExited ? 1 : 0,
-            workerExited, preview = workerExited ? "local" : null, clientExited = client.HasExited
+            workerExited, preview = !measure && workerExited ? "local" : null, clientExited = client.HasExited
         }));
     }
 

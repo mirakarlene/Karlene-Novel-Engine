@@ -45,6 +45,7 @@ void displayInfo(std::filesystem::path const& folder) {
 }
 
 struct Reader {
+    bool track = false;
     bool linear = false;
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
@@ -63,9 +64,29 @@ struct Reader {
         UINT x = size.Width / 4, y = size.Height / 4;
         if (x < 8 || y < 8) return;
         D3D11_BOX src{x,y,0,x+1,y+8,1};
+        // Position control reads just the centre row of the probe window.
+        // Store only the leading edge and width, never the captured row.
+        if (track) {
+            if (size.Width < 1280) return;
+            x = (size.Width-1280)/2;
+            y = size.Height/2;
+            src = {x,y,0,x+1280,y+1,1};
+        }
         context->CopySubresourceRegion(staging.get(),0,0,0,0,texture.get(),0,&src);
         D3D11_MAPPED_SUBRESOURCE data{};
         check_hresult(context->Map(staging.get(),0,D3D11_MAP_READ,0,&data));
+        if (track) {
+            auto pixels = static_cast<unsigned char*>(data.pData);
+            int first = -1, count = 0;
+            for (int i=0;i<1280;++i) {
+                if (pixels[4*i+2] < 180) continue;
+                if (first < 0) first = i;
+                ++count;
+            }
+            context->Unmap(staging.get(),0);
+            out << frame.SystemRelativeTime().count() << ',' << first << ',' << count << '\n';
+            return;
+        }
         if (linear) {
             // Keep scRGB values above 1.0, which an 8-bit capture would clip.
             auto values = static_cast<DirectX::PackedVector::HALF*>(data.pData);
@@ -94,7 +115,8 @@ struct Reader {
 int wmain(int argc, wchar_t** argv) try {
     bool rgb = argc == 5 && std::wstring_view(argv[4]) == L"--rgb";
     bool linear = argc == 5 && std::wstring_view(argv[4]) == L"--linear";
-    if (argc != 4 && !rgb && !linear) return 2;
+    bool track = argc == 5 && std::wstring_view(argv[4]) == L"--track";
+    if (argc != 4 && !rgb && !linear && !track) return 2;
     auto hwnd = reinterpret_cast<HWND>(_wcstoui64(argv[1],nullptr,10));
     DWORD owner = 0;
     GetWindowThreadProcessId(hwnd,&owner);
@@ -103,14 +125,16 @@ int wmain(int argc, wchar_t** argv) try {
     auto folder = std::filesystem::path(argv[3]);
     auto r = std::make_shared<Reader>();
     r->out.open(folder/L"display.csv");
+    r->track = track;
     r->rgb = rgb;
     r->linear = linear;
     if (linear) displayInfo(folder);
-    if (linear) r->out << "time100ns,r,g,b\n";
+    if (track) r->out << "time100ns,x,width\n";
+    else if (linear) r->out << "time100ns,r,g,b\n";
     else r->out << (rgb ? "time100ns,hash,red,green,blue\n" : "time100ns,hash,red\n");
     check_hresult(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr,0,D3D11_SDK_VERSION,r->device.put(),nullptr,r->context.put()));
-    D3D11_TEXTURE2D_DESC desc{1,8,1,1,linear ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_B8G8R8A8_UNORM,{1,0},D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0};
+    D3D11_TEXTURE2D_DESC desc{track ? 1280u : 1u,track ? 1u : 8u,1,1,linear ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_B8G8R8A8_UNORM,{1,0},D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0};
     check_hresult(r->device->CreateTexture2D(&desc,nullptr,r->staging.put()));
     com_ptr<::IInspectable> wrapped;
     check_hresult(CreateDirect3D11DeviceFromDXGIDevice(r->device.as<IDXGIDevice>().get(),wrapped.put()));

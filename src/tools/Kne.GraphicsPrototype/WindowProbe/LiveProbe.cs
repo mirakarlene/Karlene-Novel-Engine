@@ -15,7 +15,7 @@ internal static unsafe partial class SceneProbe
 {
     internal static int Live(string[] args)
     {
-        if (args is not ["live","vk" or "gl" or "auto" or "reserve" or "both",var shaders,var folder,var reference])
+        if (args is not ["live" or "budget" or "replay-budget","vk" or "gl" or "auto" or "reserve" or "both",var shaders,var folder,var reference])
             throw new ArgumentException("live vk|gl|auto|reserve|both shaders output reference");
         var protocol = Console.Out;
         Console.SetOut(Console.Error);
@@ -24,7 +24,7 @@ internal static unsafe partial class SceneProbe
         try
         {
             using var video = new SdlVideo();
-            RunLive(protocol,args[1],shaders,folder,reference);
+            RunLive(protocol,args[1],shaders,folder,reference,args[0]);
             protocol.WriteLine("done");
             return 0;
         }
@@ -53,8 +53,9 @@ internal static unsafe partial class SceneProbe
         return 0;
     }
 
-    private static void RunLive(TextWriter protocol,string mode,string shaders,string folder,string reference)
+    private static void RunLive(TextWriter protocol,string mode,string shaders,string folder,string reference,string routeKind)
     {
+        long started = Now();
         var (assets,resources,theme) = LoadScene();
         string night = Path.Combine(reference,"night.png");
         using var loader = new ImageLoader(new());
@@ -73,6 +74,11 @@ internal static unsafe partial class SceneProbe
             name=>File.ReadAllText(Path.Combine(reference,name+".kneshader")));
         var samples = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(reference,"session.json")));
         using var typography = new SceneTypography(folder);
+        if (routeKind!="live")
+        {
+            Budget(protocol,mode,shaders,folder,assets,resources,theme,files,samples,typography,started,routeKind=="budget");
+            return;
+        }
         var log = new AllocationLog();
         var faults = new Queue<string>();
         var deliveries = new List<object>();
