@@ -121,8 +121,11 @@ internal unsafe sealed class VulkanDevice : IDisposable
         var adapters = new PhysicalDevice[count];
         fixed (PhysicalDevice* p = adapters)
             Check(vk.EnumeratePhysicalDevices(instance, &count, p), "adapters");
-        foreach (var adapter in adapters)
+        for (int index=0;index<adapters.Length;index++)
         {
+            // A diagnostic run must not silently select a different adapter.
+            if (plan?.AdapterIndex is int selected && selected != index) continue;
+            var adapter = adapters[index];
             vk.GetPhysicalDeviceProperties(adapter, out var props);
             if (props.DeviceType == PhysicalDeviceType.Cpu) continue;
             uint n;

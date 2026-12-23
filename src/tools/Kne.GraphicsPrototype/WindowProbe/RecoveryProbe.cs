@@ -16,6 +16,12 @@ internal static unsafe partial class SceneProbe
 {
     internal static int Recovery(string[] args)
     {
+        int? adapter = null;
+        if (args is [_, "vk", _, _, _, var index])
+        {
+            adapter = int.Parse(index,CultureInfo.InvariantCulture);
+            args = args[..^1];
+        }
         if (args is not [_, "vk" or "gl" or "auto", _, _, _])
             throw new ArgumentException("recover vk|gl|auto shader-directory new-output scenario");
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -48,17 +54,20 @@ internal static unsafe partial class SceneProbe
         {
             displays = SdlVideo.Displays;
             bool resizeSeries = scenario is "surfaces" or "exact";
-            bool reuse = scenario is "restart" or "bounded" || resizeSeries;
+            bool reuse = scenario is "restart" or "paired" or "bounded" || resizeSeries;
             bool measure = reuse || scenario is "devices" or "stress";
-            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
+            int total = scenario switch { "cycles" => 10, "stress" => 30, "restart" or "paired" or "surfaces" or "exact" or "devices" or "bounded" => 90, _ => 1 };
             // The font collection lives with the host, not with a device or
             // process. Even a failed replacement cannot dispose borrowed glyphs.
             using var retainedText = reuse ? new SceneTypography(folder) : null;
             var stream = new SceneSession();
             IFrameOutput Create(OutputMode api, CancellationToken token, SceneTypography typography) =>
-                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact"), typography, shaders, assets, 1280, 720);
+                new RecoveryWindow(api, new(token, faults, api, log, buffer, !measure, scenario == "exact") { AdapterIndex = adapter }, typography, shaders, assets, 1280, 720);
             using var retained = reuse ? new SurfaceHost(stream, mode, (api, token) => Create(api, token, retainedText!)) : null;
             retained?.Open([]);
+            using var companion = scenario == "paired"
+                ? new SurfaceHost(stream, mode, (api,token) => Create(api,token,retainedText!)) : null;
+            companion?.Open([]);
             void Measure(int cycle)
             {
                 process.Refresh();
@@ -99,7 +108,13 @@ internal static unsafe partial class SceneProbe
                     var snapshot = session.Current;
                     var firstSurface = Current().Last!.Id.Surface;
                     int originalDraws = Current().Draws;
-                    if (scenario == "bounded")
+                    if (companion != null)
+                    {
+                        companion.Elapsed = owner.Elapsed;
+                        companion.Paint(theme,resources);
+                        RequirePixels(before,((RecoveryWindow)companion.Active!).Pixels!);
+                    }
+                    else if (scenario == "bounded")
                     {
                         // Lose each successive Vulkan device, even though its
                         // previous replay succeeded. Continue on the reserve.
@@ -194,13 +209,18 @@ internal static unsafe partial class SceneProbe
                 {
                     if (!reuse || i == total)
                     {
+                        if (companion != null)
+                        {
+                            attempts.AddRange(companion.Attempts);
+                            companion.Dispose();
+                        }
                         attempts.AddRange(owner.Attempts);
                         owner.Dispose();
                     }
                 }
                 CheckProbe((reuse && i < total || log.Balanced) && faults.Count == 0, "Unreleased resource or unconsumed fault");
                 cycles++;
-                if (cycles is 1 or 5 or 10 or 20 or 30 or 60 or 90) Measure(cycles);
+                if (adapter != null || scenario == "paired" || cycles is 1 or 5 or 10 or 20 or 30 or 60 or 90) Measure(cycles);
             }
         }
         catch (OutputUnavailable) { status = 2; }

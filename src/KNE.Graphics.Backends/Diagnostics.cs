@@ -38,6 +38,7 @@ internal sealed class CaptureBuffer
 // One queue per test case. Never change process-wide loader settings.
 internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation, bool exactSize = false)
 {
+    internal int? AdapterIndex { get; init; }
     internal string? Adapter { get; set; }
     internal bool Validation => validation;
     internal bool ExactSize => exactSize;
