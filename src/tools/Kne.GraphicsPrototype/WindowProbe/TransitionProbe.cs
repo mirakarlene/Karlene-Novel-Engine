@@ -105,7 +105,7 @@ internal static unsafe partial class SceneProbe
             }
         }
         File.WriteAllLines(Path.Combine(folder,"wpf.csv"),report);
-        CheckProbe(row==46 && keyErrors==0,$"WPF start/middle/end pixels {keyErrors}");
+        CheckProbe(row==46 && different==0,$"WPF transition pixels {different}");
         TransitionLifetime(vk,folder,layer,pair,textures,reference,font);
         Console.WriteLine($"transitions {args[1]} samples={row*5} apiMax={(vk ? "reference" : worst)} wpfAbove1={different} keyAbove1={keyErrors}");
         return 0;

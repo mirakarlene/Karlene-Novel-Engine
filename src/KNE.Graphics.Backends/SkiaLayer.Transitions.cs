@@ -42,11 +42,18 @@ internal sealed partial class SkiaLayer
                 float pos = dot(p,axis);
                 float left = (pos-.5)*scale;
                 float right = left+scale;
+                // WPF's Fant reduction samples the first partial pixel at
+                // the fractional edge. Distribute that width between its
+                // two neighbours; the remaining pixels use box weights.
+                float fraction = fract(left);
+                float carry = fraction*(1-fraction);
                 float4 sum = float4(0);
                 for (int i=0;i<98;++i) {
                     float s = floor(left)+float(i);
                     if (s >= right) break;
                     float weight = min(s+1,right)-max(s,left);
+                    if (i==0) weight -= carry;
+                    if (i==1) weight += carry;
                     sum += picture.eval(p + axis*(s+.5-pos))*weight;
                 }
                 return half4(sum/scale);
@@ -67,23 +74,31 @@ internal sealed partial class SkiaLayer
     // bits before bilinear interpolation. Keep this only on the scaled
     // bitmap path. Normal scenes are rendered at their target resolution.
     private SKRuntimeEffect? resample;
-    private void ScaleBitmap(SKCanvas canvas, SKImage image, int width, int height)
+    private SKShader BitmapSampler(SKImage image, int width, int height, float left = 0, float top = 0)
     {
         resample ??= SKRuntimeEffect.CreateShader("""
             uniform shader picture;
             uniform float2 scale;
+            uniform float2 offset;
+            float4 texel(float2 p) { return floor(float4(picture.eval(p))*255+.5); }
             half4 main(float2 p) {
-                float2 pos = p*scale-.5;
+                float2 pos = (p-offset)*scale-.5;
                 float2 origin = floor(pos)+.5;
                 float2 f = floor(fract(pos)*256)/256;
-                float4 top = mix(float4(picture.eval(origin)),float4(picture.eval(origin+float2(1,0))),f.x);
-                float4 bottom = mix(float4(picture.eval(origin+float2(0,1))),float4(picture.eval(origin+1)),f.x);
-                return half4(floor(mix(top,bottom,f.y)*255+.5)/255);
+                float4 top = mix(texel(origin),texel(origin+float2(1,0)),f.x);
+                float4 bottom = mix(texel(origin+float2(0,1)),texel(origin+1),f.x);
+                return half4(floor(mix(top,bottom,f.y)+.5)/255);
             }
             """,out string error) ?? throw new InvalidDataException(error);
         using var sample = image.ToShader(SKShaderTileMode.Clamp,SKShaderTileMode.Clamp,new SKSamplingOptions(SKFilterMode.Nearest));
-        var uniforms = new SKRuntimeEffectUniforms(resample) { ["scale"] = new SKPoint((float)image.Width/width,(float)image.Height/height) };
-        using var shader = resample.ToShader(uniforms,new SKRuntimeEffectChildren(resample) { ["picture"] = sample });
+        var uniforms = new SKRuntimeEffectUniforms(resample) { ["scale"] = new SKPoint((float)image.Width/width,(float)image.Height/height),
+            ["offset"] = new SKPoint(left,top) };
+        return resample.ToShader(uniforms,new SKRuntimeEffectChildren(resample) { ["picture"] = sample });
+    }
+
+    private void ScaleBitmap(SKCanvas canvas, SKImage image, int width, int height)
+    {
+        using var shader = BitmapSampler(image,width,height);
         using var brush = new SKPaint { Shader = shader };
         canvas.DrawRect(0,0,width,height,brush);
     }
@@ -108,24 +123,34 @@ internal sealed partial class SkiaLayer
             uniform float2 cell;
             uniform float2 inset;
             uniform float2 extent;
+            uniform float opacity;
             float2 edge(float2 p) { return ceil(floor(p*16+.5)*.5)*.125; }
             half4 main(float2 p) {
-                float2 index = floor(p/cell);
-                float2 coverage = float2(0);
-                for (int i=-1;i<=1;i++) {
-                    float2 start = (index+float(i)+inset)*cell;
-                    coverage += max(float2(0),min(p+.5,edge(start+extent*cell))-max(p-.5,edge(start)));
+                float t = opacity;
+                if (t < 0) {
+                    float2 index = floor(p/cell);
+                    float2 coverage = float2(0);
+                    for (int i=-1;i<=1;i++) {
+                        float2 start = (index+float(i)+inset)*cell;
+                        coverage += max(float2(0),min(p+.5,edge(start+extent*cell))-max(p-.5,edge(start)));
+                    }
+                    t = coverage.x*coverage.y;
                 }
-                float4 result = mix(float4(previous.eval(p)),float4(next.eval(p)),coverage.x*coverage.y);
-                return half4(floor(result*255+.5)/255);
+                // Round each premultiplied contribution separately as in
+                // WPF's byte compositor. A single rounded mix loses edges
+                // when both inputs have a half-byte fractional component.
+                float4 a = floor(float4(previous.eval(p))*255+.5);
+                float4 b = floor(float4(next.eval(p))*255+.5);
+                return half4((floor(a*(1-t)+.5)+floor(b*t+.5))/255);
             }
             """,out string error) ?? throw new InvalidDataException(error);
         float gap = rows == 1 ? 0 : (1-progress)/2;
         var uniforms = new SKRuntimeEffectUniforms(tiles)
         {
-            ["cell"] = new SKPoint(w/12f,(float)h/rows),
+            ["cell"] = new SKPoint(w/12f,(float)h/Math.Max(rows,1)),
             ["inset"] = new SKPoint(gap,gap),
-            ["extent"] = new SKPoint(progress,1-2*gap)
+            ["extent"] = new SKPoint(progress,1-2*gap),
+            ["opacity"] = rows == 0 ? progress : -1f
         };
         using var shader = tiles.ToShader(uniforms,new SKRuntimeEffectChildren(tiles) { ["previous"]=back,["next"]=front });
         using var brush = new SKPaint { Shader = shader, BlendMode = SKBlendMode.Src };
@@ -230,13 +255,16 @@ internal sealed partial class SkiaLayer
 
         void Composite(SKCanvas c, FrameTransition value)
         {
-            if (value.Front is { TileRows: > 0 } grid)
+            static bool Full(TransitionPlane plane) => plane.Bounds == new Rect(0,0,1,1) &&
+                plane.Clips.IsEmpty && plane.PixelBlock == 0 && plane.Kernel == null;
+            if (value.Front is {} grid && (grid.TileRows > 0 ||
+                value.Back is { Opacity: 1, TileRows: 0 } back && Full(back) && grid.Opacity < 1 && Full(grid)))
             {
                 using var a = value.Back?.Picture is {} before ? frames[before].Value.Snapshot() : null;
                 using var b = grid.Picture is {} after ? frames[after].Value.Snapshot() : null;
                 using var from = a?.ToShader() ?? SKShader.CreateColor(SKColors.Black);
                 using var to = b?.ToShader() ?? SKShader.CreateColor(SKColors.Black);
-                Grid(c,from,to,w,h,grid.TileRows,(float)value.Progress);
+                Grid(c,from,to,w,h,grid.TileRows,(float)(grid.TileRows == 0 ? grid.Opacity : value.Progress));
                 return;
             }
             c.DrawRect(0,0,w,h,black);
@@ -277,10 +305,10 @@ internal sealed partial class SkiaLayer
                     // Rasterize each disjoint tile using analytic rectangle
                     // coverage instead of a driver-dependent multisample mask.
                     static float Edge(float edge) => MathF.Ceiling(MathF.Floor(edge*16+.5f)/2)/8;
-                    using var texture = raw?.ToShader(SKShaderTileMode.Clamp,SKShaderTileMode.Clamp,
-                        new SKSamplingOptions(SKFilterMode.Linear),
-                        SKMatrix.CreateScaleTranslation((float)w/raw.Width,(float)h/raw.Height,dest.Left,dest.Top))
-                        ?? SKShader.CreateColor(SKColors.Black);
+                    using var texture = raw == null ? SKShader.CreateColor(SKColors.Black)
+                        : raw.Width == w && raw.Height == h && dest.Left == 0 && dest.Top == 0
+                        ? raw.ToShader(SKShaderTileMode.Clamp,SKShaderTileMode.Clamp,new SKSamplingOptions(SKFilterMode.Nearest))
+                        : BitmapSampler(raw,w,h,dest.Left,dest.Top);
                     opacity.Shader = texture;
                     void Tile(SKRect r)
                     {
