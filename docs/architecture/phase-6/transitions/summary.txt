@@ -1,0 +1,2 @@
+transitions vk samples=230 apiMax=reference wpfAbove1=969 keyAbove1=0
+transitions gl samples=230 apiMax=1 wpfAbove1=971 keyAbove1=0
