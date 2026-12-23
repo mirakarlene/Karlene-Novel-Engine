@@ -265,7 +265,7 @@ public static class SceneBuilder
                     commands.Add(new Draw(bounds,panel,new Rectangle(theme.Button,8+.75/2,theme.Name,.75))
                         { GroupOpacity = opacity });
                     commands.Add(new(bounds,bounds,Label(caption.Text,12,theme.Foreground)
-                        with { Alignment=Alignment.Center }) { GroupOpacity = opacity });
+                        with { Alignment=Alignment.Center, CaptionAdvance=caption.Advance }) { GroupOpacity = opacity });
                     left += bounds.Width + gap;
                 }
             }

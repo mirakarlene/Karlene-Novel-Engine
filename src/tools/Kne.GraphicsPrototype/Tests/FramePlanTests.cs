@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using KNE.Graphics.Abstractions;
+using KNE.Graphics.Backends;
 using KNE;
 using KNE.Rendering;
 using Kne.GraphicsPrototype.Adapter;
@@ -23,6 +24,35 @@ public sealed class FramePlanTests
     private static readonly Draw Effect = new(Stage,Stage,new ApplyProgram(Shader,"fog","image",
         [new("mask",Mask)], [new("strength",[.25])],true),Blend:BlendMode.Replace);
     private static readonly GameViewport View = new(1280,720,1,1);
+
+    [Fact]
+    public void FractionalSpriteKeepsOriginalSamplingRectangleAndCoversBothEdgePixels()
+    {
+        Draw sprite = new(new(1.75,2.25,8.5,4.5),Stage,new Image(Mask),Layer:"sprite");
+        Assert.True(SceneQuad.Project(sprite,new(0,0,1,1),1280,720,null,out var quad));
+        Assert.Equal((1,2,10,5),(quad.X,quad.Y,quad.Width,quad.Height));
+        Assert.Equal(new System.Numerics.Vector4(1.75f,2.25f,8.5f,4.5f),quad.Data.Fill);
+        Assert.Equal(Mask,quad.Texture);
+        Assert.False(SceneQuad.Project(sprite,new(0,0,.00001,.00001),1280,720,null,out _));
+        foreach (var draw in new[] { sprite with { Paint = new Image(Mask,15) },
+            sprite with { Clip = new Rect(0,0,12,10) }, sprite with { Bounds = Stage } })
+        {
+            Assert.True(SceneQuad.Project(draw,new(0,0,1,1),1280,720,null,out var other));
+            Assert.Equal(1f,other.Data.Style.Z);
+        }
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void RejectInvalidCaptionAdvance(double advance)
+    {
+        Text text = new("A","Arial","en",15,400,0xFFFFFFFF,[],Alignment.Center);
+        FramePlan.Compose([Fill with { Paint = text with { CaptionAdvance = 9 } }],Catalog);
+        Assert.Throws<InvalidDataException>(() =>
+            FramePlan.Compose([Fill with { Paint = text with { CaptionAdvance = advance } }],Catalog));
+    }
 
     [Fact]
     public void TwoProgramsAndOverlayConsumeThePreviousCompleteTarget()

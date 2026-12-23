@@ -46,6 +46,9 @@ public sealed record Text(string Value, string Family, string Language, double S
     // Shape the complete string first. Only the UTF-16 range below is visible.
     public int Start { get; init; }
     public int Length { get; init; } = Value.Length;
+    // For a single centred caption the host already measured the line
+    // when sizing its button. Keep this advance separate from glyph ink.
+    public double? CaptionAdvance { get; init; }
     public double LineHeight { get; init; } = 100;
     public double Indent { get; init; }
     public double Left { get; init; }

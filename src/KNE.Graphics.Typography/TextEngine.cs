@@ -27,7 +27,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     private sealed record Glyph(ushort Id, int Index, int End, double Advance, double Dx, double Dy);
     private sealed record Shape(Key Key, string Direction, Glyph[] Glyphs);
     private sealed record Part(Shape Shape, int Start, int Span, int Weight, double Spacing, bool Gap, bool Continues);
-    private sealed record Placed(Part Part, int Row, double X, double Y, double Width, double LineTop = 0);
+    private sealed record Placed(Part Part, int Row, double X, double Y, double Width, double LineTop = 0, double Centering = 0);
     private sealed record Layout(TextMetrics Metrics, List<Placed> Runs);
     private readonly record struct Ink(Shape Shape, double Spacing, int Start, int End);
     private readonly record struct Box(double Width, double Height, Text Label);
@@ -43,7 +43,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var b = y.Label;
             if (x.Width != y.Width || x.Height != y.Height || a.Value != b.Value || a.Family != b.Family ||
                 a.Language != b.Language || a.Size != b.Size || a.Weight != b.Weight || a.Alignment != b.Alignment ||
-                a.Indent != b.Indent || a.LineHeight != b.LineHeight || a.Left != b.Left || a.Right != b.Right ||
+                a.CaptionAdvance != b.CaptionAdvance || a.Indent != b.Indent || a.LineHeight != b.LineHeight || a.Left != b.Left || a.Right != b.Right ||
                 a.Spans.Length != b.Spans.Length) return false;
             if (a.Spans == b.Spans) return true;
             for (int i = 0; i < a.Spans.Length; i++)
@@ -212,7 +212,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
                 + size * lineSpacing * (label.LineHeight / 100 - 1) / 2;
             double shift = label.Left + (label.Alignment switch
             {
-                Alignment.Center => (width - x) / 2,
+                Alignment.Center => (width - (label.CaptionAdvance ?? x)) / 2,
                 Alignment.Right => width - x,
                 _ => 0
             });
@@ -278,7 +278,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         }
         for (int i = 0; i < runs.Count; i++)
         {
-            var run = runs[i] = runs[i] with { Y = runs[i].Y + vertical };
+            var run = runs[i] = runs[i] with { Y = runs[i].Y + vertical, Centering = vertical };
             var part = run.Part;
             var glyphs = part.Shape.Glyphs;
             double left = run.X;
@@ -306,7 +306,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
     private int maskBytes;
     private bool useDirectWrite = OperatingSystem.IsWindows();
 
-    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, Placed run, SKColor color, double? sourceScale)
+    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, double originY, Placed run, SKColor color, double? sourceScale)
     {
         if (!useDirectWrite || color.Alpha != 255 || ink.Shape.Direction != "LeftToRight") return false;
         var m = canvas.TotalMatrix;
@@ -321,9 +321,14 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         // Snap the line origin and ascent in the same precision as the
         // transform. Their sum need not equal the transformed baseline.
         // Keep this residual in inverse texture coordinates (16.16).
-        float top = (float)run.LineTop * scale;
-        float ascent = (float)(run.Y - run.LineTop) * scale;
-        float baseline = (float)run.Y * scale;
+        // In an enlarged target the line origin includes the layout
+        // translation. Use the original DIP value rather than subtracting
+        // the ascent again from the already rounded float coordinate.
+        double origin = scale > 1 ? originY : 0;
+        double line = run.LineTop + (scale > 1 ? run.Centering : 0);
+        float top = (float)(origin + line) * scale;
+        float ascent = (float)(run.Y - line) * scale;
+        float baseline = (float)(origin + run.Y) * scale;
         int vertical = (int)MathF.Floor(((top + ascent) - baseline) * 65536);
         if (vertical is < -65535 or > 65535) return false;
         var key = new RasterKey(ink, scale, phase, vertical, color);
@@ -411,7 +416,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var style = part.Span < 0 ? null : label.Spans[part.Span];
             paint.Color = new SKColor(style?.Argb ?? label.Argb);
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
-            if (!DrawMask(canvas, ink, x, y, run, paint.Color, sourceScale))
+            if (!DrawMask(canvas, ink, x, y, bounds.Y, run, paint.Color, sourceScale))
             {
                 if (!blobs.TryGetValue(ink, out var blob))
                 {

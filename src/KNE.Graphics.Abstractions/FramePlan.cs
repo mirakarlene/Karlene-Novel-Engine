@@ -139,6 +139,7 @@ public sealed class FramePlan
                         break;
                     case Text text when text.Value != null && !text.Spans.IsDefault &&
                         Range(text.Value, text.Start, text.Length) && text.Size > 0 && double.IsFinite(text.Size) &&
+                        (text.CaptionAdvance == null || text.CaptionAdvance is >= 0 and < double.PositiveInfinity) &&
                         text.LineHeight > 0 && double.IsFinite(text.LineHeight + text.Indent + text.Left + text.Right):
                         foreach (var span in text.Spans)
                             if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0 || !double.IsFinite(span.Spacing))
