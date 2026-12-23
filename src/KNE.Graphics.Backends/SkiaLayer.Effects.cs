@@ -68,7 +68,7 @@ internal sealed partial class SkiaLayer
                     }
                     if (!area.IsEmpty) Chain(parent,area,effects,c => PaintRange(c,frame,i,j,image,p));
                 }
-                else PaintRange(parent,frame,i,j,image,p);
+                else PaintRange(parent,frame,i,j,image,p,frame.Projection.SourceScale != null && p.SourceScale == null);
                 i = j;
             }
         }
@@ -80,6 +80,17 @@ internal sealed partial class SkiaLayer
             area.Offset(origin.X,origin.Y);
             int w = Math.Max(1,checked((int)Math.Round(pixels.Width)));
             int h = Math.Max(1,checked((int)Math.Round(pixels.Height)));
+            // A capture may project a physical shader target into a smaller
+            // client. Render *and filter* on the original grid before the
+            // final linear resolve. The fractional crop affects the texture
+            // extent only, never the positions of glyphs or panel edges.
+            double? sourceScale = filters == scene ? p.SourceScale : null;
+            if (sourceScale is double scale)
+            {
+                w = Math.Max(1,checked((int)(bounds.Width*scale)));
+                h = Math.Max(1,checked((int)(bounds.Height*scale)));
+                area = SKRect.Create(w,h);
+            }
             var info = new SKImageInfo(w,h,SKColorType.Rgba8888,SKAlphaType.Premul);
 
             // Lease distinct targets from the device budget. Delay the
@@ -94,15 +105,21 @@ internal sealed partial class SkiaLayer
             {
                 var layer = source.Canvas;
                 layer.Clear(SKColors.Transparent);
+                var output = p;
                 int saved = layer.SaveCount;
                 layer.Save();
                 try
                 {
-                    layer.Scale(w/bounds.Width,h/bounds.Height);
+                    if (sourceScale is double dpi)
+                    {
+                        layer.Scale((float)dpi);
+                        p = new(0,0,dpi,dpi);
+                    }
+                    else layer.Scale(w/bounds.Width,h/bounds.Height);
                     layer.Translate(-bounds.Left,-bounds.Top);
                     draw(layer);
                 }
-                finally { layer.RestoreToCount(saved); }
+                finally { p = output; layer.RestoreToCount(saved); }
                 if (cache) resources.RememberSource(frame,source);
             }
 
@@ -117,8 +134,62 @@ internal sealed partial class SkiaLayer
                 (source,destination) = (destination,source);
             }
             using var result = source.Snapshot();
-            parent.DrawImage(result,bounds,new SKSamplingOptions(SKFilterMode.Linear));
+            if (sourceScale != null)
+                ResolveProjection(parent,result,bounds,commands[0] is { Layer: "base", Paint: Rectangle bg } ? bg.Argb : 0u);
+            else parent.DrawImage(result,bounds,new SKSamplingOptions(SKFilterMode.Linear));
         }
+    }
+
+    // The projected WPF client clips the bitmap to SceneArea and
+    // GameStage to the viewport. The stage colour remains visible
+    // underneath partial coverage, including in the letterbox columns.
+    private SKRuntimeEffect? projection;
+    private void ResolveProjection(SKCanvas canvas, SKImage image, SKRect bounds, uint? background, double opacity = 1)
+    {
+        projection ??= SKRuntimeEffect.CreateShader("""
+            uniform shader bitmap;
+            uniform float4 clip;
+            uniform float4 mapping;
+            uniform float4 background;
+            uniform float opacity;
+            uniform float stage;
+            half4 main(float2 p) {
+                float2 coverage = clamp(min(p-clip.xy,clip.zw-p)+.5,0.,1.);
+                float a = coverage.x * coverage.y;
+                // WPF walks the source with a 16.16 inverse transform
+                // and uses the top eight fraction bits as bilinear weights.
+                float2 pos = floor(p)*mapping.zw+mapping.xy;
+                float4 color = bitmap.eval(floor(pos*256.)/256.+.5);
+                if (stage == 0.) return half4(color*(a*opacity));
+                return half4((color+background*(1.-color.a*a))*a*a);
+            }
+            """,out string error) ?? throw new InvalidDataException(error);
+        using var sample = image.ToShader(SKShaderTileMode.Clamp,SKShaderTileMode.Clamp,
+            new SKSamplingOptions(SKFilterMode.Linear));
+        var dst = canvas.TotalMatrix.MapRect(bounds);
+        var c = new SKColor(background ?? 0);
+        float alpha = c.Alpha/255f;
+        static float Fixed(double x) => (float)(Math.Round(x*65536)/65536);
+        double sx = image.Width/(double)dst.Width, sy = image.Height/(double)dst.Height;
+        var args = new SKRuntimeEffectUniforms(projection)
+        {
+            ["mapping"] = new float[] { Fixed((.5-dst.Left)*sx-.5),Fixed((.5-dst.Top)*sy-.5),Fixed(sx),Fixed(sy) },
+            ["clip"] = new float[] { Snap(dst.Left),Snap(dst.Top),Snap(dst.Right),Snap(dst.Bottom) },
+            ["opacity"] = (float)opacity,
+            ["stage"] = background.HasValue ? 1f : 0f,
+            ["background"] = new float[] { c.Red*alpha/255,c.Green*alpha/255,c.Blue*alpha/255,alpha }
+        };
+        var inputs = new SKRuntimeEffectChildren(projection) { ["bitmap"] = sample };
+        using var shader = projection.ToShader(args,inputs);
+        using var fill = new SKPaint { Shader = shader };
+        canvas.Save();
+        try
+        {
+            canvas.ResetMatrix();
+            canvas.DrawRect(new SKRect(MathF.Floor(dst.Left),MathF.Floor(dst.Top),
+                MathF.Ceiling(dst.Right),MathF.Ceiling(dst.Bottom)),fill);
+        }
+        finally { canvas.Restore(); }
     }
 
     // In a filtered composition the native quad pass cannot paint the

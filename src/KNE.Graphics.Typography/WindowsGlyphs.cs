@@ -60,6 +60,8 @@ internal static unsafe partial class WindowsGlyphs
             // IDWriteFactory::CreateGlyphRunAnalysis. Pass the original
             // em and scale independently. NATURAL keeps small stems crisp,
             // NATURAL_SYMMETRIC smooths larger runs in both directions.
+            // Use one physical-size policy on both backends. Footer runs
+            // just above 17 px still need NATURAL on a 150% display.
             // Keep the fractional origin out of hinting.
             fixed (ushort* glyphs = ids)
             fixed (float* widths = advances)
@@ -67,7 +69,7 @@ internal static unsafe partial class WindowsGlyphs
                 float* transform = stackalloc float[6] { scale, 0, 0, scale, 0, 0 };
                 Run run = new() { Face = face, Size = size, Count = ids.Length, Ids = glyphs, Advances = widths };
                 if (((delegate* unmanaged[Stdcall]<nint, Run*, float, void*, int, int, float, float, nint*, int>)
-                    Method(factory, 23))(factory, &run, 1, transform, size * scale < 16 ? 4 : 5, 0, 0, 0, &analysis) < 0) return null;
+                    Method(factory, 23))(factory, &run, 1, transform, size * scale < 18 ? 4 : 5, 0, 0, 0, &analysis) < 0) return null;
             }
 
             // IDWriteGlyphRunAnalysis::GetAlphaTextureBounds, CreateAlphaTexture.

@@ -163,7 +163,7 @@ internal static unsafe partial class SceneProbe
         {
             if (paired)
                 Console.WriteLine($"drawable={width}x{height} deviceUs={(deviceEnd-deviceStart)/10} setupUs={(Now()-deviceEnd)/10}");
-            Play(window, gpu, theme, resources, folder, mode, observer, white, hz, assets, rasterScale, paired);
+            Play(window, gpu, layer!, theme, resources, folder, mode, observer, white, hz, assets, rasterScale, paired);
             return;
         }
         var snapshot = RecordedScene.Snapshot(Json("session.json"), 1);

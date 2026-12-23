@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text.Json;
 using KNE;
@@ -18,7 +19,7 @@ internal static unsafe partial class SceneProbe
     private static long Stamp(long timestamp) => (long)(timestamp * (10_000_000d / Stopwatch.Frequency));
     private static long Now() => Stamp(Stopwatch.GetTimestamp());
 
-    private static void Play(SdlWindow window, ISceneOutput gpu, SceneTheme theme, SceneResources resources,
+    private static void Play(SdlWindow window, ISceneOutput gpu, SkiaLayer layer, SceneTheme theme, SceneResources resources,
         string folder, string mode, string? observer, float white, float hz, Dictionary<Asset, Pixels> assets, float rasterScale, bool paired)
     {
         bool verify = mode == "verify";
@@ -47,13 +48,18 @@ internal static unsafe partial class SceneProbe
         JsonElement JsonMotion() => JsonSerializer.Deserialize<JsonElement>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Cmotion", "session.json")));
         var scale = window.Scale;
+        // The two recorded sessions each advance once before the effect.
+        // Like RollbackButton, the first footer action becomes available
+        // after that previous dialogue has entered the history.
+        var withHistory = theme with { Footer = theme.Footer.SetItem(0,theme.Footer[0] with { Enabled = true }) };
+        var currentTheme = theme;
         var current = resources;
         int reads = 0;
 
         void Draw(TimeSpan phase, string section, string? capture = null)
         {
             long begin = Stopwatch.GetTimestamp();
-            var frame = surface.Prepare(viewport, phase, theme, current)!;
+            var frame = surface.Prepare(viewport, phase, currentTheme, current)!;
             long prepared = Stopwatch.GetTimestamp();
             if (capture != null)
             {
@@ -92,6 +98,7 @@ internal static unsafe partial class SceneProbe
             {
                 var update = session.ConfirmAsync(generation, version, new("ru", 1280, 720),
                     _ => { reads++; return Task.FromResult(snapshots[version - 1]); }).GetAwaiter().GetResult()!.Value;
+                currentTheme = version == 2 ? withHistory : theme;
                 deliveries.Add(new { scene, version, update.Effects });
                 if (version == 3 && (!update.State.ReturnToMenu || !update.Effects.HasFlag(PresentationEffects.Clear)))
                     throw new InvalidDataException("Expected return and clear");
@@ -117,8 +124,21 @@ internal static unsafe partial class SceneProbe
                     double dpi = manifest.GetProperty("dpi")[0].GetDouble() / 96;
                     timing.CaptureScale = reference.Scale * dpi;
                     timing.RasterHeight = (int)(720 * timing.CaptureScale.Value);
+                    // Keep the native control graph at 1:1 above. For a DPI
+                    // projection run the same graph through the live project
+                    // pipeline, including its offscreen texture and resolve.
+                    const string key = "game/negative.kneshader";
+                    string graph = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "C", "negative.kneshader"));
+                    if (operation.UsesTime) graph = graph.Replace("ShaderInvert","ShaderScanlines");
+                    var batch = new ProjectShaderCache().Prepare(resources,snapshots[version-1].Visuals,
+                        ImmutableDictionary<string,string>.Empty.Add(key,graph));
+                    if (batch.Kernels.Length != 1 || !layer.Effects.Publish(batch.Kernels,gpu is VulkanOutput,
+                        resources.Format,()=>true)) throw new InvalidDataException("Missing projected filter");
+                    var control = current;
+                    current = batch.Resources;
                     viewport = reference;
                     Draw(time, "projection", "projected-" + name);
+                    current = control;
                     viewport = new(1280, 720, 1, 1);
                     timing.CaptureScale = null;
                     timing.RasterHeight = 720;

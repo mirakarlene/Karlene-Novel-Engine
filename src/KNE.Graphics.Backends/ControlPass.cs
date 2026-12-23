@@ -15,7 +15,10 @@ internal static class ControlPass
     // input. Its output viewport, scanline phase and overlay remain fixed.
     internal static DrawingFrame Input(DrawingFrame frame, float effect, GpuSamples? samples)
     {
-        if (effect == 0 || samples?.CaptureScale is not double scale) return frame;
+        if (samples?.CaptureScale is not double scale) return frame;
+        if (SkiaLayer.ProjectPass(frame))
+            return frame with { Projection = frame.Projection with { SourceScale = scale } };
+        if (effect == 0) return frame;
         static double Ratio(double length) => length / Math.Max(1, Math.Truncate(length));
         var p = frame.Projection;
         return frame with { Projection = p with

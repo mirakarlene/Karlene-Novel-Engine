@@ -18,6 +18,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     Func<(int X,int Y)>? screenOrigin = null) : IDisposable
 {
     private readonly SKPaint paint = new() { IsAntialias = true };
+    private readonly PanelCoverage coverage = new();
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
     internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
@@ -76,7 +77,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     }
 
     private void PaintRange(SKCanvas canvas, DrawingFrame frame, int start, int end,
-        Func<Asset,SKImage> image, Projection p)
+        Func<Asset,SKImage> image, Projection p, bool projected = false)
     {
         int initial = canvas.SaveCount;
         void Isolate(double opacity)
@@ -124,7 +125,9 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                             var rect = Bounds(draw.Bounds);
                             if (sprite.Angle != 0) canvas.RotateDegrees((float)sprite.Angle,rect.MidX,rect.MidY);
                             alpha.Color = SKColors.White.WithAlpha((byte)Math.Round(draw.Opacity*255));
-                            canvas.DrawImage(image(sprite.Texture),rect,new SKSamplingOptions(SKFilterMode.Linear),alpha);
+                            if (projected && sprite.Angle == 0)
+                                ResolveProjection(canvas,image(sprite.Texture),rect,null,draw.Opacity);
+                            else canvas.DrawImage(image(sprite.Texture),rect,new SKSamplingOptions(SKFilterMode.Linear),alpha);
                             break;
                         case Text label:
                             if (draw.Opacity != 1) Isolate(draw.Opacity);
@@ -142,6 +145,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
 
     private static SKRect Bounds(Rect r) => SKRect.Create((float)r.X, (float)r.Y, (float)r.Width, (float)r.Height);
 
+    private static float Snap(float value) => MathF.Ceiling(MathF.Floor(value*16+.5f)*.5f)*.125f;
+
     private void Panel(SKCanvas canvas, SKRect bounds, Rectangle panel)
     {
         paint.Style = SKPaintStyle.Fill;
@@ -153,7 +158,6 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             // under a centred stroke otherwise paints fractional edges twice.
             var matrix = canvas.TotalMatrix;
             // WPF quantizes edges to sixteenths before sampling an 8x8 grid.
-            static float Snap(float value) => MathF.Ceiling(MathF.Floor(value*16+.5f)*.5f)*.125f;
             static SKRect Align(SKRect r) => new(Snap(r.Left),Snap(r.Top),Snap(r.Right),Snap(r.Bottom));
             float thicknessY = thickness;
             var outer = bounds;
@@ -162,6 +166,9 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             {
                 // Emit aligned contours directly in device coordinates.
                 // A second transform can move a corner across a sample.
+                if (Math.Abs(matrix.ScaleX-matrix.ScaleY) < 1e-6f &&
+                    coverage.TryDraw(canvas,matrix.MapRect(outer),radius*matrix.ScaleX,
+                        thickness*matrix.ScaleX,panel.Stroke,panel.Argb,paint)) return;
                 outer = Align(matrix.MapRect(outer));
                 bounds = Align(matrix.MapRect(bounds));
                 canvas.ResetMatrix();
@@ -199,7 +206,9 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
         average?.Dispose();
         resample?.Dispose();
         tiles?.Dispose();
+        projection?.Dispose();
         backdrop?.Dispose();
+        coverage.Dispose();
         Effects.Dispose();
         alpha.Dispose();
         paint.Dispose();

@@ -158,7 +158,8 @@ public static class SceneBuilder
             double width = Math.Min(960, Stage.Width - 2 * theme.Margin);
             double height = theme.Height == 240 ? 224 : theme.Height;
             var panel = new Rect((Stage.Width - width) / 2, Stage.Height - theme.Margin - height, width, height);
-            commands.Add(new(panel, Stage, new Rectangle(theme.Panel, 16, theme.Border, 1)));
+            // WPF measures the corner radius on the centre of its 1 DIP pen.
+            commands.Add(new(panel, Stage, new Rectangle(theme.Panel, 16.5, theme.Border, 1)));
             double x = panel.X + theme.Padding + 1;
             double inset = (theme is { Height: 240, Padding: 24 } ? 16 : theme.Padding) + 1;
             double y = panel.Y + inset;
