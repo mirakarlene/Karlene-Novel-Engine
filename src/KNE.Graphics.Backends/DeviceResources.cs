@@ -31,6 +31,13 @@ internal sealed class DeviceResources : IDisposable
         internal LinkedListNode<Item>? Idle;
     }
 
+    // Headless resource accounting must not initialize a graphics binding.
+    private TransitionPictures? pictures;
+    internal TransitionPictures Pictures => pictures ??= new();
+    internal void ClearPictures(long? surface = null)
+    {
+        if (pictures != null && (surface == null || surface == pictures.Owner)) pictures.Clear();
+    }
     private readonly MemoryLimits limits;
     private readonly Dictionary<TextureRequest, Item> textures = [];
     private readonly List<Item> targets = [];
@@ -235,12 +242,14 @@ internal sealed class DeviceResources : IDisposable
 
     internal void ReleaseScratch()
     {
+        ClearPictures();
         foreach (var item in targets.Where(t => t.Resource is Entry<SKSurface>).ToArray()) Remove(item);
     }
 
     // Only after device completion AND detachment of Skia and framebuffers.
     internal void RetireTargets()
     {
+        ClearPictures();
         Check();
         foreach (var target in targets)
             if (target.Idle == null) Return(target);
@@ -251,6 +260,7 @@ internal sealed class DeviceResources : IDisposable
     {
         if (closed) return;
         Check();
+        ClearPictures();
         foreach (var item in targets.Concat(textures.Values).ToArray()) Remove(item);
         binding.Clear();
         closed = true;

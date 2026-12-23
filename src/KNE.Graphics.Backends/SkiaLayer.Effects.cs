@@ -26,7 +26,7 @@ internal sealed partial class SkiaLayer
         _ => ""
     };
 
-    private void DrawFiltered(GRContext context, SKCanvas canvas, DrawingFrame frame, Func<Asset,SKImage> image, DeviceResources resources)
+    private void DrawFiltered(GRContext context, SKCanvas canvas, DrawingFrame frame, Func<Asset,SKImage> image, DeviceResources resources, EffectLibrary programs)
     {
         var p = frame.Projection;
         var origin = screenOrigin?.Invoke() ?? default;
@@ -104,7 +104,7 @@ internal sealed partial class SkiaLayer
             foreach (var filter in filters)
             {
                 using var input = source.Snapshot();
-                Effects.Filter(destination.Canvas,input,filter,frame.Time,area);
+                programs.Filter(destination.Canvas,input,filter,frame.Time,area);
                 (source,destination) = (destination,source);
             }
             using var result = source.Snapshot();

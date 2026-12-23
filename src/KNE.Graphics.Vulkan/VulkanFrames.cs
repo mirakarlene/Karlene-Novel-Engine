@@ -271,6 +271,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         CheckOwner();
+        if (frame.Transition == null) Resources.ClearPictures();
         Resources.Validate(frame.Plan);
         float effect = ControlPass.Mode(frame, controls, out int end, Layer, true);
         bool overlay = end+1 < frame.Commands.Length;
@@ -279,7 +280,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         // Instantiate before acquiring an image so failed bootstrap cannot
         // strand a semaphore or an in-progress command buffer.
         EnsurePrograms();
-        if (split < end || overlay) EnsureText();
+        if (split < end || frame.Transition != null || overlay) EnsureText();
         var slot = slots[next];
         long begin = Stopwatch.GetTimestamp();
         Wait(slot);
@@ -287,7 +288,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         long waited = Stopwatch.GetTimestamp();
         // Only direct output requires a swap image while drawing. Defer
         // acquisition for Skia so an exception cannot strand a WSI semaphore.
-        bool late = split < end || overlay;
+        bool late = split < end || frame.Transition != null || overlay;
         var target = overlay ? FilteredTarget(slot) : slot;
         uint index = late ? 0 : Acquire(slot);
         long acquiredAt = Stopwatch.GetTimestamp();
@@ -302,7 +303,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         PaintScene(cmd, frame, split);
         vk.CmdEndRenderPass(cmd);
 
-        if (split < end) cmd = PaintLayer(slot,next,cmd,slot.Resume,frame,split,end);
+        if (split < end || frame.Transition != null) cmd = PaintLayer(slot,next,cmd,slot.Resume,frame,split,end);
         if (overlay)
         {
             Barrier(cmd,slot.Intermediate,ImageLayout.ColorAttachmentOptimal,ImageLayout.ShaderReadOnlyOptimal,

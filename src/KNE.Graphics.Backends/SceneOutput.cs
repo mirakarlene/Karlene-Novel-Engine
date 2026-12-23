@@ -37,6 +37,7 @@ internal interface ISceneOutput : IDrawingTarget, IDisposable
 {
     SurfaceInfo Info { get; }
     DeviceResources Resources { get; }
+    void IDrawingTarget.ReleaseTransition(long surface) => Resources.ClearPictures(surface);
     void Replace(IReadOnlyList<TextureRequest> requests, IReadOnlyDictionary<Asset, Pixels> decoded, CancellationToken token);
     bool RefreshPending { get; }
     void Initialize(IReadOnlyDictionary<Asset, Pixels> assets, ShaderPair shaders);

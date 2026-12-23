@@ -17,6 +17,12 @@ internal static class ControlPass
 
     internal static float Mode(DrawingFrame frame, bool enabled, out int end, SkiaLayer? layer = null, bool vulkan = false)
     {
+        if (frame.Transition != null)
+        {
+            if (layer == null) throw new NotSupportedException("Transition needs a GPU Skia layer");
+            end = frame.Commands.Length;
+            return 0;
+        }
         if (SkiaLayer.ProjectPass(frame))
         {
             if (layer == null) throw new NotSupportedException("Project shaders require a GPU Skia layer");

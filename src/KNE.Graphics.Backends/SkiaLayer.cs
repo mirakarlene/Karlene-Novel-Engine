@@ -24,7 +24,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
 
     public int Split(DrawingFrame frame, int end)
     {
-        if (ProjectPass(frame)) return 0;
+        if (frame.Transition != null || ProjectPass(frame)) return 0;
         int start = 0;
         for (int i=0;i<end;i++)
         {
@@ -47,7 +47,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             var p = frame.Projection;
             canvas.Translate((float)p.Left, (float)p.Top);
             canvas.Scale((float)p.ScaleX, (float)p.ScaleY);
-            if (ProjectPass(frame)) DrawFiltered(context, canvas, frame, image, resources);
+            if (frame.Transition != null) DrawTransition(context,canvas,frame,image,resources);
+            else if (ProjectPass(frame)) DrawFiltered(context, canvas, frame, image, resources, Effects);
             else PaintRange(canvas, frame, start, end, image, p);
         }
         finally
@@ -150,6 +151,9 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     public void Dispose()
     {
         Console.WriteLine($"Skia native={SkiaSharpVersion.Native} submissions={submissions} primitives={primitives} layouts={typography.Layouts}");
+        average?.Dispose();
+        resample?.Dispose();
+        tiles?.Dispose();
         backdrop?.Dispose();
         Effects.Dispose();
         alpha.Dispose();

@@ -192,6 +192,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
     public void Present(DrawingFrame frame)
     {
         Current();
+        if (frame.Transition == null) Resources.ClearPictures();
         Resources.Validate(frame.Plan);
         if (deferred != null)
         {
@@ -235,7 +236,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
         }
         gl.Disable(EnableCap.ScissorTest);
-        if (split < end) PaintLayer(frame,split,end,0);
+        if (split < end || frame.Transition != null) PaintLayer(frame,split,end,0);
         gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,overlay ? filteredBuffer : 0);
         if (effect == 0)
             gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
