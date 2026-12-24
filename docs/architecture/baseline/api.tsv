@@ -6244,6 +6244,8 @@ Persistence	KNE.SlotStore<T>	Public	Method	System.Boolean KNE.SlotStore<T>.Exist
 Persistence	KNE.SlotStore<T>	Public	Method	System.String KNE.SlotStore<T>.DirectoryPath.get
 Persistence	KNE.SlotStore<T>	Public	Method	System.String KNE.SlotStore<T>.SlotPath(System.String)
 Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task KNE.SlotStore<T>.SaveAsync(System.String, T, System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task KNE.SlotStore<T>.SaveWithPreviewAsync(System.String, T, System.Byte[], System.Threading.CancellationToken)
+Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<System.Byte[]?> KNE.SlotStore<T>.ReadPreviewAsync(System.String, System.Threading.CancellationToken)
 Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KNE.SlotSummary>> KNE.SlotStore<T>.ListAsync(System.Threading.CancellationToken)
 Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<System.Int32> KNE.SlotStore<T>.DeleteAllProgressAsync(System.Threading.CancellationToken)
 Persistence	KNE.SlotStore<T>	Public	Method	System.Threading.Tasks.Task<T> KNE.SlotStore<T>.LoadAsync(System.String, System.Threading.CancellationToken)

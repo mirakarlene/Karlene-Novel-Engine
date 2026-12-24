@@ -59,7 +59,7 @@ Editor+Player	System.IO.Packaging	11.0.0.0
 Tests	System.IO.Pipelines	11.0.0.0
 Editor+Player+Tests	System.IO.Pipes	11.0.0.0
 Assets+Editor+KNE.Analysis+Persistence+Player+Runtime.Core+Runtime.Ipc+Scripting.Compiler+Scripting.Graph+Scripting.Lua+Scripting.Syntax+Shaders.Compiler+Tests	System.Linq	11.0.0.0
-Editor+KNE.Analysis+Player+Runtime.Ipc+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Tests	System.Memory	11.0.0.0
+Editor+KNE.Analysis+Persistence+Player+Runtime.Ipc+Scripting.Compiler+Scripting.Graph+Scripting.Syntax+Tests	System.Memory	11.0.0.0
 Editor+Player+Tests	System.Net.Http	11.0.0.0
 Tests	System.Net.Primitives	11.0.0.0
 Editor+Player+Tests	System.Numerics.Vectors	11.0.0.0

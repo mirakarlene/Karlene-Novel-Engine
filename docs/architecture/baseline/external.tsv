@@ -1828,7 +1828,9 @@ Tests	Phase6/FrameSessionTests.cs	xunit.assert
 Tests	Phase6/FrameSessionTests.cs	xunit.core
 Tests	Phase6/LiveGraphicsTests.cs	System.Runtime
 Tests	Phase6/LiveGraphicsTests.cs	xunit.core
+Tests	Phase6/UiSessionTransport.cs	NAudio.Core
 Tests	Phase6/UiSessionTransport.cs	System.Collections
+Tests	Phase6/UiSessionTransport.cs	System.Collections.Immutable
 Tests	Phase6/UiSessionTransport.cs	System.Diagnostics.Process
 Tests	Phase6/UiSessionTransport.cs	System.Linq
 Tests	Phase6/UiSessionTransport.cs	System.Memory
@@ -1836,6 +1838,7 @@ Tests	Phase6/UiSessionTransport.cs	System.Runtime
 Tests	Phase6/UiSessionTransport.cs	System.Text.Json
 Tests	Phase6/UiSessionTransport.cs	System.Threading
 Tests	Phase6/UiSessionTransport.cs	xunit.assert
+Tests	Phase6/UiSessionTransport.cs	xunit.core
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Core
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.Wasapi
 Editor+Player	Player/GameAudioPlayer.cs	NAudio.WinMM
@@ -3114,6 +3117,7 @@ Persistence	SlotCodec.cs	System.Runtime
 Persistence	SlotCodec.cs	System.Text.Json
 Persistence	SlotStore.cs	System.Collections
 Persistence	SlotStore.cs	System.Linq
+Persistence	SlotStore.cs	System.Memory
 Persistence	SlotStore.cs	System.Runtime
 Persistence	SlotStore.cs	System.Text.Json
 Tests	StartupErrorUiTests.cs	PresentationCore
