@@ -17,6 +17,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["editor", ..]) return SceneProbe.Editor(args);
         if (args is ["ui", ..]) return SceneProbe.Ui(args);
         if (args is ["track", ..]) return SceneProbe.Track(args);
         if (args is ["transitions", ..]) return SceneProbe.Transitions(args);

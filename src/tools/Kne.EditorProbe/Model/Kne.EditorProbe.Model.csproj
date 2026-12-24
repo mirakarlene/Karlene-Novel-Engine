@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
+    <ProjectReference Include="../../../Lidara.UI/src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
+    <InternalsVisibleTo Include="Kne.EditorProbe" />
+    <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
+  </ItemGroup>
+</Project>
