@@ -311,6 +311,54 @@ public sealed class LidaraTests : IDisposable
         Assert.Null(ui.Release(current, 320 * scale, 645 * scale));
     }
 
+    [Theory]
+    [InlineData(1898, 1024)]
+    [InlineData(938, 664)]
+    public async Task InlineChoiceCanSkipLockedAnswerAndSubmitThirdOnce(int width, int height)
+    {
+        var choice = new StorySnapshot("choice", "", "Куда пойти?", ["", "К реке", "В лес"])
+        {
+            PresentationId = 7, ChoicePlacement = ChoicePlacement.Dialogue,
+            ChoiceTimer = new(10, 10, "numeric"),
+            ChoiceOptions = [new("", true), new("К реке", false), new("В лес", true)]
+        };
+        await Publish(1, change: _ => choice);
+        // Exercise both the compact C theme and the exact RecordedPages
+        // panel. A completely clipped row must never be invoked blindly.
+        var viewport = new GameViewport(width, height, 1.5, 1.5);
+        var compact = Present(viewport);
+        var last = ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3");
+        Console.WriteLine($"C: third answer visible {last.Visible.Height} / {last.Bounds.Height}");
+        Assert.Null(ui.Key(compact, UiKey.Tab));
+        if (last.Visible.IsEmpty) Assert.NotEqual(last.Id, ui.Focused);
+        await Publish(3, change: _ => choice with { PresentationId = 8 });
+        var style = theme with { Backdrop = null, Height = 240, Margin = 28, Padding = 24, FontSize = 24 };
+        PresentedDialogue Refresh()
+        {
+            var next = surface.Prepare(viewport, TimeSpan.Zero, style, resources)!;
+            Assert.True(surface.TryPresent(next));
+            return surface.Dialogue!.Value;
+        }
+        var frame = Refresh();
+        var third = ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3");
+        Console.WriteLine($"RecordedPages: third answer visible {third.Visible.Height} / {third.Bounds.Height}");
+        Assert.False(third.Visible.IsEmpty);
+        long Answer(int i) => ui.Frame!.Value.Nodes.Single(n => n.Key == $"answer-{i}").Id;
+        Assert.Equal(Answer(1), ui.Focused);
+        Assert.Null(ui.Key(frame, UiKey.Tab));
+        // Use the newly accepted frame after each focus change. A clipped
+        // caption cannot by itself prove or disprove keyboard access.
+        frame = Refresh();
+        Assert.Equal(Answer(3), ui.Focused);
+        Assert.Null(ui.Key(frame, UiKey.Tab, shift: true));
+        frame = Refresh();
+        Assert.Equal(Answer(1), ui.Focused);
+        Assert.Null(ui.Key(frame, UiKey.Tab));
+        frame = Refresh();
+        Assert.Equal(new SessionCommand.Choose(3), ui.Key(frame, UiKey.Enter));
+        Assert.Null(ui.Key(frame, UiKey.Enter));
+    }
+
     [Fact]
     public async Task AnswerTextUsesDisplayDpiInsideTheSameViewportAsTheRoundedFrame()
     {
