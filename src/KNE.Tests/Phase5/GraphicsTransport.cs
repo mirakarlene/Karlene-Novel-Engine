@@ -89,10 +89,22 @@ internal static partial class PresentationTransport
             else Assert.True(status=="ready",status ?? await errors.WaitAsync(token));
             if (full && status=="ready")
             {
+                SessionCommand.Choose? selected = null;
+                async Task ReadChoice()
+                {
+                    var message = await responses.ReadLineAsync(token);
+                    Assert.True(message != null, message == null ? await errors.WaitAsync(token) : "");
+                    var fields = message!.Split(' ');
+                    Assert.Equal(2, fields.Length);
+                    Assert.Equal("choose", fields[0]);
+                    Assert.True(int.TryParse(fields[1], out int index));
+                    Assert.Equal(2, index);
+                    selected = new(index);
+                }
                 await Phase6.FrameSessionTests.PlayAsync(token,
-                    version => Expect(client,version switch
+                    version => version == 4 ? ReadChoice() : Expect(client,version switch
                     {
-                        1 => "start", 4 => "choose 2", 7 => "advance+save", 8 => "load", _ => "advance"
+                        1 => "start", 7 => "advance+save", 8 => "load", _ => "advance"
                     },errors,token),
                     async (version,player,preview) =>
                     {
@@ -103,7 +115,7 @@ internal static partial class PresentationTransport
                         var json = measure ? JsonSerializer.Serialize(new { version,player })
                             : JsonSerializer.Serialize(new { version,player,preview,frame });
                         await requests.WriteLineAsync(json.AsMemory(),token);
-                    },measure ? Sample : null);
+                    },measure ? Sample : null, () => selected ?? throw new InvalidDataException("Choice missing"));
                 if (measure) File.WriteAllText(Path.Combine(output,"roles.json"),JsonSerializer.Serialize(new { readyMs,samples }));
                 workerExited = true; // PlayAsync joins the one verified PID.
             }

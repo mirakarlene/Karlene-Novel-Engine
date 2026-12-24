@@ -36,7 +36,8 @@ public sealed class FrameSessionTests
     // Only the transport advances the game. A GPU retry has no command
     // path back to Lua, the slot store, plugins or the persistent state.
     internal static async Task PlayAsync(CancellationToken token, Func<int,Task>? request,
-        Func<int,RuntimeSnapshot,RuntimeSnapshot,Task> publish, Action<int,Process>? sample = null)
+        Func<int,RuntimeSnapshot,RuntimeSnapshot,Task> publish, Action<int,Process>? sample = null,
+        Func<SessionCommand.Choose>? choice = null)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
@@ -93,7 +94,7 @@ public sealed class FrameSessionTests
                     SessionCommand command = version switch
                     {
                         1 => new SessionCommand.Start(),
-                        4 => new SessionCommand.Choose(2),
+                        4 => choice?.Invoke() ?? new SessionCommand.Choose(2),
                         _ => new SessionCommand.Advance()
                     };
                     await player.ExecuteAsync(command, token);

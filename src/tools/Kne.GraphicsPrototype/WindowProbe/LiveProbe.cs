@@ -8,6 +8,7 @@ using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 using Kne.GraphicsPrototype.Adapter;
+using KNE.UI.Adapter;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
@@ -134,6 +135,11 @@ internal static unsafe partial class SceneProbe
         using var scene = Open(local,first,new(),960);
         using var frame = Open(single,first,new(),960);
         CheckProbe(log.Created["window"]-log.Released.GetValueOrDefault("window")==3,"window count");
+        // Keep presentation state per window, independent of GPU replacements.
+        // A static draft can paint controls but never acquires an input lease.
+        using var playerUi = new LidaraDialogue(() => game.Dialogue);
+        using var previewUi = new LidaraDialogue(() => scene.Dialogue);
+        using var frameUi = new LidaraDialogue(() => null, focusFirst: false);
         CheckInvalidData(game,resources,files,source,loader);
         protocol.WriteLine("ready");
 
@@ -158,8 +164,8 @@ internal static unsafe partial class SceneProbe
                 Pump();
                 if (version is 1 or 8)
                 {
-                    playerId = game.BeginPlayback(typography.Engine);
-                    previewId = scene.BeginPlayback(typography.Engine);
+                    playerId = game.BeginPlayback(typography.Engine, dialogue: playerUi);
+                    previewId = scene.BeginPlayback(typography.Engine, dialogue: previewUi);
                     if (version==8) style = theme with
                     {
                         Footer = [.. theme.Footer.Select(c=>c.Text=="Загрузить" ? c with { Enabled=true } : c)]
@@ -168,11 +174,19 @@ internal static unsafe partial class SceneProbe
                 var expected = RecordedScene.Snapshot(samples,version);
                 var a = expected;
                 var b = expected;
+                string? choice = null;
+                if (version == 4)
+                {
+                    var picked = ClickAnswer(game, playerUi, 2);
+                    var other = ClickAnswer(scene, previewUi, 2);
+                    CheckProbe(other == picked, "independent preview choice");
+                    choice = $"choose {picked.Option}";
+                }
                 if (live)
                 {
                     protocol.WriteLine(version switch
                     {
-                        1=>"start", 4=>"choose 2", 7=>"advance+save", 8=>"load", _=>"advance"
+                        1=>"start", 4=>choice!, 7=>"advance+save", 8=>"load", _=>"advance"
                     });
                     var reply = JsonSerializer.Deserialize<JsonElement>(Console.ReadLine() ?? throw new EndOfStreamException());
                     CheckProbe(reply.GetProperty("version").GetInt32()==version,"publication sequence");
@@ -184,7 +198,7 @@ internal static unsafe partial class SceneProbe
                     {
                         var frameState = reply.GetProperty("frame").Deserialize<RuntimeSnapshot>()!;
                         CheckProbe(frameState.Story.Identity?.BlockId=="line101" && frameState.Story.Text=="Черновик 101","draft");
-                        Accept(single,frame.BeginPlayback(typography.Engine),1,small,frameState);
+                        Accept(single,frame.BeginPlayback(typography.Engine, dialogue: frameUi),1,small,frameState);
                         CheckProbe(frame.Paint(theme,resources),"local frame");
                         frozen = Window(frame).Pixels!.ToArray();
                         WritePng(folder,"frame",frozen,960,540);
@@ -258,6 +272,11 @@ internal static unsafe partial class SceneProbe
                     CheckProbe(drawn.Transition?.Progress==progress && preview.Transition?.Progress==progress,"transition phase");
                     if (progress==null) CheckProbe(main.Frozen==0 && other.Frozen==0,"stale transition");
                     CheckProbe(drawn.Commands.IsEmpty==(version==10) && main.Uploads==3 && other.Uploads==3,"resource ownership");
+                    if (live && point == "publication" && version is 1 or 3 or 7 or 10)
+                    {
+                        WritePng(folder,$"player-{version}",main.Pixels!,1280,720);
+                        WritePng(folder,$"preview-{version}",other.Pixels!,960,540);
+                    }
                     string signature = Signature(drawn);
                     CheckProbe(signature==Signature(preview),"preview commands");
                     if (live)
@@ -314,6 +333,18 @@ internal static unsafe partial class SceneProbe
             CheckProbe(retry.Effects==PresentationEffects.None && ReferenceEquals(update.State,retry.State),"duplicate event");
             return update;
         }
+    }
+
+    private static SessionCommand.Choose ClickAnswer(SurfaceHost host, LidaraDialogue ui, int index)
+    {
+        var current = host.Dialogue ?? throw new InvalidOperationException("No submitted choice");
+        var node = ui.Frame!.Value.Nodes.Single(n => n.Key == $"answer-{index}");
+        var box = current.Projection.Pixels(UiDrawing.RectOf(node.Visible));
+        double x = box.X + box.Width / 2, y = box.Y + box.Height / 2;
+        CheckProbe(ui.Press(current,x,y), "visible answer");
+        var command = ui.Release(current,x,y) ?? throw new InvalidOperationException("Missing choice");
+        CheckProbe(!ui.Press(current,x,y) && ui.Release(current,x,y) == null, "duplicate choice");
+        return command;
     }
 
     private static void CheckSnapshot(RuntimeSnapshot expected,RuntimeSnapshot actual,bool preview,int version)
