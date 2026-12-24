@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable>
+    <Version>0.4.0-local</Version>
+    <PackageId>Lidara.UI.Platform.Windows</PackageId>
+    <Description>HWND input, IME and automation providers for Lidara.UI.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Provides the managed UI Automation interfaces and clipboard, without a WPF window. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <ProjectReference Include="../Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

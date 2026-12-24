@@ -2,7 +2,8 @@
 
 An independent .NET 11 retained component tree. Lidara.UI.Core measures and
 places components and submits immutable commands to a synchronous receiver.
-The optional Lidara.UI.Skia package paints them onto a host surface.
+Lidara.UI.Skia paints them onto a host surface. Lidara.UI.Platform.Windows
+bridges input and UI Automation on the host's HWND.
 
 ## Tree lifetime
 
@@ -81,9 +82,63 @@ sealed class Caption : UiComponent<string>
   loss call `InvalidateSurface()`, then retry on the replacement. An exception
   from the receiver leaves the revision pending. Do not present a partially
   painted surface. The host must clear or redraw the underlying content.
-- Single-line text requires `IUiTextMetrics`. The Skia receiver implements it
-  with the same typeface used for drawing. Wrapping, complex shaping, editing
-  and caret mapping are outside this version.
+- Set `UiText.Wrap` for line wrapping. `IUiTextMetrics.Shape` returns the same
+  immutable layout used by glyph commands, hit testing, selection and caret
+  positioning. A metrics-only implementation supports static labels only.
+  Text offsets are UTF-16. Grapheme boundaries define legal editing stops.
+  Glyph advances within a ligature are divided among its graphemes.
+
+## Input and automation
+
+Keep one `UiEditor` per retained field. Supply it with the text style via
+`UiVisual.Editor`. Use a fresh editor when ownership changes. Its `Value`
+contains committed text. IME previews stay separate until committed.
+
+```csharp
+sealed class Field : UiComponent<string>
+{
+    public UiEditor Draft { get; } = new();
+    protected override UiVisual Describe() => new(
+        Layout: new(Height: 80, Padding: 4),
+        Semantics: new(Name: Parameters), HitTest: true,
+        Text: new("", 18, 0xff202030, Wrap: true), Editor: Draft,
+        FocusColor: 0xff224466);
+}
+```
+
+- Send pointer positions in physical client pixels to `root.Input`. Use
+  `Press`, `Drag`, `Release` and `CancelPress`. Forward physical key commands
+  via `Key`, committed strings via `Text` and interim strings via `Compose`.
+  Pass null to cancel a composition. Present after edits.
+- Give buttons role `button`, a name and hit testing. Set `FocusColor` for a
+  visible focus outline. Mark modal scope roots with `UiSemantics.Modal`.
+  Subscribe to `Invoked` and `Dismissed` by live node ID. Do not retain an
+  ID across document changes. The host owns focus activation and dismissal.
+- Construct a protected field with `new UiEditor(password: true)`. Its
+  display, commands and caret use one bullet per grapheme. Passwords disable
+  history, copying, cutting and UIA Value. Never use secrets as accessible
+  names, IDs, placeholders or diagnostics. Drafts remain managed strings.
+- On Windows, create one `WindowsBridge` on the STA thread per HWND.
+  Provide an asynchronous post callback and a repaint callback. Forward
+  messages through `Handle` before default processing. Use its result for
+  handled messages. Call `Publish` after submitting a frame, moving the
+  window or invalidating the target. Dispose before destroying the HWND.
+  The Windows adapter references WindowsDesktop for the managed UIA contracts
+  and clipboard. No WPF window or Windows types are required by Core.
+- The [Windows probe](tests/Lidara.UI.WindowsProbe/Probe.cs) is a host
+  example. It uses the system ICU resolver for mixed direction runs. Without
+  a resolver Skia handles basic LTR, RTL and numeric runs. Only one host
+  typeface is used. Missing characters can display the font's missing glyph.
+
+```powershell
+dotnet run --project tests/Lidara.UI.WindowsProbe -c Release
+dotnet run --project tests/Lidara.UI.WindowsProbe -c Release -- --interactive
+dotnet run --project tests/Lidara.UI.WindowsProbe -c Release -- --capture artifacts/screens
+```
+
+The automated Windows probe starts a second process that inspects only its
+test HWND. Manual mode keeps the window open for system IME and screen-reader
+testing. Use synthetic data there. The clipboard test in Core uses a stand-in.
 
 ## SkiaSharp adapter
 
@@ -129,21 +184,22 @@ repacked version without a cached package, use the verification script below.
 ## Verify isolated builds
 
 ```sh
-pwsh -NoProfile -File tools/Verify.ps1
+pwsh -NoProfile -File tools/Verify.ps1 -WindowsProbe
 ```
 
 PowerShell 7.4 or newer is required. The script creates disposable producer,
 consumer and publish directories with separate caches. It uses NuGet.org for
-the locked test and SkiaSharp dependencies. Pass `-TestSource` with an absolute feed path to
+the locked test, SkiaSharp and HarfBuzzSharp dependencies. Pass `-TestSource` with an absolute feed path to
 use an offline mirror instead. Each example has its own new local feed. The verifier
-copies the locked SkiaSharp archives into the second feed, checks both
-published applications and runs the Skia example at four viewport sizes.
+copies the locked graphics and text archives into the second feed, checks
+the published applications and runs the Skia example at four viewport sizes.
 The Skia example accepts an optional directory for PNG diagnostics.
 The verifier checks the resolved graph, archive, restored package hash,
 published files and rejection cases. It hides the build trees before running
 the published application. No packages are uploaded.
 
-Use `-CompareCheckout` after a Release build to compare the original project's
+Use `-WindowsProbe` on an interactive Windows desktop to run the published
+UI Automation probe. Use `-CompareCheckout` after a Release build to compare the original project's
 SDK, imports, references and analyzers against the isolated build. Pass
 `-Report` with a new JSON path to retain the results outside the temporary tree.
 
@@ -151,9 +207,9 @@ SDK, imports, references and analyzers against the isolated build. Pass
 
 Copyright (c) 2026 Творческая группа Lidara InDev. Distributed under the
 [MIT License](LICENSE). Core and Minimal use the .NET runtime only. The Skia
-adapter depends on SkiaSharp 3.119.4 (MIT). Its example publishes the upstream
+adapter depends on SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 (MIT). Its example publishes the upstream
 license and native third-party notices. The NuGet packages contain no bundled
 fonts, artwork, themes or third-party binaries. The sample uses the system's
 default typeface. Native execution has been tested on Windows x64.
 The test tools use xUnit and Microsoft.NET.Test.Sdk and are excluded from
-the library package. Both packages include the license and this README.
+the library package. All packages include the license and this README.

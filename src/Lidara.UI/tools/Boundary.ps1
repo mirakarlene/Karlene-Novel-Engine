@@ -3,8 +3,8 @@
 
 # The Core project currently needs only the base runtime.
 # Audit the evaluated graph, including implicit SDK items and generated imports.
-function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia) {
-    $id=if ($Skia) { "Lidara.UI.Skia" } else { "Lidara.UI.Core" }
+function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia,[switch]$Windows) {
+    $id=if ($Windows) { "Lidara.UI.Platform.Windows" } elseif ($Skia) { "Lidara.UI.Skia" } else { "Lidara.UI.Core" }
     $project="$tree/src/$id/$id.csproj"
     $json="$scratch/evaluated.json"
     $expanded="$scratch/expanded.xml"
@@ -16,16 +16,25 @@ function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia) {
     $p=$state.Properties
     $items=$state.Items
     $assets=Get-Content $p.ProjectAssetsFile -Raw | ConvertFrom-Json -AsHashtable
-    if ($p.TargetFramework -ne 'net11.0' -or $p.UseWPF -eq 'true' -or $p.UseWindowsForms -eq 'true' -or
-        $items.EmbeddedResource.Count -or ($items.FrameworkReference.Identity -join ',') -ne 'Microsoft.NETCore.App') {
+    $tfm=if ($Windows) { 'net11.0-windows' } else { 'net11.0' }
+    $frameworks=@('Microsoft.NETCore.App')
+    if ($Windows) { $frameworks+='Microsoft.WindowsDesktop.App.WPF' }
+    if ($p.TargetFramework -ne $tfm -or $p.UseWPF -eq 'true' -or $p.UseWindowsForms -eq 'true' -or
+        $items.EmbeddedResource.Count -or (Compare-Object $frameworks @($items.FrameworkReference.Identity))) {
         throw "Unexpected framework or resource in $id"
     }
-    if ($Skia) {
-        $allowed='Lidara.UI.Core/0.3.0-local','SkiaSharp/3.119.4','SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4'
-        if (($items.PackageReference.Identity -join ',') -ne 'SkiaSharp' -or
+    if ($Skia -or $Windows) {
+        $allowed=@('Lidara.UI.Core/0.4.0-local')
+        $refs=@()
+        if ($Skia) {
+            $allowed+='SkiaSharp/3.119.4','SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4',
+                'HarfBuzzSharp/8.3.1.3','HarfBuzzSharp.NativeAssets.Win32/8.3.1.3','HarfBuzzSharp.NativeAssets.macOS/8.3.1.3'
+            $refs='SkiaSharp','HarfBuzzSharp'
+        }
+        if ((Compare-Object $refs @($items.PackageReference | ForEach-Object Identity)) -or
             ($items.ProjectReference.FullPath -join ',') -ne (Join-Path $tree 'src/Lidara.UI.Core/Lidara.UI.Core.csproj') -or
             (Compare-Object $allowed @($assets.libraries.Keys)) -or
-            (Compare-Object $allowed @($assets.targets['net11.0'].Keys))) { throw 'Unexpected Skia dependencies' }
+            (Compare-Object $allowed @($assets.targets[$tfm].Keys))) { throw "Unexpected dependencies in $id" }
     } elseif ($items.ProjectReference.Count -or $items.PackageReference.Count -or
         $assets.libraries.Count -or $assets.targets['net11.0'].Count) { throw 'Unexpected Core dependencies' }
 
@@ -33,7 +42,10 @@ function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia) {
     $manifests=Join-Path (Split-Path $p.NetCoreTargetingPackRoot) sdk-manifests
     $pack=Join-Path $p.NetCoreTargetingPackRoot Microsoft.NETCore.App.Ref
     foreach ($item in $items.ReferencePath) {
-        if ($Skia -and $item.Filename -eq 'Lidara.UI.Core' -and (Test-Within "$tree/src/Lidara.UI.Core" $item.FullPath)) { continue }
+        if ($Windows -and (Test-Within (Join-Path $p.NetCoreTargetingPackRoot Microsoft.WindowsDesktop.App.Ref) $item.FullPath)) { continue }
+        if ($Skia -and $item.Filename -eq 'HarfBuzzSharp' -and
+            (Test-Within "$($assets.project.restore.packagesPath)/harfbuzzsharp/8.3.1.3" $item.FullPath)) { continue }
+        if (($Skia -or $Windows) -and $item.Filename -eq 'Lidara.UI.Core' -and (Test-Within "$tree/src/Lidara.UI.Core" $item.FullPath)) { continue }
         if ($Skia -and $item.Filename -eq 'SkiaSharp' -and
             (Test-Within "$($assets.project.restore.packagesPath)/skiasharp/3.119.4" $item.FullPath)) { continue }
         if (!(Test-Within $pack $item.FullPath)) { throw "Unexpected reference $($item.Identity)" }
@@ -76,14 +88,15 @@ function Test-Within([string]$directory,[string]$file) {
     return ![IO.Path]::IsPathRooted($relative) -and $relative -notmatch '^\.\.([\\/]|$)'
 }
 
-function Assert-UiPackage([string]$file,[string]$tree,[switch]$Skia) {
-    $id=if ($Skia) { 'Lidara.UI.Skia' } else { 'Lidara.UI.Core' }
+function Assert-UiPackage([string]$file,[string]$tree,[switch]$Skia,[switch]$Windows) {
+    $tfm=if ($Windows) { 'net11.0-windows7.0' } else { 'net11.0' }
+    $id=if ($Windows) { 'Lidara.UI.Platform.Windows' } elseif ($Skia) { 'Lidara.UI.Skia' } else { 'Lidara.UI.Core' }
     $zip=[IO.Compression.ZipFile]::OpenRead($file)
     try {
         $files=$zip.Entries.FullName
         if ('LICENSE' -cnotin $files) { throw 'UI7106 missing license' }
-        $allowed='_rels/.rels',"$id.nuspec",'LICENSE','README.md',"lib/net11.0/$id.dll",
-                 "lib/net11.0/$id.xml",'[Content_Types].xml','package/services/metadata/core-properties/nuget.psmdcp'
+        $allowed='_rels/.rels',"$id.nuspec",'LICENSE','README.md',"lib/$tfm/$id.dll",
+                 "lib/$tfm/$id.xml",'[Content_Types].xml','package/services/metadata/core-properties/nuget.psmdcp'
         if ($files.Count -ne $allowed.Count -or (Compare-Object $allowed $files -CaseSensitive)) {
             throw 'UI7107 unexpected package payload'
         }
@@ -93,20 +106,25 @@ function Assert-UiPackage([string]$file,[string]$tree,[switch]$Skia) {
             if ($name -eq "$id.nuspec") { $metadata=([xml]$value).package.metadata }
             elseif ($value -cne [IO.File]::ReadAllText("$tree/$name")) { throw "Changed $name" }
         }
-        if ($metadata.id -cne $id -or $metadata.version -cne '0.3.0-local' -or
+        if ($metadata.id -cne $id -or $metadata.version -cne '0.4.0-local' -or
             $metadata.authors -cne 'Творческая группа Lidara InDev' -or $metadata.license.type -ne 'expression' -or
-            $metadata.license.InnerText -cne 'MIT' -or $metadata.dependencies.group.targetFramework -ne 'net11.0' -or
+            $metadata.license.InnerText -cne 'MIT' -or $metadata.dependencies.group.targetFramework -ne $tfm -or
             $metadata.dependencies.group.Count -gt 1) { throw 'Invalid package metadata' }
         $deps=@($metadata.SelectNodes(".//*[local-name()='dependency']") | ForEach-Object { "$($_.id)/$($_.version)" })
-        if ($Skia) {
-            if (Compare-Object @('Lidara.UI.Core/0.3.0-local','SkiaSharp/3.119.4') $deps) { throw 'Invalid Skia package graph' }
+        if ($Windows) {
+            if (($deps -join ',') -ne 'Lidara.UI.Core/0.4.0-local' -or
+                ($metadata.frameworkReferences.group.frameworkReference.name -join ',') -ne 'Microsoft.WindowsDesktop.App.WPF') {
+                throw 'Invalid Windows package graph'
+            }
+        } elseif ($Skia) {
+            if (Compare-Object @('Lidara.UI.Core/0.4.0-local','SkiaSharp/3.119.4','HarfBuzzSharp/8.3.1.3') $deps) { throw 'Invalid Skia package graph' }
         } elseif ($deps.Count) { throw 'Invalid Core package graph' }
     } finally { $zip.Dispose() }
 }
 
 function Assert-Consumer([string]$consumer,[string]$package) {
     $assets=Get-Content "$consumer/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
-    $key='Lidara.UI.Core/0.3.0-local'
+    $key='Lidara.UI.Core/0.4.0-local'
     $lib=$assets.libraries[$key]
     if ($lib.type -ne 'package' -or $assets.libraries.Count -ne 1 -or $assets.targets['net11.0'].Count -ne 1 -or
         $assets.project.restore.frameworks['net11.0'].projectReferences.Count -or
@@ -118,7 +136,7 @@ function Assert-Consumer([string]$consumer,[string]$package) {
         throw 'Unexpected consumer feed'
     }
     $cache=$assets.project.restore.packagesPath
-    $restored=Join-Path $cache $lib.path 'lidara.ui.core.0.3.0-local.nupkg'
+    $restored=Join-Path $cache $lib.path 'lidara.ui.core.0.4.0-local.nupkg'
     if (!(Test-Within "$consumer/obj" $cache) -or
         (Get-FileHash $restored).Hash -ne (Get-FileHash $package).Hash) { throw 'Wrong restored package' }
 }

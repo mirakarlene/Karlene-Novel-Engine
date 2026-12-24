@@ -10,7 +10,7 @@ namespace Lidara.UI.Skia;
 /// Paint a transparent UI layer onto the host's current surface. The host owns the
 /// surface, typeface, images, clearing and presentation. Use on the owning thread.
 /// </summary>
-public sealed class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisposable
+public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisposable
 {
     private readonly Func<SKSurface?> acquire;
     private readonly Func<string, SKImage?>? resolve;
@@ -24,15 +24,17 @@ public sealed class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisposable
         acquire = surface ?? throw new ArgumentNullException(nameof(surface));
         resolve = images;
         font = new SKFont(typeface ?? SKTypeface.Default) { Subpixel = true };
+        face = new HarfBuzzSharp.Face((_, tag) => font.Typeface.TryGetTableData(tag, out var bytes)
+            ? HarfBuzzSharp.Blob.FromStream(new MemoryStream(bytes, false)) : HarfBuzzSharp.Blob.Empty);
+        shaper = new HarfBuzzSharp.Font(face);
+        shaper.SetFunctionsOpenType();
     }
 
     /// <summary>Measure one plain line using the same font and logical size as drawing.</summary>
     public UiLine Measure(string text, double size)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        font.Size = (float)size;
-        var metrics = font.Metrics;
-        return new(font.MeasureText(text), metrics.Descent - metrics.Ascent, -metrics.Ascent);
+        return Shape(text, size, double.PositiveInfinity).Metrics;
     }
 
     /// <summary>Replay on the current surface. A missing target leaves the revision pending for retry.</summary>
@@ -102,7 +104,17 @@ public sealed class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisposable
                 font.Size = (float)draw.Size;
                 canvas.Save();
                 canvas.ClipRect(rect);
-                canvas.DrawText(draw.Data!, rect.Left, rect.Top + (float)draw.Baseline,
+                if (draw.Layout is GlyphPlan plan)
+                {
+                    if (plan.Glyphs.Length > 0)
+                    {
+                        using var builder = new SKTextBlobBuilder();
+                        builder.AddPositionedRun(plan.Glyphs, font, plan.Positions);
+                        using var blob = builder.Build();
+                        canvas.DrawText(blob, rect.Left, rect.Top, paint);
+                    }
+                }
+                else canvas.DrawText(draw.Data!, rect.Left, rect.Top + (float)draw.Baseline,
                     SKTextAlign.Left, font, paint);
                 canvas.Restore();
                 break;
@@ -119,6 +131,8 @@ public sealed class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisposable
     {
         if (disposed) return;
         disposed = true;
+        shaper.Dispose();
+        face.Dispose();
         font.Dispose();
         paint.Dispose();
     }

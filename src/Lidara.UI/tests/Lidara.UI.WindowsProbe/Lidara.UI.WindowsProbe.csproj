@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <ProjectReference Include="../../src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
+    <ProjectReference Include="../../src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,7 @@
 
 #Requires -Version 7.4
 [CmdletBinding()]
-param([string]$Report, [switch]$CompareCheckout, [string]$TestSource='https://api.nuget.org/v3/index.json')
+param([string]$Report, [switch]$CompareCheckout, [switch]$WindowsProbe, [string]$TestSource='https://api.nuget.org/v3/index.json')
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 . "$PSScriptRoot/Boundary.ps1"
@@ -38,7 +38,7 @@ function Copy-Inputs([string]$from,[string]$to) {
 Push-Location $source
 try {
     if (Test-Within $source $work) { throw 'Choose a temporary directory outside the solution.' }
-    if ($CompareCheckout) { $checkout=Get-UiGraph $source $work; $checkoutSkia=Get-UiGraph $source $work -Skia }
+    if ($CompareCheckout) { $checkout=Get-UiGraph $source $work; $checkoutSkia=Get-UiGraph $source $work -Skia; $checkoutWindows=Get-UiGraph $source $work -Windows }
     Copy-Inputs $source $tree
     Copy-Inputs "$tree/samples/Minimal" $sample
     Copy-Item "$tree/global.json" $work
@@ -57,9 +57,13 @@ try {
     foreach ($suite in 'Core','Skia') {
         dotnet test "tests/Lidara.UI.$suite.Tests" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory $work
         $run=([xml](Get-Content "$work/$suite.trx" -Raw)).TestRun.Results.UnitTestResult
-        $minimum=if ($suite -eq 'Core') { 34 } else { 8 }
+        $minimum=if ($suite -eq 'Core') { 37 } else { 16 }
         if ($run.Count -lt $minimum -or @($run | Where-Object outcome -ne 'Passed').Count) { throw "Incomplete $suite tests" }
         $tests+=$run
+    }
+    $windowsGraph=Get-UiGraph $tree $work -Windows
+    if ($CompareCheckout -and ($checkoutWindows | ConvertTo-Json -Compress) -cne ($windowsGraph | ConvertTo-Json -Compress)) {
+        throw 'Windows graph differs between the two trees.'
     }
     $skiaGraph=Get-UiGraph $tree $work -Skia
     if ($CompareCheckout -and ($checkoutSkia | ConvertTo-Json -Compress) -cne ($skiaGraph | ConvertTo-Json -Compress)) {
@@ -80,7 +84,7 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack $project -c Release --no-build -o $feed
-    $package="$feed/Lidara.UI.Core.0.3.0-local.nupkg"
+    $package="$feed/Lidara.UI.Core.0.4.0-local.nupkg"
     Assert-UiPackage $package $tree
     $hash=(Get-FileHash $package).Hash
     Set-Location $sample
@@ -106,6 +110,9 @@ try {
     foreach ($id in 'skiasharp','skiasharp.nativeassets.win32','skiasharp.nativeassets.macos') {
         Copy-Item "$work/cache/$id/3.119.4/$id.3.119.4.nupkg" $skiaFeed
     }
+    foreach ($id in 'harfbuzzsharp','harfbuzzsharp.nativeassets.win32','harfbuzzsharp.nativeassets.macos') {
+        Copy-Item "$work/cache/$id/8.3.1.3/$id.8.3.1.3.nupkg" $skiaFeed
+    }
     Set-Location $client
     $env:NUGET_PACKAGES="$client/obj/packages"
     Assert-Rejection 'NU1101' {
@@ -114,15 +121,16 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack src/Lidara.UI.Skia/Lidara.UI.Skia.csproj -c Release --no-build -o $skiaFeed
-    $adapter="$skiaFeed/Lidara.UI.Skia.0.3.0-local.nupkg"
+    $adapter="$skiaFeed/Lidara.UI.Skia.0.4.0-local.nupkg"
     Assert-UiPackage $adapter $tree -Skia
     $adapterHash=(Get-FileHash $adapter).Hash
     Set-Location $client
     $env:NUGET_PACKAGES="$client/obj/packages"
     dotnet restore Skia.csproj --configfile "$work/NuGet.Config"
     $resolved=Get-Content "$client/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
-    $packages='Lidara.UI.Core/0.3.0-local','Lidara.UI.Skia/0.3.0-local','SkiaSharp/3.119.4',
-        'SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4'
+    $packages='Lidara.UI.Core/0.4.0-local','Lidara.UI.Skia/0.4.0-local','SkiaSharp/3.119.4',
+        'SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4',
+        'HarfBuzzSharp/8.3.1.3','HarfBuzzSharp.NativeAssets.Win32/8.3.1.3','HarfBuzzSharp.NativeAssets.macOS/8.3.1.3'
     if ((Compare-Object $packages @($resolved.libraries.Keys)) -or
         (Compare-Object $packages @($resolved.targets['net11.0'].Keys)) -or
         $resolved.project.restore.frameworks['net11.0'].projectReferences.Count -or
@@ -140,7 +148,7 @@ try {
         }
     }
     dotnet publish Skia.csproj -c Release --no-restore -o $skiaApp
-    $skiaFiles='Skia.dll','Lidara.UI.Core.dll','Lidara.UI.Skia.dll','SkiaSharp.dll','Skia.deps.json',
+    $skiaFiles='Skia.dll','Lidara.UI.Core.dll','Lidara.UI.Skia.dll','SkiaSharp.dll','HarfBuzzSharp.dll','HarfBuzzSharp.LICENSE.txt','HarfBuzzSharp.THIRD-PARTY-NOTICES.txt','Skia.deps.json',
         'Skia.runtimeconfig.json','Skia.pdb','LICENSE','runtimes','SkiaSharp.LICENSE.txt','SkiaSharp.THIRD-PARTY-NOTICES.txt'
     if ((Compare-Object $skiaFiles (Get-ChildItem $skiaApp -Name)) -or
         (Get-FileHash "$skiaApp/LICENSE").Hash -ne (Get-FileHash "$tree/LICENSE").Hash) {
@@ -153,15 +161,67 @@ try {
     foreach ($native in 'win32','macos') {
         $base="$client/obj/packages/skiasharp.nativeassets.$native/3.119.4"
         foreach ($notice in 'LICENSE.txt','THIRD-PARTY-NOTICES.txt') {
+            if ((Get-FileHash "$client/obj/packages/harfbuzzsharp.nativeassets.$native/8.3.1.3/$notice").Hash -ne
+                (Get-FileHash "$skiaApp/HarfBuzzSharp.$notice").Hash) { throw "Incorrect HarfBuzz notice for $native" }
             if ((Get-FileHash "$base/$notice").Hash -ne (Get-FileHash "$skiaApp/SkiaSharp.$notice").Hash) {
                 throw "Incorrect notice for $native"
             }
         }
     }
     foreach ($asset in Get-ChildItem "$skiaApp/runtimes" -File -Recurse) {
-        if ($asset.Name -notin 'libSkiaSharp.dll','libSkiaSharp.dylib','libSkiaSharp.pdb') {
+        if ($asset.Name -notin 'libSkiaSharp.dll','libSkiaSharp.dylib','libSkiaSharp.pdb','libHarfBuzzSharp.dll','libHarfBuzzSharp.dylib','libHarfBuzzSharp.pdb') {
             throw "Unknown runtime asset $asset"
         }
+    }
+
+    # Rebuild the same two-process probe as a clean consumer of all three
+    # packages. Its normal project references are absent from this copy.
+    $winClient="$work/windows-client"
+    $winApp="$work/windows-app"
+    [void][IO.Directory]::CreateDirectory($winClient)
+    Copy-Item "$tree/tests/Lidara.UI.WindowsProbe/Probe.cs" $winClient
+    $probeProject="$winClient/Probe.csproj"
+    [xml]$xml=Get-Content "$tree/tests/Lidara.UI.WindowsProbe/Lidara.UI.WindowsProbe.csproj" -Raw
+    foreach ($ref in @($xml.SelectNodes('//ProjectReference'))) {
+        $pkg=$xml.CreateElement('PackageReference')
+        $pkg.SetAttribute('Include',[IO.Path]::GetFileNameWithoutExtension($ref.Include))
+        $pkg.SetAttribute('Version','[0.4.0-local]')
+        [void]$ref.ParentNode.ReplaceChild($pkg,$ref)
+    }
+    foreach ($name in 'Nullable','ImplicitUsings') {
+        $setting=$xml.CreateElement($name)
+        $setting.InnerText='enable'
+        [void]$xml.Project.PropertyGroup.AppendChild($setting)
+    }
+    $xml.Save($probeProject)
+    $env:NUGET_PACKAGES="$winClient/cache"
+    Assert-Rejection 'NU1101' {
+        Invoke-NegativeDotnet @('restore',$probeProject,'--source',$skiaFeed,'--configfile',"$work/NuGet.Config")
+    }
+    Set-Location $tree
+    $env:NUGET_PACKAGES="$work/cache"
+    dotnet pack src/Lidara.UI.Platform.Windows -c Release --no-build -o $skiaFeed
+    $platform="$skiaFeed/Lidara.UI.Platform.Windows.0.4.0-local.nupkg"
+    Assert-UiPackage $platform $tree -Windows
+    $platformHash=(Get-FileHash $platform).Hash
+    $env:NUGET_PACKAGES="$winClient/cache"
+    dotnet restore $probeProject --source $skiaFeed --configfile "$work/NuGet.Config"
+    $winAssets=Get-Content "$winClient/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
+    if (Compare-Object ($packages+'Lidara.UI.Platform.Windows/0.4.0-local') @($winAssets.libraries.Keys)) {
+        throw 'Unexpected probe dependencies'
+    }
+    foreach ($lib in $winAssets.libraries.Values) {
+        $file=$lib.path.Replace('/','.')+'.nupkg'
+        if ($lib.type -ne 'package' -or
+            (Get-FileHash "$winClient/cache/$($lib.path)/$file").Hash -ne (Get-FileHash "$skiaFeed/$file").Hash) {
+            throw "Incorrect Windows restore for $file"
+        }
+    }
+    dotnet publish $probeProject -c Release --no-restore -o $winApp
+    Copy-Item "$skiaApp/LICENSE","$skiaApp/*.txt" $winApp
+    if ((Get-FileHash "$winApp/Lidara.UI.Platform.Windows.dll").Hash -ne
+        (Get-FileHash "$tree/src/Lidara.UI.Platform.Windows/bin/Release/net11.0-windows/Lidara.UI.Platform.Windows.dll").Hash) {
+        throw 'Unexpected Windows output'
     }
 
     Set-Location $work
@@ -169,7 +229,11 @@ try {
     Test-NegativeFixtures $tree $work $package
     # Unlink all build locations from the paths recorded by restore.
     # Run a fresh process with only the published files and the runtime.
-    foreach ($dir in 'tree','sample','skia-client','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
+    foreach ($dir in 'tree','sample','skia-client','windows-client','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
+    if ($WindowsProbe) {
+        Set-Location $winApp
+        dotnet Probe.dll
+    }
     Set-Location $skiaApp
     $render=dotnet Skia.dll
     if ($render -cne 'Lidara.UI.Skia: 4 surfaces, geometry and pixels verified') { throw "Unexpected output $render" }
@@ -181,9 +245,10 @@ try {
     if ($Report) {
         [ordered]@{
             sdk=$sdk; compared=[bool]$CompareCheckout; tests=$tests.Count; core=$graph
-            package='Lidara.UI.Core/0.3.0-local'; sha256=$hash; published=$expected
+            package='Lidara.UI.Core/0.4.0-local'; sha256=$hash; published=$expected
             rejected=@('NU1101','UI7101','UI7102','UI7103','UI7104','UI7105','UI7106','UI7107','UI7108')
             output=$message
+            windows=[ordered]@{ graph=$windowsGraph; sha256=$platformHash; executed=[bool]$WindowsProbe; missing='NU1101' }
             skia=[ordered]@{ graph=$skiaGraph; package=$packages[1]; sha256=$adapterHash; published=$skiaFiles; output=$render; missing='NU1101' }
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Report
     }
