@@ -71,7 +71,7 @@ internal static unsafe partial class SceneProbe
             BindSettings();
             bool slotExists = false;
             PageSlot[] rows = [];
-            byte[]? screenshot = null;
+            byte[]? screenshot = null, firstMenu = null;
             var preferences = new Dictionary<string,double> { ["music_volume"]=.8,["sound_volume"]=.8,["text_speed"]=0 };
             bool live = pass == 0;
             int cursor = 0, number = 0;
@@ -163,13 +163,17 @@ internal static unsafe partial class SceneProbe
                     "main_menu" => "start", "pause" => "resume", "saves" => "save_slot",
                     "confirmation" or "permission" => "no", "error" => "exit", _ => "back"
                 };
+                // The initial idle frame already contains the window fill.
+                // Add it once after Clear, never twice on fractional edges.
+                uint? background = key == "main_menu" && stream.Current.ReturnToMenu
+                    ? SceneBuilder.Color(idle.Window.Background) : null;
                 if (point == "opening")
                 {
                     var start = items.Single(i => i.Action == "start");
                     foreach (var (phase,name) in new[] { (0d,"enter"),(.5,"mid") })
                     {
                         var sample = page.Build(key,items,theme,focus,elapsed:TimeSpan.FromSeconds(phase*start.Motion!.Duration),
-                            resources:resources);
+                            resources:resources,backdrop:background);
                         CheckProbe(player.Paint(theme,resources with { Modal=sample }),"menu motion");
                         var pose = Window(player).Last!;
                         page.Accept(pose,sample);
@@ -178,11 +182,13 @@ internal static unsafe partial class SceneProbe
                         Record(name,player);
                     }
                 }
-                var commands = page.Build(key,items,theme,focus,resources:resources);
+                var commands = page.Build(key,items,theme,focus,resources:resources,backdrop:background);
                 var independent = preview.Dialogue;
                 var modal = resources with { Modal = commands };
                 CheckProbe(player.Paint(theme,modal) && player.Dialogue == null,"modal lease");
                 Record(point,player);
+                if (point == "returned") RequirePixels(firstMenu!,Window(player).Pixels!);
+                if (point == "opening") firstMenu = Window(player).Pixels!.ToArray();
                 if (point is "opening" or "pause" or "settings" or "cancel-exit" or "history" or "load" or "permission" or "error")
                 {
                     // A replay at a new extent retains just the overlay. Neither the old

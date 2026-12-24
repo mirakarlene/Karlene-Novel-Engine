@@ -11,7 +11,7 @@ public sealed partial class TextEngine
 {
     // Use the already shaped clusters, including ligatures and combining marks.
     // The blob cache owns only glyph geometry. Animation never creates a new
-    // font, layout or blob for another phase of the same visible cluster.
+    // layout or blob for another phase of the same cached cluster.
     private void PaintClusters(SKCanvas canvas, Rect bounds, Text text, Placed run, TextSpan? span,
         int start, int end, float x, float y, SKPaint paint)
     {

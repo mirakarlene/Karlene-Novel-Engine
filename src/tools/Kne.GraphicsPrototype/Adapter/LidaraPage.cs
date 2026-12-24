@@ -66,7 +66,7 @@ public sealed partial class LidaraPage : IDisposable
     }
 
     public ImmutableArray<Draw> Build(string name, IEnumerable<PageItem> items, SceneTheme theme, string? focus = null, bool modal = true,
-        TimeSpan? elapsed = null, SceneResources? resources = null)
+        TimeSpan? elapsed = null, SceneResources? resources = null, uint? backdrop = null)
     {
         accepted = null;
         pending = default;
@@ -118,15 +118,20 @@ public sealed partial class LidaraPage : IDisposable
             bool toggle = item.Type == "toggle";
             bool selected = toggle && (item.Value is double check ? check > 0 : item.Action == "animation" && theme.Animate);
             var value = toggle ? (selected ? "[x]  " : "[ ]  ") + item.Text : item.Text;
-            UiText? caption = panel ? null : new UiText(value,item.FontSize,theme.Foreground, Wrap: true);
+            // The WPF subtitle is a single translucent label. Applying its
+            // alpha before coverage avoids a second rounded blend on the GPU.
+            uint foreground = item.SourceId == "subtitle"
+                ? (theme.Foreground & 0x00ffffff) | ((uint)Math.Round((theme.Foreground >> 24)*.7) << 24)
+                : theme.Foreground;
+            UiText? caption = panel ? null : new UiText(value,item.FontSize,foreground, Wrap: true);
             var role = panel ? "group" : toggle ? "checkbox" : button ? "button" : "text";
             children.Add(UiElement.Create<Element,UiVisual>(item.Id, new(size, new(item.X,item.Y),
                 new(role, item.Text, Disabled: !item.Enabled, Selected: selected, Action: button ? item.Action : null), HitTest: button, Fill: fill, Text: caption)));
             if (button && item.Enabled) actions.Add(item.Id,item.Action);
             var label = caption == null ? null : new Text(value,theme.Font,language,item.FontSize,
-                item.SourceId == "title" ? 300 : 400,theme.Foreground,[],
+                item.SourceId == "title" ? 300 : 400,foreground,[],
                 authored && !button ? Alignment.Left : Alignment.Center);
-            double opacity = item.SourceId == "subtitle" ? .7 : item.Opacity;
+            double opacity = authored && !button && !panel ? 1 : item.Opacity;
             styles.Add(item.Id, new(label, fill == null ? null :
                 new Rectangle(fill.Value,panel ? 16 : 8,theme.Border,button ? 1 : 0), item.Enabled ? opacity : .4*opacity));
         }
@@ -144,6 +149,13 @@ public sealed partial class LidaraPage : IDisposable
             if (node.Id == Focus && styles.TryGetValue(node.Key,out var ink) && ink.Shape is { } shape)
                 styles[node.Key] = ink with { Shape=shape with { Thickness=2 } };
         var result = drawing.Translate("shell:" + name,n => styles.GetValueOrDefault(n.Key),key => images[key]);
+        // Returning to the menu clears the scene. The menu must supply its
+        // own background so the overlay blends over the same color on restart.
+        if (backdrop is { } color)
+        {
+            Rect stage = new(0,0,1280,720);
+            result = result.Insert(0,new Draw(stage,stage,new Rectangle(color),Layer:"shell:"+name));
+        }
         if (modal) pending = result;
         return result;
     }
