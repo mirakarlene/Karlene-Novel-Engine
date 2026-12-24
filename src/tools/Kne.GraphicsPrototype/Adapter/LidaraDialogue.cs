@@ -64,6 +64,10 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     public (int Anchor,int Caret)? Selection => editor == null ? null : (editor.Anchor,editor.Caret);
     public long Focused => root?.Input.Focused ?? 0;
     public UiFrame? Frame => drawing?.Current;
+    // Sample at publication boundaries only. Reading these counters does
+    // not force a layout or keep the detached element tree alive.
+    public UiStatistics Statistics => root?.Statistics ?? default;
+    public UiLayoutStatistics Layout => root?.LayoutStatistics ?? default;
 
     public DialogueSlice Compose(PresentedState state, SceneTheme theme, DialogueSpec spec, ITextMetrics fonts)
     {

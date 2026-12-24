@@ -36,6 +36,10 @@ internal static unsafe partial class SceneProbe
             return new RecoveryWindow(api,new(token,faults,api,log,new(),false),typography,shaders,
                 assets,1898,1024,diagnostic:false,controls:false,timing:api==OutputMode.Vulkan && mode=="reserve" ? null : timing);
         });
+        // Keep the 6.9 renderer as the control on exactly the same host.
+        // Both paths share the session, clock, shaders and drawable extent.
+        using var ui = Environment.GetEnvironmentVariable("KNE_BUDGET_UI") == "lidara"
+            ? new LidaraDialogue(() => player.Dialogue) : null;
         int seconds = int.Parse(Environment.GetEnvironmentVariable("KNE_BUDGET_SECONDS") ?? "10");
         if (seconds is < 1 or > 90) throw new ArgumentOutOfRangeException(nameof(seconds));
         var frames = new List<Tick>(60*(seconds+5));
@@ -83,6 +87,7 @@ internal static unsafe partial class SceneProbe
             process.Refresh();
             memory.Add(new { point, at=Now()-started, ws=process.WorkingSet64, priv=process.PrivateMemorySize64,
                 allocated=GC.GetTotalAllocatedBytes(), cpuMs=process.TotalProcessorTime.TotalMilliseconds,
+                handles=process.HandleCount, ui=ui?.Statistics, layout=ui?.Layout,
                 resources=window.Device.Resources.Stats,gen0=GC.CollectionCount(0), gen1=GC.CollectionCount(1), gen2=GC.CollectionCount(2) });
         }
         void Draw(string phase)
@@ -114,7 +119,7 @@ internal static unsafe partial class SceneProbe
         {
             if (version is 1 or 8)
             {
-                generation = player.BeginPlayback(typography.Engine);
+                generation = player.BeginPlayback(typography.Engine, dialogue:ui);
                 epoch = Now();
                 if (version==8) style = theme with
                 {
@@ -155,7 +160,8 @@ internal static unsafe partial class SceneProbe
                 CheckProbe(window.Draws==prior+1 && window.Last!.Id.Publication==version,"stale presentation");
                 long sent = Stamp(timing.Submitted);
                 commands.Add(new { version, reply=received-request, confirm=confirmed-received, graph=prepared-confirmed,
-                    submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length });
+                    submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length,
+                    ui=ui?.Statistics, layout=ui?.Layout });
                 CheckSnapshot(expected,state,false,version);
                 if (version is 1 or 6 or 7 or 8 or 10) SampleHost(folder,"step"+version);
                 if (version==2) Animate(Now()+2_500_000,"move");
@@ -165,6 +171,7 @@ internal static unsafe partial class SceneProbe
                     published=sent;
                     Animate(Now()+20_000_000,"warm");
                     int warmHits = window.Device.Resources.SourceHits;
+                    var stable = ui?.Layout;
                     Mark("start");
                     start=Now();
                     end=start+seconds*10_000_000L;
@@ -176,6 +183,7 @@ internal static unsafe partial class SceneProbe
                     }
                     Animate(end,"motion");
                     Mark("end");
+                    CheckProbe(stable == ui?.Layout, "shader motion rebuilt static UI");
                     motionHits = window.Device.Resources.SourceHits - warmHits;
                     SampleHost(folder,"effectEnd");
                     if (watcher!=null)
@@ -207,6 +215,8 @@ internal static unsafe partial class SceneProbe
         int sourceHits = window.Device.Resources.SourceHits;
         // The animated filter changes every frame, its input stays fixed during motion.
         CheckProbe(motionHits == frames.Count(f => f.Phase == "motion"), "static shader input redrawn");
+        if (ui != null) CheckProbe(ui.Layout.Commands > 0, "missing Lidara UI commands");
+        ui?.Dispose();
         player.Dispose();
         SampleHost(folder,"closed");
         CheckProbe(log.Balanced && frames.Count>seconds*10,"unbalanced or stalled");
@@ -216,7 +226,7 @@ internal static unsafe partial class SceneProbe
             record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,lidara=ui!=null,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }

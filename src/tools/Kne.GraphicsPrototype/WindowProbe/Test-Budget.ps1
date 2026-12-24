@@ -6,11 +6,13 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
     [ValidateSet('aa','forward','reverse','replay','control','long','stamp')][string]$Series,
-    [switch]$EveryUpdate, [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
+    [switch]$EveryUpdate, [switch]$Lidara, [string]$Wpf, [string]$SdkBin="$env:VULKAN_SDK/Bin",
     [ValidateRange(1,5)][int]$Rounds=5,
     [ValidateRange(1,5)][int]$FirstRound=1)
 if ($FirstRound -gt $Rounds) { throw 'Empty range' }
 $ErrorActionPreference='Stop'
+if ($Lidara -and $Series -eq 'control') { throw 'Tracking control has no dialogue' }
+$env:KNE_BUDGET_UI = if ($Lidara) { 'lidara' } else { 'legacy' }
 if (!$IsWindows -or !$Series -or (Test-Path -LiteralPath $Output)) { throw 'Choose a series and new output directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE -or $env:DOTNET_STARTUP_HOOKS) { throw 'Remove forced hooks' }
 if (Get-Process KNE -ErrorAction SilentlyContinue) { throw 'Close KNE before sampling' }
@@ -84,7 +86,8 @@ foreach ($round in $FirstRound..$Rounds) {
         }
         if ($api -ne 'wpf' -and $Series -ne 'control') {
             $data=Get-Content "$target/budget.json" -Raw | ConvertFrom-Json
-            if (!$data.Balanced -or $data.commands.Count -ne 10 -or $data.live -ne $timed) { throw "Unexpected run $id" }
+            if (!$data.Balanced -or $data.commands.Count -ne 10 -or $data.live -ne $timed -or
+                $data.lidara -ne $Lidara.IsPresent) { throw "Unexpected run $id" }
             if ($timed) {
                 $points=Import-Csv "$target/display.csv"
                 $before=$points | Where-Object { [long]$_.time100ns -lt $data.trigger } | Select-Object -Last 1

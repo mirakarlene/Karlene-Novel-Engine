@@ -120,6 +120,25 @@ public sealed class LidaraTests : IDisposable
     }
 
     [Fact]
+    public async Task StaticDialogueRemainsIdleFor120Ticks()
+    {
+        await Publish(1);
+        using var playback = new ScenePlayback(session, sink, 60, typography: new Fonts(), dialogue: ui);
+        GameViewport view = new(1280,720,1,1);
+        Assert.True(playback.Render(TimeSpan.Zero, view, theme, resources));
+        var layout = ui.Layout;
+        var nodes = ui.Statistics;
+        Assert.True(layout.Commands > 0);
+        // Advance the clock, not the publication. A real time-dependent
+        // dialogue would legitimately wake the renderer in this interval.
+        for (int i = 1; i <= 120; i++)
+            Assert.False(playback.Render(TimeSpan.FromMilliseconds(i * 17), view, theme, resources));
+        Assert.Equal(layout, ui.Layout);
+        Assert.Equal(nodes, ui.Statistics);
+        Assert.Null(playback.Deadline);
+    }
+
+    [Fact]
     public void HistoryOpensAtTailAndKeepsSpeakerChoiceAndRollbackOnOneRow()
     {
         using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => null);
