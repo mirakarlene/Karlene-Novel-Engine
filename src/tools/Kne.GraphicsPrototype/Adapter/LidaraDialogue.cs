@@ -61,6 +61,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     private long fieldId, submitId, cancelId;
     private bool sent, disposed;
     private PresentedDialogue? press;
+    public (int Anchor,int Caret)? Selection => editor == null ? null : (editor.Anchor,editor.Caret);
     public long Focused => root?.Input.Focused ?? 0;
     public UiFrame? Frame => drawing?.Current;
 

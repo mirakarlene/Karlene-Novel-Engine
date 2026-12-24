@@ -65,7 +65,10 @@ public static class SceneBuilder
             commands.Add(new(new(48,48,1184,624), Stage, Label(InlineText.Parse(scene.Title).Text, 36, theme.Foreground)
                 with { Alignment = Alignment.Center }, Layer: "title"));
         int startUi = commands.Count;
-        if (state.ShowDialogue || story.Kind is "preview" or "text_pause") Dialogue();
+        if (state.ShowDialogue || story.Kind is "preview" or "text_pause")
+        {
+            if (!resources.HideDialogue) Dialogue();
+        }
         else if (story.Kind is not ("idle" or "wait" or "completed"))
             throw new NotSupportedException("story: " + story.Kind);
         for (int i = startUi; i < commands.Count; i++)
@@ -95,7 +98,7 @@ public static class SceneBuilder
 
         // WPF places the choice countdown above the script screen (z=25).
         // Keep it independent of the dialogue's placement and scrolling.
-        if (story.ChoiceTimer is { Display: "bar" or "numeric" } timer)
+        if (!resources.HideDialogue && story.ChoiceTimer is { Display: "bar" or "numeric" } timer)
         {
             bool bar = timer.Display == "bar";
             var bounds = new Rect(34,22,1212,bar ? 8 : 32);

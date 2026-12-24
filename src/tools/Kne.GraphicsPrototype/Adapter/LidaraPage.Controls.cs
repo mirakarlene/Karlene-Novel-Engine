@@ -36,7 +36,7 @@ public sealed partial class LidaraPage
         {
             editor ??= new(item.Text,singleLine:true);
             children.Add(Node(item.Id,new(box with { Padding=7 },position,new("edit","Имя слота"),
-                HitTest:true,Fill:0x66000000,Outline:theme.Border,Text:new("",16,theme.Foreground),Editor:editor)));
+                HitTest:true,Fill:0xFFFFFFFF,Text:new("",16,0xFF000000),Editor:editor)));
             actions.Add(item.Id,"edit_slot");
             return;
         }
@@ -90,7 +90,7 @@ public sealed partial class LidaraPage
             if (saves) actions.Add(key,"slot:"+slot!.Name);
         }
         var view = new UiVisual(box,position,new("list",item.Type,Action:"scroll",
-            Scroll:new(first,page,count)),HitTest:true,Fill:0x66000000);
+            Scroll:new(first,page,count)),HitTest:true,Fill:saves ? null : 0x66000000u,Outline:saves ? theme.Border : null);
         children.Add(UiElement.Create<ScrollArea,(UiVisual,Action<int>)>(item.Id,
             (view,n => first=n),entries.ToArray()));
     }

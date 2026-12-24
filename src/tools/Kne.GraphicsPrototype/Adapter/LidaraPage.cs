@@ -14,10 +14,12 @@ namespace Kne.GraphicsPrototype.Adapter;
 public sealed record PageItem(string Id, string Type, string Action, string Text, double X, double Y,
     double Width, double Height, double FontSize, double Opacity = 1, bool Enabled = true)
 {
+    internal bool PromptPanel { get; init; }
     public string? SourceId { get; init; }
     public string? Image { get; init; }
     public PageMotion? Motion { get; init; }
     public double? Value { get; init; }
+    public IReadOnlyList<KNE.DialogueHistoryEntry>? Journal { get; init; }
     public IReadOnlyList<PageSlot> Slots { get; init; } = [];
 }
 
@@ -48,6 +50,7 @@ public sealed partial class LidaraPage : IDisposable
     private readonly UiRoot root;
     private readonly string language;
     private readonly UiDrawing drawing;
+    private readonly ITextMetrics metrics;
     private readonly Dictionary<long,string> verbs = [];
     private ImmutableArray<Draw> pending;
     private DrawingFrame? accepted;
@@ -59,6 +62,7 @@ public sealed partial class LidaraPage : IDisposable
     {
         this.displayed = displayed;
         this.language = language;
+        metrics = fonts;
         drawing = new(fonts, family, language);
         root = new(drawing, drawing);
         root.SetViewport(new(1280,720));
@@ -71,7 +75,8 @@ public sealed partial class LidaraPage : IDisposable
         accepted = null;
         pending = default;
         verbs.Clear();
-        if (screen != name)
+        bool opening = screen != name;
+        if (opening)
         {
             editor = null;
             first = 0;
@@ -82,7 +87,10 @@ public sealed partial class LidaraPage : IDisposable
         var children = new List<UiElement>();
         var styles = new Dictionary<string,UiInk>();
         var actions = new Dictionary<string,string>();
-        foreach (var source in items)
+        var elements = items.ToArray();
+        bool prompt = elements is [{ PromptPanel:true }, ..];
+        if (prompt) ArrangePrompt(elements,theme);
+        foreach (var source in elements)
         {
             var item = theme.Animate && elapsed is { } time && source.Motion != null
                 ? source.Motion.Sample(source,time) : source;
@@ -105,38 +113,65 @@ public sealed partial class LidaraPage : IDisposable
             if (item.Type is not ("panel" or "button" or "text" or "toggle" or "slider" or
                 "history_list" or "save_list" or "save_name"))
                 throw new NotSupportedException($"Unsupported portable control: {item.Type} ({item.Id})");
+            if (item.Type == "history_list" && item.Journal != null)
+            {
+                AddJournal(item,theme,children,opening);
+                continue;
+            }
             if (item.Type is "history_list" or "save_list" or "save_name" or "slider")
             {
                 AddControl(item,theme,children,actions);
+                // One device-aligned contour avoids blending two fractional
+                // edges independently at the field and checkbox perimeter.
+                if (item.Type=="save_name")
+                    styles.Add(item.Id,new(Shape:new Rectangle(0xFFFFFFFF,0,0xFFABADB3,1){ SnapToPixels=true }));
                 continue;
             }
-            bool button = item.Type is "button" or "toggle";
+            bool button = item.Type == "button";
             bool panel = item.Type == "panel";
             var size = new UiLayout(Width: item.Width, Height: item.Height);
             bool authored = item.SourceId != null;
             uint? fill = panel ? (authored ? theme.Button : theme.Panel) : button ? theme.Button : null;
+            if (item.PromptPanel) fill = SceneBuilder.Color(theme.BackgroundColor ?? "#FF201134");
             bool toggle = item.Type == "toggle";
             bool selected = toggle && (item.Value is double check ? check > 0 : item.Action == "animation" && theme.Animate);
-            var value = toggle ? (selected ? "[x]  " : "[ ]  ") + item.Text : item.Text;
+            if (toggle)
+            {
+                // Keep one focusable checkbox. The mark and label only paint,
+                // so a click on either part goes to the same parent.
+                styles.Add(item.Id+"/mark",new(Shape:new Rectangle(0xFFFFFFFF,0,0xFF707070,1){ SnapToPixels=true }));
+                double lineHeight = drawing.Measure(item.Text,item.FontSize).Height;
+                var mark = new UiVisual(new(Width:13,Height:13),new(2,(item.Height-13)/2),
+                    Fill:0xFFFFFFFF,Text:selected ? new("✓",12,0xFF000000) : null);
+                children.Add(Node(item.Id,new(size,new(item.X,item.Y),
+                        new("checkbox",item.Text,Disabled:!item.Enabled,Selected:selected,Action:item.Action),
+                        HitTest:true,Outline:item.Action==focus ? theme.Border : null),
+                    Node(item.Id+"/mark",mark),
+                    Node(item.Id+"/caption",new(new(Width:Math.Max(0,item.Width-20),Height:item.Height),
+                        new(20,Math.Max(0,(item.Height-lineHeight)/2)),Text:new(item.Text,item.FontSize,theme.Foreground)))));
+                if (item.Enabled) actions.Add(item.Id,item.Action);
+                continue;
+            }
+            var value = item.Text;
             // The WPF subtitle is a single translucent label. Applying its
             // alpha before coverage avoids a second rounded blend on the GPU.
             uint foreground = item.SourceId == "subtitle"
                 ? (theme.Foreground & 0x00ffffff) | ((uint)Math.Round((theme.Foreground >> 24)*.7) << 24)
                 : theme.Foreground;
             UiText? caption = panel ? null : new UiText(value,item.FontSize,foreground, Wrap: true);
-            var role = panel ? "group" : toggle ? "checkbox" : button ? "button" : "text";
+            var role = panel ? "group" : button ? "button" : "text";
             children.Add(UiElement.Create<Element,UiVisual>(item.Id, new(size, new(item.X,item.Y),
-                new(role, item.Text, Disabled: !item.Enabled, Selected: selected, Action: button ? item.Action : null), HitTest: button, Fill: fill, Text: caption)));
+                new(role, item.Text, Disabled: !item.Enabled, Action: button ? item.Action : null), HitTest: button, Fill: fill, Text: caption)));
             if (button && item.Enabled) actions.Add(item.Id,item.Action);
             var label = caption == null ? null : new Text(value,theme.Font,language,item.FontSize,
-                item.SourceId == "title" ? 300 : 400,foreground,[],
-                authored && !button ? Alignment.Left : Alignment.Center);
+                name != "history" && item.SourceId == "title" ? 300 : prompt && item.Id=="title" ? 600 : 400,foreground,[],
+                (authored || prompt) && !button ? Alignment.Left : Alignment.Center);
             double opacity = authored && !button && !panel ? 1 : item.Opacity;
             styles.Add(item.Id, new(label, fill == null ? null :
-                new Rectangle(fill.Value,panel ? 16 : 8,theme.Border,button ? 1 : 0), item.Enabled ? opacity : .4*opacity));
+                new Rectangle(fill.Value,item.PromptPanel ? 12 : panel ? 16 : 8,theme.Border,button || item.PromptPanel ? 1 : 0), item.Enabled ? opacity : .4*opacity));
         }
         root.ReplaceDocument(UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:720),
-            Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? 0xAA160D24 : null),children.ToArray()));
+            Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? (prompt ? 0x99000000u : 0xAA160D24u) : null),children.ToArray()));
         root.TryPresent();
         foreach (var node in Frame.Nodes)
             if (actions.TryGetValue(node.Key,out var action))
@@ -158,6 +193,31 @@ public sealed partial class LidaraPage : IDisposable
         }
         if (modal) pending = result;
         return result;
+    }
+
+    // The WPF overlay centers the whole stack, including the wrapped message.
+    // Derive button widths from localized captions before anchoring the pair
+    // to the right edge. Never change the host's shared item array.
+    private void ArrangePrompt(PageItem[] items,SceneTheme theme)
+    {
+        const double inset=21, left=380+inset, width=520-2*inset;
+        TextMetrics Measure(PageItem item) => metrics.Measure(new(0,0,width,0),
+            new Text(item.Text,theme.Font,language,item.FontSize,item.Id=="title"?600:400,theme.Foreground,[]));
+        double Height(PageItem item) => Measure(item).Lines.Sum(line=>line.Height);
+        double ButtonWidth(PageItem item) => Math.Min((width-8)/2,26+Measure(item).Lines.Max(line=>line.Advance));
+        double title=Height(items[1]), body=Math.Min(240,Height(items[2]));
+        double buttons=14+Math.Max(Height(items[3]),Height(items[4]));
+        double height=2*inset+title+12+body+16+buttons;
+        double y=(720-height)/2;
+        items[0]=items[0] with { Y=y, Height=height };
+        y+=inset;
+        items[1]=items[1] with { X=left, Y=y, Width=width, Height=title };
+        y+=title+12;
+        items[2]=items[2] with { X=left, Y=y, Width=width, Height=body };
+        y+=body+16;
+        double no=ButtonWidth(items[4]), yes=ButtonWidth(items[3]);
+        items[3]=items[3] with { X=left+width-no-8-yes, Y=y, Width=yes, Height=buttons };
+        items[4]=items[4] with { X=left+width-no, Y=y, Width=no, Height=buttons };
     }
 
     // Bind only after the actual backend submission. A new page, failed

@@ -177,8 +177,22 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                 if (Math.Abs(matrix.ScaleX-matrix.ScaleY) < 1e-6f &&
                     coverage.TryDraw(canvas,device,radius*matrix.ScaleX,
                         thickness*matrix.ScaleX,panel.Stroke,panel.Argb,paint,(float?)panel.FillRadius*matrix.ScaleX,clip)) return;
-                outer = Align(matrix.MapRect(outer));
-                bounds = Align(matrix.MapRect(bounds));
+                // Square controls bypass the rounded-corner coverage cache.
+                // Honor the same pixel alignment on this path, including the
+                // interior, so adjacent fill and border never share a sample.
+                if (panel.SnapToPixels && radius == 0 && fillX == 0)
+                {
+                    if (viewport is { } controlClip && controlClip.Contains(outer)) clip = device;
+                    outer = device;
+                    bounds = device;
+                    bounds.Inflate(-MathF.Max(1,MathF.Round(thickness*matrix.ScaleX)),
+                        -MathF.Max(1,MathF.Round(thickness*matrix.ScaleY)));
+                }
+                else
+                {
+                    outer = Align(matrix.MapRect(outer));
+                    bounds = Align(matrix.MapRect(bounds));
+                }
                 canvas.ResetMatrix();
                 viewport = clip;
                 radius *= matrix.ScaleX;

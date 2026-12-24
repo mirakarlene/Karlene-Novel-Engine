@@ -48,8 +48,10 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     public CancellationToken Closing => stop.Token;
     public TimeSpan? Deadline => playback?.Deadline;
     public InlineTarget? TargetAt(double x, double y) => Dialogue == null ? null : playback?.TargetAt(x,y);
-    public PresentedDialogue? Dialogue => Active == null || paused || closed || stop.IsCancellationRequested
-        ? null : playback?.Dialogue;
+    // A minimized window can still retain its last submitted frame.
+    // Revoke input for pages and dialogue together until the next replay.
+    public bool CanInteract => Active != null && !paused && !closed && !stop.IsCancellationRequested;
+    public PresentedDialogue? Dialogue => CanInteract ? playback?.Dialogue : null;
     public bool InTransition => playback?.InTransition == true;
     public bool SkipTransition() => playback?.SkipTransition() == true;
 

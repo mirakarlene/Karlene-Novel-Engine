@@ -11,9 +11,9 @@ public static class GamePages
 {
     public static PageItem[] Confirmation(string title,string message,string yes,string no) =>
     [
-        new("box","panel","","",380,270,520,180,16),
+        new("box","panel","","",380,270,520,180,16) { PromptPanel=true },
         new("title","text","",title,400,290,480,32,21),
-        new("question","text","",message,400,329,480,48,16),
+        new("question","text","",message,400,329,480,48,12),
         new("yes","button","yes",yes,740,382,60,36,16),
         new("no","button","no",no,808,382,60,36,16)
     ];

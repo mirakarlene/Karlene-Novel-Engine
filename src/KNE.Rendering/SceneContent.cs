@@ -31,6 +31,9 @@ public sealed record SceneResources(long Revision,
     // Replacing the immutable binding invalidates layout without a Lua turn.
     public ImmutableArray<Draw> Overlay { get; init; } = [];
     public ImmutableArray<Draw> Modal { get; init; } = [];
+    // Menus replace gameplay controls. Prompts instead retain the current
+    // picture beneath their scrim, including the pending editor.
+    public bool HideDialogue { get; init; }
 
     public static SceneResources Empty { get; } = new(0, ImmutableDictionary<string, Texture>.Empty,
         ImmutableDictionary<string, ProgramAsset>.Empty, ImmutableDictionary<string, ImmutableArray<Draw>>.Empty);

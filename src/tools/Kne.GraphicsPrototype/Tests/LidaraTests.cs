@@ -120,6 +120,42 @@ public sealed class LidaraTests : IDisposable
     }
 
     [Fact]
+    public void HistoryOpensAtTailAndKeepsSpeakerChoiceAndRollbackOnOneRow()
+    {
+        using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => null);
+        PageItem list = new("journal","history_list","","Пока нет записей",0,0,600,62,20);
+        page.Build("history",[list with { Journal=[
+            new(1,"","Intro",false),new(2,"Лея","Да",true,true)] }],theme);
+        Assert.Equal(1,page.FirstRow);
+        Assert.DoesNotContain(page.Frame.Nodes,n=>n.Key=="journal/1");
+        var row = Assert.Single(page.Frame.Nodes,n=>n.Key=="journal/2");
+        Assert.Equal("Лея Да\nВыбранный ответ\nОтменено откатом",row.Semantics.Name);
+        page.Build("history",[list with { Journal=[] }],theme);
+        Assert.Equal(0,page.FirstRow);
+        Assert.Contains(page.Frame.Nodes,n=>n.Key=="journal/empty");
+        Assert.DoesNotContain(page.Frame.Nodes,n=>n.Key=="journal/2");
+    }
+
+    [Fact]
+    public async Task MenuHidesDialogueWhileConfirmationKeepsItInert()
+    {
+        await Publish();
+        GameViewport view = new(1280,720,1,1);
+        using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => null);
+        var overlay = page.Build("confirmation",GamePages.Confirmation("Выход","Продолжить?","Да","Нет"),theme,"no");
+        var prompt = surface.Prepare(view,TimeSpan.Zero,theme,resources with { Modal=overlay })!;
+        Assert.True(surface.TryPresent(prompt));
+        Assert.Null(surface.Dialogue);
+        Assert.Contains(prompt.Commands,c=>c.Layer=="dialogue");
+        var menu = surface.Prepare(view,TimeSpan.Zero,theme,resources with { Modal=overlay, HideDialogue=true })!;
+        Assert.True(surface.TryPresent(menu));
+        Assert.Null(surface.Dialogue);
+        Assert.DoesNotContain(menu.Commands,c=>c.Layer=="dialogue");
+        Present(view);
+        Assert.NotNull(surface.Dialogue);
+    }
+
+    [Fact]
     public async Task OnlyTheSubmittedModalMayInvokeAnActionAndItConsumesTheClick()
     {
         await Publish();
