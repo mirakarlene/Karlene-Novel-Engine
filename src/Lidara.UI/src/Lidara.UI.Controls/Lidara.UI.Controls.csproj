@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Version>0.5.0-local</Version>
+    <PackageId>Lidara.UI.Controls</PackageId>
+    <Description>Portable controls, themes and virtual lists for Lidara.UI.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../Lidara.UI.Core/Lidara.UI.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -5,6 +5,64 @@ places components and submits immutable commands to a synchronous receiver.
 Lidara.UI.Skia paints them onto a host surface. Lidara.UI.Platform.Windows
 bridges input and UI Automation on the host's HWND.
 
+## Controls and Windows example
+
+`Lidara.UI.Controls` targets net11.0 and references only Core. It supplies
+panels, labels, buttons, binary toggles, editable fields, single choice,
+scroll views, virtual lists, remaining-time indicators and modal scopes.
+Install matching versions of all modules. Local builds use `0.5.0-local`.
+Rebuild existing clients because the public frame records gained fields.
+
+```csharp
+var list = new UiListState(0, -1);
+
+void Build()
+{
+    var ui = new UiControls(UiTheme.Light);
+    root.SetContent(ui.Panel("body", new(UiFlow.Column, Gap: 8), ui.Theme.Canvas,
+        ui.Label("heading", "Catalog"),
+        ui.VirtualList("records", "Records", 10000, 8,
+            i => new($"record-{i}", $"Record {i:D5}"),
+            list, next => { list = next; Build(); })));
+}
+```
+
+Supply translated strings and keep keys independent of the current text.
+The host owns the editor, filtered index, selection and time source. Rebind
+after a change and present the new frame. Reusing the key and editor preserves
+the caret and focus across a theme change. The field callback runs only when
+committed text changes. Use `new UiEditor(singleLine: true, password: true)`
+for a protected single line. Unwrapped text scrolls to the caret. Custom
+receivers must subtract `UiDraw.TextOffset` from the text origin inside the
+unchanged clip.
+
+- A virtual list requests at most one page of fixed-height rows and uses one
+  keyboard stop. Use arrows, Home, End and Page Up/Down to move selection.
+  Wheel and UIA scrolling move the viewport independently. Recompute the
+  selected index by model key when filtering. Use a page height of
+  `page * rowHeight + 4` DIP. Size rows for single-line captions.
+- A scroll view takes a measured extent in DIP. A timer receives a remaining
+  interval from the host. A modal must be the last child of an overlay.
+  Remove it on dismissal. If acceptance changes focus, present the pending
+  focus frame before publishing the automation snapshot.
+- The Windows adapter exposes Toggle, Selection, SelectionItem, Scroll
+  and read-only RangeValue in addition to Invoke and Value. Only visible
+  virtual rows have providers. Scroll to the row before querying it.
+
+From this directory on Windows, run the two-column sample or its checks.
+
+```powershell
+dotnet run --project samples/Controls -c Release
+dotnet run --project samples/Controls -c Release -- --check
+dotnet run --project samples/Controls -c Release -- --capture artifacts/controls
+```
+
+The [sample](samples/Controls/View.cs) filters records by number. Choose a
+record, change the language or palette and confirm in the same window.
+Confirmation starts a one-minute countdown. Use synthetic input only.
+The example does not persist or transmit the fields. Its Windows Forms host
+owns the window and raster surface. All visible controls use Lidara.UI.
+
 ## Tree lifetime
 
 Create a `UiRoot` per view and use it on the host's UI thread. The host owns
@@ -199,7 +257,7 @@ published files and rejection cases. It hides the build trees before running
 the published application. No packages are uploaded.
 
 Use `-WindowsProbe` on an interactive Windows desktop to run the published
-UI Automation probe. Use `-CompareCheckout` after a Release build to compare the original project's
+UI Automation probe and the controls sample from local packages. Use `-CompareCheckout` after a Release build to compare the original project's
 SDK, imports, references and analyzers against the isolated build. Pass
 `-Report` with a new JSON path to retain the results outside the temporary tree.
 
@@ -209,7 +267,6 @@ Copyright (c) 2026 Творческая группа Lidara InDev. Distributed u
 [MIT License](LICENSE). Core and Minimal use the .NET runtime only. The Skia
 adapter depends on SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 (MIT). Its example publishes the upstream
 license and native third-party notices. The NuGet packages contain no bundled
-fonts, artwork, themes or third-party binaries. The sample uses the system's
-default typeface. Native execution has been tested on Windows x64.
+fonts, artwork or third-party binaries. The controls example uses Segoe UI supplied by Windows. Native execution has been tested on Windows x64.
 The test tools use xUnit and Microsoft.NET.Test.Sdk and are excluded from
 the library package. All packages include the license and this README.

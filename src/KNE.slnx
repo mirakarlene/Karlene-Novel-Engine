@@ -8,13 +8,16 @@
     <File Path="Lidara.UI/LICENSE" />
     <File Path="Lidara.UI/README.md" />
     <Project Path="Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <Project Path="Lidara.UI/src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
     <Project Path="Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
     <Project Path="Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
     <Project Path="Lidara.UI/tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
+    <Project Path="Lidara.UI/tests/Lidara.UI.Controls.Tests/Lidara.UI.Controls.Tests.csproj" />
     <Project Path="Lidara.UI/tests/Lidara.UI.Skia.Tests/Lidara.UI.Skia.Tests.csproj" />
     <Project Path="Lidara.UI/tests/Lidara.UI.WindowsProbe/Lidara.UI.WindowsProbe.csproj" />
   </Folder>
   <Folder Name="/Lidara.UI/samples/">
+    <Project Path="Lidara.UI/samples/Controls/Controls.csproj" />
     <File Path="Lidara.UI/samples/Minimal/Minimal.csproj" />
     <File Path="Lidara.UI/samples/Skia/Skia.csproj" />
     <File Path="Lidara.UI/samples/Minimal/Program.cs" />

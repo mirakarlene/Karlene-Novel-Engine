@@ -1,13 +1,16 @@
 <Solution>
   <Project Path="src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+  <Project Path="src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
   <Project Path="src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
   <Project Path="src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
   <Folder Name="/tests/">
     <Project Path="tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
+    <Project Path="tests/Lidara.UI.Controls.Tests/Lidara.UI.Controls.Tests.csproj" />
     <Project Path="tests/Lidara.UI.Skia.Tests/Lidara.UI.Skia.Tests.csproj" />
     <Project Path="tests/Lidara.UI.WindowsProbe/Lidara.UI.WindowsProbe.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/Controls/Controls.csproj" />
     <File Path="samples/Minimal/Minimal.csproj" />
     <File Path="samples/Skia/Skia.csproj" />
     <File Path="samples/Minimal/Program.cs" />

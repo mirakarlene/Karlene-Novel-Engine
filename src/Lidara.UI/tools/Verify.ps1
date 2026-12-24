@@ -8,6 +8,7 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 . "$PSScriptRoot/Boundary.ps1"
 . "$PSScriptRoot/Negative.ps1"
+. "$PSScriptRoot/Controls.ps1"
 
 $source=(Resolve-Path "$PSScriptRoot/..").Path
 if ($Report) {
@@ -39,6 +40,7 @@ Push-Location $source
 try {
     if (Test-Within $source $work) { throw 'Choose a temporary directory outside the solution.' }
     if ($CompareCheckout) { $checkout=Get-UiGraph $source $work; $checkoutSkia=Get-UiGraph $source $work -Skia; $checkoutWindows=Get-UiGraph $source $work -Windows }
+    if ($CompareCheckout) { $checkoutControls=Get-UiGraph $source $work -Controls }
     Copy-Inputs $source $tree
     Copy-Inputs "$tree/samples/Minimal" $sample
     Copy-Item "$tree/global.json" $work
@@ -54,12 +56,16 @@ try {
     dotnet restore Lidara.UI.slnx --locked-mode --source $TestSource --configfile "$work/NuGet.Config"
     dotnet build Lidara.UI.slnx -c Release --no-restore
     $tests=@()
-    foreach ($suite in 'Core','Skia') {
+    foreach ($suite in 'Core','Skia','Controls') {
         dotnet test "tests/Lidara.UI.$suite.Tests" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory $work
         $run=([xml](Get-Content "$work/$suite.trx" -Raw)).TestRun.Results.UnitTestResult
-        $minimum=if ($suite -eq 'Core') { 37 } else { 16 }
+        $minimum=@{ Core=37; Skia=17; Controls=15 }[$suite]
         if ($run.Count -lt $minimum -or @($run | Where-Object outcome -ne 'Passed').Count) { throw "Incomplete $suite tests" }
         $tests+=$run
+    }
+    $controlsGraph=Get-UiGraph $tree $work -Controls
+    if ($CompareCheckout -and ($checkoutControls | ConvertTo-Json -Compress) -cne ($controlsGraph | ConvertTo-Json -Compress)) {
+        throw 'Controls graph differs between the two trees.'
     }
     $windowsGraph=Get-UiGraph $tree $work -Windows
     if ($CompareCheckout -and ($checkoutWindows | ConvertTo-Json -Compress) -cne ($windowsGraph | ConvertTo-Json -Compress)) {
@@ -84,7 +90,7 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack $project -c Release --no-build -o $feed
-    $package="$feed/Lidara.UI.Core.0.4.0-local.nupkg"
+    $package="$feed/Lidara.UI.Core.0.5.0-local.nupkg"
     Assert-UiPackage $package $tree
     $hash=(Get-FileHash $package).Hash
     Set-Location $sample
@@ -121,14 +127,14 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack src/Lidara.UI.Skia/Lidara.UI.Skia.csproj -c Release --no-build -o $skiaFeed
-    $adapter="$skiaFeed/Lidara.UI.Skia.0.4.0-local.nupkg"
+    $adapter="$skiaFeed/Lidara.UI.Skia.0.5.0-local.nupkg"
     Assert-UiPackage $adapter $tree -Skia
     $adapterHash=(Get-FileHash $adapter).Hash
     Set-Location $client
     $env:NUGET_PACKAGES="$client/obj/packages"
     dotnet restore Skia.csproj --configfile "$work/NuGet.Config"
     $resolved=Get-Content "$client/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
-    $packages='Lidara.UI.Core/0.4.0-local','Lidara.UI.Skia/0.4.0-local','SkiaSharp/3.119.4',
+    $packages='Lidara.UI.Core/0.5.0-local','Lidara.UI.Skia/0.5.0-local','SkiaSharp/3.119.4',
         'SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4',
         'HarfBuzzSharp/8.3.1.3','HarfBuzzSharp.NativeAssets.Win32/8.3.1.3','HarfBuzzSharp.NativeAssets.macOS/8.3.1.3'
     if ((Compare-Object $packages @($resolved.libraries.Keys)) -or
@@ -185,7 +191,7 @@ try {
     foreach ($ref in @($xml.SelectNodes('//ProjectReference'))) {
         $pkg=$xml.CreateElement('PackageReference')
         $pkg.SetAttribute('Include',[IO.Path]::GetFileNameWithoutExtension($ref.Include))
-        $pkg.SetAttribute('Version','[0.4.0-local]')
+        $pkg.SetAttribute('Version','[0.5.0-local]')
         [void]$ref.ParentNode.ReplaceChild($pkg,$ref)
     }
     foreach ($name in 'Nullable','ImplicitUsings') {
@@ -201,13 +207,13 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack src/Lidara.UI.Platform.Windows -c Release --no-build -o $skiaFeed
-    $platform="$skiaFeed/Lidara.UI.Platform.Windows.0.4.0-local.nupkg"
+    $platform="$skiaFeed/Lidara.UI.Platform.Windows.0.5.0-local.nupkg"
     Assert-UiPackage $platform $tree -Windows
     $platformHash=(Get-FileHash $platform).Hash
     $env:NUGET_PACKAGES="$winClient/cache"
     dotnet restore $probeProject --source $skiaFeed --configfile "$work/NuGet.Config"
     $winAssets=Get-Content "$winClient/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
-    if (Compare-Object ($packages+'Lidara.UI.Platform.Windows/0.4.0-local') @($winAssets.libraries.Keys)) {
+    if (Compare-Object ($packages+'Lidara.UI.Platform.Windows/0.5.0-local') @($winAssets.libraries.Keys)) {
         throw 'Unexpected probe dependencies'
     }
     foreach ($lib in $winAssets.libraries.Values) {
@@ -224,15 +230,18 @@ try {
         throw 'Unexpected Windows output'
     }
 
+    $controls=Publish-ControlsSample $tree $work $skiaFeed $skiaApp ($packages+'Lidara.UI.Platform.Windows/0.5.0-local')
     Set-Location $work
     $env:NUGET_PACKAGES="$work/cache"
     Test-NegativeFixtures $tree $work $package
     # Unlink all build locations from the paths recorded by restore.
     # Run a fresh process with only the published files and the runtime.
-    foreach ($dir in 'tree','sample','skia-client','windows-client','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
+    foreach ($dir in 'tree','sample','skia-client','windows-client','controls-client','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
     if ($WindowsProbe) {
         Set-Location $winApp
         dotnet Probe.dll
+        Set-Location "$work/controls-app"
+        dotnet Controls.dll --check
     }
     Set-Location $skiaApp
     $render=dotnet Skia.dll
@@ -245,9 +254,10 @@ try {
     if ($Report) {
         [ordered]@{
             sdk=$sdk; compared=[bool]$CompareCheckout; tests=$tests.Count; core=$graph
-            package='Lidara.UI.Core/0.4.0-local'; sha256=$hash; published=$expected
+            package='Lidara.UI.Core/0.5.0-local'; sha256=$hash; published=$expected
             rejected=@('NU1101','UI7101','UI7102','UI7103','UI7104','UI7105','UI7106','UI7107','UI7108')
             output=$message
+            controls=[ordered]@{ graph=$controlsGraph; sample=$controls; executed=[bool]$WindowsProbe }
             windows=[ordered]@{ graph=$windowsGraph; sha256=$platformHash; executed=[bool]$WindowsProbe; missing='NU1101' }
             skia=[ordered]@{ graph=$skiaGraph; package=$packages[1]; sha256=$adapterHash; published=$skiaFiles; output=$render; missing='NU1101' }
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Report
