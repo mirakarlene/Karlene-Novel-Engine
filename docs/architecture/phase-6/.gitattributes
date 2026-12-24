@@ -1,3 +1,5 @@
 * text eol=lf
 *.png -text
 scene-performance.json -text whitespace=cr-at-eol
+*.zip -text
+*.gz -text
