@@ -130,6 +130,30 @@ Copy-Table 'memory/timing.csv' "$out/timing.csv" 18
 Copy-Table 'Recovery/summary.csv' "$out/recovery.csv" 56
 Copy-Table 'reopen/summary.csv' "$out/reopen.csv" 4
 Copy-Table 'isolated.json' "$out/packages.json"
+# Read direct references after restore, including imports and conditions.
+# Paths in NuGet's assets file are machine-specific. Keep only solution
+# paths and target frameworks, and reject references outside the solution.
+$checkout=(Resolve-Path "$src/src").Path
+[xml]$solution=Get-Content "$checkout/KNE.slnx" -Raw
+$projects=$solution.SelectNodes('//Project').Path
+$edges=foreach ($project in $projects) {
+    $assets=Get-Content "$(Split-Path "$checkout/$project")/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($tfm in $assets.project.restore.frameworks.Values) {
+        $targets=@($tfm.projectReferences.Keys | ForEach-Object {
+            $relative=[IO.Path]::GetRelativePath($checkout,$_).Replace('\','/')
+            if ($relative -notin $projects) { throw "Unknown dependency of $project" }
+            $relative
+        })
+        if (!$targets.Count) { $targets=@('-') }
+        foreach ($target in $targets) {
+            if ($project.StartsWith('Lidara.UI/') -and $target -ne '-' -and !$target.StartsWith('Lidara.UI/')) {
+                throw "Unexpected host dependency of $project"
+            }
+            [pscustomobject]@{project=$project;framework=$tfm.framework;dependency=$target}
+        }
+    }
+}
+$edges | Sort-Object project,framework,dependency | Export-Csv "$out/dependencies.csv"
 Copy-Table 'micro/summary.csv' "$out/wpf-layout.csv"
 Copy-Table 'micro/samples.csv.gz' "$raw/wpf-layout.csv.gz"
 Copy-Table 'micro/runs.csv' "$raw/wpf-layout.csv"
