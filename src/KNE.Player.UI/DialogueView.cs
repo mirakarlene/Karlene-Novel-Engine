@@ -39,14 +39,16 @@ public static class DialogueView
         var panel = style.Panel;
         double x = style.Padding + 1;
         double inner = panel.Width - 2 * x;
+        bool scroll = !style.AboveCenter && rows.Count > 0;
+        double contentX = scroll ? 0 : x;
         double y = style.Inset;
         var content = new List<UiElement>();
         if (speaker is { } name)
         {
-            content.Add(Box("speaker", new(x, y, inner, 26.6), new("text", name.Value), text: name));
+            content.Add(Box("speaker", new(contentX, y, inner, 26.6), new("text", name.Value), text: name));
             y += 36.6;
         }
-        content.Add(Box("body", new(x, y, inner, height), new("text", body.Value), text: body));
+        content.Add(Box("body", new(contentX, y, inner, height), new("text", body.Value), text: body));
         // ChoicePanel starts 16 DIP below the question. The scroll viewport
         // ends before the footer. Its clip also limits pointer hit testing.
         y += height + 16;
@@ -62,7 +64,7 @@ public static class DialogueView
             var option = answer.Option;
             var row = rows[answer.Index];
             double inset = 12 + row.Border;
-            var bounds = new UiRect(style.AboveCenter ? 0 : x, y, buttonWidth, row.Height);
+            var bounds = new UiRect(0, y, buttonWidth, row.Height);
             var label = new UiText(option.Text, 16, style.Foreground);
             var button = Box(key, bounds, new("button", option.Text, Disabled: !option.IsEnabled,
                 Action: "choose"), style.Button, null, true,
@@ -80,10 +82,10 @@ public static class DialogueView
         const double padding = 17.5, gap = 6, buttonHeight = 15.96 + 7.5;
         double footerWidth = style.Footer.Sum(c => c.Advance + padding + gap) - gap;
         double left = (panel.Width - footerWidth) / 2;
-        if (!style.AboveCenter && rows.Count > 0)
+        if (scroll)
         {
             double limit = panel.Height - style.Inset - (style.Footer.Count > 0 ? buttonHeight + 8 : 0);
-            content = [Box("scroll", new(0, 0, panel.Width, Math.Max(0, limit)), default, children: content.ToArray())];
+            content = [Box("scroll", new(x, 0, inner, Math.Max(0, limit)), default, children: content.ToArray())];
         }
         for (int i = 0; i < style.Footer.Count; i++)
         {

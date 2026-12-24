@@ -128,6 +128,28 @@ public sealed class LidaraTests : IDisposable
         Assert.Null(ui.Release(current, 320 * scale, 645 * scale));
     }
 
+    [Fact]
+    public async Task AnswerTextUsesDisplayDpiInsideTheSameViewportAsTheRoundedFrame()
+    {
+        await Publish();
+        Present(new(1280, 720, 1.5, 1.5));
+        var commands = surface.Content!.Commands;
+        var buttons = commands.Where(c => c.Paint is Rectangle { SnapToPixels: true }).ToArray();
+        Assert.Equal(2, buttons.Length);
+        Assert.Equal(185, buttons[0].Clip.X);
+        Assert.Equal(910, buttons[0].Clip.Width);
+        var border = Assert.IsType<Rectangle>(buttons[1].Paint);
+        Assert.Equal(2d / 1.5, border.Thickness, 6);
+        Assert.Equal(7.5, border.FillRadius);
+        var labels = commands.Select(c => c.Paint).OfType<Text>().Where(t => t.DisplayScale > 0).ToArray();
+        Assert.Equal(2, labels.Length);
+        Assert.All(labels, t =>
+        {
+            Assert.Equal(1.5, t.DisplayScale);
+            Assert.Equal(buttons[0].Clip.X, t.ViewportLeft);
+        });
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1.25)]

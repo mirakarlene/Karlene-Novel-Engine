@@ -65,13 +65,17 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             double stroke = answer == first ? 2 : 1;
             double border = Round(stroke);
             var label = new Text(answer.Option.Text, theme.Font, state.Area.Language,
-                16, 400, theme.Foreground, [], spec.Alignment);
+                16, 400, theme.Foreground, [], spec.Alignment) {
+                    DisplayScale = spec.Dpi,
+                    ViewportTop = style.AboveCenter ? 0 : panel.Y + spec.Inset + measure.InkTop,
+                    ViewportLeft = style.AboveCenter ? 0 : panel.X + theme.Padding + 1
+                };
             double buttonWidth = style.AboveCenter ? DialogueView.CenterWidth : panel.Width - 2 * (theme.Padding + 1);
             double width = buttonWidth - 2 * (12 + border);
             var lines = fonts.Measure(new(0, 0, width, 0), label).Lines;
             rows.Add(answer.Index, new(border, lines.Sum(l => Round(l.Height))));
             double opacity = answer.Option.IsEnabled ? 1 : .4;
-            styles[key] = new(Shape: new Rectangle(theme.Button, 8 + stroke / 2, theme.Name, stroke) { SnapToPixels = true },
+            styles[key] = new(Shape: new Rectangle(theme.Button, 8 + border / 2, theme.Name, border) { SnapToPixels = true, FillRadius = 8 - stroke / 2 },
                 GroupOpacity: opacity);
             styles[key + "-label"] = new(label, GroupOpacity: opacity);
         }
