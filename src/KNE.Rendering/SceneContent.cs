@@ -84,7 +84,7 @@ public sealed record SceneTheme(int CharacterWidth = 420, int Height = 240, int 
 
 public sealed record Backdrop(PatternKind Kind, uint Ink, double Amplitude, double Speed);
 
-public sealed record InlineTarget(int Start,int Length,string? Link,string? Tooltip);
+public sealed record InlineTarget(int Start,int Length,string? Link,string? Tooltip, string? Spoiler = null);
 public sealed record Answer(int Index, ChoiceOptionState Option, Rect Bounds);
 public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<Answer> Answers,
     ChoiceTimerState? Timer, ImmutableArray<string> Screens, bool ReturnToMenu)
@@ -139,6 +139,8 @@ public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<
             int end = Suffix ? text.Value.Length : Boundaries[count];
             result = result.SetItem(Body, draw with { Paint = text with { Start = start, Length = end - start } });
         }
+        if (Body >= 0 && result[Body].Paint is Text { Motion: not null } animated)
+            result = result.SetItem(Body,result[Body] with { Paint = animated with { Seconds = frame.Elapsed.TotalSeconds } });
         if (Editor >= 0 && frame.Draft.Length > 0)
         {
             var draw = result[Editor];

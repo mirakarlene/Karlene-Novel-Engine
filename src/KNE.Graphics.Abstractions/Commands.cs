@@ -41,6 +41,10 @@ public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, do
 public sealed record Image(Asset Texture, double Angle = 0) : Paint;
 public enum PatternKind { Waves, Dots, Grid }
 public sealed record Pattern(PatternKind Kind, uint Argb, double Amplitude, double Phase = 0) : Paint;
+// Dynamic phase and hover are paint state. They never participate in shaping.
+public sealed record GlyphMotion(string Kind, double Speed, bool Loop, uint First, uint Second);
+public sealed record RichInk(bool Normal, bool ExplicitColor, string? Ruby, string? Phonetic, string? Spoiler,
+    bool Shadow, bool Glow, bool Outline, double Rotation, double Scale);
 public sealed record TextSpan(int Start, int Length, int Weight, bool Italic, double Size, uint Argb)
 {
     public double Spacing { get; init; }
@@ -48,10 +52,18 @@ public sealed record TextSpan(int Start, int Length, int Weight, bool Italic, do
     public string? Family { get; init; }
     public string? Direction { get; init; }
     public bool Strike { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RichInk? Decoration { get; init; }
 }
 public sealed record Text(string Value, string Family, string Language, double Size, int Weight, uint Argb,
     ImmutableArray<TextSpan> Spans, Alignment Alignment = Alignment.Left) : Paint
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GlyphMotion? Motion { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double Seconds { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? RevealedSpan { get; init; }
     // Shape the complete string first. Only the UTF-16 range below is visible.
     public int Start { get; init; }
     public int Length { get; init; } = Value.Length;

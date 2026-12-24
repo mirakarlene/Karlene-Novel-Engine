@@ -138,13 +138,15 @@ public sealed class FramePlan
                         Require(image.Texture);
                         break;
                     case Text text when text.Value != null && !text.Spans.IsDefault &&
-                        Range(text.Value, text.Start, text.Length) && text.Size > 0 && double.IsFinite(text.Size) &&
+                        Range(text.Value, text.Start, text.Length) && double.IsFinite(text.Seconds) &&
+                        (text.Motion == null || text.Motion.Speed is > 0 and < double.PositiveInfinity) && text.Size > 0 && double.IsFinite(text.Size) &&
                         (text.CaptionAdvance == null || text.CaptionAdvance is >= 0 and < double.PositiveInfinity) &&
                         text.DisplayScale is >= 0 and < double.PositiveInfinity &&
                         double.IsFinite(text.ViewportTop) && double.IsFinite(text.ViewportLeft) &&
                         text.LineHeight > 0 && double.IsFinite(text.LineHeight + text.Indent + text.Left + text.Right):
                         foreach (var span in text.Spans)
-                            if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0 || !double.IsFinite(span.Spacing))
+                            if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0 || !double.IsFinite(span.Spacing) ||
+                                span.Decoration is { } ink && (!double.IsFinite(ink.Scale + ink.Rotation) || ink.Scale <= 0))
                                 throw new InvalidDataException($"Draw {cursor}: text span");
                         break;
                     case Rectangle r when r.Radius >= 0 && r.Thickness >= 0 && double.IsFinite(r.Radius + r.Thickness) &&

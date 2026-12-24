@@ -6,17 +6,17 @@ using Lidara.UI.Core;
 
 namespace KNE.Player.UI;
 
-public readonly record struct DialogueCaption(string Text, double Advance, bool Enabled, bool Interactive = false);
+public readonly record struct DialogueCaption(string Text, double Advance, bool Enabled, bool Interactive = false, UiRect? Bounds = null, double Size = 12, uint? Color = null, uint? Fill = null);
 
-public readonly record struct AnswerLayout(double Border, double TextHeight)
+public readonly record struct AnswerLayout(double Border, double TextHeight, double Left=12, double Top=8, double Right=12, double Bottom=8, double Size=16, uint? Color=null, double? FixedHeight=null)
 {
-    public double Height => TextHeight + 2 * (8 + Border);
+    public double Height => FixedHeight ?? TextHeight + Top + Bottom + 2 * Border;
 }
 
 public sealed record InputView(UiEditor Editor, string Placeholder, string Mask, string Feedback, bool Cancel);
 
 public sealed record DialogueStyle(UiRect Panel, double Padding, double Inset, uint Background,
-    uint Button, uint Foreground, bool AboveCenter, IReadOnlyList<DialogueCaption> Footer);
+    uint Button, uint Foreground, bool AboveCenter, IReadOnlyList<DialogueCaption> Footer, double? Right = null, double? Bottom = null, UiRect? Band = null);
 
 // Game coordinates and semantic keys are independent of the target API.
 // The host supplies the shaped paragraph height including inline styles.
@@ -41,7 +41,7 @@ public static class DialogueView
         if (state.ShowInput != (input != null)) throw new InvalidOperationException("Missing or stale editor.");
         var panel = style.Panel;
         double x = style.Padding + 1;
-        double inner = panel.Width - 2 * x;
+        double inner = panel.Width - x - (style.Right ?? style.Padding) - 1;
         bool scroll = !style.AboveCenter && rows.Count > 0;
         double contentX = scroll ? 0 : x;
         double y = style.Inset;
@@ -87,31 +87,32 @@ public static class DialogueView
         // The middle band in GameplayUiPresenter spans 20%..62%.
         // Even the last row contributes its eight-unit bottom margin.
         const double band = 720 * .42;
-        double buttonWidth = style.AboveCenter ? CenterWidth : inner;
+        var area = style.Band ?? new UiRect((1280-CenterWidth)/2,720*.2,CenterWidth,band);
+        double buttonWidth = style.AboveCenter ? area.Width : inner;
         if (style.AboveCenter) y = Math.Max(0, (band - rows.Values.Sum(r => r.Height + 8)) / 2);
         foreach (var answer in state.Answers)
         {
             string key = $"answer-{answer.Index}";
             var option = answer.Option;
             var row = rows[answer.Index];
-            double inset = 12 + row.Border;
+            double inset = row.Left + row.Border;
             var bounds = new UiRect(0, y, buttonWidth, row.Height);
-            var label = new UiText(option.Text, 16, style.Foreground);
+            var label = new UiText(option.Text, row.Size, row.Color ?? style.Foreground);
             var button = Box(key, bounds, new("button", option.Text, Disabled: !option.IsEnabled,
                 Action: "choose"), style.Button, null, true,
-                Box(key + "-label", new(inset, 8 + row.Border, buttonWidth - 2 * inset, row.TextHeight), default, text: label));
+                Box(key + "-label", new(inset, row.Top + row.Border, Math.Max(0,buttonWidth - inset - row.Right - row.Border), row.TextHeight), default, text: label));
             (style.AboveCenter ? outside : content).Add(button);
             y += row.Height + 8;
         }
 
         if (outside.Count > 0)
-            outside = [Box("answers", new((1280 - CenterWidth) / 2, 720 * .2, CenterWidth, band),
+            outside = [Box("answers", area,
                 new("group"), children: outside.ToArray())];
 
         // Footer actions belong to the game shell. Keep disabled group
         // opacity and the authored caption advances in the rendering host.
         const double padding = 17.5, gap = 6, buttonHeight = 15.96 + 7.5;
-        double footerWidth = style.Footer.Sum(c => c.Advance + padding + gap) - gap;
+        double footerWidth = style.Footer.Where(c => c.Bounds == null).Sum(c => c.Advance + padding + gap) - gap;
         double left = (panel.Width - footerWidth) / 2;
         if (scroll)
         {
@@ -121,11 +122,11 @@ public static class DialogueView
         for (int i = 0; i < style.Footer.Count; i++)
         {
             var c = style.Footer[i];
-            var bounds = new UiRect(left, panel.Height - style.Inset - buttonHeight, c.Advance + padding, buttonHeight);
-            content.Add(Box($"footer-{i}", bounds, new(c.Interactive ? "button" : "text", c.Text, Disabled: !c.Enabled), style.Button, null, c.Interactive,
+            var bounds = c.Bounds ?? new UiRect(left, panel.Height - (style.Bottom ?? style.Inset) - buttonHeight, c.Advance + padding, buttonHeight);
+            (c.Bounds == null ? content : outside).Add(Box($"footer-{i}", bounds, new(c.Interactive ? "button" : "text", c.Text, Disabled: !c.Enabled), c.Fill ?? style.Button, null, c.Interactive,
                 Box($"footer-{i}-label", new(0, 0, bounds.Width, bounds.Height), default,
-                    text: new(c.Text, 12, style.Foreground))));
-            left += bounds.Width + gap;
+                    text: new(c.Text, c.Size, c.Color ?? style.Foreground))));
+            if (c.Bounds == null) left += bounds.Width + gap;
         }
         if (hint is { } tip)
         {

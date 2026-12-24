@@ -47,6 +47,7 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     // acquiring the device or a second worker. The UI joins it on close.
     public CancellationToken Closing => stop.Token;
     public TimeSpan? Deadline => playback?.Deadline;
+    public InlineTarget? TargetAt(double x, double y) => Dialogue == null ? null : playback?.TargetAt(x,y);
     public PresentedDialogue? Dialogue => Active == null || paused || closed || stop.IsCancellationRequested
         ? null : playback?.Dialogue;
     public bool InTransition => playback?.InTransition == true;

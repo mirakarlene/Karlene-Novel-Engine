@@ -17,6 +17,7 @@ internal static unsafe partial class SceneProbe
     private static void RunControls(TextWriter protocol,string mode,string shaders,string folder,
         Dictionary<Asset,Pixels> assets,SceneResources resources,SceneTheme theme,SceneTypography typography)
     {
+        CheckEffects(typography);
         var route = mode switch { "vk" => OutputMode.Vulkan, "gl" => OutputMode.OpenGL, _ => OutputMode.Auto };
         var log = new AllocationLog();
         var faults = new Queue<string>();
@@ -219,7 +220,36 @@ internal static unsafe partial class SceneProbe
 
             Begin();
             stream.ConfirmAsync(generation,++version,area,_ => Task.FromResult(idle)).GetAwaiter().GetResult();
-            Turn(Page("main_menu","start","opening"),"line");
+            Turn(Page("main_menu","start","opening"),"rich");
+            CheckProbe(stream.Current!.Snapshot.Story.TextEffect?.Kind == "wave" &&
+                stream.Current.Snapshot.Visuals.UiConfigurations.Any(c => c.Target == "dialogue"),"rich snapshot");
+            player.Elapsed = preview.Elapsed = TimeSpan.FromSeconds(.125);
+            Paint("wave");
+
+            (double X,double Y) Cluster(string word)
+            {
+                var frame = Window(player).Last!;
+                var draw = frame.Commands.Single(c => c.Paint is Text t && t.Value.Contains(word,StringComparison.Ordinal));
+                var label = (Text)draw.Paint;
+                var hit = typography.Engine.Measure(draw.Bounds,label).Clusters.First(c =>
+                    c.Start == label.Value.IndexOf(word,StringComparison.Ordinal));
+                var box = frame.Projection.Pixels(hit.Bounds with
+                    { X=draw.Bounds.X+hit.Bounds.X, Y=draw.Bounds.Y+hit.Bounds.Y });
+                return (box.X+box.Width/2,box.Y+box.Height/2);
+            }
+            var (sx,sy) = Cluster("секрет");
+            var spoiler = player.TargetAt(sx,sy);
+            CheckProbe(spoiler?.Spoiler == "dark" && ui.HoverInline(player.Dialogue!.Value,spoiler,sx,sy),"spoiler");
+            CheckProbe(player.Paint(theme,resources),"hover");
+            Record("reveal",player);
+            var (hx,hy) = Cluster("помощь");
+            var tooltip = player.TargetAt(hx,hy);
+            CheckProbe(tooltip?.Tooltip == "Совет" && ui.HoverInline(player.Dialogue!.Value,tooltip,hx,hy),"tooltip");
+            CheckProbe(player.Paint(theme,resources),"hover");
+            Record("tooltip",player);
+            var (lx,ly) = Cluster("ссылка");
+            CheckProbe(player.TargetAt(lx,ly)?.Link == "https://example.org/","link intent");
+            Turn("advance","line");
             Turn("advance","choice");
             var options = stream.Current!.Answers;
             CheckProbe(options.Length == 3 && options[0].Option.Text == "" && !options[1].Option.IsEnabled &&
@@ -277,6 +307,7 @@ internal static unsafe partial class SceneProbe
             var start = Page("main_menu","start","returned");
             CheckProbe(Window(player).Last!.Commands.All(c => c.Layer == "shell:main_menu"),"old scene left behind");
             Turn(start,"restart");
+            Turn("advance","restart-line");
             Turn("advance","timeout-choice");
             var old = player.Dialogue!.Value;
             var last = old.Projection.Pixels(UiDrawing.RectOf(ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3").Visible));

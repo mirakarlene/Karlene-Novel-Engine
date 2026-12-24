@@ -30,10 +30,17 @@ internal static partial class PresentationTransport
             ValidationMode = TextInputValidationMode.Exact, ExpectedValue = "12-34", IsPassword = true,
             IgnoreEscape = true, FailureMessage = "Проверьте код"
         },EngineSettings.JsonOptions);
+        var appearance = JsonSerializer.Serialize(GameplayUiStyle.ForTarget("dialogue") with
+        {
+            X=160,Width=960,Height=240,PaddingTop=16,PaddingBottom=16,CornerRadius=14
+        }, EngineSettings.JsonOptions);
+        var motion = JsonSerializer.Serialize(new TextEffectSettings { Kind="wave" },EngineSettings.JsonOptions);
         string script = $$"""
             function main()
               set_text_speed(0)
               state.locked = true
+              configure_ui('dialogue',[=[{{appearance}}]=])
+              kne_say('Мира','{ruby=мир}Мир{/ruby} {normal}стоит{/normal} {spoiler=dark}секрет{/spoiler} {tooltip=Совет}помощь{/tooltip} {link=https://example.org/}ссылка{/link}',nil,[=[{{motion}}]=])
               d('Мира', 'Первая реплика')
               local n = {{choice}}
               if n == 1 then d(nil,'Таймер') return end

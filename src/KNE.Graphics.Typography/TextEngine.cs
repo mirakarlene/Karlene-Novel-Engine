@@ -16,7 +16,7 @@ public sealed record GlyphSample(string input, string value, int Index, string f
 
 // Window-owned. No dependence on a recording, UI toolkit or graphics API.
 // Cache keys deliberately exclude absolute position, current colour and reveal.
-public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
+public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
 {
     private sealed record Face(SKTypeface Typeface, HB.Face OpenType, double Ascent, double LineSpacing) : IDisposable
     {
@@ -494,6 +494,11 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var style = part.Span < 0 ? null : label.Spans[part.Span];
             paint.Color = new SKColor(style?.Argb ?? label.Argb);
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
+            if (style?.Decoration != null || label.Motion != null)
+            {
+                PaintClusters(canvas,bounds,label,run,style,start,end,x,y,paint);
+                continue;
+            }
             if (!DrawMask(canvas, ink, x, y, bounds.Y, label, run, paint.Color, sourceScale))
             {
                 if (!blobs.TryGetValue(ink, out var blob))
@@ -569,6 +574,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         ClearMasks();
         ClearBlobs();
         shapes.Clear();
+        ClearAnimated();
         layouts.Clear();
         foreach (var face in faces.Values) face.Dispose();
         faces.Clear();

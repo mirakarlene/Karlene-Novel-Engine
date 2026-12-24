@@ -15,6 +15,9 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
 {
     private readonly SceneSurface surface = new(session, target, typography, dialogue);
     public PresentedDialogue? Dialogue => surface.Dialogue;
+    public InlineTarget? TargetAt(double x, double y) =>
+        Dialogue is { } lease && shown?.Id == lease.Id && typography != null
+            ? surface.Content?.TargetAt(shown,typography,x,y) : null;
     private readonly FrameSchedule schedule = new(framesPerSecond);
     private PresentedState? last;
     private SceneResources? resources;
@@ -148,6 +151,7 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
     {
         var scene = snapshot.Visuals;
         var story = snapshot.Story;
+        if (theme.Animate && story.TextEffect is { } effect && (effect.Loop || elapsed.TotalSeconds * effect.Speed < 1)) return true;
         if (scene.GlobalTimer is { Visible: true } ||
             story.ChoiceTimer is { Display: "bar" or "numeric" } timer && timer.RemainingSeconds > elapsed.TotalSeconds ||
             story.Reveal != null && story.RemainingSeconds > elapsed.TotalSeconds) return true;

@@ -26,6 +26,19 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     private readonly Dictionary<long,int> footer = [];
     private SessionCommand? intent;
     private UiEditor? editor;
+    private int? revealed;
+    public bool HoverInline(PresentedDialogue frame, InlineTarget? target, double x, double y)
+    {
+        if (!Current(frame)) return false;
+        int? next = target?.Spoiler != null ? target.Start : null;
+        var pt = frame.Projection.Logical(x,y);
+        var previous = hint;
+        hint = target?.Tooltip is { } text ? (text,new UiRect(pt.X,pt.Y,8,16),false) : null;
+        if (previous != hint || next != revealed) LocalRevision++;
+        revealed = next;
+        return target != null;
+    }
+
     private (string Text, UiRect Row, bool Overlay)? hint;
     public long LocalRevision { get; private set; }
 
@@ -67,11 +80,35 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         }
 
         var panel = spec.Panel;
-        var style = new DialogueStyle(new(panel.X, panel.Y, panel.Width, panel.Height), theme.Padding,
-            spec.Inset, theme.Panel, theme.Button, theme.Foreground,
-            state.Snapshot.Story.ChoicePlacement == ChoicePlacement.AboveCenter,
-            theme.Footer.Select(c => new DialogueCaption(c.Text, c.Advance, c.Enabled, FooterInvoked != null)).ToArray());
-        var measure = fonts.Measure(new(0, 0, panel.Width - 2 * (theme.Padding + 1), 0), spec.Body);
+        var settingsList = state.Snapshot.Visuals.UiConfigurations;
+        GameplayStyleData? Configuration(string key) => settingsList.LastOrDefault(c => c.Target == key)?.Style;
+        var profile = Configuration("dialogue");
+        var choice = Configuration("choice");
+        string[] actions = ["rollback","history","auto_save","save","load","pause"];
+        var captions = theme.Footer.Select((c,i) =>
+        {
+            var profile = i < actions.Length ? Configuration(actions[i]) : null;
+            if (profile == null) return new DialogueCaption(c.Text,c.Advance,c.Enabled,FooterInvoked != null);
+            var box = SceneBuilder.Geometry(profile);
+            return new DialogueCaption(c.Text,c.Advance,c.Enabled,FooterInvoked != null,
+                new(box.X,box.Y,box.Width,box.Height),profile.FontSize,SceneBuilder.Color(profile.TextColor),
+                SceneBuilder.Color(profile.BackgroundColor));
+        }).ToArray();
+        var placement = state.Snapshot.Story.ChoicePlacement;
+        bool detached = placement == ChoicePlacement.AboveCenter || placement == null && choice != null;
+        double widthOfChoice = Math.Min(1280,choice?.Width ?? DialogueView.CenterWidth);
+        var area = new UiRect((1280-widthOfChoice)/2,720*.2,widthOfChoice,720*.42);
+        if (placement == null && choice != null)
+        {
+            var box = SceneBuilder.Geometry(choice);
+            area = new(box.X,box.Y,box.Width,720-box.Y);
+        }
+        var style = new DialogueStyle(new(panel.X, panel.Y, panel.Width, panel.Height), profile?.PaddingLeft ?? theme.Padding,
+            spec.Inset, theme.Panel, choice == null ? theme.Button : SceneBuilder.Color(choice.BackgroundColor),theme.Foreground,
+            detached,captions,profile?.PaddingRight,profile?.PaddingBottom + 1,area);
+        double inner = Math.Max(0,panel.Width - style.Padding - (style.Right ?? style.Padding) - 2);
+        var measure = fonts.Measure(new(0,0,inner,0),spec.Body);
+        if (binding?.Generation != state.Generation || binding.Version != state.Version) revealed = null;
         static UiText Label(Text t) => new(t.Value, t.Size, t.Argb);
         // ChoiceOptionButton uses display rounding before the Viewbox
         // scales the stage. Round the two borders and the line independently.
@@ -79,9 +116,9 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         var rows = new Dictionary<int, AnswerLayout>();
         var styles = new Dictionary<string, UiInk>
         {
-            ["panel"] = new(Shape: new(theme.Panel, 16.5, theme.Border, 1)),
+            ["panel"] = new(Shape: new(theme.Panel,(profile?.CornerRadius ?? 16)+.5,theme.Border,1)),
             ["speaker"] = new(spec.Speaker),
-            ["body"] = new(spec.Body)
+            ["body"] = new(spec.Body with { RevealedSpan = revealed })
         };
         var first = focusFirst ? state.Answers.FirstOrDefault(a => a.Option.IsEnabled) : null;
         foreach (var answer in state.Answers)
@@ -89,18 +126,21 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             string key = $"answer-{answer.Index}";
             double stroke = answer == first ? 2 : 1;
             double border = Round(stroke);
-            var label = new Text(answer.Option.Text, theme.Font, state.Area.Language,
-                16, 400, theme.Foreground, [], spec.Alignment) {
+            var label = new Text(answer.Option.Text,choice?.FontFamily ?? theme.Font,state.Area.Language,
+                choice?.FontSize ?? 16,SceneBuilder.Weight(choice),choice == null ? theme.Foreground : SceneBuilder.Color(choice.TextColor),
+                [],state.Snapshot.Story.ChoiceTextAlignment == null && choice != null ?
+                    Enum.Parse<Alignment>(choice.TextAlignment,true) : spec.Alignment) {
                     DisplayScale = spec.Dpi,
                     ViewportTop = style.AboveCenter ? 0 : panel.Y + spec.Inset + measure.InkTop,
                     ViewportLeft = style.AboveCenter ? 0 : panel.X + theme.Padding + 1
                 };
-            double buttonWidth = style.AboveCenter ? DialogueView.CenterWidth : panel.Width - 2 * (theme.Padding + 1);
-            double width = buttonWidth - 2 * (12 + border);
+            double buttonWidth = style.AboveCenter ? area.Width : inner;
+            double width = Math.Max(0,buttonWidth - (choice?.PaddingLeft ?? 12) - (choice?.PaddingRight ?? 12) - 2*border);
             var lines = fonts.Measure(new(0, 0, width, 0), label).Lines;
-            rows.Add(answer.Index, new(border, lines.Sum(l => Round(l.Height))));
-            double opacity = answer.Option.IsEnabled ? 1 : .4;
-            styles[key] = new(Shape: new Rectangle(theme.Button, 8 + border / 2, theme.Name, border) { SnapToPixels = true, FillRadius = 8 - stroke / 2 },
+            rows.Add(answer.Index, new(border,lines.Sum(l => Round(l.Height)),choice?.PaddingLeft ?? 12,
+                choice?.PaddingTop ?? 8,choice?.PaddingRight ?? 12,choice?.PaddingBottom ?? 8,label.Size,label.Argb,choice?.Height));
+            double opacity = (answer.Option.IsEnabled ? 1 : .4) * (choice?.Opacity ?? 1);
+            styles[key] = new(Shape: new Rectangle(style.Button, (choice?.CornerRadius ?? 8) + border / 2, theme.Name, border) { SnapToPixels = true, FillRadius = Math.Max(0,(choice?.CornerRadius ?? 8) - stroke/2) },
                 GroupOpacity: opacity);
             styles[key + "-label"] = new(label, GroupOpacity: opacity);
         }
@@ -160,11 +200,12 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         for (int i = 0; i < theme.Footer.Length; i++)
         {
             var c = theme.Footer[i];
+            var skin = i < actions.Length ? Configuration(actions[i]) : null;
             if (c.Enabled) footer.Add(nodes[$"footer-{i}"].Id, i);
-            double opacity = c.Enabled ? 1 : .4;
-            styles[$"footer-{i}"] = new(Shape: new(theme.Button, 8.375, theme.Name, .75), GroupOpacity: opacity);
-            styles[$"footer-{i}-label"] = new(new Text(c.Text, theme.Font, state.Area.Language, 12, 400,
-                theme.Foreground, [], Alignment.Center) { CaptionAdvance = c.Advance }, GroupOpacity: opacity);
+            double opacity = (c.Enabled ? 1 : .4) * (skin?.Opacity ?? 1);
+            styles[$"footer-{i}"] = new(Shape: new(captions[i].Fill ?? theme.Button, (skin?.CornerRadius ?? 8)+.375,theme.Name,.75), GroupOpacity: opacity);
+            styles[$"footer-{i}-label"] = new(new Text(c.Text,skin?.FontFamily ?? theme.Font,state.Area.Language,captions[i].Size,SceneBuilder.Weight(skin),
+                captions[i].Color ?? theme.Foreground,[], Alignment.Center) { CaptionAdvance = skin == null ? c.Advance : null }, GroupOpacity: opacity);
         }
         var commands = drawing.Translate("dialogue", n => styles.GetValueOrDefault(n.Key));
         int body = 0;

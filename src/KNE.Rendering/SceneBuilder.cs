@@ -42,8 +42,12 @@ public static class SceneBuilder
         foreach (var id in screens)
             if (!resources.Screens.ContainsKey(id)) throw new NotSupportedException("missing-screen: " + id);
 
-        if (story.TextEffect != null || scene.UiConfigurations.Length != 0)
-            throw new NotSupportedException("Unsupported dialogue effect or UI configuration");
+        if (dialogue == null && scene.UiConfigurations.Length != 0)
+            throw new NotSupportedException("UI configuration requires a dialogue adapter");
+        var profile = scene.UiConfigurations.LastOrDefault(s => s.Target == "dialogue")?.Style;
+        if (profile != null)
+            theme = theme with { Font = profile.FontFamily, FontSize = (int)Math.Round(profile.FontSize),
+                Panel = Color(profile.BackgroundColor), Foreground = Color(profile.TextColor) };
         if (!scene.BackgroundsCleared)
         {
             commands.Add(new(Stage, Stage, new Rectangle(Color(snapshot.Window.Background)), Layer: "base"));
@@ -169,6 +173,7 @@ public static class SceneBuilder
             double height = theme.Height == 240 ? 224 : theme.Height;
             var panel = new Rect((Stage.Width - width) / 2, Stage.Height - theme.Margin - height, width, height);
             double inset = (theme is { Height: 240, Padding: 24 } ? 16 : theme.Padding) + 1;
+            if (profile != null) { panel = Geometry(profile); inset = profile.PaddingTop + 1; }
             Text? speaker = story.Speaker.Length == 0 ? null : Label(story.Speaker, 20,
                 story.SpeakerColorOverride is { } c ? Color(c) : theme.Name, 600);
             var parsed = InlineText.Parse(story.Text);
@@ -177,35 +182,39 @@ public static class SceneBuilder
             foreach (var run in parsed.Runs)
             {
                 var style = run.GetStyle();
-                if (style.Shadow || style.Glow || style.Outline || style.Ruby != null || style.Phonetic != null ||
-                    style.Spoiler != null || style.Rotate != null || style.Scale != null || style.SmallCaps ||
-                    style.Blockquote || run.Font != null)
-                    throw new NotSupportedException("Unsupported inline effect or project font");
+                bool decorated = style.Shadow || style.Glow || style.Outline || style.Ruby != null ||
+                    style.Phonetic != null || style.Spoiler != null || style.Rotate != null || style.Scale != null;
                 // One label has one paragraph style. Do not silently flatten
                 // distinct paragraph settings or discard the host's actions.
                 if (style.Alignment != paragraph?.Alignment || style.LineHeight != paragraph?.LineHeight ||
                     style.Indent != paragraph?.Indent || style.MarginLeft != paragraph?.MarginLeft ||
                     style.MarginRight != paragraph?.MarginRight)
                     throw new NotSupportedException("Mixed paragraph settings");
-                if (style.Link != null || style.Tooltip != null)
-                    interactions.Add(new(run.Start,run.Length,style.Link,style.Tooltip));
+                if (style.Link != null || style.Tooltip != null || style.Spoiler != null)
+                    interactions.Add(new(run.Start,run.Length,style.Link,style.Tooltip,style.Spoiler));
                 uint ink = run.Color == null ? theme.Foreground : Color(run.Color);
                 if (style.Opacity is double alpha)
                     ink = (ink & 0xFFFFFF) | ((uint)Math.Round((ink >> 24)*alpha) << 24);
-                spans.Add(new(run.Start,run.Length,run.Bold ? 700 : 400,run.Italic,run.Size ?? theme.FontSize,ink)
+                spans.Add(new(run.Start,run.Length,run.Bold ? 700 : Weight(profile),run.Italic,run.Size ?? profile?.FontSize ?? theme.FontSize,ink)
                 {
                     Language=style.Language, Direction=style.Direction, Strike=style.Strike,
-                    Family=style.Monospace ? "Consolas" : null, Spacing=style.LetterSpacing ?? 0
+                    Family=style.Monospace ? "Consolas" : run.Font, Spacing=style.LetterSpacing ?? 0,
+                    Decoration = !decorated && story.TextEffect == null ? null : new(run.IgnoresEffect(),run.Color != null,
+                        style.Ruby,style.Phonetic,style.Spoiler,style.Shadow,style.Glow,style.Outline,style.Rotate ?? 0,style.Scale ?? 1)
                 });
             }
             if (story.VisiblePrefix.HasValue || story.VisibleSuffix.HasValue)
                 boundaries = [.. StringInfo.ParseCombiningCharacters(parsed.Text), parsed.Text.Length];
 
-            var bodyText = Label(parsed.Text,theme.FontSize,theme.Foreground) with
+            var bodyText = Label(parsed.Text,profile?.FontSize ?? theme.FontSize,theme.Foreground,Weight(profile)) with
             {
-                Spans=spans.ToImmutable(), LineHeight=paragraph?.LineHeight ?? 100, Indent=paragraph?.Indent ?? 0,
+                Motion = story.TextEffect is { } effect && theme.Animate ?
+                    new(effect.Kind,effect.Speed,effect.Loop,Color(effect.Color1),Color(effect.Color2)) : null,
+                Spans=spans.ToImmutable(), LineHeight=Math.Max(paragraph?.LineHeight ?? 100,
+                    spans.Any(s => s.Decoration?.Ruby != null || s.Decoration?.Phonetic != null) ? 190 : 0),
+                Indent=paragraph?.Indent ?? 0,
                 Left=paragraph?.MarginLeft ?? 0, Right=paragraph?.MarginRight ?? 0,
-                Alignment=paragraph?.Alignment switch
+                Alignment=(paragraph?.Alignment ?? profile?.TextAlignment) switch
                 {
                     "center"=>Alignment.Center, "right"=>Alignment.Right, "justify"=>Alignment.Justify, _=>Alignment.Left
                 }
@@ -296,7 +305,24 @@ public static class SceneBuilder
         }
     }
 
-    private static uint Color(string value)
+    public static int Weight(GameplayStyleData? style) => style?.FontWeight switch
+    {
+        "Thin" => 100, "ExtraLight" => 200, "Light" => 300, "Medium" => 500, "SemiBold" => 600,
+        "Bold" => 700, "ExtraBold" => 800, "Black" => 900, _ => 400
+    };
+
+    // Mirror WPF alignment including one-sided margins on centred elements.
+    public static Rect Geometry(GameplayStyleData s)
+    {
+        double x = s.HorizontalAlignment switch
+        { "right" => 1280-s.Width-s.X, "center" => (1280-s.Width+s.X)/2, _ => s.X };
+        double y = s.VerticalAlignment switch
+        { "bottom" => 720-s.Height-s.Y, "center" => (720-s.Height+s.Y)/2, _ => s.Y };
+        return new(x,y,s.HorizontalAlignment == "stretch" ? Math.Max(0,1280-2*s.X) : s.Width,
+            s.VerticalAlignment == "stretch" ? Math.Max(0,720-2*s.Y) : s.Height);
+    }
+
+    public static uint Color(string value)
     {
         var hex = value.AsSpan().TrimStart('#');
         if (hex.Length is not (6 or 8)) throw new NotSupportedException("color: " + value);
