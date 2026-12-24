@@ -19,12 +19,13 @@ $env:VK_LAYER_REPORT_FLAGS = 'warn,error,perf,info'
 if ($Observe) {
     $env:KNE_LIVE_OBSERVER = (Resolve-Path "$PSScriptRoot/../../Kne.Baseline/bin/Release/net11.0-windows/Observe.exe").Path
 }
+$env:KNE_UI_REFERENCES = (Resolve-Path "$PSScriptRoot/../../../../docs/architecture/phase-7/references").Path
 $env:KNE_LIVE_PROBE = $root
 try {
     dotnet test "$PSScriptRoot/../../../KNE.Tests/KNE.Tests.csproj" -c Release --filter 'FullyQualifiedName~Phase6.LiveGraphicsTests'
     if ($LASTEXITCODE) { throw 'Live transport failed' }
 } finally {
-    Remove-Item Env:KNE_LIVE_PROBE
+    Remove-Item Env:KNE_LIVE_PROBE,Env:KNE_UI_REFERENCES
     if ($Observe) { Remove-Item Env:KNE_LIVE_OBSERVER }
 }
 
@@ -58,6 +59,9 @@ foreach ($mode in 'vk','gl','auto','reserve') {
         $route = ($controls.$role | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
         $wanted = switch ($mode) { 'vk' { 'V' } 'gl' { 'O' } 'auto' { 'V' } 'reserve' { 'VO' } }
         if ($route -ne $wanted) { throw "$mode unexpected UI route $role $route" }
+    }
+    if ((Get-FileHash "$root/ui-$mode/pages/controls.csv").Hash -ne (Get-FileHash "$root/ui-vk/pages/controls.csv").Hash) {
+        throw "$mode different control geometry or hit tests"
     }
     "$mode passed"
 }

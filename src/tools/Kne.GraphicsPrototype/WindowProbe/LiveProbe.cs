@@ -52,16 +52,21 @@ internal static unsafe partial class SceneProbe
             Console.WriteLine($"vk vs {mode} frames=26 max={max}");
             var names = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(root,"ui-vk","controls.json")))
                 .GetProperty("captures");
-            foreach (var name in names.EnumerateArray())
+            // The WPF audit has its own images. Keep the 112 original live
+            // captures and the independent source replay separately countable.
+            string[] Pages(string api) => File.ReadLines(Path.Combine(root,"ui-"+api,"pages","diff.csv"))
+                .Select(line => Path.Combine("pages",line.Split(',')[0]+".png")).ToArray();
+            var pages = Pages("vk");
+            CheckProbe(pages.Distinct().Count()==32 && pages.Length==32 && pages.SequenceEqual(Pages(mode)),"page captures");
+            foreach (string key in names.EnumerateArray().Select(n=>n.GetString()+".png").Concat(pages))
             {
-                string key = name.GetString() + ".png";
                 using var first = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-vk",key));
                 using var second = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-"+mode,key));
                 CheckProbe(first.Width == second.Width && first.Height == second.Height,"size " + key);
                 try { RequirePixels(first.Bytes,second.Bytes); }
                 catch (InvalidDataException ex) { throw new InvalidDataException($"vk vs {mode} {key}",ex); }
             }
-            Console.WriteLine($"ui vk vs {mode} frames={names.GetArrayLength()} tolerance=1");
+            Console.WriteLine($"ui vk vs {mode} frames={names.GetArrayLength()} pages={pages.Length} tolerance=1");
         }
         return 0;
     }

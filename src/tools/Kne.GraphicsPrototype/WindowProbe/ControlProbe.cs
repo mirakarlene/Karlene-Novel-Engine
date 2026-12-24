@@ -40,7 +40,7 @@ internal static unsafe partial class SceneProbe
         using var other = new LidaraDialogue(() => preview.Dialogue);
         int? requested = null;
         ui.FooterInvoked += index => requested = index;
-        using var page = new LidaraPage(typography.Engine,theme.Font,"ru",() => Window(player).Last);
+        using var page = new LidaraPage(typography.Engine,theme.Font,"ru",() => player.CanInteract ? Window(player).Last : null);
         protocol.WriteLine("ready");
         string Read() => Console.ReadLine() ?? throw new EndOfStreamException();
         var layouts = JsonSerializer.Deserialize<Dictionary<string,PageItem[]>>(Read())!;
@@ -150,8 +150,7 @@ internal static unsafe partial class SceneProbe
                 var state = stream.Current!.Snapshot;
                 var items = layouts[key].Select(item => item.Type switch
                 {
-                    "history_list" when key == "history" => item with { Text = string.Join("\n",state.DialogueJournal?.Entries
-                        .Select(line => line.Text) ?? []) },
+                    "history_list" when key == "history" => item with { Journal=state.DialogueJournal?.Entries ?? [] },
                     "save_list" => item with { Slots = rows },
                     "slider" => item with { Value=preferences[item.Action] },
                     "button" when item.Action is "load_slot" or "delete_slot" => item with { Enabled = slotExists },
@@ -184,8 +183,11 @@ internal static unsafe partial class SceneProbe
                 }
                 var commands = page.Build(key,items,theme,focus,resources:resources,backdrop:background);
                 var independent = preview.Dialogue;
-                var modal = resources with { Modal = commands };
+                bool replacesDialogue = key is "pause" or "settings" or "history" or "saves";
+                var modal = resources with { Modal = commands, HideDialogue = replacesDialogue };
                 CheckProbe(player.Paint(theme,modal) && player.Dialogue == null,"modal lease");
+                if (replacesDialogue)
+                    CheckProbe(Window(player).Last!.Commands.All(c => c.Layer != "dialogue"),"hidden HUD");
                 Record(point,player);
                 if (point == "returned") RequirePixels(firstMenu!,Window(player).Pixels!);
                 if (point == "opening") firstMenu = Window(player).Pixels!.ToArray();
@@ -194,6 +196,14 @@ internal static unsafe partial class SceneProbe
                     // A replay at a new extent retains just the overlay. Neither the old
                     // projection nor the underlying dialogue may handle this click.
                     var previous = Window(player).Last!;
+                    if (point == "permission")
+                    {
+                        page.Accept(previous,commands);
+                        CheckProbe(!player.Resize(++resize,default,theme,modal) && !player.CanInteract &&
+                            page.Key(previous,Lidara.UI.Core.UiKey.Enter)==null,"hidden permission");
+                        commands = page.Build(key,items,theme,focus,resources:resources);
+                        modal = modal with { Modal=commands };
+                    }
                     CheckProbe(player.Resize(++resize,Window(player).Resize(938,664),theme,modal),"shrink page");
                     CheckProbe(player.Dialogue == null && page.Click(previous,640,360) == null,"old page");
                     Record(point+"-small",player);
@@ -209,7 +219,9 @@ internal static unsafe partial class SceneProbe
                 {
                     var history = items.Single(i => i.Type == "history_list");
                     var r = frame.Projection.Pixels(new(history.X,history.Y,history.Width,history.Height));
-                    CheckProbe(page.Scroll(frame,r.X+20,r.Y+20,2) && page.FirstRow == 2,"journal scroll");
+                    int last = page.FirstRow;
+                    CheckProbe(last > 1 && page.Scroll(frame,r.X+20,r.Y+20,-2) &&
+                        page.FirstRow == last-2,"journal scroll");
                     return Page(key,action,"scrolled");
                 }
                 if (point == "empty-slot")
@@ -458,6 +470,8 @@ internal static unsafe partial class SceneProbe
             CheckProbe(cursor == tape.Count && number == frames.Count,"incomplete control replay");
         }
         preview.Dispose();
+        if (Environment.GetEnvironmentVariable("KNE_UI_REFERENCES") is { Length: >0 } source)
+            AuditPages(source,Path.Combine(folder,"pages"),player,stream,typography,resources,original,layouts,resize);
         player.Dispose();
         CheckProbe(log.Balanced && faults.Count == 0,"control leaks");
         File.WriteAllText(Path.Combine(folder,"controls.json"),JsonSerializer.Serialize(new
