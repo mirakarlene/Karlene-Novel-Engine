@@ -39,6 +39,18 @@ public abstract partial class UiComponent
     /// <summary>Clear local state after descendants and subscriptions have been released.</summary>
     protected virtual void OnDetached() { }
 
+    /// <summary>Consume an activation instead of dispatching it to the host.</summary>
+    protected internal virtual bool OnInvoke() => false;
+
+    /// <summary>Handle navigation or modal dismissal.</summary>
+    protected internal virtual bool OnKey(UiKey key) => false;
+
+    /// <summary>Request an absolute first visible unit in a scrollable control.</summary>
+    protected internal virtual void OnScroll(int first) { }
+
+    /// <summary>Notify a binding after a committed edit. Composition previews are excluded.</summary>
+    protected internal virtual void OnEdited() { }
+
     internal abstract void ClearParameters();
 
     internal void Detach(UiRoot owner)

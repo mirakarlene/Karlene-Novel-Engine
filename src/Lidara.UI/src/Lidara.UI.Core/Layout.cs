@@ -167,6 +167,8 @@ public sealed partial class UiRoot
     {
         var visual = node.Visual;
         if (visual.Fill is { } fill) draws.Add(new(index, UiPrimitive.Fill, local, fill));
+        if (visual.ProgressColor is { } color && visual.Semantics.Progress is { } fraction && fraction > 0)
+            draws.Add(new(index, UiPrimitive.Fill, local with { Width = local.Width * fraction }, color));
         if (visual.Image is { } key) draws.Add(new(index, UiPrimitive.Image, local, Data: key));
         if (visual.Text is { } text)
         {
@@ -174,23 +176,27 @@ public sealed partial class UiRoot
             var rect = new UiRect(padding, padding, local.Width - 2 * padding, local.Height - 2 * padding);
             if (!rect.IsEmpty)
             {
+                // Unwrapped fields scroll just enough to expose the caret.
+                // Keep the clip fixed and reuse the offset for hit testing and IME.
+                double offset = !text.Wrap && text.Caret is { } cursor && node.TextLayout is { } single
+                    ? Math.Max(0, single.Caret(cursor).X - rect.Width + 1) : 0;
                 void Decorate(UiRect cell, uint color)
                 {
-                    var r = rect.Intersect(cell with { X = rect.X + cell.X, Y = rect.Y + cell.Y });
+                    var r = rect.Intersect(cell with { X = rect.X + cell.X - offset, Y = rect.Y + cell.Y });
                     if (!r.IsEmpty) draws.Add(new(index, UiPrimitive.Fill, r, color));
                 }
 
                 if (node.TextLayout is { } plan && text.Caret is { } focus && text.Anchor is { } anchor)
                     foreach (var selected in plan.Selection(focus, anchor)) Decorate(selected, 0x805689de);
                 draws.Add(new(index, UiPrimitive.Text, rect, text.Color, text.Value, text.Size,
-                    node.Line.Baseline, node.TextLayout));
+                    node.Line.Baseline, node.TextLayout, offset));
                 if (node.TextLayout is { } layout && text.Caret is { } caret)
                 {
                     if (text.CompositionStart is { } start)
                         foreach (var cell in layout.Selection(start, caret))
                             Decorate(cell with { Y = cell.Y + cell.Height - 1, Height = 1 }, text.Color);
                     var bar = layout.Caret(caret);
-                    Decorate(bar with { X = Math.Min(bar.X, rect.Width - 1) }, text.Color);
+                    Decorate(bar with { X = Math.Min(bar.X, rect.Width - 1 + offset) }, text.Color);
                 }
             }
         }

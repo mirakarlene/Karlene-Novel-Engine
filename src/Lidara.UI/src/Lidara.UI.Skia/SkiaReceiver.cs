@@ -104,6 +104,7 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
                 font.Size = (float)draw.Size;
                 canvas.Save();
                 canvas.ClipRect(rect);
+                canvas.Translate(-(float)draw.TextOffset, 0);
                 if (draw.Layout is GlyphPlan plan)
                 {
                     if (plan.Glyphs.Length > 0)

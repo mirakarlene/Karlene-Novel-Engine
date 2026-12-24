@@ -14,7 +14,7 @@ namespace Lidara.UI.Platform.Windows;
 [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
 internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> send) : IRawElementProviderFragmentRoot
 {
-    internal sealed record Entry(UiNode Node, Rect Bounds, bool Enabled, bool Focused);
+    internal sealed record Entry(UiNode Node, Rect Bounds, bool Enabled, bool Focused, long ParentId);
     internal sealed record Snapshot(Entry[] Entries, Rect Bounds, long Focus);
     private Snapshot? state = new([], Rect.Empty, 0);
     private (long? Revision, long Focus, int X, int Y)? published;
@@ -43,9 +43,10 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
                 if (node.Semantics.Role == null) continue;
                 var r = node.Visible;
                 Rect screen = r.IsEmpty ? Rect.Empty : new(x + r.X, y + r.Y, r.Width, r.Height);
-                bool enabled = node.Semantics.Role is "button" or "edit"
+                bool enabled = node.Semantics.Action != null || node.Semantics.Role is "button" or "edit"
                     ? input.Allowed(node.Id) : !node.Semantics.Disabled;
-                entries.Add(new(node, screen, enabled, input.Focused == node.Id));
+                entries.Add(new(node, screen, enabled, input.Focused == node.Id,
+                    node.Parent < 0 ? 0 : accepted.Nodes[node.Parent].Id));
             }
         }
         var next = new Snapshot(entries.ToArray(), bounds, input.Focused);
@@ -78,6 +79,15 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
                     AutomationInteropProvider.RaiseAutomationEvent(AutomationElementIdentifiers.LiveRegionChangedEvent,
                         provider, new AutomationEventArgs(AutomationElementIdentifiers.LiveRegionChangedEvent));
                 if (before == null || value.Password || before.Node.Semantics.Password) continue;
+                var prior = before.Node.Semantics;
+                if (value.Role == "checkbox" && value.Selected != prior.Selected)
+                    AutomationInteropProvider.RaiseAutomationPropertyChangedEvent(provider,
+                        new AutomationPropertyChangedEventArgs(TogglePatternIdentifiers.ToggleStateProperty,
+                            prior.Selected == true ? ToggleState.On : ToggleState.Off,
+                            value.Selected == true ? ToggleState.On : ToggleState.Off));
+                if (value.Role == "row" && value.Selected == true && prior.Selected != true)
+                    AutomationInteropProvider.RaiseAutomationEvent(SelectionItemPatternIdentifiers.ElementSelectedEvent,
+                        provider, new AutomationEventArgs(SelectionItemPatternIdentifiers.ElementSelectedEvent));
                 if (value.Role == "edit" && value.Value != before.Node.Semantics.Value)
                     AutomationInteropProvider.RaiseAutomationPropertyChangedEvent(provider,
                         new AutomationPropertyChangedEventArgs(ValuePatternIdentifiers.ValueProperty,
@@ -124,7 +134,7 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
 }
 
 [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-internal sealed class Child(AutomationTree tree, long id) : IRawElementProviderFragment, IInvokeProvider, IValueProvider
+internal sealed partial class Child(AutomationTree tree, long id) : IRawElementProviderFragment, IInvokeProvider, IValueProvider
 {
     private AutomationTree.Entry Item => tree.Find(id);
     public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider;
@@ -136,6 +146,11 @@ internal sealed class Child(AutomationTree tree, long id) : IRawElementProviderF
     public object? GetPatternProvider(int patternId)
     {
         var semantics = Item.Node.Semantics;
+        if (patternId == TogglePatternIdentifiers.Pattern.Id && semantics.Role == "checkbox") return this;
+        if (patternId == ScrollPatternIdentifiers.Pattern.Id && semantics.Scroll != null) return this;
+        if (patternId == SelectionPatternIdentifiers.Pattern.Id && semantics.Role == "list") return this;
+        if (patternId == SelectionItemPatternIdentifiers.Pattern.Id && semantics.Action == "select") return this;
+        if (patternId == RangeValuePatternIdentifiers.Pattern.Id && semantics.Progress != null) return this;
         if (patternId == InvokePatternIdentifiers.Pattern.Id && semantics.Role == "button") return this;
         if (patternId == ValuePatternIdentifiers.Pattern.Id && semantics.Role == "edit" && !semantics.Password) return this;
         return null;
@@ -154,11 +169,13 @@ internal sealed class Child(AutomationTree tree, long id) : IRawElementProviderF
         if (propertyId == AutomationElementIdentifiers.IsControlElementProperty.Id ||
             propertyId == AutomationElementIdentifiers.IsContentElementProperty.Id) return true;
         if (propertyId == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id)
-            return item.Enabled && s.Role is "button" or "edit";
+            return item.Enabled && (s.Action != null || s.Role is "button" or "edit");
         if (propertyId == AutomationElementIdentifiers.ControlTypeProperty.Id)
             return (s.Role switch { "button" => ControlType.Button, "edit" => ControlType.Edit,
                 "status" => ControlType.StatusBar, "image" => ControlType.Image,
-                "row" => ControlType.ListItem, _ => ControlType.Text }).Id;
+                "row" => ControlType.ListItem, "checkbox" => ControlType.CheckBox,
+                "list" => ControlType.List, "progress" => ControlType.ProgressBar,
+                "dialog" => ControlType.Group, "scroll" => ControlType.Pane, _ => ControlType.Text }).Id;
         if (propertyId == AutomationElementIdentifiers.LiveSettingProperty.Id && s.Role == "status")
             return AutomationLiveSetting.Polite;
         return null;

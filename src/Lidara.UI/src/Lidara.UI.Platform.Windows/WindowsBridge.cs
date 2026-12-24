@@ -14,6 +14,7 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
     private readonly Action<Action> post;
     private readonly Action repaint;
     private readonly AutomationTree tree;
+    private int wheelRemainder;
     private char high;
     private long imeOwner;
     private bool disposed;
@@ -41,6 +42,7 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
             if (disposed || !Input.Allowed(id)) return;
             if (action == "focus") { Native.SetFocus(hwnd); Input.Focus(id); }
             else if (action == "invoke") Input.Invoke(id);
+            else if (action == "scroll") Input.Scroll(id, int.Parse(value!, System.Globalization.CultureInfo.InvariantCulture));
             else if (action == "value") Input.SetValue(id, value!);
             repaint();
         });
@@ -77,6 +79,14 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
                 Input.Activate(false);
                 if (Native.GetCapture() == hwnd) Native.ReleaseCapture();
                 handled = false;
+                break;
+            case 0x020A: // WM_MOUSEWHEEL is in screen coordinates, unlike button messages.
+                Native.Point origin = default;
+                Native.ClientToScreen(hwnd, ref origin);
+                wheelRemainder += (short)((long)wParam >> 16);
+                int steps = wheelRemainder / 120;
+                wheelRemainder %= 120;
+                handled = Input.Wheel(X(lParam) - origin.X, Y(lParam) - origin.Y, -steps);
                 break;
             case 0x0201: // WM_LBUTTONDOWN
                 Native.SetFocus(hwnd);
@@ -146,6 +156,7 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
     {
         (9, _) => UiKey.Tab, (13, _) => UiKey.Enter, (32, _) => UiKey.Space, (27, _) => UiKey.Escape,
         (37, _) => UiKey.Left, (38, _) => UiKey.Up, (39, _) => UiKey.Right, (40, _) => UiKey.Down,
+        (33, _) => UiKey.PageUp, (34, _) => UiKey.PageDown,
         (36, _) => UiKey.Home, (35, _) => UiKey.End, (8, _) => UiKey.Backspace, (46, _) => UiKey.Delete,
         (65, true) => UiKey.SelectAll, (67, true) => UiKey.Copy, (86, true) => UiKey.Paste,
         (88, true) => UiKey.Cut, (90, true) => UiKey.Undo, (89, true) => UiKey.Redo,

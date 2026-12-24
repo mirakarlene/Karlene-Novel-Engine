@@ -115,7 +115,7 @@ public sealed class UiInput
         if (modal != 0 && (!scopes.TryPeek(out var current) || current.Modal != modal))
         {
             scopes.Push((modal, restore != 0 ? restore : focus));
-            restore = Targets().FirstOrDefault().Id;
+            restore = Targets().FirstOrDefault(n => !n.Semantics.SkipTab).Id;
             capture = 0;
         }
         // A provider can query every control in a frame. Build eligibility
@@ -178,15 +178,44 @@ public sealed class UiInput
     public bool Invoke(long id)
     {
         if (!active || !Allowed(id) || root.Lookup(id)?.Visual.Editor != null) return false;
-        Invoked?.Invoke(id);
+        if (root.Lookup(id) is not { } target) return false;
+        if (!target.OnInvoke()) Invoked?.Invoke(id);
         return true;
+    }
+
+    /// <summary>Request an absolute scroll position, clamped to the available range.</summary>
+    public bool Scroll(long id, int first)
+    {
+        if (!active || !Allowed(id) || root.Lookup(id) is not { } node ||
+            node.Visual.Semantics.Scroll is not { } range) return false;
+        int next = Math.Clamp(first, 0, range.Maximum);
+        if (next != range.First) node.OnScroll(next);
+        return true;
+    }
+
+    /// <summary>Route wheel steps to the nearest scrollable ancestor without moving focus.</summary>
+    public bool Wheel(double x, double y, int steps)
+    {
+        if (root.LastPresented is not { } frame || frame.Hit(x, y) is not { } hit) return false;
+        for (int i = hit.Order; i >= 0; i = frame.Nodes[i].Parent)
+        {
+            var node = frame.Nodes[i];
+            if (node.Semantics.Scroll is { } range)
+                return Scroll(node.Id, (int)Math.Clamp((long)range.First + steps, 0, range.Maximum));
+        }
+        return false;
     }
 
     /// <summary>Start a press, optionally extending an existing text selection.</summary>
     public bool Press(double x, double y, bool extend = false)
     {
         capture = 0;
-        if (root.LastPresented?.Hit(x, y) is not { } hit || !Focus(hit.Id)) return false;
+        if (root.LastPresented is not { } frame || frame.Hit(x, y) is not { } hit || !Allowed(hit.Id)) return false;
+        // A virtual row owns the press, while the stable list owns keyboard
+        // focus even if scrolling detaches that row before button-up.
+        var target = hit;
+        while (target.Semantics.SkipTab && target.Parent >= 0) target = frame.Nodes[target.Parent];
+        if (!Focus(target.Id)) return false;
         capture = hit.Id;
         Point(x, y, extend);
         return true;
@@ -203,7 +232,7 @@ public sealed class UiInput
         if (draw.Layout == null) return;
         var (px, py) = frame.Nodes[draw.Node].Transform.ToLocal(x, y);
         composing = null;
-        editor.Point(draw.Layout.Hit(px - draw.Rect.X, py - draw.Rect.Y), extend);
+        editor.Point(draw.Layout.Hit(px - draw.Rect.X + draw.TextOffset, py - draw.Rect.Y), extend);
         root.Refresh(field);
     }
 
@@ -236,7 +265,7 @@ public sealed class UiInput
             if (draw.Layout == null) return null;
             var node = frame.Nodes[draw.Node];
             var bar = draw.Layout.Caret(index);
-            var position = bar with { X = draw.Rect.X + Math.Min(bar.X, draw.Rect.Width - 1), Y = draw.Rect.Y + bar.Y };
+            var position = bar with { X = draw.Rect.X + Math.Min(bar.X - draw.TextOffset, draw.Rect.Width - 1), Y = draw.Rect.Y + bar.Y };
             var clipped = node.Transform.Map(position).Intersect(node.Visible).Intersect(node.Transform.Map(draw.Rect));
             return clipped.IsEmpty ? null : clipped;
         }
@@ -248,8 +277,10 @@ public sealed class UiInput
         ArgumentNullException.ThrowIfNull(value);
         if (!Allowed(id) || root.Lookup(id) is not { Visual.Editor: { } editor } field) return false;
         if (composing == editor) composing = null;
+        var before = editor.Value;
         editor.Replace(value, true);
         root.Refresh(field);
+        if (editor.Value != before) field.OnEdited();
         return true;
     }
 
@@ -260,8 +291,10 @@ public sealed class UiInput
         if (!Allowed(Focused) || root.Lookup(focus) is not { Visual.Editor: { } editor } field) return false;
         if (composing != null && composing != editor) return false;
         composing = null;
+        var before = editor.Value;
         editor.Replace(value);
         root.Refresh(field);
+        if (editor.Value != before) field.OnEdited();
         return true;
     }
 
@@ -289,12 +322,13 @@ public sealed class UiInput
         if (key == UiKey.Escape)
         {
             if (Composing) return Compose(null);
-            if (!repeat) Dismissed?.Invoke(scopes.TryPeek(out var scope) ? scope.Modal : 0);
+            long modal = scopes.TryPeek(out var scope) ? scope.Modal : 0;
+            if (!repeat && root.Lookup(modal)?.OnKey(key) != true) Dismissed?.Invoke(modal);
             return true;
         }
         if (key == UiKey.Tab)
         {
-            var targets = Targets().Select(n => n.Id).ToArray();
+            var targets = Targets().Where(n => !n.Semantics.SkipTab).Select(n => n.Id).ToArray();
             if (targets.Length == 0) return false;
             int index = Array.IndexOf(targets, focus);
             if (index < 0 && shift) index = 0;
@@ -303,10 +337,13 @@ public sealed class UiInput
         if (!Allowed(focus)) return false;
         if (root.Lookup(focus) is { Visual.Editor: { } editor } field)
         {
+            var before = editor.Value;
             if (!editor.Key(key, shift, clipboard, TextCommand(root.LastPresented.Value).Layout)) return false;
             root.Refresh(field);
+            if (editor.Value != before) field.OnEdited();
             return true;
         }
+        if (key is not (UiKey.Enter or UiKey.Space) && root.Lookup(focus)?.OnKey(key) == true) return true;
         return key is UiKey.Enter or UiKey.Space && (repeat || Invoke(focus));
     }
 }

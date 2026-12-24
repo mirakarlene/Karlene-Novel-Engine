@@ -67,6 +67,33 @@ public sealed class TextTests
     }
 
     [Fact]
+    public void LongSingleLineUsesSameOffsetForClickAndComposition()
+    {
+        using var target = SKSurface.Create(new SKImageInfo(100, 60));
+        using var host = new SkiaReceiver(() => target);
+        using var root = new UiRoot(host, host);
+        root.SetViewport(new(100, 60));
+        var edit = new UiEditor("abcdefghijklmnopqrstuv", singleLine: true);
+        root.SetContent(UiElement.Create<Box, UiVisual>("field",
+            new(new(Padding: 4), HitTest: true, Editor: edit, Text: new("", 18, 0xff000000))));
+        root.TryPresent();
+        Assert.True(root.Input.Key(UiKey.Tab));
+        root.TryPresent();
+        var draw = Assert.Single(root.LastPresented!.Value.Commands, d => d.Kind == UiPrimitive.Text);
+        Assert.True(draw.TextOffset > 0);
+        Assert.True(root.Input.Press(60, 12));
+        Assert.Equal(draw.Layout!.Hit(56 + draw.TextOffset, 8), edit.Caret);
+        root.Input.Release(60, 12);
+        root.Input.Compose("длинная строка");
+        root.TryPresent();
+        Assert.Equal(95, root.Input.Caret!.Value.X, 4);
+        root.Input.Compose(null);
+        root.Input.Key(UiKey.Home);
+        root.TryPresent();
+        Assert.Equal(4, root.Input.Caret!.Value.X, 4);
+    }
+
+    [Fact]
     public void ArrowsCrossSoftWrapsWithoutSplittingAnEmoji()
     {
         using var target = SKSurface.Create(new SKImageInfo(100, 200));

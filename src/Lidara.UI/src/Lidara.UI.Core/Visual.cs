@@ -25,9 +25,17 @@ public readonly record struct UiLayout(UiFlow Flow = UiFlow.Overlay, double? Wid
 /// <summary>Post-layout translation, uniform zoom about the local origin and scroll distance.</summary>
 public readonly record struct UiPlacement(double X = 0, double Y = 0, double? Scale = null, double Scroll = 0);
 
+/// <summary>Scroll position and extent in the same logical units (rows or DIP).</summary>
+public readonly record struct UiScroll(int First, int Page, int Count)
+{
+    /// <summary>Largest first unit that leaves a full viewport.</summary>
+    public int Maximum => Math.Max(0, Count - Page);
+}
+
 /// <summary>Accessible identity, value and state. Actions are provided by the host.</summary>
 public readonly record struct UiSemantics(string? Role = null, string? Name = null, string? Value = null,
-    bool Disabled = false, bool? Selected = null, string? Action = null, bool Password = false, bool Modal = false);
+    bool Disabled = false, bool? Selected = null, string? Action = null, bool Password = false, bool Modal = false,
+    UiScroll? Scroll = null, double? Progress = null, bool SkipTab = false);
 
 /// <summary>Text measured by the host. Color is straight ARGB.</summary>
 public readonly record struct UiText(string Value, double Size, uint Color, bool Wrap = false,
@@ -50,12 +58,15 @@ public interface IUiTextMetrics
 public readonly record struct UiVisual(UiLayout Layout = default, UiPlacement Placement = default,
     UiSemantics Semantics = default, bool HitTest = false, uint? Fill = null, uint? Outline = null,
     double StrokeWidth = 1, string? Image = null, UiText? Text = null, UiEditor? Editor = null,
-    uint? FocusColor = null)
+    uint? FocusColor = null, uint? ProgressColor = null)
 {
     internal void Validate()
     {
         static bool Invalid(double value) => !double.IsFinite(value) || value < 0;
-        if (!Enum.IsDefined(Layout.Flow) || Invalid(Layout.Width ?? 0) || Invalid(Layout.Height ?? 0) ||
+        if (Semantics.Progress is { } fraction && (!double.IsFinite(fraction) || fraction < 0 || fraction > 1) ||
+            Semantics.Scroll is { } scroll && (scroll.Count < 0 || scroll.Page <= 0 ||
+                scroll.First < 0 || scroll.First > scroll.Maximum) ||
+            !Enum.IsDefined(Layout.Flow) || Invalid(Layout.Width ?? 0) || Invalid(Layout.Height ?? 0) ||
             Invalid(Layout.Padding) || Invalid(Layout.Gap) || !double.IsFinite(Placement.X) ||
             !double.IsFinite(Placement.Y) || !double.IsFinite(Placement.Scroll) ||
             Placement.Scale is { } scale && (Invalid(scale) || scale == 0) ||
@@ -88,7 +99,8 @@ public enum UiPrimitive
 
 /// <summary>Immutable command. Data is an image key or text. Size is stroke width or font size.</summary>
 public readonly record struct UiDraw(int Node, UiPrimitive Kind, UiRect Rect, uint Color = 0,
-    string? Data = null, double Size = 0, double Baseline = 0, UiTextLayout? Layout = null);
+    string? Data = null, double Size = 0, double Baseline = 0, UiTextLayout? Layout = null,
+    double TextOffset = 0);
 
 /// <summary>Cumulative work performed by a root, including failed deliveries.</summary>
 public readonly record struct UiLayoutStatistics(long Measured, long Arranged, long Lines, long Commands);

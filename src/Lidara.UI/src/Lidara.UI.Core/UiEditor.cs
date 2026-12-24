@@ -43,7 +43,11 @@ public enum UiKey
     /// <summary>Cut selection.</summary>
     Cut,
     /// <summary>Paste plain text.</summary>
-    Paste
+    Paste,
+    /// <summary>Previous viewport.</summary>
+    PageUp,
+    /// <summary>Next viewport.</summary>
+    PageDown
 }
 
 /// <summary>Plain text transfer supplied by the host. A null result means the clipboard is unavailable.</summary>
@@ -65,13 +69,19 @@ public sealed class UiEditor
     private int[] stops;
 
     /// <summary>Create a draft. Passwords disable copying, cutting and edit history.</summary>
-    public UiEditor(string text = "", bool password = false)
+    public UiEditor(string text = "", bool password = false, bool singleLine = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         Password = password;
+        SingleLine = singleLine;
+        text = Normalize(text);
         state = new(text, text.Length, text.Length);
         stops = Stops(text);
     }
+
+    /// <summary>Flatten line breaks on all input paths including paste and automation.</summary>
+    public bool SingleLine { get; }
+    private string Normalize(string text) => SingleLine ? text.ReplaceLineEndings(" ") : text;
 
     /// <summary>Whether to expose only masked glyphs.</summary>
     public bool Password { get; }
@@ -113,11 +123,12 @@ public sealed class UiEditor
 
     private void Move(int index, bool extend) => state = new(Value, extend ? Anchor : index, index);
 
-    internal void Compose(string? text) => composition = text;
+    internal void Compose(string? text) => composition = text == null ? null : Normalize(text);
 
     internal void Replace(string text, bool all = false)
     {
         composition = null;
+        text = Normalize(text);
         if (!Password)
         {
             if (undo.Count == 64) undo.RemoveAt(0);
