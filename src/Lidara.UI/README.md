@@ -1,14 +1,48 @@
 # Lidara.UI.Core
 
-An independent .NET 11 library for hosting a UI view. The current milestone
-delivers one immutable empty frame to a synchronous receiver. It does not open
-a window, render pixels or require platform, graphics or DI packages.
+An independent .NET 11 library for a retained component tree. The host supplies
+a synchronous frame receiver. Frames currently identify revisions only.
+No windowing, graphics, layout or DI packages are required.
 
-Create one `UiRoot` per view on its host UI thread. The host owns the receiver.
-The initial `TryPresent()` returns true. Subsequent calls return false while
-idle. If the receiver throws, the same revision remains pending. Nested
-delivery is rejected. Disposal detaches the receiver and is idempotent.
-Closing a view during its callback lets that callback finish.
+## Tree lifetime
+
+Create a `UiRoot` per view and use it on the host's UI thread. The host owns
+the receiver. Describe the next state with immutable values and stable keys.
+
+```csharp
+var row = UiElement.Create<Row, string>("customer-42", "Name");
+root.SetContent(row);
+root.TryPresent();
+
+sealed class Row : UiComponent<string>
+{
+    public string Draft { get; set; } = "";
+}
+```
+
+- A component survives a reorder under the same parent if its exact type and
+  ordinal key match. Duplicate sibling keys fail during description creation.
+  The description copies child arrays. The caller owns parameter immutability.
+- Initial binding and parameter changes invoke `OnParametersChanged`. Equality
+  uses `EqualityComparer<T>.Default`. Use identity equality for replaceable
+  event sources. Register disposables with `TrackSubscription`. They are
+  released in reverse order before rebinding and on removal.
+- `SetContent(null)` removes the tree. `ReplaceDocument` also cancels the old
+  `DocumentLifetime` and starts a fresh generation even for identical content.
+  Descendants detach first. Use `OnDetached` to clear custom references.
+  If binding throws, the tree is cleared. Cleanup errors are aggregated.
+- Capture `Version` before starting an asynchronous operation. Return to the
+  host thread and call `SetContentIfCurrent` with that token. A closed view,
+  foreign token or changed generation or revision drops the result.
+- `Visit` walks the current tree in pre-order. Edits from traversal, binding or
+  frame callbacks wait in FIFO order until the pass finishes. A failed visit
+  or delivery discards queued edits. Closing the root takes precedence.
+- `TryPresent` delivers the latest revision once, starting with revision 1
+  for an empty root. It returns false while idle. Failed delivery leaves the
+  frame pending. Nested traversal and delivery are rejected. `Statistics`
+  reports instance, binding, subscription and rejected-update counts.
+- Dispose the root to cancel pending work and detach its tree and receiver.
+  Disposal is idempotent and lets an active traversal finish.
 
 ## Build and test
 
@@ -33,7 +67,7 @@ dotnet publish samples/Minimal/Minimal.csproj -c Release --no-restore -o artifac
 dotnet artifacts/app/Minimal.dll
 ```
 
-Expected console output is `Lidara.UI.Core: frame 1, idle, disposed`. To test a
+Expected console output is `Lidara.UI.Core: frame 1, reorder, idle, document replaced, disposed`. To test a
 repacked version without a cached package, use the verification script below.
 
 ## Verify isolated builds

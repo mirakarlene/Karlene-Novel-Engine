@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0-local</Version>
+    <Version>0.2.0-local</Version>
     <PackageId>Lidara.UI.Core</PackageId>
-    <Description>Device-independent root and frame delivery for a single UI view.</Description>
+    <Description>Retained components and device-independent frame delivery for a single UI view.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

@@ -55,7 +55,7 @@ try {
     dotnet build Lidara.UI.slnx -c Release --no-restore
     dotnet test Lidara.UI.slnx -c Release --no-build --logger 'trx;LogFileName=ui.trx' --results-directory $work
     $tests=([xml](Get-Content "$work/ui.trx" -Raw)).TestRun.Results.UnitTestResult
-    if ($tests.Count -lt 6 -or @($tests | Where-Object outcome -ne 'Passed').Count) { throw 'Incomplete tests' }
+    if ($tests.Count -lt 20 -or @($tests | Where-Object outcome -ne 'Passed').Count) { throw 'Incomplete tests' }
     $graph=Get-CoreGraph $tree $work
     if ($CompareCheckout -and ($checkout | ConvertTo-Json -Compress) -cne ($graph | ConvertTo-Json -Compress)) {
         throw 'Resolved references, imports or SDK differ between the two trees.'
@@ -71,7 +71,7 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack $project -c Release --no-build -o $feed
-    $package="$feed/Lidara.UI.Core.0.1.0-local.nupkg"
+    $package="$feed/Lidara.UI.Core.0.2.0-local.nupkg"
     Assert-CorePackage $package $tree
     $hash=(Get-FileHash $package).Hash
     Set-Location $sample
@@ -94,12 +94,12 @@ try {
     foreach ($dir in 'tree','sample','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
     Set-Location $app
     $message=dotnet Minimal.dll
-    if ($message -cne 'Lidara.UI.Core: frame 1, idle, disposed') { throw "Unexpected output $message" }
+    if ($message -cne 'Lidara.UI.Core: frame 1, reorder, idle, document replaced, disposed') { throw "Unexpected output $message" }
     Write-Host $message
     if ($Report) {
         [ordered]@{
             sdk=$sdk; compared=[bool]$CompareCheckout; tests=$tests.Count; core=$graph
-            package='Lidara.UI.Core/0.1.0-local'; sha256=$hash; published=$expected
+            package='Lidara.UI.Core/0.2.0-local'; sha256=$hash; published=$expected
             rejected=@('NU1101','UI7101','UI7102','UI7103','UI7104','UI7105','UI7106','UI7107','UI7108')
             output=$message
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Report
