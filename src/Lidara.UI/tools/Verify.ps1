@@ -38,7 +38,7 @@ function Copy-Inputs([string]$from,[string]$to) {
 Push-Location $source
 try {
     if (Test-Within $source $work) { throw 'Choose a temporary directory outside the solution.' }
-    if ($CompareCheckout) { $checkout=Get-CoreGraph $source $work }
+    if ($CompareCheckout) { $checkout=Get-UiGraph $source $work; $checkoutSkia=Get-UiGraph $source $work -Skia }
     Copy-Inputs $source $tree
     Copy-Inputs "$tree/samples/Minimal" $sample
     Copy-Item "$tree/global.json" $work
@@ -53,10 +53,19 @@ try {
     $sdk=dotnet --version
     dotnet restore Lidara.UI.slnx --locked-mode --source $TestSource --configfile "$work/NuGet.Config"
     dotnet build Lidara.UI.slnx -c Release --no-restore
-    dotnet test Lidara.UI.slnx -c Release --no-build --logger 'trx;LogFileName=ui.trx' --results-directory $work
-    $tests=([xml](Get-Content "$work/ui.trx" -Raw)).TestRun.Results.UnitTestResult
-    if ($tests.Count -lt 20 -or @($tests | Where-Object outcome -ne 'Passed').Count) { throw 'Incomplete tests' }
-    $graph=Get-CoreGraph $tree $work
+    $tests=@()
+    foreach ($suite in 'Core','Skia') {
+        dotnet test "tests/Lidara.UI.$suite.Tests" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory $work
+        $run=([xml](Get-Content "$work/$suite.trx" -Raw)).TestRun.Results.UnitTestResult
+        $minimum=if ($suite -eq 'Core') { 34 } else { 4 }
+        if ($run.Count -lt $minimum -or @($run | Where-Object outcome -ne 'Passed').Count) { throw "Incomplete $suite tests" }
+        $tests+=$run
+    }
+    $skiaGraph=Get-UiGraph $tree $work -Skia
+    if ($CompareCheckout -and ($checkoutSkia | ConvertTo-Json -Compress) -cne ($skiaGraph | ConvertTo-Json -Compress)) {
+        throw 'Skia graph differs between the two trees.'
+    }
+    $graph=Get-UiGraph $tree $work
     if ($CompareCheckout -and ($checkout | ConvertTo-Json -Compress) -cne ($graph | ConvertTo-Json -Compress)) {
         throw 'Resolved references, imports or SDK differ between the two trees.'
     }
@@ -71,8 +80,8 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack $project -c Release --no-build -o $feed
-    $package="$feed/Lidara.UI.Core.0.2.0-local.nupkg"
-    Assert-CorePackage $package $tree
+    $package="$feed/Lidara.UI.Core.0.3.0-local.nupkg"
+    Assert-UiPackage $package $tree
     $hash=(Get-FileHash $package).Hash
     Set-Location $sample
     $env:NUGET_PACKAGES="$sample/obj/packages"
@@ -86,12 +95,85 @@ try {
         throw 'Unexpected published files'
     }
 
+    # Restrict the second consumer to a new offline feed. The only external
+    # archives admitted here were already restored from the locked test graph.
+    $client="$work/skia-client"
+    $skiaFeed="$client/feed"
+    $skiaApp="$work/skia-app"
+    Copy-Inputs "$tree/samples/Skia" $client
+    [void][IO.Directory]::CreateDirectory($skiaFeed)
+    Copy-Item $package $skiaFeed
+    foreach ($id in 'skiasharp','skiasharp.nativeassets.win32','skiasharp.nativeassets.macos') {
+        Copy-Item "$work/cache/$id/3.119.4/$id.3.119.4.nupkg" $skiaFeed
+    }
+    Set-Location $client
+    $env:NUGET_PACKAGES="$client/obj/packages"
+    Assert-Rejection 'NU1101' {
+        Invoke-NegativeDotnet @('restore','Skia.csproj','--configfile',"$work/NuGet.Config")
+    }
+    Set-Location $tree
+    $env:NUGET_PACKAGES="$work/cache"
+    dotnet pack src/Lidara.UI.Skia/Lidara.UI.Skia.csproj -c Release --no-build -o $skiaFeed
+    $adapter="$skiaFeed/Lidara.UI.Skia.0.3.0-local.nupkg"
+    Assert-UiPackage $adapter $tree -Skia
+    $adapterHash=(Get-FileHash $adapter).Hash
+    Set-Location $client
+    $env:NUGET_PACKAGES="$client/obj/packages"
+    dotnet restore Skia.csproj --configfile "$work/NuGet.Config"
+    $resolved=Get-Content "$client/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
+    $packages='Lidara.UI.Core/0.3.0-local','Lidara.UI.Skia/0.3.0-local','SkiaSharp/3.119.4',
+        'SkiaSharp.NativeAssets.Win32/3.119.4','SkiaSharp.NativeAssets.macOS/3.119.4'
+    if ((Compare-Object $packages @($resolved.libraries.Keys)) -or
+        (Compare-Object $packages @($resolved.targets['net11.0'].Keys)) -or
+        $resolved.project.restore.frameworks['net11.0'].projectReferences.Count -or
+        $resolved.project.restore.sources.Count -ne 1 -or
+        [IO.Path]::GetRelativePath($client,@($resolved.project.restore.sources.Keys)[0]) -ne 'feed') {
+        throw 'Unexpected Skia consumer graph'
+    }
+    foreach ($name in $packages) {
+        $lib=$resolved.libraries[$name]
+        $file=$name.Replace('/','.').ToLowerInvariant()+'.nupkg'
+        $restored=Join-Path $resolved.project.restore.packagesPath $lib.path $file
+        if ($lib.type -ne 'package' -or !(Test-Within "$client/obj" $restored) -or
+            (Get-FileHash $restored).Hash -ne (Get-FileHash "$skiaFeed/$file").Hash) {
+            throw "Unexpected archive for $name"
+        }
+    }
+    dotnet publish Skia.csproj -c Release --no-restore -o $skiaApp
+    $skiaFiles='Skia.dll','Lidara.UI.Core.dll','Lidara.UI.Skia.dll','SkiaSharp.dll','Skia.deps.json',
+        'Skia.runtimeconfig.json','Skia.pdb','LICENSE','runtimes','SkiaSharp.LICENSE.txt','SkiaSharp.THIRD-PARTY-NOTICES.txt'
+    if ((Compare-Object $skiaFiles (Get-ChildItem $skiaApp -Name)) -or
+        (Get-FileHash "$skiaApp/LICENSE").Hash -ne (Get-FileHash "$tree/LICENSE").Hash) {
+        throw 'Unexpected Skia output'
+    }
+    foreach ($name in 'Lidara.UI.Core','Lidara.UI.Skia') {
+        if ((Get-FileHash "$skiaApp/$name.dll").Hash -ne
+            (Get-FileHash "$tree/src/$name/bin/Release/net11.0/$name.dll").Hash) { throw "Wrong $name" }
+    }
+    foreach ($native in 'win32','macos') {
+        $base="$client/obj/packages/skiasharp.nativeassets.$native/3.119.4"
+        foreach ($notice in 'LICENSE.txt','THIRD-PARTY-NOTICES.txt') {
+            if ((Get-FileHash "$base/$notice").Hash -ne (Get-FileHash "$skiaApp/SkiaSharp.$notice").Hash) {
+                throw "Incorrect notice for $native"
+            }
+        }
+    }
+    foreach ($asset in Get-ChildItem "$skiaApp/runtimes" -File -Recurse) {
+        if ($asset.Name -notin 'libSkiaSharp.dll','libSkiaSharp.dylib','libSkiaSharp.pdb') {
+            throw "Unknown runtime asset $asset"
+        }
+    }
+
     Set-Location $work
     $env:NUGET_PACKAGES="$work/cache"
     Test-NegativeFixtures $tree $work $package
     # Unlink all build locations from the paths recorded by restore.
     # Run a fresh process with only the published files and the runtime.
-    foreach ($dir in 'tree','sample','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
+    foreach ($dir in 'tree','sample','skia-client','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
+    Set-Location $skiaApp
+    $render=dotnet Skia.dll
+    if ($render -cne 'Lidara.UI.Skia: 4 surfaces, geometry and pixels verified') { throw "Unexpected output $render" }
+    Write-Host $render
     Set-Location $app
     $message=dotnet Minimal.dll
     if ($message -cne 'Lidara.UI.Core: frame 1, reorder, idle, document replaced, disposed') { throw "Unexpected output $message" }
@@ -99,9 +181,10 @@ try {
     if ($Report) {
         [ordered]@{
             sdk=$sdk; compared=[bool]$CompareCheckout; tests=$tests.Count; core=$graph
-            package='Lidara.UI.Core/0.2.0-local'; sha256=$hash; published=$expected
+            package='Lidara.UI.Core/0.3.0-local'; sha256=$hash; published=$expected
             rejected=@('NU1101','UI7101','UI7102','UI7103','UI7104','UI7105','UI7106','UI7107','UI7108')
             output=$message
+            skia=[ordered]@{ graph=$skiaGraph; package=$packages[1]; sha256=$adapterHash; published=$skiaFiles; output=$render; missing='NU1101' }
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Report
     }
 } finally {

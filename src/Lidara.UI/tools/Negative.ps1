@@ -48,7 +48,7 @@ function Test-NegativeFixtures([string]$tree,[string]$sandbox,[string]$package) 
     Assert-Rejection 'UI7103' { Invoke-NegativeDotnet @('build',$project,'-c','Release','--no-restore') }
     Set-Content "$sandbox/parent.props" '<Project><PropertyGroup><FromParent>true</FromParent></PropertyGroup></Project>'
     Set-Content $project ($original.Replace('</Project>','<Import Project="../../../parent.props" /></Project>'))
-    Assert-Rejection 'UI7105' { Get-CoreGraph $tree $sandbox }
+    Assert-Rejection 'UI7105' { Get-UiGraph $tree $sandbox }
     Set-Content $project $original
 
     # No real graphics package is required to exercise the API scanner.
@@ -74,6 +74,6 @@ function Test-NegativeFixtures([string]$tree,[string]$sandbox,[string]$package) 
             if ($code -eq 'UI7106') { $zip.GetEntry('LICENSE').Delete() }
             else { [void]$zip.CreateEntry('content/KNE/theme.png') }
         } finally { $zip.Dispose() }
-        Assert-Rejection $code { Assert-CorePackage $copy $tree }
+        Assert-Rejection $code { Assert-UiPackage $copy $tree }
     }
 }

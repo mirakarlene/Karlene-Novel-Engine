@@ -8,11 +8,15 @@
     <File Path="Lidara.UI/LICENSE" />
     <File Path="Lidara.UI/README.md" />
     <Project Path="Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <Project Path="Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
     <Project Path="Lidara.UI/tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
+    <Project Path="Lidara.UI/tests/Lidara.UI.Skia.Tests/Lidara.UI.Skia.Tests.csproj" />
   </Folder>
   <Folder Name="/Lidara.UI/samples/">
     <File Path="Lidara.UI/samples/Minimal/Minimal.csproj" />
+    <File Path="Lidara.UI/samples/Skia/Skia.csproj" />
     <File Path="Lidara.UI/samples/Minimal/Program.cs" />
+    <File Path="Lidara.UI/samples/Skia/Program.cs" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="KNE.Tests/KNE.Tests.csproj" />

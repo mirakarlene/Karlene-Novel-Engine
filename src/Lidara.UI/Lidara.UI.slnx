@@ -1,10 +1,14 @@
 <Solution>
   <Project Path="src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+  <Project Path="src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
   <Folder Name="/tests/">
     <Project Path="tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
+    <Project Path="tests/Lidara.UI.Skia.Tests/Lidara.UI.Skia.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/Minimal/Minimal.csproj" />
+    <File Path="samples/Skia/Skia.csproj" />
     <File Path="samples/Minimal/Program.cs" />
+    <File Path="samples/Skia/Program.cs" />
   </Folder>
 </Solution>

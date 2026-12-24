@@ -1,8 +1,8 @@
-# Lidara.UI.Core
+# Lidara.UI
 
-An independent .NET 11 library for a retained component tree. The host supplies
-a synchronous frame receiver. Frames currently identify revisions only.
-No windowing, graphics, layout or DI packages are required.
+An independent .NET 11 retained component tree. Lidara.UI.Core measures and
+places components and submits immutable commands to a synchronous receiver.
+The optional Lidara.UI.Skia package paints them onto a host surface.
 
 ## Tree lifetime
 
@@ -44,6 +44,62 @@ sealed class Row : UiComponent<string>
 - Dispose the root to cancel pending work and detach its tree and receiver.
   Disposal is idempotent and lets an active traversal finish.
 
+## Layout and output
+
+Call `SetViewport(new UiViewport(pixelWidth, pixelHeight, dpi))` on the UI
+thread. With no viewport the root retains the original revision-only behavior.
+A fixed logical canvas can be passed as the fourth argument for centered,
+aspect-preserving projection. Without one the client area uses DIPs.
+
+Override `Describe()` on a component. It runs after parameter binding. Return
+a `UiVisual` containing layout, placement, semantics and paint. Dimensions
+are logical units. Use stable keys for local IDs and image lookup.
+
+```csharp
+sealed class Caption : UiComponent<string>
+{
+    protected override UiVisual Describe() => new(
+        Layout: new(Height: 40, Padding: 6),
+        Semantics: new("text", Parameters),
+        Text: new(Parameters, 18, 0xff202030));
+}
+```
+
+- A row or column stacks children with a gap. On the stacking axis an
+  unspecified size uses measured content. The cross axis stretches. Overlay
+  children stretch on both axes unless sized explicitly. Fixed sizes can
+  overflow. Every ancestor clips children to its inner rectangle.
+- ScrollRow and ScrollColumn clamp the offset against the full content
+  extent. Translation and uniform zoom apply after placement. Stacks use
+  the original slot, so a translation can overlap a sibling.
+- The accepted `LastPresented` snapshot contains nodes in paint order.
+  Its commands refer to node indices. The rectangle `Visible` is in physical
+  pixels. Right and bottom edges are excluded. `Hit` searches back to front
+  among enabled nodes with hit testing enabled. Roles and actions describe
+  intent only. The host owns delivery of input and accessibility events.
+- Use `SetViewport(default)` to suspend and clear old hit regions. On target
+  loss call `InvalidateSurface()`, then retry on the replacement. An exception
+  from the receiver leaves the revision pending. Do not present a partially
+  painted surface. The host must clear or redraw the underlying content.
+- Single-line text requires `IUiTextMetrics`. The Skia receiver implements it
+  with the same typeface used for drawing. Wrapping, complex shaping, editing
+  and caret mapping are outside this version.
+
+## SkiaSharp adapter
+
+```csharp
+using var receiver = new SkiaReceiver(() => currentSurface, key => images[key]);
+using var view = new UiRoot(receiver, receiver);
+view.SetViewport(new UiViewport(width, height, dpi));
+view.SetContent(UiElement.Create<Caption, string>("title", "Lidara.UI"));
+view.TryPresent();
+```
+
+The host supplies a borrowed SkiaSharp surface covering the full viewport.
+The receiver uses physical pixel coordinates and restores the canvas state.
+The host owns the images, surface, device and presentation. The adapter does
+not create a window, upload textures, read pixels back or swap buffers.
+
 ## Build and test
 
 Run from the directory containing `Lidara.UI.slnx` with a stable .NET 11 SDK.
@@ -56,7 +112,7 @@ dotnet test Lidara.UI.slnx -c Release --no-build
 
 ## Run the package-only example
 
-`samples/Minimal` is tracked as solution files so it cannot force package
+The samples are tracked as solution files so they cannot force package
 restore before the local package exists. The example uses its own feed and
 package cache. The package ID and prerelease version are local working names.
 
@@ -78,8 +134,11 @@ pwsh -NoProfile -File tools/Verify.ps1
 
 PowerShell 7.4 or newer is required. The script creates disposable producer,
 consumer and publish directories with separate caches. It uses NuGet.org for
-the locked test dependencies. Pass `-TestSource` with an absolute feed path to
-use an offline mirror instead. Only the local package feed serves the example.
+the locked test and SkiaSharp dependencies. Pass `-TestSource` with an absolute feed path to
+use an offline mirror instead. Each example has its own new local feed. The verifier
+copies the locked SkiaSharp archives into the second feed, checks both
+published applications and runs the Skia example at four viewport sizes.
+The Skia example accepts an optional directory for PNG diagnostics.
 The verifier checks the resolved graph, archive, restored package hash,
 published files and rejection cases. It hides the build trees before running
 the published application. No packages are uploaded.
@@ -91,7 +150,10 @@ SDK, imports, references and analyzers against the isolated build. Pass
 ## Licensing
 
 Copyright (c) 2026 Творческая группа Lidara InDev. Distributed under the
-[MIT License](LICENSE). The library and example use only the .NET runtime.
-No third-party implementation, artwork, fonts or themes are bundled.
+[MIT License](LICENSE). Core and Minimal use the .NET runtime only. The Skia
+adapter depends on SkiaSharp 3.119.4 (MIT). Its example publishes the upstream
+license and native third-party notices. The NuGet packages contain no bundled
+fonts, artwork, themes or third-party binaries. The sample uses the system's
+default typeface. Native execution has been tested on Windows x64.
 The test tools use xUnit and Microsoft.NET.Test.Sdk and are excluded from
-the library package. The package includes the license and this README.
+the library package. Both packages include the license and this README.
