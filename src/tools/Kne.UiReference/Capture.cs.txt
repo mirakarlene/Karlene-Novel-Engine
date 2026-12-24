@@ -1,0 +1,451 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Xunit;
+
+namespace KNE.Tests;
+
+// Staged alongside the editor tests so the probe shares their row locators
+// and routed event helpers. This file is never part of a shipping build.
+public sealed partial class ChoicePresentationTests
+{
+    private sealed class UiSource(RuntimeWindowSettings settings) : IGameSession
+    {
+        public RuntimeWindowSettings WindowSettings => settings;
+        public SceneVisuals Visuals => SceneVisuals.Empty;
+        public StoryFrame Story { get; set; } = new("idle", "", "", []);
+        public DialogueJournalSnapshot DialogueJournal { get; } = new(new(2, 100), 2,
+            [new(1, "Лея", "Ты слышишь дождь?", false), new(2, "", "Да", true)]);
+        public readonly List<string> Calls = [];
+        public Task ChooseAsync(int option, CancellationToken token = default)
+        {
+            Calls.Add($"choose/{option}");
+            Story = new("dialogue", "", "Выбор принят", []) { PresentationId = 4 };
+            return Task.CompletedTask;
+        }
+        public Task SubmitInputAsync(string text, bool cancel = false, CancellationToken token = default)
+        {
+            // Only synthetic answers from this test can enter the recording.
+            Assert.Equal("Мира", text);
+            Calls.Add(cancel ? "cancel" : "submit");
+            Story = new("dialogue", "", "Ответ принят", []) { PresentationId = 6 };
+            return Task.CompletedTask;
+        }
+        public Task TickAsync(double seconds, CancellationToken token = default)
+        {
+            Calls.Add("tick");
+            if (Story.ChoiceTimer is { } timer)
+                Story = Story with { ChoiceTimer = timer with { RemainingSeconds = timer.RemainingSeconds - seconds } };
+            return Task.CompletedTask;
+        }
+        public Task StartAsync(CancellationToken token = default) => throw new NotSupportedException();
+        public Task AdvanceAsync(CancellationToken token = default) => throw new NotSupportedException();
+        public Task ProcessCommandAsync(string command, CancellationToken token = default) => throw new NotSupportedException();
+        public Task<GameCheckpoint> GetCheckpointAsync(CancellationToken token = default) => throw new NotSupportedException();
+        public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken token = default) => throw new NotSupportedException();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class Recorder(string folder, int width, int height, bool timing)
+    {
+        private int seq, clock;
+        private int sent;
+        private readonly List<string> events = [];
+        private readonly List<string> costs = [];
+        private static double Dip(double v) => Math.Round(v, 3);
+        private static string Key(IInputElement? el) => el is FrameworkElement e
+            ? (e.Name.Length > 0 ? e.Name : e is Button b && b.Tag is int n ? $"answer-{n}" : e.GetType().Name)
+            : "";
+
+        // Store effective geometry relative to the captured root. Peer reads
+        // exercise WPF accessibility metadata, not an external UIA client.
+        private static object Observe(FrameworkElement root, FrameworkElement el)
+        {
+            var r = el.TransformToAncestor(root).TransformBounds(new Rect(el.RenderSize));
+            var center = new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
+            var hit = root.InputHitTest(center) as Visual;
+            var peer = UIElementAutomationPeer.CreatePeerForElement(el);
+            var text = el switch
+            {
+                TextBlock t => t.Text,
+                TextBox b => b.Text,
+                Button { Content: TextBlock label } => label.Text,
+                Button { Content: string label } => label,
+                _ => ""
+            };
+            var font = el switch
+            {
+                TextBlock t => t.FontFamily.Source,
+                Control c => c.FontFamily.Source,
+                _ => ""
+            };
+            return new
+            {
+                centerHit = hit != null && (hit == el || el.IsAncestorOf(hit)),
+                key = Key(el), text, font, visible = el.IsVisible, enabled = el.IsEnabled,
+                name = peer?.GetName() ?? AutomationProperties.GetName(el),
+                role = peer?.GetAutomationControlType().ToString() ?? "",
+                rect = new[] { Dip(r.X), Dip(r.Y), Dip(r.Width), Dip(r.Height) },
+                selection = el is TextBox box ? new[] { box.SelectionStart, box.SelectionLength } : null,
+                scroll = el is ScrollViewer viewer ? Dip(viewer.VerticalOffset) : (double?)null
+            };
+        }
+
+        public void Record(string action, FrameworkElement root, UiSource? source, object? state, params FrameworkElement[] controls)
+        {
+            if (timing) return;
+            root.UpdateLayout();
+            int id = ++seq;
+            if (action == "tick") clock += 2000;
+            if (action == "background") clock += 100;
+            int w = (int)Math.Ceiling(root.ActualWidth), h = (int)Math.Ceiling(root.ActualHeight);
+            var dpi = VisualTreeHelper.GetDpi(root);
+            string image = $"{id:D2}-{action}.png";
+            // Match the WPF reference protocol. The output is a 96-DPI
+            // projection of the content, independent of the desktop border.
+            var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(root);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var stream = File.Create(Path.Combine(folder, image))) encoder.Save(stream);
+            var window = Window.GetWindow(root);
+            var row = new
+            {
+                id, action, image, logicalMs = clock,
+                generation = id <= 16 ? "player" : id <= 18 ? action : id <= 22 ? "choices" : id == 23 ? "many" : "sample",
+                clientDip = new[] { Dip(root.ActualWidth), Dip(root.ActualHeight) },
+                pixels = new[] { Math.Round(root.ActualWidth*dpi.DpiScaleX), Math.Round(root.ActualHeight*dpi.DpiScaleY) },
+                window = new[] { window?.Width ?? width, window?.Height ?? height }, client = new[] { w, h },
+                dpi = new[] { dpi.PixelsPerInchX, dpi.PixelsPerInchY },
+                focus = Key(window == null ? null : FocusManager.GetFocusedElement(window)),
+                capture = Key(Mouse.Captured), publication = source?.Story.PresentationId,
+                story = source?.Story.Kind, state,
+                calls = source?.Calls.Skip(sent).ToArray() ?? [],
+                controls = controls.Select(el => Observe(root, el)).ToArray()
+            };
+            if (source != null) sent = source.Calls.Count;
+            events.Add(JsonSerializer.Serialize(row));
+        }
+
+        public void Measure(string name, Action<int> change, FrameworkElement root, int count = 120)
+        {
+            if (!timing) return;
+            // Keep event dispatch + synchronous layout separate from GPU,
+            // idle dispatcher work, measurement I/O and bitmap readback.
+            var samples = new (long ticks, long bytes)[count];
+            int layouts = 0;
+            void OnLayout(object? sender, EventArgs args) => layouts++;
+            root.LayoutUpdated += OnLayout;
+            var baseline = new int[3];
+            for (int i = -10; i < count; i++)
+            {
+                if (i == 0)
+                {
+                    layouts = 0;
+                    for (int n=0; n<3; n++) baseline[n] = GC.CollectionCount(n);
+                }
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                long start = Stopwatch.GetTimestamp();
+                change(i + 10);
+                root.UpdateLayout();
+                long elapsed = Stopwatch.GetTimestamp() - start;
+                if (i >= 0) samples[i] = (elapsed, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            }
+            root.LayoutUpdated -= OnLayout;
+            File.AppendAllText(Path.Combine(folder,"counters.csv"),
+                $"{width},{name},{layouts},{GC.CollectionCount(0)-baseline[0]},{GC.CollectionCount(1)-baseline[1]},{GC.CollectionCount(2)-baseline[2]}\n");
+            for (int i = 0; i < count; i++)
+                costs.Add(FormattableString.Invariant($"{width},{name},{i},{samples[i].ticks * 1e6 / Stopwatch.Frequency:F3},{samples[i].bytes}"));
+        }
+
+        public void Save()
+        {
+            if (timing) File.WriteAllLines(Path.Combine(folder, "samples.csv"), costs.Prepend("width,action,index,microseconds,bytes"));
+            else File.WriteAllLines(Path.Combine(folder, "events.jsonl"), events);
+        }
+    }
+
+    [Fact]
+    public Task RecordUiBaseline() => TextInputPresentationTests.Sta(async () =>
+    {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.CurrentUICulture = new("ru-RU");
+        var path = Environment.GetEnvironmentVariable("KNE_UI_RUN")!;
+        bool timing = Environment.GetEnvironmentVariable("KNE_UI_TIME") == "1";
+        foreach (var (w,h) in new[] { (1280,720), (640,480) })
+        {
+            var rec = new Recorder(Directory.CreateDirectory(Path.Combine(path, w.ToString())).FullName, w, h, timing);
+            using var fixture = new TempProject();
+            var project = await fixture.LoadAsync();
+            project.Engine.Game.AutoSave = false;
+            project.Engine.Game.RollbackDepth = 0;
+            project.Engine.Theme.Pattern = false;
+            // Do not sample the main menu's wall-clock entrance animation
+            // at a different point on each process start.
+            project.Engine.Theme.AnimationEnabled = false;
+            var source = new UiSource(project.Engine.RuntimeDefaults(project.Title));
+            var window = new GameWindow(project, new GameSaveStore(project.Path).WithInstantDialogue())
+            {
+                ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000,
+                WindowStartupLocation = WindowStartupLocation.Manual, Width = w, Height = h
+            };
+            var root = (FrameworkElement)window.Content;
+            T Get<T>(string name) => (T)window.FindName(name);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            FieldInfo Field(string name) => typeof(GameWindow).GetField(name, flags)!;
+            object? Call(string name, params object[] args) => typeof(GameWindow).GetMethod(name, flags)!.Invoke(window,args);
+            void Show(StoryFrame story)
+            {
+                source.Story = story;
+                Call("RenderOutput");
+                root.UpdateLayout();
+            }
+            // Only replace the session and clock. Leave actual player
+            // bindings, theme, commands and input handlers in place.
+            await ((IGameSession)Field("runtime").GetValue(window)!).DisposeAsync();
+            Field("runtime").SetValue(window,source);
+            Field("loaded").SetValue(window,true);
+            ((DispatcherTimer)Field("renderTimer").GetValue(window)!).Stop();
+            try
+            {
+                window.Show();
+                Call("ShowMenu");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                rec.Record("menu", root, source, null, Get<Canvas>("ScreenCanvas"),Get<Button>("StartButton"));
+                Field("ready").SetValue(window,true);
+                Call("ShowGameplay");
+                Show(new("dialogue","Лея","Ты слышишь дождь? Á {b}Ветер{/b} — שלום",[]) { PresentationId = 1 });
+                var dialogue = Get<TextBlock>("DialogueText");
+                var pause = Get<Button>("PauseButton");
+                rec.Record("dialogue",root,source,null,dialogue,pause);
+                rec.Measure("idle",_=>{},root);
+                Press(pause);
+                rec.Record("pause",root,source,null,Get<Button>("ResumeButton"));
+                Call("ShowLayout","settings");
+                rec.Record("settings",root,source,null,Get<Canvas>("ScreenCanvas"));
+                await (Task)Call("ShowSaveBrowserAsync")!;
+                rec.Record("slots",root,source,null,Get<ListBox>("SaveSlotsList"));
+                Call("ShowGameplay");
+                Call("OpenHistory",source.DialogueJournal);
+                rec.Record("history",root,source,source.DialogueJournal.Entries.Count,Get<ListBox>("HistoryEntries"),Get<Button>("HistoryBackButton"));
+                Press(Get<Button>("HistoryBackButton"));
+                var prompt = (Task<bool>)Call("ConfirmInGameAsync","Подтверждение","Продолжить?",CancellationToken.None)!;
+                rec.Record("confirm",root,source,null,Get<Button>("ConfirmationNo"),Get<Button>("ConfirmationYes"));
+                Press(Get<Button>("ConfirmationNo"));
+                Assert.False(await prompt);
+                var choice = new StoryFrame("choice","","Куда пойти?",["", "К реке", "В лес"])
+                {
+                    PresentationId = 2, ChoiceTimer = new(10,10,"numeric"),
+                    ChoicePlacement = ChoicePlacement.AboveCenter,
+                    ChoiceOptions = [new("",true), new("К реке",false,"dim"), new("В лес",true)]
+                };
+                Show(choice);
+                var panel = Get<StackPanel>("ChoicePanel");
+                var buttons = panel.Children.OfType<Button>().ToArray();
+                var number = Get<ChoiceTimerPresenter>("ChoiceTimer").Number;
+                Assert.Equal(3, buttons.Length);
+                Assert.False(buttons[1].IsEnabled);
+                rec.Record("choice",root,source,null,buttons[0],buttons[1],buttons[2],number);
+                Press(buttons[1]);
+                rec.Record("locked",root,source,null,buttons[1]);
+                await (Task)Call("PumpSceneTimeAsync",2d)!;
+                Assert.Equal("8.0 с",number.Text);
+                rec.Record("tick",root,source,2,number);
+                Assert.Same(buttons[2],panel.Children[2]);
+                Press(buttons[2]);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("Выбор принят",source.Story.Text);
+                rec.Record("selected",root,source,3,dialogue);
+                var inputFrame = new StoryFrame("input","","Имя",[]) { Input = new() { Prompt = "Имя", Placeholder = "Введите имя" }, PresentationId = 5, HasBackgroundTasks = true };
+                Show(inputFrame);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var input = Get<TextInputPresenter>("PlayerInput");
+                var answer = input.Answer;
+                Assert.Same(answer,FocusManager.GetFocusedElement(window));
+                answer.Text = "Мира";
+                answer.Select(1,2);
+                rec.Record("edit",root,source,null,answer);
+                await (Task)Call("PumpSceneTimeAsync",.1)!;
+                rec.Record("background",root,source,.1,answer);
+                Assert.Equal(2,answer.SelectionLength);
+                bool handled = TextInputPresentationTests.RaiseKey(answer, Key.Escape).Handled;
+                Assert.True(handled);
+                rec.Record("escape",root,source,new { key="Escape", handled },answer);
+                rec.Measure("edit", i => answer.Text = i%2==0 ? "Мир" : "Мира",root);
+                TextInputPresentationTests.RaiseKey(answer,Key.Enter);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("Ответ принят",source.Story.Text);
+                rec.Record("submit",root,source,"Enter",dialogue);
+                Show(choice with { PresentationId=7, ChoicePlacement=ChoicePlacement.Dialogue });
+                rec.Record("inline",root,source,null,Get<Border>("DialoguePanel"),panel);
+                rec.Measure("choice",i => Show(choice with { PresentationId=7, ChoicePlacement=ChoicePlacement.Dialogue,
+                    ChoiceTimer=new(10,10-(i%100)*.1,"numeric") }),root);
+            }
+            finally { window.Close(); }
+            await RecordControls(fixture,project,source.WindowSettings,w,h,rec);
+            rec.Save();
+        }
+    });
+
+    private static async Task RecordControls(TempProject fixture, ProjectInfo project,
+        RuntimeWindowSettings settings, int w, int h, Recorder rec)
+    {
+        Window Open(FrameworkElement child)
+        {
+            var owner = Host(child);
+            owner.WindowStartupLocation = WindowStartupLocation.Manual;
+            owner.Width = w;
+            owner.Height = h;
+            return owner;
+        }
+
+        // Two independent previews must not share the pending answer or
+        // transfer ownership when one of the source documents closes.
+        var left = new ScenePreview();
+        var right = new ScenePreview();
+        var first = Open(left);
+        var second = Open(right);
+        try
+        {
+            first.Show();
+            second.Show();
+            var scene = new StoryFrame("input","","Имя",[]) { Input = new() { AutoFocus=false }, PresentationId=11 };
+            var a = (TextInputPresenter)left.FindName("PlayerInput");
+            var b = (TextInputPresenter)right.FindName("PlayerInput");
+            int calls = 0;
+            left.SceneInputRequested += (_,_) => calls++;
+            left.DisplayScene(project,settings,SceneVisuals.Empty,scene,false,false);
+            right.DisplayScene(project,settings,SceneVisuals.Empty,scene,false,true);
+            b.Answer.Text = "Черновик";
+            b.Answer.Select(1,3);
+            a.Submit();
+            Assert.Equal(0,calls);
+            rec.Record("preview-static",left,null,calls,a.Answer);
+            first.Close();
+            right.DisplayScene(project,settings,SceneVisuals.Empty,scene,false,true);
+            Assert.Equal("Черновик",b.Draft);
+            rec.Record("preview-live",right,null,calls,b.Answer);
+            rec.Measure("preview",i => right.DisplayScene(project,settings,SceneVisuals.Empty,
+                scene with { InputFeedback=i%2==0 ? "Повторите" : "" },false,true),right);
+        }
+        finally { left.Stop(); right.Stop(); first.Close(); second.Close(); }
+
+        var editor = new ScriptEditor();
+        var host = Open(editor);
+        host.Width = w==1280 ? 1500 : 1100;
+        host.Height = w==1280 ? 950 : 700;
+        EditorTheme.Apply(host,"kne");
+        try
+        {
+            host.Show();
+            string WriteGraph(string name, VisualScript graph) => fixture.Write("game/scenes/"+name+".knegraph", graph.Serialize());
+            await editor.OpenAsync(fixture.ProjectPath,WriteGraph("choices",VisualScript.Create()));
+            editor.AddBlock(ScriptNodeKind.TimedChoice);
+            var id = editor.Document!.Graph!.Nodes.Last().Id;
+            var canvas = (Canvas)editor.FindName("GraphCanvas");
+            ScriptNode Current() => editor.Document!.Graph!.Nodes.Single(n=>n.Id==id);
+            TextBox Row(int index) => Named<TextBox>(ChoiceRow(editor,index),"Вариант "+(index+1));
+            GraphPort Port(int index) => Descendants(canvas).OfType<GraphPort>()
+                .Single(p=>p.NodeId==id && p.OutputIndex==index);
+            object State(int index) => new
+            {
+                options = Current().Options.Select(o=>new {o.Text,o.Target}).ToArray(),
+                port = Port(index).Content?.ToString()
+            };
+            Press((Button)editor.FindName("AddChoiceOptionButton"));
+            Row(2).Text = "К морю";
+            Assert.True(editor.ConnectGraphPorts(id,2,"dialogue",null));
+            rec.Record("rename",editor,null,State(2),Row(2));
+            Assert.True(editor.ConnectGraphPorts(id,2,id,0));
+            rec.Record("move",editor,null,State(0),Row(0));
+            Port(0).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Right)
+                { RoutedEvent=UIElement.MouseRightButtonUpEvent });
+            rec.Record("remove",editor,null,State(0),Row(0));
+            Assert.True(await editor.ExecuteEditorActionAsync("edit.undo",Row(0)));
+            Assert.Equal("dialogue",Current().Options[0].Target);
+            rec.Record("undo",editor,null,State(0),Row(0));
+            var field = Row(0);
+            rec.Measure("inspector", i=>field.Text=i%2==0 ? "К мор" : "К морю",editor);
+            Assert.Equal("К морю",Port(0).Content);
+            var graph = VisualScript.Create();
+            for(int i=3;i<1000;i++)
+                graph.Nodes.Add(new() { Id="line"+i,Kind=ScriptNodeKind.Dialogue,
+                    X=40+i%40*320,Y=300+i/40*220,Text="Строка "+i });
+            await editor.OpenAsync(fixture.ProjectPath,WriteGraph("many",graph));
+            Assert.Equal(1000,editor.Document!.Graph!.Nodes.Count);
+            rec.Record("replace",editor,null,new { nodes=editor.Document.Graph.Nodes.Count, children=canvas.Children.Count },canvas);
+            var pan = (TranslateTransform)((TransformGroup)canvas.RenderTransform).Children[1];
+            rec.Measure("pan",i=>pan.X=-i*5,editor);
+        }
+        finally { host.Close(); }
+
+        // Plain WPF control for the independent sample. The data file can
+        // be consumed outside KNE. Never ship this GPL probe in UI packages.
+        var model = JsonSerializer.Deserialize<Example>(File.ReadAllText(Environment.GetEnvironmentVariable("KNE_UI_DATA")!))!;
+        var list = new ListBox { Name="Rows",ItemsSource=Enumerable.Range(0,model.Count).Select(i=>model.Prefix+i.ToString("D5")).ToArray() };
+        var filter = new TextBox { Name="Filter" };
+        var stack = new DockPanel { LastChildFill=true };
+        var sample = Open(stack);
+        sample.FontFamily = new FontFamily(model.Font);
+        DockPanel.SetDock(filter,Dock.Top);
+        stack.Children.Add(filter);
+        stack.Children.Add(list);
+        try
+        {
+            sample.Show();
+            filter.Focus();
+            void Scroll(int index)
+            {
+                list.SelectedIndex=index;
+                list.ScrollIntoView(list.SelectedItem);
+            }
+            Scroll(model.Selected);
+            // Containers live in the ItemsPresenter template. The logical
+            // tree of the list exposes strings, not realized visuals.
+            static IEnumerable<DependencyObject> VisualChildren(DependencyObject parent)
+            {
+                for (int i=0; i<VisualTreeHelper.GetChildrenCount(parent); ++i)
+                {
+                    var child = VisualTreeHelper.GetChild(parent,i);
+                    yield return child;
+                    foreach (var nested in VisualChildren(child)) yield return nested;
+                }
+            }
+            object ListState()
+            {
+                stack.UpdateLayout();
+                var viewer = VisualChildren(list).OfType<ScrollViewer>().First();
+                return new { count=list.Items.Count, selected=list.SelectedItem,
+                    realized=VisualChildren(list).OfType<ListBoxItem>().Count(), offset=viewer.VerticalOffset };
+            }
+            rec.Record("list",stack,null,ListState(),filter,list);
+            rec.Measure("scroll", i=>Scroll((i*73)%model.Count),stack);
+            filter.Text=model.Query;
+            list.Items.Filter = item => ((string)item).Contains(model.Query,StringComparison.Ordinal);
+            Scroll(0);
+            list.Background=Brushes.MidnightBlue;
+            list.Foreground=Brushes.White;
+            sample.Language=System.Windows.Markup.XmlLanguage.GetLanguage(model.Language);
+            rec.Record("filter",stack,null,ListState(),filter,list);
+            filter.Text="";
+            list.Items.Filter=null;
+            list.ItemsSource=Enumerable.Range(0,model.Count*2).Select(i=>model.Prefix+i.ToString("D5")).ToArray();
+            Scroll(model.Selected);
+            rec.Record("double",stack,null,ListState(),filter,list);
+        }
+        finally { sample.Close(); }
+    }
+
+    private sealed record Example(string Font,string Prefix,string Query,int Count,int Selected,string Language);
+}

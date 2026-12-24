@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Xunit;
+
+namespace KNE.Tests;
+
+public sealed partial class ChoicePresentationTests
+{
+    // Do not block the dispatcher: the external UI Automation client needs
+    // this same STA to service its property and pattern queries.
+    private static async Task<JsonElement> InspectAsync(Window window, string keys)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("KNE_UI_PWSH")!)
+        {
+            UseShellExecute=false, CreateNoWindow=true, RedirectStandardOutput=true,
+            RedirectStandardError=true, StandardOutputEncoding=Encoding.UTF8,
+            ArgumentList = { "-NoProfile", "-NonInteractive", "-File", Environment.GetEnvironmentVariable("KNE_UI_CLIENT")!,
+                handle.ToInt64().ToString(), Environment.ProcessId.ToString(), keys }
+        };
+        using var client = Process.Start(info)!;
+        var stdout = client.StandardOutput.ReadToEndAsync();
+        var stderr = client.StandardError.ReadToEndAsync();
+        try { await client.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10)); }
+        finally { if (!client.HasExited) client.Kill(); }
+        Assert.True(client.ExitCode == 0, await stderr);
+        var entries = JsonSerializer.Deserialize<JsonElement>(await stdout);
+        Assert.Equal(keys.Split(','), entries.EnumerateArray().Select(e=>e.GetProperty("key").GetString()));
+        return entries;
+    }
+
+    [Fact]
+    public Task InspectPlayer() => TextInputPresentationTests.Sta(async () =>
+    {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.CurrentUICulture = new("ru-RU");
+        foreach (var (w,h) in new[] { (1280,720), (640,480) })
+        {
+            string path = Path.Combine(Environment.GetEnvironmentVariable("KNE_UI_RUN")!,w.ToString());
+            var recorder = new Recorder(Directory.CreateDirectory(path).FullName,w,h,false);
+            using var fixture = new TempProject();
+            var project = await fixture.LoadAsync();
+            project.Engine.Game.AutoSave = false;
+            project.Engine.Game.RollbackDepth = 0;
+            project.Engine.Theme.Pattern = project.Engine.Theme.AnimationEnabled = false;
+            var source = new UiSource(project.Engine.RuntimeDefaults(project.Title));
+            var window = new GameWindow(project,new GameSaveStore(project.Path).WithInstantDialogue())
+            {
+                ShowActivated=false, ShowInTaskbar=false, Left=-10000, Top=-10000,
+                WindowStartupLocation=WindowStartupLocation.Manual, Width=w, Height=h
+            };
+            var root=(FrameworkElement)window.Content;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            FieldInfo Field(string name) => typeof(GameWindow).GetField(name,flags)!;
+            void Call(string name) => typeof(GameWindow).GetMethod(name,flags)!.Invoke(window,null);
+            await ((IGameSession)Field("runtime").GetValue(window)!).DisposeAsync();
+            Field("runtime").SetValue(window,source);
+            Field("loaded").SetValue(window,true);
+            ((DispatcherTimer)Field("renderTimer").GetValue(window)!).Stop();
+            try
+            {
+                window.Show();
+                Call("ShowMenu");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var menu = await InspectAsync(window,"StartButton");
+                recorder.Record("start",root,source,menu,(Button)window.FindName("StartButton"));
+                Field("ready").SetValue(window,true);
+                Call("ShowGameplay");
+                var panel=(StackPanel)window.FindName("ChoicePanel");
+                var choice=new StoryFrame("choice","","Дальше?",["Север","Юг"])
+                {
+                    PresentationId=1, ChoiceTextAlignment=ChoiceTextAlignment.Right, ChoicePlacement=ChoicePlacement.Dialogue
+                };
+                source.Story=choice;
+                Call("RenderOutput");
+                Assert.Equal(2,panel.Children.Count);
+                recorder.Record("two",root,source,"right",panel.Children.OfType<Button>().ToArray());
+                source.Story=choice with
+                {
+                    PresentationId=2, ChoicePlacement=ChoicePlacement.AboveCenter, ChoiceTextAlignment=ChoiceTextAlignment.Center,
+                    Options=["Север","Юг","Запад","Восток",""],
+                    ChoiceOptions=[new("Север",true),new("Юг",false,"strike","Нужен ключ"),new("Запад",true),
+                        new("Восток",true),new("",true)], ChoiceTimer=new(5,5,"numeric")
+                };
+                Call("RenderOutput");
+                Assert.Equal(5,panel.Children.Count);
+                recorder.Record("five",root,source,"center",panel.Children.OfType<Button>().ToArray());
+
+                var input=(TextInputPresenter)window.FindName("PlayerInput");
+                var settings=new TextInputSettings { InputMask="000-000", MaximumLength=7, BranchOnResult=true, HasCancelOutput=true };
+                source.Story=new("input","","Код",[]) { PresentationId=3, Input=settings };
+                Call("RenderOutput");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                input.Answer.Text="123456";
+                input.Answer.Select(1,2);
+                Assert.Equal("123-456",input.Draft);
+                source.Story=source.Story with { InputFeedback="Повторите" };
+                Call("RenderOutput");
+                root.UpdateLayout();
+                Assert.Equal(2,input.Answer.SelectionLength);
+                var mask=await InspectAsync(window,"PlayerAnswer,SubmitButton,CancelButton");
+                recorder.Record("mask",root,source,mask,input.Answer,input.SubmitButton,input.CancelButton,input.Feedback);
+                source.Story=source.Story with { PresentationId=4,Input=settings with { IsPassword=true }, InputFeedback="" };
+                Call("RenderOutput");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                input.Password.Password="654321";
+                root.UpdateLayout();
+                var secret=await InspectAsync(window,"PlayerPassword,SubmitButton,CancelButton");
+                // The recorder never reads PasswordBox.Password. The client
+                // only requests ValuePattern.Value for the ordinary textbox.
+                recorder.Record("password",root,source,secret,input.Password,input.SubmitButton,input.CancelButton);
+                Assert.Empty(source.Calls);
+                recorder.Save();
+            }
+            finally { window.Close(); }
+        }
+    });
+
+    // Double the source up to the actual document limit. Never relax
+    // the validator for the sake of a performance measurement.
+    [Fact]
+    public Task InspectGraph() => TextInputPresentationTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var editor = new ScriptEditor();
+        var host = Host(editor);
+        host.Width=1500;
+        host.Height=950;
+        host.WindowStartupLocation=WindowStartupLocation.Manual;
+        EditorTheme.Apply(host,"kne");
+        try
+        {
+            host.Show();
+            var graph = VisualScript.Create();
+            var rows = new List<object>();
+            var canvas = (Canvas)editor.FindName("GraphCanvas");
+            var scroll = (Border)editor.FindName("GraphScroll");
+            foreach (var n in new[] {500,1000})
+            {
+                for (int i=graph.Nodes.Count; i<n; i++)
+                    graph.Nodes.Add(new() { Id="line"+i,Kind=ScriptNodeKind.Dialogue,
+                        X=40+i%40*320,Y=300+i/40*220,Text="Строка "+i });
+                var path = fixture.Write($"game/scenes/size{n}.knegraph",graph.Serialize());
+                await editor.OpenAsync(fixture.ProjectPath,path);
+                editor.UpdateLayout();
+                Assert.Equal(n,editor.Document!.Graph!.Nodes.Count);
+                // Count direct visual children, not model nodes or pixels.
+                var clip=new Rect(scroll.RenderSize);
+                int visible=0;
+                foreach (UIElement element in canvas.Children)
+                {
+                    if (element.IsVisible && element.TransformToAncestor(scroll)
+                        .TransformBounds(new Rect(element.RenderSize)).IntersectsWith(clip)) visible++;
+                }
+                rows.Add(new { nodes=n, children=canvas.Children.Count, intersecting=visible });
+            }
+            graph.Nodes.Add(new() { Id="oneTooMany", Kind=ScriptNodeKind.Dialogue });
+            Assert.Throws<InvalidDataException>(() => graph.Serialize());
+            File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("KNE_UI_RUN")!,"graph.json"),
+                JsonSerializer.Serialize(rows));
+        }
+        finally { host.Close(); }
+    });
+}
