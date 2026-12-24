@@ -46,6 +46,18 @@ public sealed class LiveGraphicsTests
     [InlineData("gl")]
     [InlineData("auto")]
     [InlineData("reserve")]
+    public async Task MenuToMenu(string mode)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        await PresentationTransport.RunGraphicsAsync(mode, Environment.GetEnvironmentVariable("KNE_LIVE_PROBE")!,
+            timeout.Token, full:true, controls:true);
+    }
+
+    [SessionTheory]
+    [InlineData("vk")]
+    [InlineData("gl")]
+    [InlineData("auto")]
+    [InlineData("reserve")]
     [InlineData("both")]
     public async Task PlayerAndLocalPreview(string mode)
     {

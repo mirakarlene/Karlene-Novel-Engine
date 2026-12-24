@@ -25,19 +25,20 @@ internal static partial class PresentationTransport
         return source with { Visuals = scene with { Background = Image(scene.Background), Character = Image(scene.Character) } };
     }
 
-    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token, bool full = false, bool measure = false)
+    internal static async Task RunGraphicsAsync(string mode, string directory, CancellationToken token, bool full = false, bool measure = false, bool controls = false)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "KNE.Tests.csproj")))
             root = root.Parent ?? throw new DirectoryNotFoundException("KNE.Tests checkout");
         var probe = Path.GetFullPath(Path.Combine(root.FullName,
             "../tools/Kne.GraphicsPrototype/WindowProbe/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"));
-        var output = Path.Combine(directory, mode);
+        var key = controls ? "ui-" + mode : mode;
+        var output = Path.Combine(directory, key);
         var info = new ProcessStartInfo("dotnet")
         {
             WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { probe, measure ? "budget" : full ? "live" : "sessions", mode, directory, output }
+            ArgumentList = { probe, controls ? "ui-session" : measure ? "budget" : full ? "live" : "sessions", mode, directory, output }
         };
 
         if (full) info.ArgumentList.Add(Path.GetFullPath(Path.Combine(root.FullName,
@@ -45,7 +46,7 @@ internal static partial class PresentationTransport
 
         // Native validation output bypasses Console.SetOut. Keep it off
         // the command pipe and check the log after the child has exited.
-        string validation = Path.Combine(directory, mode + ".validation.txt");
+        string validation = Path.Combine(directory, key + ".validation.txt");
         info.Environment["VK_LAYER_LOG_FILENAME"] = validation;
 
         // C is a verified fixture with no extensions. Do not select or start
@@ -70,7 +71,7 @@ internal static partial class PresentationTransport
         using var diagnostics = client.StandardError;
         var errors = diagnostics.ReadToEndAsync();
         Process? child = null;
-        int commands = 0;
+        int commands = 0, joined = 0;
         bool workerExited = false;
         try
         {
@@ -87,7 +88,12 @@ internal static partial class PresentationTransport
                 Assert.NotNull(fallback.Factory);
             }
             else Assert.True(status=="ready",status ?? await errors.WaitAsync(token));
-            if (full && status=="ready")
+            if (controls && status=="ready")
+            {
+                (commands, joined) = await PlayControlsAsync(requests, responses, errors, token);
+                workerExited = true;
+            }
+            else if (full && status=="ready")
             {
                 SessionCommand.Choose? selected = null;
                 async Task ReadChoice()
@@ -172,7 +178,7 @@ internal static partial class PresentationTransport
         {
             if (!client.HasExited) client.Kill(entireProcessTree: true);
             await client.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
-            File.WriteAllText(Path.Combine(directory, mode + ".log"), await errors);
+            File.WriteAllText(Path.Combine(directory, key + ".log"), await errors);
             if (child != null)
             {
                 using (child)
@@ -184,7 +190,7 @@ internal static partial class PresentationTransport
         }
         File.WriteAllText(Path.Combine(output, "transport.json"), JsonSerializer.Serialize(new
         {
-            commands, workerCount = workerExited ? 1 : 0,
+            commands, workerCount = workerExited ? (controls ? joined : 1) : 0,
             workerExited, preview = !measure && workerExited ? "local" : null, clientExited = client.HasExited
         }));
     }

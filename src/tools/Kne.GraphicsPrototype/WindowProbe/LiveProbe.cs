@@ -16,7 +16,7 @@ internal static unsafe partial class SceneProbe
 {
     internal static int Live(string[] args)
     {
-        if (args is not ["live" or "budget" or "replay-budget","vk" or "gl" or "auto" or "reserve" or "both",var shaders,var folder,var reference])
+        if (args is not ["ui-session" or "live" or "budget" or "replay-budget","vk" or "gl" or "auto" or "reserve" or "both",var shaders,var folder,var reference])
             throw new ArgumentException("live vk|gl|auto|reserve|both shaders output reference");
         var protocol = Console.Out;
         Console.SetOut(Console.Error);
@@ -50,6 +50,18 @@ internal static unsafe partial class SceneProbe
             }
             CheckProbe(max<=1,$"live {mode} max={max}");
             Console.WriteLine($"vk vs {mode} frames=26 max={max}");
+            var names = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(root,"ui-vk","controls.json")))
+                .GetProperty("captures");
+            foreach (var name in names.EnumerateArray())
+            {
+                string key = name.GetString() + ".png";
+                using var first = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-vk",key));
+                using var second = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-"+mode,key));
+                CheckProbe(first.Width == second.Width && first.Height == second.Height,"size " + key);
+                try { RequirePixels(first.Bytes,second.Bytes); }
+                catch (InvalidDataException ex) { throw new InvalidDataException($"vk vs {mode} {key}",ex); }
+            }
+            Console.WriteLine($"ui vk vs {mode} frames={names.GetArrayLength()} tolerance=1");
         }
         return 0;
     }
@@ -75,6 +87,11 @@ internal static unsafe partial class SceneProbe
             name=>File.ReadAllText(Path.Combine(reference,name+".kneshader")));
         var samples = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(reference,"session.json")));
         using var typography = new SceneTypography(folder);
+        if (routeKind=="ui-session")
+        {
+            RunControls(protocol,mode,shaders,folder,assets,resources,theme,typography);
+            return;
+        }
         if (routeKind!="live")
         {
             Budget(protocol,mode,shaders,folder,assets,resources,theme,files,samples,typography,started,routeKind=="budget");

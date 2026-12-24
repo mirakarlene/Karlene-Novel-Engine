@@ -1,0 +1,300 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Text.Json;
+using KNE;
+using KNE.Graphics.Abstractions;
+using KNE.Rendering;
+using KNE.UI.Adapter;
+using Kne.GraphicsPrototype.Adapter;
+
+namespace Kne.GraphicsPrototype.WindowProbe;
+
+internal static unsafe partial class SceneProbe
+{
+    // One command pipe drives the real worker and an independent editor VM.
+    // Replaying the same inputs must not touch the pipe, disk or worker.
+    private static void RunControls(TextWriter protocol,string mode,string shaders,string folder,
+        Dictionary<Asset,Pixels> assets,SceneResources resources,SceneTheme theme,SceneTypography typography)
+    {
+        var route = mode switch { "vk" => OutputMode.Vulkan, "gl" => OutputMode.OpenGL, _ => OutputMode.Auto };
+        var log = new AllocationLog();
+        var faults = new Queue<string>();
+        var stream = new SceneSession();
+        var local = new SceneSession();
+        SurfaceHost Open(SceneSession session,int width,int height)
+        {
+            if (mode == "reserve") faults.Enqueue("Vulkan/borrow");
+            var buffer = new CaptureBuffer();
+            var host = new SurfaceHost(session,route,(api,ct) => new RecoveryWindow(api,
+                new(ct,faults,api,log,buffer,true),typography,shaders,assets,width,height,controls:false));
+            try { host.Open([]); return host; }
+            catch { host.Dispose(); throw; }
+        }
+
+        using var player = Open(stream,1898,1024);
+        using var preview = Open(local,938,664);
+        using var ui = new LidaraDialogue(() => player.Dialogue);
+        using var other = new LidaraDialogue(() => preview.Dialogue);
+        int? requested = null;
+        ui.FooterInvoked += index => requested = index;
+        using var page = new LidaraPage(typography.Engine,theme.Font,"ru",() => Window(player).Last);
+        protocol.WriteLine("ready");
+        string Read() => Console.ReadLine() ?? throw new EndOfStreamException();
+        var layouts = JsonSerializer.Deserialize<Dictionary<string,PageItem[]>>(Read())!;
+        static RecoveryWindow Window(SurfaceHost client) => (RecoveryWindow)client.Active!;
+        using var scripted = new LidaraPage(typography.Engine,theme.Font,"ru",() => null);
+        layouts.Add("confirmation", [
+            new("box","panel","","",380,270,520,180,16),
+            new("title","text","","Подтвердите выход",400,290,480,32,21),
+            new("question","text","","Выйти из игры?",400,334,480,32,16),
+            new("yes","button","yes","Да",740,382,60,36,16),
+            new("no","button","no","Нет",808,382,60,36,16)
+        ]);
+        var tape = new List<(string Request,RuntimeSnapshot Game,RuntimeSnapshot Preview)>();
+        var frames = new List<string>();
+        var actions = new List<string>();
+        var area = new PresentationArea("ru",1280,720);
+        var idle = new RuntimeSnapshot(new("KNE",1280,720,"#21162F"),StorySnapshot.Empty,SceneSnapshot.Empty);
+        long resize = 0;
+        var original = theme;
+        var captures = new List<string>();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            theme = original;
+            void BindSettings() => resources = resources with
+            {
+                Screens = resources.Screens.SetItem("settings",
+                    scripted.Build("settings",layouts["settings"],theme,modal:false))
+            };
+            BindSettings();
+            bool slotExists = false;
+            bool live = pass == 0;
+            int cursor = 0, number = 0;
+            long generation = 0, scene = 0, version = 0;
+            void Begin()
+            {
+                generation = player.BeginPlayback(typography.Engine,dialogue:ui);
+                scene = preview.BeginPlayback(typography.Engine,dialogue:other);
+                version = 0;
+            }
+            void Record(string point, SurfaceHost target)
+            {
+                Pump();
+                var window = Window(target);
+                var frame = window.Last!;
+                string signature = point + Signature(frame);
+                if (live)
+                {
+                    frames.Add(signature);
+                    captures.Add(point);
+                    WritePng(folder,point,window.Pixels!,frame.Width,frame.Height);
+                }
+                else
+                {
+                    CheckProbe(frames[number] == signature,"command replay " + point);
+                    using var png = SkiaSharp.SKBitmap.Decode(Path.Combine(folder,point+".png"));
+                    using var bgra = png.Copy(SkiaSharp.SKColorType.Bgra8888);
+                    try { RequirePixels(bgra.Bytes,window.Pixels!); }
+                    catch (InvalidDataException ex)
+                    {
+                        WritePng(folder,point+"-repeat",window.Pixels!,frame.Width,frame.Height);
+                        throw new InvalidDataException("Pixel replay " + point,ex);
+                    }
+                }
+                number++;
+            }
+            void Paint(string name)
+            {
+                CheckProbe(player.Paint(theme,resources),"paint " + name);
+                // A pointer over the player must not wake the idle draft.
+                Record(name,player);
+                if (name is not ("hint" or "resumed" or "from-history"))
+                {
+                    CheckProbe(preview.Paint(theme,resources),"preview " + name);
+                    Record(name+"-small",preview);
+                }
+                if (stream.Current!.Snapshot.Visuals.OverlayScreen == "settings")
+                {
+                    var layers = Window(player).Last!.Commands.Select(c => c.Layer).ToList();
+                    var layer = stream.Current.Snapshot.Visuals.ScreenLayer;
+                    int screen = layers.IndexOf(layer + ":settings"), line = layers.IndexOf("dialogue");
+                    CheckProbe(screen >= 0 && line >= 0 && (screen < line) == (layer == "main"),"screen order");
+                }
+            }
+            void Footer(int index)
+            {
+                requested = null;
+                var frame = player.Dialogue!.Value;
+                var node = ui.Frame!.Value.Nodes.Single(n => n.Key == $"footer-{index}");
+                var box = frame.Projection.Pixels(UiDrawing.RectOf(node.Visible));
+                var x = box.X + box.Width/2;
+                var y = box.Y + box.Height/2;
+                CheckProbe(ui.Press(frame,x,y) && ui.ReleaseCommand(frame,x,y) == null &&
+                    requested == index && ui.ReleaseCommand(frame,x,y) == null,"footer " + index);
+            }
+            string Page(string key,string action,string point)
+            {
+                var state = stream.Current!.Snapshot;
+                var items = layouts[key].Select(item => item.Type switch
+                {
+                    "history_list" => item with { Text = string.Join("\n",state.DialogueJournal?.Entries
+                        .Select(line => line.Text) ?? []) },
+                    "save_list" => item with { Text = slotExists ? "play" : "" },
+                    "button" when item.Action is "load_slot" or "delete_slot" => item with { Enabled = slotExists },
+                    "save_name" => item with { Text = "play" },
+                    _ => item
+                }).ToArray();
+                var focus = key switch
+                {
+                    "main_menu" => "start", "pause" => "resume", "saves" => "save_slot",
+                    "confirmation" => "no", _ => "back"
+                };
+                var commands = page.Build(key,items,theme,focus);
+                var independent = preview.Dialogue;
+                var modal = resources with { Modal = commands };
+                CheckProbe(player.Paint(theme,modal) && player.Dialogue == null,"modal lease");
+                Record(point,player);
+                if (point is "opening" or "pause" or "settings" or "cancel-exit" or "history" or "load")
+                {
+                    // A replay at a new extent retains just the overlay. Neither the old
+                    // projection nor the underlying dialogue may handle this click.
+                    var previous = Window(player).Last!;
+                    CheckProbe(player.Resize(++resize,Window(player).Resize(938,664),theme,modal),"shrink page");
+                    CheckProbe(player.Dialogue == null && page.Click(previous,640,360) == null,"old page");
+                    Record(point+"-small",player);
+                    CheckProbe(player.Resize(++resize,Window(player).Resize(1898,1024),theme,modal),"restore page");
+                }
+                var frame = Window(player).Last!;
+                page.Accept(frame,commands);
+                CheckProbe(preview.Dialogue == independent,"modal leaked into preview");
+                var target = items.Single(i => i.Action == action);
+                var node = page.Frame.Nodes.Single(n => n.Key == target.Id);
+                var bounds = frame.Projection.Pixels(UiDrawing.RectOf(node.Visible));
+                var x = bounds.X + bounds.Width/2;
+                var y = bounds.Y + bounds.Height/2;
+                CheckProbe(page.Focus == page.Frame.Nodes.Single(n => n.Key == items.Single(i => i.Action == focus).Id).Id && page.Click(frame,-1,-1) == null,"modal focus " + action);
+                string clicked = page.Click(frame,x,y) ?? throw new InvalidOperationException("Click " + action);
+                CheckProbe(clicked == action && page.Click(frame,x,y) == null,"modal command " + action);
+                return clicked;
+            }
+            void Turn(string request,string point)
+            {
+                if (request is "load_slot" or "rollback" or "start") Begin();
+                version++;
+                var current = stream.ConfirmAsync(generation,version,area,_ =>
+                {
+                    if (live)
+                    {
+                        protocol.WriteLine(request);
+                        var reply = JsonSerializer.Deserialize<JsonElement>(Read());
+                        tape.Add((request,reply.GetProperty("player").Deserialize<RuntimeSnapshot>()!,
+                            reply.GetProperty("preview").Deserialize<RuntimeSnapshot>()!));
+                        actions.Add(request.StartsWith("submit ",StringComparison.Ordinal) ? "submit" : request);
+                    }
+                    CheckProbe(tape[cursor].Request == request,"input divergence " + point);
+                    return Task.FromResult(tape[cursor].Game);
+                }).GetAwaiter().GetResult()!.Value;
+                var retry = stream.ConfirmAsync(generation,version,area,_ => throw new InvalidOperationException("Repeated turn"))
+                    .GetAwaiter().GetResult()!.Value;
+                CheckProbe(retry.Effects == PresentationEffects.None && ReferenceEquals(retry.State,current.State),"effects");
+                local.ConfirmAsync(scene,version,area,_ => Task.FromResult(tape[cursor].Preview)).GetAwaiter().GetResult();
+                if (request == "save_slot") slotExists = true;
+                var canRewind = current.State.Snapshot.Story.Text == "Вторая реплика";
+                if (theme.Footer[0].Enabled != canRewind || theme.Footer[4].Enabled != slotExists)
+                    theme = theme with { Footer = theme.Footer.SetItem(0,theme.Footer[0] with { Enabled = canRewind })
+                        .SetItem(4,theme.Footer[4] with { Enabled = slotExists }) };
+                cursor++;
+                if (!current.State.ReturnToMenu) Paint(point);
+            }
+            string Submit()
+            {
+                var a = ui.Submit(player.Dialogue!.Value)!;
+                var b = other.Submit(preview.Dialogue!.Value);
+                CheckProbe(a != null && a == b && ui.Submit(player.Dialogue.Value) == null,"submit once");
+                return "submit " + JsonSerializer.Serialize(a!.Text);
+            }
+            void Type(string value) => CheckProbe(ui.Insert(player.Dialogue!.Value,value) &&
+                other.Insert(preview.Dialogue!.Value,value),"focused input");
+
+            Begin();
+            stream.ConfirmAsync(generation,++version,area,_ => Task.FromResult(idle)).GetAwaiter().GetResult();
+            Turn(Page("main_menu","start","opening"),"line");
+            Turn("advance","choice");
+            var options = stream.Current!.Answers;
+            CheckProbe(options.Length == 3 && options[0].Option.Text == "" && !options[1].Option.IsEnabled &&
+                options[1].Option.Hint == "Нужен ключ","locked choice");
+            var blocked = player.Dialogue!.Value;
+            var locked = blocked.Projection.Pixels(UiDrawing.RectOf(ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-2").Visible));
+            CheckProbe(ui.Hover(blocked,locked.X+10,locked.Y+10),"hover locked choice");
+            Paint("hint");
+            var withHint = player.Dialogue!.Value;
+            CheckProbe(ui.Frame!.Value.Nodes.Any(n => n.Key == "hint") &&
+                !ui.Press(withHint,locked.X+10,locked.Y+10),"disabled answer");
+            Turn("tick 2","timer");
+            CheckProbe(stream.Current.Snapshot.Story.ChoiceTimer!.RemainingSeconds == 8,"timer");
+            var choice = ClickAnswer(player,ui,3);
+            CheckProbe(choice == ClickAnswer(preview,other,3),"preview selection");
+            Turn($"choose {choice.Option}","field");
+            Type("x1");
+            Turn(Submit(),"invalid");
+            CheckProbe(stream.Current.Snapshot.Story.InputFeedback == "Проверьте код" &&
+                ui.Submit(player.Dialogue!.Value,escape:true) == null,"validation and Esc");
+            Type("2345");
+            Paint("masked");
+            CheckProbe(!Signature(Window(player).Last!).Contains("12-34",StringComparison.Ordinal),"password");
+            Turn(Submit(),"accepted");
+            CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","input result");
+            Footer(5);
+            Page("pause","settings","pause");
+            if (Page("settings","animation","settings") == "animation")
+            {
+                theme = theme with { Animate = !theme.Animate };
+                BindSettings();
+            }
+            Page("settings","back","changed");
+            Page("pause","exit","exit");
+            Page("confirmation","no","cancel-exit");
+            Page("pause","resume","resume");
+            Paint("resumed");
+            Footer(1);
+            Page("history","back","history");
+            Paint("from-history");
+            Footer(5);
+            Page("pause","saves","browser");
+            Turn(Page("saves","save_slot","save"),"saved");
+            Turn("advance","next");
+            Footer(0);
+            Turn("rollback","back");
+            CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","rollback");
+            Turn("advance","again");
+            Footer(4);
+            Turn(Page("saves","load_slot","load"),"loaded");
+            CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","restored");
+            Turn("advance","after-load");
+            Turn("advance","end");
+            CheckProbe(stream.Current.ReturnToMenu,"menu action");
+            var start = Page("main_menu","start","returned");
+            CheckProbe(Window(player).Last!.Commands.All(c => c.Layer == "shell:main_menu"),"old scene left behind");
+            Turn(start,"restart");
+            Turn("advance","timeout-choice");
+            var old = player.Dialogue!.Value;
+            var last = old.Projection.Pixels(UiDrawing.RectOf(ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3").Visible));
+            CheckProbe(ui.Press(old,last.X+12,last.Y+12),"press before timeout");
+            Turn("tick 10","expired");
+            CheckProbe(ui.Release(old,last.X+12,last.Y+12) == null,"late release");
+            CheckProbe(!ui.Press(old,1,1) && stream.Current.Snapshot.Story.Text == "Таймер","timer wins");
+            if (live) protocol.WriteLine("finish");
+            CheckProbe(cursor == tape.Count && number == frames.Count,"incomplete control replay");
+        }
+        preview.Dispose();
+        player.Dispose();
+        CheckProbe(log.Balanced && faults.Count == 0,"control leaks");
+        File.WriteAllText(Path.Combine(folder,"controls.json"),JsonSerializer.Serialize(new
+        {
+            actions,captures,frames = frames.Count, replay = true,log.Balanced,
+            player = player.Attempts.Select(a => new { Api = a.Api.ToString(), a.Stage }),
+            preview = preview.Attempts.Select(a => new { Api = a.Api.ToString(), a.Stage })
+        }));
+    }
+}

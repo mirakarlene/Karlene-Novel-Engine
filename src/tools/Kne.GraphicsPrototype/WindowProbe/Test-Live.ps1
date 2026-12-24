@@ -46,6 +46,19 @@ foreach ($mode in 'vk','gl','auto','reserve') {
     if ($Observe -and @($gpu.repairs | Where-Object { !$_.visibleMs -or $_.visibleMs -le $_.attachMs }).Count) {
         throw "$mode missing visible replay"
     }
+    $client = Get-Content "$root/ui-$mode/transport.json" -Raw | ConvertFrom-Json
+    $controls = Get-Content "$root/ui-$mode/controls.json" -Raw | ConvertFrom-Json
+    $actions = 'start|advance|tick 2|choose 3|submit|submit|save_slot|advance|rollback|advance|load_slot|advance|advance|start|advance|tick 10'
+    if ($client.commands -ne 16 -or $client.workerCount -ne 2 -or !$client.workerExited -or !$client.clientExited -or
+        $client.preview -ne 'local' -or ($controls.actions -join '|') -ne $actions -or !$controls.replay -or
+        !$controls.Balanced -or $controls.frames -ne 53 -or ($controls.captures | Sort-Object -Unique).Count -ne 53) {
+        throw "$mode incomplete UI session"
+    }
+    foreach ($role in 'player','preview') {
+        $route = ($controls.$role | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
+        $wanted = switch ($mode) { 'vk' { 'V' } 'gl' { 'O' } 'auto' { 'V' } 'reserve' { 'VO' } }
+        if ($route -ne $wanted) { throw "$mode unexpected UI route $role $route" }
+    }
     "$mode passed"
 }
 
