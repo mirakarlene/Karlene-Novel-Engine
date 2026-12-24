@@ -15,6 +15,33 @@ public sealed class PersistenceTests
         new StoryFrame("dialogue", "Mira", "line", []), JsonSerializer.SerializeToElement(new { }));
 
     [Fact]
+    public async Task PreviewFollowsOnlyTheCommittedSlot()
+    {
+        using var copy = new CompatibilityProject("B");
+        var host = new GameSaveStore(copy.Root);
+        var slots = new SlotStore<GameCheckpoint>(copy.Root,host.DirectoryPath,GameSaveStore.Codec);
+        var point = Point(copy.Root);
+        // The store checks the signature and dimensions. Full image decoding
+        // belongs to the graphics client and is exercised on both backends.
+        byte[] header = [137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,1,64,0,0,0,180];
+        Assert.Throws<InvalidDataException>(() => { _ = slots.SaveWithPreviewAsync("slot",point,[1]); });
+        await slots.SaveWithPreviewAsync("slot",point,header);
+        Assert.Equal(header,await slots.ReadPreviewAsync("slot"));
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => slots.SaveAsync("slot",point,cancelled.Token));
+        Assert.Equal(header,await slots.ReadPreviewAsync("slot"));
+        await slots.SaveAsync("slot",point);
+        Assert.Null(await slots.ReadPreviewAsync("slot"));
+        await slots.SaveWithPreviewAsync("slot",point,header);
+        slots.Delete("slot");
+        Assert.False(File.Exists(slots.SlotPath("slot")+".kne-preview.png"));
+        await slots.SaveWithPreviewAsync("slot",point,header);
+        Assert.Equal(1,await slots.DeleteAllProgressAsync());
+        Assert.False(File.Exists(slots.SlotPath("slot")+".kne-preview.png"));
+    }
+
+    [Fact]
     public async Task HostAndPortableCodecRoundTripTheSameV1Slot()
     {
         using var copy = new CompatibilityProject("B");

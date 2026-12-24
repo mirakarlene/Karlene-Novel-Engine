@@ -20,6 +20,26 @@ public sealed class LidaraTests : IDisposable
     }
 
     [Fact]
+    public async Task ReplacedSessionAndRewrittenSlotDiscardLateImages()
+    {
+        using var browser = new SlotPreviewRequests<string>();
+        var late = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = browser.Start("same",_ => late.Task);
+        browser.Reset();
+        var old = browser.Start("same",_ => Task.FromResult<string?>("old"));
+        var latest = browser.Start("same",_ => Task.FromResult<string?>("new"));
+        late.SetResult("different project");
+        await Task.WhenAll(first,old,latest);
+        Assert.Null(browser.Take("same",first));
+        Assert.Null(browser.Take("same",old));
+        Assert.Null(browser.Take("other",latest));
+        Assert.Equal("new",browser.Take("same",latest));
+        Assert.Null(browser.Take("same",latest));
+        var corrupt = browser.Start("bad",_ => throw new InvalidDataException());
+        Assert.Null(await corrupt);
+    }
+
+    [Fact]
     public void TranslationKeepsClipAssetAndCancellationOnTheHostSide()
     {
         var drawing = new UiDrawing(new Fonts(), "Segoe UI", "ru");

@@ -46,6 +46,7 @@ internal static partial class PresentationTransport
               if n == 1 then d(nil,'Таймер') return end
               text_input([=[{{field}}]=])
               persistent_set('ui_session',true)
+              for i=1,10 do d(nil,'Запись журнала ' .. i) end
               show_screen('settings',0.4,'main')
               d(nil,'Выбор ' .. n)
               show_screen('settings',0.4,'overlay')
@@ -101,6 +102,7 @@ internal static partial class PresentationTransport
                 await using var scene = new LuaRuntime(local,_ => { },interactive:true,preview:true,pluginsEnabled:false).AsRuntimeSession();
                 (SessionCheckpoint Player, SessionCheckpoint Preview)? back = null;
                 SessionCheckpoint? saved = null;
+                string? slotName = null;
                 while (count < 32)
                 {
                     string? line = await commands.ReadLineAsync(token);
@@ -112,10 +114,22 @@ internal static partial class PresentationTransport
                         return;
                     }
                     count++;
+                    object? listing = null;
+                    if (line is "save_slot" or "load_slot")
+                    {
+                        string slot = await commands.ReadLineAsync(token) ?? throw new EndOfStreamException();
+                        Assert.Equal("Переход",slot);
+                        slotName = slot;
+                    }
                     if (line == "save_slot")
                     {
                         Assert.Equal(1, ++writes);
-                        await slots.SaveAsync("play",await player.GetCheckpointAsync(token),token);
+                        var bytes = Convert.FromBase64String(await commands.ReadLineAsync(token) ?? throw new EndOfStreamException());
+                        await slots.SaveWithPreviewAsync(slotName!,await player.GetCheckpointAsync(token),bytes,token);
+                        var row = Assert.Single(await slots.ListAsync(token),s => s.Slot == slotName);
+                        var thumbnail = await slots.ReadPreviewAsync(row.Slot,token);
+                        Assert.Equal(bytes,thumbnail);
+                        listing = new { row.Slot,row.Preview,row.Damaged,thumbnail };
                         saved = await scene.GetCheckpointAsync(token);
                     }
                     else if (line == "load_slot" || line == "rollback")
@@ -123,7 +137,7 @@ internal static partial class PresentationTransport
                         if (line == "load_slot")
                         {
                             Assert.Equal(1, ++loads);
-                            await player.RestoreAsync(await slots.LoadAsync("play",token),token);
+                            await player.RestoreAsync(await slots.LoadAsync(slotName!,token),token);
                             await scene.RestoreAsync(saved!,token);
                         }
                         else
@@ -168,7 +182,7 @@ internal static partial class PresentationTransport
                             ? s.Story with { Input = input with { ExpectedValue = "", Pattern = "" } }
                             : s.Story
                     };
-                    await replies.WriteLineAsync(JsonSerializer.Serialize(new { player=Public(a),preview=Public(b) }).AsMemory(),token);
+                    await replies.WriteLineAsync(JsonSerializer.Serialize(new { player=Public(a),preview=Public(b),listing }).AsMemory(),token);
                     if (a.Story.Completed)
                     {
                         Assert.Equal(0,attempt);

@@ -75,7 +75,55 @@ public sealed class SlotStore<T> where T : class
     }
 
     /// <summary>Deletes only the selected validated slot.</summary>
-    public void Delete(string slot) => File.Delete(SlotPath(slot));
+    public void Delete(string slot)
+    {
+        string path = SlotPath(slot);
+        File.Delete(path);
+        RemovePreview(path);
+    }
+
+    private static string Sidecar(string path) => path + ".kne-preview.png";
+    private const int PreviewLimit = 512 * 1024;
+
+    private static bool PreviewHeader(ReadOnlySpan<byte> data) =>
+        data.Length >= 24 && data.Length <= PreviewLimit &&
+        data[..24].SequenceEqual(new byte[] { 137,80,78,71,13,10,26,10, 0,0,0,13,73,72,68,82, 0,0,1,64,0,0,0,180 });
+
+    // A missing, locked or corrupt optional image never prevents loading a
+    // checkpoint. Bound both the compressed size and the dimensions before decode.
+    public async Task<byte[]?> ReadPreviewAsync(string slot, CancellationToken token = default)
+    {
+        var path = SlotPath(slot);
+        token.ThrowIfCancellationRequested();
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var image = Sidecar(path);
+            PathSafety.RejectLinks(image);
+            await using var stream = new FileStream(image, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+                4096,FileOptions.Asynchronous | FileOptions.SequentialScan);
+            if (stream.Length is < 24 or > PreviewLimit) return null;
+            byte[] data = new byte[stream.Length];
+            await stream.ReadExactlyAsync(data,token).ConfigureAwait(false);
+            return PreviewHeader(data) ? data : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return null; }
+    }
+
+    private static void RemovePreview(string slotPath)
+    {
+        var path = Sidecar(slotPath);
+        try
+        {
+            if (!File.Exists(path)) return;
+            PathSafety.RejectLinks(path);
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // Failure to remove a cache entry cannot undo a committed deletion.
+        }
+    }
 
     /// <summary>Deletes recognized checkpoints belonging to this project, preserving preferences and unrelated files.</summary>
     public async Task<int> DeleteAllProgressAsync(CancellationToken token = default)
@@ -96,13 +144,22 @@ public sealed class SlotStore<T> where T : class
             catch (Exception error) when (error is InvalidDataException or ArgumentException or IOException or JsonException) { }
         }
         token.ThrowIfCancellationRequested();
-        foreach (string target in targets) { PathSafety.RejectLinks(target); File.Delete(target); }
+        foreach (string target in targets) { PathSafety.RejectLinks(target); File.Delete(target); RemovePreview(target); }
         if (targets.Count > 0)
             await File.WriteAllTextAsync(ResetMarker, "Progress was reset; do not restore legacy slots automatically.").ConfigureAwait(false);
         return targets.Count;
     }
 
-    public async Task SaveAsync(string slot, T checkpoint, CancellationToken token = default)
+    public Task SaveAsync(string slot, T checkpoint, CancellationToken token = default) =>
+        SaveCoreAsync(slot,checkpoint,null,token);
+
+    public Task SaveWithPreviewAsync(string slot, T checkpoint, byte[] png, CancellationToken token = default)
+    {
+        if (!PreviewHeader(png)) throw new InvalidDataException("Expected a 320×180 PNG slot preview.");
+        return SaveCoreAsync(slot,checkpoint,png,token);
+    }
+
+    private async Task SaveCoreAsync(string slot, T checkpoint, byte[]? png, CancellationToken token)
     {
         // Preserve the v1 error order for invalid rollback data, slot names and size.
         codec.ValidateRollback(checkpoint);
@@ -115,18 +172,40 @@ public sealed class SlotStore<T> where T : class
         string temporary = Path.Combine(DirectoryPath, Guid.NewGuid().ToString("N") + ".tmp");
         var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
             bufferSize: 1, FileOptions.Asynchronous);
+        string thumbnail = temporary + ".png";
+        bool staged = false;
         bool committed = false;
         try
         {
             await using (stream.ConfigureAwait(false))
                 await stream.WriteAsync(bytes, token).ConfigureAwait(false);
+            if (png != null)
+            {
+                PathSafety.RejectLinks(Sidecar(target));
+                await using var output = new FileStream(thumbnail,FileMode.CreateNew,FileAccess.Write,FileShare.None,
+                    4096,FileOptions.Asynchronous);
+                staged = true;
+                await output.WriteAsync(png,token).ConfigureAwait(false);
+            }
             token.ThrowIfCancellationRequested();
             // The same-directory replacement is the commit point. Never truncate the
             // previous slot if writing the temporary file fails or is cancelled.
             File.Move(temporary, target, true);
             committed = true;
+            // Do not observe cancellation between the JSON commit and its
+            // optional image. The original slot format stays unchanged.
+            if (staged)
+            {
+                try { File.Move(thumbnail,Sidecar(target),true); staged = false; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { RemovePreview(target); }
+            }
+            else RemovePreview(target);
         }
-        finally { if (!committed) File.Delete(temporary); }
+        finally
+        {
+            if (!committed) File.Delete(temporary);
+            if (staged) File.Delete(thumbnail);
+        }
     }
 
     public async Task<T> LoadAsync(string slot, CancellationToken token = default)

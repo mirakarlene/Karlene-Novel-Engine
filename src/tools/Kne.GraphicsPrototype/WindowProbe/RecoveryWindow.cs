@@ -106,6 +106,9 @@ internal sealed class RecoveryWindow : IFrameOutput
         if (!diagnostic) { gpu!.Capture = null; Pixels = null; }
     }
 
+    internal void UpdateImages(IReadOnlyDictionary<Asset,Pixels> images) =>
+        gpu!.Replace(KNE.Graphics.Backends.DeviceResources.Describe(images),images,default);
+
     internal void CheckCompilation(EffectKernel kernel)
     {
         try

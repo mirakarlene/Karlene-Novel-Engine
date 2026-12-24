@@ -12,9 +12,15 @@ namespace Kne.GraphicsPrototype.Adapter;
 // The host resolves language and project defaults. Only immutable geometry,
 // captions and action identifiers cross into the portable window.
 public sealed record PageItem(string Id, string Type, string Action, string Text, double X, double Y,
-    double Width, double Height, double FontSize, double Opacity = 1, bool Enabled = true);
+    double Width, double Height, double FontSize, double Opacity = 1, bool Enabled = true)
+{
+    public double? Value { get; init; }
+    public IReadOnlyList<PageSlot> Slots { get; init; } = [];
+}
 
-public sealed class LidaraPage : IDisposable
+public sealed record PageSlot(string Name,string Preview,bool Damaged,Asset? Thumbnail = null);
+
+public sealed partial class LidaraPage : IDisposable
 {
     private sealed class Element : UiComponent<UiVisual>
     {
@@ -47,6 +53,14 @@ public sealed class LidaraPage : IDisposable
         accepted = null;
         pending = default;
         verbs.Clear();
+        if (screen != name)
+        {
+            editor = null;
+            first = 0;
+            screen = name;
+        }
+        sliders.Clear();
+        images.Clear();
         var children = new List<UiElement>();
         var styles = new Dictionary<string,UiInk>();
         var actions = new Dictionary<string,string>();
@@ -55,13 +69,18 @@ public sealed class LidaraPage : IDisposable
             if (item.Type is not ("panel" or "button" or "text" or "toggle" or "slider" or
                 "history_list" or "save_list" or "save_name"))
                 throw new NotSupportedException($"Unsupported portable control: {item.Type} ({item.Id})");
-            bool button = item.Type is "button" or "toggle" or "slider";
+            if (item.Type is "history_list" or "save_list" or "save_name" or "slider")
+            {
+                AddControl(item,theme,children,actions);
+                continue;
+            }
+            bool button = item.Type is "button" or "toggle";
             bool panel = item.Type == "panel";
             var size = new UiLayout(Width: item.Width, Height: item.Height);
             uint? fill = panel ? theme.Panel : button ? theme.Button :
                 item.Type == "text" ? null : 0x66000000;
             bool toggle = item.Type == "toggle";
-            bool selected = toggle && item.Action == "animation" && theme.Animate;
+            bool selected = toggle && (item.Value is double check ? check > 0 : item.Action == "animation" && theme.Animate);
             var value = toggle ? (selected ? "[x]  " : "[ ]  ") + item.Text : item.Text;
             UiText? caption = panel ? null : new UiText(value,item.FontSize,theme.Foreground, Wrap: true);
             var role = panel ? "group" : toggle ? "checkbox" : button ? "button" : "text";
@@ -83,7 +102,7 @@ public sealed class LidaraPage : IDisposable
                 if (action == focus) root.Input.Focus(node.Id);
             }
         root.TryPresent();
-        var result = drawing.Translate("shell:" + name,n => styles.GetValueOrDefault(n.Key));
+        var result = drawing.Translate("shell:" + name,n => styles.GetValueOrDefault(n.Key),key => images[key]);
         if (modal) pending = result;
         return result;
     }
@@ -104,8 +123,13 @@ public sealed class LidaraPage : IDisposable
         if (!ReferenceEquals(frame,accepted) || !ReferenceEquals(displayed(),frame)) return null;
         var pt = frame.Projection.Logical(x,y);
         invoked = null;
+        if (Adjust(frame,x,y)) return invoked;
         if (!root.Input.Press(pt.X,pt.Y) || !root.Input.Release(pt.X,pt.Y)) return null;
-        if (invoked != null) accepted = null;
+        if (invoked != null)
+        {
+            if (invoked.StartsWith("slot:",StringComparison.Ordinal)) editor = new(invoked[5..],singleLine:true);
+            accepted = null;
+        }
         return invoked;
     }
 

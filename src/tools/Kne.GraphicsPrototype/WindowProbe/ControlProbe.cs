@@ -33,6 +33,7 @@ internal static unsafe partial class SceneProbe
             catch { host.Dispose(); throw; }
         }
 
+        using var previews = new SlotPreviewRequests<Pixels>();
         using var player = Open(stream,1898,1024);
         using var preview = Open(local,938,664);
         using var ui = new LidaraDialogue(() => player.Dialogue);
@@ -57,6 +58,7 @@ internal static unsafe partial class SceneProbe
         var actions = new List<string>();
         var area = new PresentationArea("ru",1280,720);
         var idle = new RuntimeSnapshot(new("KNE",1280,720,"#21162F"),StorySnapshot.Empty,SceneSnapshot.Empty);
+        JsonElement listing = default;
         long resize = 0;
         var original = theme;
         var captures = new List<string>();
@@ -70,11 +72,15 @@ internal static unsafe partial class SceneProbe
             };
             BindSettings();
             bool slotExists = false;
+            PageSlot[] rows = [];
+            byte[]? screenshot = null;
+            var preferences = new Dictionary<string,double> { ["music_volume"]=.8,["sound_volume"]=.8,["text_speed"]=0 };
             bool live = pass == 0;
             int cursor = 0, number = 0;
             long generation = 0, scene = 0, version = 0;
             void Begin()
             {
+                previews.Reset();
                 generation = player.BeginPlayback(typography.Engine,dialogue:ui);
                 scene = preview.BeginPlayback(typography.Engine,dialogue:other);
                 version = 0;
@@ -141,9 +147,10 @@ internal static unsafe partial class SceneProbe
                 {
                     "history_list" => item with { Text = string.Join("\n",state.DialogueJournal?.Entries
                         .Select(line => line.Text) ?? []) },
-                    "save_list" => item with { Text = slotExists ? "play" : "" },
+                    "save_list" => item with { Slots = rows },
+                    "slider" => item with { Value=preferences[item.Action] },
                     "button" when item.Action is "load_slot" or "delete_slot" => item with { Enabled = slotExists },
-                    "save_name" => item with { Text = "play" },
+                    "save_name" => item with { Text = "" },
                     _ => item
                 }).ToArray();
                 var focus = key switch
@@ -169,6 +176,28 @@ internal static unsafe partial class SceneProbe
                 var frame = Window(player).Last!;
                 page.Accept(frame,commands);
                 CheckProbe(preview.Dialogue == independent,"modal leaked into preview");
+                if (point == "history")
+                {
+                    var history = items.Single(i => i.Type == "history_list");
+                    var r = frame.Projection.Pixels(new(history.X,history.Y,history.Width,history.Height));
+                    CheckProbe(page.Scroll(frame,r.X+20,r.Y+20,2) && page.FirstRow == 2,"journal scroll");
+                    return Page(key,action,"scrolled");
+                }
+                if (point == "empty-slot")
+                {
+                    var editor = items.Single(i => i.Type == "save_name");
+                    var r = frame.Projection.Pixels(new(editor.X,editor.Y,editor.Width,editor.Height));
+                    page.Click(frame,r.X+20,r.Y+20);
+                    CheckProbe(page.EditSlot(frame,"Переход"),"slot input");
+                    return Page(key,action,"save");
+                }
+                if (point == "select-slot")
+                {
+                    var entry = page.Frame.Nodes.Single(n => n.Key.EndsWith("/0",StringComparison.Ordinal));
+                    var r = frame.Projection.Pixels(UiDrawing.RectOf(entry.Visible));
+                    CheckProbe(page.Click(frame,r.X+20,r.Y+20) == "slot:Переход","select saved slot");
+                    return Page(key,action,"load");
+                }
                 var target = items.Single(i => i.Action == action);
                 var node = page.Frame.Nodes.Single(n => n.Key == target.Id);
                 var bounds = frame.Projection.Pixels(UiDrawing.RectOf(node.Visible));
@@ -177,6 +206,11 @@ internal static unsafe partial class SceneProbe
                 CheckProbe(page.Focus == page.Frame.Nodes.Single(n => n.Key == items.Single(i => i.Action == focus).Id).Id && page.Click(frame,-1,-1) == null,"modal focus " + action);
                 string clicked = page.Click(frame,x,y) ?? throw new InvalidOperationException("Click " + action);
                 CheckProbe(clicked == action && page.Click(frame,x,y) == null,"modal command " + action);
+                if (target.Type == "slider")
+                {
+                    CheckProbe(Math.Abs(page.SliderValue-.5)<.001,"slider position");
+                    preferences[action] = page.SliderValue;
+                }
                 return clicked;
             }
             void Turn(string request,string point)
@@ -188,7 +222,10 @@ internal static unsafe partial class SceneProbe
                     if (live)
                     {
                         protocol.WriteLine(request);
+                        if (request is "load_slot" or "save_slot") protocol.WriteLine(page.SlotName);
+                        if (request == "save_slot") protocol.WriteLine(Convert.ToBase64String(screenshot!));
                         var reply = JsonSerializer.Deserialize<JsonElement>(Read());
+                        if (request == "save_slot") listing = reply.GetProperty("listing");
                         tape.Add((request,reply.GetProperty("player").Deserialize<RuntimeSnapshot>()!,
                             reply.GetProperty("preview").Deserialize<RuntimeSnapshot>()!));
                         actions.Add(request.StartsWith("submit ",StringComparison.Ordinal) ? "submit" : request);
@@ -200,7 +237,23 @@ internal static unsafe partial class SceneProbe
                     .GetAwaiter().GetResult()!.Value;
                 CheckProbe(retry.Effects == PresentationEffects.None && ReferenceEquals(retry.State,current.State),"effects");
                 local.ConfirmAsync(scene,version,area,_ => Task.FromResult(tape[cursor].Preview)).GetAwaiter().GetResult();
-                if (request == "save_slot") slotExists = true;
+                if (request == "save_slot")
+                {
+                    var name = listing.GetProperty("Slot").GetString()!;
+                    var key = new Asset("slot-preview",resources.Revision,resources.Project);
+                    if (live)
+                    {
+                        var bytes = listing.GetProperty("thumbnail").GetBytesFromBase64();
+                        var read = previews.Start(name,_ => Task.FromResult<Pixels?>(DecodeSlot(bytes)));
+                        read.GetAwaiter().GetResult();
+                        assets.Add(key,previews.Take(name,read) ?? throw new InvalidDataException("Stale thumbnail"));
+                        Window(player).UpdateImages(assets);
+                    }
+                    rows = [new(name,listing.GetProperty("Preview").GetString()!,
+                        listing.GetProperty("Damaged").GetBoolean(),key)];
+                    resources = resources with { Images=resources.Images.SetItem(key.Id,new(key.Id,320,180)) };
+                    slotExists = true;
+                }
                 var canRewind = current.State.Snapshot.Story.Text == "Вторая реплика";
                 if (theme.Footer[0].Enabled != canRewind || theme.Footer[4].Enabled != slotExists)
                     theme = theme with { Footer = theme.Footer.SetItem(0,theme.Footer[0] with { Enabled = canRewind })
@@ -273,7 +326,10 @@ internal static unsafe partial class SceneProbe
             Type("2345");
             Paint("masked");
             CheckProbe(!Signature(Window(player).Last!).Contains("12-34",StringComparison.Ordinal),"password");
-            Turn(Submit(),"accepted");
+            Turn(Submit(),"journal-1");
+            for (int i=2;i<=10;i++) Turn("advance","journal-"+i);
+            Turn("advance","accepted");
+            if (live) screenshot = CaptureSlot(Window(player));
             CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","input result");
             Footer(5);
             Page("pause","settings","pause");
@@ -282,7 +338,10 @@ internal static unsafe partial class SceneProbe
                 theme = theme with { Animate = !theme.Animate };
                 BindSettings();
             }
-            Page("settings","back","changed");
+            Page("settings","music_volume","changed");
+            Page("settings","sound_volume","music");
+            Page("settings","text_speed","sound");
+            Page("settings","back","speed");
             Page("pause","exit","exit");
             Page("confirmation","no","cancel-exit");
             Page("pause","resume","resume");
@@ -292,14 +351,14 @@ internal static unsafe partial class SceneProbe
             Paint("from-history");
             Footer(5);
             Page("pause","saves","browser");
-            Turn(Page("saves","save_slot","save"),"saved");
+            Turn(Page("saves","save_slot","empty-slot"),"saved");
             Turn("advance","next");
             Footer(0);
             Turn("rollback","back");
             CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","rollback");
             Turn("advance","again");
             Footer(4);
-            Turn(Page("saves","load_slot","load"),"loaded");
+            Turn(Page("saves","load_slot","select-slot"),"loaded");
             CheckProbe(stream.Current.Snapshot.Story.Text == "Выбор 3","restored");
             Turn("advance","after-load");
             Turn("advance","end");
