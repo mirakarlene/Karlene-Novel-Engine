@@ -241,6 +241,16 @@ try {
         Set-Location $winApp
         dotnet Probe.dll
         Set-Location "$work/controls-app"
+        # The source and NuGet caches have already been moved away. Start
+        # each sample in its own process, preserving the first launch too.
+        $controls.starts = @(foreach ($i in 1..5) {
+            $start=[Diagnostics.Stopwatch]::GetTimestamp()
+            $sampleData=dotnet Controls.dll --measure-ready | ConvertFrom-Json
+            if ($sampleData.ready -le $start -or $sampleData.WorkingSet64 -le 0) { throw 'Missing readiness data' }
+            [ordered]@{ run=$i; ms=($sampleData.ready-$start)*1000.0/[Diagnostics.Stopwatch]::Frequency
+                workingSet=$sampleData.WorkingSet64; privateBytes=$sampleData.PrivateMemorySize64
+                handles=$sampleData.HandleCount }
+        })
         dotnet Controls.dll --check
     }
     Set-Location $skiaApp

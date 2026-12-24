@@ -26,7 +26,9 @@ function Publish-ControlsSample($tree,$work,$feed,$skiaApp,$expected) {
     $package="$feed/Lidara.UI.Controls.0.5.0-local.nupkg"
     Assert-UiPackage $package $tree -Controls
     $env:NUGET_PACKAGES="$client/cache"
+    $timer=[Diagnostics.Stopwatch]::StartNew()
     dotnet restore $project --source $feed --configfile "$work/NuGet.Config" | Out-Host
+    $timer.Stop()
     $assets=Get-Content "$client/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
     $expected+='Lidara.UI.Controls/0.5.0-local'
     if ((Compare-Object $expected @($assets.libraries.Keys)) -or
@@ -54,5 +56,7 @@ function Publish-ControlsSample($tree,$work,$feed,$skiaApp,$expected) {
     }
     $files=@(Get-ChildItem $app -File -Recurse | ForEach-Object { [IO.Path]::GetRelativePath($app,$_.FullName) })
     if ($files -match '\.(cs|csproj)$|^KNE\.') { throw 'Unexpected sample payload' }
-    [ordered]@{ sha256=(Get-FileHash $package).Hash; dependencies=$expected; published=$files; missing='NU1101' }
+    [ordered]@{ sha256=(Get-FileHash $package).Hash; dependencies=$expected; published=$files; missing='NU1101'
+        restoreMs=$timer.Elapsed.TotalMilliseconds
+        bytes=(Get-ChildItem $app -File -Recurse | Measure-Object Length -Sum).Sum }
 }

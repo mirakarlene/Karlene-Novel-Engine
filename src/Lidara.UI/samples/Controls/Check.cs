@@ -16,6 +16,22 @@ internal sealed partial class Window
 
     private async Task CheckWindow(string[] args)
     {
+        if (args is ["--measure-ready"])
+        {
+            // Both processes use the Windows performance counter. End the
+            // sample at an operable field, before serializing diagnostics.
+            Require(root.Input.Key(UiKey.Tab), "Focus search");
+            Render();
+            var search = root.LastPresented!.Value.Nodes.Single(n => n.Key == "search");
+            Require(root.Input.Focused == search.Id && !search.Visible.IsEmpty, "Search unavailable");
+            long ready = Stopwatch.GetTimestamp();
+            using var process = Process.GetCurrentProcess();
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                ready, process.WorkingSet64, process.PrivateMemorySize64, process.HandleCount
+            }));
+            return;
+        }
         if (args is ["--replay", var file])
         {
             var script = System.Text.Json.JsonSerializer.Deserialize<Scenario>(File.ReadAllText(file))
