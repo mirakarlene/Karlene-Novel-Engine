@@ -136,7 +136,8 @@ public sealed partial class UiRoot(IFrameReceiver receiver) : IDisposable
             target.Receive(frame);
             // Publish geometry only after the receiver accepts the complete frame.
             LastPresented = frame;
-            presented = revision;
+            presented = frame.Revision;
+            input?.Accept(frame);
             return true;
         }
         catch
@@ -169,6 +170,7 @@ public sealed partial class UiRoot(IFrameReceiver receiver) : IDisposable
             pending?.Clear();
             if (target == null)
             {
+                input?.Reset();
                 LastPresented = null;
                 textMetrics = null;
                 CancelDocument();

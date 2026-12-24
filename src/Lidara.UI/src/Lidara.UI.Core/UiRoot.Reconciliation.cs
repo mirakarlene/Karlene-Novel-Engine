@@ -22,6 +22,10 @@ public sealed partial class UiRoot
         {
             if (!change.Lost && viewport == change.Viewport) return;
             if (change.Viewport != null) viewport = change.Viewport;
+            // A live resize or a DPI change keeps the current IME preview.
+            // Reproject its candidate rectangle after the next accepted frame.
+            if (change.Lost || viewport is { IsEmpty: true }) input?.Suspend();
+            else input?.CancelPress();
             LastPresented = null;
             revision++;
             return;
@@ -32,6 +36,8 @@ public sealed partial class UiRoot
         {
             if (change.Replace)
             {
+                input?.Reset();
+                LastPresented = null;
                 generation++;
                 MarkChanged();
                 CancelDocument();
@@ -54,6 +60,7 @@ public sealed partial class UiRoot
             // Leave an empty, reusable view instead of a half-bound tree.
             content?.Detach(this);
             content = null;
+            input?.Reset();
             pending?.Clear();
             // Reject late responses started by callbacks on the abandoned tree.
             revision++;

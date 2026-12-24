@@ -6,10 +6,13 @@ namespace Lidara.UI.Core;
 public abstract partial class UiComponent
 {
     internal long Id;
+    internal bool Focused;
     internal UiVisual Visual;
     internal bool MeasureDirty = true;
     internal UiSize Constraint, Desired, Extent;
     internal UiLine Line;
+    internal UiTextLayout? TextLayout;
+    internal double LineWidth;
     internal bool LineDirty = true;
     internal bool HasPlacement;
     internal UiNode Placed;
@@ -21,9 +24,33 @@ public abstract partial class UiComponent
     {
         var next = Describe();
         next.Validate();
+        // Clear secrets before caching semantic or drawing data. Editor offsets
+        // for passwords are expressed in displayed graphemes, one per bullet.
+        if (next.Editor is { } editor)
+        {
+            if (next.Semantics.Password && !editor.Password)
+                throw new InvalidOperationException("Password fields require a protected editor.");
+            var style = next.Text ?? throw new InvalidOperationException("An editor requires a text style.");
+            next = next with
+            {
+                Text = editor.Display(style, Focused),
+                Semantics = next.Semantics with
+                {
+                    Role = "edit", Password = editor.Password,
+                    Value = editor.Password ? null : editor.Value
+                }
+            };
+        }
+        else if (next.Semantics.Password)
+            next = next with
+            {
+                Semantics = next.Semantics with { Value = null },
+                Text = next.Text is { } secret ? secret with { Value = UiTextLayout.Mask(secret.Value) } : null
+            };
         // Keep paint, accessibility and post-layout transforms out of the
         // measurement key. A tint change must not remeasure a text run.
-        LineDirty |= next.Text?.Value != Visual.Text?.Value || next.Text?.Size != Visual.Text?.Size;
+        LineDirty |= next.Text?.Value != Visual.Text?.Value || next.Text?.Size != Visual.Text?.Size ||
+            next.Text?.Wrap != Visual.Text?.Wrap;
         MeasureDirty |= LineDirty || next.Layout != Visual.Layout;
         Visual = next;
     }
@@ -59,13 +86,17 @@ public sealed partial class UiRoot
         if (column) h += gaps;
         node.Extent = new(w, h);
 
-        if (node.LineDirty)
+        double lineWidth = visual.Text?.Wrap == true ? width : double.PositiveInfinity;
+        if (node.LineDirty || node.LineWidth != lineWidth)
         {
             node.Line = default;
+            node.TextLayout = null;
+            node.LineWidth = lineWidth;
             if (visual.Text is { } text)
             {
                 if (textMetrics == null) throw new InvalidOperationException("Text requires IUiTextMetrics.");
-                var line = textMetrics.Measure(text.Value, text.Size);
+                node.TextLayout = textMetrics.Shape(text.Value, text.Size, lineWidth);
+                var line = node.TextLayout?.Metrics ?? textMetrics.Measure(text.Value, text.Size);
                 if (!double.IsFinite(line.Width + line.Height + line.Baseline) ||
                     line.Width < 0 || line.Height < 0 || line.Baseline < 0 || line.Baseline > line.Height)
                     throw new InvalidOperationException("Invalid host text metrics.");
@@ -142,9 +173,30 @@ public sealed partial class UiRoot
             double padding = visual.Layout.Padding;
             var rect = new UiRect(padding, padding, local.Width - 2 * padding, local.Height - 2 * padding);
             if (!rect.IsEmpty)
-                draws.Add(new(index, UiPrimitive.Text, rect, text.Color, text.Value, text.Size, node.Line.Baseline));
+            {
+                void Decorate(UiRect cell, uint color)
+                {
+                    var r = rect.Intersect(cell with { X = rect.X + cell.X, Y = rect.Y + cell.Y });
+                    if (!r.IsEmpty) draws.Add(new(index, UiPrimitive.Fill, r, color));
+                }
+
+                if (node.TextLayout is { } plan && text.Caret is { } focus && text.Anchor is { } anchor)
+                    foreach (var selected in plan.Selection(focus, anchor)) Decorate(selected, 0x805689de);
+                draws.Add(new(index, UiPrimitive.Text, rect, text.Color, text.Value, text.Size,
+                    node.Line.Baseline, node.TextLayout));
+                if (node.TextLayout is { } layout && text.Caret is { } caret)
+                {
+                    if (text.CompositionStart is { } start)
+                        foreach (var cell in layout.Selection(start, caret))
+                            Decorate(cell with { Y = cell.Y + cell.Height - 1, Height = 1 }, text.Color);
+                    var bar = layout.Caret(caret);
+                    Decorate(bar with { X = Math.Min(bar.X, rect.Width - 1) }, text.Color);
+                }
+            }
         }
-        if (visual.Outline is { } stroke)
+        if (node.Focused && visual.FocusColor is { } focusColor)
+            draws.Add(new(index, UiPrimitive.Outline, local, focusColor, Size: 2));
+        else if (visual.Outline is { } stroke)
             draws.Add(new(index, UiPrimitive.Outline, local, stroke, Size: visual.StrokeWidth));
     }
 }

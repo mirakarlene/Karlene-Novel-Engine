@@ -27,10 +27,11 @@ public readonly record struct UiPlacement(double X = 0, double Y = 0, double? Sc
 
 /// <summary>Accessible identity, value and state. Actions are provided by the host.</summary>
 public readonly record struct UiSemantics(string? Role = null, string? Name = null, string? Value = null,
-    bool Disabled = false, bool? Selected = null, string? Action = null);
+    bool Disabled = false, bool? Selected = null, string? Action = null, bool Password = false, bool Modal = false);
 
-/// <summary>A single line measured by the host. Color is straight ARGB.</summary>
-public readonly record struct UiText(string Value, double Size, uint Color);
+/// <summary>Text measured by the host. Color is straight ARGB.</summary>
+public readonly record struct UiText(string Value, double Size, uint Color, bool Wrap = false,
+    int? Caret = null, int? Anchor = null, int? CompositionStart = null);
 
 /// <summary>Advance, line height and baseline relative to the line top.</summary>
 public readonly record struct UiLine(double Width, double Height, double Baseline);
@@ -40,12 +41,16 @@ public interface IUiTextMetrics
 {
     /// <summary>Measure a single line in logical units with the output font.</summary>
     UiLine Measure(string text, double size);
+
+    /// <summary>Return a shared layout for drawing and editing, or null for a metrics-only receiver.</summary>
+    UiTextLayout? Shape(string text, double size, double maxWidth) => null;
 }
 
 /// <summary>Device-independent component description. Fill and outline use straight ARGB.</summary>
 public readonly record struct UiVisual(UiLayout Layout = default, UiPlacement Placement = default,
     UiSemantics Semantics = default, bool HitTest = false, uint? Fill = null, uint? Outline = null,
-    double StrokeWidth = 1, string? Image = null, UiText? Text = null)
+    double StrokeWidth = 1, string? Image = null, UiText? Text = null, UiEditor? Editor = null,
+    uint? FocusColor = null)
 {
     internal void Validate()
     {
@@ -83,7 +88,7 @@ public enum UiPrimitive
 
 /// <summary>Immutable command. Data is an image key or text. Size is stroke width or font size.</summary>
 public readonly record struct UiDraw(int Node, UiPrimitive Kind, UiRect Rect, uint Color = 0,
-    string? Data = null, double Size = 0, double Baseline = 0);
+    string? Data = null, double Size = 0, double Baseline = 0, UiTextLayout? Layout = null);
 
 /// <summary>Cumulative work performed by a root, including failed deliveries.</summary>
 public readonly record struct UiLayoutStatistics(long Measured, long Arranged, long Lines, long Commands);

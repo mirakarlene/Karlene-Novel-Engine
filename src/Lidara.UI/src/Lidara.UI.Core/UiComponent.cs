@@ -44,13 +44,14 @@ public abstract partial class UiComponent
     internal void Detach(UiRoot owner)
     {
         if (!IsAttached) return;
+        owner.Detaching(this);
         IsAttached = false;
         foreach (var child in Children) child.Detach(owner);
         Children = [];
         ReleaseSubscriptions(owner);
         try { OnDetached(); }
         catch (Exception error) { owner.RecordError(error); }
-        finally { ClearParameters(); Visual = default; Placed = default; owner.Detached(); }
+        finally { ClearParameters(); Visual = default; Placed = default; TextLayout = null; owner.Detached(); }
     }
 }
 
