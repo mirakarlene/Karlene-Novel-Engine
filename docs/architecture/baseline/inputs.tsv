@@ -364,6 +364,7 @@ Tests	Phase5/GraphicsSessionTests.cs
 Tests	Phase5/GraphicsTransport.cs
 Tests	Phase6/FrameSessionTests.cs
 Tests	Phase6/LiveGraphicsTests.cs
+Tests	Phase6/UiSessionTransport.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs

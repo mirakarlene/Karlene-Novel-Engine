@@ -6817,6 +6817,7 @@ Scripting.Graph	KNE.TextInputSettings	Public	Method	System.Int32 KNE.TextInputSe
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.ExpectedValue.get
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.FailureMessage.get
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.InputMask.get
+Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.NormalizeDraft(System.String)
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.Pattern.get
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.Placeholder.get
 Scripting.Graph	KNE.TextInputSettings	Public	Method	System.String KNE.TextInputSettings.Prompt.get

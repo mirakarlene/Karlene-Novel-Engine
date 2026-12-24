@@ -989,6 +989,7 @@ Tests	Tests	KNE.Tests.Phase4.PresentationReceiver	Internal	-	Phase4/Presentation
 Tests	Tests	KNE.Tests.Phase4.PresentationTests	Public	-	Phase4/PresentationTests.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	yes	Phase4/PresentationTransport.cs
 Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	yes	Phase5/GraphicsTransport.cs
+Tests	Tests	KNE.Tests.Phase4.PresentationTransport	Internal	yes	Phase6/UiSessionTransport.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewAdapterTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.PreviewGpuTests	Public	-	Phase4/PreviewAdapterTests.cs
 Tests	Tests	KNE.Tests.Phase4.ReceiverTests	Public	-	Phase4/ReceiverTests.cs
