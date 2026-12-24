@@ -14,7 +14,7 @@ public static class SceneBuilder
     private static readonly Rect Stage = new(0, 0, 1280, 720);
 
     public static SceneContent Build(PresentedState state, SceneTheme theme, SceneResources resources,
-        ITextMetrics? typography = null)
+        ITextMetrics? typography = null, ISceneDialogue? dialogue = null, double dpi = 1)
     {
         if (state.ReturnToMenu) return new([], [], null, [], true);
         var snapshot = state.Snapshot;
@@ -24,6 +24,7 @@ public static class SceneBuilder
         var answers = ImmutableArray.CreateBuilder<Answer>();
         var screens = ImmutableArray.CreateBuilder<string>();
         string language = state.Area.Language;
+        long uiRevision = 0;
         int body = -1, editor = -1, countdown = -1;
         ImmutableArray<int> boundaries = [];
         var interactions = ImmutableArray.CreateBuilder<InlineTarget>();
@@ -124,7 +125,7 @@ public static class SceneBuilder
 
         return new(commands.ToImmutable(), answers.ToImmutable(), story.ChoiceTimer, screens.ToImmutable(), false)
         {
-            InlineTargets = interactions.ToImmutable(),
+            UiRevision = uiRevision, InlineTargets = interactions.ToImmutable(),
             Visuals = scene, Countdown = countdown, Body = body, Editor = editor, Password = story.Input?.IsPassword == true,
             Suffix = story.VisibleSuffix.HasValue, Boundaries = boundaries
         };
@@ -158,19 +159,9 @@ public static class SceneBuilder
             double width = Math.Min(960, Stage.Width - 2 * theme.Margin);
             double height = theme.Height == 240 ? 224 : theme.Height;
             var panel = new Rect((Stage.Width - width) / 2, Stage.Height - theme.Margin - height, width, height);
-            // WPF measures the corner radius on the centre of its 1 DIP pen.
-            commands.Add(new(panel, Stage, new Rectangle(theme.Panel, 16.5, theme.Border, 1)));
-            double x = panel.X + theme.Padding + 1;
             double inset = (theme is { Height: 240, Padding: 24 } ? 16 : theme.Padding) + 1;
-            double y = panel.Y + inset;
-            double inner = width - 2 * (theme.Padding + 1);
-            if (story.Speaker.Length != 0)
-            {
-                uint color = story.SpeakerColorOverride is { } c ? Color(c) : theme.Name;
-                commands.Add(new(new(x, y, inner, 26.6), panel, Label(story.Speaker, 20, color, 600)));
-                y += 26.6 + 10;
-            }
-
+            Text? speaker = story.Speaker.Length == 0 ? null : Label(story.Speaker, 20,
+                story.SpeakerColorOverride is { } c ? Color(c) : theme.Name, 600);
             var parsed = InlineText.Parse(story.Text);
             var spans = ImmutableArray.CreateBuilder<TextSpan>();
             var paragraph = parsed.Runs.FirstOrDefault()?.GetStyle();
@@ -210,6 +201,37 @@ public static class SceneBuilder
                     "center"=>Alignment.Center, "right"=>Alignment.Right, "justify"=>Alignment.Justify, _=>Alignment.Left
                 }
             };
+            var alignment = story.ChoiceTextAlignment switch
+            {
+                ChoiceTextAlignment.Center => Alignment.Center,
+                ChoiceTextAlignment.Right => Alignment.Right,
+                ChoiceTextAlignment.Justify => Alignment.Justify,
+                _ => Alignment.Left
+            };
+            if (dialogue != null)
+            {
+                var slice = dialogue.Compose(state, theme, new(panel, inset, speaker, bodyText, alignment, dpi),
+                    typography ?? throw new InvalidOperationException("Dialogue requires the target text service"));
+                if (slice.Revision <= 0 || slice.Body < 0 || slice.Body >= slice.Commands.Length ||
+                    slice.Commands[slice.Body].Paint is not Text)
+                    throw new InvalidDataException("Invalid dialogue slice");
+                uiRevision = slice.Revision;
+                body = commands.Count + slice.Body;
+                commands.AddRange(slice.Commands);
+                answers.AddRange(slice.Answers);
+                return;
+            }
+
+            // WPF measures the corner radius on the centre of its 1 DIP pen.
+            commands.Add(new(panel, Stage, new Rectangle(theme.Panel, 16.5, theme.Border, 1)));
+            double x = panel.X + theme.Padding + 1;
+            double y = panel.Y + inset;
+            double inner = width - 2 * (theme.Padding + 1);
+            if (speaker != null)
+            {
+                commands.Add(new(new(x, y, inner, 26.6), panel, speaker));
+                y += 26.6 + 10;
+            }
             // The headless recorder still accepts snapshots without a font
             // provider. With one, wrap first and position following fields once.
             double textHeight = (1 + parsed.Text.Count(c => c == '\n')) * theme.FontSize * (37.24333333333333 / 28)
@@ -232,13 +254,6 @@ public static class SceneBuilder
             foreach (var answer in state.Answers)
             {
                 var bounds = new Rect(x, y, inner, 36);
-                var alignment = story.ChoiceTextAlignment switch
-                {
-                    ChoiceTextAlignment.Center => Alignment.Center,
-                    ChoiceTextAlignment.Right => Alignment.Right,
-                    ChoiceTextAlignment.Justify => Alignment.Justify,
-                    _ => Alignment.Left
-                };
                 answers.Add(new(answer.Index, answer.Option, bounds));
                 commands.Add(new(bounds, centered ? Stage : panel, new Rectangle(theme.Panel, 6, theme.Border, 1)));
                 commands.Add(new(bounds, bounds, Label(answer.Option.Text, 20,

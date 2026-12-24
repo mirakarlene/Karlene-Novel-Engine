@@ -47,13 +47,16 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     // acquiring the device or a second worker. The UI joins it on close.
     public CancellationToken Closing => stop.Token;
     public TimeSpan? Deadline => playback?.Deadline;
+    public PresentedDialogue? Dialogue => Active == null || paused || closed || stop.IsCancellationRequested
+        ? null : playback?.Dialogue;
     public bool InTransition => playback?.InTransition == true;
     public bool SkipTransition() => playback?.SkipTransition() == true;
 
-    public long BeginPlayback(ITextMetrics? typography = null, int fps = 60, string project = "prototype")
+    public long BeginPlayback(ITextMetrics? typography = null, int fps = 60, string project = "prototype",
+        ISceneDialogue? dialogue = null)
     {
         playbackGeneration = BeginSession(project);
-        playback = new ScenePlayback(session,new Destination(this),fps,typography:typography);
+        playback = new ScenePlayback(session,new Destination(this),fps,typography:typography,dialogue:dialogue);
         return playbackGeneration;
     }
     private bool closed, paused, stopped;

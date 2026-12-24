@@ -98,6 +98,7 @@ public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<
     }
 
     internal SceneSnapshot Visuals { get; init; } = SceneSnapshot.Empty;
+    internal long UiRevision { get; init; }
     internal int Countdown { get; init; } = -1;
     internal int Body { get; init; } = -1;
     internal int Editor { get; init; } = -1;

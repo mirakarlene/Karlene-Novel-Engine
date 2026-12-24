@@ -11,9 +11,10 @@ public enum FrameChange { None = 0, Content = 1, Geometry = 2, Time = 4, Repaint
 // One owner and one monotonic clock per window. Replacing the GPU surface
 // does not require restarting a session or running any gameplay command.
 public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, int framesPerSecond,
-    TimeSpan initialPlayTime = default, ITextMetrics? typography = null) : IDisposable
+    TimeSpan initialPlayTime = default, ITextMetrics? typography = null, ISceneDialogue? dialogue = null) : IDisposable
 {
-    private readonly SceneSurface surface = new(session, target, typography);
+    private readonly SceneSurface surface = new(session, target, typography, dialogue);
+    public PresentedDialogue? Dialogue => surface.Dialogue;
     private readonly FrameSchedule schedule = new(framesPerSecond);
     private PresentedState? last;
     private SceneResources? resources;
@@ -66,6 +67,7 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         if (state == null || state.Generation != last?.Generation || state.ReturnToMenu) ResetPictures();
         if (state == null || hidden)
         {
+            surface.SuspendDialogue();
             suspended = true;
             repaint = true;
             return false;
@@ -110,6 +112,7 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
         resources = assets;
         viewport = view;
         draft = input;
+        if (restored) surface.SuspendDialogue();
         var frame = surface.PrepareSnapshot(state,view,elapsed,style,assets,input,sample);
         if (frame == null) return false;
         var next = state.Snapshot.Visuals.Scene;

@@ -7,7 +7,8 @@ using KNE.Graphics.Abstractions;
 namespace KNE.Rendering;
 
 /// <summary>Owned by one window thread. Targets are borrowed from the host.</summary>
-public sealed class SceneSurface(SceneSession session, IDrawingTarget target, ITextMetrics? typography = null) : IDisposable
+public sealed class SceneSurface(SceneSession session, IDrawingTarget target, ITextMetrics? typography = null,
+    ISceneDialogue? dialogue = null) : IDisposable
 {
     private static long nextSurface;
     private readonly long generation = Interlocked.Increment(ref nextSurface);
@@ -20,9 +21,15 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
     private FramePlan? plan;
     private ResourceTable? table;
     private bool closed;
+    private double layoutDpi;
 
     // Do not expose the old hit targets after a session change or new turn.
     public SceneContent? Content => last != null && plan != null && session.IsCurrent(last, plan) ? content : null;
+
+    private PresentedDialogue? accepted;
+    public PresentedDialogue? Dialogue => Content != null ? accepted : null;
+
+    internal void SuspendDialogue() => accepted = null;
 
     public DrawingFrame? Prepare(GameViewport viewport, TimeSpan elapsed, SceneTheme theme,
         SceneResources resources, string draft = "", SceneMotion? motion = null) =>
@@ -47,11 +54,13 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
             !double.IsFinite(viewport.Width * viewport.DpiX) || !double.IsFinite(viewport.Height * viewport.DpiY))
             throw new ArgumentOutOfRangeException(nameof(viewport));
 
-        if (!ReferenceEquals(last, state) || theme != lastTheme || !ReferenceEquals(resources, lastResources))
+        if (!ReferenceEquals(last, state) || theme != lastTheme || !ReferenceEquals(resources, lastResources) ||
+            (dialogue != null && layoutDpi != viewport.DpiY))
         {
             var bindings = ReferenceEquals(lastResources, resources) ? table : null;
             Forget();
-            var next = SceneBuilder.Build(state, theme, resources, typography);
+            var next = SceneBuilder.Build(state, theme, resources, typography, dialogue, viewport.DpiY);
+            layoutDpi = viewport.DpiY;
             table = bindings ?? resources.Bind();
             // The common case is a static publication or a time uniform.
             // Keep the verified plan across ticks, DPI changes and resizes.
@@ -82,11 +91,25 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
     {
         if (closed || !ReferenceEquals(pending, frame)) return false;
         pending = null;
-        return session.Submit(result, target);
+        // A failed native submission invalidates interaction. A frozen
+        // transition can transform both pictures, so neither owns input.
+        var previous = accepted;
+        accepted = null;
+        if (!session.Submit(result, target)) return false;
+        if (result.Transition == null && content is { UiRevision: > 0 })
+        {
+            // Animated ticks retain pointer capture. A resize, failed submit,
+            // hidden window or transition starts a new uninterrupted sequence.
+            long first = previous is { } prior && prior.Projection == result.Projection
+                ? prior.FirstFrame : result.Id.Frame;
+            accepted = new(result.Id, content.UiRevision, result.Projection, first);
+        }
+        return true;
     }
 
     private void Forget()
     {
+        accepted = null;
         content = null;
         table = null;
         plan = null;

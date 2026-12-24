@@ -5,6 +5,8 @@
     <RootNamespace>Kne.GraphicsPrototype.Adapter</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
+    <ProjectReference Include="../../../KNE.Player.UI/KNE.Player.UI.csproj" />
     <ProjectReference Include="../../../KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
     <ProjectReference Include="../../../KNE.Rendering/KNE.Rendering.csproj" />
     <ProjectReference Include="../../../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
