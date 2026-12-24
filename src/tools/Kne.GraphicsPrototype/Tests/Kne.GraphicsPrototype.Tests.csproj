@@ -18,6 +18,8 @@
     <None Include="../../../../docs/architecture/phase-5/references/**/*.json" Link="inputs/references/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-6/references/**/*.json;../../../../docs/architecture/phase-6/references/**/*.kneshader"
           Link="inputs/full/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-7/references/**/events.jsonl"
+          Link="inputs/ui/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Compatibility/Fixtures/C/**/*" Link="inputs/C/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

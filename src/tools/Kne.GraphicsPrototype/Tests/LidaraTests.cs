@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Text.Json;
+using KNE;
+using KNE.Graphics.Abstractions;
+using KNE.Rendering;
+using Kne.GraphicsPrototype.Adapter;
+using Xunit;
+using Lidara.UI.Core;
+using KNE.UI.Adapter;
+
+namespace Kne.GraphicsPrototype.Tests;
+
+public sealed class LidaraTests : IDisposable
+{
+    private sealed class Part : UiComponent<UiVisual>
+    {
+        protected override UiVisual Describe() => Parameters;
+    }
+
+    [Fact]
+    public void TranslationKeepsClipAssetAndCancellationOnTheHostSide()
+    {
+        var drawing = new UiDrawing(new Fonts(), "Segoe UI", "ru");
+        using var root = new UiRoot(drawing, drawing);
+        root.SetViewport(new(320, 120));
+        root.SetContent(UiElement.Create<Part, UiVisual>("clip", new(new(Width: 100, Height: 80), new(5, 6)),
+            UiElement.Create<Part, UiVisual>("picture", new(new(Width: 80, Height: 60), new(50, 20),
+                Outline: 0xff00ff00, Image: "portrait"))));
+        Assert.True(root.TryPresent());
+        Assert.Throws<NotSupportedException>(() => drawing.Translate("overlay"));
+        var result = drawing.Translate("overlay", image: key => new(key, 7));
+        var image = Assert.Single(result, c => c.Paint is Image);
+        Assert.Equal(new Asset("portrait", 7), ((Image)image.Paint).Texture);
+        Assert.Equal(new Rect(55, 26, 80, 60), image.Bounds);
+        Assert.Equal(new Rect(5, 6, 100, 80), image.Clip);
+        Assert.Contains(result, c => c.Paint is Rectangle { Stroke: 0xff00ff00, Thickness: 1 });
+        using var cancel = new CancellationTokenSource();
+        Assert.Throws<OperationCanceledException>(() => drawing.Translate("overlay", image: key =>
+        {
+            cancel.Cancel();
+            return new(key, 7);
+        }, token: cancel.Token));
+    }
+
+    private sealed class Fonts : ITextMetrics
+    {
+        public TextMetrics Measure(Rect bounds, Text text) =>
+            new([new(0, text.Value.Length, text.Size, text.Value.Length * 8,
+                text.Size == 28 ? 37.24333333333333 : text.Size * 1.33)], []);
+    }
+
+    private sealed class Sink : IDrawingTarget
+    {
+        public bool Reject;
+        public void Present(DrawingFrame frame)
+        {
+            if (Reject) throw new IOException("lost target");
+        }
+    }
+
+    private readonly SceneSession session = new();
+    private readonly SceneResources resources = RecordTests.Resources(false);
+    private readonly SceneTheme theme = RecordTests.Theme();
+    private readonly Sink sink = new();
+    private readonly LidaraDialogue ui;
+    private readonly SceneSurface surface;
+    private readonly long generation;
+    private static JsonElement Read(int width, string name) => JsonSerializer.Deserialize<JsonElement>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"inputs/full/{width}/{name}.json")));
+
+    public LidaraTests()
+    {
+        resources = resources with { Images = resources.Images.Add("game/night.png", new("night", 4, 3)) };
+        ui = new(() => surface?.Dialogue);
+        surface = new(session, sink, new Fonts(), ui);
+        generation = session.BeginSession();
+    }
+
+    public void Dispose()
+    {
+        surface.Dispose();
+        ui.Dispose();
+    }
+
+    private async Task Publish(int version = 3, int width = 1280, Func<StorySnapshot, StorySnapshot>? change = null)
+    {
+        var shot = RecordedScene.Snapshot(Read(width, "session"), version);
+        if (change != null) shot = shot with { Story = change(shot.Story) };
+        Assert.NotNull(await session.ConfirmAsync(generation, version, new("ru", width, width * 9 / 16),
+            _ => Task.FromResult(shot)));
+    }
+
+    private PresentedDialogue Present(GameViewport view, double seconds = 0)
+    {
+        var frame = surface.Prepare(view, TimeSpan.FromSeconds(seconds), theme, resources)!;
+        Assert.True(surface.TryPresent(frame));
+        return surface.Dialogue!.Value;
+    }
+
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(960)]
+    public async Task RecordedWpfPlacementAndFooterClip(int width)
+    {
+        await Publish(width: width);
+        var scene = Read(width, "scene");
+        var layers = scene.GetProperty("frames")[2].GetProperty("layers");
+        double dpi = scene.GetProperty("dpi")[1].GetDouble() / 96;
+        var current = Present(new(width, width * 9 / 16, dpi, dpi));
+        foreach (var (key, source) in new[] { ("panel","DialoguePanel"), ("body","DialogueText"),
+            ("answer-1","choice1"), ("answer-2","choice2"), ("footer-5","PauseButton") })
+        {
+            var bounds = ui.Frame!.Value.Nodes.Single(n => n.Key == key).Bounds;
+            var expected = layers.EnumerateArray().Single(l => l.GetProperty("id").GetString() == source)
+                .GetProperty("rect").Deserialize<double[]>()!;
+            Assert.Equal(expected[0], bounds.X, 5);
+            Assert.Equal(expected[1], bounds.Y, 5);
+            Assert.Equal(expected[2], bounds.Width, 5);
+            Assert.Equal(expected[3], bounds.Height, 5);
+        }
+        var second = surface.Content!.Answers[1].Bounds;
+        Assert.Equal(643.54, second.Y + second.Height, 6);
+        double scale = width / 1280d * dpi;
+        Assert.False(ui.Press(current, 320 * scale, 645 * scale));
+        Assert.True(ui.Press(current, 320 * scale, 643 * scale));
+        Assert.Null(ui.Release(current, 320 * scale, 645 * scale));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public async Task HitsUseTheSubmittedProjectionAndSurviveTimerTicks(double dpi)
+    {
+        await Publish(change: s => s with { ChoiceTimer = new(10, 10, "bar") });
+        var view = new GameViewport(640, 480, dpi, dpi);
+        var frame = Present(view);
+        var rect = frame.Projection.Pixels(surface.Content!.Answers[1].Bounds);
+        double x = rect.X + .01, y = rect.Y + .01;
+        Assert.False(ui.Press(frame, x, -1));
+        Assert.False(ui.Press(frame, x, 12));
+        Assert.False(ui.Press(frame, rect.X - .01, y));
+        Assert.False(ui.Press(frame, rect.X + rect.Width, y));
+        Assert.False(ui.Press(frame, x, rect.Y - .01));
+        Assert.False(ui.Press(frame, x, rect.Y + rect.Height + .01));
+        Assert.True(ui.Press(frame, x, y));
+        var tick = Present(view, 1);
+        Assert.NotEqual(frame.Id, tick.Id);
+        Assert.Equal(new SessionCommand.Choose(2), ui.Release(tick, x, y));
+        Assert.Null(ui.Release(tick, x, y));
+        Assert.False(ui.Press(tick, x, y));
+    }
+
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(640)]
+    public async Task TimedChoiceMatchesTheIndependentWindowRecording(int size)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, $"inputs/ui/{size}/events.jsonl");
+        var entry = File.ReadLines(path).Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+            .Single(e => e.GetProperty("action").GetString() == "choice");
+        var buttons = entry.GetProperty("controls").EnumerateArray()
+            .Where(c => c.GetProperty("key").GetString()!.StartsWith("answer-")).ToArray();
+        Assert.Equal(3, buttons.Length);
+        await Publish(change: s => s with { ChoicePlacement = ChoicePlacement.AboveCenter,
+            ChoiceTimer = new(10,10,"numeric"), Text = "Куда пойти?",
+            Options = ["", "К реке", "В лес"], ChoiceOptions = [new("",true), new("К реке",false), new("В лес",true)] });
+        // In this recording the history button owns keyboard focus.
+        SceneSurface? local = null;
+        using var candidate = new LidaraDialogue(() => local?.Dialogue, focusFirst: false);
+        using var output = local = new SceneSurface(session, sink, new Fonts(), candidate);
+        var pixels = entry.GetProperty("pixels");
+        const double dpi = 1.5;
+        var view = new GameViewport(pixels[0].GetDouble() / dpi, pixels[1].GetDouble() / dpi, dpi, dpi);
+        var frame = output.Prepare(view, default, theme, resources)!;
+        Assert.True(output.TryPresent(frame));
+        var accepted = output.Dialogue!.Value;
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            var expected = buttons[i].GetProperty("rect").Deserialize<double[]>()!;
+            var r = accepted.Projection.Pixels(output.Content!.Answers[i].Bounds);
+            double[] actual = [r.X, r.Y, r.Width, r.Height];
+            for (int j = 0; j < 4; j++)
+                Assert.InRange(Math.Abs(actual[j] / dpi - expected[j]), 0, .001);
+            Assert.Equal(buttons[i].GetProperty("centerHit").GetBoolean(),
+                candidate.Press(accepted, r.X + r.Width / 2, r.Y + r.Height / 2));
+        }
+    }
+
+    [Fact]
+    public async Task LockedAndEmptyAnswersKeepTheirIndicesAboveThePanel()
+    {
+        await Publish(change: s => s with { ChoicePlacement = ChoicePlacement.AboveCenter,
+            ChoiceOptions = [new("locked", false), new("", true)], Options = ["locked", ""] });
+        var frame = Present(new(1280,720,1,1));
+        var answers = surface.Content!.Answers;
+        Assert.Empty(answers[1].Option.Text);
+        Assert.True(answers[1].Bounds.Y < 360);
+        Assert.False(ui.Press(frame, 640, answers[0].Bounds.Y + 1));
+        double y = answers[1].Bounds.Y + 1;
+        Assert.True(ui.Press(frame, 640, y));
+        Assert.Equal(new SessionCommand.Choose(2), ui.Release(frame, 640, y));
+    }
+
+    [Fact]
+    public async Task UnsubmittedFailedHiddenAndSupersededFramesCannotChoose()
+    {
+        await Publish();
+        var view = new GameViewport(1280, 720, 1, 1);
+        var stale = surface.Prepare(view, default, theme, resources)!;
+        Assert.Null(surface.Dialogue);
+        var current = Present(view);
+        Assert.False(surface.TryPresent(stale));
+        Assert.True(ui.Press(current, 300, 570));
+        sink.Reject = true;
+        Assert.Throws<IOException>(() => Present(view));
+        Assert.Null(surface.Dialogue);
+        sink.Reject = false;
+        Assert.Null(ui.Release(Present(view), 300, 570));
+        Assert.Null(surface.Prepare(default, default, theme, resources));
+        Assert.Null(surface.Dialogue);
+        current = Present(view);
+        Assert.True(ui.Press(current, 300, 570));
+        await Publish(4);
+        Assert.Null(surface.Dialogue);
+        Assert.Null(ui.Release(current, 300, 570));
+        surface.Dispose();
+        Assert.Null(surface.Dialogue);
+    }
+}
