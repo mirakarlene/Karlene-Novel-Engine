@@ -54,10 +54,11 @@ void main() {
         vec2 point = floor(p.bounds.xy + uv*p.bounds.zw);
         vec2 visible = clamp(min(point+1.-p.stroke.xy,p.stroke.zw-point),0.,1.);
         float a = visible.x*visible.y;
+        bool overscan = p.style.x > 0.;
         if (p.style.z == 9) {
             // GameStage and its inner background each paint the base
             // colour, with one more clip around the inner layer.
-            result = p.fill * (a*a*(1.+a*(1.-a))*p.style.w);
+            result = p.fill * (a*a*(1.+a*(1.-a))*(overscan ? a : 1.)*p.style.w);
         } else {
             vec4 r = vec4(p.fill.xy,p.fill.xy+p.fill.zw);
             r = ceil(floor(r*16.+.5)*.5)*.125;
@@ -77,7 +78,7 @@ void main() {
             vec4 c = floor(mix(c0,c1,w.y)*255.+.50001)/255.;
             // The image, its container and the two stage clips may all
             // cover only a fraction of the same edge pixel.
-            result = c*(coverage.x*coverage.y*a*a*a*p.style.w);
+            result = c*(coverage.x*coverage.y*a*a*(overscan ? 1. : a)*p.style.w);
         }
     } else if (p.style.z == 1) {
         // Source pixels are already premultiplied. Fade RGB and alpha once.

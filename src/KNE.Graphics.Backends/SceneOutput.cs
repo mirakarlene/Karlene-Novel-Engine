@@ -114,11 +114,16 @@ internal readonly record struct SceneQuad(int X, int Y, int Width, int Height, A
         // Snap device coordinates to sixteenths before selecting the
         // first covered sample of the eight-by-eight coverage grid.
         static float Snap(double x) => (float)(Math.Ceiling(Math.Floor(x*16+.5)*.5)*.125);
+        // A camera zoom can push the background outside GameStage. Its
+        // image edge then no longer coincides with the stage clip. Keep
+        // sprite clipping independent of the background transform.
+        bool overscan = draw.Layer is "base" or "background" &&
+            bounds.Width > clip.Width && bounds.Height > clip.Height;
         var data = new QuadParams
         {
             Bounds = new(x,y,right-x,bottom-y),
             Stroke = new(Snap(clip.X),Snap(clip.Y),Snap(clip.X+clip.Width),Snap(clip.Y+clip.Height)),
-            Style = new(0,0,draw.Paint is Image ? 8 : 9,(float)draw.Opacity)
+            Style = new(overscan ? 1 : 0,0,draw.Paint is Image ? 8 : 9,(float)draw.Opacity)
         };
         if (data.Stroke.Z <= data.Stroke.X || data.Stroke.W <= data.Stroke.Y) return false;
         if (draw.Paint is Pattern pattern)

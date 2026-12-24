@@ -34,6 +34,18 @@ public sealed class PanelCoverageTests
     }
 
     [Fact]
+    public void DpiRoundingLeavesTheAuthoredInteriorIndependentOfThePen()
+    {
+        const double border = 2d / 1.5;
+        var uniform = PanelGrid.Rasterize(0,0,23,23,8 + border/2,border,23);
+        var authored = PanelGrid.Rasterize(0,0,23,23,8 + border/2,border,23,7.5);
+        Assert.Equal(uniform.Ring, authored.Ring);
+        Assert.NotEqual(uniform.Fill, authored.Fill);
+        Assert.Equal(uniform.Fill[23 + 11], authored.Fill[23 + 11]);
+        Assert.True(authored.Fill.Sum(n => (int)n) < uniform.Fill.Sum(n => (int)n));
+    }
+
+    [Fact]
     public void FractionalContoursUseHalfOpenEighthPixelSpans()
     {
         const int side = 23;

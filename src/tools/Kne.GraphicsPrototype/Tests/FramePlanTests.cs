@@ -43,13 +43,30 @@ public sealed class FramePlanTests
     }
 
     [Theory]
+    [InlineData("background", 1)]
+    [InlineData("sprite", 0)]
+    public void OnlyTheEnlargedBackdropDropsTheRepeatedClip(string layer, int overscan)
+    {
+        var draw = new Draw(new(-24,-18,1344,756),new(0,0,1280,720),new Image(new("scene",1)),Layer: layer);
+        Assert.True(SceneQuad.Project(draw,new(.25,0,.95,.95),1280,720,null,out var quad));
+        Assert.Equal(8f, quad.Data.Style.Z);
+        Assert.Equal((float)overscan, quad.Data.Style.X);
+        Assert.True(SceneQuad.Project(draw with { Bounds = draw.Clip },new(.25,0,.95,.95),1280,720,null,out quad));
+        Assert.Equal(0f, quad.Data.Style.X);
+    }
+
+    [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
-    public void RejectInvalidCaptionAdvance(double advance)
+    public void RejectInvalidCaptionAndContourMetrics(double advance)
     {
         Text text = new("A","Arial","en",15,400,0xFFFFFFFF,[],Alignment.Center);
         FramePlan.Compose([Fill with { Paint = text with { CaptionAdvance = 9 } }],Catalog);
+        Assert.Throws<InvalidDataException>(() =>
+            FramePlan.Compose([Fill with { Paint = text with { DisplayScale = advance } }],Catalog));
+        Assert.Throws<InvalidDataException>(() =>
+            FramePlan.Compose([Fill with { Paint = new Rectangle(0) { FillRadius = advance } }],Catalog));
         Assert.Throws<InvalidDataException>(() =>
             FramePlan.Compose([Fill with { Paint = text with { CaptionAdvance = advance } }],Catalog));
     }

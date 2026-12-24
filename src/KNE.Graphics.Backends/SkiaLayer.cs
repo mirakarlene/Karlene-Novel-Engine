@@ -105,7 +105,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                 canvas.Save();
                 try
                 {
-                    canvas.ClipRect(Bounds(draw.Clip), SKClipOperation.Intersect, false);
+                    bool snapped = draw.Paint is Rectangle { SnapToPixels: true, Thickness: > 0 };
+                    if (!snapped) canvas.ClipRect(Bounds(draw.Clip), SKClipOperation.Intersect, false);
                     switch (draw.Paint)
                     {
                         case Pattern pattern:
@@ -118,7 +119,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                                 else panel = panel with { Argb = (panel.Argb & 0xFFFFFFu) |
                                     ((uint)Math.Round((panel.Argb >> 24)*draw.Opacity) << 24) };
                             }
-                            Panel(canvas, Bounds(draw.Bounds), panel);
+                            Panel(canvas, Bounds(draw.Bounds), panel, snapped ? Bounds(draw.Clip) : null);
                             primitives++;
                             break;
                         case Image sprite:
@@ -147,7 +148,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
 
     private static float Snap(float value) => MathF.Ceiling(MathF.Floor(value*16+.5f)*.5f)*.125f;
 
-    private void Panel(SKCanvas canvas, SKRect bounds, Rectangle panel)
+    private void Panel(SKCanvas canvas, SKRect bounds, Rectangle panel, SKRect? viewport)
     {
         paint.Style = SKPaintStyle.Fill;
         float radius = (float)panel.Radius, radiusY = radius;
@@ -160,6 +161,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             // WPF quantizes edges to sixteenths before sampling an 8x8 grid.
             static SKRect Align(SKRect r) => new(Snap(r.Left),Snap(r.Top),Snap(r.Right),Snap(r.Bottom));
             float thicknessY = thickness;
+            float fillX = (float)(panel.FillRadius ?? Math.Max(0, panel.Radius - panel.Thickness));
+            float fillY = fillX;
             var outer = bounds;
             bounds.Inflate(-thickness,-thickness);
             if (matrix.SkewX == 0 && matrix.SkewY == 0 && matrix.ScaleX > 0 && matrix.ScaleY > 0)
@@ -170,17 +173,22 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
                 if (panel.SnapToPixels)
                     device = new(MathF.Round(device.Left), MathF.Round(device.Top),
                         MathF.Round(device.Right), MathF.Round(device.Bottom));
+                SKRect? clip = viewport is { } v ? Align(matrix.MapRect(v)) : null;
                 if (Math.Abs(matrix.ScaleX-matrix.ScaleY) < 1e-6f &&
                     coverage.TryDraw(canvas,device,radius*matrix.ScaleX,
-                        thickness*matrix.ScaleX,panel.Stroke,panel.Argb,paint)) return;
+                        thickness*matrix.ScaleX,panel.Stroke,panel.Argb,paint,(float?)panel.FillRadius*matrix.ScaleX,clip)) return;
                 outer = Align(matrix.MapRect(outer));
                 bounds = Align(matrix.MapRect(bounds));
                 canvas.ResetMatrix();
+                viewport = clip;
                 radius *= matrix.ScaleX;
                 thickness *= matrix.ScaleX;
+                fillX *= matrix.ScaleX;
                 radiusY *= matrix.ScaleY;
                 thicknessY *= matrix.ScaleY;
+                fillY *= matrix.ScaleY;
             }
+            if (viewport is { } area) canvas.ClipRect(area, SKClipOperation.Intersect, true);
             paint.Color = new SKColor(panel.Stroke);
             if (bounds.IsEmpty)
             {
@@ -199,6 +207,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             using var inside = new SKRoundRect();
             inside.SetRect(bounds,radius,radiusY);
             canvas.DrawRoundRectDifference(outside,inside,paint);
+            radius = fillX;
+            radiusY = Vertical(fillX,fillY);
         }
         paint.Color = new SKColor(panel.Argb);
         canvas.DrawRoundRect(bounds,radius,radiusY,paint);

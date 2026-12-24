@@ -7,7 +7,7 @@ namespace KNE.Graphics.Backends;
 internal static class PanelGrid
 {
     internal static (byte[] Ring, byte[] Fill) Rasterize(
-        double x0, double y0, double x1, double y1, double radius, double thickness, int side)
+        double x0, double y0, double x1, double y1, double radius, double thickness, int side, double? innerRadius = null)
     {
         var ring = new byte[side*side];
         var fill = new byte[side*side];
@@ -16,12 +16,20 @@ internal static class PanelGrid
         Add(ring,radius);
         Add(fill,radius-thickness);
         for (int i=0;i<ring.Length;i++) ring[i]=(byte)Math.Max(0,ring[i]-fill[i]);
+        // Layout rounding changes the pen width, while WPF computes the
+        // background radius from the original (unrounded) border property.
+        if (innerRadius is { } inner && inner != radius - thickness)
+        {
+            Array.Clear(fill);
+            Add(fill,inner,thickness+inner);
+        }
         return (ring,fill);
 
-        void Add(byte[] counts, double r)
+        void Add(byte[] counts, double r, double? center = null)
         {
             int n = Steps(r);
-            double top = y0+radius, bottom = y1-radius;
+            double inset = center ?? radius;
+            double top = y0+inset, bottom = y1-inset;
             var left = new double[n+1];
             var right = new double[n+1];
             var upper = new double[n+1];
@@ -39,8 +47,8 @@ internal static class PanelGrid
                     if (r*((1-Kappa)*(1-u)+(2*Kappa-1)*u)*4 <= .25*n*n) continue;
                 }
                 int i = count++;
-                left[i] = Arc(x0+radius,-r,t);
-                right[i] = Arc(x1-radius,r,t);
+                left[i] = Arc(x0+inset,-r,t);
+                right[i] = Arc(x1-inset,r,t);
                 upper[i] = Arc(top,-r,1-t);
                 lower[i] = Arc(bottom,r,1-t);
             }
