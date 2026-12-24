@@ -111,6 +111,51 @@ public sealed class SurfaceTests
         Assert.Equal("button", root.LastPresented!.Value.Hit(19, 19)?.Key);
     }
 
+    [Theory]
+    [InlineData(1280, 720, 96)]
+    [InlineData(640, 480, 96)]
+    [InlineData(1898, 1024, 144)]
+    [InlineData(1265, 682, 96)]
+    public void RestoredTargetsReceiveIdenticalGeometryCommandsAndPixels(int width, int height, int dpi)
+    {
+        using var tile = new SKBitmap(2, 2);
+        tile.Erase(SKColors.Coral);
+        using var image = SKImage.FromBitmap(tile);
+        SKSurface? target = null;
+        using var sink = new SkiaReceiver(() => target, _ => image);
+        using var root = new UiRoot(sink, sink);
+        var viewport = new UiViewport(width, height, dpi, new(1280, 720));
+        root.SetContent(Item("layer", new(new(Padding: 20), Fill: 0xff102040),
+            Item("label", new(new(Width: 250, Height: 80, Padding: 8), new(12.25, 30.75),
+                new("button", "Next"), true, Image: "tile", Outline: 0xffeeeeee,
+                Text: new("Next", 20, 0xff000000)))));
+
+        (UiFrame Frame, byte[] Pixels) Capture()
+        {
+            using var surface = SKSurface.Create(new SKImageInfo(width, height));
+            surface.Canvas.Clear(SKColors.Black);
+            target = surface;
+            root.SetViewport(viewport);
+            Assert.True(root.TryPresent());
+            target = null;
+            using var snapshot = surface.Snapshot();
+            using var pixels = SKBitmap.FromImage(snapshot);
+            return (root.LastPresented!.Value, pixels.Bytes);
+        }
+
+        var before = Capture();
+        root.SetViewport(default);
+        Assert.False(root.TryPresent());
+        Assert.Null(root.LastPresented);
+        var after = Capture();
+        Assert.True(after.Frame.Revision > before.Frame.Revision);
+        Assert.Equal(before.Frame.Nodes.ToArray(), after.Frame.Nodes.ToArray());
+        Assert.Equal(before.Frame.Commands.ToArray(), after.Frame.Commands.ToArray());
+        Assert.Equal(4, after.Frame.Commands.Count);
+        Assert.True(before.Pixels.AsSpan().SequenceEqual(after.Pixels));
+        Assert.Equal(1, root.LayoutStatistics.Lines);
+    }
+
     [Fact]
     public void SingleLineTextUsesMeasuredBaselineAndClipsToPadding()
     {

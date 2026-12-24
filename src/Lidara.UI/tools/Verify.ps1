@@ -57,7 +57,7 @@ try {
     foreach ($suite in 'Core','Skia') {
         dotnet test "tests/Lidara.UI.$suite.Tests" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory $work
         $run=([xml](Get-Content "$work/$suite.trx" -Raw)).TestRun.Results.UnitTestResult
-        $minimum=if ($suite -eq 'Core') { 34 } else { 4 }
+        $minimum=if ($suite -eq 'Core') { 34 } else { 8 }
         if ($run.Count -lt $minimum -or @($run | Where-Object outcome -ne 'Passed').Count) { throw "Incomplete $suite tests" }
         $tests+=$run
     }
