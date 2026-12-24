@@ -23,12 +23,12 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         public void Dispose() { OpenType.Dispose(); Typeface.Dispose(); }
     }
 
-    private readonly record struct Key(string Value, string File, double Size, string Language, string? Direction);
+    private readonly record struct Key(string Value, string File, double Size, string Language, string? Direction, double DisplayScale = 0);
     private sealed record Glyph(ushort Id, int Index, int End, double Advance, double Dx, double Dy);
-    private sealed record Shape(Key Key, string Direction, Glyph[] Glyphs);
+    private sealed record Shape(Key Key, string Direction, Glyph[] Glyphs, double Top);
     private sealed record Part(Shape Shape, int Start, int Span, int Weight, double Spacing, bool Gap, bool Continues);
     private sealed record Placed(Part Part, int Row, double X, double Y, double Width, double LineTop = 0, double Centering = 0);
-    private sealed record Layout(TextMetrics Metrics, List<Placed> Runs);
+    private sealed record Layout(TextMetrics Metrics, List<Placed> Runs, List<Placed> InkRuns);
     private readonly record struct Ink(Shape Shape, double Spacing, int Start, int End);
     private readonly record struct Box(double Width, double Height, Text Label);
 
@@ -43,7 +43,8 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var b = y.Label;
             if (x.Width != y.Width || x.Height != y.Height || a.Value != b.Value || a.Family != b.Family ||
                 a.Language != b.Language || a.Size != b.Size || a.Weight != b.Weight || a.Alignment != b.Alignment ||
-                a.CaptionAdvance != b.CaptionAdvance || a.Indent != b.Indent || a.LineHeight != b.LineHeight || a.Left != b.Left || a.Right != b.Right ||
+                a.DisplayScale != b.DisplayScale || a.CaptionAdvance != b.CaptionAdvance ||
+                a.Indent != b.Indent || a.LineHeight != b.LineHeight || a.Left != b.Left || a.Right != b.Right ||
                 a.Spans.Length != b.Spans.Length) return false;
             if (a.Spans == b.Spans) return true;
             for (int i = 0; i < a.Spans.Length; i++)
@@ -108,16 +109,21 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         var clusters = info.Select(g => (int)g.Cluster).Append(key.Value.Length).Distinct().Order().ToArray();
         var glyphs = new Glyph[info.Length];
         double unit = key.Size / 1000;
+        double top = 0;
         for (int i = 0; i < info.Length; i++)
         {
             int index = (int)info[i].Cluster;
             var pos = positions[i];
+            if (font.TryGetGlyphExtents(info[i].Codepoint, out var extents))
+                top = Math.Min(top, -(extents.YBearing + pos.YOffset) * unit);
+            double advance = pos.XAdvance * unit;
+            if (key.DisplayScale > 0) advance = Math.Round(advance * key.DisplayScale) / key.DisplayScale;
             glyphs[i] = new(checked((ushort)info[i].Codepoint), index, clusters[Array.BinarySearch(clusters, index) + 1],
-                pos.XAdvance * unit, pos.XOffset * unit, -pos.YOffset * unit);
+                advance, pos.XOffset * unit, -pos.YOffset * unit);
         }
         if (shapes.Count >= 512) shapes.Clear();
         Shapes++;
-        return shapes[key] = new(key, buffer.Direction.ToString(), glyphs);
+        return shapes[key] = new(key, buffer.Direction.ToString(), glyphs, top);
     }
 
     private static string FileName(string family, int weight, bool italic) => family switch
@@ -176,7 +182,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
                 while (n < starts.Length && word.Index + starts[n] < end && Font(file).Typeface.ContainsGlyphs(Segment(n))) n++;
                 value = word.Value[starts[first]..(n < starts.Length ? starts[n] : word.Length)];
             }
-            var shape = Form(new(value, file, style?.Size ?? label.Size, style?.Language ?? label.Language, style?.Direction));
+            var shape = Form(new(value, file, style?.Size ?? label.Size, style?.Language ?? label.Language, style?.Direction, label.DisplayScale));
             if (replacement && Segment(first).Length > 1)
                 shape = shape with { Glyphs = [.. shape.Glyphs.Select(g => g with { End = Segment(first).Length })] };
             yield return new(shape, start, span, weight, style?.Spacing ?? 0, string.IsNullOrWhiteSpace(value),
@@ -210,6 +216,11 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             // spacing individually to the reference's 1/300 DIP grid.
             double baseline = y + Math.Round(size * primary.Ascent * 300) / 300
                 + size * lineSpacing * (label.LineHeight / 100 - 1) / 2;
+            if (label.DisplayScale > 0)
+            {
+                height = Math.Round(height * label.DisplayScale) / label.DisplayScale;
+                baseline = y + Math.Round((baseline - y) * label.DisplayScale) / label.DisplayScale;
+            }
             double shift = label.Left + (label.Alignment switch
             {
                 Alignment.Center => (width - (label.CaptionAdvance ?? x)) / 2,
@@ -295,18 +306,71 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         }
         if (layouts.Count >= 64) layouts.Clear();
         Layouts++;
-        return layouts[box] = new(new(lines.ToImmutable(), hits.ToImmutable()), runs);
+        var metrics = new TextMetrics(lines.ToImmutable(), hits.ToImmutable())
+        {
+            InkTop = runs.Count == 0 ? 0 : runs.Min(r => r.Y + r.Part.Shape.Top)
+        };
+        return layouts[box] = new(metrics, runs, JoinInk(label, runs));
+    }
+
+    // DirectWrite samples a continuous run from a single fractional origin.
+    // Keep word boundaries for wrapping, trace and hits. Only join glyphs
+    // that retain their original UTF-16 indices and measured advances.
+    private static List<Placed> JoinInk(Text label, List<Placed> runs)
+    {
+        if (label.Alignment == Alignment.Justify || runs.Count < 2) return runs;
+        bool Simple(Part p) => p.Spacing == 0 && p.Shape.Direction == "LeftToRight" &&
+            !p.Shape.Key.Value.Contains('\uFFFD') &&
+            p.Shape.Glyphs.All(g => g.End == g.Index + 1 && g.Dx == 0 && g.Dy == 0);
+        List<Placed>? joined = null;
+        for (int i = 0; i < runs.Count;)
+        {
+            var a = runs[i];
+            var key = a.Part.Shape.Key;
+            int j = i + 1, end = a.Part.Start + key.Value.Length;
+            if (Simple(a.Part))
+            {
+                while (j < runs.Count && runs[j].Row == a.Row)
+                {
+                    var p = runs[j].Part;
+                    if (p.Span != a.Part.Span || p.Start != end ||
+                        end - a.Part.Start + p.Shape.Key.Value.Length > 1024 ||
+                        p.Shape.Key with { Value = key.Value } != key || !Simple(p)) break;
+                    end += p.Shape.Key.Value.Length;
+                    j++;
+                }
+            }
+            if (j > i + 1)
+            {
+                joined ??= runs.GetRange(0, i);
+                var glyphs = new List<Glyph>();
+                for (int k = i; k < j; k++)
+                {
+                    int shift = runs[k].Part.Start - a.Part.Start;
+                    foreach (var g in runs[k].Part.Shape.Glyphs)
+                        glyphs.Add(shift == 0 ? g : g with { Index = g.Index + shift, End = g.End + shift });
+                }
+                var shape = a.Part.Shape with
+                {
+                    Key = key with { Value = label.Value[a.Part.Start..end] }, Glyphs = glyphs.ToArray()
+                };
+                a = a with { Part = a.Part with { Shape = shape }, Width = runs[j-1].X + runs[j-1].Width - a.X };
+            }
+            joined?.Add(a);
+            i = j;
+        }
+        return joined ?? runs;
     }
 
     public TextMetrics Measure(Rect bounds, Text text) => Resolve(bounds, text).Metrics;
 
-    private readonly record struct RasterKey(Ink Ink, float Scale, int Phase, int Vertical, SKColor Color);
+    private readonly record struct RasterKey(Ink Ink, float Scale, int Phase, int Vertical, SKColor Color, SKPointI Snapped);
     private sealed record Raster(SKImage Image, SKPointI Offset);
     private readonly Dictionary<RasterKey, Raster?> masks = new();
     private int maskBytes;
     private bool useDirectWrite = OperatingSystem.IsWindows();
 
-    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, double originY, Placed run, SKColor color, double? sourceScale)
+    private bool DrawMask(SKCanvas canvas, Ink ink, float x, float y, double originY, Text label, Placed run, SKColor color, double? sourceScale)
     {
         if (!useDirectWrite || color.Alpha != 255 || ink.Shape.Direction != "LeftToRight") return false;
         var m = canvas.TotalMatrix;
@@ -329,9 +393,23 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         float top = (float)(origin + line) * scale;
         float ascent = (float)(run.Y - line) * scale;
         float baseline = (float)(origin + run.Y) * scale;
-        int vertical = (int)MathF.Floor(((top + ascent) - baseline) * 65536);
+        int vertical = scale < WindowsGlyphs.ReducedScale ? 0 : (int)MathF.Floor(((top + ascent) - baseline) * 65536);
         if (vertical is < -65535 or > 65535) return false;
-        var key = new RasterKey(ink, scale, phase, vertical, color);
+        // Display-mode glyphs are hinted at the monitor DPI before
+        // scaling to the stage. Sample in local layer coordinates to avoid
+        // accumulating fixed-point error from the top of the window. Include
+        // two rows above the first ink for mask padding and bilinear filtering.
+        bool display = ink.Shape.Key.DisplayScale > 0;
+        var snapped = default(SKPointI);
+        if (display)
+        {
+            left = MathF.Round(point.X);
+            var viewport = m.MapPoint((float)label.ViewportLeft, (float)label.ViewportTop);
+            snapped = new((int)(left - MathF.Floor(viewport.X)),
+                (int)(MathF.Round(point.Y) - MathF.Floor(viewport.Y)) + 2);
+            phase = vertical = 0;
+        }
+        var key = new RasterKey(ink, scale, phase, vertical, color, snapped);
         if (!masks.TryGetValue(key, out var mask))
         {
             try { mask = CreateMask(key); }
@@ -389,7 +467,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
         var image = WindowsGlyphs.Rasterize(Path.Combine(fontDirectory, shape.Key.File),
             (float)shape.Key.Size, key.Scale, [.. visible.Select(g => g.Id)],
             [.. visible.Select(g => (float)(g.Advance + ink.Spacing))],
-            key.Phase, key.Vertical, key.Color, out var offset);
+            key.Phase, key.Vertical, key.Color, (float)shape.Key.DisplayScale, key.Snapped, out var offset);
         return image == null ? null : new(image, offset);
     }
 
@@ -402,7 +480,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
 
     public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint, double? sourceScale = null)
     {
-        foreach (var run in Resolve(bounds, label).Runs)
+        foreach (var run in Resolve(bounds, label).InkRuns)
         {
             var part = run.Part;
             var shape = part.Shape;
@@ -416,7 +494,7 @@ public sealed class TextEngine(string fontDirectory) : ITextMetrics, IDisposable
             var style = part.Span < 0 ? null : label.Spans[part.Span];
             paint.Color = new SKColor(style?.Argb ?? label.Argb);
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
-            if (!DrawMask(canvas, ink, x, y, bounds.Y, run, paint.Color, sourceScale))
+            if (!DrawMask(canvas, ink, x, y, bounds.Y, label, run, paint.Color, sourceScale))
             {
                 if (!blobs.TryGetValue(ink, out var blob))
                 {

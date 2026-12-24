@@ -140,12 +140,15 @@ public sealed class FramePlan
                     case Text text when text.Value != null && !text.Spans.IsDefault &&
                         Range(text.Value, text.Start, text.Length) && text.Size > 0 && double.IsFinite(text.Size) &&
                         (text.CaptionAdvance == null || text.CaptionAdvance is >= 0 and < double.PositiveInfinity) &&
+                        text.DisplayScale is >= 0 and < double.PositiveInfinity &&
+                        double.IsFinite(text.ViewportTop) && double.IsFinite(text.ViewportLeft) &&
                         text.LineHeight > 0 && double.IsFinite(text.LineHeight + text.Indent + text.Left + text.Right):
                         foreach (var span in text.Spans)
                             if (!Range(text.Value, span.Start, span.Length) || !double.IsFinite(span.Size) || span.Size <= 0 || !double.IsFinite(span.Spacing))
                                 throw new InvalidDataException($"Draw {cursor}: text span");
                         break;
-                    case Rectangle r when r.Radius >= 0 && r.Thickness >= 0 && double.IsFinite(r.Radius + r.Thickness):
+                    case Rectangle r when r.Radius >= 0 && r.Thickness >= 0 && double.IsFinite(r.Radius + r.Thickness) &&
+                        (r.FillRadius == null || r.FillRadius is >= 0 and < double.PositiveInfinity):
                         break;
                     default: throw new InvalidDataException($"Draw {cursor}: invalid paint");
                 }

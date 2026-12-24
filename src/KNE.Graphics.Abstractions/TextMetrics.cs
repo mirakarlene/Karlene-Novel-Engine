@@ -12,6 +12,8 @@ public readonly record struct TextHit(int Start, int Length, int Line, Rect Boun
 // actions from source UTF-16 indices, with no callbacks into the GPU.
 public sealed record TextMetrics(ImmutableArray<LineMetrics> Lines, ImmutableArray<TextHit> Clusters)
 {
+    public double InkTop { get; init; }
+
     public TextHit? Hit(Draw label, Projection projection, double pixelX, double pixelY)
     {
         if (label.Paint is not Text text || label.Opacity * label.GroupOpacity <= 0) return null;

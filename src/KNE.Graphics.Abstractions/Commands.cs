@@ -34,6 +34,9 @@ public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, do
     // the logical layout or changing hit testing and child positions.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool SnapToPixels { get; init; }
+    // The fill may retain its authored radius after rounding the stroke.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? FillRadius { get; init; }
 }
 public sealed record Image(Asset Texture, double Angle = 0) : Paint;
 public enum PatternKind { Waves, Dots, Grid }
@@ -55,6 +58,14 @@ public sealed record Text(string Value, string Family, string Language, double S
     // For a single centred caption the host already measured the line
     // when sizing its button. Keep this advance separate from glyph ink.
     public double? CaptionAdvance { get; init; }
+    // Display formatting rounds advances before the logical stage is projected.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double DisplayScale { get; init; }
+    // Logical origin of the containing ink layer, before filter padding.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double ViewportTop { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double ViewportLeft { get; init; }
     public double LineHeight { get; init; } = 100;
     public double Indent { get; init; }
     public double Left { get; init; }
