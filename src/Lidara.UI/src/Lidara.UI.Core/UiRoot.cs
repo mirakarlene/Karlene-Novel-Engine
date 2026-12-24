@@ -28,15 +28,6 @@ public readonly record struct UiVersion
 public readonly record struct UiStatistics(long Created, long Reused, long Updated,
     long Detached, long SubscriptionsReleased, long Rejected);
 
-/// <summary>One committed tree revision, local to the presenting view.</summary>
-public readonly record struct UiFrame
-{
-    internal UiFrame(long revision) => Revision = revision;
-
-    /// <summary>Starts at one for the initial empty frame.</summary>
-    public long Revision { get; }
-}
-
 /// <summary>Receives a complete frame synchronously on the host's UI thread.</summary>
 public interface IFrameReceiver
 {
@@ -57,7 +48,8 @@ public sealed partial class UiRoot(IFrameReceiver receiver) : IDisposable
     private Queue<Change>? pending;
     private List<Exception>? errors;
 
-    private readonly record struct Change(UiElement? Content, bool Replace, UiVersion? Expected);
+    private readonly record struct Change(UiElement? Content, bool Replace, UiVersion? Expected,
+        UiViewport? Viewport = null, bool Lost = false);
 
     /// <summary>A token safe to hold across an asynchronous operation without retaining the root.</summary>
     public UiVersion Version => new(identity, generation, revision);
@@ -135,12 +127,15 @@ public sealed partial class UiRoot(IFrameReceiver receiver) : IDisposable
     {
         ObjectDisposedException.ThrowIf(target == null, this);
         if (busy) throw new InvalidOperationException("Nested delivery is not supported.");
-        if (presented == revision) return false;
+        if (viewport is { IsEmpty: true } || presented == revision) return false;
 
         busy = true;
         try
         {
-            target.Receive(new UiFrame(revision));
+            var frame = BuildFrame();
+            target.Receive(frame);
+            // Publish geometry only after the receiver accepts the complete frame.
+            LastPresented = frame;
             presented = revision;
             return true;
         }
@@ -174,6 +169,8 @@ public sealed partial class UiRoot(IFrameReceiver receiver) : IDisposable
             pending?.Clear();
             if (target == null)
             {
+                LastPresented = null;
+                textMetrics = null;
                 CancelDocument();
                 content?.Detach(this);
                 content = null;

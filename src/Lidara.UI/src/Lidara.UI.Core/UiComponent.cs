@@ -4,7 +4,7 @@
 namespace Lidara.UI.Core;
 
 /// <summary>A retained instance. Identity is scoped to the parent in one view.</summary>
-public abstract class UiComponent
+public abstract partial class UiComponent
 {
     private List<IDisposable>? subscriptions;
     internal UiComponent[] Children = [];
@@ -50,7 +50,7 @@ public abstract class UiComponent
         ReleaseSubscriptions(owner);
         try { OnDetached(); }
         catch (Exception error) { owner.RecordError(error); }
-        finally { ClearParameters(); owner.Detached(); }
+        finally { ClearParameters(); Visual = default; Placed = default; owner.Detached(); }
     }
 }
 

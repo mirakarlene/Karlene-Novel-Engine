@@ -18,6 +18,15 @@ public sealed partial class UiRoot
 
     private void Apply(Change change)
     {
+        if (change.Lost || change.Viewport != null)
+        {
+            if (!change.Lost && viewport == change.Viewport) return;
+            if (change.Viewport != null) viewport = change.Viewport;
+            LastPresented = null;
+            revision++;
+            return;
+        }
+
         changed = false;
         try
         {
@@ -74,7 +83,7 @@ public sealed partial class UiRoot
             node = element.CreateComponent();
             node.Key = element.Key;
             node.IsAttached = true;
-            created++;
+            node.Id = ++created;
         }
         else
         {
@@ -93,6 +102,7 @@ public sealed partial class UiRoot
                     node.ReleaseSubscriptions(this);
                 }
                 element.Bind(node);
+                node.RefreshVisual();
             }
             ReconcileChildren(node, element.Children);
             return node;
@@ -114,12 +124,17 @@ public sealed partial class UiRoot
             while (i < children.Length && Matches(before[i], children[i])) i++;
             if (i == children.Length)
             {
-                for (i = 0; i < children.Length; i++) Reconcile(before[i], children[i]);
+                for (i = 0; i < children.Length; i++)
+                {
+                    Reconcile(before[i], children[i]);
+                    parent.MeasureDirty |= before[i].MeasureDirty;
+                }
                 return;
             }
         }
 
         MarkChanged();
+        parent.MeasureDirty = true;
         if (children.Length == 0)
         {
             foreach (var child in before) child.Detach(this);

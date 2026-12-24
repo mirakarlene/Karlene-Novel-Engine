@@ -39,7 +39,13 @@ public sealed class ContractTests
             Assert.True(type.Assembly == typeof(object).Assembly ||
                 type == typeof(UiRoot) || type == typeof(UiFrame) || type == typeof(IFrameReceiver) ||
                 type == typeof(UiElement) || type == typeof(UiVersion) || type == typeof(UiStatistics) ||
-                type == typeof(UiComponent) || type == typeof(UiComponent<>),
+                type == typeof(UiComponent) || type == typeof(UiComponent<>) ||
+                type == typeof(UiSize) || type == typeof(UiRect) || type == typeof(UiTransform) ||
+                type == typeof(UiViewport) || type == typeof(UiVisual) || type == typeof(UiPlacement) ||
+                type == typeof(UiFlow) || type == typeof(UiLayout) || type == typeof(UiLayoutStatistics) ||
+                type == typeof(UiSemantics) || type == typeof(UiNode) || type == typeof(UiDraw) ||
+                type == typeof(UiText) || type == typeof(IUiTextMetrics) || type == typeof(UiLine) ||
+                type == typeof(UiPrimitive),
                 $"UI7104: unexpected public type {type}");
         }
     }
