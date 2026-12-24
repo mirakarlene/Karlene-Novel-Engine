@@ -66,7 +66,7 @@ internal static unsafe partial class SceneProbe
             void BindSettings() => resources = resources with
             {
                 Screens = resources.Screens.SetItem("settings",
-                    scripted.Build("settings",layouts["settings"],theme,modal:false))
+                    scripted.Build("settings",layouts["settings"],theme,modal:false,resources:resources))
             };
             BindSettings();
             bool slotExists = false;
@@ -163,7 +163,22 @@ internal static unsafe partial class SceneProbe
                     "main_menu" => "start", "pause" => "resume", "saves" => "save_slot",
                     "confirmation" or "permission" => "no", "error" => "exit", _ => "back"
                 };
-                var commands = page.Build(key,items,theme,focus);
+                if (point == "opening")
+                {
+                    var start = items.Single(i => i.Action == "start");
+                    foreach (var (phase,name) in new[] { (0d,"enter"),(.5,"mid") })
+                    {
+                        var sample = page.Build(key,items,theme,focus,elapsed:TimeSpan.FromSeconds(phase*start.Motion!.Duration),
+                            resources:resources);
+                        CheckProbe(player.Paint(theme,resources with { Modal=sample }),"menu motion");
+                        var pose = Window(player).Last!;
+                        page.Accept(pose,sample);
+                        var nodeAtTime = page.Frame.Nodes.Single(n => n.Key == start.Id);
+                        CheckProbe(Math.Abs(nodeAtTime.Visible.X-start.X-start.Motion.MotionX*(1-phase)) < .001,"menu offset");
+                        Record(name,player);
+                    }
+                }
+                var commands = page.Build(key,items,theme,focus,resources:resources);
                 var independent = preview.Dialogue;
                 var modal = resources with { Modal = commands };
                 CheckProbe(player.Paint(theme,modal) && player.Dialogue == null,"modal lease");

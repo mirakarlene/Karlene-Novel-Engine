@@ -14,8 +14,25 @@ namespace Kne.GraphicsPrototype.Adapter;
 public sealed record PageItem(string Id, string Type, string Action, string Text, double X, double Y,
     double Width, double Height, double FontSize, double Opacity = 1, bool Enabled = true)
 {
+    public string? SourceId { get; init; }
+    public string? Image { get; init; }
+    public PageMotion? Motion { get; init; }
     public double? Value { get; init; }
     public IReadOnlyList<PageSlot> Slots { get; init; } = [];
+}
+
+public sealed record PageMotion(double MotionX,double MotionY,int MotionOrder,double Duration,double Delay,bool Loop)
+{
+    // Match ScreenRenderer.Animate. Move the entire element before layout
+    // so the accepted hit region follows the painted pixels at every sample.
+    internal PageItem Sample(PageItem item,TimeSpan elapsed)
+    {
+        if (MotionX == 0 && MotionY == 0) return item;
+        double age = elapsed.TotalSeconds - Delay - MotionOrder*.12;
+        double phase = age <= 0 ? 0 : Duration <= 0 ? 1 : age/Duration;
+        double amount = .5 + .5*Math.Cos(Math.PI*(Loop ? phase%2 : Math.Min(1,phase)));
+        return item with { X=item.X+amount*MotionX, Y=item.Y+amount*MotionY };
+    }
 }
 
 public sealed record PageSlot(string Name,string Preview,bool Damaged,Asset? Thumbnail = null);
@@ -48,7 +65,8 @@ public sealed partial class LidaraPage : IDisposable
         root.Input.Invoked += id => invoked = verbs.GetValueOrDefault(id);
     }
 
-    public ImmutableArray<Draw> Build(string name, IEnumerable<PageItem> items, SceneTheme theme, string? focus = null, bool modal = true)
+    public ImmutableArray<Draw> Build(string name, IEnumerable<PageItem> items, SceneTheme theme, string? focus = null, bool modal = true,
+        TimeSpan? elapsed = null, SceneResources? resources = null)
     {
         accepted = null;
         pending = default;
@@ -64,8 +82,26 @@ public sealed partial class LidaraPage : IDisposable
         var children = new List<UiElement>();
         var styles = new Dictionary<string,UiInk>();
         var actions = new Dictionary<string,string>();
-        foreach (var item in items)
+        foreach (var source in items)
         {
+            var item = theme.Animate && elapsed is { } time && source.Motion != null
+                ? source.Motion.Sample(source,time) : source;
+            if (item.Type == "image")
+            {
+                if (string.IsNullOrWhiteSpace(item.Image)) continue;
+                // Resolve only the project resources prepared by the host.
+                // A clipped child implements the WPF UniformToFill viewport.
+                if (resources == null || !resources.Images.TryGetValue(item.Image.Replace('\\','/'),out var texture))
+                    throw new NotSupportedException("Unbound screen image: " + item.Id);
+                double scale = Math.Max(item.Width/texture.Width,item.Height/texture.Height);
+                double w = scale*texture.Width, h = scale*texture.Height;
+                string key = item.Id+"/image";
+                images.Add(key,new(texture.Id,resources.Revision,resources.Project,texture.Variant));
+                styles.Add(key,new(GroupOpacity:item.Opacity));
+                children.Add(Node(item.Id,new(new(Width:item.Width,Height:item.Height),new(item.X,item.Y)),
+                    Node(key,new(new(Width:w,Height:h),new((item.Width-w)/2,(item.Height-h)/2),Image:key))));
+                continue;
+            }
             if (item.Type is not ("panel" or "button" or "text" or "toggle" or "slider" or
                 "history_list" or "save_list" or "save_name"))
                 throw new NotSupportedException($"Unsupported portable control: {item.Type} ({item.Id})");
@@ -77,8 +113,8 @@ public sealed partial class LidaraPage : IDisposable
             bool button = item.Type is "button" or "toggle";
             bool panel = item.Type == "panel";
             var size = new UiLayout(Width: item.Width, Height: item.Height);
-            uint? fill = panel ? theme.Panel : button ? theme.Button :
-                item.Type == "text" ? null : 0x66000000;
+            bool authored = item.SourceId != null;
+            uint? fill = panel ? (authored ? theme.Button : theme.Panel) : button ? theme.Button : null;
             bool toggle = item.Type == "toggle";
             bool selected = toggle && (item.Value is double check ? check > 0 : item.Action == "animation" && theme.Animate);
             var value = toggle ? (selected ? "[x]  " : "[ ]  ") + item.Text : item.Text;
@@ -87,10 +123,12 @@ public sealed partial class LidaraPage : IDisposable
             children.Add(UiElement.Create<Element,UiVisual>(item.Id, new(size, new(item.X,item.Y),
                 new(role, item.Text, Disabled: !item.Enabled, Selected: selected, Action: button ? item.Action : null), HitTest: button, Fill: fill, Text: caption)));
             if (button && item.Enabled) actions.Add(item.Id,item.Action);
-            var label = caption == null ? null : new Text(value,theme.Font,language,item.FontSize,400,
-                theme.Foreground,[], Alignment.Center);
+            var label = caption == null ? null : new Text(value,theme.Font,language,item.FontSize,
+                item.SourceId == "title" ? 300 : 400,theme.Foreground,[],
+                authored && !button ? Alignment.Left : Alignment.Center);
+            double opacity = item.SourceId == "subtitle" ? .7 : item.Opacity;
             styles.Add(item.Id, new(label, fill == null ? null :
-                new Rectangle(fill.Value,panel ? 16 : 8,theme.Border,button ? 1 : 0), item.Enabled ? item.Opacity : .4));
+                new Rectangle(fill.Value,panel ? 16 : 8,theme.Border,button ? 1 : 0), item.Enabled ? opacity : .4*opacity));
         }
         root.ReplaceDocument(UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:720),
             Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? 0xAA160D24 : null),children.ToArray()));
@@ -102,6 +140,9 @@ public sealed partial class LidaraPage : IDisposable
                 if (action == focus) root.Input.Focus(node.Id);
             }
         root.TryPresent();
+        foreach (var node in Frame.Nodes)
+            if (node.Id == Focus && styles.TryGetValue(node.Key,out var ink) && ink.Shape is { } shape)
+                styles[node.Key] = ink with { Shape=shape with { Thickness=2 } };
         var result = drawing.Translate("shell:" + name,n => styles.GetValueOrDefault(n.Key),key => images[key]);
         if (modal) pending = result;
         return result;

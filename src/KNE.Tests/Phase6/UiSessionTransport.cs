@@ -92,7 +92,8 @@ internal static partial class PresentationTransport
             },token);
         var screens = project.Engine.Screens.Screens.ToDictionary(s => s.Kind, s => s.Elements.Select((item,index) => new
         {
-            Id = $"{s.Kind}-{index}", item.Type, item.Action,
+            Id = $"{s.Kind}-{index}", SourceId = item.Id, item.Type, item.Action, item.Image,
+            Motion = new { item.MotionX,item.MotionY,item.MotionOrder,item.Duration,item.Delay,item.Loop },
             Text = ProjectTranslations.Empty.ScreenText(project,GameTextCatalog.ScreenCategory(s),item.Text),
             item.X, item.Y, item.Width, item.Height, item.FontSize, item.Opacity, Enabled = item.Action != "continue"
         }));

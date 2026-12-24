@@ -145,6 +145,25 @@ public sealed class LidaraTests : IDisposable
     }
 
     [Fact]
+    public void AuthoredImageFillsClippedBoundsAndReversesOnlyWhenAnimated()
+    {
+        using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => null);
+        PageItem[] items = [new("sky","image","","",100,80,120,60,16,.5)
+            { Image="game/night.png", Motion=new(20,0,1,.4,.08,true) }];
+        Assert.Throws<NotSupportedException>(() => page.Build("intro",items,theme));
+        Draw At(int ms,bool animate = true) => Assert.Single(page.Build("intro",items,theme with { Animate=animate },
+            elapsed:TimeSpan.FromMilliseconds(ms),resources:resources), c => c.Paint is Image);
+        var delayed = At(100);
+        Assert.Equal(new Rect(120,80,120,60),delayed.Clip);
+        Assert.Equal(new Rect(120,65,120,90),delayed.Bounds);
+        Assert.Equal(.5,delayed.GroupOpacity);
+        Assert.Equal(110,At(400).Bounds.X,6);
+        Assert.Equal(100,At(600).Bounds.X,6);
+        Assert.Equal(delayed.Bounds,At(1000).Bounds);
+        Assert.Equal(100,At(100,false).Bounds.X);
+    }
+
+    [Fact]
     public async Task ModalKeyboardUsesOnlyTheVisiblePageAndDefaultsToDenial()
     {
         await Publish();

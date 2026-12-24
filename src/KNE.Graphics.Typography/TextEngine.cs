@@ -141,6 +141,7 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
             (700, false) => "SEGOEUIB.TTF",
             (600, true) => "SEGUISBI.TTF",
             (600, false) => "SEGUISB.TTF",
+            (300, false) => "SEGOEUIL.TTF",
             (400, true) => "SEGOEUII.TTF",
             (400, false) => "SEGOEUI.TTF",
             _ => throw new NotSupportedException("Font weight")

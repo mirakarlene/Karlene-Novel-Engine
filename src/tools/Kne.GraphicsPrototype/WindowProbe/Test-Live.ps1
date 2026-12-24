@@ -51,7 +51,7 @@ foreach ($mode in 'vk','gl','auto','reserve') {
     $actions = 'start|advance|advance|tick 2|choose 3|submit|submit|tick 0.1|advance|advance|tick 0.5|advance|advance|choose 2|choose 5|advance|advance|advance|advance|advance|advance|advance|advance|advance|advance|save_slot|advance|rollback|advance|load_slot|advance|advance|start|advance|advance|tick 10'
     if ($client.commands -ne 36 -or $client.workerCount -ne 2 -or !$client.workerExited -or !$client.clientExited -or
         $client.preview -ne 'local' -or ($controls.actions -join '|') -ne $actions -or !$controls.replay -or
-        !$controls.Balanced -or $controls.frames -ne 110 -or ($controls.captures | Sort-Object -Unique).Count -ne 110) {
+        !$controls.Balanced -or $controls.frames -ne 112 -or ($controls.captures | Sort-Object -Unique).Count -ne 112) {
         throw "$mode incomplete UI session"
     }
     foreach ($role in 'player','preview') {
