@@ -166,8 +166,12 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             {
                 // Emit aligned contours directly in device coordinates.
                 // A second transform can move a corner across a sample.
+                var device = matrix.MapRect(outer);
+                if (panel.SnapToPixels)
+                    device = new(MathF.Round(device.Left), MathF.Round(device.Top),
+                        MathF.Round(device.Right), MathF.Round(device.Bottom));
                 if (Math.Abs(matrix.ScaleX-matrix.ScaleY) < 1e-6f &&
-                    coverage.TryDraw(canvas,matrix.MapRect(outer),radius*matrix.ScaleX,
+                    coverage.TryDraw(canvas,device,radius*matrix.ScaleX,
                         thickness*matrix.ScaleX,panel.Stroke,panel.Argb,paint)) return;
                 outer = Align(matrix.MapRect(outer));
                 bounds = Align(matrix.MapRect(bounds));

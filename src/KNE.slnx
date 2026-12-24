@@ -45,6 +45,8 @@
   <Project Path="KNE.Scripting.Graph/KNE.Scripting.Graph.csproj" />
   <Project Path="KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   <Folder Name="/graphics/">
+    <Project Path="KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
+    <Project Path="KNE.Player.UI/KNE.Player.UI.csproj" />
     <Project Path="KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <Project Path="KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <Project Path="KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+  </ItemGroup>
+</Project>

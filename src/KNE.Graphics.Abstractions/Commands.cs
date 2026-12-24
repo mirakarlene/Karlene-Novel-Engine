@@ -28,7 +28,13 @@ public enum Alignment { Left, Center, Right, Justify }
 // Solid colours and text use straight 0xAARRGGBB sRGB. Decode to the
 // destination colour space and premultiply exactly once for source-over.
 public abstract record Paint;
-public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, double Thickness = 0) : Paint;
+public sealed record Rectangle(uint Argb, double Radius = 0, uint Stroke = 0, double Thickness = 0) : Paint
+{
+    // Match WPF SnapsToDevicePixels for button borders without rounding
+    // the logical layout or changing hit testing and child positions.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SnapToPixels { get; init; }
+}
 public sealed record Image(Asset Texture, double Angle = 0) : Paint;
 public enum PatternKind { Waves, Dots, Grid }
 public sealed record Pattern(PatternKind Kind, uint Argb, double Amplitude, double Phase = 0) : Paint;

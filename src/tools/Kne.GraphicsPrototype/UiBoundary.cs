@@ -4,6 +4,9 @@
 #:property PublishAot=false
 #:project ../../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj
 #:project ../../KNE.Graphics.Typography/KNE.Graphics.Typography.csproj
+#:project ../../KNE.UI.Adapter/KNE.UI.Adapter.csproj
+using KNE.UI.Adapter;
+using Lidara.UI.Core;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Typography;
 
@@ -35,15 +38,20 @@ foreach (double dpi in new[] { 1, 1.25, 1.5, 2 })
 
 static TextMetrics Submit(IDrawingTarget output,ITextMetrics fonts,FrameId id,Projection view,CancellationToken stop)
 {
-    stop.ThrowIfCancellationRequested();
     Rect area = new(0,0,320,120);
     Rect bounds = new(16,12,288,96);
-    var text = new Text("Пример A\u0301","Segoe UI","ru",24,400,0xffffffff,[]);
-    var metrics = fonts.Measure(bounds,text);
-    var plan = FramePlan.Compose([
-        new(area,area,new Rectangle(0xff181228)),
-        new(bounds,area,text)
-    ],ResourceTable.Empty);
+    var receiver = new UiDrawing(fonts, "Segoe UI", "ru");
+    using var root = new UiRoot(receiver, receiver);
+    root.SetViewport(new(320, 120));
+    root.SetContent(UiElement.Create<Box, UiVisual>("panel", new(Fill: 0xff181228),
+        UiElement.Create<Box, UiVisual>("line", new(new(Width: 288, Height: 96), new(16, 12),
+            Text: new("Пример A\u0301", 24, 0xffffffff)))));
+    root.TryPresent();
+    var plan = FramePlan.Compose(receiver.Translate("scene", token: stop), ResourceTable.Empty);
+    if (plan.Commands.Length != 2 || plan.Commands[1].Bounds != bounds || plan.Commands[1].Clip != area)
+        throw new InvalidDataException("Incorrect UI placement");
+    var metrics = fonts.Measure(bounds, (Text)plan.Commands[1].Paint);
+    if (!metrics.Clusters.Any(c => c.Length == 2)) throw new InvalidDataException("Broken grapheme");
     var frame = new DrawingFrame(id,view,TimeSpan.Zero,plan)
     {
         Width=Projection.Physical(area.Width,view.ScaleX),
@@ -60,4 +68,9 @@ sealed class Receiver : IDrawingTarget
 {
     internal DrawingFrame? Current { get; private set; }
     public void Present(DrawingFrame frame) => Current = frame;
+}
+
+sealed class Box : UiComponent<UiVisual>
+{
+    protected override UiVisual Describe() => Parameters;
 }
