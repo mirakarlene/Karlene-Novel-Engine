@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <Authors>Творческая группа Lidara InDev</Authors>
+    <Copyright>Copyright (c) 2026 $(Authors)</Copyright>
+  </PropertyGroup>
+</Project>
