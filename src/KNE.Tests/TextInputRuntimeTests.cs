@@ -9,6 +9,17 @@ namespace KNE.Tests;
 
 public sealed class TextInputSettingsTests
 {
+    [Fact]
+    public void DraftCanBePartialAndNeverSplitsAGrapheme()
+    {
+        var mask = new TextInputSettings { InputMask = "00-00", MaximumLength = 5 };
+        Assert.Equal("12-3", mask.NormalizeDraft("x12-3"));
+        Assert.Equal("12-34", mask.NormalizeDraft("12345"));
+        var plain = new TextInputSettings { MaximumLength = 2 };
+        Assert.Equal("😃и\u0306", plain.NormalizeDraft("😃и\u0306b"));
+        Assert.Equal("a", plain.NormalizeDraft("ax" + new string('\u0306', 8191)));
+    }
+
     [Theory]
     [InlineData("player_name")]
     [InlineData("_answer2")]

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -127,13 +126,8 @@ public sealed class TextInputPresenter : StackPanel
     {
         if (changing || settings is null) return;
         string current = Draft;
-        string formatted = settings.InputMask.Length == 0 ? current : FormatMask(current, settings.InputMask);
+        string formatted = settings.NormalizeDraft(current);
         int caretBefore = Answer.CaretIndex;
-        int[] formattedStarts = StringInfo.ParseCombiningCharacters(formatted);
-        int keep = Math.Min(formattedStarts.Length, settings.MaximumLength);
-        while (keep > 0 && (keep < formattedStarts.Length ? formattedStarts[keep] : formatted.Length) > 8192) keep--;
-        int length = keep < formattedStarts.Length ? formattedStarts[keep] : formatted.Length;
-        if (length < formatted.Length) formatted = formatted[..length];
         if (formatted != current)
         {
             changing = true;
@@ -144,31 +138,4 @@ public sealed class TextInputPresenter : StackPanel
         UpdatePlaceholder();
     }
 
-    private static string FormatMask(string value, string mask)
-    {
-        var characters = new List<string>(); var enumerator = StringInfo.GetTextElementEnumerator(value);
-        while (enumerator.MoveNext()) characters.Add(enumerator.GetTextElement());
-        var result = new System.Text.StringBuilder(); int index = 0; bool escaped = false;
-        var elements = StringInfo.GetTextElementEnumerator(mask);
-        while (elements.MoveNext())
-        {
-            string token = elements.GetTextElement();
-            if (!escaped && token == "\\") { escaped = true; continue; }
-            bool slot = !escaped && token is "0" or "L" or "A" or "&"; escaped = false;
-            if (index >= characters.Count) break;
-            if (!slot)
-            {
-                result.Append(token); if (characters[index] == token) index++; continue;
-            }
-            while (index < characters.Count)
-            {
-                string character = characters[index++];
-                bool asciiLetter = character.Length == 1 && char.IsAsciiLetter(character[0]);
-                bool digit = character.Length == 1 && char.IsAsciiDigit(character[0]);
-                if (token == "&" || token == "L" && asciiLetter || token == "0" && digit || token == "A" && (asciiLetter || digit))
-                { result.Append(character); break; }
-            }
-        }
-        return result.ToString();
-    }
 }

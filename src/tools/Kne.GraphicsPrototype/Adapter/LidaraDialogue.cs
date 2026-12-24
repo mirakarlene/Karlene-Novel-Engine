@@ -20,7 +20,32 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     private PresentedState? binding;
     private ITextMetrics? metrics;
     private readonly Dictionary<long, PresentedAnswer> choices = [];
-    private SessionCommand.Choose? intent;
+    // The host binds localized captions by position. Shell actions never
+    // become game commands or depend on the language of the label.
+    public event Action<int>? FooterInvoked;
+    private readonly Dictionary<long,int> footer = [];
+    private SessionCommand? intent;
+    private UiEditor? editor;
+    private (string Text, UiRect Row, bool Overlay)? hint;
+    public long LocalRevision { get; private set; }
+
+    public bool Hover(PresentedDialogue frame, double x, double y)
+    {
+        if (!Current(frame)) return false;
+        var point = frame.Projection.Logical(x, y);
+        var previous = hint;
+        hint = null;
+        foreach (var node in Frame!.Value.Nodes)
+        {
+            if (!node.Visible.Contains(point.X, point.Y) || !choices.TryGetValue(node.Id, out var answer) ||
+                answer.Option is not { IsEnabled: false, Hint.Length: > 0 } option) continue;
+            hint = (option.Hint, node.Visible, option.HintPlacement == "overlay");
+            break;
+        }
+        if (previous != hint) LocalRevision++;
+        return hint != null;
+    }
+    private long fieldId, submitId, cancelId;
     private bool sent, disposed;
     private PresentedDialogue? press;
     public long Focused => root?.Input.Focused ?? 0;
@@ -45,7 +70,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         var style = new DialogueStyle(new(panel.X, panel.Y, panel.Width, panel.Height), theme.Padding,
             spec.Inset, theme.Panel, theme.Button, theme.Foreground,
             state.Snapshot.Story.ChoicePlacement == ChoicePlacement.AboveCenter,
-            theme.Footer.Select(c => new DialogueCaption(c.Text, c.Advance, c.Enabled)).ToArray());
+            theme.Footer.Select(c => new DialogueCaption(c.Text, c.Advance, c.Enabled, FooterInvoked != null)).ToArray());
         var measure = fonts.Measure(new(0, 0, panel.Width - 2 * (theme.Padding + 1), 0), spec.Body);
         static UiText Label(Text t) => new(t.Value, t.Size, t.Argb);
         // ChoiceOptionButton uses display rounding before the Viewbox
@@ -79,13 +104,27 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
                 GroupOpacity: opacity);
             styles[key + "-label"] = new(label, GroupOpacity: opacity);
         }
+        var story = state.Snapshot.Story;
+        bool fresh = binding?.Generation != state.Generation || binding.Snapshot.Story.Identity != story.Identity ||
+            binding.Snapshot.Story.PresentationId != story.PresentationId || binding.Snapshot.Story.Input != story.Input;
+        InputView? input = null;
+        if (state.ShowInput && story.Input is { } settings)
+        {
+            if (fresh || editor == null) editor = new(password: settings.IsPassword, singleLine: true);
+            bool focused = fresh ? settings.AutoFocus : Focused == fieldId;
+            input = new(editor, focused ? "" : settings.Placeholder, settings.InputMask, story.InputFeedback,
+                settings is { BranchOnResult: true, HasCancelOutput: true });
+        }
+        else editor = null;
+        if (binding?.Generation != state.Generation || binding.Version != state.Version) hint = null;
         var view = DialogueView.Create(state, style, Label(spec.Body), measure.Lines.Sum(l => l.Height),
-            spec.Speaker is { } speaker ? Label(speaker) : null, rows);
+            spec.Speaker is { } speaker ? Label(speaker) : null, rows, input, hint);
 
         bool changed = binding?.Generation != state.Generation || binding.Version != state.Version;
         if (changed)
         {
-            root.ReplaceDocument(view);
+            if (editor == null || fresh) root.ReplaceDocument(view);
+            else root.SetContent(view);
             sent = false;
             press = null;
         }
@@ -95,6 +134,18 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
 
         var frame = drawing!.Current!.Value;
         var nodes = frame.Nodes.ToDictionary(n => n.Key);
+        fieldId = submitId = cancelId = 0;
+        if (input != null)
+        {
+            fieldId = nodes["field"].Id;
+            submitId = nodes["submit"].Id;
+            if (input.Cancel) cancelId = nodes["cancel"].Id;
+            if (fresh && story.Input!.AutoFocus && root.Input.Focus(fieldId))
+            {
+                root.TryPresent();
+                frame = drawing.Current!.Value;
+            }
+        }
         var answers = ImmutableArray.CreateBuilder<Answer>();
         choices.Clear();
         foreach (var answer in state.Answers)
@@ -105,15 +156,17 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             choices.Add(node.Id, answer);
             answers.Add(new(answer.Index, answer.Option, UiDrawing.RectOf(node.Visible)));
         }
+        footer.Clear();
         for (int i = 0; i < theme.Footer.Length; i++)
         {
             var c = theme.Footer[i];
+            if (c.Enabled) footer.Add(nodes[$"footer-{i}"].Id, i);
             double opacity = c.Enabled ? 1 : .4;
             styles[$"footer-{i}"] = new(Shape: new(theme.Button, 8.375, theme.Name, .75), GroupOpacity: opacity);
             styles[$"footer-{i}-label"] = new(new Text(c.Text, theme.Font, state.Area.Language, 12, 400,
                 theme.Foreground, [], Alignment.Center) { CaptionAdvance = c.Advance }, GroupOpacity: opacity);
         }
-        var commands = drawing.Translate("dialogue", n => styles[n.Key]);
+        var commands = drawing.Translate("dialogue", n => styles.GetValueOrDefault(n.Key));
         int body = 0;
         while (body < frame.Commands.Count && frame.Nodes[frame.Commands[body].Node].Key != "body") body++;
         return new(commands, answers.ToImmutable(), body, frame.Revision);
@@ -123,8 +176,15 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
 
     private void Choose(long id)
     {
-        if (sent || !choices.TryGetValue(id, out var answer)) return;
-        intent = answer.Select();
+        if (sent) return;
+        if (footer.TryGetValue(id, out var index))
+        {
+            FooterInvoked?.Invoke(index);
+            return;
+        }
+        if (editor != null && id == submitId) intent = new SessionCommand.Submit(editor.Value);
+        else if (editor != null && id == cancelId) intent = new SessionCommand.Submit("", true);
+        else if (choices.TryGetValue(id, out var answer)) intent = answer.Select();
         sent = intent != null;
     }
 
@@ -143,7 +203,37 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         return true;
     }
 
-    public SessionCommand.Choose? Release(PresentedDialogue frame, double x, double y)
+    // Normalize after insertion, including paste. A rejected submit and a
+    // background tick retain the editor as long as the input identity matches.
+    public bool Insert(PresentedDialogue frame, string value)
+    {
+        if (!Current(frame) || editor == null || Focused != fieldId || !root!.Input.Text(value)) return false;
+        string formatted = binding!.Snapshot.Story.Input!.NormalizeDraft(editor.Value);
+        if (formatted != editor.Value) root.Input.SetValue(fieldId, formatted);
+        LocalRevision++;
+        return true;
+    }
+
+    public SessionCommand.Submit? Submit(PresentedDialogue frame, bool cancel = false, bool escape = false)
+    {
+        if (!Current(frame) || editor == null || editor.Composing) return null;
+        if (escape && binding!.Snapshot.Story.Input!.IgnoreEscape) return null;
+        long id = cancel || escape ? cancelId : submitId;
+        intent = null;
+        return id != 0 && root!.Input.Invoke(id) ? Take() as SessionCommand.Submit : null;
+    }
+
+    private SessionCommand? Take()
+    {
+        var result = intent;
+        intent = null;
+        return result;
+    }
+
+    public SessionCommand.Choose? Release(PresentedDialogue frame, double x, double y) =>
+        ReleaseCommand(frame,x,y) as SessionCommand.Choose;
+
+    public SessionCommand? ReleaseCommand(PresentedDialogue frame, double x, double y)
     {
         var before = press;
         press = null;
@@ -155,16 +245,22 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         }
         var point = frame.Projection.Logical(x, y);
         intent = null;
+        long focused = Focused;
         root!.Input.Release(point.X, point.Y);
-        return intent;
+        if (editor != null && Focused != focused) LocalRevision++;
+        return Take();
     }
 
     public void Dispose()
     {
         disposed = true;
+        FooterInvoked = null;
+        footer.Clear();
         root?.Dispose();
         root = null;
         binding = null;
+        intent = null;
+        editor = null;
         drawing = null;
         choices.Clear();
     }

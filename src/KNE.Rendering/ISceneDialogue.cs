@@ -10,6 +10,9 @@ namespace KNE.Rendering;
 // at the original layer boundary, before flash, project shaders and overlays.
 public interface ISceneDialogue
 {
+    // Local edits and hover can change the view between Lua publications.
+    long LocalRevision => 0;
+
     DialogueSlice Compose(PresentedState state, SceneTheme theme, DialogueSpec spec, ITextMetrics fonts);
 }
 

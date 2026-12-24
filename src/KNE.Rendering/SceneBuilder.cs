@@ -16,7 +16,7 @@ public static class SceneBuilder
     public static SceneContent Build(PresentedState state, SceneTheme theme, SceneResources resources,
         ITextMetrics? typography = null, ISceneDialogue? dialogue = null, double dpi = 1)
     {
-        if (state.ReturnToMenu) return new([], [], null, [], true);
+        if (state.ReturnToMenu) return new(resources.Modal, [], null, [], true);
         var snapshot = state.Snapshot;
         var scene = snapshot.Visuals;
         var story = snapshot.Story;
@@ -123,6 +123,15 @@ public static class SceneBuilder
                 commands.Add(draw with { Layer = layer, GroupOpacity = script ? scene.ScreenOpacity : 1 });
         }
 
+        if (!resources.Modal.IsEmpty)
+        {
+            // Modal commands follow every scene filter. Never publish an
+            // input lease or a clickable link to the obscured scene.
+            commands.AddRange(resources.Modal);
+            uiRevision = 0;
+            answers.Clear();
+            interactions.Clear();
+        }
         return new(commands.ToImmutable(), answers.ToImmutable(), story.ChoiceTimer, screens.ToImmutable(), false)
         {
             UiRevision = uiRevision, InlineTargets = interactions.ToImmutable(),

@@ -83,7 +83,7 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
                 state.Snapshot.Visuals, clock.TotalSeconds);
             published = clock;
         }
-        if (!ReferenceEquals(last,state) || style != theme || !ReferenceEquals(assets,resources) || draft != input)
+        if (!ReferenceEquals(last,state) || style != theme || !ReferenceEquals(assets,resources) || draft != input || surface.DialogueChanged)
             Changes |= FrameChange.Content;
         if (viewport != view) Changes |= FrameChange.Geometry;
         if (restored || repaint || suspended != freeze) Changes |= FrameChange.Repaint;

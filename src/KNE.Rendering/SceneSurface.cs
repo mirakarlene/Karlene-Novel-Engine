@@ -21,6 +21,8 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
     private FramePlan? plan;
     private ResourceTable? table;
     private bool closed;
+    private long localRevision;
+    internal bool DialogueChanged => dialogue != null && localRevision != dialogue.LocalRevision;
     private double layoutDpi;
 
     // Do not expose the old hit targets after a session change or new turn.
@@ -55,11 +57,12 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
             throw new ArgumentOutOfRangeException(nameof(viewport));
 
         if (!ReferenceEquals(last, state) || theme != lastTheme || !ReferenceEquals(resources, lastResources) ||
-            (dialogue != null && layoutDpi != viewport.DpiY))
+            DialogueChanged || (dialogue != null && layoutDpi != viewport.DpiY))
         {
             var bindings = ReferenceEquals(lastResources, resources) ? table : null;
             Forget();
             var next = SceneBuilder.Build(state, theme, resources, typography, dialogue, viewport.DpiY);
+            localRevision = dialogue?.LocalRevision ?? 0;
             layoutDpi = viewport.DpiY;
             table = bindings ?? resources.Bind();
             // The common case is a static publication or a time uniform.

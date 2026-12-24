@@ -99,6 +99,62 @@ public sealed class LidaraTests : IDisposable
         return surface.Dialogue!.Value;
     }
 
+    [Fact]
+    public async Task OnlyTheSubmittedModalMayInvokeAnActionAndItConsumesTheClick()
+    {
+        await Publish();
+        GameViewport view = new(1280,720,1,1);
+        var old = Present(view);
+        DrawingFrame? shown = null;
+        using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => shown);
+        PageItem[] items = [new("option","toggle","animation","Animation",20,20,180,40,16)];
+        var commands = page.Build("settings",items,theme,"animation");
+        var frame = surface.Prepare(view,TimeSpan.Zero,theme,resources with { Modal = commands })!;
+        Assert.Throws<InvalidOperationException>(() => page.Accept(frame,commands));
+        Assert.True(surface.TryPresent(frame));
+        shown = frame;
+        Assert.Empty(surface.Content!.Answers);
+        Assert.Null(surface.Dialogue);
+        Assert.False(ui.Press(old,300,570));
+        page.Accept(frame,commands);
+        Assert.Equal("animation",page.Click(frame,48,40));
+        Assert.Null(page.Click(frame,48,40));
+        Assert.Throws<InvalidOperationException>(() => page.Accept(frame,commands));
+        page.Build("settings",items,theme);
+        Assert.Throws<InvalidOperationException>(() => page.Accept(frame,commands));
+    }
+
+    [Fact]
+    public async Task InputDraftSurvivesFeedbackButNotAnotherOccurrence()
+    {
+        GameViewport view = new(1280,720,1,1);
+        var config = new TextInputSettings { IsPassword = true, InputMask = "00-00", MaximumLength = 5,
+            BranchOnResult = true, HasCancelOutput = true, IgnoreEscape = true };
+        async Task Field(int version, int occurrence, string feedback = "")
+        {
+            var story = new StorySnapshot("input", "", "Code", []) { Input = config, InputFeedback = feedback, PresentationId = occurrence };
+            var state = new RuntimeSnapshot(new("Test",1280,720,"#21162F"),story,SceneSnapshot.Empty);
+            Assert.NotNull(await session.ConfirmAsync(generation,version,new("ru",1280,720),_ => Task.FromResult(state)));
+        }
+        await Field(1,1);
+        var old = Present(view);
+        Assert.True(ui.Insert(old,"x12"));
+        var typing = Present(view);
+        Assert.NotEqual(old.Revision,typing.Revision);
+        Assert.Null(ui.Submit(old));
+        Assert.Equal(new SessionCommand.Submit("12"),ui.Submit(typing));
+        Assert.Null(ui.Submit(typing));
+        await Field(2,1,"Again");
+        var retry = Present(view);
+        Assert.Null(ui.Submit(retry,escape:true));
+        Assert.True(ui.Insert(retry,"345"));
+        Assert.Equal(new SessionCommand.Submit("12-34"),ui.Submit(Present(view)));
+        await Field(3,2);
+        Assert.Equal(new SessionCommand.Submit(""),ui.Submit(Present(view)));
+        await Field(4,3);
+        Assert.Equal(new SessionCommand.Submit("",true),ui.Submit(Present(view),cancel:true));
+    }
+
     [Theory]
     [InlineData(1280)]
     [InlineData(960)]

@@ -27,6 +27,10 @@ public sealed record SceneResources(long Revision,
     ImmutableDictionary<string, ProgramAsset> Programs,
     ImmutableDictionary<string, ImmutableArray<Draw>> Screens)
 {
+    // Optional host screen, already translated to logical stage commands.
+    // Replacing the immutable binding invalidates layout without a Lua turn.
+    public ImmutableArray<Draw> Modal { get; init; } = [];
+
     public static SceneResources Empty { get; } = new(0, ImmutableDictionary<string, Texture>.Empty,
         ImmutableDictionary<string, ProgramAsset>.Empty, ImmutableDictionary<string, ImmutableArray<Draw>>.Empty);
 

@@ -85,6 +85,50 @@ public sealed record TextInputSettings
         catch (RegexMatchTimeoutException) { return false; }
     }
 
+    // An incomplete draft may legitimately fail validation. Normalize just
+    // the mask and length here, leaving the decision to Lua on submission.
+    public string NormalizeDraft(string value)
+    {
+        if (InputMask.Length != 0)
+        {
+            var elements = StringInfo.GetTextElementEnumerator(value);
+            var result = new System.Text.StringBuilder();
+            bool more = elements.MoveNext();
+            foreach (var part in MaskParts(InputMask))
+            {
+                if (!more) break;
+                if (part.Token == '\0')
+                {
+                    result.Append(part.Literal);
+                    if (elements.GetTextElement() == part.Literal) more = elements.MoveNext();
+                    continue;
+                }
+                while (more)
+                {
+                    var item = elements.GetTextElement();
+                    more = elements.MoveNext();
+                    if (!Accept(part, item)) continue;
+                    result.Append(item);
+                    break;
+                }
+            }
+            value = result.ToString();
+        }
+        var starts = StringInfo.ParseCombiningCharacters(value);
+        int keep = Math.Min(starts.Length, MaximumLength);
+        while (keep > 0 && (keep < starts.Length ? starts[keep] : value.Length) > 8192) keep--;
+        return keep < starts.Length ? value[..starts[keep]] : value;
+    }
+
+    private static bool Accept((char Token, string Literal) part, string element) => part.Token switch
+    {
+        '0' => element.Length == 1 && char.IsAsciiDigit(element[0]),
+        'L' => element.Length == 1 && char.IsAsciiLetter(element[0]),
+        'A' => element.Length == 1 && char.IsAsciiLetterOrDigit(element[0]),
+        '&' => true,
+        _ => element == part.Literal
+    };
+
     private bool MatchesMask(string text)
     {
         if (InputMask.Length == 0) return true;
@@ -94,17 +138,7 @@ public sealed record TextInputSettings
         while (elements.MoveNext())
         {
             if (index >= parts.Count) return false;
-            string element = elements.GetTextElement();
-            var part = parts[index++];
-            bool ascii = element.Length == 1;
-            if (!(part.Token switch
-            {
-                '0' => ascii && char.IsAsciiDigit(element[0]),
-                'L' => ascii && char.IsAsciiLetter(element[0]),
-                'A' => ascii && char.IsAsciiLetterOrDigit(element[0]),
-                '&' => true,
-                _ => element == part.Literal
-            })) return false;
+            if (!Accept(parts[index++], elements.GetTextElement())) return false;
         }
         return index == parts.Count;
     }
