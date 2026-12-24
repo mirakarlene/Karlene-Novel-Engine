@@ -10,6 +10,31 @@ namespace Lidara.UI.Skia.Tests;
 
 public sealed class TextTests
 {
+    [Fact]
+    public void FontTablesSurviveCompactingCollections()
+    {
+        using var font = SKTypeface.FromFamilyName("Segoe UI");
+        using var receiver = new SkiaReceiver(()=>null,typeface:font);
+        const string text = "Выбор с таймером · Sample 01234";
+        var before = receiver.Shape(text,16,360);
+        Assert.True(before.Metrics.Width>0);
+        for (int i=0;i<3;i++)
+        {
+            // A long-lived shaper must not retain pointers into movable
+            // arrays even after thousands of short-lived editor updates.
+            GC.Collect(GC.MaxGeneration,GCCollectionMode.Forced,blocking:true,compacting:true);
+            GC.WaitForPendingFinalizers();
+            for (int j=0;j<1000;j++)
+            {
+                var line = receiver.Shape($"Sample {j:D5}",15,160);
+                Assert.True(line.Metrics.Width>0);
+            }
+            var after = receiver.Shape(text,16,360);
+            Assert.Equal(before.Metrics,after.Metrics);
+            Assert.Equal(before.Clusters.ToArray(),after.Clusters.ToArray());
+        }
+    }
+
     private sealed class Box : UiComponent<UiVisual>
     {
         protected override UiVisual Describe() => Parameters;

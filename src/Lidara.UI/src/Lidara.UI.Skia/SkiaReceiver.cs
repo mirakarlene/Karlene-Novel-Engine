@@ -3,6 +3,7 @@
 
 using Lidara.UI.Core;
 using SkiaSharp;
+using System.Runtime.InteropServices;
 
 namespace Lidara.UI.Skia;
 
@@ -24,8 +25,21 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
         acquire = surface ?? throw new ArgumentNullException(nameof(surface));
         resolve = images;
         font = new SKFont(typeface ?? SKTypeface.Default) { Subpixel = true };
-        face = new HarfBuzzSharp.Face((_, tag) => font.Typeface.TryGetTableData(tag, out var bytes)
-            ? HarfBuzzSharp.Blob.FromStream(new MemoryStream(bytes, false)) : HarfBuzzSharp.Blob.Empty);
+        face = new HarfBuzzSharp.Face((_, tag) =>
+        {
+            if (!font.Typeface.TryGetTableData(tag, out var bytes) || bytes.Length == 0)
+                return HarfBuzzSharp.Blob.Empty;
+            // HarfBuzz can cache this table past the callback. In 8.3.1.3
+            // FromStream exposes a movable managed buffer as read-only.
+            // Duplicate synchronously while pinned, then release the pin.
+            var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+            try
+            {
+                return new HarfBuzzSharp.Blob(pin.AddrOfPinnedObject(), bytes.Length,
+                    HarfBuzzSharp.MemoryMode.Duplicate);
+            }
+            finally { pin.Free(); }
+        });
         shaper = new HarfBuzzSharp.Font(face);
         shaper.SetFunctionsOpenType();
     }
