@@ -46,9 +46,12 @@ function Add-Sample($role,$phase,$ws,$priv,$dedicated,$shared,$allocated,$cpu,$g
 # The paired Windows fixture now primes two masks per panel (dialogue
 # and six buttons) plus ten runs of glyphs. Pin their dimensions, frame
 # and RGBA byte count, so even one re-upload or a frame copy is visible.
-$initial = @('55x55','55x55','80x30','165x44','138x43')
+# PanelCoverage now uses one guard texel per edge: 2 * (ceil(reach) + 1) + 1.
+# The paired scene has reaches of 25 and 13 pixels. Keep exact sizes so
+# the old two-texel guard or a second transfer cannot pass unnoticed.
+$initial = @('53x53','53x53','80x30','165x44','138x43')
 foreach ($caption in '52x17','72x19','44x15','91x19','84x19','54x15') {
-    $initial += '31x31','31x31',$caption
+    $initial += '29x29','29x29',$caption
 }
 $initial += '188x42'
 $inputs = @{}

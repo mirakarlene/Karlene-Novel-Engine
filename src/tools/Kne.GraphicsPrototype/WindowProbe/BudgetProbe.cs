@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Runtime;
 using System.Text.Json;
 using SkiaSharp;
 using KNE;
@@ -114,6 +115,12 @@ internal static unsafe partial class SceneProbe
                 if (remaining>0) SdlVideo.Delay(Math.Min(remaining,200000));
             }
         }
+        // A separate cold-start diagnostic. Warm up the counter accessors
+        // before the first measurement and exclude background JIT activity.
+        bool measureJit = Environment.GetEnvironmentVariable("KNE_BUDGET_JIT") == "1";
+        static (TimeSpan Time, long Methods) ReadJit() =>
+            (JitInfo.GetCompilationTime(currentThread: true), JitInfo.GetCompiledMethodCount(currentThread: true));
+        if (measureJit) _ = ReadJit();
         if (live) protocol.WriteLine("ready");
         for (int version=1;version<=10;version++)
         {
@@ -137,6 +144,7 @@ internal static unsafe partial class SceneProbe
                     while (Now()<until) { Pump(); Thread.Sleep(10); }
                 }
                 var state = expected;
+                var previousJit = measureJit ? ReadJit() : default;
                 long request = Now();
                 if (live)
                 {
@@ -157,10 +165,13 @@ internal static unsafe partial class SceneProbe
                 int prior = window.Draws;
                 Draw("step"+version);
                 long returned = Now();
+                var jit = measureJit ? ReadJit() : default;
                 CheckProbe(window.Draws==prior+1 && window.Last!.Id.Publication==version,"stale presentation");
                 long sent = Stamp(timing.Submitted);
                 commands.Add(new { version, reply=received-request, confirm=confirmed-received, graph=prepared-confirmed,
                     submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length,
+                    jitMs=measureJit ? (jit.Time-previousJit.Time).TotalMilliseconds : (double?)null,
+                    methods=measureJit ? jit.Methods-previousJit.Methods : (long?)null,
                     ui=ui?.Statistics, layout=ui?.Layout });
                 CheckSnapshot(expected,state,false,version);
                 if (version is 1 or 6 or 7 or 8 or 10) SampleHost(folder,"step"+version);
