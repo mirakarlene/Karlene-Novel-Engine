@@ -32,10 +32,14 @@ public sealed class ContractTests
 
         static void Check(Type type)
         {
+            if (type.IsGenericParameter) return;
             if (type.GetElementType() is { } element) { Check(element); return; }
             foreach (var argument in type.GetGenericArguments()) Check(argument);
+            if (type.IsGenericType) type = type.GetGenericTypeDefinition();
             Assert.True(type.Assembly == typeof(object).Assembly ||
-                type == typeof(UiRoot) || type == typeof(UiFrame) || type == typeof(IFrameReceiver),
+                type == typeof(UiRoot) || type == typeof(UiFrame) || type == typeof(IFrameReceiver) ||
+                type == typeof(UiElement) || type == typeof(UiVersion) || type == typeof(UiStatistics) ||
+                type == typeof(UiComponent) || type == typeof(UiComponent<>),
                 $"UI7104: unexpected public type {type}");
         }
     }
