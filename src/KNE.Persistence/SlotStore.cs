@@ -78,6 +78,7 @@ public sealed class SlotStore<T> where T : class
     public void Delete(string slot)
     {
         string path = SlotPath(slot);
+        if (!File.Exists(path)) return;
         File.Delete(path);
         RemovePreview(path);
     }
@@ -110,13 +111,24 @@ public sealed class SlotStore<T> where T : class
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return null; }
     }
 
+    // A project may already contain an unrelated file at the derived name.
+    // Only replace or remove an existing image in our bounded preview format.
+    private static bool IsPreview(string path)
+    {
+        PathSafety.RejectLinks(path);
+        using var stream = File.OpenRead(path);
+        if (stream.Length is < 24 or > PreviewLimit) return false;
+        Span<byte> header = stackalloc byte[24];
+        stream.ReadExactly(header);
+        return PreviewHeader(header);
+    }
+
     private static void RemovePreview(string slotPath)
     {
         var path = Sidecar(slotPath);
         try
         {
-            if (!File.Exists(path)) return;
-            PathSafety.RejectLinks(path);
+            if (!File.Exists(path) || !IsPreview(path)) return;
             File.Delete(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -196,8 +208,13 @@ public sealed class SlotStore<T> where T : class
             // optional image. The original slot format stays unchanged.
             if (staged)
             {
-                try { File.Move(thumbnail,Sidecar(target),true); staged = false; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { RemovePreview(target); }
+                try
+                {
+                    var path = Sidecar(target);
+                    File.Move(thumbnail,path,File.Exists(path) && IsPreview(path));
+                    staged = false;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { RemovePreview(target); }
             }
             else RemovePreview(target);
         }

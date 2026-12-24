@@ -38,7 +38,14 @@ public sealed class PersistenceTests
         Assert.False(File.Exists(slots.SlotPath("slot")+".kne-preview.png"));
         await slots.SaveWithPreviewAsync("slot",point,header);
         Assert.Equal(1,await slots.DeleteAllProgressAsync());
-        Assert.False(File.Exists(slots.SlotPath("slot")+".kne-preview.png"));
+        var sibling = slots.SlotPath("slot")+".kne-preview.png";
+        Assert.False(File.Exists(sibling));
+
+        await File.WriteAllTextAsync(sibling,"unrelated");
+        await slots.SaveWithPreviewAsync("slot",point,header);
+        Assert.Null(await slots.ReadPreviewAsync("slot"));
+        slots.Delete("slot");
+        Assert.Equal("unrelated",await File.ReadAllTextAsync(sibling));
     }
 
     [Fact]

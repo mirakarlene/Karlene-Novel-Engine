@@ -127,6 +127,7 @@ public static class SceneBuilder
                 commands.Add(draw with { Layer = layer, GroupOpacity = script ? scene.ScreenOpacity : 1 });
         }
 
+        commands.AddRange(resources.Overlay);
         if (!resources.Modal.IsEmpty)
         {
             // Modal commands follow every scene filter. Never publish an

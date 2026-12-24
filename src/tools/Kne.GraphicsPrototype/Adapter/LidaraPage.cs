@@ -133,6 +133,29 @@ public sealed partial class LidaraPage : IDisposable
         return invoked;
     }
 
+    public string? Key(DrawingFrame frame,UiKey key,bool shift = false,bool repeat = false)
+    {
+        if (!Current(frame)) return null;
+        invoked = null;
+        if (key == UiKey.Escape && !repeat)
+        {
+            string? dismiss = verbs.Values.FirstOrDefault(v => v is "no" or "back" or "resume");
+            if (dismiss != null) accepted = null;
+            return dismiss;
+        }
+        var focused = Frame.Nodes.FirstOrDefault(node => node.Id == Focus);
+        if (key is UiKey.Left or UiKey.Right && focused.Key != null && sliders.TryGetValue(focused.Key,out var item))
+        {
+            double step = item.Action == "text_speed" ? 1d/KNE.CommandDefaults.MaximumDialogueSpeed : .05;
+            SliderValue = Math.Clamp((item.Value ?? .8) + (key == UiKey.Left ? -step : step),0,1);
+            accepted = null;
+            return item.Action;
+        }
+        if (!root.Input.Key(key,shift,repeat)) return null;
+        if (invoked != null) accepted = null;
+        return invoked;
+    }
+
     public void Dispose()
     {
         accepted = null;

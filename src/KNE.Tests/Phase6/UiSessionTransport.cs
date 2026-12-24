@@ -24,6 +24,17 @@ internal static partial class PresentationTransport
             Options = [new(""),new("К реке",new() { ShowHint = true, Hint = "Нужен ключ" }),new("В лес")],
             Timer = new() { Seconds = 10, DefaultOption = 1, TimerDisplay = "numeric" }
         });
+        var pair = ChoiceRuntimeTests.Command(new ChoiceRequest
+        {
+            Prompt = "Продолжить?", Placement = ChoicePlacement.Dialogue,
+            TextAlignment = ChoiceTextAlignment.Center, Options = [new("Нет"),new("Да")]
+        });
+        var routes = ChoiceRuntimeTests.Command(new ChoiceRequest
+        {
+            Prompt = "Маршрут", Placement = ChoicePlacement.AboveCenter,
+            TextAlignment = ChoiceTextAlignment.Right,
+            Options = [new("Север"),new("Восток"),new("Юг"),new("Запад"),new("Назад")]
+        });
         var field = JsonSerializer.Serialize(new TextInputSettings
         {
             Prompt = "Введите код", Placeholder = "00-00", MaximumLength = 5, InputMask = "00-00",
@@ -43,22 +54,42 @@ internal static partial class PresentationTransport
               kne_say('Мира','{ruby=мир}Мир{/ruby} {normal}стоит{/normal} {spoiler=dark}секрет{/spoiler} {tooltip=Совет}помощь{/tooltip} {link=https://example.org/}ссылка{/link}',nil,[=[{{motion}}]=])
               d('Мира', 'Первая реплика')
               local n = {{choice}}
-              if n == 1 then d(nil,'Таймер') return end
+              if n == 1 then d(nil,'Таймер') error('ui-77-stop') end
               text_input([=[{{field}}]=])
+              local allowed = pcall(clipboard_read)
+              if allowed then error('unexpected clipboard permission') end
               persistent_set('ui_session',true)
+              set_text_speed(10)
+              d(nil,'Печать текста')
+              set_text_speed(0)
+              d(nil,'Пауза{w=0.5} и продолжение{input}{clr}После нажатия')
+              local proceed = {{pair}}
+              local route = {{routes}}
+              assert(proceed == 2 and route == 5)
               for i=1,10 do d(nil,'Запись журнала ' .. i) end
               show_screen('settings',0.4,'main')
               d(nil,'Выбор ' .. n)
               show_screen('settings',0.4,'overlay')
+              play_music('silent.wav',true)
               d(nil,'Вторая реплика')
               show_screen('')
               kne_end('menu','')
             end
             """;
         foreach (var copy in new[] { game,draft })
+        {
             await File.WriteAllTextAsync(Path.Combine(copy.Root,"game/scenes/main.krl"),script,token);
+            using var wave = new NAudio.Wave.WaveFileWriter(Path.Combine(copy.Root,"silent.wav"),new(8000,16,1));
+            wave.Write(new byte[800],0,800);
+        }
         var project = await game.LoadAsync();
         var local = await draft.LoadAsync();
+        foreach (var source in new[] { project,local })
+            await ProjectTranslations.SaveAsync(source,"en",new Dictionary<string,string>
+            {
+                [ProjectTranslations.Key(GameTextCategory.Dialogue,"Первая реплика")] = "First line",
+                [ProjectTranslations.Key(GameTextCategory.Dialogue,"Таймер")] = "Timeout"
+            },token);
         var screens = project.Engine.Screens.Screens.ToDictionary(s => s.Kind, s => s.Elements.Select((item,index) => new
         {
             Id = $"{s.Kind}-{index}", item.Type, item.Action,
@@ -69,13 +100,22 @@ internal static partial class PresentationTransport
         var store = new GameSaveStore(game.Root);
         var slots = new SlotStore<SessionCheckpoint>(game.Root,store.DirectoryPath,SlotCodec.Portable);
         var system = new GameSystemServices(project,store);
-        int mutations = 0;
-        Task<SystemReply> Invoke(SystemCall call, CancellationToken ct)
+        int mutations = 0, prompts = 0;
+        async Task<SystemReply> Invoke(SystemCall call, CancellationToken ct)
         {
+            if (call.Operation == "clipboard_read")
+            {
+                // Exercise a real suspended worker call. The control route
+                // always declines it and never accesses the OS clipboard.
+                Assert.Equal(1,Interlocked.Increment(ref prompts));
+                await replies.WriteLineAsync("{\"permission\":\"clipboard_read\"}".AsMemory(),ct);
+                Assert.Equal("deny",await commands.ReadLineAsync(ct));
+                return SystemReply.Failure("Игрок запретил доступ к буферу обмена.");
+            }
             Assert.Equal("persistent_set",call.Operation);
             Assert.Equal("ui_session",call.Arguments[0].GetString());
             Assert.Equal(1,Interlocked.Increment(ref mutations));
-            return system.InvokeAsync(call,ct);
+            return await system.InvokeAsync(call,ct);
         }
         int count = 0, joined = 0, writes = 0, loads = 0, rollbacks = 0;
         await using var workers = PlayerComposition.CreateSessions();
@@ -99,18 +139,30 @@ internal static partial class PresentationTransport
                 await using var owner = workers.Create(new(project, _ => { }, SystemHost:Invoke, PluginsEnabled:false), token);
                 var worker = Assert.IsType<ProcessGameSession>(owner.Session);
                 var player = worker.AsRuntimeSession();
-                await using var scene = new LuaRuntime(local,_ => { },interactive:true,preview:true,pluginsEnabled:false).AsRuntimeSession();
+                var draftRuntime = new LuaRuntime(local,_ => { },interactive:true,preview:true,pluginsEnabled:false);
+                await using var scene = draftRuntime.AsRuntimeSession();
+                if (attempt == 1)
+                {
+                    worker.PresentationLanguage = "en";
+                    draftRuntime.SetPresentationLanguage("en");
+                }
                 (SessionCheckpoint Player, SessionCheckpoint Preview)? back = null;
                 SessionCheckpoint? saved = null;
                 string? slotName = null;
-                while (count < 32)
+                while (count < 48)
                 {
                     string? line = await commands.ReadLineAsync(token);
                     if (line == null) throw new InvalidDataException(await errors.WaitAsync(token));
-                    if (line == "finish")
+                    if (line == "fault")
                     {
                         Assert.Equal(1,attempt);
-                        Assert.Equal("Таймер",player.Snapshot.Story.Text);
+                        Assert.Equal("Timeout",player.Snapshot.Story.Text);
+                        var trouble = await Record.ExceptionAsync(() => player.ExecuteAsync(new SessionCommand.Advance(),token));
+                        Assert.NotNull(trouble);
+                        Assert.Contains("ui-77-stop",trouble.Message);
+                        // Strip file names and stack data before sending diagnostics.
+                        await replies.WriteLineAsync("ui-77-stop".AsMemory(),token);
+                        Assert.Equal("exit",await commands.ReadLineAsync(token));
                         return;
                     }
                     count++;
@@ -154,7 +206,11 @@ internal static partial class PresentationTransport
                         {
                             "start" => new SessionCommand.Start(),
                             "advance" => new SessionCommand.Advance(),
+                            "choose 2" => new SessionCommand.Choose(2),
+                            "choose 5" => new SessionCommand.Choose(5),
                             "choose 3" => new SessionCommand.Choose(3),
+                            "tick 0.1" => new SessionCommand.Tick(.1),
+                            "tick 0.5" => new SessionCommand.Tick(.5),
                             "tick 2" => new SessionCommand.Tick(2),
                             "tick 10" => new SessionCommand.Tick(10),
                             _ when line.StartsWith("submit ",StringComparison.Ordinal) =>
@@ -177,7 +233,14 @@ internal static partial class PresentationTransport
                     // No Lua variables or checkpoint payloads on the diagnostic pipe.
                     object Public(RuntimeSnapshot s) => new
                     {
-                        s.Window, s.Visuals, s.DialogueJournal,
+                        s.Window, s.DialogueJournal,
+                        // The renderer observes channel transitions without
+                        // opening the host audio device or learning local paths.
+                        Visuals = s.Visuals with
+                        {
+                            Music = Path.GetFileName(s.Visuals.Music),
+                            AudioChannels = [.. s.Visuals.AudioChannels.Select(c => c with { Path=Path.GetFileName(c.Path) })]
+                        },
                         Story = s.Story.Input is { } input
                             ? s.Story with { Input = input with { ExpectedValue = "", Pattern = "" } }
                             : s.Story
@@ -194,6 +257,7 @@ internal static partial class PresentationTransport
             }
         }
         Assert.Equal((1,1,1),(writes,loads,rollbacks));
+        Assert.Equal(1,prompts);
         Assert.Equal(1,mutations);
         Assert.True(new PersistentGameStore(store.DirectoryPath).Get("ui_session").GetBoolean());
         return (count, joined);

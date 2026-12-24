@@ -145,6 +145,39 @@ public sealed class LidaraTests : IDisposable
     }
 
     [Fact]
+    public async Task ModalKeyboardUsesOnlyTheVisiblePageAndDefaultsToDenial()
+    {
+        await Publish();
+        GameViewport view = new(1280,720,1,1);
+        DrawingFrame? shown = null;
+        using var page = new LidaraPage(new Fonts(),theme.Font,"ru",() => shown);
+        DrawingFrame Show(string name,PageItem[] items,string focus)
+        {
+            var commands = page.Build(name,items,theme,focus);
+            var frame = surface.Prepare(view,TimeSpan.Zero,theme,resources with { Modal = commands })!;
+            Assert.True(surface.TryPresent(frame));
+            shown = frame;
+            page.Accept(frame,commands);
+            return frame;
+        }
+
+        var prompt = GamePages.Confirmation("Access","Allow?","Yes","No");
+        var first = Show("permission",prompt,"no");
+        Assert.Equal("no",page.Key(first,UiKey.Enter));
+        Assert.Null(page.Key(first,UiKey.Enter));
+        var second = Show("permission",prompt,"no");
+        Assert.Null(page.Key(first,UiKey.Escape));
+        Assert.Null(page.Key(second,UiKey.Escape,repeat:true));
+        Assert.Equal("no",page.Key(second,UiKey.Escape));
+
+        var volume = Show("settings",[new("music","slider","music_volume","Music",20,20,600,56,16)
+            { Value=.98 }],"music_volume");
+        Assert.Equal("music_volume",page.Key(volume,UiKey.Right));
+        Assert.Equal(1d,page.SliderValue);
+        Assert.Null(page.Key(volume,UiKey.Left));
+    }
+
+    [Fact]
     public async Task InputDraftSurvivesFeedbackButNotAnotherOccurrence()
     {
         GameViewport view = new(1280,720,1,1);
@@ -286,6 +319,41 @@ public sealed class LidaraTests : IDisposable
             Assert.Equal(buttons[i].GetProperty("centerHit").GetBoolean(),
                 candidate.Press(accepted, r.X + r.Width / 2, r.Y + r.Height / 2));
         }
+    }
+
+    [Fact]
+    public async Task ImeEnterDoesNotSubmitTwiceOrExposeThePassword()
+    {
+        var story = new StorySnapshot("input","","Имя",[]) { Input = new() { IsPassword=true, MaximumLength=4 } };
+        var snapshot = new RuntimeSnapshot(new("C",1280,720,"#000000"),story,SceneSnapshot.Empty);
+        await session.ConfirmAsync(generation,1,new("ru",1280,720),_ => Task.FromResult(snapshot));
+        GameViewport view = new(1280,720,1,1);
+        var edit = Present(view);
+        Assert.True(ui.ComposeInput(edit,"тайна"));
+        Assert.Null(ui.Key(edit,UiKey.Enter));
+        Assert.True(ui.Insert(edit,"тайна"));
+        var committed = Present(view);
+        Assert.DoesNotContain("тайн",string.Join("",surface.Content!.Commands.Select(d => (d.Paint as Text)?.Value)));
+        Assert.Null(ui.Key(committed,UiKey.Enter,repeat:true));
+        Assert.Equal(new SessionCommand.Submit("тайн"),ui.Key(committed,UiKey.Enter));
+        Assert.Null(ui.Key(committed,UiKey.Enter));
+    }
+
+    [Theory]
+    [InlineData(ChoiceTextAlignment.Left)]
+    [InlineData(ChoiceTextAlignment.Center)]
+    [InlineData(ChoiceTextAlignment.Right)]
+    [InlineData(ChoiceTextAlignment.Justify)]
+    public async Task FiveItemsKeepTheLastSourceIndexAndAlignment(ChoiceTextAlignment alignment)
+    {
+        await Publish(change:s => s with { ChoicePlacement=ChoicePlacement.AboveCenter, ChoiceTextAlignment=alignment,
+            Options=["a","b","c","d","last"],ChoiceOptions=null });
+        var frame = Present(new(1280,720,1,1));
+        var last = surface.Content!.Answers[4].Bounds;
+        var label = Assert.Single(surface.Content.Commands,d => d.Paint is Text { Value:"last" });
+        Assert.Equal(alignment.ToString(),((Text)label.Paint).Alignment.ToString());
+        Assert.True(ui.Press(frame,last.X+12,last.Y+12));
+        Assert.Equal(new SessionCommand.Choose(5),ui.Release(frame,last.X+12,last.Y+12));
     }
 
     [Fact]

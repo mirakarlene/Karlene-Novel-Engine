@@ -46,17 +46,14 @@ internal static unsafe partial class SceneProbe
         var layouts = JsonSerializer.Deserialize<Dictionary<string,PageItem[]>>(Read())!;
         static RecoveryWindow Window(SurfaceHost client) => (RecoveryWindow)client.Active!;
         using var scripted = new LidaraPage(typography.Engine,theme.Font,"ru",() => null);
-        layouts.Add("confirmation", [
-            new("box","panel","","",380,270,520,180,16),
-            new("title","text","","Подтвердите выход",400,290,480,32,21),
-            new("question","text","","Выйти из игры?",400,334,480,32,16),
-            new("yes","button","yes","Да",740,382,60,36,16),
-            new("no","button","no","Нет",808,382,60,36,16)
-        ]);
+        layouts.Add("confirmation",GamePages.Confirmation("Подтвердите выход","Выйти из игры?","Да","Нет"));
+        layouts.Add("permission",GamePages.Confirmation("Разрешение игрока","Разрешить чтение буфера обмена?","Да","Нет"));
+        using var overlay = new LidaraPage(typography.Engine,theme.Font,"ru",() => null);
+        int permissionStep = -1;
+        string? failure = null;
         var tape = new List<(string Request,RuntimeSnapshot Game,RuntimeSnapshot Preview)>();
         var frames = new List<string>();
         var actions = new List<string>();
-        var area = new PresentationArea("ru",1280,720);
         var idle = new RuntimeSnapshot(new("KNE",1280,720,"#21162F"),StorySnapshot.Empty,SceneSnapshot.Empty);
         JsonElement listing = default;
         long resize = 0;
@@ -64,6 +61,7 @@ internal static unsafe partial class SceneProbe
         var captures = new List<string>();
         for (int pass = 0; pass < 2; pass++)
         {
+            var area = new PresentationArea("ru",1280,720);
             theme = original;
             void BindSettings() => resources = resources with
             {
@@ -129,6 +127,13 @@ internal static unsafe partial class SceneProbe
                     CheckProbe(screen >= 0 && line >= 0 && (screen < line) == (layer == "main"),"screen order");
                 }
             }
+            void Banner(string key,PageItem[] items,bool blocks)
+            {
+                var controls = overlay.Build(key,items,theme,modal:blocks);
+                var view = blocks ? resources with { Modal=controls } : resources with { Overlay=controls };
+                CheckProbe(player.Paint(theme,view) && (blocks || player.Dialogue != null),"overlay " + key);
+                Record(key,player);
+            }
             void Footer(int index)
             {
                 requested = null;
@@ -145,7 +150,7 @@ internal static unsafe partial class SceneProbe
                 var state = stream.Current!.Snapshot;
                 var items = layouts[key].Select(item => item.Type switch
                 {
-                    "history_list" => item with { Text = string.Join("\n",state.DialogueJournal?.Entries
+                    "history_list" when key == "history" => item with { Text = string.Join("\n",state.DialogueJournal?.Entries
                         .Select(line => line.Text) ?? []) },
                     "save_list" => item with { Slots = rows },
                     "slider" => item with { Value=preferences[item.Action] },
@@ -156,14 +161,14 @@ internal static unsafe partial class SceneProbe
                 var focus = key switch
                 {
                     "main_menu" => "start", "pause" => "resume", "saves" => "save_slot",
-                    "confirmation" => "no", _ => "back"
+                    "confirmation" or "permission" => "no", "error" => "exit", _ => "back"
                 };
                 var commands = page.Build(key,items,theme,focus);
                 var independent = preview.Dialogue;
                 var modal = resources with { Modal = commands };
                 CheckProbe(player.Paint(theme,modal) && player.Dialogue == null,"modal lease");
                 Record(point,player);
-                if (point is "opening" or "pause" or "settings" or "cancel-exit" or "history" or "load")
+                if (point is "opening" or "pause" or "settings" or "cancel-exit" or "history" or "load" or "permission" or "error")
                 {
                     // A replay at a new extent retains just the overlay. Neither the old
                     // projection nor the underlying dialogue may handle this click.
@@ -175,6 +180,9 @@ internal static unsafe partial class SceneProbe
                 }
                 var frame = Window(player).Last!;
                 page.Accept(frame,commands);
+                if (key == "error")
+                    CheckProbe(frame.Commands.Any(c => c.Layer == "shell:error" &&
+                        c.Paint is Text { Value: "ui-77-stop" }),"missing error detail");
                 CheckProbe(preview.Dialogue == independent,"modal leaked into preview");
                 if (point == "history")
                 {
@@ -225,14 +233,29 @@ internal static unsafe partial class SceneProbe
                         if (request is "load_slot" or "save_slot") protocol.WriteLine(page.SlotName);
                         if (request == "save_slot") protocol.WriteLine(Convert.ToBase64String(screenshot!));
                         var reply = JsonSerializer.Deserialize<JsonElement>(Read());
+                        if (reply.TryGetProperty("permission",out var prompt))
+                        {
+                            CheckProbe(prompt.GetString() == "clipboard_read" && permissionStep < 0,"permission scope");
+                            permissionStep = cursor;
+                            CheckProbe(Page("permission","no","permission") == "no","permission denial");
+                            protocol.WriteLine("deny");
+                            reply = JsonSerializer.Deserialize<JsonElement>(Read());
+                        }
                         if (request == "save_slot") listing = reply.GetProperty("listing");
                         tape.Add((request,reply.GetProperty("player").Deserialize<RuntimeSnapshot>()!,
                             reply.GetProperty("preview").Deserialize<RuntimeSnapshot>()!));
                         actions.Add(request.StartsWith("submit ",StringComparison.Ordinal) ? "submit" : request);
                     }
+                    else if (cursor == permissionStep) Page("permission","no","permission");
                     CheckProbe(tape[cursor].Request == request,"input divergence " + point);
                     return Task.FromResult(tape[cursor].Game);
                 }).GetAwaiter().GetResult()!.Value;
+                if (point is "next" or "again" or "after-load")
+                    CheckProbe(current.Effects.HasFlag(PresentationEffects.SyncAudio) &&
+                        current.State.Snapshot.Visuals.AudioChannels.Any(c =>
+                            c.Channel == "music" && c.Loop && c.Path == "silent.wav"),"music after restore");
+                if (current.State.ReturnToMenu)
+                    CheckProbe(current.Effects == PresentationEffects.Clear,"clear playing channels");
                 var retry = stream.ConfirmAsync(generation,version,area,_ => throw new InvalidOperationException("Repeated turn"))
                     .GetAwaiter().GetResult()!.Value;
                 CheckProbe(retry.Effects == PresentationEffects.None && ReferenceEquals(retry.State,current.State),"effects");
@@ -273,6 +296,7 @@ internal static unsafe partial class SceneProbe
 
             Begin();
             stream.ConfirmAsync(generation,++version,area,_ => Task.FromResult(idle)).GetAwaiter().GetResult();
+            Banner("splash",GamePages.Loading("Подождите, идёт загрузка"),true);
             Turn(Page("main_menu","start","opening"),"rich");
             CheckProbe(stream.Current!.Snapshot.Story.TextEffect?.Kind == "wave" &&
                 stream.Current.Snapshot.Visuals.UiConfigurations.Any(c => c.Target == "dialogue"),"rich snapshot");
@@ -303,6 +327,8 @@ internal static unsafe partial class SceneProbe
             var (lx,ly) = Cluster("ссылка");
             CheckProbe(player.TargetAt(lx,ly)?.Link == "https://example.org/","link intent");
             Turn("advance","line");
+            Banner("diagnostics",GamePages.Diagnostics($"Сцена · {stream.Current!.Snapshot.Story.Kind}\n" +
+                $"Кадр · {stream.Current.Version}\nЯзык · {stream.Current.Area.Language}"),false);
             Turn("advance","choice");
             var options = stream.Current!.Answers;
             CheckProbe(options.Length == 3 && options[0].Option.Text == "" && !options[1].Option.IsEnabled &&
@@ -326,7 +352,28 @@ internal static unsafe partial class SceneProbe
             Type("2345");
             Paint("masked");
             CheckProbe(!Signature(Window(player).Last!).Contains("12-34",StringComparison.Ordinal),"password");
-            Turn(Submit(),"journal-1");
+            Turn(Submit(),"typing");
+            CheckProbe(stream.Current.Snapshot.Story.VisiblePrefix == 0,"initial reveal");
+            Turn("tick 0.1","first-letter");
+            CheckProbe(stream.Current.Snapshot.Story.VisiblePrefix == 1,"reveal tick");
+            Turn("advance","fast-forward");
+            CheckProbe(stream.Current.Snapshot.Story.Reveal == null,"fast forward");
+            Turn("advance","wait");
+            CheckProbe(stream.Current.Snapshot.Story.RemainingSeconds == .5,"timed wait");
+            Turn("tick 0.5","wait-key");
+            CheckProbe(stream.Current.Snapshot.Story.WaitForKey,"input marker");
+            Turn("advance","cleared");
+            CheckProbe(stream.Current.Snapshot.Story.Text == "После нажатия","clear after wait");
+            Turn("advance","pair");
+            void SelectLast(int count,string next)
+            {
+                CheckProbe(stream.Current!.Answers.Length == count,"answer count");
+                var answer = ClickAnswer(player,ui,count);
+                CheckProbe(answer.Option == count && answer == ClickAnswer(preview,other,count),"answer order");
+                Turn($"choose {count}",next);
+            }
+            SelectLast(2,"five");
+            SelectLast(5,"journal-1");
             for (int i=2;i<=10;i++) Turn("advance","journal-"+i);
             Turn("advance","accepted");
             if (live) screenshot = CaptureSlot(Window(player));
@@ -352,6 +399,7 @@ internal static unsafe partial class SceneProbe
             Footer(5);
             Page("pause","saves","browser");
             Turn(Page("saves","save_slot","empty-slot"),"saved");
+            Banner("notice",GamePages.Notice("Сохранение записано"),false);
             Turn("advance","next");
             Footer(0);
             Turn("rollback","back");
@@ -365,16 +413,27 @@ internal static unsafe partial class SceneProbe
             CheckProbe(stream.Current.ReturnToMenu,"menu action");
             var start = Page("main_menu","start","returned");
             CheckProbe(Window(player).Last!.Commands.All(c => c.Layer == "shell:main_menu"),"old scene left behind");
+            area = new("en",1280,720);
             Turn(start,"restart");
             Turn("advance","restart-line");
+            CheckProbe(stream.Current.Snapshot.Story.Text == "First line" &&
+                local.Current!.Snapshot.Story.Text == "First line","translated restart");
             Turn("advance","timeout-choice");
             var old = player.Dialogue!.Value;
             var last = old.Projection.Pixels(UiDrawing.RectOf(ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3").Visible));
             CheckProbe(ui.Press(old,last.X+12,last.Y+12),"press before timeout");
             Turn("tick 10","expired");
             CheckProbe(ui.Release(old,last.X+12,last.Y+12) == null,"late release");
-            CheckProbe(!ui.Press(old,1,1) && stream.Current.Snapshot.Story.Text == "Таймер","timer wins");
-            if (live) protocol.WriteLine("finish");
+            CheckProbe(!ui.Press(old,1,1) && stream.Current.Snapshot.Story.Text == "Timeout","timer wins");
+            if (live)
+            {
+                protocol.WriteLine("fault");
+                failure = Read();
+                CheckProbe(failure == "ui-77-stop","worker error");
+            }
+            layouts["error"] = GamePages.Error("Ошибка выполнения сценария",failure!,false);
+            var exit = Page("error","exit","error");
+            if (live) protocol.WriteLine(exit);
             CheckProbe(cursor == tape.Count && number == frames.Count,"incomplete control replay");
         }
         preview.Dispose();

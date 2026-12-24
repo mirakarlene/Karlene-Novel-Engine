@@ -246,13 +246,41 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
 
     // Normalize after insertion, including paste. A rejected submit and a
     // background tick retain the editor as long as the input identity matches.
+    public bool ComposeInput(PresentedDialogue frame, string? pending)
+    {
+        if (!Current(frame) || editor == null || Focused != fieldId || !root!.Input.Compose(pending)) return false;
+        LocalRevision++;
+        return true;
+    }
+
+    public SessionCommand? Key(PresentedDialogue frame,UiKey key,bool shift=false,bool repeat=false,IUiClipboard? clipboard=null)
+    {
+        if (!Current(frame)) return null;
+        if (key == UiKey.Enter && editor != null && Focused == fieldId)
+            return repeat || editor.Composing ? null : Submit(frame);
+        if (key == UiKey.Escape && editor != null && !editor.Composing)
+            return repeat ? null : Submit(frame,escape:true);
+        intent = null;
+        if (root!.Input.Key(key,shift,repeat,clipboard))
+        {
+            if (editor != null && !editor.Composing) Normalize();
+            LocalRevision++;
+        }
+        return Take();
+    }
+
     public bool Insert(PresentedDialogue frame, string value)
     {
         if (!Current(frame) || editor == null || Focused != fieldId || !root!.Input.Text(value)) return false;
-        string formatted = binding!.Snapshot.Story.Input!.NormalizeDraft(editor.Value);
-        if (formatted != editor.Value) root.Input.SetValue(fieldId, formatted);
+        Normalize();
         LocalRevision++;
         return true;
+    }
+
+    private void Normalize()
+    {
+        string formatted = binding!.Snapshot.Story.Input!.NormalizeDraft(editor!.Value);
+        if (formatted != editor.Value) root!.Input.SetValue(fieldId, formatted);
     }
 
     public SessionCommand.Submit? Submit(PresentedDialogue frame, bool cancel = false, bool escape = false)
