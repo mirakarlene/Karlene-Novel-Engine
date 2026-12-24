@@ -1,4 +1,4 @@
-# UI.Core
+# Lidara.UI.Core
 
 An independent .NET 11 library for hosting a UI view. The current milestone
 delivers one immutable empty frame to a synchronous receiver. It does not open
@@ -12,12 +12,12 @@ Closing a view during its callback lets that callback finish.
 
 ## Build and test
 
-Run from the directory containing `UI.slnx` with a stable .NET 11 SDK.
+Run from the directory containing `Lidara.UI.slnx` with a stable .NET 11 SDK.
 
 ```sh
-dotnet restore UI.slnx --locked-mode
-dotnet build UI.slnx -c Release --no-restore
-dotnet test UI.slnx -c Release --no-build
+dotnet restore Lidara.UI.slnx --locked-mode
+dotnet build Lidara.UI.slnx -c Release --no-restore
+dotnet test Lidara.UI.slnx -c Release --no-build
 ```
 
 ## Run the package-only example
@@ -27,13 +27,13 @@ restore before the local package exists. The example uses its own feed and
 package cache. The package ID and prerelease version are local working names.
 
 ```sh
-dotnet pack src/UI.Core -c Release --no-build -o samples/Minimal/feed
+dotnet pack src/Lidara.UI.Core -c Release --no-build -o samples/Minimal/feed
 dotnet restore samples/Minimal/Minimal.csproj
 dotnet publish samples/Minimal/Minimal.csproj -c Release --no-restore -o artifacts/app
 dotnet artifacts/app/Minimal.dll
 ```
 
-Expected console output is `UI.Core: frame 1, idle, disposed`. To test a
+Expected console output is `Lidara.UI.Core: frame 1, idle, disposed`. To test a
 repacked version without a cached package, use the verification script below.
 
 ## Verify isolated builds

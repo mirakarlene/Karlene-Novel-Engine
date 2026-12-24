@@ -12,7 +12,7 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="UI.Core" Version="[0.1.0-local]" GeneratePathProperty="true" />
-    <None Include="$(PkgUI_Core)/LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Lidara.UI.Core" Version="[0.1.0-local]" GeneratePathProperty="true" />
+    <None Include="$(PkgLidara_UI_Core)/LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

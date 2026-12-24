@@ -35,7 +35,7 @@ function Test-NegativeFixtures([string]$tree,[string]$sandbox,[string]$package) 
     Set-Content $helperProject ($standalone.Replace('</Project>','<ItemGroup><PackageReference Include="KNE.Marker" Version="1.0.0" /></ItemGroup></Project>'))
     dotnet pack $helperProject -c Release -o $feed -p:RestoreSources=$feed -v:q
 
-    $project="$tree/src/UI.Core/UI.Core.csproj"
+    $project="$tree/src/Lidara.UI.Core/Lidara.UI.Core.csproj"
     $original=Get-Content $project -Raw
     function Add-ProbeItem([string]$item) {
         Set-Content $project ($original.Replace('</Project>',"<ItemGroup>$item</ItemGroup></Project>"))
@@ -52,9 +52,9 @@ function Test-NegativeFixtures([string]$tree,[string]$sandbox,[string]$package) 
     Set-Content $project $original
 
     # No real graphics package is required to exercise the API scanner.
-    Set-Content "$tree/src/UI.Core/Leak.cs" 'namespace SkiaSharp { public sealed class SKCanvas {} } namespace UI.Core { public sealed class Leak { public SkiaSharp.SKCanvas Canvas => new(); } }'
+    Set-Content "$tree/src/Lidara.UI.Core/Leak.cs" 'namespace SkiaSharp { public sealed class SKCanvas {} } namespace Lidara.UI.Core { public sealed class Leak { public SkiaSharp.SKCanvas Canvas => new(); } }'
     Assert-Rejection 'UI7104' {
-        Invoke-NegativeDotnet @('test',"$tree/tests/UI.Core.Tests",'-c','Release','--no-restore','--filter','FullyQualifiedName~PublicSurfaceIsPortable')
+        Invoke-NegativeDotnet @('test',"$tree/tests/Lidara.UI.Core.Tests",'-c','Release','--no-restore','--filter','FullyQualifiedName~PublicSurfaceIsPortable')
     }
 
     $consumer=New-Item -ItemType Directory "$sandbox/indirect"

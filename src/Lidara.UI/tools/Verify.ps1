@@ -51,16 +51,16 @@ try {
     # even when the machine has additional sources or fallback folders.
     Set-Content "$work/NuGet.Config" '<configuration><packageSources><clear/></packageSources><fallbackPackageFolders><clear/></fallbackPackageFolders></configuration>'
     $sdk=dotnet --version
-    dotnet restore UI.slnx --locked-mode --source $TestSource --configfile "$work/NuGet.Config"
-    dotnet build UI.slnx -c Release --no-restore
-    dotnet test UI.slnx -c Release --no-build --logger 'trx;LogFileName=ui.trx' --results-directory $work
+    dotnet restore Lidara.UI.slnx --locked-mode --source $TestSource --configfile "$work/NuGet.Config"
+    dotnet build Lidara.UI.slnx -c Release --no-restore
+    dotnet test Lidara.UI.slnx -c Release --no-build --logger 'trx;LogFileName=ui.trx' --results-directory $work
     $tests=([xml](Get-Content "$work/ui.trx" -Raw)).TestRun.Results.UnitTestResult
     if ($tests.Count -lt 6 -or @($tests | Where-Object outcome -ne 'Passed').Count) { throw 'Incomplete tests' }
     $graph=Get-CoreGraph $tree $work
     if ($CompareCheckout -and ($checkout | ConvertTo-Json -Compress) -cne ($graph | ConvertTo-Json -Compress)) {
         throw 'Resolved references, imports or SDK differ between the two trees.'
     }
-    $project='src/UI.Core/UI.Core.csproj'
+    $project='src/Lidara.UI.Core/Lidara.UI.Core.csproj'
     [void][IO.Directory]::CreateDirectory($feed)
     Set-Location $sample
     # The first restore must fail for this exact id on an empty feed.
@@ -71,7 +71,7 @@ try {
     Set-Location $tree
     $env:NUGET_PACKAGES="$work/cache"
     dotnet pack $project -c Release --no-build -o $feed
-    $package="$feed/UI.Core.0.1.0-local.nupkg"
+    $package="$feed/Lidara.UI.Core.0.1.0-local.nupkg"
     Assert-CorePackage $package $tree
     $hash=(Get-FileHash $package).Hash
     Set-Location $sample
@@ -79,10 +79,10 @@ try {
     dotnet restore Minimal.csproj --configfile "$work/NuGet.Config"
     Assert-Consumer $sample $package
     dotnet publish Minimal.csproj -c Release --no-restore -o $app
-    $expected='Minimal.dll','UI.Core.dll','Minimal.deps.json','Minimal.runtimeconfig.json','Minimal.pdb','LICENSE'
+    $expected='Minimal.dll','Lidara.UI.Core.dll','Minimal.deps.json','Minimal.runtimeconfig.json','Minimal.pdb','LICENSE'
     if ((Compare-Object $expected (Get-ChildItem $app -Name)) -or
         (Get-FileHash "$app/LICENSE").Hash -ne (Get-FileHash "$tree/LICENSE").Hash -or
-        (Get-FileHash "$app/UI.Core.dll").Hash -ne (Get-FileHash "$tree/src/UI.Core/bin/Release/net11.0/UI.Core.dll").Hash) {
+        (Get-FileHash "$app/Lidara.UI.Core.dll").Hash -ne (Get-FileHash "$tree/src/Lidara.UI.Core/bin/Release/net11.0/Lidara.UI.Core.dll").Hash) {
         throw 'Unexpected published files'
     }
 
@@ -94,12 +94,12 @@ try {
     foreach ($dir in 'tree','sample','cache') { Rename-Item -LiteralPath "$work/$dir" -NewName "$dir.saved" }
     Set-Location $app
     $message=dotnet Minimal.dll
-    if ($message -cne 'UI.Core: frame 1, idle, disposed') { throw "Unexpected output $message" }
+    if ($message -cne 'Lidara.UI.Core: frame 1, idle, disposed') { throw "Unexpected output $message" }
     Write-Host $message
     if ($Report) {
         [ordered]@{
             sdk=$sdk; compared=[bool]$CompareCheckout; tests=$tests.Count; core=$graph
-            package='UI.Core/0.1.0-local'; sha256=$hash; published=$expected
+            package='Lidara.UI.Core/0.1.0-local'; sha256=$hash; published=$expected
             rejected=@('NU1101','UI7101','UI7102','UI7103','UI7104','UI7105','UI7106','UI7107','UI7108')
             output=$message
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Report

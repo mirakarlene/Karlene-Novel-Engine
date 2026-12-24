@@ -2,7 +2,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <Version>0.1.0-local</Version>
-    <PackageId>UI.Core</PackageId>
+    <PackageId>Lidara.UI.Core</PackageId>
     <Description>Device-independent root and frame delivery for a single UI view.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -21,10 +21,10 @@
                       Condition="'%(ReferencePathWithRefAssemblies.FrameworkReferenceName)' != 'Microsoft.NETCore.App'" />
     </ItemGroup>
     <Error Code="UI7101" Condition="'$(TargetFramework)' != 'net11.0' or '@(ProjectReference)@(_ExtraFramework)' != ''"
-           Text="UI.Core targets net11.0 without other projects or frameworks. @(ProjectReference) @(_ExtraFramework)" />
+           Text="Lidara.UI.Core targets net11.0 without other projects or frameworks. @(ProjectReference) @(_ExtraFramework)" />
     <Error Code="UI7102" Condition="'@(PackageReference)' != ''"
-           Text="Unexpected package in UI.Core. @(PackageReference)" />
+           Text="Unexpected package in Lidara.UI.Core. @(PackageReference)" />
     <Error Code="UI7103" Condition="'@(_ExtraAssembly)' != ''"
-           Text="Unexpected compiler reference in UI.Core. @(_ExtraAssembly)" />
+           Text="Unexpected compiler reference in Lidara.UI.Core. @(_ExtraAssembly)" />
   </Target>
 </Project>

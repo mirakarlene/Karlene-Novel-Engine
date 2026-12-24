@@ -4,7 +4,7 @@
 using System.Reflection;
 using Xunit;
 
-namespace UI.Core.Tests;
+namespace Lidara.UI.Core.Tests;
 
 public sealed class ContractTests
 {

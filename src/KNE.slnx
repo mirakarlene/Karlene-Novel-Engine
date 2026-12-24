@@ -4,15 +4,15 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Folder Name="/UI/">
-    <File Path="UI/LICENSE" />
-    <File Path="UI/README.md" />
-    <Project Path="UI/src/UI.Core/UI.Core.csproj" />
-    <Project Path="UI/tests/UI.Core.Tests/UI.Core.Tests.csproj" />
+  <Folder Name="/Lidara.UI/">
+    <File Path="Lidara.UI/LICENSE" />
+    <File Path="Lidara.UI/README.md" />
+    <Project Path="Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <Project Path="Lidara.UI/tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
   </Folder>
-  <Folder Name="/UI/samples/">
-    <File Path="UI/samples/Minimal/Minimal.csproj" />
-    <File Path="UI/samples/Minimal/Program.cs" />
+  <Folder Name="/Lidara.UI/samples/">
+    <File Path="Lidara.UI/samples/Minimal/Minimal.csproj" />
+    <File Path="Lidara.UI/samples/Minimal/Program.cs" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="KNE.Tests/KNE.Tests.csproj" />

@@ -1,7 +1,7 @@
 <Solution>
-  <Project Path="src/UI.Core/UI.Core.csproj" />
+  <Project Path="src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
   <Folder Name="/tests/">
-    <Project Path="tests/UI.Core.Tests/UI.Core.Tests.csproj" />
+    <Project Path="tests/Lidara.UI.Core.Tests/Lidara.UI.Core.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/Minimal/Minimal.csproj" />

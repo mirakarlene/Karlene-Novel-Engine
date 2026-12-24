@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Творческая группа Lidara InDev
 // SPDX-License-Identifier: MIT
 
-namespace UI.Core;
+namespace Lidara.UI.Core;
 
 /// <summary>A snapshot of one view. Revisions are local to the root that produced it.</summary>
 public readonly record struct UiFrame
