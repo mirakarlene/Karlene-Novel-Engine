@@ -41,11 +41,14 @@ internal sealed class GameSystemServices
         string identity = StandalonePlayer.SaveIdentity(root);
         string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToUpperInvariant())))[..24];
         string profile = manifest != null
-            ? (manifest with { SaveLocation = "appdata" }).SavesDirectory(AppContext.BaseDirectory)
+            ? (manifest with { SaveLocation = "appdata" }).SavesDirectory(StandalonePlayer.InstallationDirectory)
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "persistent", key);
         string local = manifest != null
-            ? (manifest with { SaveLocation = "local" }).SavesDirectory(AppContext.BaseDirectory)
+            ? (manifest with { SaveLocation = "local" }).SavesDirectory(StandalonePlayer.InstallationDirectory)
             : PathSafety.ResolveRelative(root, "saves");
+        // A protected installation may already have redirected local saves
+        // to the configured writable fallback. Keep the launch counter there.
+        if (manifest is { ReleaseMode: "single_file", SaveLocation: "local" }) local = slots;
         return (slots, local, profile, manifest?.ReleaseMode == "portable", manifest?.ReleaseMode == "msix");
     }
 

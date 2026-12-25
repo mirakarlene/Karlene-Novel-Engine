@@ -17,7 +17,7 @@ internal static class GameStartupDiagnostics
         string? fallback = null;
         if (project.Engine.Performance.UnavailableSaves == "appdata" && manifest?.ReleaseMode != "portable")
             fallback = manifest == null ? GameSaveStore.LegacyDirectory(project.Path) :
-                (manifest with { SaveLocation = "appdata" }).SavesDirectory(AppContext.BaseDirectory);
+                (manifest with { SaveLocation = "appdata" }).SavesDirectory(StandalonePlayer.InstallationDirectory);
         return SelectStorage(directory, fallback);
     }
 

@@ -41,6 +41,45 @@ public sealed class ProjectSaveStoreTests
         Assert.DoesNotContain(reloaded.Files, f => f.FilePath.Contains(Path.DirectorySeparatorChar + "saves" + Path.DirectorySeparatorChar));
     }
 
+    [Fact]
+    public async Task SingleFile_ImportsOnlyThisGamesMissingSlotsOnce()
+    {
+        using var fixture = new TempProject();
+        var project = await fixture.LoadAsync();
+        var game = new PlayerManifest(Guid.NewGuid().ToString("N"), "A", "local", "single_file", "", "", "");
+        string cache = Path.Combine(fixture.Root, "bundle");
+        string installed = Path.Combine(fixture.Root, "game");
+        var old = new GameSaveStore(project.Path, game.SavesDirectory(cache));
+        var current = new GameSaveStore(project.Path, game.SavesDirectory(installed));
+        var point = new GameCheckpoint(1, "kne-game:" + game.GameId, "f", 1, [],
+            new("dialogue", "", "Диалог", []), System.Text.Json.JsonSerializer.SerializeToElement(new { }));
+        await old.SaveAsync("auto", point);
+        await old.SaveAsync("quick", point);
+        await old.SaveAsync("Глава 2", point);
+        await old.SaveAsync("another", point with { ProjectPath = "kne-game:" + Guid.NewGuid().ToString("N") });
+        await current.SaveAsync("quick", point with { Seed = 2 });
+        File.WriteAllText(old.SlotPath("broken"), "{");
+        File.WriteAllText(Path.Combine(old.DirectoryPath, "persistent"), "bad");
+        File.Copy(old.SlotPath("auto"), Path.Combine(old.DirectoryPath, "preferences.json"));
+        File.WriteAllText(old.SlotPath("auto") + ".kne-preview.png", "bad");
+        var quick = File.ReadAllBytes(current.SlotPath("quick"));
+        string chapter = old.SlotPath("Глава 2");
+        File.AppendAllText(chapter, "  ");
+        var original = File.ReadAllBytes(chapter);
+
+        await SingleFileSaves.ImportAsync(game, project, cache, installed, default);
+        Assert.Equal(quick, File.ReadAllBytes(current.SlotPath("quick")));
+        Assert.Equal(original, File.ReadAllBytes(current.SlotPath("Глава 2")));
+        Assert.Equal(original, File.ReadAllBytes(chapter));
+        Assert.False(File.Exists(current.SlotPath("auto") + ".kne-preview.png"));
+        Assert.Equal(["auto", "quick", "Глава 2"], Directory.GetFiles(current.DirectoryPath, "*.json")
+            .Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal));
+        current.Delete("auto");
+        await SingleFileSaves.ImportAsync(game, project, cache, installed, default);
+        Assert.False(current.Exists("auto"));
+        Assert.True(old.Exists("auto"));
+    }
+
     [Theory]
     [InlineData("../escape")]
     [InlineData("slot.json")]

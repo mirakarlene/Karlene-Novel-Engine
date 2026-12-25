@@ -30,7 +30,7 @@ public sealed partial class LuaRuntime
 
     private static string BuildProjectDiagnostics(ProjectInfo project, GameScripts? scripts, CancellationToken token)
     {
-        string savesDirectory = StandalonePlayer.RuntimeManifest?.SavesDirectory(AppContext.BaseDirectory) ??
+        string savesDirectory = StandalonePlayer.RuntimeManifest?.SavesDirectory(StandalonePlayer.InstallationDirectory) ??
             project.Engine.Performance.ResolveSavesPath(project.Path);
         var selection = GameStartupDiagnostics.SelectStorage(project, savesDirectory);
         var saves = selection.Effective;
@@ -38,7 +38,7 @@ public sealed partial class LuaRuntime
             .For(project.Engine.Performance.PersistentLocation);
         var persistent = PathSafety.NormalizeDirectory(persistentDirectory).Equals(PathSafety.NormalizeDirectory(savesDirectory), StringComparison.OrdinalIgnoreCase)
             ? saves : GameStartupDiagnostics.CheckStorage(persistentDirectory);
-        string installationDirectory = StandalonePlayer.RuntimeManifest == null ? project.Path : AppContext.BaseDirectory;
+        string installationDirectory = StandalonePlayer.RuntimeManifest == null ? project.Path : StandalonePlayer.InstallationDirectory;
         return StateLiteral(JsonSerializer.SerializeToElement(new
         {
             version = 2,

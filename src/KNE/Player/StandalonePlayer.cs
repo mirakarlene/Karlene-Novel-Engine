@@ -24,11 +24,17 @@ internal static class StandalonePlayer
     });
     internal static PlayerManifest? Current { get; private set; }
     internal static PlayerManifest? RuntimeManifest => Current ?? Embedded.Value;
+    // IncludeAllContentForSelfExtract points BaseDirectory at a per-build
+    // cache. The worker has the embedded manifest but never sets Current.
+    internal static string InstallationDirectory => RuntimeManifest?.ReleaseMode == "single_file"
+        ? Path.GetDirectoryName(Environment.ProcessPath) ?? throw new IOException("Не удалось определить папку игры.")
+        : AppContext.BaseDirectory;
+
     internal static string SaveIdentity(string projectPath) => RuntimeManifest is { } game ? "kne-game:" + game.GameId : projectPath;
     internal static GameSaveStore RuntimeSaves(ProjectInfo project) => RuntimeManifest is { } game
-        ? new(project.Path, game.SavesDirectory(AppContext.BaseDirectory))
+        ? new(project.Path, game.SavesDirectory(InstallationDirectory))
         : new(project.Path);
-    internal static string DiagnosticsDirectory => Current is { } game ? Path.Combine(Path.GetDirectoryName(game.SavesDirectory(AppContext.BaseDirectory))!, "diagnostics") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "diagnostics");
+    internal static string DiagnosticsDirectory => Current is { } game ? Path.Combine(Path.GetDirectoryName(game.SavesDirectory(InstallationDirectory))!, "diagnostics") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "diagnostics");
 
     internal static async Task<ProjectInfo> LoadAsync(CancellationToken token = default)
     {
@@ -61,7 +67,7 @@ internal static class StandalonePlayer
         else if (Current.ReleaseMode == "msix")
         {
             if (!Guid.TryParseExact(Current.ContentRevision, "N", out _)) throw new InvalidDataException("Некорректная версия содержимого пакета.");
-            string cache = Path.Combine(Path.GetDirectoryName(Current.SavesDirectory(AppContext.BaseDirectory))!, "content", Current.ContentRevision);
+            string cache = Path.Combine(Path.GetDirectoryName(Current.SavesDirectory(InstallationDirectory))!, "content", Current.ContentRevision);
             PathSafety.RejectLinks(cache);
             if (!File.Exists(Path.Combine(cache, ".complete")))
             {
@@ -81,9 +87,14 @@ internal static class StandalonePlayer
             projectPath = cache;
         }
         var project = await ProjectLoader.LoadProjectAsync(projectPath, token).ConfigureAwait(false);
+        // Only the owning process imports. Finish before either shell reads
+        // the slot list or starts the worker and increments the launch count.
+        if (Current.ReleaseMode == "single_file")
+            await SingleFileSaves.ImportAsync(Current, project, AppContext.BaseDirectory, InstallationDirectory, token)
+                .ConfigureAwait(false);
         // Scene metrics and plugin asset extraction also stay in the content folder. Portable content is beside the EXE.
         return project;
     }
 
-    internal static GameSaveStore Saves(ProjectInfo project) => new(project.Path, Current!.SavesDirectory(AppContext.BaseDirectory));
+    internal static GameSaveStore Saves(ProjectInfo project) => new(project.Path, Current!.SavesDirectory(InstallationDirectory));
 }

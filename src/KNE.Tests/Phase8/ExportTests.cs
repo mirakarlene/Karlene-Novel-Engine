@@ -59,8 +59,9 @@ public sealed class ExportTests
     [InlineData("framework_dependent")]
     [InlineData("self_contained")]
     [InlineData("single_file")]
+    [InlineData("single_file", "appdata")]
     [InlineData("msix")]
-    public async Task PackagedGame(string mode)
+    public async Task PackagedGame(string mode, string location = "local")
     {
         using var copy = new CompatibilityProject("A");
         FullRoute.Prepare(copy);
@@ -70,7 +71,7 @@ public sealed class ExportTests
         var settings = new ProjectBuildSettings
         {
             GameId = Guid.NewGuid().ToString("N"), ReleaseMode = mode,
-            SaveLocation = mode == "single_file" ? "appdata" : "local",
+            SaveLocation = location,
             ReleasePath = Path.Combine(root, "export")
         };
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
@@ -123,14 +124,44 @@ public sealed class ExportTests
         var point = await slots.LoadAsync("quick");
         Assert.Equal("kne-game:" + settings.GameId, point.ProjectPath);
         var bytes = File.ReadAllBytes(slots.SlotPath("quick"));
-        // A-full uses local persistent data even with AppData slots. With
-        // full extraction AppContext.BaseDirectory points to the bundle cache.
-        var persistent = new PersistentGameStore(mode == "single_file"
-            ? Path.Combine(Path.GetDirectoryName(Assert.Single(Directory.GetFiles(bundle, "Game.dll", SearchOption.AllDirectories)))!, "saves")
-            : saves);
+        // A-full selects local persistent data independently of slot location.
+        var persistent = new PersistentGameStore(mode == "msix" ? saves : Path.Combine(payload, "saves"));
         Assert.Equal(1, persistent.LaunchCount);
+        if (mode == "single_file")
+        {
+            string assembly = Assert.Single(Directory.GetFiles(bundle, "Game.dll", SearchOption.AllDirectories));
+            string old = Path.Combine(Path.GetDirectoryName(assembly)!, "saves");
+            Assert.False(File.Exists(Path.Combine(old, "quick.json")));
+            Assert.False(File.Exists(Path.Combine(old, "persistent")));
+            Directory.CreateDirectory(old);
+            File.WriteAllBytes(Path.Combine(old, "Глава 1.json"), bytes);
+            File.Copy(slots.SlotPath("quick") + ".kne-preview.png", Path.Combine(old, "Глава 1.json.kne-preview.png"));
+            await new GameSaveStore(project.Path, old).SaveAsync("quick", point with { Seed = point.Seed ^ 1 });
+            // Simulate the previous build. WPF imports the missing data,
+            // then Lidara reopens the existing Vulkan slot without a new launch.
+            File.Move(Path.Combine(payload, "saves", "persistent"), Path.Combine(old, "persistent"));
+            await launch.Play("Wpf");
+            Assert.Equal(2, persistent.LaunchCount);
+            Assert.Equal(location == "local", slots.Exists("Глава 1"));
+            if (location == "local")
+            {
+                Assert.Equal(bytes, File.ReadAllBytes(slots.SlotPath("Глава 1")));
+                Assert.True(File.Exists(slots.SlotPath("Глава 1") + ".kne-preview.png"));
+                slots.Delete("Глава 1");
+            }
+            Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(old, "Глава 1.json")));
+        }
         await launch.Play("OpenGL", restart: true);
-        Assert.Equal(1, persistent.LaunchCount);
+        Assert.Equal(mode == "single_file" ? 2 : 1, persistent.LaunchCount);
+        Assert.False(slots.Exists("Глава 1"));
+        if (mode == "single_file")
+        {
+            // A rebuild gets a fresh extraction directory. Reopen the same
+            // EXE with an empty cache to prove neither store depends on it.
+            var fresh = new GameProcess(exe, Path.Combine(root, "fresh"), saves, runtime);
+            await fresh.Play("OpenGL", restart: true);
+            Assert.Equal(2, persistent.LaunchCount);
+        }
         if (mode == "portable")
         {
             await launch.Play("Wpf");
@@ -242,8 +273,10 @@ public sealed class ExportTests
                 if (bundled)
                 {
                     Assert.Null(core);
-                    var skia = Assert.Single(modules, m => m.ModuleName.Equals("libSkiaSharp.dll", StringComparison.OrdinalIgnoreCase));
-                    Assert.StartsWith(bundle + Path.DirectorySeparatorChar, skia.FileName.Replace(@"\\?\", ""),
+                    // A plain WPF menu does not need to load Skia.
+                    string library = wpf ? "wpfgfx_cor3.dll" : "libSkiaSharp.dll";
+                    var graphics = Assert.Single(modules, m => m.ModuleName.Equals(library, StringComparison.OrdinalIgnoreCase));
+                    Assert.StartsWith(bundle + Path.DirectorySeparatorChar, graphics.FileName.Replace(@"\\?\", ""),
                         StringComparison.OrdinalIgnoreCase);
                 }
                 else Assert.StartsWith((runtime ?? info.WorkingDirectory) + Path.DirectorySeparatorChar,

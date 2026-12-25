@@ -28,7 +28,7 @@ internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTas
             using var output = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
             output.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
             {
-                project.Title, session.Story, Saves = StandalonePlayer.Current!.SavesDirectory(AppContext.BaseDirectory),
+                project.Title, session.Story, Saves = StandalonePlayer.Current!.SavesDirectory(StandalonePlayer.InstallationDirectory),
                 SaveIdentity = checkpoint.ProjectPath
             }));
             return 0;
