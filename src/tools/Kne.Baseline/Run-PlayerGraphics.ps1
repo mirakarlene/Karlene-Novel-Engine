@@ -4,7 +4,7 @@
 # scene programs. Recovery needs the two extra compiled control effects.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][ValidateSet('Preparation','Motion','Recovery')][string]$Suite,
+    [Parameter(Mandatory)][ValidateSet('Preparation','Motion','Recovery','Fifo')][string]$Suite,
     [string]$ControlShaders, [int[]]$Adapters = @(0))
 $ErrorActionPreference = 'Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture = [cultureinfo]::InvariantCulture
@@ -40,6 +40,7 @@ if ($Suite -eq 'Recovery') {
 $env:KNE_BUDGET_UI = 'lidara'
 # A phase sweep abbreviates the pre-roll. Do not mix it with paired runs.
 $env:KNE_BUDGET_CLOCK = '0'
+$env:KNE_BUDGET_IMAGES = $null
 $env:KNE_WGC_ALL = '1'
 function Invoke-PlayerReplay($id, $api, $seconds, $cold, $observe) {
     $env:KNE_BUDGET_COLD = [int]$cold
@@ -60,7 +61,34 @@ function Invoke-PlayerReplay($id, $api, $seconds, $cold, $observe) {
     if ($observe -and (Get-Content "$dir/$id/interval.txt" -Raw).Trim() -ne '0') { throw "Incomplete capture $id" }
     $d
 }
-if ($Suite -eq 'Preparation') {
+if ($Suite -eq 'Fifo') {
+    # Counterbalance both orders on one binary. Check the actual chain,
+    # since a surface may supply more images than the requested minimum.
+    $env:KNE_BUDGET_JIT = '0'
+    $i = 0
+    $results = foreach ($images in 3,2,2,3) {
+        $i++
+        $id = "$i-vk-$images"
+        $env:KNE_BUDGET_IMAGES = $images
+        $run = Invoke-PlayerReplay $id 'vk' 30 $false $true
+        $chain = Select-String -Path "$dir/$id.log" -Pattern 'FIFO images=(\d+)' | Select-Object -First 1
+        if (!$chain -or [int]$chain.Matches[0].Groups[1].Value -ne $images) { throw "Unexpected FIFO size $id" }
+        $summary = & "$PSScriptRoot/../Kne.GraphicsPrototype/WindowProbe/Measure-Stamp.ps1" -Folder "$dir/$id"
+        $frames = @(Import-Csv "$dir/$id/stamps.csv" | Where-Object repeatedId -eq 'False')
+        $intervals = for ($j=1; $j -lt $frames.Count; $j++) {
+            $delta = [long]$frames[$j].at100ns - [long]$frames[$j-1].at100ns
+            if ($delta -le 0) { throw "Non-monotonic $id" }
+            $delta / 10000
+        }
+        $sorted = $intervals | Sort-Object
+        $gpu = Get-Content "$dir/$id/step6.json" -Raw | ConvertFrom-Json
+        [pscustomobject]@{run=$id;images=$images;issued=$summary.issued;captured=$frames.Count
+            missing=$summary.missing;repeats=$summary.repeatedId;dedicated=$gpu.dedicated/1MB
+            p95=$sorted[[Math]::Ceiling($sorted.Count*.95)-1];p99=$sorted[[Math]::Ceiling($sorted.Count*.99)-1]
+            maximum=$sorted[-1];over20=@($intervals | Where-Object { $_ -gt 20 }).Count}
+    }
+    $results | Export-Csv "$dir/fifo.csv" -NoTypeInformation
+} elseif ($Suite -eq 'Preparation') {
     $env:KNE_BUDGET_JIT = '1'
     $rows = foreach ($i in 1..5) {
         $arms = 'cold','lidara'

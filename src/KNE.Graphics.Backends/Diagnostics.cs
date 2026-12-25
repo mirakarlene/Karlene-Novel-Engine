@@ -44,6 +44,8 @@ internal static class OutputLog
 internal abstract class OutputDiagnostics(OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation, bool exactSize)
 {
     internal int? AdapterIndex { get; init; }
+    // Override the FIFO request only for a controlled presentation comparison.
+    internal uint? PreferredImages { get; init; }
     internal string? Adapter { get; set; }
     protected OutputMode Mode => api;
     internal bool Validation => validation;

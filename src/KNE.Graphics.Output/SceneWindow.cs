@@ -53,7 +53,10 @@ public class SceneWindow : IFrameOutput
             View = Metrics();
             var size = Size(View);
             layer = new(typography, (_, _) => Labels++) { Faults = plan };
-            var request = new SurfaceRequest(size.W, size.H, Validation: plan?.Validation == true, Readback: plan != null);
+            // Keep the normal FIFO headroom. The lower-memory two-image
+            // experiment showed long stalls and belongs to the probe only.
+            var request = new SurfaceRequest(size.W, size.H, Validation: plan?.Validation == true, Readback: plan != null,
+                PreferredImages: vk ? plan?.PreferredImages ?? 0u : 0u);
             gpu = vk ? new VulkanOutput(window, request, plan, layer, slot) { Timing = timing }
                 : new GlOutput(window, request, plan, layer) { Timing = timing };
             gpu.Initialize(assets, programs);

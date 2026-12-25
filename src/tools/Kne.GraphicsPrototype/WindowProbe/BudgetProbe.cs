@@ -31,11 +31,16 @@ internal static unsafe partial class SceneProbe
         var route = mode switch { "vk"=>OutputMode.Vulkan, "gl"=>OutputMode.OpenGL, "reserve"=>OutputMode.Auto,
             _=>throw new ArgumentException(mode) };
         if (route==OutputMode.Auto) faults.Enqueue("Vulkan/borrow");
+        uint? preferredImages = Environment.GetEnvironmentVariable("KNE_BUDGET_IMAGES") switch
+        {
+            null or "" => null, "2" => 2u, "3" => 3u,
+            _ => throw new ArgumentException("Expected 2 or 3 FIFO images")
+        };
         var opens = new List<long>();
         using var player = new SurfaceHost(stream,route,(api,token)=>
         {
             opens.Add(Now()-started);
-            return new RecoveryWindow(api,new(token,faults,api,log,new(),false),typography,shaders,
+            return new RecoveryWindow(api,new(token,faults,api,log,new(),false) { PreferredImages = preferredImages },typography,shaders,
                 assets,1898,1024,diagnostic:false,controls:false,timing:api==OutputMode.Vulkan && mode=="reserve" ? null : timing);
         });
         // Keep the 6.9 renderer as the control on exactly the same host.
@@ -251,7 +256,7 @@ internal static unsafe partial class SceneProbe
             File.WriteAllLines(Path.Combine(folder, "clock.csv"), scans.Select(s => $"{s.frame},{s.now},{s.blank},{s.wake}"));
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,lidara=ui!=null,warm,phases,phasePercent,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,lidara=ui!=null,warm,phases,phasePercent,preferredImages,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }
