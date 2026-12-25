@@ -366,6 +366,7 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
             """);
         start.Environment["DOTNET_STARTUP_HOOKS"] = hook;
         start.Environment["KNE_ROLE_TRACE"] = root;
+        start.Environment["SDL_WINDOW_ACTIVATE_WHEN_SHOWN"] = "0";
         start.Environment[EngineLaunch.PluginsEnvironment] = "1";
         return start;
     }

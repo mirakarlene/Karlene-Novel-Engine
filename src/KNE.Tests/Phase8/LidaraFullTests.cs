@@ -25,7 +25,6 @@ public sealed partial class LidaraLaunchTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(55));
         var token = timeout.Token;
         var startInfo = Launch(copy, root, api);
-        startInfo.Environment["SDL_WINDOW_ACTIVATE_WHEN_SHOWN"] = "0";
         using var child = Process.Start(startInfo)!;
         string? journal = null;
         nint hwnd = 0;

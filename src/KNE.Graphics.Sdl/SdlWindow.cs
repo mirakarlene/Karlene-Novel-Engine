@@ -142,7 +142,9 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     internal void Reveal()
     {
         SdlVideo.Require(SDL_ShowWindow(Handle), "show");
-        SDL_RaiseWindow(Handle);
+        // A non-activating playtest must not take keyboard focus back
+        // immediately after SDL_ShowWindow respected the caller's hint.
+        if (SDL_GetHintBoolean("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", true)) SDL_RaiseWindow(Handle);
     }
     internal void Fullscreen(bool enabled) =>
         SdlVideo.Require(SDL_SetWindowFullscreen(Handle, enabled), "fullscreen");
