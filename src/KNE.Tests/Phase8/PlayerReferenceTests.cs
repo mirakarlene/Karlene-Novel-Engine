@@ -77,6 +77,44 @@ public sealed class PlayerReferenceTests
         finally { await window.CloseForProjectDeletionAsync(); }
     });
 
+    [Fact]
+    public Task FormattedLineOverflowTimerAndInput() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("A");
+        FullRoute.Prepare(copy);
+        var window = CreateWindow(await copy.LoadAsync());
+        try
+        {
+            window.Show();
+            await Start(window);
+            var session = PresentationTests.Session(window);
+            Assert.NotNull(session.Story.TextEffect);
+            Assert.Contains("first|second", session.Story.Text);
+            await window.ContinueDialogueAsync();
+            await Until(() => window.ChoicePanel.Children.Count == 5 && window.ChoicePanel.IsVisible);
+            var buttons = window.ChoicePanel.Children.Cast<Button>().ToArray();
+            Assert.Equal(5, buttons.Length);
+            Click(buttons[^1]);
+            await Until(() => session.Story.ChoiceTimer != null);
+            Assert.Equal(ChoicePlacement.AboveCenter, session.Story.ChoicePlacement);
+            await Until(() => window.PlayerInput.Answer.IsVisible && window.PlayerInput.SubmitButton.IsEnabled);
+            window.PlayerInput.Answer.Text = "Мира";
+            Click(window.PlayerInput.SubmitButton);
+            await Until(() => window.CanContinueDialogue);
+            Assert.Equal("5:2:Мира", session.Story.Text);
+            var pending = window.ContinueDialogueAsync();
+            await Until(() => window.ConfirmationOverlay.IsVisible);
+            Click(window.ConfirmationNo);
+            await pending;
+            await Until(() => window.CanContinueDialogue);
+            Assert.Equal("Граф", session.Story.Text);
+            await window.ContinueDialogueAsync();
+            await Until(() => window.MenuOverlay.IsVisible && window.StartButton.IsEnabled);
+            Assert.Null(window.PresentationMismatch);
+        }
+        finally { await window.CloseForProjectDeletionAsync(); }
+    });
+
     private static void Click(Button button)
     {
         Assert.True(button.IsVisible && button.IsEnabled, button.Name);

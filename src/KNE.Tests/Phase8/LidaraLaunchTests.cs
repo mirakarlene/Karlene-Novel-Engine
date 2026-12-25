@@ -11,7 +11,7 @@ using Xunit.Abstractions;
 
 namespace KNE.Tests.Phase8;
 
-public sealed class LidaraLaunchTests(ITestOutputHelper output)
+public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
 {
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(nint window);
