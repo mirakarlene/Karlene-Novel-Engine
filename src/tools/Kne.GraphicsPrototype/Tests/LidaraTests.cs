@@ -328,9 +328,15 @@ public sealed class LidaraTests : IDisposable
         var viewport = new GameViewport(width, height, 1.5, 1.5);
         var compact = Present(viewport);
         var last = ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3");
-        Console.WriteLine($"C: third answer visible {last.Visible.Height} / {last.Bounds.Height}");
+        var footer = ui.Frame.Value.Nodes.Single(n => n.Key == "footer-5").Bounds;
+        Assert.True(last.Visible.Height < last.Bounds.Height);
         Assert.Null(ui.Key(compact, UiKey.Tab));
-        if (last.Visible.IsEmpty) Assert.NotEqual(last.Id, ui.Focused);
+        Assert.Null(ui.Key(compact, UiKey.Enter));
+        compact = Present(viewport);
+        last = ui.Frame.Value.Nodes.Single(n => n.Key == "answer-3");
+        Assert.Equal(last.Id, ui.Focused);
+        Assert.Equal(last.Bounds.Height, last.Visible.Height, 6);
+        Assert.Equal(footer, ui.Frame.Value.Nodes.Single(n => n.Key == "footer-5").Bounds);
         await Publish(3, change: _ => choice with { PresentationId = 8 });
         var style = theme with { Backdrop = null, Height = 240, Margin = 28, Padding = 24, FontSize = 24 };
         PresentedDialogue Refresh()
@@ -341,8 +347,7 @@ public sealed class LidaraTests : IDisposable
         }
         var frame = Refresh();
         var third = ui.Frame!.Value.Nodes.Single(n => n.Key == "answer-3");
-        Console.WriteLine($"RecordedPages: third answer visible {third.Visible.Height} / {third.Bounds.Height}");
-        Assert.False(third.Visible.IsEmpty);
+        Assert.True(third.Visible.Height < third.Bounds.Height);
         long Answer(int i) => ui.Frame!.Value.Nodes.Single(n => n.Key == $"answer-{i}").Id;
         Assert.Equal(Answer(1), ui.Focused);
         Assert.Null(ui.Key(frame, UiKey.Tab));
@@ -350,6 +355,8 @@ public sealed class LidaraTests : IDisposable
         // caption cannot by itself prove or disprove keyboard access.
         frame = Refresh();
         Assert.Equal(Answer(3), ui.Focused);
+        third = ui.Frame.Value.Nodes.Single(n => n.Key == "answer-3");
+        Assert.Equal(third.Bounds.Height, third.Visible.Height, 6);
         Assert.Null(ui.Key(frame, UiKey.Tab, shift: true));
         frame = Refresh();
         Assert.Equal(Answer(1), ui.Focused);
@@ -357,6 +364,68 @@ public sealed class LidaraTests : IDisposable
         frame = Refresh();
         Assert.Equal(new SessionCommand.Choose(3), ui.Key(frame, UiKey.Enter));
         Assert.Null(ui.Key(frame, UiKey.Enter));
+    }
+
+    [Fact]
+    public async Task ReconcileWithinSessionButDetachOnRestart()
+    {
+        await Publish(1);
+        var viewport = new GameViewport(1280,720,1,1);
+        Present(viewport);
+        var before = ui.Statistics;
+        long panel = ui.Frame!.Value.Nodes.Single(n => n.Key == "panel").Id;
+        await Publish(2);
+        Present(viewport);
+        Assert.True(ui.Statistics.Reused > before.Reused);
+        Assert.Equal(panel, ui.Frame.Value.Nodes.Single(n => n.Key == "panel").Id);
+        long next = session.BeginSession();
+        var shot = RecordedScene.Snapshot(Read(1280, "session"), 1);
+        Assert.NotNull(await session.ConfirmAsync(next, 1, new("ru",1280,720), _ => Task.FromResult(shot)));
+        Present(viewport);
+        Assert.NotEqual(panel, ui.Frame.Value.Nodes.Single(n => n.Key == "panel").Id);
+        Assert.True(ui.Statistics.Detached >= before.Created);
+    }
+
+    [Theory]
+    [InlineData(1280,720,1)]
+    [InlineData(640,480,1.5)]
+    public async Task WheelScrollIsLocalAndInvalidatesPress(int width,int height,double dpi)
+    {
+        var story = new StorySnapshot("choice","","Куда пойти?",["", "Б", "В", "Г", "Д"])
+            { ChoicePlacement = ChoicePlacement.Dialogue, PresentationId = 7 };
+        await Publish(1,change:_ => story);
+        var view = new GameViewport(width,height,dpi,dpi);
+        var original = Present(view);
+        UiNode Node(string key) => ui.Frame!.Value.Nodes.Single(n => n.Key == key);
+        var point = original.Projection.Pixels(surface.Content!.Answers[0].Bounds);
+        double x = point.X + 3, y = point.Y + 3;
+        Assert.False(ui.Scroll(original,0,0,1));
+        Assert.True(ui.Press(original,x,y));
+        Assert.True(ui.Scroll(original,x,y,int.MaxValue));
+        var moved = Present(view);
+        Assert.False(ui.Scroll(original,x,y,-1));
+        Assert.True(Node("body").Visible.IsEmpty);
+        Assert.Equal(Node("answer-5").Bounds.Height, Node("answer-5").Visible.Height, 6);
+        Assert.Null(ui.Release(moved,x,y));
+        Assert.False(ui.Scroll(moved,x,y,1));
+        await Publish(2,change:_ => story with { ChoiceTimer=new(5,4,"bar") });
+        var tick = Present(view);
+        Assert.True(Node("body").Visible.IsEmpty);
+        Assert.True(ui.Scroll(tick,x,y,int.MinValue));
+        var top = Present(view);
+        Assert.False(Node("body").Visible.IsEmpty);
+        Assert.True(ui.Scroll(top,x,y,2));
+        Present(view);
+        await Publish(3,change:_ => story with { PresentationId=8 });
+        Present(view);
+        Assert.Equal(0,Node("scroll").Semantics.Scroll!.Value.First);
+        Assert.Equal(Node("answer-1").Id,ui.Focused);
+        var again = surface.Dialogue!.Value;
+        Assert.True(ui.Scroll(again,x,y,4));
+        var end = Present(view);
+        var last = end.Projection.Pixels(surface.Content!.Answers[4].Bounds);
+        Assert.True(ui.Press(end,last.X+4,last.Y+4));
+        Assert.Equal(new SessionCommand.Choose(5), ui.Release(end,last.X+4,last.Y+4));
     }
 
     [Fact]

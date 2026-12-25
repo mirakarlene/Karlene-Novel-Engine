@@ -234,11 +234,14 @@ public static class SceneBuilder
             {
                 var slice = dialogue.Compose(state, theme, new(panel, inset, speaker, bodyText, alignment, dpi),
                     typography ?? throw new InvalidOperationException("Dialogue requires the target text service"));
-                if (slice.Revision <= 0 || slice.Body < 0 || slice.Body >= slice.Commands.Length ||
-                    slice.Commands[slice.Body].Paint is not Text)
+                // An offscreen question has no draw. Do not apply reveal or
+                // inline hit testing to the next visible label in its place.
+                bool hiddenQuestion = slice.Body == -1 && slice.Answers.Length > 0;
+                if (slice.Revision <= 0 || !hiddenQuestion && (slice.Body < 0 || slice.Body >= slice.Commands.Length ||
+                    slice.Commands[slice.Body].Paint is not Text))
                     throw new InvalidDataException("Invalid dialogue slice");
                 uiRevision = slice.Revision;
-                body = commands.Count + slice.Body;
+                if (!hiddenQuestion) body = commands.Count + slice.Body;
                 commands.AddRange(slice.Commands);
                 answers.AddRange(slice.Answers);
                 return;

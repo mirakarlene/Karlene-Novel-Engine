@@ -8,6 +8,9 @@ using KNE.Rendering;
 using KNE.UI.Adapter;
 using Kne.GraphicsPrototype.Adapter;
 using SkiaSharp;
+using SDL;
+using static SDL.SDL3;
+using static SDL.SDL_EventType;
 using Lidara.UI.Core;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
@@ -167,6 +170,36 @@ internal static unsafe partial class SceneProbe
                 CompareUi(destination,label,reference.Bytes,candidate,png.Width,png.Height,png.Width);
                 WritePng(destination,label,candidate,png.Width,png.Height);
                 Window().Present(frame);
+                if (action == "inline")
+                {
+                    // Preserve the 32 WPF comparisons above. These extra captures
+                    // exercise real glyph heights and the submitted projection.
+                    var footer = view.Nodes.Single(n => n.Key == "footer-5").Bounds;
+                    var scroll = view.Nodes.Single(n => n.Key == "scroll").Visible;
+                    var at = host.Dialogue!.Value;
+                    var box = at.Projection.Pixels(UiDrawing.RectOf(scroll));
+                    SDL_Event wheel = default;
+                    wheel.wheel = new() { type=SDL_EVENT_MOUSE_WHEEL, windowID=Window().Handle.Id,
+                        mouse_x=(float)box.X+8, mouse_y=(float)box.Y+8, y=-4 };
+                    CheckProbe(SDL_PushEvent(&wheel), "enqueue wheel");
+                    bool moved = false;
+                    SdlVideo.Pump(e =>
+                    {
+                        if (e.windowID != Window().Handle.Id || e.y == 0) return;
+                        int steps = (int)Math.CopySign(Math.Ceiling(Math.Abs(e.y)), -e.y);
+                        if (e.direction == SDL_MouseWheelDirection.SDL_MOUSEWHEEL_FLIPPED) steps = -steps;
+                        moved |= dialogue.Scroll(at, e.mouse_x, e.mouse_y, steps);
+                    });
+                    CheckProbe(moved && host.Paint(theme,current),"wheel");
+                    var updated = dialogue.Frame!.Value;
+                    var last = updated.Nodes.Single(n => n.Key == "answer-3");
+                    CheckProbe(Math.Abs(last.Visible.Height-last.Bounds.Height)<.001 &&
+                        updated.Nodes.Single(n => n.Key == "footer-5").Bounds == footer,"inline scroll clip");
+                    Window().Present(Window().Last! with { Projection=p });
+                    for (int y=0;y<png.Height;y++)
+                        Array.Copy(Window().Pixels!,y*frame.Width*4,candidate,y*png.Width*4,png.Width*4);
+                    WritePng(destination,label+"-wheel",candidate,png.Width,png.Height);
+                }
             }
         }
         CheckProbe(requested == -1,"unexpected action while inspecting hit targets");

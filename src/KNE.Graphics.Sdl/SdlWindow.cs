@@ -51,10 +51,14 @@ internal unsafe sealed class SdlVideo : IDisposable
         return SDL_WaitEventTimeout(&e, ms) ? Dispatch(e) : null;
     }
 
-    internal static void Pump()
+    internal static void Pump(Action<SDL_MouseWheelEvent>? wheel = null)
     {
         SDL_Event e;
-        while (SDL_PollEvent(&e)) Dispatch(e);
+        while (SDL_PollEvent(&e))
+        {
+            Dispatch(e);
+            if (e.Type == SDL_EVENT_MOUSE_WHEEL) wheel?.Invoke(e.wheel);
+        }
     }
 
     internal static void Delay(long ticks) => SDL_DelayPrecise(checked((ulong)ticks * 100));
@@ -97,6 +101,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         }
     }
 
+    internal SDL_WindowID Id => SDL_GetWindowID(Handle);
     internal nint Hwnd => SDL_GetPointerProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
     internal float White => SDL_GetFloatProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
     internal float Scale => SDL_GetWindowDisplayScale(Handle);

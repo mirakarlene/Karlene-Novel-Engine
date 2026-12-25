@@ -59,6 +59,63 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         return hint != null;
     }
     private long fieldId, submitId, cancelId;
+    private int scrollOffset;
+    private long pendingFocus;
+
+    // Always use the last presented viewport, including its DPI and letterbox.
+    // The question, disabled rows and gaps must all accept the wheel.
+    public bool Scroll(PresentedDialogue frame, double x, double y, int steps)
+    {
+        if (!Current(frame) || steps == 0) return false;
+        var point = frame.Projection.Logical(x, y);
+        foreach (var node in Frame!.Value.Nodes)
+        {
+            if (node.Key != "scroll" || node.Semantics.Scroll is not { } range ||
+                !node.Visible.Contains(point.X, point.Y)) continue;
+            int next = (int)Math.Clamp(scrollOffset + 48L * steps, 0, range.Maximum);
+            if (next == scrollOffset) return false;
+            MoveViewport(next, 0);
+            return true;
+        }
+        return false;
+    }
+
+    private void MoveViewport(int offset, long focus)
+    {
+        // Never allow a release to activate the row that slid under a press.
+        root!.Input.CancelPress();
+        press = null;
+        hint = null;
+        pendingFocus = focus;
+        scrollOffset = offset;
+        LocalRevision++;
+    }
+
+    private bool NavigateInline(bool backwards)
+    {
+        var nodes = Frame!.Value.Nodes;
+        var viewport = nodes.FirstOrDefault(n => n.Key == "scroll");
+        if (viewport.Semantics.Scroll is not { Maximum: > 0 } range || viewport.Visible.IsEmpty) return false;
+        // Generic navigation deliberately skips clipped nodes. Here only the
+        // host knows how to reveal an offscreen answer. Keep the footer in
+        // tab order and never activate an ID before its new frame is accepted.
+        var order = nodes.Where(n => !n.Semantics.Disabled && !n.Semantics.SkipTab &&
+            (choices.ContainsKey(n.Id) || footer.ContainsKey(n.Id) && n.HitTest && !n.Visible.IsEmpty)).ToArray();
+        if (order.Length == 0) return false;
+        int index = Array.FindIndex(order, n => n.Id == Focused);
+        if (index < 0 && backwards) index = 0;
+        var target = order[(index + (backwards ? -1 : 1) + order.Length) % order.Length];
+        int offset = range.First;
+        if (choices.ContainsKey(target.Id))
+        {
+            double top = target.Bounds.Y - viewport.Visible.Y;
+            double bottom = top + target.Bounds.Height - viewport.Visible.Height;
+            if (top < 0 || target.Bounds.Height > viewport.Visible.Height) offset += (int)Math.Floor(top);
+            else if (bottom > 0) offset += (int)Math.Ceiling(bottom);
+        }
+        MoveViewport(Math.Clamp(offset, 0, range.Maximum), target.Id);
+        return true;
+    }
     private bool sent, disposed;
     private PresentedDialogue? press;
     public (int Anchor,int Caret)? Selection => editor == null ? null : (editor.Anchor,editor.Caret);
@@ -72,8 +129,9 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     public DialogueSlice Compose(PresentedState state, SceneTheme theme, DialogueSpec spec, ITextMetrics fonts)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (root == null || !ReferenceEquals(metrics, fonts) || binding?.Area.Language != state.Area.Language ||
-            spec.Body.Family != family)
+        bool rebuilt = root == null || !ReferenceEquals(metrics, fonts) || binding?.Area.Language != state.Area.Language ||
+            spec.Body.Family != family;
+        if (rebuilt)
         {
             root?.Dispose();
             family = spec.Body.Family;
@@ -84,6 +142,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             root.Input.Invoked += Choose;
         }
 
+        var tree = root!;
         var panel = spec.Panel;
         var settingsList = state.Snapshot.Visuals.UiConfigurations;
         GameplayStyleData? Configuration(string key) => settingsList.LastOrDefault(c => c.Target == key)?.Style;
@@ -125,6 +184,18 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             ["speaker"] = new(spec.Speaker),
             ["body"] = new(spec.Body with { RevealedSpan = revealed })
         };
+        var story = state.Snapshot.Story;
+        bool newSession = binding?.Generation != state.Generation;
+        bool fresh = newSession || binding!.Snapshot.Story.Kind != story.Kind ||
+            binding.Snapshot.Story.Identity != story.Identity ||
+            binding.Snapshot.Story.PresentationId != story.PresentationId || binding.Snapshot.Story.Input != story.Input;
+        if (fresh || rebuilt || detached || state.Answers.IsEmpty)
+        {
+            scrollOffset = 0;
+            pendingFocus = 0;
+        }
+        long target = pendingFocus != 0 ? pendingFocus : Focused;
+        int? highlighted = !detached && !fresh && !rebuilt && choices.TryGetValue(target, out var selected) ? selected.Index : null;
         var first = focusFirst ? state.Answers.FirstOrDefault(a => a.Option.IsEnabled) : null;
         foreach (var answer in state.Answers)
         {
@@ -145,13 +216,16 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             rows.Add(answer.Index, new(border,lines.Sum(l => Round(l.Height)),choice?.PaddingLeft ?? 12,
                 choice?.PaddingTop ?? 8,choice?.PaddingRight ?? 12,choice?.PaddingBottom ?? 8,label.Size,label.Argb,choice?.Height));
             double opacity = (answer.Option.IsEnabled ? 1 : .4) * (choice?.Opacity ?? 1);
+            // The border may move with focus, but the measured rows must not.
+            if (highlighted.HasValue)
+            {
+                stroke = highlighted == answer.Index ? 2 : 1;
+                border = Round(stroke);
+            }
             styles[key] = new(Shape: new Rectangle(style.Button, (choice?.CornerRadius ?? 8) + border / 2, theme.Name, border) { SnapToPixels = true, FillRadius = Math.Max(0,(choice?.CornerRadius ?? 8) - stroke/2) },
                 GroupOpacity: opacity);
             styles[key + "-label"] = new(label, GroupOpacity: opacity);
         }
-        var story = state.Snapshot.Story;
-        bool fresh = binding?.Generation != state.Generation || binding.Snapshot.Story.Identity != story.Identity ||
-            binding.Snapshot.Story.PresentationId != story.PresentationId || binding.Snapshot.Story.Input != story.Input;
         InputView? input = null;
         if (state.ShowInput && story.Input is { } settings)
         {
@@ -163,31 +237,41 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         else editor = null;
         if (binding?.Generation != state.Generation || binding.Version != state.Version) hint = null;
         var view = DialogueView.Create(state, style, Label(spec.Body), measure.Lines.Sum(l => l.Height),
-            spec.Speaker is { } speaker ? Label(speaker) : null, rows, input, hint);
+            spec.Speaker is { } speaker ? Label(speaker) : null, rows, input, hint, scrollOffset);
 
         bool changed = binding?.Generation != state.Generation || binding.Version != state.Version;
         if (changed)
         {
-            if (editor == null || fresh) root.ReplaceDocument(view);
-            else root.SetContent(view);
+            // The component keys belong to this session. A publication only
+            // invalidates its input lease. Keep stable panel and footer nodes.
+            if (fresh) tree.Input.ClearFocus();
+            else tree.Input.CancelPress();
+            intent = null;
             sent = false;
             press = null;
         }
-        else root.SetContent(view);
-        root.TryPresent();
+        if (newSession && !rebuilt) tree.ReplaceDocument(view);
+        else tree.SetContent(view);
+        tree.TryPresent();
         binding = state;
 
         var frame = drawing!.Current!.Value;
         var nodes = frame.Nodes.ToDictionary(n => n.Key);
+        scrollOffset = nodes.TryGetValue("scroll", out var viewport) ? viewport.Semantics.Scroll?.First ?? 0 : 0;
+        if (pendingFocus != 0)
+        {
+            tree.Input.Focus(pendingFocus);
+            pendingFocus = 0;
+        }
         fieldId = submitId = cancelId = 0;
         if (input != null)
         {
             fieldId = nodes["field"].Id;
             submitId = nodes["submit"].Id;
             if (input.Cancel) cancelId = nodes["cancel"].Id;
-            if (fresh && story.Input!.AutoFocus && root.Input.Focus(fieldId))
+            if ((fresh || rebuilt) && story.Input!.AutoFocus && tree.Input.Focus(fieldId))
             {
-                root.TryPresent();
+                tree.TryPresent();
                 frame = drawing.Current!.Value;
             }
         }
@@ -197,7 +281,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         {
             var key = $"answer-{answer.Index}";
             var node = nodes[key];
-            if (changed && answer == first && !node.Visible.IsEmpty) root.Input.Focus(node.Id);
+            if ((fresh || rebuilt) && answer == first && !node.Visible.IsEmpty) tree.Input.Focus(node.Id);
             choices.Add(node.Id, answer);
             answers.Add(new(answer.Index, answer.Option, UiDrawing.RectOf(node.Visible)));
         }
@@ -215,7 +299,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
         var commands = drawing.Translate("dialogue", n => styles.GetValueOrDefault(n.Key));
         int body = 0;
         while (body < frame.Commands.Count && frame.Nodes[frame.Commands[body].Node].Key != "body") body++;
-        return new(commands, answers.ToImmutable(), body, frame.Revision);
+        return new(commands, answers.ToImmutable(), body == frame.Commands.Count ? -1 : body, frame.Revision);
     }
 
     private string? family;
@@ -261,6 +345,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     public SessionCommand? Key(PresentedDialogue frame,UiKey key,bool shift=false,bool repeat=false,IUiClipboard? clipboard=null)
     {
         if (!Current(frame)) return null;
+        if (pendingFocus != 0 || key == UiKey.Tab && NavigateInline(shift)) return null;
         if (key == UiKey.Enter && editor != null && Focused == fieldId)
             return repeat || editor.Composing ? null : Submit(frame);
         if (key == UiKey.Escape && editor != null && !editor.Composing)

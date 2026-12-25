@@ -36,15 +36,30 @@ public static class DialogueView
 
     public static UiElement Create(PresentedState state, DialogueStyle style, UiText body, double height, UiText? speaker,
         IReadOnlyDictionary<int, AnswerLayout> rows, InputView? input = null,
-        (string Text, UiRect Row, bool Overlay)? hint = null)
+        (string Text, UiRect Row, bool Overlay)? hint = null, int scrollOffset = 0)
     {
         if (state.ShowInput != (input != null)) throw new InvalidOperationException("Missing or stale editor.");
         var panel = style.Panel;
         double x = style.Padding + 1;
         double inner = panel.Width - x - (style.Right ?? style.Padding) - 1;
         bool scroll = !style.AboveCenter && rows.Count > 0;
+        const double buttonHeight = 15.96 + 7.5;
         double contentX = scroll ? 0 : x;
-        double y = style.Inset;
+        // Keep the viewport, footer and panel stationary. Translate both the
+        // question and options by the same amount, including the speaker.
+        double limit = Math.Max(0, panel.Height - style.Inset - (style.Footer.Count > 0 ? buttonHeight + 8 : 0));
+        double top = scroll ? Math.Min(style.Inset, limit) : 0;
+        int maximum = 0;
+        if (scroll)
+        {
+            double end = style.Inset + (speaker == null ? 0 : 36.6) + height + 16;
+            foreach (var row in rows.Values) end += row.Height + 8;
+            // Only overflowing lists need the last row's trailing gap. Keep
+            // the same top inset at both ends so glyphs clear the panel pen.
+            if (end - 8 > limit) maximum = (int)Math.Ceiling(end - limit);
+        }
+        int offset = Math.Clamp(scrollOffset, 0, maximum);
+        double y = style.Inset - top - offset;
         var content = new List<UiElement>();
         if (speaker is { } name)
         {
@@ -111,13 +126,14 @@ public static class DialogueView
 
         // Footer actions belong to the game shell. Keep disabled group
         // opacity and the authored caption advances in the rendering host.
-        const double padding = 17.5, gap = 6, buttonHeight = 15.96 + 7.5;
+        const double padding = 17.5, gap = 6;
         double footerWidth = style.Footer.Where(c => c.Bounds == null).Sum(c => c.Advance + padding + gap) - gap;
         double left = (panel.Width - footerWidth) / 2;
         if (scroll)
         {
-            double limit = panel.Height - style.Inset - (style.Footer.Count > 0 ? buttonHeight + 8 : 0);
-            content = [Box("scroll", new(x, 0, inner, Math.Max(0, limit)), default, children: content.ToArray())];
+            int page = (int)Math.Ceiling(limit - top);
+            content = [Box("scroll", new(x, top, inner, limit - top),
+                new("group", Scroll: page > 0 ? new(offset, page, maximum + page) : null), children: content.ToArray())];
         }
         for (int i = 0; i < style.Footer.Count; i++)
         {

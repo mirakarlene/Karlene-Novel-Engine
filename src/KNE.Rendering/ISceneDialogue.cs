@@ -18,6 +18,7 @@ public interface ISceneDialogue
 
 public sealed record DialogueSpec(Rect Panel, double Inset, Text? Speaker, Text Body, Alignment Alignment, double Dpi);
 
+// Body is -1 only when scrolling has fully clipped the question.
 public sealed record DialogueSlice(ImmutableArray<Draw> Commands, ImmutableArray<Answer> Answers,
     int Body, long Revision);
 
