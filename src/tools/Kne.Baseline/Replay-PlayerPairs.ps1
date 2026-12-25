@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 # SPDX-License-Identifier: GPL-3.0-or-later
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Output)
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Output,[switch]$PlayersOnly)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Threading.Thread]::CurrentThread.CurrentCulture = [cultureinfo]::InvariantCulture
@@ -11,11 +11,6 @@ if ((Get-FileHash $zip).Hash -cne (Get-Content "$Package/raw.sha256" -Raw).Trim(
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $raw = "$target/raw"
 [IO.Compression.ZipFile]::ExtractToDirectory($zip,$raw)
-# Do not combine cached controls from different revisions of the graph
-# renderer or a different WGC observer in one hardware comparison.
-$binaries = (Get-FileHash "$raw/motion/binaries.csv").Hash
-$shaders = (Get-FileHash "$raw/recovery/0-fresh/shaders.csv").Hash
-if ((Get-FileHash "$raw/preparation/binaries.csv").Hash -ne $binaries) { throw 'Preparation binary mismatch' }
 foreach ($project in 'min','full') {
     foreach ($role in 'editor','export') {
         $id = "$project-$role"
@@ -24,6 +19,12 @@ foreach ($project in 'min','full') {
         if ($first.project -ne "A-$project" -or $first.role -ne $role) { throw "Wrong profile $id" }
     }
 }
+if ($PlayersOnly) { return }
+# Do not combine cached controls from different revisions of the graph
+# renderer or a different WGC observer in one hardware comparison.
+$binaries = (Get-FileHash "$raw/motion/binaries.csv").Hash
+$shaders = (Get-FileHash "$raw/recovery/0-fresh/shaders.csv").Hash
+if ((Get-FileHash "$raw/preparation/binaries.csv").Hash -ne $binaries) { throw 'Preparation binary mismatch' }
 & "$PSScriptRoot/Measure-PlayerMotion.ps1" -Source "$raw/motion" -Output "$target/motion"
 & "$PSScriptRoot/../Kne.GraphicsPrototype/WindowProbe/Measure-UiPreparation.ps1" -Source "$raw/preparation" -Output "$target/preparation"
 

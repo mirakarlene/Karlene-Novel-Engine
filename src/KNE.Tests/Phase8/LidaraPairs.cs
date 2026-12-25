@@ -138,18 +138,35 @@ public sealed partial class LidaraLaunchTests
                 string journal = await WaitForJournalAsync(temp, token);
                 bool wpf = route is "wpf" or "both";
                 string api = route is "auto" or "vulkan" ? "Vulkan" : "OpenGL";
-                EngineJournal state;
+                EngineJournal? state = null;
                 double? shown = null;
                 while (true)
                 {
-                    await Task.Delay(10, token);
+                    try { await Task.Delay(10, token); }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        // The temporary journal is removed with this trial.
+                        // Preserve the last stage, not paths or project data.
+                        throw new TimeoutException($"{role}/{key}: visible={shown != null}, " +
+                            $"last operation={state?.Trace.LastOrDefault()?.Operation}");
+                    }
                     child.Refresh();
                     Assert.False(child.HasExited, key);
                     if (child.MainWindowHandle != 0) shown ??= Now();
-                    using var stream = File.Open(journal, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                    state = JsonSerializer.Deserialize<EngineJournal>(stream)!;
+                    // Both conditions are required. Polling a hidden process's
+                    // journal just contends with startup writes on Windows.
+                    if (shown == null) continue;
+                    // The player atomically replaces the journal. Keep the
+                    // handle open only for the read, never during JSON parsing.
+                    byte[] data;
+                    using (var stream = File.Open(journal, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    {
+                        data = new byte[stream.Length];
+                        stream.ReadExactly(data);
+                    }
+                    state = JsonSerializer.Deserialize<EngineJournal>(data)!;
                     Assert.Null(state.Failure);
-                    if (shown != null && state.Trace.Any(e => wpf ? e.Operation == "Интерфейс готов" :
+                    if (state.Trace.Any(e => wpf ? e.Operation == "Интерфейс готов" :
                         e.Detail.Contains($"api={api} stage=ready "))) break;
                 }
                 double ready = Now();

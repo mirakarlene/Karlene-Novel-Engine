@@ -1,9 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 # SPDX-License-Identifier: GPL-3.0-or-later
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Complete')]
 param([Parameter(Mandatory)][string]$Minimal, [Parameter(Mandatory)][string]$Full,
-    [Parameter(Mandatory)][string]$Motion, [Parameter(Mandatory)][string]$Preparation,
-    [Parameter(Mandatory)][string]$Recovery0, [Parameter(Mandatory)][string]$Recovery1,
+    [Parameter(Mandatory,ParameterSetName='Players')][switch]$PlayersOnly,
+    [Parameter(Mandatory,ParameterSetName='Complete')][string]$Motion,
+    [Parameter(Mandatory,ParameterSetName='Complete')][string]$Preparation,
+    [Parameter(Mandatory,ParameterSetName='Complete')][string]$Recovery0,
+    [Parameter(Mandatory,ParameterSetName='Complete')][string]$Recovery1,
     [Parameter(Mandatory)][string]$Output)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -30,6 +33,18 @@ foreach ($project in 'min','full') {
         }
     }
 }
+function Complete-PlayerPackage {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($raw,"$target/raw.zip")
+    (Get-FileHash "$target/raw.zip").Hash | Set-Content "$target/raw.sha256" -Encoding ascii
+    & "$PSScriptRoot/Replay-PlayerPairs.ps1" -Package $target -Output "$target/report" -PlayersOnly:$PlayersOnly
+}
+# A follow-up player run may use a different FIFO policy than the GPU
+# experiment. Do not silently attach that experiment to the final binary.
+if ($PSCmdlet.ParameterSetName -eq 'Players') {
+    Complete-PlayerPackage
+    return
+}
 foreach ($suite in 'motion','preparation') {
     $source = if ($suite -eq 'motion') { $Motion } else { $Preparation }
     $base = (New-Item "$raw/$suite" -ItemType Directory).FullName
@@ -53,7 +68,4 @@ foreach ($index in 0,1) {
         [IO.File]::WriteAllLines("$folder/cycles.txt",[string[]]$samples)
     }
 }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($raw,"$target/raw.zip")
-(Get-FileHash "$target/raw.zip").Hash | Set-Content "$target/raw.sha256" -Encoding ascii
-& "$PSScriptRoot/Replay-PlayerPairs.ps1" -Package $target -Output "$target/report"
+Complete-PlayerPackage
