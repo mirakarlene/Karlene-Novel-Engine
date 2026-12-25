@@ -26,13 +26,18 @@ public class SceneWindow : IFrameOutput
     internal SkiaLayer Layer => layer!;
     internal SdlWindow Handle => window;
     internal ISceneOutput Device => gpu!;
+    public DrawingFrame? Presented { get; private set; }
+    public nint NativeHandle => window.Hwnd;
+    public WindowEvents Observe(Action wake) => new(window, wake);
+    public void Show() => window.Reveal();
+    public void TextInput(bool enabled) => window.TextInput(enabled);
     public OutputMode Api { get; }
     public GameViewport View { get; private set; }
     public bool RefreshPending => gpu?.RefreshPending == true;
 
     internal SceneWindow(OutputMode api, string title, ITextPainter typography, ShaderPair programs,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, OutputDiagnostics? plan = null,
-        GpuSamples? timing = null, VulkanDeviceSlot? slot = null)
+        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false)
     {
         Api = api;
         this.plan = plan;
@@ -41,7 +46,7 @@ public class SceneWindow : IFrameOutput
         {
             plan?.Step("loader");
             plan?.Step("window");
-            window = new(title, vk, width, height, true);
+            window = new(title, vk, width, height, true, hidden: hidden);
             plan?.Log.Add("window");
             View = Metrics();
             var size = Size(View);
@@ -120,6 +125,7 @@ public class SceneWindow : IFrameOutput
             throw new OutputFault("text", ex.Message, cause: ex);
         }
         submitted = true;
+        Presented = frame;
     }
 
     public virtual void Rebuild(GameViewport view, OutputLoss loss)
@@ -167,6 +173,7 @@ public class SceneWindow : IFrameOutput
     {
         if (closed) return;
         closed = true;
+        Presented = null;
         try { gpu?.Dispose(); }
         finally
         {

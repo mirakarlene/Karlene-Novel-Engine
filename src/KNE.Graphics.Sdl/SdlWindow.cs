@@ -74,7 +74,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     // Legacy window probes retain ownership of their native window.
     internal SdlWindow(SDL_Window* window) { handle = window; borrowed = true; }
 
-    internal SdlWindow(string name, bool vulkan, int width, int height, bool resizable = false, int samples = 0)
+    internal SdlWindow(string name, bool vulkan, int width, int height, bool resizable = false, int samples = 0, bool hidden = false)
     {
         if (!vulkan)
         {
@@ -87,6 +87,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         }
         var flags = vulkan ? SDL_WindowFlags.SDL_WINDOW_VULKAN : SDL_WindowFlags.SDL_WINDOW_OPENGL;
         if (resizable) flags |= SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY;
+        if (hidden) flags |= SDL_WindowFlags.SDL_WINDOW_HIDDEN;
         handle = SDL_CreateWindow(name, width, height, flags);
         SdlVideo.Require(handle != null, "window");
     }
@@ -102,6 +103,13 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     }
 
     internal SDL_WindowID Id => SDL_GetWindowID(Handle);
+    internal void Reveal()
+    {
+        SdlVideo.Require(SDL_ShowWindow(Handle), "show");
+        SDL_RaiseWindow(Handle);
+    }
+    internal void TextInput(bool enabled) =>
+        SdlVideo.Require(enabled ? SDL_StartTextInput(Handle) : SDL_StopTextInput(Handle), "text input");
     internal nint Hwnd => SDL_GetPointerProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
     internal float White => SDL_GetFloatProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
     internal float Scale => SDL_GetWindowDisplayScale(Handle);

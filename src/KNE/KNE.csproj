@@ -1,4 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The editor playtest is opt-in. Export source probes and Game never
+       include this host, even when invoked by an experimental editor. -->
+  <PropertyGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_PLAYTEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+    <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
+    <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true' or '$(KnePlayerBuild)' == 'true'">
+    <Compile Remove="Player/Lidara/**/*.cs" />
+  </ItemGroup>
   <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true' and '$(KneSourceProbe)' == ''" />
   <!-- Player identity belongs to this project only. The source probe sees
        the same conditions as publish before per-game properties exist. -->

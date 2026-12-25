@@ -1,4 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(KneLidaraPlaytest)' == 'true'">
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_PLAYTEST</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true'">
+    <Compile Remove="Phase8/Lidara*.cs" />
+  </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>

@@ -32,7 +32,7 @@ public sealed class SceneDisplay : IDisposable
     // Only the selector's concrete choice may reach native initialization.
     // Auto selection, retries and project compatibility belong to the caller.
     public SceneWindow Open(OutputMode api, string title, int width, int height,
-        CancellationToken token, IReadOnlyList<SceneImage>? images = null)
+        CancellationToken token, IReadOnlyList<SceneImage>? images = null, bool hidden = false)
     {
         CheckThread();
         ObjectDisposedException.ThrowIf(closed, this);
@@ -46,7 +46,7 @@ public sealed class SceneDisplay : IDisposable
             video ??= new();
             fonts ??= new(new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)));
             var window = new SceneWindow(api, title, fonts, ScenePrograms.For(api), assets, width, height,
-                slot: api == OutputMode.Vulkan ? slot ??= new() : null);
+                slot: api == OutputMode.Vulkan ? slot ??= new() : null, hidden: hidden);
             windows.Add(window);
             window.Closed = released => windows.Remove(released);
             return window;
