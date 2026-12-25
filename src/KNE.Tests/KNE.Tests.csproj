@@ -6,6 +6,9 @@
     <DefineConstants>$(DefineConstants);KNE_LIDARA_PLAYTEST</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup Condition="'$(KneLidaraExport)' != 'true'">
+    <Compile Remove="Phase8/ExportTests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true'">
     <Compile Remove="Phase8/Lidara*.cs" />
   </ItemGroup>
