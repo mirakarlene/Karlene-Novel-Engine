@@ -421,7 +421,7 @@ public sealed class LaunchTests
         return files;
     }
 
-    internal static void CompileHook(string path)
+    internal static void CompileHook(string path, string observer = "")
     {
         // The test assembly itself would run the test profile initializer and
         // change loaded WPF assemblies. Build a dependency-free observer instead.
@@ -429,7 +429,7 @@ public sealed class LaunchTests
             .Where(p => Path.GetFileName(p) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Linq.dll"
                 or "WindowsBase.dll" or "PresentationCore.dll" or "PresentationFramework.dll" or "System.ObjectModel.dll");
         var result = CSharpCompilation.Create("LaunchHook",
-            [CSharpSyntaxTree.ParseText(ShellTrace.Read("StartupHook.cs.txt"))],
+            [CSharpSyntaxTree.ParseText(ShellTrace.Read("StartupHook.cs.txt")), CSharpSyntaxTree.ParseText(observer)],
             framework.Select(p => MetadataReference.CreateFromFile(p)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(path);
         Assert.True(result.Success, string.Join("\n", result.Diagnostics));

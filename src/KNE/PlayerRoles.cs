@@ -61,20 +61,21 @@ internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTas
     internal async Task RunPlaytestAsync(LaunchSelection.Playtest role, Action ready, CancellationToken token)
     {
         using var input = new StreamReader(Console.OpenStandardInput());
-        await RunPlaytestAsync(LoadAsync, input, ready, token);
+        await RunPlaytestAsync(ct => LoadPlaytestAsync(role, new UserSettingsStore(), ct), input, ready, token);
+    }
 
-        async Task<PlayerLaunch> LoadAsync(CancellationToken cancellation)
-        {
-            var load = ProjectLoader.LoadProjectAsync(role.Project, cancellation);
-            var settingsTask = new UserSettingsStore().LoadAsync();
-            await Task.WhenAll(load, settingsTask);
-            var project = await load;
-            var settings = await settingsTask;
-            project.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
-            project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
-            project.PluginSandboxMode = settings.PluginSandboxMode;
-            return new(project, role.WorkArea, Preferences: new(settings.Editor.PlayerShell, settings.Editor.PlayerApi));
-        }
+    internal static async Task<PlayerLaunch> LoadPlaytestAsync(LaunchSelection.Playtest role,
+        UserSettingsStore store, CancellationToken token)
+    {
+        var load = ProjectLoader.LoadProjectAsync(role.Project, token);
+        var settingsTask = store.LoadAsync();
+        await Task.WhenAll(load, settingsTask);
+        var project = await load;
+        var settings = await settingsTask;
+        project.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
+        project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
+        project.PluginSandboxMode = settings.PluginSandboxMode;
+        return new(project, role.WorkArea, Preferences: new(settings.Editor.PlayerShell, settings.Editor.PlayerApi));
     }
 
     internal async Task RunPlaytestAsync(Func<CancellationToken, Task<PlayerLaunch>> load, TextReader input,

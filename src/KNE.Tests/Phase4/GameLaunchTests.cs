@@ -47,6 +47,7 @@ public sealed class GameLaunchTests
             Assert.Empty(Directory.GetFiles(output.FullName, "KNE.Tests*", SearchOption.AllDirectories));
             Assert.Empty(Directory.GetFiles(output.FullName, "LaunchHook*", SearchOption.AllDirectories));
             await LaunchTests.RunRoles(built.Executable);
+            await Phase8.ShellSelectionTests.VerifyExportSourcesAsync(built.Executable);
             await VerifyManagedEntryPoint(Path.GetDirectoryName(built.Executable)!, settings.GameId, timeout.Token);
         }
         finally { output.Delete(recursive: true); }

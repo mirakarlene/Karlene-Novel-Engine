@@ -39,6 +39,10 @@ public sealed class ShellSelectionTests
         string[] args = ["--play-project", "--player-shell=wpf", "area", "--player-api=opengl", "--player-shell=lidara"];
         Assert.Equal(new LaunchSelection.Playtest(args[1], args[2]), LaunchSelection.ForWindow(args, LaunchSelection.Build.Editor));
         Assert.Equal(new ShellOptions("lidara", "opengl"), ShellOptions.Parse(args[3..]));
+        Assert.IsType<LaunchSelection.Playtest>(LaunchSelection.ForWindow(
+            ["--play-project", @"C:\проект с пробелами", "area", "--player-api=auto"], LaunchSelection.Build.Editor));
+        Assert.Throws<ArgumentException>(() => ShellOptions.Parse(["--player-shell"]));
+        Assert.Throws<ArgumentException>(() => PlayerShellRequest.Resolve(ShellOptions.Parse(["--player-api="]), default, default));
         Assert.IsType<LaunchSelection.Editor>(LaunchSelection.ForWindow([.. args, "--extra"], LaunchSelection.Build.Editor));
         Assert.Throws<ArgumentException>(() => ShellOptions.Parse(["--player-api=auto", "--player-api=auto"]));
         Assert.Throws<ArgumentException>(() => ShellOptions.Parse(["--player-mode=test"]));
@@ -125,24 +129,99 @@ public sealed class ShellSelectionTests
     }
 
     [Fact]
+    public async Task SettingsAndOneLaunchOverridesUseTheSameProjectWithoutRewritingIt()
+    {
+        using var copy = new CompatibilityProject("A");
+        PrepareMinimal(copy);
+        using var user = new TempProject();
+        var store = new UserSettingsStore(Path.Combine(user.ProjectPath, "settings.json"));
+        await store.SaveAsync(new UserSettings { Editor = new() { PlayerShell = "lidara", PlayerApi = "auto" } });
+        var launch = await PlayerRoles.LoadPlaytestAsync(new(copy.Root, "0,0,1280,720"), store, default);
+        var options = new ShellOptions("lidara", "auto");
+        Assert.Equal(options, launch.Preferences);
+        foreach (var request in new[]
+        {
+            PlayerShellRequest.Resolve(options, default, default),
+            PlayerShellRequest.Resolve(default, options, default),
+            PlayerShellRequest.Resolve(default, default, launch.Preferences),
+            PlayerShellRequest.Resolve(options, options, launch.Preferences)
+        })
+        {
+            var harness = new Harness { Initial = PlayerCompatibility.Read(launch.Project, true, default) };
+            await harness.Open(request);
+            Assert.Equal(["Vulkan", "dispose", "OpenGL", "dispose", "Wpf"], harness.Calls);
+            Assert.Contains("reason=surface-unavailable result=selected", harness.Log.Last());
+        }
+        Assert.Equal(PlayerShell.Wpf, PlayerShellRequest.Resolve(new("wpf", null), default, launch.Preferences).Shell);
+        Assert.Equal("lidara", (await store.LoadAsync()).Editor.PlayerShell);
+        Assert.Equal("A-min", ReviewedGame.Identify(launch.Project, default)?.Version);
+    }
+
+    [Fact]
     public async Task RealEditorProcessResolvesOverridesBeforeOpeningOneWpfOwner()
     {
         using var copy = new CompatibilityProject("A");
         PrepareMinimal(copy);
+        var start = ProjectPlaytest.CreateStartInfo(copy.Root, new System.Windows.Rect(0, 0, 1280, 720));
+        start.ArgumentList.Add("--player-shell=lidara");
+        start.Environment[ShellOptions.ShellVariable] = "wpf";
+        start.Environment[ShellOptions.ApiVariable] = "auto";
+        start.Environment[EngineLaunch.PluginsEnvironment] = "1";
+        var attempts = await ObserveAsync(start);
+        Assert.All(attempts, e => Assert.Contains("editor shell=Lidara/CommandLine api=Auto/Environment", e.Detail));
+        Assert.Collection(attempts,
+            e => Assert.Contains("result=A-min", e.Detail),
+            e => Assert.Contains("route=Lidara/Vulkan reason=missing-implementation", e.Detail),
+            e => Assert.Contains("route=Lidara/OpenGL reason=missing-implementation", e.Detail),
+            e => Assert.Contains("route=Wpf reason=missing-implementation result=selected", e.Detail));
+    }
+
+    internal static async Task VerifyExportSourcesAsync(string executable)
+    {
+        foreach (bool cli in new[] { true, false })
+        {
+            var start = new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)! };
+            ShellOptions.ExcludeFromHelper(start);
+            start.Environment[EngineLaunch.PluginsEnvironment] = "0";
+            if (cli)
+            {
+                start.ArgumentList.Add("--system-restart");
+                start.ArgumentList.Add("--player-shell=lidara");
+            }
+            else start.Environment[ShellOptions.ShellVariable] = "lidara";
+            var attempts = await ObserveAsync(start);
+            string source = cli ? "CommandLine" : "Environment";
+            Assert.All(attempts, e => Assert.Contains($"export shell=Lidara/{source} api=Auto/Default", e.Detail));
+            Assert.Collection(attempts, e => Assert.Contains("route=compatibility", e.Detail),
+                e => Assert.Contains("route=Wpf reason=unknown-v1 result=selected", e.Detail));
+        }
+    }
+
+    private static async Task<EngineTraceEntry[]> ObserveAsync(ProcessStartInfo start)
+    {
         // Keep the observer outside the project. Its own DLL and traces would
         // invalidate the inventory before the first frame.
         using var observer = new TempProject();
         string root = observer.ProjectPath;
         string hook = Path.Combine(root, "LaunchHook.dll");
-        LaunchTests.CompileHook(hook);
-        var start = ProjectPlaytest.CreateStartInfo(copy.Root, new System.Windows.Rect(0, 0, 1280, 720));
-        start.ArgumentList.Add("--player-shell=lidara");
-        start.Environment[ShellOptions.ShellVariable] = "wpf";
-        start.Environment[ShellOptions.ApiVariable] = "auto";
+        LaunchTests.CompileHook(hook, """
+            using System;
+            using System.IO;
+            internal static class CheckEnvironment
+            {
+                [System.Runtime.CompilerServices.ModuleInitializer]
+                internal static void Observe()
+                {
+                    if (Environment.GetEnvironmentVariable("KNE_PLAYER_API") != null ||
+                        Environment.GetEnvironmentVariable("KNE_PLAYER_SHELL") != null)
+                        File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"),
+                            Environment.ProcessId + ".options"), "present");
+                }
+            }
+            """);
         start.Environment["DOTNET_STARTUP_HOOKS"] = hook;
         start.Environment["KNE_ROLE_TRACE"] = root;
         start.Environment["KNE_ROLE_GAME"] = "1";
-        start.Environment[EngineLaunch.PluginsEnvironment] = "1";
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         using var child = Process.Start(start)!;
         try
@@ -151,19 +230,17 @@ public sealed class ShellSelectionTests
             Assert.Equal(0, child.ExitCode);
             string marker = Path.Combine(root, child.Id + ".trace");
             string[] helpers = await LaunchTests.WaitForHelpersAsync(root, marker, 3, timeout.Token);
+            var inheritors = Directory.GetFiles(root, "*.options");
+            if (start.Environment.ContainsKey(ShellOptions.ShellVariable))
+                Assert.Equal(child.Id + ".options", Path.GetFileName(Assert.Single(inheritors)));
+            else Assert.Empty(inheritors);
             var events = File.ReadAllLines(marker);
             Assert.Single(events, line => line == "App/GameWindow");
             Assert.DoesNotContain("startup failed", events);
             var args = helpers.Select(file => File.ReadAllLines(file + ".args")).ToArray();
             Assert.Single(args, argv => argv.Contains("--lua-worker"));
             string journal = Assert.Single(args, argv => argv.Contains("--engine-watchdog"))[^1];
-            var attempts = EngineDiagnostics.Read(journal).Trace.Where(e => e.Operation == "Игровая оболочка").ToArray();
-            Assert.All(attempts, e => Assert.Contains("shell=Lidara/CommandLine api=Auto/Environment", e.Detail));
-            Assert.Collection(attempts,
-                e => Assert.Contains("result=A-min", e.Detail),
-                e => Assert.Contains("route=Lidara/Vulkan reason=missing-implementation", e.Detail),
-                e => Assert.Contains("route=Lidara/OpenGL reason=missing-implementation", e.Detail),
-                e => Assert.Contains("route=Wpf reason=missing-implementation result=selected", e.Detail));
+            return EngineDiagnostics.Read(journal).Trace.Where(e => e.Operation == "Игровая оболочка").ToArray();
         }
         finally
         {

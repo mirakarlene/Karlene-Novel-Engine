@@ -10,6 +10,7 @@ internal enum PlayerShell { Wpf, Lidara }
 internal enum PlayerApi { Auto, Vulkan, OpenGL }
 internal enum ChoiceOrigin { Default, Settings, Environment, CommandLine }
 
+// Shared by argument dispatch and child process creation before a player exists.
 internal readonly record struct ShellOptions(string? Shell, string? Api)
 {
     internal const string ShellVariable = "KNE_PLAYER_SHELL";
