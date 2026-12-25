@@ -30,6 +30,8 @@ public sealed class PlayerRoleTests
         }, input, UnexpectedReady, default);
 
         await loading.Task.WaitAsync(Limit);
+        input.Send("performance");
+        input.Send("clear-cache");
         input.Send(command);
         await role.WaitAsync(Limit);
         Assert.Null(host.Launch);
@@ -70,6 +72,29 @@ public sealed class PlayerRoleTests
         host.Creation.SetResult();
         await host.Closing.Task.WaitAsync(Limit);
         Assert.False(host.Opening.Task.IsCompleted);
+        host.Released.SetResult();
+        await role.WaitAsync(Limit);
+        Assert.Equal(1, host.Closes);
+    }
+
+    [Fact]
+    public async Task EarlyRequestsReachTheOwnerWithoutWaitingForAnotherLine()
+    {
+        using var project = new CompatibilityProject("A");
+        var launch = new PlayerLaunch(await project.LoadAsync());
+        using var input = new Pipe();
+        var host = new Host();
+        var load = new TaskCompletionSource<PlayerLaunch>(TaskCreationOptions.RunContinuationsAsynchronously);
+        input.Send("clear-cache");
+        input.Send("performance");
+        input.Send("clear-cache");
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => load.Task, input, UnexpectedReady, default);
+        load.SetResult(launch);
+        await host.Reloaded.Task.WaitAsync(Limit);
+        Assert.Equal(new[] { "clear-cache", "performance" }, host.Commands);
+        input.Send("close");
+        input.Send("close");
+        await host.Closing.Task.WaitAsync(Limit);
         host.Released.SetResult();
         await role.WaitAsync(Limit);
         Assert.Equal(1, host.Closes);
@@ -173,6 +198,7 @@ public sealed class PlayerRoleTests
         internal TaskCompletionSource? Creation;
         internal bool Cancellable = true;
         internal int Closes;
+        internal readonly TaskCompletionSource Reloaded = Signal();
 
         public async ValueTask<IPlayerHost> OpenAsync(PlayerLaunch launch, CancellationToken token)
         {
@@ -194,7 +220,7 @@ public sealed class PlayerRoleTests
             Shown.TrySetResult();
             return Task.CompletedTask;
         }
-        public void ReloadPerformanceSettings() => Commands.Add("performance");
+        public void ReloadPerformanceSettings() { Commands.Add("performance"); Reloaded.TrySetResult(); }
         public void ClearResourceCache() => Commands.Add("clear-cache");
     }
 }

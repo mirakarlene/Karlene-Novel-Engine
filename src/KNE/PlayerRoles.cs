@@ -85,8 +85,8 @@ internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTas
         var target = new TaskCompletionSource<IPlayerHost>(TaskCreationOptions.RunContinuationsAsynchronously);
         IPlayerHost? host = null;
         bool closeRequested = false;
-        // Observe EOF even during project loading. A command that needs the
-        // host waits for adoption, preserving the order of the editor pipe.
+        // Observe EOF even during project loading. The reader must never
+        // wait on adoption alone: a close behind a reload cancels loading.
         var controls = ReceiveAsync();
         try
         {
@@ -128,18 +128,39 @@ internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTas
             var stop = lifetime.Token;
             try
             {
+                // These are level-triggered notifications. Coalesce repeats before
+                // adoption, retaining the order of the first request of each kind.
+                var waiting = new List<string>(2);
                 while (!stop.IsCancellationRequested)
                 {
                     string? command;
-                    // A Windows pipe read may outlive cancellation.
-                    try { command = await input.ReadLineAsync(stop).AsTask().WaitAsync(stop); }
+                    try
+                    {
+                        // Only one outstanding Windows pipe read, even when adoption
+                        // wins the race. Cancellation need not abort the OS read.
+                        var read = input.ReadLineAsync(stop).AsTask();
+                        if (waiting.Count != 0 && await Task.WhenAny(read, target.Task).WaitAsync(stop) == target.Task)
+                            Flush();
+                        command = await read.WaitAsync(stop);
+                    }
                     catch (IOException) { return; }
                     if (command is null or "close") return;
                     if (command is not ("performance" or "clear-cache")) continue;
-                    var recipient = await target.Task.WaitAsync(stop);
-                    stop.ThrowIfCancellationRequested();
-                    if (command == "performance") recipient.ReloadPerformanceSettings();
-                    else recipient.ClearResourceCache();
+                    if (!waiting.Contains(command)) waiting.Add(command);
+                    if (target.Task.IsCompletedSuccessfully) Flush();
+                }
+
+                void Flush()
+                {
+                    var recipient = target.Task.Result;
+                    foreach (var command in waiting)
+                    {
+                        stop.ThrowIfCancellationRequested();
+                        if (recipient.WhenReleased.IsCompleted) return;
+                        if (command == "performance") recipient.ReloadPerformanceSettings();
+                        else recipient.ClearResourceCache();
+                    }
+                    waiting.Clear();
                 }
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
