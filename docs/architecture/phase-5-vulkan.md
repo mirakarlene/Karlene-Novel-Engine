@@ -20,7 +20,7 @@
 
 Два слота имеют собственные пул, командный буфер, fence и семафор получения изображения. Семафор завершения рендера закреплён за индексом изображения по [рекомендации Khronos](https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html). Сброс fence происходит после записи команд перед отправкой. При отказе проба завершается с причиной. Ожидание простоя всего устройства остаётся при уничтожении и на аварийном пути загрузки. Изменение размера во время вывода и восстановление swapchain относятся к последующим шагам.
 
-[Слой 1.4.370](phase-5/vulkan/version.txt) подтвердил включение проверок синхронизации, времени жизни и параметров. В [SDR](phase-5/vulkan/sdr.txt) и [scRGB](phase-5/vulkan/verify.txt) ошибок и предупреждений валидации нет. Отдельно проверены модули [вершинного](../../src/tools/Kne.GraphicsPrototype/WindowProbe/Scene.vert) и [фрагментного](../../src/tools/Kne.GraphicsPrototype/WindowProbe/Scene.frag) шейдеров через spirv-val для Vulkan 1.0.
+[Слой 1.4.370](phase-5/vulkan/version.txt) подтвердил включение проверок синхронизации, времени жизни и параметров. В [SDR](phase-5/vulkan/sdr.txt) и [scRGB](phase-5/vulkan/verify.txt) ошибок и предупреждений валидации нет. Отдельно проверены модули [вершинного](../../src/KNE.Graphics.Output/Shaders/Scene.vert) и [фрагментного](../../src/KNE.Graphics.Output/Shaders/Scene.frag) шейдеров через spirv-val для Vulkan 1.0.
 
 ## Расхождение цвета
 
