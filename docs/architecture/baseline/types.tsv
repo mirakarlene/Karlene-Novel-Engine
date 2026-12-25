@@ -1024,6 +1024,8 @@ Tests	Tests	KNE.Tests.Phase6.FrameSessionTests	Public	-	Phase6/FrameSessionTests
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests	Public	-	Phase6/LiveGraphicsTests.cs
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.MeasureAttribute	Private	-	Phase6/LiveGraphicsTests.cs
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.SessionTheoryAttribute	Private	-	Phase6/LiveGraphicsTests.cs
+Tests	Tests	KNE.Tests.Phase8.FullRoute	Internal	-	Phase8/FullRouteTests.cs
+Tests	Tests	KNE.Tests.Phase8.FullRouteTests	Public	-	Phase8/FullRouteTests.cs
 Tests	Tests	KNE.Tests.Phase8.PlayerReferenceTests	Public	-	Phase8/PlayerReferenceTests.cs
 Tests	Tests	KNE.Tests.Phase8.PlayerRoleTests	Public	-	Phase8/PlayerRoleTests.cs
 Tests	Tests	KNE.Tests.Phase8.PlayerRoleTests.Host	Private	-	Phase8/PlayerRoleTests.cs

@@ -366,6 +366,7 @@ Tests	Phase5/GraphicsTransport.cs
 Tests	Phase6/FrameSessionTests.cs
 Tests	Phase6/LiveGraphicsTests.cs
 Tests	Phase6/UiSessionTransport.cs
+Tests	Phase8/FullRouteTests.cs
 Tests	Phase8/PlayerReferenceTests.cs
 Tests	Phase8/PlayerRoleTests.cs
 Tests	Phase8/ShellSelectionTests.cs

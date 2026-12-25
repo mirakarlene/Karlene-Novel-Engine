@@ -458,10 +458,10 @@ Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeSnapshot
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeWindowSettings	PlayerChanges.cs:32
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.SceneSnapshot	PlayerChanges.cs:33
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.StorySnapshot	PlayerChanges.cs:33
-Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:97
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:74
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:88
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:120
+Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:100
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:77
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:91
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:123
 Editor+Player	KNE.PlayerPluginBindings	KNE.Runtime.Contracts	KNE.PluginInput	Player/PlayerPluginBindings.cs:13
 Editor+Player	KNE.PlayerWindowFactory	KNE.Runtime.Presentation	KNE.RuntimePresenter	Player/PlayerWindowFactory.cs:12
 Editor+Player	KNE.PluginApi	KNE.Core	KNE.PathSafety	Runtime/Plugins/PluginApi.cs:112
@@ -1600,6 +1600,8 @@ Tests	KNE.Tests.Phase6.FrameSessionTests	KNE.Runtime.Contracts	KNE.SessionComman
 Tests	KNE.Tests.Phase6.FrameSessionTests	KNE.Runtime.Contracts	KNE.SessionCommand.Choose	Phase6/FrameSessionTests.cs:40
 Tests	KNE.Tests.Phase6.FrameSessionTests	KNE.Runtime.Contracts	KNE.SessionCommand.Start	Phase6/FrameSessionTests.cs:96
 Tests	KNE.Tests.Phase6.FrameSessionTests	KNE.Runtime.Contracts	KNE.StorySnapshot	Phase6/FrameSessionTests.cs:107
+Tests	KNE.Tests.Phase8.PlayerReferenceTests	KNE.Runtime.Contracts	KNE.ChoiceTimerState	Phase8/PlayerReferenceTests.cs:98
+Tests	KNE.Tests.Phase8.PlayerReferenceTests	KNE.Scripting.Graph	KNE.ChoicePlacement	Phase8/PlayerReferenceTests.cs:99
 Tests	KNE.Tests.Phase8.ShellSelectionTests	KNE.Plugins.Contracts	KNE.PluginDescriptor	Phase8/ShellSelectionTests.cs:64
 Tests	KNE.Tests.Phase8.ShellSelectionTests	KNE.Plugins.Contracts	KNE.PluginRequirements	Phase8/ShellSelectionTests.cs:65
 Tests	KNE.Tests.Phase8.ShellSelectionTests	KNE.Plugins.Contracts	KNE.PluginRole	Phase8/ShellSelectionTests.cs:64

@@ -1844,6 +1844,9 @@ Tests	Phase6/UiSessionTransport.cs	System.Text.Json
 Tests	Phase6/UiSessionTransport.cs	System.Threading
 Tests	Phase6/UiSessionTransport.cs	xunit.assert
 Tests	Phase6/UiSessionTransport.cs	xunit.core
+Tests	Phase8/FullRouteTests.cs	System.Runtime
+Tests	Phase8/FullRouteTests.cs	xunit.assert
+Tests	Phase8/FullRouteTests.cs	xunit.core
 Tests	Phase8/PlayerReferenceTests.cs	PresentationCore
 Tests	Phase8/PlayerReferenceTests.cs	PresentationFramework
 Tests	Phase8/PlayerReferenceTests.cs	System.Linq
