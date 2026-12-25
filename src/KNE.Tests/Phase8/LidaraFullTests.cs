@@ -31,17 +31,7 @@ public sealed partial class LidaraLaunchTests
         nint hwnd = 0;
         try
         {
-            while (journal == null)
-            {
-                await Task.Delay(35, token);
-                try
-                {
-                    var args = Directory.GetFiles(root, "*.trace.args").Select(File.ReadAllLines)
-                        .FirstOrDefault(a => a.Contains("--engine-watchdog"));
-                    if (args != null && File.Exists(args[^1])) journal = args[^1];
-                }
-                catch (IOException) { /* The startup hook is still publishing the arguments. */ }
-            }
+            journal = await WaitForJournalAsync(root, token);
             await Stage("ready");
             do
             {
@@ -127,7 +117,9 @@ public sealed partial class LidaraLaunchTests
             Assert.Equal("5:2:Мира", Element("body").Current.Name);
             await Task.Delay(150, token);
             Click(640, 320);
-            await Stage("page-permission");
+            // The worker is blocked until the visible prompt gets a reply.
+            // Observe its real provider directly, independent of trace I/O.
+            await WaitForDenial();
             await Invoke("no");
             await Stage("permission-no");
             await Stage("audio-started");
@@ -203,6 +195,25 @@ public sealed partial class LidaraLaunchTests
             return found;
         }
 
+        async Task WaitForDenial()
+        {
+            for (int i = 0; i < 100 && !child.HasExited; i++)
+            {
+                await Task.Delay(70, token);
+                try
+                {
+                    var no = AutomationElement.FromHandle(hwnd).FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.AutomationIdProperty, "no"));
+                    if (no == null) continue;
+                    Assert.Equal("Нет", no.Current.Name);
+                    Assert.True(no.Current.HasKeyboardFocus);
+                    return;
+                }
+                catch (ElementNotAvailableException) { /* The gameplay provider was just retired. */ }
+            }
+            Assert.Fail("The in-game consent prompt did not become available.");
+        }
+
         async Task Invoke(string id)
         {
             await Task.Delay(140, token);
@@ -217,8 +228,13 @@ public sealed partial class LidaraLaunchTests
             while (true)
             {
                 await Task.Delay(30, token);
-                using var file = File.Open(journal!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                var state = System.Text.Json.JsonSerializer.Deserialize<EngineJournal>(file)!;
+                EngineJournal state;
+                try
+                {
+                    using var file = File.Open(journal!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    state = System.Text.Json.JsonSerializer.Deserialize<EngineJournal>(file)!;
+                }
+                catch (IOException) when (!child.HasExited) { continue; }
                 if (state.Trace.Count(e => e.Detail.Contains($"stage={name} ")) >= count)
                 {
                     output.WriteLine($"{api} {name} #{count}");

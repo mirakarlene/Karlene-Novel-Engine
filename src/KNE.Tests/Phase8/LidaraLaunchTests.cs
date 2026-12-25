@@ -109,12 +109,7 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
         string? journal = null;
         try
         {
-            while (journal == null)
-            {
-                await Task.Delay(30, token);
-                journal = Directory.GetFiles(root, "*.trace.args").Select(File.ReadAllLines)
-                    .FirstOrDefault(a => a.Contains("--engine-watchdog"))?.Last();
-            }
+            journal = await WaitForJournalAsync(root, token);
             await Stage("ready");
             child.Refresh();
             var hwnd = child.MainWindowHandle;
@@ -307,6 +302,23 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
         }
         await Task.Delay(250, token);
         return observer;
+    }
+
+    private static async Task<string> WaitForJournalAsync(string root, CancellationToken token)
+    {
+        // A filename can appear before the hook closes its exclusive writer.
+        // Never start observing an incomplete argument vector.
+        while (true)
+        {
+            await Task.Delay(35, token);
+            try
+            {
+                var args = Directory.GetFiles(root, "*.trace.args").Select(File.ReadAllLines)
+                    .FirstOrDefault(a => a.Contains("--engine-watchdog"));
+                if (args != null && File.Exists(args[^1])) return args[^1];
+            }
+            catch (IOException) { /* The hook is still publishing the arguments. */ }
+        }
     }
 
     private static ProcessStartInfo Launch(CompatibilityProject copy, string root, string api, string shell = "lidara")
