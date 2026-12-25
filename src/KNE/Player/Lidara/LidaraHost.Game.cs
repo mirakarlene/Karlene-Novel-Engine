@@ -146,13 +146,16 @@ internal sealed partial class LidaraHost
             if (page != null) menu.Accept(Window.Presented!, resources.Modal);
             bool text = page == "saves" || page == null && stream.Current.ShowInput;
             if (typing != text) Window.TextInput(typing = text);
-            PublishAutomation();
+            if (visible) PublishAutomation();
         }
         // Keep one authoritative deadline. Animation samples never advance
         // the worker and a late paint cannot submit the same timeout twice.
-        var next = page == null && surface.CanInteract ? surface.Deadline : null;
-        if (page == null && surface.CanInteract && expires is { } due && (next == null || due < next)) next = due;
-        pump!.Arm(next - playback.Elapsed);
+        if (page != null || !surface.CanInteract) pump!.Arm(null);
+        else
+        {
+            var elapsed = playback.Elapsed;
+            pump!.Arm(surface.Deadline - elapsed, expires - elapsed);
+        }
     }
 
     private bool Expire()

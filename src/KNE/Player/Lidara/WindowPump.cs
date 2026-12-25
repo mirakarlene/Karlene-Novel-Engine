@@ -18,6 +18,9 @@ internal sealed class WindowPump : IDisposable
     private readonly Action<Exception> fail;
     private readonly WindowEvents events;
     private readonly DispatcherTimer timer;
+    private readonly CompositorClock clock = new();
+    private FrameTimer? precise;
+    private bool triedPrecise;
     private readonly List<WindowInput> batch = new(64);
     private int scheduled;
     private volatile bool closed;
@@ -57,10 +60,24 @@ internal sealed class WindowPump : IDisposable
         catch (Exception error) { fail(error); }
     }
 
-    internal void Arm(TimeSpan? remaining)
+    internal void Arm(TimeSpan? animation, TimeSpan? timeout = null)
     {
+        if (closed) return;
         timer.Stop();
-        if (closed || remaining == null) return;
+        precise?.Cancel();
+        var remaining = clock.Delay(animation, timeout);
+        if (remaining == null) return;
+        if (animation != null)
+        {
+            if (!triedPrecise)
+            {
+                triedPrecise = true;
+                precise = FrameTimer.TryCreate(() => Tick(null, EventArgs.Empty));
+            }
+            if (precise?.Arm(remaining.Value) == true) return;
+        }
+        // Keep the original STA timer for non-animated scenes and systems
+        // without high-resolution waitable timers.
         timer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, Math.Ceiling(remaining.Value.TotalMilliseconds)));
         timer.Start();
     }
@@ -79,6 +96,7 @@ internal sealed class WindowPump : IDisposable
         closed = true;
         timer.Stop();
         timer.Tick -= Tick;
+        precise?.Dispose();
         events.Dispose();
     }
 }
