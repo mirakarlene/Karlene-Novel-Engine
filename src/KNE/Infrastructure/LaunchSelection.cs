@@ -57,6 +57,9 @@ internal static class LaunchSelection
     {
         if (build == Build.Player)
             return new Game(!args.Contains("--system-restart", StringComparer.Ordinal));
-        return args is [PlayProjectSwitch, var project, var area] ? new Playtest(project, area) : new Editor();
+        // Keep the three positional arguments intact, even when a path looks like a switch.
+        // Only the reserved suffix belongs to the player. Its parser reports invalid options.
+        return args is [PlayProjectSwitch, var project, var area, ..] && args.Skip(3).All(ShellOptions.IsOption)
+            ? new Playtest(project, area) : new Editor();
     }
 }

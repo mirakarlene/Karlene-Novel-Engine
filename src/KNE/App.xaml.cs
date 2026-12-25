@@ -13,18 +13,12 @@ namespace KNE
         private EngineDiagnostics? diagnostics;
         // Keep the dispatcher running even for a host without a WPF window.
         // The role returns only after the control pipe and all owners drain.
-        private async Task RunPlayerAsync(Func<PlayerRoles, Task> run)
+        private async Task RunPlayerAsync(string[] arguments, Func<PlayerRoles, Task> run)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            await run(CreatePlayerRole());
+            await run(new PlayerRoles((launch, token) => PlayerShellSelection.LaunchAsync(launch, arguments, token)));
             if (Volatile.Read(ref recovering) == 0 && !Dispatcher.HasShutdownStarted) Shutdown();
         }
-
-        // Only the selected window role needs a shell. The shipped v1 host
-        // cannot exclude dynamic registrations, so no second manifest scan,
-        // device probe or script execution is needed before choosing WPF.
-        private static PlayerRoles CreatePlayerRole() =>
-            new(RoleShell<IPlayerHostFactory>.Select(PluginRole.Player, null, static () => new WpfPlayerHostFactory()).Factory);
 
         private int recovering;
         private int pluginRecoveryQueued;
@@ -76,7 +70,7 @@ namespace KNE
             if (LaunchSelection.VerifyPlayer(e.Args, LaunchSelection.Build.Player))
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                Shutdown(await CreatePlayerRole().VerifyAsync(standaloneProject));
+                Shutdown(await PlayerRoles.VerifyAsync(standaloneProject, new WpfPlayerHostFactory()));
                 return;
             }
 #endif
@@ -96,14 +90,14 @@ namespace KNE
                 base.OnStartup(e);
 #if KNE_PLAYER
                 var game = (LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player);
-                await RunPlayerAsync(role => role.RunGameAsync(game, standaloneProject,
+                await RunPlayerAsync(e.Args, role => role.RunGameAsync(game, standaloneProject,
                     () => diagnostics.Record("Интерфейс готов")));
 #else
                 switch (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor))
                 {
                     case LaunchSelection.Playtest request:
                         playtestLifetime = new CancellationTokenSource();
-                        await RunPlayerAsync(role => role.RunPlaytestAsync(request,
+                        await RunPlayerAsync(e.Args[3..], role => role.RunPlaytestAsync(request,
                             () => diagnostics.Record("Интерфейс готов"), playtestLifetime.Token));
                         return;
                     case LaunchSelection.Editor:
@@ -116,6 +110,12 @@ namespace KNE
                 }
                 diagnostics.Record("Интерфейс готов");
 #endif
+            }
+            catch (PlayerShellException error)
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                await ShowStartupErrorAsync(error.Message, "Игровая оболочка недоступна");
+                Shutdown(1);
             }
             catch (Exception error)
             {

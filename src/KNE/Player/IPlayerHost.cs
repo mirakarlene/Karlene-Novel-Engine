@@ -7,7 +7,8 @@ namespace KNE;
 // WorkArea uses the editor's existing invariant string on the wire. Only the
 // selected adapter translates it into coordinates for its windowing system.
 internal sealed record PlayerLaunch(ProjectInfo Project, string? WorkArea = null,
-    GameSaveStore? Saves = null, bool CountSystemLaunch = true, bool DeferBackground = true);
+    GameSaveStore? Saves = null, bool CountSystemLaunch = true, bool DeferBackground = true,
+    ShellOptions Preferences = default);
 
 internal interface IPlayerHostFactory
 {

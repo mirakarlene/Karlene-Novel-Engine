@@ -13,10 +13,18 @@ internal static class EngineLaunch
     internal static bool IsPluginPath(string path) => ("/" + path.Replace('\\', '/')).Contains("/plugins/", StringComparison.OrdinalIgnoreCase);
 
     internal static ProcessStartInfo CreateStartInfo(params string[] arguments) =>
-        HostBinary.StartInfo(arguments);
+        Prepare(HostBinary.StartInfo(arguments), arguments);
 
     internal static ProcessStartInfo CreateStartInfo(string assembly, IReadOnlyList<string> arguments) =>
-        HostBinary.ManagedStartInfo(assembly, arguments);
+        Prepare(HostBinary.ManagedStartInfo(assembly, arguments), arguments);
+
+    private static ProcessStartInfo Prepare(ProcessStartInfo info, IReadOnlyList<string> arguments)
+    {
+        // The worker launcher appends its arguments after obtaining empty start info.
+        if (arguments is not [LaunchSelection.PlayProjectSwitch, ..] and not ["--system-restart", ..])
+            ShellOptions.ExcludeFromHelper(info);
+        return info;
+    }
 
     internal static ProcessStartInfo RestartInfo(bool disablePlugins)
     {

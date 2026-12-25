@@ -22,7 +22,7 @@ public sealed class PlayerRoleTests
         var host = new Host();
         using var input = new Pipe();
         var loading = Signal();
-        var role = new PlayerRoles(host).RunPlaytestAsync(async token =>
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(async token =>
         {
             loading.SetResult();
             await Task.Delay(Timeout.Infinite, token);
@@ -45,7 +45,7 @@ public sealed class PlayerRoleTests
         var launch = new PlayerLaunch(await project.LoadAsync(), "10,20,800,600");
         using var input = new Pipe();
         var host = new Host { Cancellable = cancellable };
-        var role = new PlayerRoles(host).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, default);
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, default);
         await host.Opening.Task.WaitAsync(Limit);
         input.Send("close");
         await host.Closing.Task.WaitAsync(Limit);
@@ -64,7 +64,7 @@ public sealed class PlayerRoleTests
         var host = new Host { Creation = Signal() };
         using var input = new Pipe();
         using var cancel = new CancellationTokenSource();
-        var role = new PlayerRoles(host).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, cancel.Token);
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, cancel.Token);
         Assert.Same(launch, host.Launch);
         cancel.Cancel();
         host.Creation.SetResult();
@@ -83,7 +83,7 @@ public sealed class PlayerRoleTests
         var host = new Host();
         using var input = new Pipe();
         var ready = Signal();
-        var role = new PlayerRoles(host).RunPlaytestAsync(_ => Task.FromResult(launch), input, ready.SetResult, default);
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => Task.FromResult(launch), input, ready.SetResult, default);
         await host.Opening.Task.WaitAsync(Limit);
         Assert.False(ready.Task.IsCompleted);
         host.Shown.SetResult();
@@ -109,7 +109,7 @@ public sealed class PlayerRoleTests
         using var input = new Pipe();
         var ready = Signal();
         host.Shown.SetResult();
-        var role = new PlayerRoles(host).RunPlaytestAsync(_ => Task.FromResult(launch), input, ready.SetResult, default);
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => Task.FromResult(launch), input, ready.SetResult, default);
         await ready.Task.WaitAsync(Limit);
         host.Released.SetResult();
         await role.WaitAsync(Limit);
@@ -119,13 +119,29 @@ public sealed class PlayerRoleTests
     }
 
     [Fact]
+    public async Task UnsupportedOperationAfterStartClosesAndWaitsWithoutReplay()
+    {
+        var host = new Host();
+        var game = new ReviewedGame("A-min", GameFeature.Dialogue | GameFeature.Menu | GameFeature.Choice);
+        await game.RequireAsync(GameFeature.Choice, host);
+        Assert.Equal(0, host.Closes);
+        var failure = game.RequireAsync(GameFeature.Video, host).AsTask();
+        await host.Closing.Task.WaitAsync(Limit);
+        Assert.False(failure.IsCompleted);
+        host.Released.SetResult();
+        var error = await Assert.ThrowsAsync<PlayerShellException>(() => failure.WaitAsync(Limit));
+        Assert.Contains("Video", error.Message);
+        Assert.Equal(1, host.Closes);
+    }
+
+    [Fact]
     public async Task StartupErrorSurvivesDelayedCleanup()
     {
         using var project = new CompatibilityProject("A");
         var launch = new PlayerLaunch(await project.LoadAsync());
         var host = new Host();
         using var input = new Pipe();
-        var role = new PlayerRoles(host).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, default);
+        var role = new PlayerRoles(host.OpenAsync).RunPlaytestAsync(_ => Task.FromResult(launch), input, UnexpectedReady, default);
         var failure = new IOException("opening");
         host.Shown.SetException(failure);
         await host.Closing.Task.WaitAsync(Limit);
@@ -149,7 +165,7 @@ public sealed class PlayerRoleTests
         }
     }
 
-    private sealed class Host : IPlayerHostFactory, IPlayerHost
+    private sealed class Host : IPlayerHost
     {
         internal readonly TaskCompletionSource Opening = Signal(), Shown = Signal(), Closing = Signal(), Released = Signal();
         internal readonly List<string> Commands = [];
@@ -158,7 +174,7 @@ public sealed class PlayerRoleTests
         internal bool Cancellable = true;
         internal int Closes;
 
-        public async ValueTask<IPlayerHost> CreateHostAsync(PlayerLaunch launch)
+        public async ValueTask<IPlayerHost> OpenAsync(PlayerLaunch launch, CancellationToken token)
         {
             Assert.Null(Launch);
             Launch = launch;

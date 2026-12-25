@@ -7,10 +7,10 @@ using System.IO;
 
 namespace KNE;
 
-internal sealed class PlayerRoles(IPlayerHostFactory factory)
+internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTask<IPlayerHost>> open)
 {
 #if KNE_PLAYER
-    internal async Task<int> VerifyAsync(ProjectInfo project)
+    internal static async Task<int> VerifyAsync(ProjectInfo project, IPlayerHostFactory factory)
     {
         try
         {
@@ -43,8 +43,8 @@ internal sealed class PlayerRoles(IPlayerHostFactory factory)
 
     internal async Task RunGameAsync(LaunchSelection.Game role, ProjectInfo project, Action ready)
     {
-        var host = await factory.CreateHostAsync(new(project, Saves: StandalonePlayer.Saves(project),
-            CountSystemLaunch: role.CountSystemLaunch));
+        var host = await open(new(project, Saves: StandalonePlayer.Saves(project),
+            CountSystemLaunch: role.CountSystemLaunch), default);
         try
         {
             await host.ShowAsync(default);
@@ -73,7 +73,7 @@ internal sealed class PlayerRoles(IPlayerHostFactory factory)
             project.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
             project.DisabledApplicationPlugins = settings.DisabledApplicationPlugins.ToArray();
             project.PluginSandboxMode = settings.PluginSandboxMode;
-            return new(project, role.WorkArea);
+            return new(project, role.WorkArea, Preferences: new(settings.Editor.PlayerShell, settings.Editor.PlayerApi));
         }
     }
 
@@ -93,7 +93,7 @@ internal sealed class PlayerRoles(IPlayerHostFactory factory)
             {
                 var launch = await load(lifetime.Token);
                 lifetime.Token.ThrowIfCancellationRequested();
-                host = await factory.CreateHostAsync(launch);
+                host = await open(launch, lifetime.Token);
                 target.SetResult(host);
                 lifetime.Token.ThrowIfCancellationRequested();
                 await host.ShowAsync(lifetime.Token);
