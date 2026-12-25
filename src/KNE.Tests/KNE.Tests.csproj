@@ -12,6 +12,9 @@
   <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true'">
     <Compile Remove="Phase8/Lidara*.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KneLidaraExport)' == 'true'">
+    <Compile Include="../tools/Kne.Baseline/GpuMemory.cs" Link="Phase8/GpuMemory.cs" />
+  </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
