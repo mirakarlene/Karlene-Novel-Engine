@@ -25,6 +25,8 @@ public sealed record EditorPreferences
     public string Startup { get; set; } = "home";
     public string StartupProject { get; set; } = "";
     public bool AllowMultipleInstances { get; set; }
+    [System.Text.Json.Serialization.JsonInclude] internal string? PlayerShell { get; set; }
+    [System.Text.Json.Serialization.JsonInclude] internal string? PlayerApi { get; set; }
     public bool NotificationSound { get; set; }
     public string Sound { get; set; } = "standard";
     public string SoundFile { get; set; } = "";

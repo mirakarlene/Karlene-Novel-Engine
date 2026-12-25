@@ -31,6 +31,10 @@ public sealed class GeneralSettingsEditor : ScrollViewer
     internal CheckBox KeepHistory { get; } = Check("Сохранять историю изменений");
     internal ComboBox Startup { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("home", "Открыть главный экран"), new("last", "Открыть последний проект"), new("project", "Открыть назначенный проект"), new("new_scene", "Создать новую пустую сцену в назначенном проекте"), new("settings", "Открыть экран настроек")]);
     internal TextBox StartupProject { get; } = new() { IsReadOnly = true };
+    internal ComboBox PlayerShell { get; } = GraphicsSettingsEditor.Choice([
+        new GraphicsOption<string>("wpf", "WPF"), new("lidara", "Lidara.UI")]);
+    internal ComboBox PlayerApi { get; } = GraphicsSettingsEditor.Choice([
+        new GraphicsOption<string>("auto", "Автоматически"), new("vulkan", "Vulkan"), new("opengl", "OpenGL")]);
     internal CheckBox AllowMultipleInstances { get; } = Check("Разрешить открытие нескольких KNE одновременно");
     internal CheckBox SoundEnabled { get; } = Check("Звуковые сигналы");
     internal ComboBox Sound { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("quiet", "Тихий"), new("standard", "Стандартный"), new("loud", "Громкий"), new("custom", "Свой файл")]);
@@ -107,30 +111,35 @@ public sealed class GeneralSettingsEditor : ScrollViewer
             Margin = new Thickness(0, 0, 8, 0)
         });
         graphs.Children.Add(gradient);
-        var choiceSettings = new Grid { Margin = new(0, 6, 0, 0) };
-        choiceSettings.ColumnDefinitions.Add(new());
-        choiceSettings.ColumnDefinitions.Add(new() { Width = new GridLength(12) });
-        choiceSettings.ColumnDefinitions.Add(new());
-        choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        foreach (var (input, column, label) in new[]
+        static Grid PairedChoices(ComboBox first, string firstLabel, ComboBox second, string secondLabel)
         {
-            (ChoiceBadgeInput, 0, "Ярлыки для выборов ответа"),
-            (ChoiceExpandInput, 2, "Иконка настроек для варианта ответа")
-        })
-        {
-            // Share the label row so wrapped captions leave both controls aligned.
-            var caption = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 0, 3) };
-            Grid.SetColumn(caption, column);
-            choiceSettings.Children.Add(caption);
-            input.MinWidth = 0;
-            input.Margin = new Thickness();
-            Grid.SetColumn(input, column);
-            Grid.SetRow(input, 1);
-            System.Windows.Automation.AutomationProperties.SetName(input, label);
-            choiceSettings.Children.Add(input);
+            var choiceSettings = new Grid { Margin = new(0, 6, 0, 0) };
+            choiceSettings.ColumnDefinitions.Add(new());
+            choiceSettings.ColumnDefinitions.Add(new() { Width = new GridLength(12) });
+            choiceSettings.ColumnDefinitions.Add(new());
+            choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            choiceSettings.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            foreach (var (input, column, label) in new[]
+            {
+                (first, 0, firstLabel),
+                (second, 2, secondLabel)
+            })
+            {
+                // Share the label row so wrapped captions leave both controls aligned.
+                var caption = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 0, 3) };
+                Grid.SetColumn(caption, column);
+                choiceSettings.Children.Add(caption);
+                input.MinWidth = 0;
+                input.Margin = new Thickness();
+                Grid.SetColumn(input, column);
+                Grid.SetRow(input, 1);
+                System.Windows.Automation.AutomationProperties.SetName(input, label);
+                choiceSettings.Children.Add(input);
+            }
+            return choiceSettings;
         }
-        graphs.Children.Add(choiceSettings);
+        graphs.Children.Add(PairedChoices(ChoiceBadgeInput, "Ярлыки для выборов ответа",
+            ChoiceExpandInput, "Иконка настроек для варианта ответа"));
         Button(graphs, "Очистить раздел «Недавнее»", () => ClearRecentBlocksRequested?.Invoke() ?? Task.CompletedTask);
         var backupCard = (Border)backup.Parent;
         var backupTitle = (TextBlock)backup.Children[0];
@@ -159,6 +168,9 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         projectRow = PathRow(StartupProject, "Выбрать проект…", () => BrowseFolder(StartupProject)); startup.Children.Add(projectRow);
         startup.Children.Add(Hint("Если выбран проект, но он был удалён или перемещён, KNE откроет главный экран и покажет предупреждение"));
         startup.Children.Add(AllowMultipleInstances);
+        startup.Children.Add(PairedChoices(PlayerShell, "Игровая оболочка", PlayerApi, "Графический API Lidara.UI"));
+        PlayerShell.ToolTip = "В этой сборке доступен только WPF. Выбор Lidara.UI включает проверку совместимости проекта.";
+        PlayerApi.ToolTip = "Для Lidara.UI автоматический режим допускает возврат на WPF. Явный API требует его доступности.";
         var notifications = Section(behaviorRight, "Уведомления"); notifications.Children.Add(SoundEnabled); Field(notifications, "Звук уведомления", Sound);
         soundRow = PathRow(SoundFile, "Выбрать WAV…", () => { var dialog = new OpenFileDialog { Filter = "Звук WAV (*.wav)|*.wav" }; if (dialog.ShowDialog(Window.GetWindow(this)) == true) SoundFile.Text = dialog.FileName; }); notifications.Children.Add(soundRow);
         notifications.Children.Add(Toasts); notifications.Children.Add(Aggregate); notifications.Children.Add(new TextBlock { Text = "Когда показывать уведомления", FontWeight = FontWeights.SemiBold, Margin = new(0, 10, 0, 3) }); notifications.Children.Add(Minimized); notifications.Children.Add(Tips);
@@ -186,6 +198,8 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         AutosaveInterval.SelectedValue = value.AutosaveMinutes; HistoryLimit.SelectedValue = value.AutosaveVersions; KeepHistory.IsChecked = value.KeepHistory;
         Startup.SelectedValue = value.Startup; StartupProject.Text = value.StartupProject; SoundEnabled.IsChecked = value.NotificationSound; Sound.SelectedValue = value.Sound; SoundFile.Text = value.SoundFile;
         AllowMultipleInstances.IsChecked = value.AllowMultipleInstances;
+        PlayerShell.SelectedValue = value.PlayerShell ?? "wpf";
+        PlayerApi.SelectedValue = value.PlayerApi ?? "auto";
         Toasts.IsChecked = value.Toasts; Aggregate.IsChecked = value.AggregateNotifications; Minimized.IsChecked = value.NotifyMinimized; Tips.IsChecked = value.NotifyTips;
         Breaks.IsChecked = value.BreakReminders; BreakInterval.SelectedValue = value.BreakMinutes; BreakType.SelectedValue = value.StrictBreak ? "strict" : "soft"; BreakDuration.SelectedValue = value.BreakDuration; WorkTime.IsChecked = value.ShowWorkTime;
         Hotkeys = new(keys); Status.Text = ""; Refresh();
@@ -202,6 +216,8 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         AutosaveMinutes = (int?)AutosaveInterval.SelectedValue ?? 5, AutosaveVersions = (int?)HistoryLimit.SelectedValue ?? 25, KeepHistory = KeepHistory.IsChecked == true,
         Startup = (string?)Startup.SelectedValue ?? "home", StartupProject = StartupProject.Text.Trim(), NotificationSound = SoundEnabled.IsChecked == true, Sound = (string?)Sound.SelectedValue ?? "standard", SoundFile = SoundFile.Text,
         AllowMultipleInstances = AllowMultipleInstances.IsChecked == true,
+        PlayerShell = (string?)PlayerShell.SelectedValue,
+        PlayerApi = (string?)PlayerApi.SelectedValue,
         Toasts = Toasts.IsChecked == true, AggregateNotifications = Aggregate.IsChecked == true, NotifyMinimized = Minimized.IsChecked == true, NotifyTips = Tips.IsChecked == true,
         BreakReminders = Breaks.IsChecked == true, BreakMinutes = (int?)BreakInterval.SelectedValue ?? 60, StrictBreak = (string?)BreakType.SelectedValue == "strict", BreakDuration = (int?)BreakDuration.SelectedValue ?? 5, ShowWorkTime = WorkTime.IsChecked == true
     };

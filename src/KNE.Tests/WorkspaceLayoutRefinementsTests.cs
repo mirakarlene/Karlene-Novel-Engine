@@ -14,6 +14,28 @@ namespace KNE.Tests;
 
 public sealed class WorkspaceLayoutRefinementsTests
 {
+    [Fact]
+    public Task ShellOptionsFollowStartupCheckboxInBothTabDirections() => WorkspaceTabsTests.Sta(async () =>
+    {
+        var editor = new GeneralSettingsEditor();
+        editor.Load(new(), new(), "");
+        var window = new Window { Content = editor.BehaviorPage, Width = 900, Height = 620, ShowInTaskbar = false };
+        try
+        {
+            EditorTheme.Apply(window, "kne");
+            window.Show();
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Assert.True(editor.AllowMultipleInstances.Focus());
+            Assert.True(editor.AllowMultipleInstances.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)));
+            Assert.True(editor.PlayerShell.IsKeyboardFocusWithin);
+            Assert.True(editor.PlayerShell.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)));
+            Assert.True(editor.PlayerApi.IsKeyboardFocusWithin);
+            Assert.True(editor.PlayerApi.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Previous)));
+            Assert.True(editor.PlayerShell.IsKeyboardFocusWithin);
+        }
+        finally { window.Close(); }
+    });
+
     [Theory]
     [InlineData(1500, 950)] [InlineData(1100, 700)]
     public Task SettingsPages_KeepAssignedGroupsFullSizeAndPreserveDraftsAcrossAllFourPages(double width, double height) => WorkspaceTabsTests.Sta(async () =>
@@ -106,7 +128,29 @@ public sealed class WorkspaceLayoutRefinementsTests
             Next(); Assert.Equal("2 / 4 · Поведение и уведомления", Find<TextBlock>(window, "SettingsPageLabel").Text);
             Fits(general.AllowMultipleInstances);
             Assert.False(general.AllowMultipleInstances.IsChecked);
-            Assert.Same(general.AllowMultipleInstances, Assert.IsAssignableFrom<Panel>(general.AllowMultipleInstances.Parent).Children[^1]);
+            var choices = Assert.IsType<Grid>(Assert.IsAssignableFrom<Panel>(general.AllowMultipleInstances.Parent).Children[^1]);
+            Assert.Same(choices, general.PlayerShell.Parent);
+            Assert.Same(choices, general.PlayerApi.Parent);
+            Assert.Equal("wpf", general.PlayerShell.SelectedValue);
+            Assert.Equal("auto", general.PlayerApi.SelectedValue);
+            foreach (var (combo, label) in new[] { (general.PlayerShell, "Игровая оболочка"), (general.PlayerApi, "Графический API Lidara.UI") })
+            {
+                Fits(combo);
+                var caption = choices.Children.OfType<TextBlock>().Single(item => item.Text == label);
+                Fits(caption);
+                Assert.True(Bounds(caption).Bottom <= Bounds(combo).Top);
+                Assert.True(combo.IsTabStop && combo.Focusable);
+                var peer = new System.Windows.Automation.Peers.ComboBoxAutomationPeer(combo);
+                Assert.Equal(label, peer.GetName());
+                Assert.True(peer.IsEnabled());
+                Assert.Equal(System.Windows.Automation.Peers.AutomationControlType.ComboBox, peer.GetAutomationControlType());
+            }
+            Assert.True(Bounds(general.PlayerShell).Right < Bounds(general.PlayerApi).Left);
+            Assert.Equal(Bounds(general.PlayerShell).Top, Bounds(general.PlayerApi).Top, 2);
+            general.PlayerShell.SelectedValue = "lidara";
+            general.PlayerApi.SelectedValue = "opengl";
+            Assert.Equal("lidara", general.Value.PlayerShell);
+            Assert.Equal("opengl", general.Value.PlayerApi);
             general.AllowMultipleInstances.IsChecked = true;
             AlignedEdges(Bounds((Grid)general.BehaviorPage.Content));
             StationaryButtons();
