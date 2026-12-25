@@ -18,14 +18,22 @@ internal sealed class LidaraSurface(PlayerLaunch launch, PlayerApi api, bool aut
 {
     private LidaraHost? candidate;
 
-    public ValueTask<PlayerApi> PrepareAsync(CancellationToken token)
+    public async ValueTask<PlayerApi> PrepareAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         try
         {
-            candidate = new(launch, api, automatic);
-            candidate.Prepare(token);
-            return ValueTask.FromResult(api);
+            // Only isolated CPU work may overlap device creation. No real
+            // project or graphics object crosses the SDL owner thread.
+            var warm = DialogueStartup.Begin();
+            try
+            {
+                candidate = new(launch, api, automatic);
+                candidate.Prepare(token);
+            }
+            finally { await warm; }
+            token.ThrowIfCancellationRequested();
+            return api;
         }
         catch (Exception ex) when (ex is OutputUnavailable or SdlFailure or OutputFault)
         {
@@ -104,6 +112,7 @@ internal sealed partial class LidaraHost : IPlayerHost
         // loss can spend the surface's independent recovery budget.
         surface.Open([], singleAttempt: true);
         token.ThrowIfCancellationRequested();
+        Trace("surface-opened");
         Observe();
         dialogue = surface.CreateDialogue();
         menu = new(display.Metrics, theme.Font, language, () => Window.Presented);
@@ -156,7 +165,13 @@ internal sealed partial class LidaraHost : IPlayerHost
             // on screen or publishing readiness before the menu accepts input.
             try
             {
-                await Task.WhenAny(preparation, Task.Delay(TimeSpan.FromSeconds(2), stop.Token));
+                var timeout = Task.Delay(TimeSpan.FromSeconds(2), stop.Token);
+                // Use the IPC wait for the first layout and GPU submission.
+                // The verified window stays hidden, without input or UIA.
+                // Rebuild only if the loading page actually replaced it.
+                await PublishMenuAsync(stop.Token);
+                Trace("hidden-menu");
+                await Task.WhenAny(preparation, timeout);
                 stop.Token.ThrowIfCancellationRequested();
                 if (!preparation.IsCompleted)
                 {
@@ -174,7 +189,8 @@ internal sealed partial class LidaraHost : IPlayerHost
                 throw;
             }
             await preparation;
-            await PublishMenuAsync(stop.Token);
+            if (visible) await PublishMenuAsync(stop.Token);
+            else Trace("menu");
             stop.Token.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException) when (closing) { return; }

@@ -278,6 +278,8 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
             string journal = Assert.Single(args, a => a.Contains("--engine-watchdog"))[^1];
             var entries = EngineDiagnostics.Read(journal).Trace;
             Assert.Contains(entries, e => e.Detail.Contains("stage=loading "));
+            Assert.Single(entries, e => e.Detail.Contains("stage=hidden-menu "));
+            Assert.Equal(closeEarly ? 0 : 1, entries.Count(e => e.Detail.Contains("stage=menu ")));
             Assert.Equal(!closeEarly, entries.Any(e => e.Detail.Contains("stage=ready ")));
             Assert.DoesNotContain("App/GameWindow", File.ReadAllLines(marker));
         }

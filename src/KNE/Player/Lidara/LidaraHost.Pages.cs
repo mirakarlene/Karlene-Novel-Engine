@@ -42,7 +42,8 @@ internal sealed partial class LidaraHost
             _ => layouts.Find(name)!.Elements.Select(Bind).ToArray()
         };
         Paint(force: true, metrics: true);
-        Trace(name == "main_menu" ? "menu" : "page-" + name);
+        if (visible || name != "main_menu")
+            Trace(name == "main_menu" ? "menu" : "page-" + name);
     }
 
     private PageItem Bind(ScreenElement e)
