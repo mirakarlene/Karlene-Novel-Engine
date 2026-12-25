@@ -46,6 +46,10 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     public bool InTransition => playback?.InTransition == true;
     public bool SkipTransition() => playback?.SkipTransition() == true;
 
+    // Resolve the current publication at input time. A restored output
+    // must not keep an old set of buttons or a stale session generation.
+    public LidaraDialogue CreateDialogue(bool focusFirst = true) => new(() => Dialogue, focusFirst: focusFirst);
+
     public long BeginPlayback(ITextMetrics? typography = null, int fps = 60, string project = "prototype",
         ISceneDialogue? dialogue = null)
     {

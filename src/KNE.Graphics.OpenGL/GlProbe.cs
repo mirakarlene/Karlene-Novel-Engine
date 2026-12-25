@@ -22,6 +22,6 @@ internal static unsafe class GlProbe
         surface.Canvas.Clear(SKColors.Teal);
         surface.Flush();
         context.Submit(true);
-        Console.WriteLine($"native={SkiaSharpVersion.Native} Skia={context.Backend} GPU surface=ok thread={Environment.CurrentManagedThreadId}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"native={SkiaSharpVersion.Native} Skia={context.Backend} GPU surface=ok thread={Environment.CurrentManagedThreadId}");
     }
 }

@@ -10,6 +10,7 @@
     <PackageReference Include="Silk.NET.Vulkan" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" />
     <PackageReference Include="SkiaSharp" />
+    <InternalsVisibleTo Include="KNE.Graphics.Output" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
   <Import Project="../KNE.Graphics.Backends/Backend.Dependencies.targets" />

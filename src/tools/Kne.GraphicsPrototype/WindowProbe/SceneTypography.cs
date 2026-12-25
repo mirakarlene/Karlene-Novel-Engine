@@ -10,29 +10,30 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 // Only the diagnostic host records samples. The renderer never reads WPF
 // measurements. They are compared separately against the resulting layout.
-internal sealed class SceneTypography : ITextPainter, IDisposable
+internal sealed class SceneTypography : SceneFonts
 {
     private readonly string folder;
     private readonly HashSet<(Rect,Text)> recorded = [];
-    private readonly List<GlyphSample> samples = [];
-    internal TextEngine Engine { get; }
-    public int Layouts => Engine.Layouts;
+    private readonly List<GlyphSample> samples;
 
-    internal SceneTypography(string folder)
+    internal SceneTypography(string folder) : this(folder, []) { }
+
+    private SceneTypography(string folder, List<GlyphSample> samples)
+        : base(new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)) { Trace = samples.Add })
     {
         this.folder = folder;
-        Engine = new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)) { Trace = samples.Add };
+        this.samples = samples;
     }
 
-    public void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale)
+    public override void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale)
     {
         if (recorded.Count < 64 && recorded.Add((bounds,text))) Engine.Describe(bounds,text);
-        Engine.Draw(canvas,bounds,text,paint,sourceScale);
+        base.Draw(canvas,bounds,text,paint,sourceScale);
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
-        Engine.Dispose();
+        base.Dispose();
         File.WriteAllBytes(Path.Combine(folder,"glyphs.json"),JsonSerializer.SerializeToUtf8Bytes(samples));
     }
 }

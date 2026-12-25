@@ -22,7 +22,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
     internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
-    internal FaultPlan? Faults { get; init; }
+    internal OutputDiagnostics? Faults { get; init; }
     internal EffectLibrary Effects { get; } = new();
 
     public int Split(DrawingFrame frame, int end)
@@ -230,7 +230,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
 
     public void Dispose()
     {
-        Console.WriteLine($"Skia native={SkiaSharpVersion.Native} submissions={submissions} primitives={primitives} layouts={typography.Layouts}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"Skia native={SkiaSharpVersion.Native} submissions={submissions} primitives={primitives} layouts={typography.Layouts}");
         average?.Dispose();
         resample?.Dispose();
         tiles?.Dispose();

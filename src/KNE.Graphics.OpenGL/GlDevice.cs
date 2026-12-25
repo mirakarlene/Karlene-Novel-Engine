@@ -11,13 +11,13 @@ internal sealed unsafe class GlDevice : IDisposable
 {
     private readonly IContextWindow window;
     private readonly nint context;
-    private readonly FaultPlan? plan;
+    private readonly OutputDiagnostics? plan;
     private readonly int owner = Environment.CurrentManagedThreadId;
     internal GL Api { get; }
     internal string Adapter { get; }
     private bool disposed;
 
-    internal GlDevice(IContextWindow window, FaultPlan? plan)
+    internal GlDevice(IContextWindow window, OutputDiagnostics? plan)
     {
         this.window = window;
         this.plan = plan;
@@ -30,7 +30,7 @@ internal sealed unsafe class GlDevice : IDisposable
             Api = GL.GetApi(window.Resolve);
             Adapter = Api.GetStringS(StringName.Renderer);
             if (plan != null) plan.Adapter = Adapter;
-            Console.WriteLine($"GL {Adapter} version={Api.GetStringS(StringName.Version)}");
+            KNE.Graphics.Backends.OutputLog.Write?.Invoke($"GL {Adapter} version={Api.GetStringS(StringName.Version)}");
         }
         catch { Dispose(); throw; }
     }

@@ -65,7 +65,7 @@ internal static unsafe partial class SceneProbe
         RecoveryWindow Window() => (RecoveryWindow)host.Active!;
         var expected = mode is "gl" or "reserve" ? OutputMode.OpenGL : OutputMode.Vulkan;
         CheckProbe(Window().Api == expected && faults.Count == 0, "selection");
-        using var ui = new LidaraDialogue(() => host.Dialogue);
+        using var ui = host.CreateDialogue();
         long sequence = 0;
         int checkedFrames = 0;
         using var captures = File.Open(Path.Combine(folder, "frames.bgra"), FileMode.CreateNew);
@@ -168,7 +168,7 @@ internal static unsafe partial class SceneProbe
         }
         // Replay the timed choice from the UI baseline at the physical
         // client sizes of the ordinary and minimum WPF windows.
-        using var timed = new LidaraDialogue(() => host.Dialogue, focusFirst: false);
+        using var timed = host.CreateDialogue(focusFirst: false);
         foreach (int size in new[] { 1280, 640 })
         {
             var path = Path.Combine(reference, "..", "..", "..", "phase-7", "references", size.ToString(), "events.jsonl");

@@ -72,7 +72,7 @@ internal unsafe sealed class PixelSample : IDisposable
         try
         {
             var pixel = (byte*)data;
-            Console.WriteLine($"before-present RGB={pixel[2]},{pixel[1]},{pixel[0]}");
+            KNE.Graphics.Backends.OutputLog.Write?.Invoke($"before-present RGB={pixel[2]},{pixel[1]},{pixel[0]}");
         }
         finally { vk.UnmapMemory(device, memory); }
     }

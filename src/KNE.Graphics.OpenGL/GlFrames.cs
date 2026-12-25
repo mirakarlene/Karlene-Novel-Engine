@@ -55,7 +55,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
             .Any(name => renderer.Contains(name, StringComparison.OrdinalIgnoreCase)))
             throw new NotSupportedException("Software GL: " + renderer);
 
-        Console.WriteLine($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval={(request.VSync ? 1 : 0)}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"GL={major}.{minor} core profileMask={profile} vendor={gl.GetStringS(StringName.Vendor)} GLSL={gl.GetStringS(StringName.ShadingLanguageVersion)} functions={functions.Length} swapInterval={(request.VSync ? 1 : 0)}");
         if (gl.GetInteger(GetPName.MaxTextureSize) < Math.Max(width, height))
             throw new NotSupportedException("GL texture size limit");
 
@@ -68,7 +68,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         CreateTarget();
         Sample("targets");
         if (Layer != null && request.DeferredText == false) EnsureText();
-        Console.WriteLine($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"fbo=RGBA8 complete uploads={images.Count} slots={pending.Length} readback={diagnostic}");
     }
 
     private ShaderPair? deferred;
@@ -288,7 +288,7 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         Check("render");
         long submitted = Stopwatch.GetTimestamp();
         if (Timing != null) Timing.Submitted = submitted;
-        if (plan?.Take("context-lost") == true)
+        if (plan?.Loss("submitted") == KNE.Graphics.Abstractions.OutputLoss.Device)
         {
             // Complete real work before simulating a dead context. The
             // actual GL_CONTEXT_LOST branch never calls Finish.

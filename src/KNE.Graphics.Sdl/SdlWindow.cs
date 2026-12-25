@@ -105,11 +105,12 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     internal nint Hwnd => SDL_GetPointerProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
     internal float White => SDL_GetFloatProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1);
     internal float Scale => SDL_GetWindowDisplayScale(Handle);
+    internal static Action<string>? Trace { get; set; }
     internal float Refresh()
     {
         var display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(Handle));
         SdlVideo.Require(display != null, "current display");
-        Console.WriteLine($"desktop={display->w}x{display->h} refresh={display->refresh_rate} runtime={Environment.Version} SDL={SDL_GetVersion()}");
+        Trace?.Invoke($"desktop={display->w}x{display->h} refresh={display->refresh_rate} runtime={Environment.Version} SDL={SDL_GetVersion()}");
         return display->refresh_rate;
     }
 

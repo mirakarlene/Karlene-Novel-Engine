@@ -18,7 +18,7 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 dotnet $probe emit-effects "$root/Scene.frag"
 if ($LASTEXITCODE) { throw 'Graph compiler' }
 foreach ($s in 'vert','frag') {
-    $source = if ($s -eq 'vert') { "$PSScriptRoot/Scene.vert" } else { "$root/Scene.frag" }
+    $source = if ($s -eq 'vert') { "$PSScriptRoot/../../../KNE.Graphics.Output/Shaders/Scene.vert" } else { "$root/Scene.frag" }
     & "$SdkBin/glslangValidator.exe" -V $source -o "$root/$s.spv"
     if ($LASTEXITCODE) { throw "GLSL $s" }
     & "$SdkBin/spirv-val.exe" --target-env vulkan1.0 "$root/$s.spv"

@@ -17,6 +17,7 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        SdlWindow.Trace = OutputLog.Write = line => Console.WriteLine(line);
         if (args is ["editor", ..]) return SceneProbe.Editor(args);
         if (args is ["ui", ..]) return SceneProbe.Ui(args);
         if (args is ["track", ..]) return SceneProbe.Track(args);

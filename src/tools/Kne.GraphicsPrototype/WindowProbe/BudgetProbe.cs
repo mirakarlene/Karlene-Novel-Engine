@@ -41,7 +41,7 @@ internal static unsafe partial class SceneProbe
         // Keep the 6.9 renderer as the control on exactly the same host.
         // Both paths share the session, clock, shaders and drawable extent.
         using var ui = Environment.GetEnvironmentVariable("KNE_BUDGET_UI") == "lidara"
-            ? new LidaraDialogue(() => player.Dialogue) : null;
+            ? player.CreateDialogue() : null;
         int seconds = int.Parse(Environment.GetEnvironmentVariable("KNE_BUDGET_SECONDS") ?? "10");
         if (seconds is < 1 or > 90) throw new ArgumentOutOfRangeException(nameof(seconds));
         var frames = new List<Tick>(60*(seconds+5));

@@ -93,7 +93,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         deviceResources = releases.Count;
         CreateSignals();
         CreateTargets(diagnostic);
-        Console.WriteLine($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
     }
 
     private ShaderModule vertex, fragment;
@@ -247,13 +247,12 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     {
         if (plan == null) return;
         plan.Step(name);
-        if (name == "submitted")
+        switch (plan.Loss(name))
         {
-            if (plan.Take("device-lost")) CheckResult(Result.ErrorDeviceLost, name);
-            return;
+            case OutputLoss.Device: CheckResult(Result.ErrorDeviceLost, name); break;
+            case OutputLoss.Outdated: CheckResult(Result.ErrorOutOfDateKhr, name); break;
+            case OutputLoss.Surface: CheckResult(Result.ErrorSurfaceLostKhr, name); break;
         }
-        if (plan.Take(name + "-outdated")) CheckResult(Result.ErrorOutOfDateKhr, name);
-        if (plan.Take(name + "-surface")) CheckResult(Result.ErrorSurfaceLostKhr, name);
     }
 
     private uint Acquire(Slot slot)
@@ -262,7 +261,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         CheckStage("acquire");
         var result = swap!.AcquireNextImage(device, chain, Timeout, slot.Ready, default, &index);
         if (result == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
-        else if (result == Result.Success && plan?.Take("acquire-suboptimal") == true)
+        else if (result == Result.Success && plan?.Refresh("acquire") == true)
             RefreshPending = true;
         else Check(result, "acquire");
         return index;
@@ -382,7 +381,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         CheckStage("submitted");
         var status = swap!.QueuePresent(presentation, &present);
         if (status == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
-        else if (status == Result.Success && plan?.Take("present-suboptimal") == true)
+        else if (status == Result.Success && plan?.Refresh("present") == true)
             RefreshPending = true;
         else Check(status, "scene present");
         CheckStage("present");

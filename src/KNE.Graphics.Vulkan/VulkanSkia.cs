@@ -147,7 +147,7 @@ internal unsafe sealed partial class VulkanOutput
             while (resources.TryPop(out var item)) item.Dispose();
             GC.KeepAlive(resolve);
             GC.KeepAlive(barrier);
-            Console.WriteLine($"Skia Vulkan targets={surfaces.Count(s => s != null)} layout=ColorAttachmentOptimal changed={invalidTransition} barriers={observed}");
+            KNE.Graphics.Backends.OutputLog.Write?.Invoke($"Skia Vulkan targets={surfaces.Count(s => s != null)} layout=ColorAttachmentOptimal changed={invalidTransition} barriers={observed}");
         }
     }
 }

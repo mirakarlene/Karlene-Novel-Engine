@@ -33,7 +33,7 @@ internal sealed class TransferTrace
     {
         File.WriteAllLines(Path.Combine(folder, "skia.csv"), copies.Select(c =>
             $"{c.Frame},{c.Api},{c.Width},{c.Height},{c.Bytes}").Prepend("frame,api,width,height,knownBytes"));
-        Console.WriteLine($"skiaCopies={copies.Count} hostReadbacks={Captures} parameterBytes={Parameters}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"skiaCopies={copies.Count} hostReadbacks={Captures} parameterBytes={Parameters}");
         if (suspect || copies.Count == 0 || Captures != (verify ? 10 : 0))
             throw new InvalidDataException("Unexpected transfer trace");
     }

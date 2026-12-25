@@ -26,7 +26,7 @@ internal static unsafe partial class SceneProbe
     {
         Directory.CreateDirectory(destination);
         RecoveryWindow Window() => (RecoveryWindow)host.Active!;
-        using var dialogue = new LidaraDialogue(() => host.Dialogue,focusFirst:false);
+        using var dialogue = host.CreateDialogue(focusFirst:false);
         // Footer targets only exist when the host actually handles them.
         int requested = -1;
         dialogue.FooterInvoked += index => requested=index;

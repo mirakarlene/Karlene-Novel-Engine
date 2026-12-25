@@ -11,7 +11,7 @@ namespace KNE.Graphics.Vulkan;
 // the former waits synchronously for each clear and owns a sample pixel.
 internal unsafe sealed partial class VulkanOutput : IOutput
 {
-    private readonly FaultPlan? plan;
+    private readonly OutputDiagnostics? plan;
     private readonly SurfaceRequest request;
     public DeviceResources Resources { get; }
     private readonly VulkanDevice driver;
@@ -44,7 +44,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     public SurfaceInfo Info { get; private set; } = null!;
 
     internal VulkanOutput(KNE.Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request,
-        FaultPlan? plan = null, SkiaLayer? layer = null, VulkanDeviceSlot? slot = null)
+        OutputDiagnostics? plan = null, SkiaLayer? layer = null, VulkanDeviceSlot? slot = null)
     {
         request.Validate();
         if (request.Samples != 0) throw new NotSupportedException("Single sample only");
@@ -120,7 +120,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         if ((caps.SupportedUsageFlags & usage) != usage ||
             (caps.SupportedCompositeAlpha & CompositeAlphaFlagsKHR.OpaqueBitKhr) == 0)
             throw new NotSupportedException($"opaque target usage={usage}");
-        if (scene) Console.WriteLine($"limits images={caps.MinImageCount}..{caps.MaxImageCount} extent={caps.MinImageExtent.Width}x{caps.MinImageExtent.Height}..{caps.MaxImageExtent.Width}x{caps.MaxImageExtent.Height} usage={usage}");
+        if (scene) KNE.Graphics.Backends.OutputLog.Write?.Invoke($"limits images={caps.MinImageCount}..{caps.MaxImageCount} extent={caps.MinImageExtent.Width}x{caps.MinImageExtent.Height}..{caps.MaxImageExtent.Width}x{caps.MaxImageExtent.Height} usage={usage}");
         uint n;
         presentMode = PresentModeKHR.FifoKhr;
         if (!request.VSync)
@@ -195,7 +195,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         fixed (Image* p = images) Check(swap.GetSwapchainImages(device, chain, &n, p), "images");
         Info = new(OutputMode.Vulkan, driver.Adapter, (int)extent.Width, (int)extent.Height, format.Format.ToString(),
             (int)n, 0, request.VSync ? "FIFO" : "Immediate", Intermediate ? "BGRA8" : "none", scene ? slots.Length : 0);
-        Console.WriteLine($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} {Info.Sync} images={n} capacity={capacity.Width}x{capacity.Height}");
+        KNE.Graphics.Backends.OutputLog.Write?.Invoke($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} {Info.Sync} images={n} capacity={capacity.Width}x{capacity.Height}");
     }
 
     public void Show(bool red)

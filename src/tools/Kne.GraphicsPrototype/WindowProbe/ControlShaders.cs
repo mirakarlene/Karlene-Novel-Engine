@@ -12,27 +12,23 @@ internal static class ControlShaders
 {
     internal static ShaderPair For(string? directory, bool effects)
     {
+        if (!effects) return ScenePrograms.For(directory == null ? OutputMode.OpenGL : OutputMode.Vulkan);
         if (directory != null)
         {
-            if (effects && File.ReadAllText(Path.Combine(directory, "Scene.frag")) != Source())
+            if (File.ReadAllText(Path.Combine(directory, "Scene.frag")) != Source())
                 throw new InvalidDataException("Stale shader source. Rebuild the SPIR-V files.");
-            return new(File.ReadAllBytes(Path.Combine(directory, "vert.spv")), File.ReadAllBytes(Path.Combine(directory, "frag.spv"))) { Controls = effects };
+            return new(File.ReadAllBytes(Path.Combine(directory, "vert.spv")), File.ReadAllBytes(Path.Combine(directory, "frag.spv"))) { Controls = true };
         }
 
-        static byte[] Embedded(string name)
-        {
-            using var stream = typeof(ControlShaders).Assembly.GetManifestResourceStream(name)!;
-            using var data = new MemoryStream();
-            stream.CopyTo(data);
-            return data.ToArray();
-        }
-        return new(Embedded("Scene.vert"), effects ? System.Text.Encoding.UTF8.GetBytes(Source()) : Embedded("Scene.frag")) { Controls = effects };
+        var programs = ScenePrograms.For(OutputMode.OpenGL);
+        return programs with { Fragment = System.Text.Encoding.UTF8.GetBytes(Source()), Controls = true };
     }
 
     internal static string Source()
     {
-        using var reader = new StreamReader(typeof(ControlShaders).Assembly.GetManifestResourceStream("Scene.frag")!);
-        string template = reader.ReadToEnd();
+        using var reader = new StreamReader(typeof(ControlShaders).Assembly.GetManifestResourceStream("Controls.glsl")!);
+        string template = System.Text.Encoding.UTF8.GetString(ScenePrograms.For(OutputMode.OpenGL).Fragment)
+            .Replace("// KNE_CONTROL_PASS", reader.ReadToEnd());
         string graph = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "C", "negative.kneshader"));
         try
         {

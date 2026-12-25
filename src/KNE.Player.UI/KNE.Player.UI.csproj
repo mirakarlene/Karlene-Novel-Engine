@@ -16,4 +16,5 @@
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
   </ItemGroup>
+  <Import Project="../KNE.Graphics.Abstractions/Output.Dependencies.targets" />
 </Project>

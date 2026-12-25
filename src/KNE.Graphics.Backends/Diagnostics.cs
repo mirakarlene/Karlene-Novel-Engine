@@ -35,11 +35,17 @@ internal sealed class CaptureBuffer
     internal static byte[] Size(ref byte[] data, int bytes) => data.Length == bytes ? data : data = new byte[bytes];
 }
 
-// One queue per test case. Never change process-wide loader settings.
-internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation, bool exactSize = false)
+internal static class OutputLog
+{
+    // Never redirect process-wide output from a player or preview.
+    [ThreadStatic] internal static Action<string>? Write;
+}
+
+internal abstract class OutputDiagnostics(OutputMode api, AllocationLog log, CaptureBuffer buffer, bool validation, bool exactSize)
 {
     internal int? AdapterIndex { get; init; }
     internal string? Adapter { get; set; }
+    protected OutputMode Mode => api;
     internal bool Validation => validation;
     internal bool ExactSize => exactSize;
     internal CaptureBuffer Buffer => buffer;
@@ -51,18 +57,14 @@ internal sealed class FaultPlan(CancellationToken token, Queue<string> faults, O
         failures.Add(new(error is OutputFault fault ? fault.Stage : Stage, error.Message));
     internal void Complete() => log.Lifetimes.Add(new(api, Stage, Adapter, failures, Log.Created, Log.Released));
     internal string Stage { get; private set; } = "loader";
-    internal bool Take(string name)
-    {
-        token.ThrowIfCancellationRequested();
-        if (!faults.TryPeek(out var fault) || fault != $"{api}/{name}") return false;
-        Console.WriteLine($"injected={faults.Dequeue()}");
-        return true;
-    }
+    internal abstract void OnStep(string name);
+    internal abstract OutputLoss? Loss(string stage);
+    internal abstract bool Refresh(string stage);
 
     internal void Step(string name)
     {
         Stage = name;
-        if (Take(name)) throw new OutputFault(name, "injected");
+        OnStep(name);
     }
 }
 

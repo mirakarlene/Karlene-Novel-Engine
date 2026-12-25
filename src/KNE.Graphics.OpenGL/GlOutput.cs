@@ -9,7 +9,7 @@ internal unsafe sealed partial class GlOutput : IOutput
 {
     private readonly IContextWindow window;
     private readonly GlDevice driver;
-    private readonly FaultPlan? plan;
+    private readonly OutputDiagnostics? plan;
     private readonly SurfaceRequest request;
     public DeviceResources Resources { get; }
     private GL gl => driver.Api;
@@ -19,7 +19,7 @@ internal unsafe sealed partial class GlOutput : IOutput
     public bool RefreshPending => false;
     public SurfaceInfo Info { get; private set; }
 
-    internal GlOutput(IContextWindow window, SurfaceRequest request, FaultPlan? plan = null, SkiaLayer? layer = null)
+    internal GlOutput(IContextWindow window, SurfaceRequest request, OutputDiagnostics? plan = null, SkiaLayer? layer = null)
     {
         request.Validate();
         if (request.White != 1) throw new NotSupportedException("GL requires SDR");
@@ -37,7 +37,7 @@ internal unsafe sealed partial class GlOutput : IOutput
             Sample("device");
             plan?.Step("format");
             var (r, g, b, a, samples, twice) = window.Format();
-            Console.WriteLine($"window rgba={r}/{g}/{b}/{a} msaaBuffers={(samples > 0 ? 1 : 0)}");
+            KNE.Graphics.Backends.OutputLog.Write?.Invoke($"window rgba={r}/{g}/{b}/{a} msaaBuffers={(samples > 0 ? 1 : 0)}");
             if (Math.Min(r, Math.Min(g, b)) < 8 || samples != request.Samples || !twice)
                 throw new NotSupportedException($"GL needs double buffered RGB8 with samples={request.Samples}");
             int requested = request.VSync ? 1 : 0;
@@ -72,7 +72,7 @@ internal unsafe sealed partial class GlOutput : IOutput
         {
             byte* pixel = stackalloc byte[4];
             gl.ReadPixels(0, 0, 1, 1, Silk.NET.OpenGL.PixelFormat.Rgba, PixelType.UnsignedByte, pixel);
-            Console.WriteLine($"before-present RGB={pixel[0]},{pixel[1]},{pixel[2]}");
+            KNE.Graphics.Backends.OutputLog.Write?.Invoke($"before-present RGB={pixel[0]},{pixel[1]},{pixel[2]}");
             sample = false;
         }
         if (gl.GetError() != GLEnum.NoError) throw new InvalidOperationException("GL clear");

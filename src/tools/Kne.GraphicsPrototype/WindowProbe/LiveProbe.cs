@@ -170,8 +170,8 @@ internal static unsafe partial class SceneProbe
         // Keep presentation state per window, independent of GPU replacements.
         // A static draft can paint controls but never acquires an input lease.
         preparation!.GetAwaiter().GetResult();
-        using var playerUi = new LidaraDialogue(() => game.Dialogue);
-        using var previewUi = new LidaraDialogue(() => scene.Dialogue);
+        using var playerUi = game.CreateDialogue();
+        using var previewUi = scene.CreateDialogue();
         using var frameUi = new LidaraDialogue(() => null, focusFirst: false);
         CheckInvalidData(game,resources,files,source,loader);
         protocol.WriteLine("ready");

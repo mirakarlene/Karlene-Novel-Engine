@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <PackageReference Include="ppy.SDL3-CS" />
+    <InternalsVisibleTo Include="KNE.Graphics.Output" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
   <Import Project="../KNE.Graphics.Backends/Backend.Dependencies.targets" />

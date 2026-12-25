@@ -8,6 +8,7 @@
     <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <PackageReference Include="SkiaSharp" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.Tests" />
+    <InternalsVisibleTo Include="KNE.Graphics.Output" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
     <InternalsVisibleTo Include="KNE.Graphics.Vulkan" />
     <InternalsVisibleTo Include="KNE.Graphics.OpenGL" />

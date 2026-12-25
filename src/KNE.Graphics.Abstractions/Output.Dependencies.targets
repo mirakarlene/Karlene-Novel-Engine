@@ -1,0 +1,17 @@
+<Project>
+  <!-- A probe may consume the player libraries. Never ship its sources, fixtures,
+       recordings or a dependency on its executable with those libraries. -->
+  <Target Name="CheckPlayerOutputDependencies" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_OutputInput Include="@(ProjectReference);@(Compile);@(EmbeddedResource);@(Content);@(None);@(ReferencePathWithRefAssemblies)">
+        <SourceRelative>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/../', '%(FullPath)'))</SourceRelative>
+      </_OutputInput>
+      <_ProbeInput Include="@(_OutputInput)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_OutputInput.SourceRelative)', '(?i)^(tools|KNE\.Tests|\.\.[\\/]docs[\\/]architecture[\\/]phase-\d+[\\/]references)[\\/]')) or
+          $([System.String]::Copy('%(_OutputInput.Filename)').StartsWith('Kne.GraphicsPrototype'))" />
+      <_OutputGpu Include="@(ProjectReference);@(ReferencePathWithRefAssemblies)" Condition="'$(MSBuildProjectName)' != 'KNE.Graphics.Output'" />
+      <_UnexpectedGpu Include="@(_OutputGpu)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_OutputGpu.Filename)', '^(KNE\.Graphics\.(Output|Vulkan|OpenGL|Backends|Sdl)|Silk\.NET\.|ppy\.SDL|SkiaSharp)'))" />
+    </ItemGroup>
+    <Error Code="KNE8301" Condition="'@(_ProbeInput)@(_UnexpectedGpu)' != ''"
+           Text="$(MSBuildProjectName) unexpected output dependency: @(_ProbeInput) @(_UnexpectedGpu)" />
+  </Target>
+</Project>

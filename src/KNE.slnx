@@ -50,6 +50,7 @@
     <Project Path="KNE.Player.UI/KNE.Player.UI.csproj" />
     <Project Path="KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <Project Path="KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
+    <Project Path="KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <Project Path="KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
     <Project Path="KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
     <Project Path="KNE.Graphics.Typography/KNE.Graphics.Typography.csproj" />

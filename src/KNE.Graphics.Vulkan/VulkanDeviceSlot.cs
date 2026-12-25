@@ -21,7 +21,7 @@ internal sealed class VulkanDeviceSlot : IDisposable
             throw new InvalidOperationException("Vulkan owner thread");
     }
 
-    internal VulkanDevice Open(IExplicitWindow window, SurfaceRequest request, FaultPlan? plan)
+    internal VulkanDevice Open(IExplicitWindow window, SurfaceRequest request, OutputDiagnostics? plan)
     {
         CheckThread();
         ObjectDisposedException.ThrowIf(closed, this);
@@ -39,11 +39,11 @@ internal sealed class VulkanDeviceSlot : IDisposable
         return new(window, request, plan);
     }
 
-    private static (Type, bool, bool, float, bool, bool, int?) Key(Type platform, SurfaceRequest request, FaultPlan? plan)
+    private static (Type, bool, bool, float, bool, bool, int?) Key(Type platform, SurfaceRequest request, OutputDiagnostics? plan)
         => (platform, request.Scene, request.Validation, request.White, request.EnableColorSpace,
             request.ExactSize || plan?.ExactSize == true, plan?.AdapterIndex);
 
-    internal void Return(VulkanDevice device, Type platform, SurfaceRequest request, FaultPlan? plan)
+    internal void Return(VulkanDevice device, Type platform, SurfaceRequest request, OutputDiagnostics? plan)
     {
         CheckThread();
         if (closed || idle != null) { device.Dispose(); return; }

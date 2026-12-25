@@ -8,3 +8,4 @@ global using OutputFault = KNE.Graphics.Abstractions.OutputFault;
 global using KNE.Graphics.Backends;
 global using KNE.Graphics.Vulkan;
 global using KNE.Graphics.OpenGL;
+global using KNE.Graphics.Output;

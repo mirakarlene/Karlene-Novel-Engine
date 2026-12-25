@@ -11,7 +11,7 @@ namespace KNE.Graphics.Vulkan;
 // WSI needs a temporary surface before the presentation queue can be selected.
 internal unsafe sealed class VulkanDevice : IDisposable
 {
-    private FaultPlan? plan;
+    private OutputDiagnostics? plan;
     private readonly AllocationLog? deviceLog;
     private KNE.Graphics.Abstractions.IExplicitWindow? window;
     internal string Adapter { get; private set; } = "unselected";
@@ -29,7 +29,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
     internal SurfaceKHR surface;
     internal KhrSwapchain? swap;
 
-    internal VulkanDevice(KNE.Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request, FaultPlan? plan)
+    internal VulkanDevice(KNE.Graphics.Abstractions.IExplicitWindow window, SurfaceRequest request, OutputDiagnostics? plan)
     {
         this.window = window;
         deviceLog = plan?.Log;
@@ -41,7 +41,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
             plan?.Step("instance");
             byte** names = (byte**)window.Extensions(out uint count);
             for (int i = 0; i < count; i++)
-                Console.WriteLine($"WSI={Marshal.PtrToStringUTF8((nint)names[i])}");
+                KNE.Graphics.Backends.OutputLog.Write?.Invoke($"WSI={Marshal.PtrToStringUTF8((nint)names[i])}");
             var application = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version10 };
             var create = new InstanceCreateInfo
             {
@@ -119,7 +119,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
         plan = null;
     }
 
-    internal bool Attach(KNE.Graphics.Abstractions.IExplicitWindow target, FaultPlan? next)
+    internal bool Attach(KNE.Graphics.Abstractions.IExplicitWindow target, OutputDiagnostics? next)
     {
         window = target;
         plan = next;
@@ -198,7 +198,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 timestampBits = queues[graphics].TimestampValidBits;
                 timestampPeriod = props.Limits.TimestampPeriod;
                 presentFamily = display;
-                Console.WriteLine($"Vulkan {Marshal.PtrToStringUTF8((nint)props.DeviceName)} id={props.VendorID:X4}:{props.DeviceID:X4} api={props.ApiVersion >> 22}.{(props.ApiVersion >> 12) & 1023}.{props.ApiVersion & 4095} driver={props.DriverVersion} queue={family} present={presentFamily}");
+                KNE.Graphics.Backends.OutputLog.Write?.Invoke($"Vulkan {Marshal.PtrToStringUTF8((nint)props.DeviceName)} id={props.VendorID:X4}:{props.DeviceID:X4} api={props.ApiVersion >> 22}.{(props.ApiVersion >> 12) & 1023}.{props.ApiVersion & 4095} driver={props.DriverVersion} queue={family} present={presentFamily}");
                 return;
             }
         }

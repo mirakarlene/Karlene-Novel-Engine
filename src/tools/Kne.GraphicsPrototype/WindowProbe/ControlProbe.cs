@@ -36,8 +36,8 @@ internal static unsafe partial class SceneProbe
         using var previews = new SlotPreviewRequests<Pixels>();
         using var player = Open(stream,1898,1024);
         using var preview = Open(local,938,664);
-        using var ui = new LidaraDialogue(() => player.Dialogue);
-        using var other = new LidaraDialogue(() => preview.Dialogue);
+        using var ui = player.CreateDialogue();
+        using var other = preview.CreateDialogue();
         int? requested = null;
         ui.FooterInvoked += index => requested = index;
         using var page = new LidaraPage(typography.Engine,theme.Font,"ru",() => player.CanInteract ? Window(player).Last : null);
