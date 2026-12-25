@@ -37,7 +37,7 @@ public class SceneWindow : IFrameOutput
 
     internal SceneWindow(OutputMode api, string title, ITextPainter typography, ShaderPair programs,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, OutputDiagnostics? plan = null,
-        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false)
+        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false, DisplayArea? area = null)
     {
         Api = api;
         this.plan = plan;
@@ -48,6 +48,7 @@ public class SceneWindow : IFrameOutput
             plan?.Step("window");
             window = new(title, vk, width, height, true, hidden: hidden);
             plan?.Log.Add("window");
+            if (area.HasValue) window.Center(area.Value, width, height);
             View = Metrics();
             var size = Size(View);
             layer = new(typography, (_, _) => Labels++) { Faults = plan };

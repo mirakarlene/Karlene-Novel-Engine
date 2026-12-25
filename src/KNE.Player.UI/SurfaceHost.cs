@@ -69,7 +69,9 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     public TimeSpan Elapsed { get; set; }
     public string Draft { get; set; } = "";
 
-    public void Open(IReadOnlyList<PluginDescriptor>? plugins)
+    public void Open(IReadOnlyList<PluginDescriptor>? plugins) => Open(plugins, singleAttempt: false);
+
+    public void Open(IReadOnlyList<PluginDescriptor>? plugins, bool singleAttempt)
     {
         ObjectDisposedException.ThrowIf(closed, this);
         if (stopped) throw new OutputUnavailable(attempts.ToArray());
@@ -79,7 +81,7 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
             throw new NotSupportedException("Plugin metadata requires the compatible shell");
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         var api = mode == OutputMode.Auto ? OutputMode.Vulkan : mode;
-        if (TryOpen(api) || mode == OutputMode.Auto && TryOpen(OutputMode.OpenGL)) return;
+        if (TryOpen(api) || !singleAttempt && mode == OutputMode.Auto && TryOpen(OutputMode.OpenGL)) return;
         throw new OutputUnavailable(attempts.ToArray());
     }
 
@@ -251,6 +253,8 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         var frame = surface!.Prepare(output.View, Elapsed, theme, resources, Draft);
         if (frame == null || !surface.TryPresent(frame)) throw new InvalidOperationException("Stale replay");
     }
+
+    public void Invalidate() => redraw = true;
 
     public bool Paint(SceneTheme theme, SceneResources resources)
     {

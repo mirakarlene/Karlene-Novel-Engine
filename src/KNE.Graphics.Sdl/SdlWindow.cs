@@ -9,7 +9,9 @@ using static SDL.SDL_EventType;
 
 namespace KNE.Graphics.Sdl;
 
-internal sealed class SdlFailure(string message) : InvalidOperationException(message);
+public sealed class SdlFailure(string message) : InvalidOperationException(message);
+
+public readonly record struct DisplayArea(double Left, double Top, double Width, double Height);
 
 internal unsafe sealed class SdlVideo : IDisposable
 {
@@ -103,6 +105,40 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     }
 
     internal SDL_WindowID Id => SDL_GetWindowID(Handle);
+    internal void Center(DisplayArea area, int width, int height)
+    {
+        // The editor sends its monitor work area in DIP. Locate that display
+        // before selecting a scale, since the hidden window can start elsewhere.
+        int count;
+        var displays = SDL_GetDisplays(&count);
+        double scale = Scale;
+        try
+        {
+            double best = double.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                SDL_Rect work;
+                double dpi = SDL_GetDisplayContentScale(displays[i]);
+                if (dpi <= 0 || !SDL_GetDisplayUsableBounds(displays[i], &work)) continue;
+                double distance = Math.Abs(work.x / dpi - area.Left) + Math.Abs(work.y / dpi - area.Top);
+                if (distance >= best) continue;
+                best = distance;
+                scale = dpi;
+            }
+        }
+        finally { SDL_free(displays); }
+
+        int top = 0, left = 0, bottom = 0, right = 0;
+        SDL_GetWindowBordersSize(Handle, &top, &left, &bottom, &right);
+        double fit = Math.Min(scale, Math.Min((area.Width * scale - left - right) / width,
+            (area.Height * scale - top - bottom) / height));
+        if (fit <= 0) return;
+        int w = Math.Max(1, (int)Math.Round(width * fit)), h = Math.Max(1, (int)Math.Round(height * fit));
+        int x = (int)Math.Round((area.Left + area.Width / 2) * scale - (w + right - left) / 2d);
+        int y = (int)Math.Round((area.Top + area.Height / 2) * scale - (h + bottom - top) / 2d);
+        SdlVideo.Require(SDL_SetWindowPosition(Handle, x, y), "position");
+        Resize(w, h);
+    }
     internal void Reveal()
     {
         SdlVideo.Require(SDL_ShowWindow(Handle), "show");

@@ -53,7 +53,7 @@ internal sealed class SurfaceUnavailableException(string message) : Exception(me
 internal sealed class PlayerShellException(string message) : Exception(message);
 
 internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
-    Func<PlayerApi, IPlayerSurfaceProbe>? probe, Action<string> record)
+    Func<PlayerApi, IPlayerSurfaceProbe>? probe, Action<string> record, string? reviewedVersion = null)
 {
     internal static ValueTask<IPlayerHost> LaunchAsync(PlayerLaunch launch, string[] arguments, CancellationToken token)
     {
@@ -72,9 +72,14 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
             Record("result=invalid-request");
             throw new PlayerShellException(error.Message);
         }
-        // The shipping binary has no Lidara surface yet. Do not initialize a device
-        // or activate SDK registrations to determine whether one might work.
-        var selection = new PlayerShellSelection(static () => new WpfPlayerHostFactory(), null, Record);
+        Func<PlayerApi, IPlayerSurfaceProbe>? factory = null;
+#if KNE_LIDARA_PLAYTEST
+        // Only the editor's separate playtest process may use this implementation.
+        // Capturing the launch does not touch SDL or start the Lua worker.
+        if (launch.WorkArea != null)
+            factory = api => new LidaraSurface(launch, api, request.Api == PlayerApi.Auto);
+#endif
+        var selection = new PlayerShellSelection(static () => new WpfPlayerHostFactory(), factory, Record, "A-min");
         return selection.OpenAsync(launch, request,
             ct => Task.Run(() => PlayerCompatibility.Read(project, EngineLaunch.PluginsEnabled, ct), ct), token);
     }
@@ -103,7 +108,7 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
                     token.ThrowIfCancellationRequested();
                     start = Stopwatch.GetTimestamp();
                     route = "Lidara/" + api;
-                    if (probe == null)
+                    if (probe == null || reviewedVersion != null && compatibility.Game?.Version != reviewedVersion)
                     {
                         reason = "missing-implementation";
                         Report("unavailable");
