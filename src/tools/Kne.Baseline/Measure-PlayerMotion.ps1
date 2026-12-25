@@ -22,6 +22,8 @@ $costs = @()
 $intervals = foreach ($id in 'vk-10-False','vk-10-True','gl-10-False','gl-10-True','gl-90-True','vk-90-True') {
     $dir = "$Source/$id"
     $r = Get-Content "$dir/budget.json" -Raw | ConvertFrom-Json
+    # Older recordings predate phasePercent. Reject only an active sweep.
+    if ($r.PSObject.Properties['phasePercent'] -and $null -ne $r.phasePercent) { throw "Diagnostic sweep $id" }
     $frames = @($r.raw | Where-Object Phase -eq 'motion')
     $observed = $id.EndsWith('True')
     if ("$($r.mode)-$($r.seconds)-$observed" -cne $id -or !$r.Balanced -or !$r.warm -or

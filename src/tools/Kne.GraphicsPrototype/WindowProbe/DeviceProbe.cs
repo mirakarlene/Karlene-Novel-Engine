@@ -59,6 +59,7 @@ internal static unsafe class DeviceProbe
             queueCount: 1, pQueuePriorities: &priority);
         var create = new DeviceCreateInfo(StructureType.DeviceCreateInfo, queueCreateInfoCount: 1, pQueueCreateInfos: &queue);
         using var process = Process.GetCurrentProcess();
+        bool types = OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("KNE_DEVICE_TYPES") == "1";
         fixed (byte* extension = "VK_KHR_swapchain"u8)
         {
             var name = extension;
@@ -75,7 +76,8 @@ internal static unsafe class DeviceProbe
                 if (i == 1 || i % 5 == 0)
                 {
                     process.Refresh();
-                    Console.WriteLine($"cycle={i} handles={process.HandleCount} private={process.PrivateMemorySize64}");
+                    Console.WriteLine($"cycle={i} handles={process.HandleCount} private={process.PrivateMemorySize64}" +
+                        (types ? HandleSample.Read() : ""));
                 }
             }
         }

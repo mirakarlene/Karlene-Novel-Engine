@@ -38,6 +38,8 @@ if ($Suite -eq 'Recovery') {
 }
 
 $env:KNE_BUDGET_UI = 'lidara'
+# A phase sweep abbreviates the pre-roll. Do not mix it with paired runs.
+$env:KNE_BUDGET_CLOCK = '0'
 $env:KNE_WGC_ALL = '1'
 function Invoke-PlayerReplay($id, $api, $seconds, $cold, $observe) {
     $env:KNE_BUDGET_COLD = [int]$cold

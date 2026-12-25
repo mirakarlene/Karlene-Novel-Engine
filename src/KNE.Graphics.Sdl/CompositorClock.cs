@@ -7,9 +7,9 @@ using System.Runtime.InteropServices;
 
 namespace KNE.Graphics.Sdl;
 
-// One clock per display loop. SDL retains control over the actual wait, so
-// neither Vulkan nor GL has to block the GPU queue on a separate DwmFlush.
-internal sealed partial class CompositorClock
+// One clock per display loop. The host retains control over the actual
+// wait, without blocking the GPU queue on a separate DwmFlush.
+public sealed partial class CompositorClock
 {
     // Windows SDK dwmapi.h uses pack(1). The caller must pass the size of
     // the complete structure, including the counters after qpcVBlank.
@@ -31,13 +31,28 @@ internal sealed partial class CompositorClock
     private DisplayCadence clock;
     internal int Samples { get; private set; }
     internal long Period => clock.Period;
+    internal DisplayCadence Cadence => clock;
+    // Only the diagnostic probe sweeps phases with a sample on each tick.
+    internal int? DiagnosticPhase { get; init; }
+
+    // Both delays refer to the same sample of the playback clock. Only
+    // animation may wait for a scan. A choice timeout always wins a tie,
+    // including when it falls between the raw and aligned deadlines.
+    public TimeSpan? Delay(TimeSpan? animation, TimeSpan? timeout)
+    {
+        if (animation is not { } frame || timeout <= frame) return timeout;
+        if (frame <= TimeSpan.Zero) return frame;
+        long now = Stopwatch.GetElapsedTime(0).Ticks;
+        var aligned = TimeSpan.FromTicks(Align(checked(now + frame.Ticks), now) - now);
+        return timeout < aligned ? timeout : aligned;
+    }
 
     internal long Align(long deadline, long now)
     {
         if (!available || deadline <= now) return deadline;
         if (now >= nextSample)
         {
-            nextSample = now + TimeSpan.TicksPerSecond/4;
+            nextSample = now + (DiagnosticPhase == null ? TimeSpan.TicksPerSecond/4 : 0);
             Timing data = new() { Size = 292 };
             try
             {
@@ -54,6 +69,9 @@ internal sealed partial class CompositorClock
                 available = false;
             }
         }
-        return pacer.Wake(clock, deadline, now);
+        if (DiagnosticPhase is not int phase || !clock.IsCurrent(now)) return pacer.Wake(clock, deadline, now);
+        long mark = clock.Blank + clock.Period * (phase - 50) / 100;
+        if (mark > now) mark -= clock.Period;
+        return pacer.Wake(new(mark, clock.Period), deadline, now);
     }
 }

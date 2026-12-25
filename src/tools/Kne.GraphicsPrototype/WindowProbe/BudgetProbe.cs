@@ -106,7 +106,11 @@ internal static unsafe partial class SceneProbe
             frames.Add(new(window.Draws,phase,begin,window.PrepareEnd,timing.Submitted,returned,
                 ticks.Wait,ticks.Acquire,ticks.Submit,ticks.Present,Ms(window.CompileEnd-window.PrepareEnd)));
         }
-        var clock = new CompositorClock();
+        bool traceClock = Environment.GetEnvironmentVariable("KNE_BUDGET_CLOCK") == "1";
+        int? phasePercent = traceClock ? int.Parse(Environment.GetEnvironmentVariable("KNE_BUDGET_PHASE") ?? "50") : null;
+        if (phasePercent is < 0 or >= 100) throw new ArgumentOutOfRangeException(nameof(phasePercent));
+        var clock = new CompositorClock { DiagnosticPhase = phasePercent };
+        var scans = traceClock ? new List<(int frame,long now,long blank,long wake)>(frames.Capacity) : null;
         long epoch = Now();
         void Animate(long until,string phase)
         {
@@ -115,7 +119,9 @@ internal static unsafe partial class SceneProbe
                 Pump();
                 player.Elapsed = TimeSpan.FromTicks(Now()-epoch);
                 Draw(phase);
-                long wake = player.Deadline is {} due ? clock.Align(epoch+due.Ticks,Now()) : until;
+                long now = Now();
+                long wake = player.Deadline is {} due ? clock.Align(epoch+due.Ticks,now) : until;
+                scans?.Add((window.Draws, now, clock.Cadence.Blank, wake));
                 long remaining = Math.Min(until,wake)-Now();
                 if (remaining>0) SdlVideo.Delay(Math.Min(remaining,200000));
             }
@@ -144,8 +150,9 @@ internal static unsafe partial class SceneProbe
             {
                 if (version==6 && observe!=null)
                 {
-                    // Same idle and warm intervals as Full/Observation.cs.txt.
-                    long until=Now()+107_500_000;
+                    // Phase sweeps skip the ten-second idle measurement.
+                    // They must not be used as full acceptance runs.
+                    long until=Now()+(traceClock ? 7_500_000 : 107_500_000);
                     while (Now()<until) { Pump(); Thread.Sleep(10); }
                 }
                 var state = expected;
@@ -240,9 +247,11 @@ internal static unsafe partial class SceneProbe
         var raw = frames.Select(t=>new { t.Frame,t.Phase, begin=Offset(t.Start),sent=Offset(t.Submitted),
             returned=Offset(t.End),layout=Ms(t.Prepared-t.Start),compile=t.ShaderMs,wait=Ms(t.Wait),acquire=Ms(t.Acquire),
             record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
+        if (scans != null)
+            File.WriteAllLines(Path.Combine(folder, "clock.csv"), scans.Select(s => $"{s.frame},{s.now},{s.blank},{s.wake}"));
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,lidara=ui!=null,warm,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,lidara=ui!=null,warm,phases,phasePercent,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }
