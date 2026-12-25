@@ -11,57 +11,26 @@ namespace KNE
     public partial class App : Application
     {
         private EngineDiagnostics? diagnostics;
-        private int players;
-        private bool abortingLaunch;
-
-        // Keep the dispatcher alive while a cancelled system prompt or opening
-        // still needs it. During restart the outgoing window can finish last.
-        internal void OwnPlayer(GameWindow player)
+        // Keep the dispatcher running even for a host without a WPF window.
+        // The role returns only after the control pipe and all owners drain.
+        private async Task RunPlayerAsync(Func<PlayerRoles, Task> run)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            MainWindow = player;
-            players++;
-            player.AdoptReplacement = OwnPlayer;
-            player.Closed += Released;
-
-            async void Released(object? sender, EventArgs args)
-            {
-                player.Closed -= Released;
-                player.AdoptReplacement = null;
-                // The XAML Closed handler runs first and publishes the same task
-                // awaited by the editor's project deletion path.
-                try { await player.WhenReleased; }
-                catch (Exception) { /* Window_Closed already reports cleanup failures. */ }
-                if (--players != 0 || abortingLaunch || Dispatcher.HasShutdownStarted) return;
-#if !KNE_PLAYER
-                if (playtestLifetime != null)
-                {
-                    // The editor may still hold stdin open when the player closes
-                    // its own window. Drain the role before stopping its dispatcher.
-                    playtestLifetime.Cancel();
-                    if (playtest != null)
-                    {
-                        try { await playtest; }
-                        catch (Exception) { return; } // OnStartup owns recovery.
-                    }
-                }
-#endif
-                if (MainWindow is null or GameWindow && !Dispatcher.HasShutdownStarted) Shutdown();
-            }
+            await run(CreatePlayerRole());
+            if (Volatile.Read(ref recovering) == 0 && !Dispatcher.HasShutdownStarted) Shutdown();
         }
 
         // Only the selected window role needs a shell. The shipped v1 host
         // cannot exclude dynamic registrations, so no second manifest scan,
         // device probe or script execution is needed before choosing WPF.
         private static PlayerRoles CreatePlayerRole() =>
-            new(RoleShell<PlayerWindowFactory>.Select(PluginRole.Player, null, static () => new()).Factory);
+            new(RoleShell<IPlayerHostFactory>.Select(PluginRole.Player, null, static () => new PlayerWindowFactory()).Factory);
 
         private int recovering;
         private int pluginRecoveryQueued;
 #if !KNE_PLAYER
         private EditorRole? editorRole;
         private CancellationTokenSource? playtestLifetime;
-        private Task? playtest;
 #endif
 
         protected override async void OnStartup(StartupEventArgs e)
@@ -127,16 +96,15 @@ namespace KNE
                 base.OnStartup(e);
 #if KNE_PLAYER
                 var game = (LaunchSelection.Game)LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Player);
-                await CreatePlayerRole().RunGameAsync(game, standaloneProject, OwnPlayer);
+                await RunPlayerAsync(role => role.RunGameAsync(game, standaloneProject,
+                    () => diagnostics.Record("Интерфейс готов")));
 #else
                 switch (LaunchSelection.ForWindow(e.Args, LaunchSelection.Build.Editor))
                 {
                     case LaunchSelection.Playtest request:
-                        ShutdownMode = ShutdownMode.OnExplicitShutdown;
                         playtestLifetime = new CancellationTokenSource();
-                        playtest = CreatePlayerRole().RunPlaytestAsync(request, OwnPlayer, () => MainWindow as GameWindow,
-                            () => diagnostics.Record("Интерфейс готов"), playtestLifetime.Token);
-                        await playtest;
+                        await RunPlayerAsync(role => role.RunPlaytestAsync(request,
+                            () => diagnostics.Record("Интерфейс готов"), playtestLifetime.Token));
                         return;
                     case LaunchSelection.Editor:
                         editorRole = new EditorRole(RoleShell<EditorWindowFactory>.Select(
@@ -146,20 +114,12 @@ namespace KNE
                     default:
                         throw new InvalidOperationException();
                 }
-#endif
                 diagnostics.Record("Интерфейс готов");
+#endif
             }
             catch (Exception error)
             {
-                // Closing an adopted but unfinished player must not end the
-                // dispatcher before recovery has a chance to present the error.
-                abortingLaunch = true;
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                if (players > 0 && MainWindow is GameWindow player)
-                {
-                    try { await player.CloseForProjectDeletionAsync(); }
-                    catch (Exception cleanup) { Trace.TraceError("Player cleanup: {0}", cleanup); }
-                }
                 PresentFailure(error, "Ошибка запуска движка");
             }
         }
