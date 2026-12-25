@@ -39,6 +39,15 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     }
 
     private (string Text, UiRect Row, bool Overlay)? hint;
+    public UiRoot? AutomationRoot => root;
+
+    public SessionCommand? TakeAutomationAction()
+    {
+        if (editor != null && !editor.Composing) Normalize();
+        LocalRevision++;
+        return Take();
+    }
+
     public long LocalRevision { get; private set; }
 
     public bool Hover(PresentedDialogue frame, double x, double y)

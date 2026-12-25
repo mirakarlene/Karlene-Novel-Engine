@@ -144,6 +144,9 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         SdlVideo.Require(SDL_ShowWindow(Handle), "show");
         SDL_RaiseWindow(Handle);
     }
+    internal void Fullscreen(bool enabled) =>
+        SdlVideo.Require(SDL_SetWindowFullscreen(Handle, enabled), "fullscreen");
+
     internal void TextInput(bool enabled) =>
         SdlVideo.Require(enabled ? SDL_StartTextInput(Handle) : SDL_StopTextInput(Handle), "text input");
     internal nint Hwnd => SDL_GetPointerProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);

@@ -18,6 +18,17 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
     private char high;
     private long imeOwner;
     private bool disposed;
+    private bool automationOnly;
+
+    /// <summary>Expose a projected document whose native input and capture belong to a separate host.</summary>
+    public void PublishAutomation(double left, double top, double scaleX, double scaleY)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        automationOnly = true;
+        Native.Point origin = default;
+        Native.ClientToScreen(hwnd, ref origin);
+        tree.Update(root.LastPresented, Input, origin.X + left, origin.Y + top, scaleX, scaleY);
+    }
 
     /// <summary>The post callback must enqueue work on the host thread without waiting for it.</summary>
     public WindowsBridge(nint hwnd, UiRoot root, Action<Action> post, Action repaint)
@@ -218,6 +229,7 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
         if (disposed) return;
         Volatile.Write(ref disposed, true);
         tree.Close();
+        if (automationOnly) return;
         CancelIme();
         Input.Activate(false);
         if (Native.GetCapture() == hwnd) Native.ReleaseCapture();

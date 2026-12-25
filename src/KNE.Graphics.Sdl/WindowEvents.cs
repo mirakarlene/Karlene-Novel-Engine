@@ -9,7 +9,7 @@ using static SDL.SDL_EventType;
 namespace KNE.Graphics.Sdl;
 
 public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel }
-public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right }
+public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp }
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null);
 
@@ -87,6 +87,11 @@ public sealed unsafe class WindowEvents : IDisposable
         SDL_Scancode.SDL_SCANCODE_DOWN => WindowKey.Down,
         SDL_Scancode.SDL_SCANCODE_LEFT => WindowKey.Left,
         SDL_Scancode.SDL_SCANCODE_RIGHT => WindowKey.Right,
+        SDL_Scancode.SDL_SCANCODE_BACKSPACE => WindowKey.Backspace,
+        SDL_Scancode.SDL_SCANCODE_DELETE => WindowKey.Delete,
+        SDL_Scancode.SDL_SCANCODE_HOME => WindowKey.Home,
+        SDL_Scancode.SDL_SCANCODE_END => WindowKey.End,
+        SDL_Scancode.SDL_SCANCODE_PAGEUP => WindowKey.PageUp,
         _ => WindowKey.Other
     };
 

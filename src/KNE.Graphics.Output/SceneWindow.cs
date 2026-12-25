@@ -30,6 +30,7 @@ public class SceneWindow : IFrameOutput
     public nint NativeHandle => window.Hwnd;
     public WindowEvents Observe(Action wake) => new(window, wake);
     public void Show() => window.Reveal();
+    public void Fullscreen(bool enabled) => window.Fullscreen(enabled);
     public void TextInput(bool enabled) => window.TextInput(enabled);
     public OutputMode Api { get; }
     public GameViewport View { get; private set; }
@@ -92,6 +93,8 @@ public class SceneWindow : IFrameOutput
             new(full, full, new Rectangle(0xff000000))
         ], ResourceTable.Empty)) { Width = w, Height = h });
     }
+
+    public byte[] DialogueThumbnail(DrawingFrame frame) => Layer.Thumbnail(frame);
 
     public void ReplaceImages(IReadOnlyList<SceneImage> images)
     {

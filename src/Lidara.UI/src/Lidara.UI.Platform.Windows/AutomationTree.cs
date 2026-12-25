@@ -17,7 +17,7 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
     internal sealed record Entry(UiNode Node, Rect Bounds, bool Enabled, bool Focused, long ParentId);
     internal sealed record Snapshot(Entry[] Entries, Rect Bounds, long Focus);
     private Snapshot? state = new([], Rect.Empty, 0);
-    private (long? Revision, long Focus, int X, int Y)? published;
+    private (long? Revision, long Focus, double X, double Y, double ScaleX, double ScaleY)? published;
     private Action<long, string, string?>? dispatch = send;
     internal Snapshot Current => Volatile.Read(ref state) ?? throw new ElementNotAvailableException();
 
@@ -27,22 +27,22 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
         Volatile.Write(ref state, null);
     }
 
-    internal void Update(UiFrame? frame, UiInput input, int x, int y)
+    internal void Update(UiFrame? frame, UiInput input, double x, double y, double scaleX = 1, double scaleY = 1)
     {
         if (Volatile.Read(ref state) is not { } old) return;
-        var identity = (frame?.Revision, input.Focused, x, y);
+        var identity = (frame?.Revision, input.Focused, x, y, scaleX, scaleY);
         if (published == identity) return;
         published = identity;
         var entries = new List<Entry>();
         Rect bounds = Rect.Empty;
         if (frame is { Viewport: { } view } accepted)
         {
-            bounds = new Rect(x, y, view.PixelWidth, view.PixelHeight);
+            bounds = new Rect(x, y, view.PixelWidth * scaleX, view.PixelHeight * scaleY);
             foreach (var node in accepted.Nodes)
             {
                 if (node.Semantics.Role == null) continue;
                 var r = node.Visible;
-                Rect screen = r.IsEmpty ? Rect.Empty : new(x + r.X, y + r.Y, r.Width, r.Height);
+                Rect screen = r.IsEmpty ? Rect.Empty : new(x + r.X * scaleX, y + r.Y * scaleY, r.Width * scaleX, r.Height * scaleY);
                 bool enabled = node.Semantics.Action != null || node.Semantics.Role is "button" or "edit"
                     ? input.Allowed(node.Id) : !node.Semantics.Disabled;
                 entries.Add(new(node, screen, enabled, input.Focused == node.Id,

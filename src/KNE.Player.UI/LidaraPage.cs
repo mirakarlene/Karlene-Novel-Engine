@@ -56,6 +56,16 @@ public sealed partial class LidaraPage : IDisposable
     private DrawingFrame? accepted;
     private string? invoked;
     public UiFrame Frame => drawing.Current!.Value;
+    public UiRoot AutomationRoot => root;
+
+    public string? TakeAutomationAction()
+    {
+        var action = invoked;
+        invoked = null;
+        return action;
+    }
+
+    public string? FocusedAction => verbs.GetValueOrDefault(Focus);
     public long Focus => root.Input.Focused;
 
     public LidaraPage(ITextMetrics fonts, string family, string language, Func<DrawingFrame?> displayed)
@@ -66,7 +76,12 @@ public sealed partial class LidaraPage : IDisposable
         drawing = new(fonts, family, language);
         root = new(drawing, drawing);
         root.SetViewport(new(1280,720));
-        root.Input.Invoked += id => invoked = verbs.GetValueOrDefault(id);
+        root.Input.Invoked += id =>
+        {
+            invoked = verbs.GetValueOrDefault(id);
+            if (invoked?.StartsWith("slot:", StringComparison.Ordinal) == true)
+                editor = new(invoked[5..], singleLine: true);
+        };
     }
 
     public ImmutableArray<Draw> Build(string name, IEnumerable<PageItem> items, SceneTheme theme, string? focus = null, bool modal = true,
@@ -75,6 +90,7 @@ public sealed partial class LidaraPage : IDisposable
         accepted = null;
         pending = default;
         verbs.Clear();
+        invoked = null;
         bool opening = screen != name;
         if (opening)
         {
@@ -170,8 +186,12 @@ public sealed partial class LidaraPage : IDisposable
             styles.Add(item.Id, new(label, fill == null ? null :
                 new Rectangle(fill.Value,item.PromptPanel ? 12 : panel ? 16 : 8,theme.Border,button || item.PromptPanel ? 1 : 0), item.Enabled ? opacity : .4*opacity));
         }
-        root.ReplaceDocument(UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:720),
-            Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? (prompt ? 0x99000000u : 0xAA160D24u) : null),children.ToArray()));
+        // UI Automation may send focus and invoke as separate requests.
+        // Replacing the document on focus alone invalidates the target id.
+        var content = UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:720),
+            Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? (prompt ? 0x99000000u : 0xAA160D24u) : null),children.ToArray());
+        if (opening) root.ReplaceDocument(content);
+        else root.SetContent(content);
         root.TryPresent();
         foreach (var node in Frame.Nodes)
             if (actions.TryGetValue(node.Key,out var action))
@@ -231,6 +251,13 @@ public sealed partial class LidaraPage : IDisposable
         accepted = frame;
     }
 
+    public bool Edit(DrawingFrame frame, string value)
+    {
+        if (!Current(frame) || editor == null || !verbs.TryGetValue(Focus, out var action) ||
+            action != "edit_slot" || editor.Value.Length + value.Length > 80) return false;
+        return root.Input.Text(value);
+    }
+
     public string? Click(DrawingFrame frame,double x,double y)
     {
         if (!ReferenceEquals(frame,accepted) || !ReferenceEquals(displayed(),frame)) return null;
@@ -238,11 +265,7 @@ public sealed partial class LidaraPage : IDisposable
         invoked = null;
         if (Adjust(frame,x,y)) return invoked;
         if (!root.Input.Press(pt.X,pt.Y) || !root.Input.Release(pt.X,pt.Y)) return null;
-        if (invoked != null)
-        {
-            if (invoked.StartsWith("slot:",StringComparison.Ordinal)) editor = new(invoked[5..],singleLine:true);
-            accepted = null;
-        }
+        if (invoked != null) accepted = null;
         return invoked;
     }
 

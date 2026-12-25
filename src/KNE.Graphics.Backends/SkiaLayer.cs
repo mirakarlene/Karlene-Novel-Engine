@@ -76,6 +76,21 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
         submissions++;
     }
 
+    // A-full has no textures or shader passes. Repaint its accepted commands
+    // directly at slot resolution, without enabling readback on every frame.
+    internal byte[] Thumbnail(DrawingFrame frame)
+    {
+        using var bitmap = new SKBitmap(320, 180);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Black);
+        var p = new Projection(0, 0, .25, .25);
+        canvas.Scale(.25f);
+        PaintRange(canvas, frame, 0, frame.Commands.Length,
+            _ => throw new NotSupportedException("Thumbnail requires scene images"), p);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return encoded.ToArray();
+    }
+
     private void PaintRange(SKCanvas canvas, DrawingFrame frame, int start, int end,
         Func<Asset,SKImage> image, Projection p, bool projected = false)
     {
