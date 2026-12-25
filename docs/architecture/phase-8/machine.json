@@ -1,0 +1,32 @@
+{
+  "revision": "4e28d0b0a1ac31cc83f994c1f99eb3f808d7779a",
+  "sdk": "11.0.101",
+  "os": "10.0.26340.0",
+  "cpu": "AMD Ryzen 9 9900X 12-Core Processor            ",
+  "gpu": [
+    {
+      "Name": "NVIDIA GeForce RTX 5070 Ti",
+      "DriverVersion": "32.0.16.2147",
+      "CurrentHorizontalResolution": 3840,
+      "CurrentVerticalResolution": 2160,
+      "CurrentRefreshRate": 120
+    },
+    {
+      "Name": "AMD Radeon(TM) Graphics",
+      "DriverVersion": "32.0.21045.35002",
+      "CurrentHorizontalResolution": null,
+      "CurrentVerticalResolution": null,
+      "CurrentRefreshRate": null
+    }
+  ],
+  "power": "GUID схемы питания: e9a42b02-d5df-448d-aa00-03f14749eb61  (Максимальная производительность)",
+  "manifest": "669CEF7E9850A88E4F0D989346386E45BB99CC24B846D58EFFC533EE0ED23145",
+  "profile": "isolated per launch",
+  "configuration": "Release x64",
+  "pairs": 5,
+  "fixtures": [
+    "A",
+    "B",
+    "Cmotion"
+  ]
+}

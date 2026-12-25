@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "revision": "4e28d0b0a1ac31cc83f994c1f99eb3f808d7779a",
+  "sdk": "11.0.101",
+  "os": "10.0.26340.0",
+  "font": "704EADA12961A27FD271F7D3B09E2066520E758390C1776744EFF430FEE30F6E",
+  "probe": "D7FFE4F211BCB36C912A221D1FC60D7EA41AF2575EA83087B089344CC7DF151A",
+  "culture": "ru-RU",
+  "pattern": false,
+  "animation": false,
+  "clock": "explicit ticks"
+}

@@ -1,0 +1,8 @@
+{
+  "A": ["inspect_opening", "prepare_opening", "start", "advance", "close", "start", "advance"],
+  "B": ["initial", "tick 1.75", "tick 0.25", "capture", "input Мира", "checkpoint", "save", "advance", "close", "load", "rollback", "input Ира", "initial", "choose 1", "input Аня"],
+  "C": ["start", "advance", "advance"],
+  "D": ["start_preview answer", "choose 2", "seek_preview line102"],
+  "E": ["start", "plugin_event_input", "plugin_input", "checkpoint"],
+  "E-disabled": ["start", "checkpoint"]
+}
