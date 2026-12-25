@@ -161,6 +161,10 @@ public sealed class GameBuildExporter
     internal static string[] PublishArguments(string source, string publish, ProjectBuildSettings settings) =>
         ["publish", Path.Combine(source, "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained",
             settings.ReleaseMode == "framework_dependent" ? "false" : "true", "-p:KnePlayerBuild=true",
+#if KNE_LIDARA_EXPORT
+            // Apply to every referenced module, including the independent UI tree.
+            "-p:KneLidaraExport=true", "-p:DebugType=embedded",
+#endif
             "-nr:false", "-o", publish, "--verbosity", "minimal"];
 
     internal static XDocument CreatePlayerProperties(string title, ProjectBuildSettings settings)

@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(KneLidaraExport)' == 'true'">
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_EXPORT</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(KneLidaraPlaytest)' == 'true'">
     <DefineConstants>$(DefineConstants);KNE_LIDARA_PLAYTEST</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -1,15 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The editor playtest is opt-in. Export source probes and Game never
-       include this host, even when invoked by an experimental editor. -->
-  <PropertyGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
-    <DefineConstants>$(DefineConstants);KNE_LIDARA_PLAYTEST</DefineConstants>
+  <!-- Editor playtest and experimental export are independent. The player
+       probe must see exactly the references used by the extracted project. -->
+  <PropertyGroup Condition="'$(KneLidaraExport)' == 'true'">
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_EXPORT</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+  <PropertyGroup Condition="('$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true') or ('$(KneLidaraExport)' == 'true' and '$(KnePlayerBuild)' == 'true')">
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_HOST</DefineConstants>
+    <_KneLidaraHost>true</_KneLidaraHost>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_KneLidaraHost)' == 'true'">
     <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true' or '$(KnePlayerBuild)' == 'true'">
+  <ItemGroup Condition="'$(KneLidaraExport)' == 'true' and '$(KnePlayerBuild)' == 'true'">
+    <Content Include="../Lidara.UI/LICENSE" Link="Lidara.UI.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_KneLidaraHost)' != 'true'">
     <Compile Remove="Player/Lidara/**/*.cs" />
   </ItemGroup>
   <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true' and '$(KneSourceProbe)' == ''" />
@@ -78,12 +85,14 @@
     <EmbeddedResource Include="Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
     <Resource Include="Resources/KneLogo.png" />
   </ItemGroup>
-  <Target Name="ExcludeSkiaNativeDebugSymbols" AfterTargets="ResolvePackageAssets">
+  <Target Name="ExcludeGraphicsNativeDebugSymbols" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
-        Condition="'%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libSkiaSharp.pdb'" />
+        Condition="'%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libSkiaSharp.pdb' or
+                   '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libHarfBuzzSharp.pdb'" />
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
-        Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libSkiaSharp.pdb'" />
+        Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libSkiaSharp.pdb' or
+                   '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libHarfBuzzSharp.pdb'" />
     </ItemGroup>
   </Target>
   <Import Project="BuildSource.targets" Condition="'$(KneSourceProbe)' == ''" />

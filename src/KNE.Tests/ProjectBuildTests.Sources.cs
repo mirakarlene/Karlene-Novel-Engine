@@ -165,6 +165,19 @@ public sealed partial class ProjectBuildTests
             "src/KNE/Player/GameWindow.xaml.cs", "src/KNE/Resources/Strings.resx", "src/KNE/Resources/Strings.ru.resx",
             "src/KNE/Resources/KneLogo.png", "src/KNE/Resources/ProjectLicenses/MIT.txt" })
             Assert.Contains(required, paths);
+        // A playtest-only editor must never leak its UI dependencies into Game.
+#if KNE_LIDARA_EXPORT
+        foreach (var required in new[] { "src/Lidara.UI/LICENSE", "src/Lidara.UI/Directory.Build.props",
+            "src/Lidara.UI/Directory.Packages.props", "src/KNE.Graphics.Typography/Directory.Packages.props",
+            "src/KNE.Graphics.Vulkan/Directory.Packages.props", "src/KNE.Graphics.Output/Shaders/Scene.frag.spv",
+            "src/KNE.Graphics.Output/Shaders/Scene.vert.spv", "src/KNE/Player/Lidara/LidaraSurface.cs" })
+            Assert.Contains(required, paths);
+#else
+        Assert.DoesNotContain(paths, path => path.StartsWith("src/Lidara.UI/") || path.StartsWith("src/KNE.Graphics.")
+            || path.StartsWith("src/KNE/Player/Lidara/") || path.StartsWith("src/KNE.Player.UI/")
+            || path.StartsWith("src/KNE.UI.Adapter/") || path.StartsWith("src/KNE.Rendering/"));
+#endif
+        Assert.DoesNotContain(paths, path => path.StartsWith("src/tools/"));
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
         Assert.DoesNotContain("src/KNE/Projects/ProjectConfiguration.cs", paths);
         Assert.DoesNotContain("src/KNE/Runtime/Worker/StartupTiming.cs", paths);
@@ -196,6 +209,9 @@ public sealed partial class ProjectBuildTests
         {
             string path = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (path.Split('/').Any(part => part is "bin" or "obj")) continue;
+#if !KNE_LIDARA_EXPORT
+            if (path.StartsWith("Player/Lidara/", StringComparison.Ordinal)) continue;
+#endif
             if (Path.GetExtension(file) is ".cs" or ".xaml" or ".resx" || path.StartsWith("Resources/ProjectLicenses/"))
                 Assert.True(zip.GetEntry("src/KNE/" + path) != null, path);
         }

@@ -21,6 +21,22 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(KneLidaraExport)' == 'true' and '$(KneSourceProbe)' != ''">
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Typography/KNE.Graphics.Typography.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Rendering/KNE.Rendering.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Player.UI/KNE.Player.UI.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
+  </ItemGroup>
+
   <!-- MSBuild evaluates conditions and imports separately in each project.
        Traverse only approved references, before building or copying anything. -->
   <Target Name="GetKnePlayerSources" Condition="'$(KneSourceProbe)' != ''" Returns="@(_KneFiles)">
@@ -63,6 +79,8 @@
     </PropertyGroup>
     <ItemGroup>
       <_KneShared Include="BuildSource.targets;../Directory.Build.props;../Directory.Packages.props;../global.json;../../LICENSE;../../LICENSE-EXCEPTION" />
+      <_KneShared Condition="'$(KneLidaraExport)' == 'true'"
+                  Include="../KNE.Graphics.Typography/Directory.Packages.props;../KNE.Graphics.Vulkan/Directory.Packages.props;../KNE.Graphics.Abstractions/Graphics.Dependencies.targets;../KNE.Graphics.Abstractions/Output.Dependencies.targets;../KNE.Graphics.Backends/Backend.Dependencies.targets;../Lidara.UI/Directory.Build.props;../Lidara.UI/Directory.Packages.props;../Lidara.UI/LICENSE;../Lidara.UI/README.md" />
       <_KneAll Include="@(_KneShared->'%(FullPath)')" />
       <!-- Portable and MSIX use the same project graph as self-contained. -->
       <_KneProfile Include="framework" SelfContained="false" />
@@ -70,7 +88,7 @@
     </ItemGroup>
     <MSBuild Projects="$(MSBuildThisFileDirectory)KNE.csproj" Targets="GetKnePlayerSources"
              RemoveProperties="TargetFramework;PublishSingleFile;PublishDir;OutputPath;OutDir"
-             Properties="CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileFullPath);KnePlayerBuild=true;KneSourceProbe=%(_KneProfile.Identity);Configuration=Release;RuntimeIdentifier=win-x64;SelfContained=%(_KneProfile.SelfContained)">
+             Properties="CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileFullPath);KnePlayerBuild=true;KneLidaraExport=$(KneLidaraExport);KneSourceProbe=%(_KneProfile.Identity);Configuration=Release;RuntimeIdentifier=win-x64;SelfContained=%(_KneProfile.SelfContained)">
       <Output TaskParameter="TargetOutputs" ItemName="_KneAll" />
     </MSBuild>
     <!-- Identical files can be reached through multiple profiles or both
