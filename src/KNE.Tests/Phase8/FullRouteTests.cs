@@ -10,6 +10,18 @@ namespace KNE.Tests.Phase8;
 
 internal static class FullRoute
 {
+    internal static void PrepareRestart(CompatibilityProject copy)
+    {
+        Prepare(copy);
+        File.WriteAllText(Path.Combine(copy.Root, "game/scenes/main.krl"), """
+            function main()
+                set_text_speed(0)
+                d(nil, state.order)
+                restart_game()
+            end
+            """.Replace("\r\n", "\n"));
+    }
+
     internal static void Prepare(CompatibilityProject copy)
     {
         ShellSelectionTests.PrepareMinimal(copy);

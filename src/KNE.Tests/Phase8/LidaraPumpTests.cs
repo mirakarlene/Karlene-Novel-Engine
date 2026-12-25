@@ -21,7 +21,9 @@ public sealed class LidaraPumpTests
     [GpuTheory]
     [InlineData(OutputMode.Vulkan)]
     [InlineData(OutputMode.OpenGL)]
-    public Task DispatcherAndVideoShareOneThreadWithoutAWorker(OutputMode mode)
+    public Task DispatcherAndVideoShareOneThreadWithoutAWorker(OutputMode mode) => OnVideoThread(() => Exercise(mode));
+
+    internal static Task OnVideoThread(Func<Task> run)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -29,7 +31,7 @@ public sealed class LidaraPumpTests
             var dispatcher = Dispatcher.CurrentDispatcher;
             dispatcher.InvokeAsync(async () =>
             {
-                try { await Exercise(mode); done.TrySetResult(); }
+                try { await run(); done.TrySetResult(); }
                 catch (Exception ex) { done.TrySetException(ex); }
                 finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
             });
@@ -37,7 +39,7 @@ public sealed class LidaraPumpTests
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return done.Task.WaitAsync(TimeSpan.FromSeconds(25));
+        return done.Task.WaitAsync(TimeSpan.FromSeconds(50));
     }
 
     private static async Task Exercise(OutputMode mode)

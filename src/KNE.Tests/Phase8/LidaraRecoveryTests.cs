@@ -1,0 +1,174 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
+
+using System.Windows.Automation;
+using KNE.Graphics.Abstractions;
+using KNE.Player.UI;
+using KNE.Graphics.Sdl;
+using KNE.Tests.Compatibility;
+using Xunit;
+
+namespace KNE.Tests.Phase8;
+
+public sealed class LidaraRecoveryTests
+{
+    [GpuTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task RecoverOnLiveWorker(bool automatic) => LidaraPumpTests.OnVideoThread(async () =>
+    {
+        using var copy = new CompatibilityProject("A");
+        FullRoute.Prepare(copy);
+        var project = await copy.LoadAsync();
+        var host = new LidaraHost(new(project, "0,0,1280,720"), PlayerApi.Vulkan, automatic);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(42));
+        var token = timeout.Token;
+        try
+        {
+            host.Prepare(token);
+            host.Commit(ReviewedGame.Identify(project, token)!);
+            await host.ShowAsync(token);
+            await Invoke("start");
+            await Find("body");
+            var first = host.Window;
+            // A button-down from the old presentation must not advance the
+            // restored dialogue on release, even when the HWND stays the same.
+            host.Input(new(WindowAction.Press, X: 640, Y: 340));
+            Recover(OutputLoss.Surface);
+            host.Input(new(WindowAction.Release, X: 640, Y: 340));
+            await Task.Delay(150, token);
+            Assert.Equal(2, host.Window.Presented!.Id.Publication);
+            host.Input(new(WindowAction.Press, X: 640, Y: 340));
+            host.Input(new(WindowAction.Release, X: 640, Y: 340));
+            // The advance is queued, its IPC reply has not arrived yet.
+            host.ReportLoss(first, new("pending", "test", OutputLoss.Surface));
+            await Find("answer-1");
+            Recover(OutputLoss.Surface);
+            Assert.Same(first, host.Window);
+            Recover(OutputLoss.Device);
+            Assert.NotSame(first, host.Window);
+            Assert.Equal(OutputMode.Vulkan, host.Window.Api);
+            var second = host.Window;
+            host.ReportLoss(first, new("late", "obsolete"));
+            host.ClearResourceCache();
+            Assert.Same(second, host.Window);
+
+            await Invoke("answer-1");
+            // Wait until the second, timed choice has actually replaced the list.
+            for (int i = 0; host.Window.Presented!.Id.Publication < 4 && i < 80; i++)
+                await Task.Delay(20, token);
+            Assert.Equal(4, host.Window.Presented!.Id.Publication);
+            host.Window.Resize(0, 0);
+            await Task.Delay(2200, token);
+            Assert.False(host.WhenReleased.IsCompleted);
+            Assert.Equal(4, host.Window.Presented!.Id.Publication);
+            host.Window.Restore();
+            await Task.Delay(180, token);
+            Assert.Equal(4, host.Window.Presented!.Id.Publication);
+            Recover(OutputLoss.Surface);
+            await Find("field");
+            await Value("Мира");
+            await Task.Delay(100, token);
+            Assert.Equal("Мира", await Value());
+            host.Window.Resize(960, 540);
+            await Task.Delay(180, token);
+            Recover(OutputLoss.Device);
+            Assert.Equal("Мира", await Value());
+            Assert.Equal((960, 540), (host.Window.Presented!.Width, host.Window.Presented.Height));
+            var settings = PerformanceSettingsStore.LoadProject(copy.Root);
+            settings.Graphics.MaxFps = 30;
+            settings.AudioBuffer = "stable";
+            await PerformanceSettingsStore.SaveProjectAsync(copy.Root, settings, token);
+            host.ReloadPerformanceSettings();
+            Assert.Equal(30, project.Engine.Performance.Graphics.MaxFps);
+            Assert.Equal("stable", project.Engine.Performance.AudioBuffer);
+            Recover(OutputLoss.Device);
+            Assert.Equal("Мира", await Value());
+            if (!automatic)
+            {
+                host.ReportLoss(host.Window, new("device", "fourth"));
+                host.ClearResourceCache();
+                var error = await Assert.ThrowsAsync<OutputUnavailable>(() => host.WhenReleased.WaitAsync(token));
+                Assert.Equal(4, error.Attempts.Count(a => a.Stage == "begin"));
+                Assert.DoesNotContain(error.Attempts, a => a.Api == OutputMode.OpenGL);
+                return;
+            }
+
+            Recover(OutputLoss.Device);
+            Assert.Equal(OutputMode.OpenGL, host.Window.Api);
+            Assert.Equal("Мира", await Value());
+            await Invoke("submit");
+            var result = await Find("body");
+            Assert.Equal("1:2:Мира", await Task.Run(() => result.Current.Name, token));
+            await Invoke("footer-3");
+            var store = new GameSaveStore(copy.Root);
+            while (!store.Exists("quick")) await Task.Delay(30, token);
+            await Task.Delay(150, token);
+            var stamp = System.IO.File.GetLastWriteTimeUtc(store.SlotPath("quick"));
+            Recover(OutputLoss.Surface);
+            Assert.Equal(stamp, System.IO.File.GetLastWriteTimeUtc(store.SlotPath("quick")));
+            // A consent request suspends the worker in the middle of Advance.
+            // Recreate the surface before answering, then again on the graph line.
+            host.Input(new(WindowAction.Press, X: 480, Y: 255));
+            host.Input(new(WindowAction.Release, X: 480, Y: 255));
+            await Find("no");
+            Recover(OutputLoss.Surface);
+            await Invoke("no");
+            var graph = await Find("body");
+            Assert.Equal("Граф", await Task.Run(() => graph.Current.Name, token));
+            Recover(OutputLoss.Surface);
+            Assert.Equal(1, new PersistentGameStore(GameSystemServices.PersistentDirectories(copy.Root, store.DirectoryPath)
+                .For(project.Engine.Performance.PersistentLocation)).LaunchCount);
+        }
+        finally
+        {
+            if (host.WhenReleased.IsFaulted && (automatic || host.WhenReleased.Exception?.InnerException is not OutputUnavailable))
+                await host.WhenReleased;
+            if (!host.WhenReleased.IsCompleted) await host.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        // Inject a classified native error at the publication boundary. Device,
+        // surface, UIA provider and Lua-worker are real, no driver reset needed.
+        void Recover(OutputLoss loss)
+        {
+            var id = host.Window.Presented!.Id;
+            host.ReportLoss(host.Window, new("upload", "test", loss));
+            host.Input(new(WindowAction.Repaint));
+            if (host.WhenReleased.IsFaulted) throw host.WhenReleased.Exception!;
+            var restored = host.Window.Presented!.Id;
+            Assert.Equal((id.Session, id.Publication), (restored.Session, restored.Publication));
+            Assert.NotEqual(id, restored);
+        }
+
+        async Task<AutomationElement> Find(string id)
+        {
+            var hwnd = host.Window.NativeHandle;
+            for (int i = 0; i < 80; i++)
+            {
+                await Task.Delay(40, token);
+                var element = await Task.Run(() => AutomationElement.FromHandle(hwnd).FindFirst(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, id)), token);
+                if (element != null) return element;
+            }
+            throw new InvalidOperationException($"Missing automation element {id} on {host.Window.Presented?.Id}");
+        }
+
+        async Task Invoke(string id)
+        {
+            var element = await Find(id);
+            await Task.Run(() => ((InvokePattern)element.GetCurrentPattern(InvokePattern.Pattern)).Invoke(), token);
+        }
+
+        async Task<string> Value(string? value = null)
+        {
+            var element = await Find("field");
+            return await Task.Run(() =>
+            {
+                var field = (ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern);
+                if (value != null) field.SetValue(value);
+                return field.Current.Value;
+            }, token);
+        }
+    });
+}

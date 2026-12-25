@@ -127,6 +127,10 @@ public sealed partial class LidaraLaunchTests
             Assert.Equal("Граф", Element("body").Current.Name);
             Click(640, 320);
             await Stage("menu", 2);
+            var events = EngineDiagnostics.Read(journal).Trace;
+            Assert.Single(events, e => e.Detail.Contains("stage=audio-started "));
+            Assert.Single(events, e => e.Detail.Contains("stage=audio-ended "));
+            Assert.Equal(2, events.Count(e => e.Detail.Contains("stage=saved ")));
             Assert.True(Element("continue").Current.IsEnabled);
             await Invoke("continue");
             await Stage("loaded", 2);
@@ -143,6 +147,9 @@ public sealed partial class LidaraLaunchTests
             // New game invalidates the old menu and all UIA providers.
             await Invoke("start");
             await Stage("dialogue", 6);
+            // Confirm the replacement worker and provider are both serving
+            // the new story before sending the next native mouse event.
+            Assert.Contains("first|second", Element("body").Current.Name);
             Click(640, 340);
             await Stage("choice", 4);
             await Invoke("answer-1");

@@ -338,9 +338,15 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
                 internal static void Install()
                 {
                     if (Array.IndexOf(Environment.GetCommandLineArgs(), "--lua-worker") >= 0 &&
-                        Environment.GetEnvironmentVariable("KNE_TEST_DELAY_WORKER") == "1")
+                        Environment.GetEnvironmentVariable("KNE_TEST_DELAY_WORKER") is "1" or "restart")
                     {
                         var root = Environment.GetEnvironmentVariable("KNE_ROLE_TRACE");
+                        var first = System.IO.Path.Combine(root, "first.pid");
+                        if (Environment.GetEnvironmentVariable("KNE_TEST_DELAY_WORKER") == "restart" && !System.IO.File.Exists(first))
+                        {
+                            System.IO.File.WriteAllText(first, Environment.ProcessId.ToString());
+                            return;
+                        }
                         System.IO.File.WriteAllText(System.IO.Path.Combine(root, "delayed.pid"), Environment.ProcessId.ToString());
                         for (int i = 0; i < 500 && !System.IO.File.Exists(System.IO.Path.Combine(root, "resume")); i++)
                             System.Threading.Thread.Sleep(20);
