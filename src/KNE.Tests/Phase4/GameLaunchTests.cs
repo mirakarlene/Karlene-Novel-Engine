@@ -63,6 +63,10 @@ public sealed class GameLaunchTests
             RedirectStandardOutput = true, RedirectStandardError = true,
             ArgumentList = { Path.Combine(directory, "Game.dll"), "--verify-player" }
         };
+        // Verification owns this process even when a strict experiment is
+        // requested by the caller. It must not probe a window or fail admission.
+        start.Environment[ShellOptions.ShellVariable] = "lidara";
+        start.Environment[ShellOptions.ApiVariable] = "vulkan";
         start.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         using var child = Process.Start(start)!;
         var stdout = child.StandardOutput.ReadToEndAsync(token);

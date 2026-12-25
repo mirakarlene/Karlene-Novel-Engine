@@ -393,7 +393,7 @@ public sealed class LaunchTests
         return Array.IndexOf(lines, expected, 0, lines.Length - 1) >= 0;
     }
 
-    private static async Task<string[]> WaitForHelpersAsync(string path, string marker, int expected, CancellationToken token)
+    internal static async Task<string[]> WaitForHelpersAsync(string path, string marker, int expected, CancellationToken token)
     {
         // The player can terminate a worker before managed ProcessExit.
         // Verify OS termination instead. A PID reused after the marker
@@ -421,7 +421,7 @@ public sealed class LaunchTests
         return files;
     }
 
-    private static void CompileHook(string path)
+    internal static void CompileHook(string path)
     {
         // The test assembly itself would run the test profile initializer and
         // change loaded WPF assemblies. Build a dependency-free observer instead.

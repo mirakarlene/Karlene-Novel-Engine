@@ -13,13 +13,7 @@ namespace KNE.Tests.Phase8;
 
 public sealed class PlayerReferenceTests
 {
-    [Fact]
-    public Task MenuChoiceInputHistoryAndRestart() => WorkspaceTabsTests.Sta(async () =>
-    {
-        using var copy = new CompatibilityProject("A");
-        // Preserve A's two init scripts and menu. Only the disposable copy
-        // gets a choice so the original performance control stays comparable.
-        await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/scenes/main.krl"), """
+    internal static readonly string ChoiceScript = """
             function main()
                 set_text_speed(0)
                 d(nil, state.order)
@@ -28,7 +22,15 @@ public sealed class PlayerReferenceTests
                 d(nil, state.route .. ':' .. state.answer)
                 kne_end('menu', '')
             end
-            """);
+            """.Replace("\r\n", "\n");
+
+    [Fact]
+    public Task MenuChoiceInputHistoryAndRestart() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var copy = new CompatibilityProject("A");
+        // Preserve A's two init scripts and menu. Only the disposable copy
+        // gets a choice so the original performance control stays comparable.
+        await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/scenes/main.krl"), ChoiceScript);
         var window = CreateWindow(await copy.LoadAsync());
         try
         {
