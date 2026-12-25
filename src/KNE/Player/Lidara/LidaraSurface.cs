@@ -37,7 +37,7 @@ internal sealed class LidaraSurface(PlayerLaunch launch, PlayerApi api, bool aut
     public ValueTask<IPlayerHost> CommitAsync(PlayerLaunch current, ReviewedGame admission, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (current != launch || candidate == null || admission.Version != "A-min")
+        if (current != launch || candidate == null || admission.Version is not ("A-min" or "A-full"))
             throw new InvalidOperationException("Unexpected Lidara.UI project");
         var owner = candidate;
         owner.Commit(admission);
@@ -57,7 +57,7 @@ internal sealed partial class LidaraHost : IPlayerHost
     private readonly SceneSession stream = new();
     private readonly SurfaceHost surface;
     private readonly PlayerLaunch launch;
-    private readonly SceneTheme theme;
+    private SceneTheme theme;
     private readonly string language;
     private readonly CancellationTokenSource lifetime = new();
     private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -82,6 +82,7 @@ internal sealed partial class LidaraHost : IPlayerHost
         this.launch = launch;
         var project = launch.Project;
         language = ProjectTranslations.OriginalLanguage(project);
+        layouts = ScreenLayouts.CreateDefaults(project.Engine.Theme);
         theme = new(Font: project.Engine.Theme.FontFamily);
         var size = project.Engine.Window;
         var bounds = System.Windows.Rect.Parse(launch.WorkArea!);
@@ -113,6 +114,9 @@ internal sealed partial class LidaraHost : IPlayerHost
     {
         if (closing) throw new OperationCanceledException();
         admission = game;
+        rollback = new(launch.Project.Engine.Game.RollbackDepth);
+        if (Full) dialogue.FooterInvoked += index => footer = index;
+        InitializeServices();
         sessions = PlayerComposition.CreateSessions();
     }
 
@@ -120,6 +124,8 @@ internal sealed partial class LidaraHost : IPlayerHost
     {
         if (observed == Window) return;
         pump?.Dispose();
+        DetachAutomation();
+        typing = false;
         observed = Window;
         pump = new WindowPump(Window, Input, Fail);
         if (visible) Window.Show();
@@ -184,6 +190,7 @@ internal sealed partial class LidaraHost : IPlayerHost
     {
         var project = launch.Project;
         owner = sessions.Create(new(project, line => System.Diagnostics.Trace.WriteLine(line),
+            SystemHost: Full ? SystemRequest : null, DialogueSpeed: Full ? preferences.TextSpeed : null,
             Language: language, Log: first ? log : null, PluginsEnabled: false), token);
         await owner.RunAsync(async ct =>
         {
@@ -194,7 +201,7 @@ internal sealed partial class LidaraHost : IPlayerHost
             if (inspection.UsesFiles) throw new PlayerShellException("Проект запрашивает доступ к файлам.");
             if (first && launch.CountSystemLaunch)
                 using (log?.Stage("Регистрация запуска проекта"))
-                    await Task.Run(() => new GameSystemServices(project, launch.Saves).RecordLaunch(), ct);
+                    await Task.Run(() => services.RecordLaunch(), ct);
             using (first ? log?.Stage("Инициализация Lua и подготовка сценариев") : null)
                 await opening.PrepareOpeningAsync(ct);
         }, token);
@@ -216,6 +223,8 @@ internal sealed partial class LidaraHost : IPlayerHost
         {
             closing = true;
             lifetime.Cancel();
+            prompt?.TrySetCanceled();
+            DetachAutomation();
             pump?.Dispose();
             surface.RequestClose();
             _ = ReleaseAsync();
@@ -234,6 +243,8 @@ internal sealed partial class LidaraHost : IPlayerHost
             try { if (sessions != null) await sessions.DisposeAsync(); }
             finally
             {
+                previews.Dispose();
+                StopAudio();
                 menu?.Dispose();
                 dialogue?.Dispose();
                 try { surface.Dispose(); }

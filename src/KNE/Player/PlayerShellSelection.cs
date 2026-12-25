@@ -34,7 +34,12 @@ internal readonly record struct ShellPlan(bool TryLidara, bool AllowWpf, string 
         }
         else blocked = "unknown-inventory";
 
-        const GameFeature supported = GameFeature.Menu | GameFeature.Dialogue | GameFeature.Choice;
+        var supported = GameFeature.Menu | GameFeature.Dialogue | GameFeature.Choice;
+        // Only the audited route exercises this combination. A partial match on
+        // commands alone never admits a different Lua program or a debug console.
+        if (compatibility.Game?.Version == "A-full")
+            supported |= GameFeature.Input | GameFeature.Timer | GameFeature.Graph |
+                GameFeature.Persistent | GameFeature.SystemPrompt | GameFeature.Audio;
         if (compatibility.Game == null) blocked ??= "unreviewed-project";
         else if ((compatibility.Game.Features & ~supported) != 0) blocked ??= "unsupported-feature";
         return new(blocked == null, automatic, blocked ?? "reviewed");
@@ -53,7 +58,7 @@ internal sealed class SurfaceUnavailableException(string message) : Exception(me
 internal sealed class PlayerShellException(string message) : Exception(message);
 
 internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
-    Func<PlayerApi, IPlayerSurfaceProbe>? probe, Action<string> record, string? reviewedVersion = null)
+    Func<PlayerApi, IPlayerSurfaceProbe>? probe, Action<string> record, bool playtest = false)
 {
     internal static ValueTask<IPlayerHost> LaunchAsync(PlayerLaunch launch, string[] arguments, CancellationToken token)
     {
@@ -79,7 +84,7 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
         if (launch.WorkArea != null)
             factory = api => new LidaraSurface(launch, api, request.Api == PlayerApi.Auto);
 #endif
-        var selection = new PlayerShellSelection(static () => new WpfPlayerHostFactory(), factory, Record, "A-min");
+        var selection = new PlayerShellSelection(static () => new WpfPlayerHostFactory(), factory, Record, playtest: true);
         return selection.OpenAsync(launch, request,
             ct => Task.Run(() => PlayerCompatibility.Read(project, EngineLaunch.PluginsEnabled, ct), ct), token);
     }
@@ -108,7 +113,7 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
                     token.ThrowIfCancellationRequested();
                     start = Stopwatch.GetTimestamp();
                     route = "Lidara/" + api;
-                    if (probe == null || reviewedVersion != null && compatibility.Game?.Version != reviewedVersion)
+                    if (probe == null || playtest && compatibility.Game?.Version is not ("A-min" or "A-full"))
                     {
                         reason = "missing-implementation";
                         Report("unavailable");

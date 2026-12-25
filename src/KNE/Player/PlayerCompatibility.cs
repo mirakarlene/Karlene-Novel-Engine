@@ -14,7 +14,7 @@ internal enum GameFeature
 {
     Dialogue = 1, Menu = 2, Choice = 4, Timer = 8, Input = 16, Graph = 32, Persistent = 64,
     Images = 128, Shader = 256, Transition = 512, Video = 1024, PluginUi = 2048,
-    Diagnostics = 4096, SystemPrompt = 8192, CustomLua = 16384
+    Diagnostics = 4096, SystemPrompt = 8192, CustomLua = 16384, Audio = 32768
 }
 
 internal sealed record ReviewedGame(string Version, GameFeature Features)
@@ -52,6 +52,9 @@ internal sealed record ReviewedGame(string Version, GameFeature Features)
         const GameFeature graphics = menu | GameFeature.Images | GameFeature.Shader | GameFeature.Transition;
         return digest switch
         {
+            "5927832C282B1A67FF07B6727550AEB99709C12BFF14AF15E9C8E0EDE65ECEC6" =>
+                new("A-full", menu | GameFeature.Choice | GameFeature.Input | GameFeature.Timer |
+                    GameFeature.Graph | GameFeature.Persistent | GameFeature.SystemPrompt | GameFeature.Audio),
             "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631" =>
                 new("A-min", menu | GameFeature.Choice),
             "8E72843CED065971591E1DEE3D3CEEFF0DC9787AE55F13FD2E227718827E6EED" => new("A", menu),

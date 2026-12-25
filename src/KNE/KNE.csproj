@@ -7,6 +7,7 @@
   <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
     <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraPlaytest)' != 'true' or '$(KnePlayerBuild)' == 'true'">
     <Compile Remove="Player/Lidara/**/*.cs" />
