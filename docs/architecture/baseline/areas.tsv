@@ -109,7 +109,7 @@ Editor+Player	Player	KNE.Projects	3	-	-	KNE.GameWindow	KNE.EntryPoints	Player/Ga
 Editor+Player	Player	Language	2	yes	-	KNE.GameWindow	KNE.CompiledShaderGraph	Player/GameWindow.Shaders.cs:19
 Editor	Player	Player	75	-	-	KNE.GameAudioPlayer	KNE.AudioPlaybackErrorEventArgs	Player/GameAudioPlayer.cs:43
 Player	Player	Player	77	-	-	KNE.GameAudioPlayer	KNE.AudioPlaybackErrorEventArgs	Player/GameAudioPlayer.cs:43
-Editor+Player	Player	Plugins.Contracts	7	-	-	KNE.PlayerCompatibility	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:77
+Editor+Player	Player	Plugins.Contracts	7	-	-	KNE.PlayerCompatibility	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:79
 Editor+Player	Player	Projects	36	yes	-	KNE.GameWindow	KNE.DialogueTheme	Player/GameWindow.xaml.cs:318
 Editor+Player	Player	Rendering	18	yes	-	KNE.GameWindow	KNE.AnimatedBackground	Player/GameWindow.Performance.cs:87
 Editor+Player	Player	Runtime	54	yes	-	KNE.GamePreferences	KNE.DialogueSpeed	Player/GameWindow.Screens.cs:401

@@ -458,10 +458,10 @@ Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeSnapshot
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeWindowSettings	PlayerChanges.cs:32
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.SceneSnapshot	PlayerChanges.cs:33
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.StorySnapshot	PlayerChanges.cs:33
-Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:100
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:77
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:91
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:123
+Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:102
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:79
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:93
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:125
 Editor+Player	KNE.PlayerPluginBindings	KNE.Runtime.Contracts	KNE.PluginInput	Player/PlayerPluginBindings.cs:13
 Editor+Player	KNE.PlayerWindowFactory	KNE.Runtime.Presentation	KNE.RuntimePresenter	Player/PlayerWindowFactory.cs:12
 Editor+Player	KNE.PluginApi	KNE.Core	KNE.PathSafety	Runtime/Plugins/PluginApi.cs:112

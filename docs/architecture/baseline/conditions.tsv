@@ -18,7 +18,7 @@ Player	Infrastructure/HostBinary.cs:19	KNE_PLAYER	True
 Tests	Phase8/ShellSelectionTests.cs:170	KNE_LIDARA_PLAYTEST	False
 Editor	Player/IPlayerHost.cs:16	KNE_PLAYER	False
 Player	Player/IPlayerHost.cs:16	KNE_PLAYER	True
-Editor+Player	Player/PlayerShellSelection.cs:81	KNE_LIDARA_PLAYTEST	False
+Editor+Player	Player/PlayerShellSelection.cs:82	KNE_LIDARA_PLAYTEST	False
 Editor	Player/WpfPlayerHost.cs:24	KNE_PLAYER	False
 Player	Player/WpfPlayerHost.cs:24	KNE_PLAYER	True
 Editor	PlayerRoles.cs:12	KNE_PLAYER	False
