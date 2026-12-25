@@ -43,6 +43,28 @@ public sealed class InputTests
     }
 
     [Fact]
+    public void ClearFocusEndsPressAndCompositionWithoutReplacingTheTree()
+    {
+        var editor = new UiEditor();
+        using var root = View(Button("first"), Edit(editor));
+        var input = root.Input;
+        var before = root.Statistics;
+        Assert.True(input.Press(1, 1));
+        long button = input.Focused;
+        input.ClearFocus();
+        Assert.Equal(0, input.Focused);
+        Assert.False(input.Release(1, 1));
+        Assert.True(input.Press(1, 50));
+        Assert.True(input.Compose("字"));
+        input.ClearFocus();
+        Assert.False(input.Composing);
+        Assert.False(editor.Composing);
+        Assert.Equal("", editor.Value);
+        Assert.Equal(before, root.Statistics);
+        Assert.True(input.Focus(button));
+    }
+
+    [Fact]
     public void FocusAndCaptureFollowLiveIdentityAndTheModalScope()
     {
         var first = Button("first");

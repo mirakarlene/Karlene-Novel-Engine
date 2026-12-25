@@ -157,6 +157,13 @@ public sealed class UiInput
         if (root.Lookup(focus) is { } next) { next.Focused = active; root.Refresh(next); }
     }
 
+    /// <summary>End the current interaction without detaching the document.</summary>
+    public void ClearFocus()
+    {
+        CancelPress();
+        ChangeFocus(0);
+    }
+
     /// <summary>Focus a live control.</summary>
     public bool Focus(long id)
     {
