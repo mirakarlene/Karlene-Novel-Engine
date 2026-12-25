@@ -458,10 +458,10 @@ Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeSnapshot
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.RuntimeWindowSettings	PlayerChanges.cs:32
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.SceneSnapshot	PlayerChanges.cs:33
 Runtime.Presentation	KNE.PlayerChanges	KNE.Runtime.Contracts	KNE.StorySnapshot	PlayerChanges.cs:33
-Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:102
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:79
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:93
-Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:125
+Editor+Player	KNE.PlayerCompatibility	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:118
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:95
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerCompatibility.cs:109
+Editor+Player	KNE.PlayerCompatibility	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerCompatibility.cs:141
 Editor+Player	KNE.PlayerPluginBindings	KNE.Runtime.Contracts	KNE.PluginInput	Player/PlayerPluginBindings.cs:13
 Editor+Player	KNE.PlayerWindowFactory	KNE.Runtime.Presentation	KNE.RuntimePresenter	Player/PlayerWindowFactory.cs:12
 Editor+Player	KNE.PluginApi	KNE.Core	KNE.PathSafety	Runtime/Plugins/PluginApi.cs:112
@@ -628,7 +628,7 @@ Editor+Player	KNE.RemoteDebugConnection	KNE.Runtime.Ipc	KNE.BoundedLineReader	Ru
 Editor+Player	KNE.RemoteDebugView	KNE.Core	KNE.PathSafety	Editor/Testing/RemoteDebugView.cs:48
 Editor+Player	KNE.RemoteDebugView	KNE.Scripting.Graph	KNE.GraphNodeData	Editor/Testing/RemoteDebugView.cs:48
 Assets	KNE.ResourcePaths	KNE.Core	KNE.PathSafety	ResourcePaths.cs:27
-Editor+Player	KNE.ReviewedGame	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:45
+Editor+Player	KNE.ReviewedGame	KNE.Core	KNE.PathSafety	Player/PlayerCompatibility.cs:50
 Editor+Player	KNE.RoleShell<T>	KNE.Plugins.Contracts	KNE.PluginDescriptor	Runtime/Plugins/RoleShell.cs:11
 Editor+Player	KNE.RoleShell<T>	KNE.Plugins.Contracts	KNE.PluginRequirements	Runtime/Plugins/RoleShell.cs:28
 Editor+Player	KNE.RoleShell<T>	KNE.Plugins.Contracts	KNE.PluginRole	Runtime/Plugins/RoleShell.cs:11
@@ -1651,7 +1651,7 @@ Tests	KNE.Tests.ProjectAnalyzerTests	KNE.Scripting.Graph	KNE.ShaderConnection	Pr
 Tests	KNE.Tests.ProjectAnalyzerTests	KNE.Scripting.Graph	KNE.ShaderNodeSettings	ProjectAnalyzerTests.cs:108
 Tests	KNE.Tests.ProjectBuildMetadataTests	KNE.Projects	KNE.ProjectConfiguration	ProjectBuildMetadataTests.cs:51
 Tests	KNE.Tests.ProjectBuildMetadataTests	KNE.Projects	KNE.ProjectMetadata	ProjectBuildMetadataTests.cs:51
-Tests	KNE.Tests.ProjectBuildTests	KNE.Core	KNE.PathSafety	ProjectBuildTests.Sources.cs:370
+Tests	KNE.Tests.ProjectBuildTests	KNE.Core	KNE.PathSafety	ProjectBuildTests.Sources.cs:386
 Tests	KNE.Tests.ProjectBuildTests	KNE.Plugins.Contracts	KNE.PluginRole	ProjectBuildTests.Foundation.cs:210
 Tests	KNE.Tests.ProjectBuildTests	KNE.Plugins.Contracts	KNE.PluginShell	ProjectBuildTests.Foundation.cs:212
 Tests	KNE.Tests.ProjectBuildTests	KNE.Projects	KNE.ProjectConfiguration	ProjectBuildTests.cs:210

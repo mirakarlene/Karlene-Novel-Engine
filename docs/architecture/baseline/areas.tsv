@@ -17,7 +17,7 @@ Editor+Player	Analysis	Scripting.Syntax	6	-	-	KNE.ProjectSystemScan	KNE.LuaSourc
 Assets	Assets	Core	1	-	-	KNE.ResourcePaths	KNE.PathSafety	ResourcePaths.cs:27
 Editor+Player	Build	Build	12	-	-	KNE.GameBuildExporter	KNE.GameBuildResult	Build/GameBuildExporter.cs:26
 Editor+Player	Build	Core	4	-	-	KNE.GameBuildExporter	KNE.PathSafety	Build/GameBuildExporter.cs:40
-Editor+Player	Build	Graphics	3	yes	-	KNE.GameBuildExporter	KNE.PerformanceSettingsStore	Build/GameBuildExporter.cs:203
+Editor+Player	Build	Graphics	3	yes	-	KNE.GameBuildExporter	KNE.PerformanceSettingsStore	Build/GameBuildExporter.cs:207
 Editor+Player	Build	Infrastructure	2	yes	-	KNE.GameBuildExporter	KNE.HostBinary	Build/GameBuildExporter.cs:21
 Editor+Player	Build	KNE.Projects	4	-	-	KNE.GameBuildExporter	KNE.GameInfo	Build/GameBuildExporter.cs:90
 Editor+Player	Build	Player	3	yes	-	KNE.GameBuildExporter	KNE.PlayerManifest	Build/GameBuildExporter.cs:79
@@ -109,7 +109,7 @@ Editor+Player	Player	KNE.Projects	3	-	-	KNE.GameWindow	KNE.EntryPoints	Player/Ga
 Editor+Player	Player	Language	2	yes	-	KNE.GameWindow	KNE.CompiledShaderGraph	Player/GameWindow.Shaders.cs:19
 Editor	Player	Player	75	-	-	KNE.GameAudioPlayer	KNE.AudioPlaybackErrorEventArgs	Player/GameAudioPlayer.cs:43
 Player	Player	Player	77	-	-	KNE.GameAudioPlayer	KNE.AudioPlaybackErrorEventArgs	Player/GameAudioPlayer.cs:43
-Editor+Player	Player	Plugins.Contracts	7	-	-	KNE.PlayerCompatibility	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:79
+Editor+Player	Player	Plugins.Contracts	7	-	-	KNE.PlayerCompatibility	KNE.PluginDescriptor	Player/PlayerCompatibility.cs:95
 Editor+Player	Player	Projects	36	yes	-	KNE.GameWindow	KNE.DialogueTheme	Player/GameWindow.xaml.cs:318
 Editor+Player	Player	Rendering	18	yes	-	KNE.GameWindow	KNE.AnimatedBackground	Player/GameWindow.Performance.cs:87
 Editor+Player	Player	Runtime	54	yes	-	KNE.GamePreferences	KNE.DialogueSpeed	Player/GameWindow.Screens.cs:401

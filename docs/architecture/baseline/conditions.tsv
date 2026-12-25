@@ -11,6 +11,7 @@ Editor	App.xaml.cs:66	KNE_PLAYER	False
 Player	App.xaml.cs:66	KNE_PLAYER	True
 Editor	App.xaml.cs:91	KNE_PLAYER	False
 Player	App.xaml.cs:91	KNE_PLAYER	True
+Editor+Player	Build/GameBuildExporter.cs:164	KNE_LIDARA_EXPORT	False
 Player	EditorRole.cs:4	!KNE_PLAYER	False
 Editor	EditorRole.cs:4	!KNE_PLAYER	True
 Editor	Infrastructure/HostBinary.cs:19	KNE_PLAYER	False
@@ -18,8 +19,15 @@ Player	Infrastructure/HostBinary.cs:19	KNE_PLAYER	True
 Tests	Phase8/ShellSelectionTests.cs:170	KNE_LIDARA_PLAYTEST	False
 Editor	Player/IPlayerHost.cs:16	KNE_PLAYER	False
 Player	Player/IPlayerHost.cs:16	KNE_PLAYER	True
-Editor+Player	Player/PlayerShellSelection.cs:82	KNE_LIDARA_PLAYTEST	False
+Editor+Player	Player/PlayerCompatibility.cs:44	KNE_PLAYER && KNE_LIDARA_EXPORT	False
+Editor+Player	Player/PlayerCompatibility.cs:60	KNE_PLAYER && KNE_LIDARA_EXPORT	False
+Editor+Player	Player/PlayerCompatibility.cs:67	KNE_PLAYER && KNE_LIDARA_EXPORT	False
+Editor+Player	Player/PlayerCompatibility.cs:73	KNE_PLAYER && KNE_LIDARA_EXPORT	False
+Editor+Player	Player/PlayerShellSelection.cs:82	KNE_LIDARA_HOST	False
+Editor+Player	Player/PlayerShellSelection.cs:85	KNE_PLAYER	False
 Editor	Player/WpfPlayerHost.cs:24	KNE_PLAYER	False
 Player	Player/WpfPlayerHost.cs:24	KNE_PLAYER	True
 Editor	PlayerRoles.cs:12	KNE_PLAYER	False
 Player	PlayerRoles.cs:12	KNE_PLAYER	True
+Tests	ProjectBuildTests.Sources.cs:169	KNE_LIDARA_EXPORT	False
+Tests	ProjectBuildTests.Sources.cs:212	!KNE_LIDARA_EXPORT	True
