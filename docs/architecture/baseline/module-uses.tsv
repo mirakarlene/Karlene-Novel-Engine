@@ -53,7 +53,7 @@ KNE.Analysis	KNE.Analysis.NodeFacts	KNE.Scripting.Graph	KNE.CharacterData	Analys
 KNE.Analysis	KNE.Analysis.NodeFacts	KNE.Scripting.Graph	KNE.GraphOption	AnalysisInput.cs:18
 Editor+Player	KNE.AnimatedBackground	KNE.Diagnostics	KNE.RuntimeProfile	Rendering/AnimatedBackground.cs:133
 Editor+Player	KNE.AnimatedBackground	KNE.Diagnostics	KNE.RuntimeProfile.Timing	Rendering/AnimatedBackground.cs:133
-Editor+Player	KNE.App	KNE.Plugins.Contracts	KNE.PluginRole	App.xaml.cs:57
+Editor+Player	KNE.App	KNE.Plugins.Contracts	KNE.PluginRole	App.xaml.cs:27
 Editor+Player	KNE.AppearanceDocument	KNE.Assets	KNE.ResourcePaths	Projects/ScreenLayouts.cs:251
 Editor+Player	KNE.AppearanceDocument	KNE.Core	KNE.PathSafety	Projects/ScreenLayouts.cs:223
 Editor+Player	KNE.BlockDefinition	KNE.Scripting.Graph	KNE.ScriptNodeKind	Editor/Blocks/BlockLibrary.cs:10

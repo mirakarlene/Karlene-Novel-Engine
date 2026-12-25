@@ -2,7 +2,7 @@
 
 [План](README.md) · [Этап 0](phase-0.md) · [Первые библиотеки](phase-1.md) · [Циклы и способы разделения](cycles.md) · [Индекс данных](baseline/index.tsv)
 
-Актуальный срез для [шага 7.7](phase-7-live-acceptance.md) по `2edbe64`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua`, `KNE.Runtime.Ipc`, `KNE.Runtime.Presentation` и `KNE.Plugins.Contracts`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
+Актуальный срез для [шага 8.1](phase-8-owner.md) по `c853bd6`. Release, Windows x64, SDK 11.0.101. [Исходная карта на .NET 10](https://github.com/mirakarlene/Karlene-Novel-Engine/tree/2c6dae855cdc8ea3a8cde48ea15e47a9c5aed8fe/docs/architecture/baseline) сохранена в истории. Карта фиксирует текущее устройство системы после выделения `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core` и `KNE.Persistence`, а также `KNE.Scripting.Lua`, `KNE.Runtime.Ipc`, `KNE.Runtime.Presentation` и `KNE.Plugins.Contracts`. Номера строк относятся к этому срезу. Для новых ревизий нужно повторить анализ.
 
 **Главное ограничение.** Для `Game.dll` и `KNE.dll` компилируется один набор исходников из 341 файла C# и 21 файла XAML. В него входят 117 файлов C# из Editor. Даже при запуске без редактора остаётся зависимость от его типов и ресурсов. Количество скомпилированных типов не показывает, сколько из них загружается в память или исполняется.
 
@@ -11,13 +11,13 @@
 | Что проверено | Редактор | Плеер | Тесты |
 | --- | ---: | ---: | ---: |
 | Сборка | KNE | Game | KNE.Tests |
-| Входные файлы C# проекта | 346 | 346 | 223 |
-| Объявленные типы, включая вложенные | 486 | 485 | 285 |
+| Входные файлы C# проекта | 348 | 348 | 225 |
+| Объявленные типы, включая вложенные | 491 | 490 | 289 |
 | Публично доступные типы приложения | 180 | 180 | — |
 | Прямые пакеты / всего разрешено | 18 / 44 | 18 / 44 | 3 / 56 |
-| Пары типов с зависимостью | 2 754 | 2 747 | 3 214 |
-| Из них с обращением к внутреннему API | 1 000 | 995 | 615 |
-| Между областями приложения | 1 801 | 1 795 | — |
+| Пары типов с зависимостью | 2 767 | 2 762 | 3 223 |
+| Из них с обращением к внутреннему API | 1 010 | 1 007 | 621 |
+| Между областями приложения | 1 804 | 1 798 | — |
 | Циклические компоненты типов | 13 | 13 | — |
 | Типы в крупнейшей компоненте | 133 | 133 | — |
 
@@ -25,7 +25,7 @@
 
 Пара — один источник → одна цель независимо от числа строк. Для тестов считаются только ссылки из тестов в KNE и шестнадцать библиотек. Внутренний доступ учитывает `internal` и `private protected` у символа или содержащего типа. Это список мест для ревизии области видимости. В нём есть вложенные типы и обращения внутри одной будущей библиотеки.
 
-В `KNE.slnx` проект `KNE.Tests` ссылается на `KNE`, откуда транзитивно получает шестнадцать библиотек. `KNE` ссылается на `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core`, `KNE.Persistence`, `KNE.Scripting.Lua`, `KNE.Runtime.Ipc`, `KNE.Runtime.Presentation` и `KNE.Plugins.Contracts` напрямую. Плеер собирается повторным использованием `KNE.csproj`. Инструмент построения карты располагается в `src/tools` отдельно от решения и не входит в архив экспорта.
+В `KNE.slnx` проект `KNE.Tests` ссылается на `KNE`, откуда транзитивно получает шестнадцать библиотек. `KNE` ссылается на `KNE.Core`, `KNE.Scripting.Syntax`, `KNE.Diagnostics`, `KNE.Projects`, `KNE.Assets`, `KNE.Scripting.Graph`, `KNE.Scripting.Compiler`, `KNE.Shaders.Compiler`, `KNE.Analysis`, `KNE.Runtime.Contracts`, `KNE.Runtime.Core`, `KNE.Persistence`, `KNE.Scripting.Lua`, `KNE.Runtime.Ipc`, `KNE.Runtime.Presentation` и `KNE.Plugins.Contracts` напрямую. Плеер собирается повторным использованием `KNE.csproj`. Инструмент построения карты располагается в `src/tools`, включён в решение и не входит в архив экспорта.
 
 - [Входы MSBuild](baseline/build.tsv), [исходники](baseline/inputs.tsv), [пакеты с зависимостями](baseline/packages.tsv), [ссылки из метаданных PE](baseline/assemblies.tsv), [использование внешних сборок по файлам](baseline/external.tsv).
 - [Типы, владельцы и части](baseline/types.tsv), [все пары с местом обращения](baseline/edges.tsv), [публичные типы и имена сборок](baseline/public-types.tsv), [публичные и защищённые члены](baseline/api.tsv). Снимок API включает сгенерированные члены объявленных типов. Совместимость двоичных плагинов нужно проверять отдельно.
@@ -37,10 +37,10 @@
 
 | Откуда ↓ / куда → | Host | Editor | Build | Player | Analysis | Rendering | Graphics | Runtime | Language | Projects | Infrastructure | Core | Scripting.Syntax | Diagnostics | KNE.Projects | Assets | Scripting.Graph | Scripting.Compiler | Shaders.Compiler | KNE.Analysis | Runtime.Contracts | Runtime.Core | Persistence | Scripting.Lua | Runtime.Ipc | Runtime.Presentation | Plugins.Contracts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Host | 5 / 4 | 6 / 1 | · | 7 / 11 | 1 | · | · | 4 / 7 | · | 2 | 39 / 31 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 |
+| Host | 5 / 4 | 6 / 1 | · | 8 / 12 | 1 | · | · | 4 / 7 | · | 2 | 38 / 30 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 |
 | Editor | · | 260 | 15 | 2 | 10 | 29 | 49 | 94 | 46 | 112 | 39 | 14 | 13 | · | 15 | 3 | 61 | 6 | 1 | · | 14 | · | 1 | · | · | 9 | · |
 | Build | · | · | 12 | 3 | · | · | 3 | 3 | · | 7 | 2 | 4 | · | · | 4 | · | · | · | · | · | · | · | · | · | · | · | · |
-| Player | · | 5 | 1 | 41 | 1 | 18 | 13 | 46 | 2 | 26 | 8 | 3 | 2 | 9 | 3 | 1 | 4 | · | · | · | 17 | 2 | · | · | 4 | 11 | · |
+| Player | · | 5 | 1 | 51 / 53 | 1 | 18 | 13 | 47 | 2 | 27 | 9 | 3 | 2 | 9 | 3 | 1 | 4 | · | · | · | 17 | 2 | · | · | 4 | 11 | · |
 | Analysis | · | · | · | · | 26 | · | 6 | 11 | 14 | 16 | 1 | 3 | 6 | · | 5 | 2 | 15 | 2 | · | 16 | 3 | · | · | · | 2 | · | · |
 | Rendering | · | 3 | · | · | · | 40 | 25 | 22 | 5 | 21 | 1 | 2 | 10 | 6 | · | 3 | 9 | · | · | · | 15 | · | · | · | · | 4 | · |
 | Graphics | · | 3 | · | 4 | · | 1 | 98 | 1 | 5 | 11 | 3 | 4 | 6 | 14 | · | 2 | 4 | · | · | · | · | · | · | · | · | · | · |
@@ -55,7 +55,7 @@
 | Assets | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | Scripting.Graph | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | 131 | · | · | · | · | · | · | · | · | · | · |
 | Scripting.Compiler | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | 74 | 14 | · | · | · | · | · | · | · | · | · |
-| Shaders.Compiler | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | 4 | · | · | · | · | · | · | · | · |
+| Shaders.Compiler | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | 6 | · | · | · | · | · | · | · | · |
 | KNE.Analysis | · | · | · | · | · | · | · | · | · | · | · | · | 20 | · | · | · | 40 | · | · | 83 | · | · | · | · | · | · | · |
 | Runtime.Contracts | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | 41 | · | · | · | · | · | · |
 | Runtime.Core | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | 5 | · | · | · | · | · |
@@ -85,7 +85,7 @@
 | Роли процесса | [LaunchSelection](launch-selection.md) выбирает роль. [Исполнители](launch-roles.md) получают решения в прежних точках входа. `HostBinary` определяет исполняемый файл и сборку ресурсов. WPF-хост владеет завершением и принимает новое окно при перезапуске |
 | IPC | [KNE.Runtime.Ipc](runtime-ipc.md) обменивается строками JSON в UTF-8 по потокам хоста и worker. Сохранять `WorkerRequest`, `WorkerMessage`, `SessionSnapshot`, корреляцию Id и вложенный ответ `system_result`. Проверять последовательность inspect_opening → prepare_opening → start, отмену и restore. Логи не должны повредить канал |
 | Данные | Проверять неизвестные JSON-поля, версию формата, порядок init, сопоставление Lua/KRL с графом, значения перечислений, отпечаток, replay, откат и `GameCheckpoint`. Разделить интерфейс `IGameSession`, данные и `GameSaveStore` до переноса хранилища |
-| Экспорт | `BuildSource.targets` упаковывает 496 файлов и опись `kne-source.files` в `KNE.BuildSource.zip`. `GameBuildExporter` проверяет опись и создаёт `KnePlayer.props` в `src/KNE`. Для новой библиотеки нужно [зарегистрировать проект и его дополнительные входы](phase-1.md#11-сначала-научить-экспорт-собирать-несколько-проектов). В `Game.dll` остаются `KNE.Player.json`, а по профилю также ключ, кеш и архив игры. Сохранить раздельную поставку исходников движка и игровых данных |
+| Экспорт | `BuildSource.targets` упаковывает 498 файлов и опись `kne-source.files` в `KNE.BuildSource.zip`. `GameBuildExporter` проверяет опись и создаёт `KnePlayer.props` в `src/KNE`. Для новой библиотеки нужно [зарегистрировать проект и его дополнительные входы](phase-1.md#11-сначала-научить-экспорт-собирать-несколько-проектов). В `Game.dll` остаются `KNE.Player.json`, а по профилю также ключ, кеш и архив игры. Сохранить раздельную поставку исходников движка и игровых данных |
 | Ресурсы | `App.xaml` и `Player/GameWindow.xaml` используют `Editor/Themes/ScrollChrome.xaml`. Плеер и предпросмотр используют `Rendering/RuntimeTextInputStyles.xaml`. В C# есть абсолютные `/KNE;component/`. Перед сменой сборки проверить относительные URI, BAML, словари, локализацию и чтение встроенных ресурсов по типу владельца |
 | Плагины | `PluginDescriptor` передаёт требования к оболочке. Разрешения и регистрация остаются у хоста. `CSharpPluginCompiler` добавляет ссылки на сборки `IKnePlugin`, `PluginDescriptor`, `PathSafety`, `LuaSource`, `ProjectConfiguration`, `ResourcePaths`, `ScriptNodeKind` и `ScriptCompiler` и загружает результат Roslyn через выгружаемый `AssemblyLoadContext`. `PluginDeclarations` читает версию сборки. `PluginEditorTab` и `PluginGameScreen` возвращают `FrameworkElement`. [Привязки WPF в 4.7](plugin-sdk.md) проверены отдельно для команд редактора и игровых экранов. WPF удерживает собственные типы контролов из расширений |
 | Вызовы по имени | `LuaRuntime` и `LuaPluginModule` передают имена части методов в `LuaBindings.Register`. `LuaMachine.BindScript` получает делегаты. Инспектор стилей использует `GetProperty`. До переименований проверить строки, имена методов и сигнатуры на рабочих сценариях |

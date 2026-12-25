@@ -409,10 +409,13 @@ Editor+Player	Player	KNE.GameWindow	Public	yes	Player/GameWindow.xaml.cs
 Editor+Player	Player	KNE.GameWindow.GameLanguageOption	Private	-	Player/GameWindow.Screens.cs
 Editor+Player	Player	KNE.GameWindow.WpfPlayerAdapter	Private	-	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player	KNE.IGameAudioTrack	Internal	-	Player/SdlMixerTrack.cs
+Editor+Player	Player	KNE.IPlayerHost	Internal	-	Player/IPlayerHost.cs
+Editor+Player	Player	KNE.IPlayerHostFactory	Internal	-	Player/IPlayerHost.cs
 Editor+Player	Player	KNE.OpenAlTrack	Internal	yes	Player/OpenAlTrack.cs
 Editor+Player	Player	KNE.OpenAlTrack.CurrentDevice	Private	-	Player/OpenAlTrack.cs
 Editor+Player	Player	KNE.PlayerComposition	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.PlayerComposition.SessionInput	Private	-	Player/PlayerSessions.cs
+Editor+Player	Player	KNE.PlayerLaunch	Internal	-	Player/IPlayerHost.cs
 Editor+Player	Player	KNE.PlayerManifest	Public	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.PlayerPluginBindings	Internal	-	Player/PlayerPluginBindings.cs
 Editor+Player	Player	KNE.PlayerSessions	Internal	-	Player/PlayerSessions.cs
@@ -425,6 +428,8 @@ Editor+Player	Player	KNE.StandalonePlayer	Internal	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.TestPauseShortcut	Internal	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.TestPauseShortcut.HookProcedure	Private	-	Player/TestPauseShortcut.cs
 Editor+Player	Player	KNE.VideoSkipShortcut	Internal	-	Player/VideoSkipShortcut.cs
+Editor+Player	Player	KNE.WpfPlayerHost	Internal	-	Player/WpfPlayerHost.cs
+Editor+Player	Player	KNE.WpfPlayerHostFactory	Internal	-	Player/WpfPlayerHost.cs
 Plugins.Contracts	Plugins.Contracts	KNE.PluginDescriptor	Public	-	PluginDescriptor.cs
 Plugins.Contracts	Plugins.Contracts	KNE.PluginRequirements	Public	-	PluginDescriptor.cs
 Plugins.Contracts	Plugins.Contracts	KNE.PluginRole	Public	-	PluginDescriptor.cs
@@ -1006,6 +1011,10 @@ Tests	Tests	KNE.Tests.Phase6.FrameSessionTests	Public	-	Phase6/FrameSessionTests
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests	Public	-	Phase6/LiveGraphicsTests.cs
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.MeasureAttribute	Private	-	Phase6/LiveGraphicsTests.cs
 Tests	Tests	KNE.Tests.Phase6.LiveGraphicsTests.SessionTheoryAttribute	Private	-	Phase6/LiveGraphicsTests.cs
+Tests	Tests	KNE.Tests.Phase8.PlayerReferenceTests	Public	-	Phase8/PlayerReferenceTests.cs
+Tests	Tests	KNE.Tests.Phase8.PlayerRoleTests	Public	-	Phase8/PlayerRoleTests.cs
+Tests	Tests	KNE.Tests.Phase8.PlayerRoleTests.Host	Private	-	Phase8/PlayerRoleTests.cs
+Tests	Tests	KNE.Tests.Phase8.PlayerRoleTests.Pipe	Private	-	Phase8/PlayerRoleTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests	Public	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerProgressOptionsTests.MenuOutput	Private	-	PlayerProgressOptionsTests.cs
 Tests	Tests	KNE.Tests.PlayerSecurityOptionsTests	Public	-	PlayerSecurityOptionsTests.cs

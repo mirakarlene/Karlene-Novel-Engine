@@ -348,6 +348,7 @@ Player	src/KNE/Player/GameWindow.VmPlacement.cs
 Player	src/KNE/Player/GameWindow.WpfAdapter.cs
 Player	src/KNE/Player/GameWindow.xaml
 Player	src/KNE/Player/GameWindow.xaml.cs
+Player	src/KNE/Player/IPlayerHost.cs
 Player	src/KNE/Player/OpenAlTrack.cs
 Player	src/KNE/Player/PlayerPluginBindings.cs
 Player	src/KNE/Player/PlayerSessions.cs
@@ -358,6 +359,7 @@ Player	src/KNE/Player/SdlMixerTrack.cs
 Player	src/KNE/Player/StandalonePlayer.cs
 Player	src/KNE/Player/TestPauseShortcut.cs
 Player	src/KNE/Player/VideoSkipShortcut.cs
+Player	src/KNE/Player/WpfPlayerHost.cs
 Player	src/KNE/PlayerRoles.cs
 Player	src/KNE/Projects/EngineSettings.cs
 Player	src/KNE/Projects/GamePalette.cs

@@ -365,6 +365,8 @@ Tests	Phase5/GraphicsTransport.cs
 Tests	Phase6/FrameSessionTests.cs
 Tests	Phase6/LiveGraphicsTests.cs
 Tests	Phase6/UiSessionTransport.cs
+Tests	Phase8/PlayerReferenceTests.cs
+Tests	Phase8/PlayerRoleTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs
@@ -395,6 +397,7 @@ Editor+Player	Player/GameWindow.Video.cs
 Editor+Player	Player/GameWindow.VmPlacement.cs
 Editor+Player	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player/GameWindow.xaml.cs
+Editor+Player	Player/IPlayerHost.cs
 Editor+Player	Player/OpenAlTrack.cs
 Editor+Player	Player/PlayerPluginBindings.cs
 Editor+Player	Player/PlayerSessions.cs
@@ -405,6 +408,7 @@ Editor+Player	Player/SdlMixerTrack.cs
 Editor+Player	Player/StandalonePlayer.cs
 Editor+Player	Player/TestPauseShortcut.cs
 Editor+Player	Player/VideoSkipShortcut.cs
+Editor+Player	Player/WpfPlayerHost.cs
 Runtime.Presentation	PlayerChanges.cs
 Tests	PlayerProgressOptionsTests.cs
 Editor+Player	PlayerRoles.cs
