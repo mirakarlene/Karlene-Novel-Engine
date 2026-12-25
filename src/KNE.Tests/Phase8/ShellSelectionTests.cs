@@ -167,13 +167,21 @@ public sealed class ShellSelectionTests
         start.Environment[ShellOptions.ShellVariable] = "wpf";
         start.Environment[ShellOptions.ApiVariable] = "auto";
         start.Environment[EngineLaunch.PluginsEnvironment] = "1";
+#if KNE_LIDARA_PLAYTEST
+        // Force failure in the child only. A WPF fallback must not start
+        // a second worker or retain an SDL window from the failed probes.
+        start.Environment["SDL_VIDEO_DRIVER"] = "kne-unavailable";
+        const string reason = "surface-unavailable";
+#else
+        const string reason = "missing-implementation";
+#endif
         var attempts = await ObserveAsync(start);
         Assert.All(attempts, e => Assert.Contains("editor shell=Lidara/CommandLine api=Auto/Environment", e.Detail));
         Assert.Collection(attempts,
             e => Assert.Contains("result=A-min", e.Detail),
-            e => Assert.Contains("route=Lidara/Vulkan reason=missing-implementation", e.Detail),
-            e => Assert.Contains("route=Lidara/OpenGL reason=missing-implementation", e.Detail),
-            e => Assert.Contains("route=Wpf reason=missing-implementation result=selected", e.Detail));
+            e => Assert.Contains($"route=Lidara/Vulkan reason={reason}", e.Detail),
+            e => Assert.Contains($"route=Lidara/OpenGL reason={reason}", e.Detail),
+            e => Assert.Contains($"route=Wpf reason={reason} result=selected", e.Detail));
     }
 
     internal static async Task VerifyExportSourcesAsync(string executable)
