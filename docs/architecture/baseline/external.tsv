@@ -2059,6 +2059,9 @@ Editor+Player	Player/SceneSavePolicy.cs	System.Security.Cryptography
 Editor+Player	Player/SdlMixerTrack.cs	System.Runtime
 Editor+Player	Player/SdlMixerTrack.cs	System.Runtime.InteropServices
 Editor+Player	Player/SdlMixerTrack.cs	WindowsBase
+Editor+Player	Player/SingleFileSaves.cs	System.Diagnostics.TraceSource
+Editor+Player	Player/SingleFileSaves.cs	System.Runtime
+Editor+Player	Player/SingleFileSaves.cs	System.Text.Json
 Editor+Player	Player/StandalonePlayer.cs	System.IO.Compression
 Editor+Player	Player/StandalonePlayer.cs	System.Runtime
 Editor+Player	Player/StandalonePlayer.cs	System.Security.Cryptography
@@ -2331,6 +2334,7 @@ Tests	ProjectRuntimeOptionsTests.cs	xunit.assert
 Tests	ProjectRuntimeOptionsTests.cs	xunit.core
 Tests	ProjectSaveStoreTests.cs	System.Linq
 Tests	ProjectSaveStoreTests.cs	System.Runtime
+Tests	ProjectSaveStoreTests.cs	System.Text.Json
 Tests	ProjectSaveStoreTests.cs	xunit.assert
 Tests	ProjectSaveStoreTests.cs	xunit.core
 Tests	ProjectSecurityPolicyTests.cs	System.Net.Http

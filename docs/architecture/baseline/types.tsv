@@ -436,6 +436,7 @@ Editor+Player	Player	KNE.SceneSavePolicy	Internal	-	Player/SceneSavePolicy.cs
 Editor+Player	Player	KNE.SdlMixerTrack	Internal	yes	Player/SdlMixerTrack.cs
 Editor+Player	Player	KNE.SessionOutput	Internal	-	Player/PlayerSessions.cs
 Editor+Player	Player	KNE.ShellPlan	Internal	-	Player/PlayerShellSelection.cs
+Editor+Player	Player	KNE.SingleFileSaves	Internal	-	Player/SingleFileSaves.cs
 Editor+Player	Player	KNE.StandalonePlayer	Internal	-	Player/StandalonePlayer.cs
 Editor+Player	Player	KNE.SurfaceUnavailableException	Internal	-	Player/PlayerShellSelection.cs
 Editor+Player	Player	KNE.TestPauseShortcut	Internal	-	Player/TestPauseShortcut.cs

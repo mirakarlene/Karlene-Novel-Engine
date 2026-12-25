@@ -50,6 +50,7 @@ Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerSessions
 Editor+Player	KNE.AnimatedBackground	Player	KNE.PlayerWindowFactory
 Editor+Player	KNE.AnimatedBackground	Player	KNE.RuntimeStartupLog
 Editor+Player	KNE.AnimatedBackground	Player	KNE.SceneSavePolicy
+Editor+Player	KNE.AnimatedBackground	Player	KNE.SingleFileSaves
 Editor+Player	KNE.AnimatedBackground	Player	KNE.StandalonePlayer
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.EngineSettings
 Editor+Player	KNE.AnimatedBackground	Projects	KNE.GamePalette

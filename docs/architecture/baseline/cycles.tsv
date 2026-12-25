@@ -1,6 +1,6 @@
 Build	Id	Size	Areas	SourceOwner	Source	Target	At
 KNE.Analysis	KNE.Analysis.AnalysisRules	5	KNE.Analysis	KNE.Analysis	KNE.Analysis.AnalysisRules	KNE.Analysis.AnalysisRules.GraphRules	AnalysisRules.Project.cs:111
-Editor+Player	KNE.AnimatedBackground	133	Analysis,Build,Editor,Graphics,Infrastructure,Language,Player,Projects,Rendering,Runtime	Projects	KNE.ProjectCompatibility	KNE.ScriptDocument	Projects/ProjectCompatibility.cs:94
+Editor+Player	KNE.AnimatedBackground	134	Analysis,Build,Editor,Graphics,Infrastructure,Language,Player,Projects,Rendering,Runtime	Projects	KNE.ProjectCompatibility	KNE.ScriptDocument	Projects/ProjectCompatibility.cs:94
 Editor+Player	KNE.BlockAccessibility	4	Editor	Editor	KNE.BlockAccessibility	KNE.CategoryIcon	Editor/Accessibility/BlockAccessibility.cs:63
 Editor+Player	KNE.BlockLibraryPreferenceStore	3	Editor	Editor	KNE.BlockLibraryPreferenceStore	KNE.BlockLibraryPreferences	Editor/Blocks/BlockLibraryPreferences.cs:52
 Scripting.Graph	KNE.CalculationRules	2	Scripting.Graph	Scripting.Graph	KNE.CalculationRules	KNE.CalculationRules.Parser	CalculationRules.cs:71

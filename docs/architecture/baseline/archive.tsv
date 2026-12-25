@@ -359,6 +359,7 @@ Player	src/KNE/Player/PlayerWindowFactory.cs
 Player	src/KNE/Player/RuntimeStartupLog.cs
 Player	src/KNE/Player/SceneSavePolicy.cs
 Player	src/KNE/Player/SdlMixerTrack.cs
+Player	src/KNE/Player/SingleFileSaves.cs
 Player	src/KNE/Player/StandalonePlayer.cs
 Player	src/KNE/Player/TestPauseShortcut.cs
 Player	src/KNE/Player/VideoSkipShortcut.cs

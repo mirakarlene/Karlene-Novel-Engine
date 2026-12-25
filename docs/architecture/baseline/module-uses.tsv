@@ -195,10 +195,10 @@ Editor+Player	KNE.GameStartupDiagnostics	KNE.Core	KNE.PathSafety	Runtime/Diagnos
 Editor+Player	KNE.GameSystemConsent	KNE.Core	KNE.PathSafety	Runtime/State/GameSystemConsent.cs:13
 Editor+Player	KNE.GameSystemServices	KNE.Core	KNE.PathSafety	Runtime/State/GameSystemServices.cs:48
 Editor+Player	KNE.GameSystemServices	KNE.Persistence	KNE.PersistentGameStore	Runtime/State/GameSystemServices.cs:17
-Editor+Player	KNE.GameSystemServices	KNE.Projects	KNE.ProjectConfiguration	Runtime/State/GameSystemServices.cs:105
-Editor+Player	KNE.GameSystemServices	KNE.Projects	KNE.ProjectMetadata	Runtime/State/GameSystemServices.cs:105
-Editor+Player	KNE.GameSystemServices	KNE.Runtime.Ipc	KNE.SystemCall	Runtime/State/GameSystemServices.cs:54
-Editor+Player	KNE.GameSystemServices	KNE.Runtime.Ipc	KNE.SystemReply	Runtime/State/GameSystemServices.cs:54
+Editor+Player	KNE.GameSystemServices	KNE.Projects	KNE.ProjectConfiguration	Runtime/State/GameSystemServices.cs:108
+Editor+Player	KNE.GameSystemServices	KNE.Projects	KNE.ProjectMetadata	Runtime/State/GameSystemServices.cs:108
+Editor+Player	KNE.GameSystemServices	KNE.Runtime.Ipc	KNE.SystemCall	Runtime/State/GameSystemServices.cs:57
+Editor+Player	KNE.GameSystemServices	KNE.Runtime.Ipc	KNE.SystemReply	Runtime/State/GameSystemServices.cs:57
 Editor+Player	KNE.GameTerminal	KNE.Runtime.Ipc	KNE.BoundedLineReader	Player/GameTerminal.cs:65
 Editor+Player	KNE.GameTextCatalog	KNE.Scripting.Graph	KNE.CharacterData	Projects/GameTextCatalog.cs:99
 Editor+Player	KNE.GameTextCatalog	KNE.Scripting.Graph	KNE.GraphNodeData	Projects/GameTextCatalog.cs:77
@@ -918,6 +918,9 @@ Editor+Player	KNE.ShellPlan	KNE.Plugins.Contracts	KNE.PluginDescriptor	Player/Pl
 Editor+Player	KNE.ShellPlan	KNE.Plugins.Contracts	KNE.PluginRequirements	Player/PlayerShellSelection.cs:31
 Editor+Player	KNE.ShellPlan	KNE.Plugins.Contracts	KNE.PluginRole	Player/PlayerShellSelection.cs:27
 Editor+Player	KNE.ShellPlan	KNE.Plugins.Contracts	KNE.PluginShell	Player/PlayerShellSelection.cs:28
+Editor+Player	KNE.SingleFileSaves	KNE.Core	KNE.PathSafety	Player/SingleFileSaves.cs:24
+Editor+Player	KNE.SingleFileSaves	KNE.Persistence	KNE.PersistentGameStore	Player/SingleFileSaves.cs:41
+Editor+Player	KNE.SingleFileSaves	KNE.Persistence	KNE.SlotStore<T>	Player/SingleFileSaves.cs:54
 Editor+Player	KNE.SkiaLayerRenderer	KNE.Diagnostics	KNE.StartupScope	Graphics/SkiaLayerRenderer.cs:36
 Editor+Player	KNE.SkiaLayerRenderer	KNE.Diagnostics	KNE.StartupTrace	Graphics/SkiaLayerRenderer.cs:29
 Persistence	KNE.SlotCodec	KNE.Runtime.Contracts	KNE.SessionCheckpoint	SlotCodec.cs:20
@@ -929,7 +932,7 @@ Persistence	KNE.SlotFields<T>	KNE.Runtime.Contracts	KNE.DialogueJournalPosition	
 Persistence	KNE.SlotFields<T>	KNE.Runtime.Contracts	KNE.DialogueJournalSnapshot	SlotCodec.cs:14
 Persistence	KNE.SlotStore<T>	KNE.Core	KNE.PathSafety	SlotStore.cs:21
 Editor+Player	KNE.SpeakerColorPicker	KNE.Scripting.Syntax	KNE.InlineText	Editor/Script/SpeakerColorPicker.xaml.cs:73
-Editor+Player	KNE.StandalonePlayer	KNE.Core	KNE.PathSafety	Player/StandalonePlayer.cs:46
+Editor+Player	KNE.StandalonePlayer	KNE.Core	KNE.PathSafety	Player/StandalonePlayer.cs:52
 Editor+Player	KNE.StartupScripts	KNE.Core	KNE.PathSafety	Runtime/StartupScripts.cs:23
 Editor+Player	KNE.StartupScripts	KNE.Scripting.Graph	KNE.GraphDocumentData	Runtime/StartupScripts.cs:31
 Editor+Player	KNE.StoredProject	KNE.Core	KNE.PathSafety	Projects/ProjectStorage.cs:14

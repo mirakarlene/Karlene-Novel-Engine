@@ -410,6 +410,7 @@ Editor+Player	Player/PlayerWindowFactory.cs
 Editor+Player	Player/RuntimeStartupLog.cs
 Editor+Player	Player/SceneSavePolicy.cs
 Editor+Player	Player/SdlMixerTrack.cs
+Editor+Player	Player/SingleFileSaves.cs
 Editor+Player	Player/StandalonePlayer.cs
 Editor+Player	Player/TestPauseShortcut.cs
 Editor+Player	Player/VideoSkipShortcut.cs

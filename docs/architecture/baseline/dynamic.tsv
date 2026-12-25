@@ -83,9 +83,9 @@ Editor+Player	Player/SdlMixerTrack.cs:208	LibraryImportAttribute..ctor	LibraryIm
 Editor+Player	Player/SdlMixerTrack.cs:212	LibraryImportAttribute..ctor	LibraryImport(Mixer, EntryPoint = "MIX_TrackFramesToMS")
 Editor+Player	Player/StandalonePlayer.cs:22	Assembly.GetManifestResourceStream	HostBinary.Assembly.GetManifestResourceStream("KNE.Player.json")
 Editor+Player	Player/StandalonePlayer.cs:22	HostBinary.Assembly	HostBinary.Assembly.GetManifestResourceStream("KNE.Player.json")
-Editor+Player	Player/StandalonePlayer.cs:35	HostBinary.Assembly	HostBinary.Assembly
-Editor+Player	Player/StandalonePlayer.cs:36	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Player.json")
-Editor+Player	Player/StandalonePlayer.cs:40	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Game.zip")
+Editor+Player	Player/StandalonePlayer.cs:41	HostBinary.Assembly	HostBinary.Assembly
+Editor+Player	Player/StandalonePlayer.cs:42	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Player.json")
+Editor+Player	Player/StandalonePlayer.cs:46	Assembly.GetManifestResourceStream	assembly.GetManifestResourceStream("KNE.Game.zip")
 Editor+Player	Player/TestPauseShortcut.cs:58	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true, SetLastError = true)
 Editor+Player	Player/TestPauseShortcut.cs:61	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true, SetLastError = true)
 Editor+Player	Player/TestPauseShortcut.cs:64	DllImportAttribute..ctor	DllImport("user32.dll", ExactSpelling = true)
