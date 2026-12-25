@@ -4,12 +4,11 @@
 using System.Collections.Immutable;
 using KNE;
 using KNE.Graphics.Abstractions;
-using KNE.Player.UI;
 using KNE.Rendering;
 using KNE.UI.Adapter;
 using Lidara.UI.Core;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 // One per view. This object outlives native target replacements, but owns
 // neither the text engine nor the session. A click returns an intent only.

@@ -5,6 +5,7 @@ using System.Text.Json;
 using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
+using KNE.Player.UI;
 using Kne.GraphicsPrototype.Adapter;
 using Xunit;
 using Lidara.UI.Core;

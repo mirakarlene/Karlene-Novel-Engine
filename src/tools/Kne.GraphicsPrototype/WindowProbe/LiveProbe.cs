@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
+using KNE.Player.UI;
 using Kne.GraphicsPrototype.Adapter;
 using KNE.UI.Adapter;
 

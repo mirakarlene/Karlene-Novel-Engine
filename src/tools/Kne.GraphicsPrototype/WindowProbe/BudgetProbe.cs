@@ -9,6 +9,7 @@ using SkiaSharp;
 using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
+using KNE.Player.UI;
 using Kne.GraphicsPrototype.Adapter;
 
 namespace Kne.GraphicsPrototype.WindowProbe;

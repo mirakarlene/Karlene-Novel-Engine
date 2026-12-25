@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
-using KNE.Rendering;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Rendering;
 
 public static class SessionCommands
 {

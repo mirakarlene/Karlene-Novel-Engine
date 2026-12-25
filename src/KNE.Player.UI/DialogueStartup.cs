@@ -5,7 +5,7 @@ using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 /// <summary>Prepare CPU-only dialogue code while the window thread opens the device.</summary>
 public static class DialogueStartup

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 // The host owns the policy and localized text. These views issue intents
 // only after the actual surface accepted the page. A denial is always focused

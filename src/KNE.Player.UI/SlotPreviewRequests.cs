@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 // Decode on the loader, publish on the window thread. A replacement can
 // invalidate a request after decoding finishes but before GPU upload.

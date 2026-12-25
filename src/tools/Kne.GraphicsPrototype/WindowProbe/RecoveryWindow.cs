@@ -3,7 +3,7 @@
 
 using KNE;
 using KNE.Graphics.Abstractions;
-using Kne.GraphicsPrototype.Adapter;
+using KNE.Rendering;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 

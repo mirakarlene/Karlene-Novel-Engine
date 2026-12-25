@@ -5,7 +5,7 @@ using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.UI.Adapter;
 using Kne.EditorProbe;
-using Kne.GraphicsPrototype.Adapter;
+
 using Lidara.UI.Controls;
 using Lidara.UI.Core;
 

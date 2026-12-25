@@ -6,7 +6,7 @@ using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 using KNE.UI.Adapter;
-using Kne.GraphicsPrototype.Adapter;
+using KNE.Player.UI;
 using SkiaSharp;
 using SDL;
 using static SDL.SDL3;

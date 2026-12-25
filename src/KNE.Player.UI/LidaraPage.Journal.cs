@@ -5,7 +5,7 @@ using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 using Lidara.UI.Core;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 public sealed partial class LidaraPage
 {

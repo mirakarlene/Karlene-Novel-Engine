@@ -7,7 +7,7 @@ using KNE.Rendering;
 using KNE.UI.Adapter;
 using Lidara.UI.Core;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 // The host resolves language and project defaults. Only immutable geometry,
 // captions and action identifiers cross into the portable window.

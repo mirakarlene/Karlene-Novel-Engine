@@ -5,21 +5,12 @@ using KNE;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 
-namespace Kne.GraphicsPrototype.Adapter;
+namespace KNE.Player.UI;
 
 public sealed record Attempt(OutputMode Api, string Stage, string? Error = null);
 public sealed class OutputUnavailable(IReadOnlyList<Attempt> attempts) : Exception("No usable graphics output")
 {
     public IReadOnlyList<Attempt> Attempts { get; } = attempts;
-}
-
-public interface IFrameOutput : IDrawingTarget, IDisposable
-{
-    OutputMode Api { get; }
-    GameViewport View { get; }
-    bool RefreshPending { get; }
-    void Rebuild(GameViewport view, OutputLoss loss);
-    void Verify(CancellationToken token);
 }
 
 // One window thread owns the candidate, acceptance and disposal. Only

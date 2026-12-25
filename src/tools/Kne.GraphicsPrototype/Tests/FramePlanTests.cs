@@ -6,7 +6,7 @@ using KNE.Graphics.Abstractions;
 using KNE.Graphics.Backends;
 using KNE;
 using KNE.Rendering;
-using Kne.GraphicsPrototype.Adapter;
+
 using Xunit;
 
 namespace Kne.GraphicsPrototype.Tests;
