@@ -20,7 +20,7 @@ internal static unsafe partial class SceneProbe
     private static void Budget(TextWriter protocol,string mode,string shaders,string folder,
         Dictionary<Asset,Pixels> assets,SceneResources resources,SceneTheme theme,
         ImmutableDictionary<string,string> files,JsonElement samples,SceneTypography typography,
-        long started,bool live)
+        long started,bool live,long clientStart,Task? preparation)
     {
         long decoded = Now();
         var stream = new SceneSession();
@@ -51,7 +51,11 @@ internal static unsafe partial class SceneProbe
         string? observe = Environment.GetEnvironmentVariable("KNE_BUDGET_OBSERVER");
         SampleHost(folder,"before");
         long opening = Now();
+        bool warm = preparation != null;
         player.Open([]);
+        // The probe owns this synchronous thread. Preparation has no callback
+        // into it. Include any tail on a slower CPU in time to readiness.
+        preparation?.GetAwaiter().GetResult();
         long ready = Now();
         var window = (RecoveryWindow)player.Active!;
         CheckProbe(window.Api==(mode=="vk"?OutputMode.Vulkan:OutputMode.OpenGL) && faults.Count==0,"budget selection");
@@ -169,7 +173,7 @@ internal static unsafe partial class SceneProbe
                 CheckProbe(window.Draws==prior+1 && window.Last!.Id.Publication==version,"stale presentation");
                 long sent = Stamp(timing.Submitted);
                 commands.Add(new { version, reply=received-request, confirm=confirmed-received, graph=prepared-confirmed,
-                    submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length,
+                    sinceStart=returned-clientStart, submit=sent-request, paint=returned-request, events=update.Effects.ToString(), count=window.Last!.Commands.Length,
                     jitMs=measureJit ? (jit.Time-previousJit.Time).TotalMilliseconds : (double?)null,
                     methods=measureJit ? jit.Methods-previousJit.Methods : (long?)null,
                     ui=ui?.Statistics, layout=ui?.Layout });
@@ -237,7 +241,7 @@ internal static unsafe partial class SceneProbe
             record=Ms(t.Record),present=Ms(t.Present),gpu=timing.Milliseconds[t.Frame] });
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
-            mode,live,lidara=ui!=null,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            mode,live,lidara=ui!=null,warm,phases,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }

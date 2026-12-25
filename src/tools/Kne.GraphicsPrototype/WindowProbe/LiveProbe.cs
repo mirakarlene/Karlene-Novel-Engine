@@ -24,8 +24,15 @@ internal static unsafe partial class SceneProbe
         Directory.CreateDirectory(folder);
         try
         {
+            // Start the optional CPU pass before SDL, file reads and device
+            // creation. A legacy replay must not touch the Lidara pipeline.
+            long clientStart = Now();
+            bool prepare = args[0] is "ui-session" or "live" ||
+                Environment.GetEnvironmentVariable("KNE_BUDGET_UI") == "lidara" &&
+                Environment.GetEnvironmentVariable("KNE_BUDGET_COLD") != "1";
+            var preparation = prepare ? DialogueStartup.Begin() : null;
             using var video = new SdlVideo();
-            RunLive(protocol,args[1],shaders,folder,reference,args[0]);
+            RunLive(protocol,args[1],shaders,folder,reference,args[0],clientStart,preparation);
             protocol.WriteLine("done");
             return 0;
         }
@@ -58,7 +65,8 @@ internal static unsafe partial class SceneProbe
                 .Select(line => Path.Combine("pages",line.Split(',')[0]+".png")).ToArray();
             var pages = Pages("vk");
             CheckProbe(pages.Distinct().Count()==32 && pages.Length==32 && pages.SequenceEqual(Pages(mode)),"page captures");
-            foreach (string key in names.EnumerateArray().Select(n=>n.GetString()+".png").Concat(pages))
+            foreach (string key in names.EnumerateArray().Select(n=>n.GetString()+".png").Concat(pages)
+                .Concat(new[]{ "pages/1280-inline-wheel.png", "pages/640-inline-wheel.png" }))
             {
                 using var first = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-vk",key));
                 using var second = SkiaSharp.SKBitmap.Decode(Path.Combine(root,"ui-"+mode,key));
@@ -71,7 +79,7 @@ internal static unsafe partial class SceneProbe
         return 0;
     }
 
-    private static void RunLive(TextWriter protocol,string mode,string shaders,string folder,string reference,string routeKind)
+    private static void RunLive(TextWriter protocol,string mode,string shaders,string folder,string reference,string routeKind,long clientStart,Task? preparation)
     {
         long started = Now();
         var (assets,resources,theme) = LoadScene();
@@ -94,12 +102,13 @@ internal static unsafe partial class SceneProbe
         using var typography = new SceneTypography(folder);
         if (routeKind=="ui-session")
         {
+            preparation!.GetAwaiter().GetResult();
             RunControls(protocol,mode,shaders,folder,assets,resources,theme,typography);
             return;
         }
         if (routeKind!="live")
         {
-            Budget(protocol,mode,shaders,folder,assets,resources,theme,files,samples,typography,started,routeKind=="budget");
+            Budget(protocol,mode,shaders,folder,assets,resources,theme,files,samples,typography,started,routeKind=="budget",clientStart,preparation);
             return;
         }
         var log = new AllocationLog();
@@ -159,6 +168,7 @@ internal static unsafe partial class SceneProbe
         CheckProbe(log.Created["window"]-log.Released.GetValueOrDefault("window")==3,"window count");
         // Keep presentation state per window, independent of GPU replacements.
         // A static draft can paint controls but never acquires an input lease.
+        preparation!.GetAwaiter().GetResult();
         using var playerUi = new LidaraDialogue(() => game.Dialogue);
         using var previewUi = new LidaraDialogue(() => scene.Dialogue);
         using var frameUi = new LidaraDialogue(() => null, focusFirst: false);
