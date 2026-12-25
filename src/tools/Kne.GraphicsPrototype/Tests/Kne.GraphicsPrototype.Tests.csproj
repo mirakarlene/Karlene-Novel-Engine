@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
+    <ProjectReference Include="../../../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <ProjectReference Include="../../../KNE.Player.UI/KNE.Player.UI.csproj" />
     <ProjectReference Include="../Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
   </ItemGroup>
