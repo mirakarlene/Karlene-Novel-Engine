@@ -6,6 +6,26 @@ using System.Windows;
 
 namespace KNE;
 
+// A restart reuses the window factory, never the role factory. Keeping these
+// separate prevents GameWindow from acquiring a dependency on launch policy.
+internal sealed class WpfPlayerHostFactory : IPlayerHostFactory
+{
+    private readonly PlayerWindowFactory windows = new();
+
+    public async ValueTask<IPlayerHost> CreateHostAsync(PlayerLaunch launch)
+    {
+        var app = Application.Current ?? throw new InvalidOperationException("WPF application required.");
+        Rect? area = launch.WorkArea == null ? null : Rect.Parse(launch.WorkArea);
+        var window = await windows.CreateAsync(launch.Project, launch.Saves,
+            deferBackground: launch.DeferBackground, countLaunch: launch.CountSystemLaunch);
+        return new WpfPlayerHost(app, window, area);
+    }
+
+#if KNE_PLAYER
+    public PlayerSessions CreateSessions() => windows.Sessions();
+#endif
+}
+
 internal sealed class WpfPlayerHost : IPlayerHost
 {
     private readonly Application app;

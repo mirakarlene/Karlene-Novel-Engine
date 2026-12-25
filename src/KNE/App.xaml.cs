@@ -24,7 +24,7 @@ namespace KNE
         // cannot exclude dynamic registrations, so no second manifest scan,
         // device probe or script execution is needed before choosing WPF.
         private static PlayerRoles CreatePlayerRole() =>
-            new(RoleShell<IPlayerHostFactory>.Select(PluginRole.Player, null, static () => new PlayerWindowFactory()).Factory);
+            new(RoleShell<IPlayerHostFactory>.Select(PluginRole.Player, null, static () => new WpfPlayerHostFactory()).Factory);
 
         private int recovering;
         private int pluginRecoveryQueued;

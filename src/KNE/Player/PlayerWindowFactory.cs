@@ -2,26 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.Windows;
-
 namespace KNE;
 
 // Immutable factories may survive a playtest restart. Sessions, presentation
 // generations and SDK registrations are independent for every new window.
-internal sealed class PlayerWindowFactory : IPlayerHostFactory
+internal sealed class PlayerWindowFactory
 {
-    async ValueTask<IPlayerHost> IPlayerHostFactory.CreateHostAsync(PlayerLaunch launch)
-    {
-        Rect? area = launch.WorkArea == null ? null : Rect.Parse(launch.WorkArea);
-        var window = await CreateAsync(launch.Project, launch.Saves,
-            deferBackground: launch.DeferBackground, countLaunch: launch.CountSystemLaunch);
-        return new WpfPlayerHost(Application.Current, window, area);
-    }
-
-#if KNE_PLAYER
-    PlayerSessions IPlayerHostFactory.CreateSessions() => Sessions();
-#endif
-
     internal Func<PlayerSessions> Sessions { get; init; } = () => PlayerComposition.CreateSessions();
     internal Func<RuntimePresenter> Presenter { get; init; } = () => new();
     internal Func<ProjectInfo, GameWindow, PluginHost> Plugins { get; init; } =
