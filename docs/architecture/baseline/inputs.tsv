@@ -252,6 +252,7 @@ Editor+Player	Infrastructure/HostBinary.cs
 Editor+Player	Infrastructure/IPlayerWindow.cs
 Editor+Player	Infrastructure/LaunchSelection.cs
 Editor+Player	Infrastructure/LogBuffer.cs
+Editor+Player	Infrastructure/PlayerShellRequest.cs
 Editor+Player	Infrastructure/ProjectSnapshots.cs
 Editor+Player	Infrastructure/StaTask.cs
 Editor+Player	Infrastructure/UserSettings.cs
@@ -367,6 +368,7 @@ Tests	Phase6/LiveGraphicsTests.cs
 Tests	Phase6/UiSessionTransport.cs
 Tests	Phase8/PlayerReferenceTests.cs
 Tests	Phase8/PlayerRoleTests.cs
+Tests	Phase8/ShellSelectionTests.cs
 Editor+Player	Player/GameAudioPlayer.cs
 Editor+Player	Player/GameConsoleShortcut.cs
 Editor+Player	Player/GameStartupSplash.cs
@@ -399,8 +401,10 @@ Editor+Player	Player/GameWindow.WpfAdapter.cs
 Editor+Player	Player/GameWindow.xaml.cs
 Editor+Player	Player/IPlayerHost.cs
 Editor+Player	Player/OpenAlTrack.cs
+Editor+Player	Player/PlayerCompatibility.cs
 Editor+Player	Player/PlayerPluginBindings.cs
 Editor+Player	Player/PlayerSessions.cs
+Editor+Player	Player/PlayerShellSelection.cs
 Editor+Player	Player/PlayerWindowFactory.cs
 Editor+Player	Player/RuntimeStartupLog.cs
 Editor+Player	Player/SceneSavePolicy.cs

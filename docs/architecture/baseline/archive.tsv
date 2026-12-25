@@ -299,6 +299,7 @@ Player	src/KNE/Infrastructure/HostBinary.cs
 Player	src/KNE/Infrastructure/IPlayerWindow.cs
 Player	src/KNE/Infrastructure/LaunchSelection.cs
 Player	src/KNE/Infrastructure/LogBuffer.cs
+Player	src/KNE/Infrastructure/PlayerShellRequest.cs
 Player	src/KNE/Infrastructure/ProjectSnapshots.cs
 Player	src/KNE/Infrastructure/StaTask.cs
 Player	src/KNE/Infrastructure/UserSettings.cs
@@ -350,8 +351,10 @@ Player	src/KNE/Player/GameWindow.xaml
 Player	src/KNE/Player/GameWindow.xaml.cs
 Player	src/KNE/Player/IPlayerHost.cs
 Player	src/KNE/Player/OpenAlTrack.cs
+Player	src/KNE/Player/PlayerCompatibility.cs
 Player	src/KNE/Player/PlayerPluginBindings.cs
 Player	src/KNE/Player/PlayerSessions.cs
+Player	src/KNE/Player/PlayerShellSelection.cs
 Player	src/KNE/Player/PlayerWindowFactory.cs
 Player	src/KNE/Player/RuntimeStartupLog.cs
 Player	src/KNE/Player/SceneSavePolicy.cs
