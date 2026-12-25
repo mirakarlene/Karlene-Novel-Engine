@@ -256,6 +256,22 @@ public sealed class ShellSelectionTests
         }
     }
 
+    [Theory]
+    [InlineData(PluginRole.Player)]
+    [InlineData(PluginRole.Worker)]
+    public async Task UnverifiedPluginCannotOpenGraphicsOrOverrideInvalidSchema(PluginRole role)
+    {
+        var descriptor = new PluginDescriptor("v1", 1, role, ImmutableDictionary<string,int>.Empty,
+            PluginRequirements.Unknown, true);
+        var harness = new Harness { Initial = Approved with { Plugins = [descriptor] }, Available = "Vulkan" };
+        await harness.Open(Request());
+        Assert.Contains("reason=unknown-v1", harness.Log.Last());
+        await Assert.ThrowsAsync<PlayerShellException>(() => harness.Open(Request("vulkan")));
+        harness.Initial = Approved with { Plugins = [descriptor, descriptor with { SchemaVersion = 2 }] };
+        await Assert.ThrowsAsync<InvalidDataException>(() => harness.Open(Request()));
+        Assert.Equal(["Wpf"], harness.Calls);
+    }
+
     [Fact]
     public async Task ProjectAndApplicationPoliciesAreAppliedBeforeParsingBothRoles()
     {

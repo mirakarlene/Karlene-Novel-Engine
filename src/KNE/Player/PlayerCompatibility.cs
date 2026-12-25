@@ -41,6 +41,11 @@ internal sealed record ReviewedGame(string Version, GameFeature Features)
             token.ThrowIfCancellationRequested();
             string name = Path.GetRelativePath(project.Path, path).Replace('\\', '/');
             if (name == RuntimeStartupLog.FileName) continue;
+#if KNE_PLAYER && KNE_LIDARA_EXPORT
+            // StandalonePlayer marks a fully extracted cache. Only these two
+            // transports produce a marker. Its payload is not project data.
+            if (name == ".complete" && StandalonePlayer.Current?.ReleaseMode is "single_file" or "msix") continue;
+#endif
             // Keep the experiment bounded even for an unrelated project with large assets.
             using var input = File.OpenRead(PathSafety.EnsureInside(project.Path, path));
             if (input.Length > 2 * 1024 * 1024) return null;
@@ -52,11 +57,22 @@ internal sealed record ReviewedGame(string Version, GameFeature Features)
         const GameFeature graphics = menu | GameFeature.Images | GameFeature.Shader | GameFeature.Transition;
         return digest switch
         {
+#if KNE_PLAYER && KNE_LIDARA_EXPORT
+            // The exporter adds a sanitized engine/performance.json. Pin the
+            // entire resulting inventory for each route, including that file.
+            "DAA714A3CDA080FC1D45DF266569589ADA74B6C7049D99526A10F566955EC1CE" or
+#endif
             "68982C225B817897DCAE87BB8F4F99034B22BA343EDB8DECDC9F3DB882E92341" =>
                 new("A-restart", menu | GameFeature.Restart),
+#if KNE_PLAYER && KNE_LIDARA_EXPORT
+            "FF3BDDECBA1740F631EAB058E835F9DEB84B9A6348E5C055821EF4452D9E4CC5" or
+#endif
             "5927832C282B1A67FF07B6727550AEB99709C12BFF14AF15E9C8E0EDE65ECEC6" =>
                 new("A-full", menu | GameFeature.Choice | GameFeature.Input | GameFeature.Timer |
                     GameFeature.Graph | GameFeature.Persistent | GameFeature.SystemPrompt | GameFeature.Audio),
+#if KNE_PLAYER && KNE_LIDARA_EXPORT
+            "3A6D7D7F4A4B5E10503FF885409162386270932D8FDE673A5D23153D8AA86662" or
+#endif
             "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631" =>
                 new("A-min", menu | GameFeature.Choice),
             "8E72843CED065971591E1DEE3D3CEEFF0DC9787AE55F13FD2E227718827E6EED" => new("A", menu),

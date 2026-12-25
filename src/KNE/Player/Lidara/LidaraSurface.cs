@@ -85,7 +85,7 @@ internal sealed partial class LidaraHost : IPlayerHost
         layouts = ScreenLayouts.CreateDefaults(project.Engine.Theme);
         theme = new(Font: project.Engine.Theme.FontFamily);
         var size = project.Engine.Window;
-        var bounds = System.Windows.Rect.Parse(launch.WorkArea!);
+        var bounds = launch.WorkArea == null ? System.Windows.SystemParameters.WorkArea : System.Windows.Rect.Parse(launch.WorkArea);
         var area = new DisplayArea(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
         var mode = api switch
         {

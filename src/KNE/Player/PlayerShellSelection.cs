@@ -79,10 +79,14 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
             throw new PlayerShellException(error.Message);
         }
         Func<PlayerApi, IPlayerSurfaceProbe>? factory = null;
-#if KNE_LIDARA_PLAYTEST
-        // Only the editor's separate playtest process may use this implementation.
-        // Capturing the launch does not touch SDL or start the Lua worker.
+#if KNE_LIDARA_HOST
+        // The player has its own manifest. An editor playtest receives the
+        // work area from KNE. Neither route touches SDL until preflight passes.
+#if KNE_PLAYER
+        if (StandalonePlayer.Current != null)
+#else
         if (launch.WorkArea != null)
+#endif
             factory = api => new LidaraSurface(launch, api, request.Api == PlayerApi.Auto);
 #endif
         var selection = new PlayerShellSelection(static () => new WpfPlayerHostFactory(), factory, Record, playtest: true);
