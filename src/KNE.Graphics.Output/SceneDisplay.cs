@@ -23,6 +23,13 @@ public sealed class SceneDisplay : IDisposable
 
     public ITextMetrics Metrics => fonts?.Engine ?? throw new InvalidOperationException("Display not open");
 
+    public void ClearTextCache()
+    {
+        CheckThread();
+        ObjectDisposedException.ThrowIf(closed, this);
+        fonts?.Engine.ClearCache();
+    }
+
     private void CheckThread()
     {
         if (thread != Environment.CurrentManagedThreadId)

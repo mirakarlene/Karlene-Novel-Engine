@@ -240,6 +240,42 @@ public sealed class SurfaceHostTests
     }
 
     [Fact]
+    public async Task DeviceLossDuringResizeKeepsInterruptedTransitionAndNewFrameRate()
+    {
+        var stream = new SceneSession();
+        var outputs = new List<Target>();
+        using var host = new SurfaceHost(stream, OutputMode.Auto, (api, _) =>
+        {
+            var target = new Target(api);
+            outputs.Add(target);
+            return target;
+        });
+        host.Open([]);
+        long generation = host.BeginPlayback();
+        for (int visit = 1; visit <= 2; visit++)
+        {
+            var scene = new SceneVisit("scene", "main", visit, new()
+            {
+                InitialState = default, EntryTransition = new("dissolve", 1)
+            });
+            var snapshot = Input with { Visuals = SceneSnapshot.Empty with { Scene = scene } };
+            await stream.ConfirmAsync(generation, visit, Area, _ => Task.FromResult(snapshot));
+            Assert.True(host.Paint(Theme, Empty));
+        }
+        host.Elapsed = TimeSpan.FromMilliseconds(500);
+        host.SetFrameRate(30);
+        outputs[0].OnRebuild = () => throw new OutputFault("resize-device", "lost");
+        Assert.True(host.Resize(1, new(960, 540, 1, 1), Theme, Empty));
+        Assert.Equal(2, outputs.Count);
+        Assert.Equal(1, outputs[0].Closed);
+        Assert.Equal(OutputMode.Vulkan, outputs[1].Api);
+        var frame = Assert.Single(outputs[1].Frames);
+        Assert.Equal(.5, Assert.IsType<FrameTransition>(frame.Transition).Progress);
+        Assert.Equal(TimeSpan.FromTicks(5333334), host.Deadline);
+        Assert.Equal(2, stream.Current!.Version);
+    }
+
+    [Fact]
     public async Task RecoveryIsBoundedAndClosingDuringRebuildStopsReplay()
     {
         var session = new SceneSession();

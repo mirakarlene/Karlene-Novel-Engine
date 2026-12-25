@@ -568,15 +568,21 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
         blobs.Clear();
     }
 
-    public void Dispose()
+    // Keep font faces shared by the current layout and the next paint.
+    public void ClearCache()
     {
-        if (disposed) return;
-        disposed = true;
         ClearMasks();
         ClearBlobs();
         shapes.Clear();
         ClearAnimated();
         layouts.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        ClearCache();
         foreach (var face in faces.Values) face.Dispose();
         faces.Clear();
     }

@@ -173,25 +173,32 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     private void Recover(OutputFault fault, GameViewport view, Action replay)
     {
         var api = Current.Api;
-        attempts.Add(new(api, fault.Stage, fault.Message));
+        // A healthy window may receive thousands of size notifications.
+        // Keep only faults in the client log, including failed size changes.
+        bool resizing = fault is { Stage: "resize", Loss: OutputLoss.Outdated };
+        if (!resizing) attempts.Add(new(api, fault.Stage, fault.Message));
         surface!.Dispose();
         surface = null;
         if (fault.Loss != OutputLoss.Device)
         {
             try
             {
-                attempts.Add(new(api, "rebuild-" + fault.Loss));
+                if (!resizing) attempts.Add(new(api, "rebuild-" + fault.Loss));
                 Current.Rebuild(view, fault.Loss);
                 surface = new(session, Current);
                 replay();
                 return;
             }
-            catch (OutputFault retry) { attempts.Add(new(api, retry.Stage, retry.Message)); }
-            Detach();
+            catch (OutputFault retry)
+            {
+                attempts.Add(new(api, retry.Stage, retry.Message));
+                // A resize can be the first call to detect device loss.
+                fault = retry;
+            }
         }
-        else
+        Detach();
+        if (fault.Loss == OutputLoss.Device)
         {
-            Detach();
             int remaining = api == OutputMode.Vulkan ? VulkanRecoveryLimit - vulkanRecoveries : 1;
             while (remaining-- > 0)
             {
@@ -255,6 +262,24 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     }
 
     public void Invalidate() => redraw = true;
+    public void SetFrameRate(int fps) => playback?.SetFrameRate(fps);
+
+    // Texture publication can lose the same device as Present. Replay the
+    // current snapshot through the same bounded recovery path in either case.
+    public void Recover(OutputFault failure, GameViewport view, SceneTheme theme, SceneResources resources,
+        Action? rebind = null)
+    {
+        if (view.Width <= 0 || view.Height <= 0) throw new ArgumentOutOfRangeException(nameof(view));
+        var previous = Current;
+        paused = false;
+        Recover(failure, view, () =>
+        {
+            // New devices load the current textures in their factory. On a
+            // repaired surface retry the interrupted upload before drawing.
+            if (Current == previous) rebind?.Invoke();
+            Replay(theme, resources);
+        });
+    }
 
     public bool Paint(SceneTheme theme, SceneResources resources)
     {

@@ -18,7 +18,14 @@ public sealed class ScenePlayback(SceneSession session, IDrawingTarget target, i
     public InlineTarget? TargetAt(double x, double y) =>
         Dialogue is { } lease && shown?.Id == lease.Id && typography != null
             ? surface.Content?.TargetAt(shown,typography,x,y) : null;
-    private readonly FrameSchedule schedule = new(framesPerSecond);
+    private FrameSchedule schedule = new(framesPerSecond);
+
+    // Updating the cadence must not reset the story or animation clock.
+    public void SetFrameRate(int fps)
+    {
+        schedule = new(fps);
+        repaint = true;
+    }
     private PresentedState? last;
     private SceneResources? resources;
     private SceneTheme? theme;
