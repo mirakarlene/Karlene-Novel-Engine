@@ -37,7 +37,7 @@ internal sealed class LidaraSurface(PlayerLaunch launch, PlayerApi api, bool aut
     public ValueTask<IPlayerHost> CommitAsync(PlayerLaunch current, ReviewedGame admission, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (current != launch || candidate == null || admission.Version is not ("A-min" or "A-full"))
+        if (current != launch || candidate == null || admission.Version is not ("A-min" or "A-full" or "A-restart"))
             throw new InvalidOperationException("Unexpected Lidara.UI project");
         var owner = candidate;
         owner.Commit(admission);
@@ -69,7 +69,7 @@ internal sealed partial class LidaraHost : IPlayerHost
     private IRuntimeSession? runtime;
     private WindowPump? pump;
     private SceneWindow? observed;
-    private SceneWindow Window => (SceneWindow)surface.Active!;
+    internal SceneWindow Window => (SceneWindow)surface.Active!;
     private LidaraDialogue dialogue = null!;
     private LidaraPage menu = null!;
     private RuntimeStartupLog? log;
@@ -95,7 +95,7 @@ internal sealed partial class LidaraHost : IPlayerHost
             _ => throw new ArgumentOutOfRangeException(nameof(api))
         };
         surface = new(stream, mode, (backend, ct) =>
-            display.Open(backend, project.Title, size.Width, size.Height, ct, hidden: true, area: area));
+            display.Open(backend, project.Title, size.Width, size.Height, ct, previewImages, hidden: true, area: area));
     }
 
     internal void Prepare(CancellationToken token)
@@ -125,7 +125,9 @@ internal sealed partial class LidaraHost : IPlayerHost
         if (observed == Window) return;
         pump?.Dispose();
         DetachAutomation();
+        CancelPointer();
         typing = false;
+        if (observed != null && preferences.Fullscreen == true) Window.Fullscreen(true);
         observed = Window;
         pump = new WindowPump(Window, Input, Fail);
         if (visible) Window.Show();
@@ -213,7 +215,7 @@ internal sealed partial class LidaraHost : IPlayerHost
     {
         if (closing) return;
         failure = error;
-        Trace("failed/" + error.GetType().Name);
+        Trace("failed/" + error.GetType().Name + " " + error.Message);
         _ = CloseAsync();
     }
 
@@ -224,6 +226,7 @@ internal sealed partial class LidaraHost : IPlayerHost
             closing = true;
             lifetime.Cancel();
             prompt?.TrySetCanceled();
+            CancelPointer();
             DetachAutomation();
             pump?.Dispose();
             surface.RequestClose();
@@ -256,6 +259,59 @@ internal sealed partial class LidaraHost : IPlayerHost
         catch (Exception ex) { released.TrySetException(ex); }
     }
 
-    public void ReloadPerformanceSettings() => Paint(force: true);
-    public void ClearResourceCache() => Paint(force: true);
+    private bool clearRequested, reloadRequested;
+    // The animation wakeup uses a millisecond dispatcher. An unlimited
+    // policy removes the 60 Hz cap but still yields between samples.
+    private int Rate => launch.Project.Engine.Performance.Graphics.MaxFps switch { 0 => 1000, var fps => fps };
+
+    public void ReloadPerformanceSettings()
+    {
+        if (closing) return;
+        reloadRequested = true;
+        ApplyEditorChanges();
+    }
+
+    public void ClearResourceCache()
+    {
+        if (closing) return;
+        clearRequested = true;
+        ApplyEditorChanges();
+    }
+
+    private void ApplyEditorChanges()
+    {
+        // Do not publish a half-committed turn. The same host receives
+        // notifications before the menu and while workers change ownership.
+        if (closing || busy || (!reloadRequested && !clearRequested)) return;
+        try
+        {
+            if (reloadRequested)
+            {
+                reloadRequested = false;
+                try
+                {
+                    var current = launch.Project.Engine.Performance;
+                    var saved = PerformanceSettingsStore.LoadProject(launch.Project.Path);
+                    current.Graphics.MaxFps = saved.Graphics.MaxFps;
+                    current.AudioBuffer = saved.AudioBuffer;
+                    current.AudioBackend = saved.AudioBackend;
+                    surface.SetFrameRate(Rate);
+                    Trace($"performance fps={current.Graphics.MaxFps} audio={current.AudioBuffer}");
+                }
+                catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException)
+                {
+                    Trace("performance-rejected " + ex.Message);
+                }
+            }
+            if (clearRequested)
+            {
+                clearRequested = false;
+                display.ClearTextCache();
+                if (page == "saves") LoadVisiblePreviews();
+                Trace("clear-cache");
+            }
+            Paint(force: true, metrics: true);
+        }
+        catch (Exception error) { Fail(error); }
+    }
 }

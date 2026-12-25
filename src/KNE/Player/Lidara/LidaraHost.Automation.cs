@@ -15,6 +15,7 @@ internal sealed partial class LidaraHost
     private (long Generation, long Version, long Page, bool Modal) published;
     private Subclass? hook;
     private nint hooked;
+    private long providerRevision;
 
     // SDL remains the sole source of native input. Only WM_GETOBJECT is
     // intercepted. Queued provider operations belong to the presented turn,
@@ -36,9 +37,12 @@ internal sealed partial class LidaraHost
                     throw new InvalidOperationException("Не удалось подключить UI Automation.");
                 hooked = Window.NativeHandle;
             }
+            // A replacement HWND can display the same story revision and node ids.
+            // Never forward a queued invocation from the previous provider to it.
+            long lease = ++providerRevision;
             automation = new(hooked, root, apply => dispatcher.BeginInvoke(new Action(() =>
             {
-                if (closing || key != published || busy && prompt == null || !surface.CanInteract) return;
+                if (closing || lease != providerRevision || key != published || busy && prompt == null || !surface.CanInteract) return;
                 try { if (!Expire()) apply(); }
                 catch (Exception ex) { Fail(ex); }
             })), () =>
@@ -55,6 +59,7 @@ internal sealed partial class LidaraHost
 
     private void DetachAutomation()
     {
+        providerRevision++;
         if (hooked != 0) RemoveWindowSubclass(hooked, hook!, 1);
         hooked = 0;
         document = null;
@@ -76,7 +81,7 @@ internal sealed partial class LidaraHost
         {
             if (message == 0x3D && automation != null && automation.Handle((int)message, w, l, out var result))
                 return result;
-            if (message == 0x03 && Window.Presented != null && automation != null) PublishAutomation(); // WM_MOVE
+            if (message == 0x03 && automation != null && surface.Active == observed && observed?.Presented != null) PublishAutomation(); // WM_MOVE
             if (message == 0x82) DetachAutomation(); // WM_NCDESTROY
         }
         catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex); }

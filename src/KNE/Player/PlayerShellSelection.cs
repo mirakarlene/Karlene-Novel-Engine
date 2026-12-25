@@ -37,6 +37,7 @@ internal readonly record struct ShellPlan(bool TryLidara, bool AllowWpf, string 
         var supported = GameFeature.Menu | GameFeature.Dialogue | GameFeature.Choice;
         // Only the audited route exercises this combination. A partial match on
         // commands alone never admits a different Lua program or a debug console.
+        if (compatibility.Game?.Version == "A-restart") supported |= GameFeature.Restart;
         if (compatibility.Game?.Version == "A-full")
             supported |= GameFeature.Input | GameFeature.Timer | GameFeature.Graph |
                 GameFeature.Persistent | GameFeature.SystemPrompt | GameFeature.Audio;
@@ -113,7 +114,7 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
                     token.ThrowIfCancellationRequested();
                     start = Stopwatch.GetTimestamp();
                     route = "Lidara/" + api;
-                    if (probe == null || playtest && compatibility.Game?.Version is not ("A-min" or "A-full"))
+                    if (probe == null || playtest && compatibility.Game?.Version is not ("A-min" or "A-full" or "A-restart"))
                     {
                         reason = "missing-implementation";
                         Report("unavailable");

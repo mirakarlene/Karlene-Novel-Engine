@@ -14,6 +14,9 @@ namespace KNE;
 internal sealed partial class LidaraHost
 {
     private readonly SlotPreviewRequests<SceneImage> previews = new();
+    // Keep only the visible page's decoded bytes for replacement devices.
+    private SceneImage[] previewImages = [];
+    private bool uploadPreviews;
     private long imageVersion;
     private ImmutableDictionary<string,Texture> thumbnails = ImmutableDictionary<string,Texture>.Empty;
     private SlotStore<GameCheckpoint> CreateStore() => new(launch.Project.Path, saves.DirectoryPath, GameSaveStore.Codec);
@@ -34,7 +37,8 @@ internal sealed partial class LidaraHost
         if (!thumbnails.IsEmpty)
         {
             thumbnails = thumbnails.Clear();
-            Window.ReplaceImages([]);
+            previewImages = [];
+            uploadPreviews = true;
             slots = slots.Select(s => s with { Thumbnail = null }).ToArray();
             items = layouts.Find("saves")!.Elements.Select(Bind).ToArray();
         }
@@ -65,7 +69,8 @@ internal sealed partial class LidaraHost
                 if (closing || generation != session || pageRevision != screen || revision != imageVersion || page != "saves") return;
                 var images = visible.Select((slot, i) => previews.Take(slot.Name, reads[i])).OfType<SceneImage>().ToArray();
                 if (images.Length == 0) return;
-                Window.ReplaceImages(images);
+                previewImages = images;
+                uploadPreviews = true;
                 thumbnails = images.ToImmutableDictionary(i => i.Key.Id, i => new Texture(i.Key.Id, i.Width, i.Height));
                 slots = slots.Select(s => s with
                     { Thumbnail = images.FirstOrDefault(image => image.Key.Id == s.Name)?.Key }).ToArray();
@@ -120,7 +125,7 @@ internal sealed partial class LidaraHost
         // restoring the same source frame in the same worker.
         ReleasePreviews();
         StopAudio();
-        generation = surface.BeginPlayback(display.Metrics, project: launch.Project.Path, dialogue: dialogue);
+        generation = surface.BeginPlayback(display.Metrics, Rate, project: launch.Project.Path, dialogue: dialogue);
         version = 1;
         playback.Restart();
         var result = await stream.ConfirmAsync(generation, version, Area, _ => Task.FromResult(runtime!.Snapshot), token);

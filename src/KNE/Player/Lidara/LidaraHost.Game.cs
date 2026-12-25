@@ -30,7 +30,7 @@ internal sealed partial class LidaraHost
         StopAudio();
         theme = theme with { Footer = [] };
         rollback.Clear();
-        generation = surface.BeginPlayback(display.Metrics, project: launch.Project.Path, dialogue: dialogue);
+        generation = surface.BeginPlayback(display.Metrics, Rate, project: launch.Project.Path, dialogue: dialogue);
         version = 1;
         var project = launch.Project;
         var snapshot = new RuntimeSnapshot(new(project.Title, project.Engine.Window.Width, project.Engine.Window.Height,
@@ -43,6 +43,25 @@ internal sealed partial class LidaraHost
         autoAdvance = false;
         playback.Restart();
         OpenPage(splash ? "loading" : "main_menu", "start");
+    }
+
+    private OutputFault? pendingLoss;
+    private bool minimized;
+
+    // A native upload may fail outside Present. Reject late reports from retired
+    // windows and defer replay until a complete, non-minimized frame is available.
+    internal void ReportLoss(KNE.Graphics.Output.SceneWindow sender, OutputFault fault)
+    {
+        if (closing || surface.Active != sender) return;
+        if (pendingLoss?.Loss != OutputLoss.Device) pendingLoss = fault;
+    }
+
+    private void CancelPointer()
+    {
+        pressed = false;
+        pressedButton = null;
+        dialogue?.AutomationRoot?.Input.CancelPress();
+        menu?.AutomationRoot?.Input.CancelPress();
     }
 
     private void Paint(bool force = false, bool metrics = false)
@@ -61,8 +80,66 @@ internal sealed partial class LidaraHost
         if (page != null)
             resources = resources with { Modal = menu.Build(page, items, theme, focused) };
         if (force) surface.Invalidate();
-        bool painted = metrics && surface.Resize(++resize, Window.Metrics(), theme, resources);
-        if (!painted) painted = surface.Paint(theme, resources);
+        bool painted;
+        int first = surface.Attempts.Count;
+        try
+        {
+            // A timer or expose can beat SDL's minimize/resize event. Never
+            // present into a zero extent or spend a recovery on that race.
+            var view = Window.Metrics();
+            metrics |= view != Window.View;
+            if (view.Width <= 0 || view.Height <= 0)
+            {
+                // The game timer and scene clock must share the same suspension.
+                minimized = true;
+                playback.Stop();
+                CancelPointer();
+                surface.Resize(++resize, default, theme, resources);
+                DetachAutomation();
+                pump!.Arm(null);
+                return;
+            }
+            if (minimized)
+            {
+                minimized = false;
+                metrics = true;
+                if (page == null) playback.Start();
+            }
+            if (uploadPreviews && pendingLoss == null)
+            {
+                var target = Window;
+                try { target.ReplaceImages(previewImages); }
+                catch (OutputFault error) { ReportLoss(target, error); }
+            }
+            if (pendingLoss is { } loss)
+            {
+                pendingLoss = null;
+                surface.Recover(loss, view, theme, resources,
+                    uploadPreviews ? () => Window.ReplaceImages(previewImages) : null);
+                painted = true;
+            }
+            else
+            {
+                painted = metrics && surface.Resize(++resize, view, theme, resources);
+                if (!painted) painted = surface.Paint(theme, resources);
+            }
+            uploadPreviews = false;
+        }
+        finally
+        {
+            for (int i = first; i < surface.Attempts.Count; i++)
+            {
+                var attempt = surface.Attempts[i];
+                Trace($"output-{attempt.Stage} {attempt.Api} {attempt.Error}");
+            }
+        }
+        if (first != surface.Attempts.Count && observed == Window)
+        {
+            // A repaired swapchain can retain the HWND and story revision.
+            // Renew the input lease even then, without resetting text or focus.
+            CancelPointer();
+            DetachAutomation();
+        }
         Observe();
         if (painted)
         {
@@ -87,9 +164,9 @@ internal sealed partial class LidaraHost
         return true;
     }
 
-    private void Input(WindowInput input)
+    internal void Input(WindowInput input)
     {
-        if (closing) return;
+        if (closing || surface.Active != observed) return;
         switch (input.Action)
         {
             case WindowAction.Close:
@@ -97,8 +174,7 @@ internal sealed partial class LidaraHost
                 return;
             case WindowAction.Blur:
             case WindowAction.Resize:
-                pressed = false;
-                pressedButton = null;
+                CancelPointer();
                 if (input.Action == WindowAction.Resize && (!busy || prompt != null)) Paint(force: true, metrics: true);
                 return;
             case WindowAction.Repaint:
@@ -199,7 +275,11 @@ internal sealed partial class LidaraHost
             }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             catch (Exception ex) { Fail(ex); }
-            finally { busy = false; }
+            finally
+            {
+                busy = false;
+                ApplyEditorChanges();
+            }
         }
     }
 
@@ -210,7 +290,7 @@ internal sealed partial class LidaraHost
             if (!inMenu)
             {
                 await RetireAsync();
-                generation = surface.BeginPlayback(display.Metrics, project: launch.Project.Path, dialogue: dialogue);
+                generation = surface.BeginPlayback(display.Metrics, Rate, project: launch.Project.Path, dialogue: dialogue);
                 version = 0;
                 playback.Restart();
                 autoAdvance = false;
@@ -226,6 +306,13 @@ internal sealed partial class LidaraHost
         if (update is not { } confirmed) return;
         if (command is SessionCommand.Choose choice) Trace($"selected-{choice.Option}");
         if (command is SessionCommand.Tick) Trace("timeout");
+        if (confirmed.State.Snapshot.Story is { Completed: true, EndAction: "restart" })
+        {
+            if (!admission.Features.HasFlag(GameFeature.Restart))
+                throw new PlayerShellException("Перезапуск не разрешён для этого проекта.");
+            await RestartAsync(token);
+            return;
+        }
         if (confirmed.State.ReturnToMenu)
         {
             await RetireAsync();
@@ -234,6 +321,36 @@ internal sealed partial class LidaraHost
         }
         if (before != null) rollback.Push(before);
         PresentStory(confirmed.State);
+    }
+
+    private async Task RestartAsync(CancellationToken token)
+    {
+        Trace("restarting");
+        pump!.Arm(null);
+        CancelPointer();
+        DetachAutomation();
+        ReleasePreviews();
+        await RetireAsync();
+        token.ThrowIfCancellationRequested();
+
+        // The reviewed project is immutable. A different script or plugin
+        // requires a fresh selection, never an implicit switch in this role.
+        var check = await Task.Run(() => PlayerCompatibility.Read(launch.Project, EngineLaunch.PluginsEnabled, token), token);
+        if (check.Game != admission || check.Plugins is not { Length: 0 })
+            throw new PlayerShellException("Проект изменился. Запустите его заново из редактора.");
+        menu.Dispose();
+        dialogue.Dispose();
+        menu = new(display.Metrics, theme.Font, language, () => Window.Presented);
+        dialogue = surface.CreateDialogue();
+        slots = [];
+        selected = null;
+        footer = null;
+        resources = SceneResources.Empty;
+        display.ClearTextCache();
+        InitializeServices();
+        await PrepareWorkerAsync(false, token);
+        await PublishMenuAsync(token);
+        Trace("restarted");
     }
 
     private async Task RetireAsync()
