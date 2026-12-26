@@ -356,7 +356,17 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
                         for (int i = 0; i < 500 && !System.IO.File.Exists(System.IO.Path.Combine(root, "resume")); i++)
                             System.Threading.Thread.Sleep(20);
                     }
-                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "--play-project") >= 0) Watch();
+                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "--play-project") >= 0)
+                    {
+                        Watch();
+                        if (Environment.GetEnvironmentVariable("KNE_TEST_INPUT") == "1")
+                        {
+                            // *.trace is reserved for the process lifetime probes.
+                            var path = System.IO.Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"), "input.csv");
+                            AppContext.SetData("KNE.ProbeInput", (Action<string>)(row =>
+                                System.IO.File.AppendAllText(path, row + Environment.NewLine)));
+                        }
+                    }
                 }
 
                 private static void Watch() =>

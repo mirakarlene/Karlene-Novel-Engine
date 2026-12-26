@@ -19,6 +19,7 @@ public sealed unsafe class WindowEvents : IDisposable
 {
     private readonly SDL_WindowID id;
     private GCHandle signal;
+    public static ulong NowNs => SDL_GetTicksNS();
 
     internal WindowEvents(SdlWindow window, Action wake)
     {
@@ -42,7 +43,11 @@ public sealed unsafe class WindowEvents : IDisposable
         return true;
     }
 
-    public bool Drain(Action<WindowInput> receive)
+    public bool Drain(Action<WindowInput> receive) => DrainTimed((input, _) => receive(input));
+
+    // Keep timing separate from WindowInput equality. A consumer may defer
+    // delivery until the native queue has been drained.
+    public bool DrainTimed(Action<WindowInput, ulong> receive)
     {
         ObjectDisposedException.ThrowIf(!signal.IsAllocated, this);
         // Bound native work even when resize or mouse motion floods the queue.
@@ -50,8 +55,9 @@ public sealed unsafe class WindowEvents : IDisposable
         {
             SDL_Event e;
             if (!SDL_PollEvent(&e)) return false;
-            if (e.Type == SDL_EVENT_QUIT) receive(new(WindowAction.Close));
-            else if (e.window.windowID == id && Translate(e) is { } input) receive(input);
+            if (e.Type == SDL_EVENT_QUIT) receive(new(WindowAction.Close), e.common.timestamp);
+            else if (e.window.windowID == id && Translate(e) is { } input)
+                receive(input, e.common.timestamp);
             if (!signal.IsAllocated) return false;
         }
         return true;

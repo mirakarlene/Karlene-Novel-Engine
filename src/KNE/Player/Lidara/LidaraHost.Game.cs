@@ -169,6 +169,13 @@ internal sealed partial class LidaraHost
 
     internal void Input(WindowInput input)
     {
+        ProcessInput(input);
+        if (inputTrace != null && !closing && input.Action is not (WindowAction.Move or WindowAction.Repaint))
+            TraceInput(input.Action.ToString());
+    }
+
+    private void ProcessInput(WindowInput input)
+    {
         if (closing || surface.Active != observed) return;
         switch (input.Action)
         {

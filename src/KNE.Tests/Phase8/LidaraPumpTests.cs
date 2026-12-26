@@ -145,13 +145,16 @@ public sealed class LidaraPumpTests
         window.Verify(default);
         var thread = Environment.CurrentManagedThreadId;
         var seen = new List<WindowInput>();
+        Action? nextPage = null;
         var close = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var pump = new WindowPump(window, input =>
         {
             Assert.Equal(thread, Environment.CurrentManagedThreadId);
             seen.Add(input);
+            if (input.Key == WindowKey.Home) nextPage!();
             if (input.Action == WindowAction.Close) close.TrySetResult();
         }, error => close.TrySetException(error));
+        nextPage = pump.BeginInputScope;
         window.Show();
         window.TextInput(true);
         var handle = window.NativeHandle;
@@ -162,6 +165,12 @@ public sealed class LidaraPumpTests
         // Keep the text pointer alive until SDL drains the event or shuts down.
         PushInput();
         await Task.Delay(100);
+        Assert.Contains(seen, i => i.Key == WindowKey.Home);
+        Assert.DoesNotContain(seen, i => i.Key is WindowKey.Backspace or WindowKey.Delete);
+        Assert.DoesNotContain(seen, i => i.Text == "X");
+        PushInput(fresh: true);
+        await Task.Delay(100);
+        Assert.DoesNotContain(seen, i => i.Key == WindowKey.Delete);
         Assert.True(Post(handle, 0x200, 0, (80 << 16) | 100));
         Assert.True(Post(handle, 0x201, 1, (80 << 16) | 100));
         Assert.True(Post(handle, 0x202, 0, (80 << 16) | 100));
@@ -178,7 +187,7 @@ public sealed class LidaraPumpTests
             string.Join(" ", seen.Select(i => $"{i.Action}/{i.X}/{i.Y}")));
     }
 
-    private static unsafe void PushInput()
+    private static unsafe void PushInput(bool fresh = false)
     {
         int count;
         var windows = SDL_GetWindows(&count);
@@ -187,6 +196,27 @@ public sealed class LidaraPumpTests
         SDL_free(windows);
         SDL_Event e = default;
         e.window.windowID = id;
+        e.type = (uint)SDL_EVENT_WINDOW_FOCUS_GAINED;
+        Assert.True(SDL_PushEvent(&e));
+        if (!fresh)
+        {
+            // Home replaces the document midway through one batch. The next
+            // edit belongs to the old document, but blur must still arrive.
+            e.type = (uint)SDL_EVENT_KEY_DOWN;
+            e.key.scancode = SDL_Scancode.SDL_SCANCODE_HOME;
+            Assert.True(SDL_PushEvent(&e));
+            e.key.scancode = SDL_Scancode.SDL_SCANCODE_BACKSPACE;
+            Assert.True(SDL_PushEvent(&e));
+            e.type = (uint)SDL_EVENT_TEXT_INPUT;
+            fixed (byte* text = "X\0"u8)
+            {
+                e.text.text = text;
+                Assert.True(SDL_PushEvent(&e));
+            }
+            e.type = (uint)SDL_EVENT_WINDOW_FOCUS_LOST;
+            Assert.True(SDL_PushEvent(&e));
+            return;
+        }
         e.type = (uint)SDL_EVENT_KEY_DOWN;
         e.key.scancode = SDL_Scancode.SDL_SCANCODE_RETURN;
         Assert.True(SDL_PushEvent(&e));
@@ -197,6 +227,9 @@ public sealed class LidaraPumpTests
             Assert.True(SDL_PushEvent(&e));
         }
         e.type = (uint)SDL_EVENT_WINDOW_FOCUS_LOST;
+        Assert.True(SDL_PushEvent(&e));
+        e.type = (uint)SDL_EVENT_KEY_DOWN;
+        e.key.scancode = SDL_Scancode.SDL_SCANCODE_DELETE;
         Assert.True(SDL_PushEvent(&e));
     }
 }

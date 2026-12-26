@@ -16,6 +16,13 @@ internal sealed partial class LidaraHost
     private Subclass? hook;
     private nint hooked;
     private long providerRevision;
+    // Test hook only. Never copy text, key codes or pointer coordinates
+    // into the startup log. Animation frames need no input trace.
+    private readonly Action<string>? inputTrace = AppContext.GetData("KNE.ProbeInput") as Action<string>;
+
+    private void TraceInput(string source) =>
+        inputTrace?.Invoke($"{clock.ElapsedMilliseconds},{source},{generation},{version},{pageRevision},{providerRevision}," +
+            $"{page ?? stream.Current?.Snapshot.Story.Kind},{document?.Input.Focused},{(page == null ? dialogue.Selection?.Caret : null)}");
 
     // SDL remains the sole source of native input. Only WM_GETOBJECT is
     // intercepted. Queued provider operations belong to the presented turn,
@@ -27,6 +34,10 @@ internal sealed partial class LidaraHost
         var current = (generation, version, pageRevision, page != null);
         if (current != published || document != root)
         {
+            // SDL input belongs to the same visible turn as the UIA provider.
+            // A press on a modal cannot release on the restored dialogue.
+            CancelPointer();
+            pump!.BeginInputScope();
             // Capture the immutable lease key only when replacing the provider.
             // Animation ticks still publish the current projection every time.
             var key = current;
@@ -43,10 +54,23 @@ internal sealed partial class LidaraHost
             // A replacement HWND can display the same story revision and node ids.
             // Never forward a queued invocation from the previous provider to it.
             long lease = ++providerRevision;
+            TraceInput("scope");
             automation = new(hooked, root, apply => dispatcher.BeginInvoke(new Action(() =>
             {
                 if (closing || lease != providerRevision || key != published || busy && prompt == null || !surface.CanInteract) return;
-                try { if (!Expire()) apply(); }
+                try
+                {
+                    if (Expire()) return;
+                    // A UIA value replacement must not be followed by an older
+                    // edit still waiting on the background SDL dispatcher.
+                    if (page == null && dialogue.Selection != null)
+                    {
+                        pump!.BeginInputScope();
+                        CancelPointer();
+                    }
+                    apply();
+                    if (!closing) TraceInput("uia");
+                }
                 catch (Exception ex) { Fail(ex); }
             })), () =>
             {

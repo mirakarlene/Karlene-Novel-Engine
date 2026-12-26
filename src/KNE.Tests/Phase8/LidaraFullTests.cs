@@ -25,6 +25,7 @@ public sealed partial class LidaraLaunchTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(55));
         var token = timeout.Token;
         var startInfo = Launch(copy, root, api);
+        startInfo.Environment["KNE_TEST_INPUT"] = "1";
         using var child = Process.Start(startInfo)!;
         string? journal = null;
         nint hwnd = 0;
@@ -64,9 +65,13 @@ public sealed partial class LidaraLaunchTests
             await Stage("timeout");
             await Stage("input");
             var field = (ValuePattern)Element("field").GetCurrentPattern(ValuePattern.Pattern);
+            Assert.Equal("", field.Current.Value);
             field.SetValue("Мира");
-            await Task.Delay(120, token);
-            Assert.Equal("Мира", field.Current.Value);
+            await ExpectValue("Мира");
+            Key(8, 14); // SDL backspace after the UIA edit, on the same field.
+            await ExpectValue("Мир");
+            field.SetValue("Мира");
+            await ExpectValue("Мира");
             await Invoke("submit");
             await Stage("dialogue", 2);
             Assert.Equal("5:2:Мира", Element("body").Current.Name);
@@ -127,6 +132,9 @@ public sealed partial class LidaraLaunchTests
             Click(640, 320);
             await Stage("menu", 2);
             var events = EngineDiagnostics.Read(journal).Trace;
+            Assert.Single(events, e => e.Detail.Contains("stage=page-history "));
+            Assert.Single(events, e => e.Detail.Contains("stage=selected-5 "));
+            Assert.Single(events, e => e.Detail.Contains("stage=timeout "));
             Assert.Single(events, e => e.Detail.Contains("stage=audio-started "));
             Assert.Single(events, e => e.Detail.Contains("stage=audio-ended "));
             Assert.Equal(2, events.Count(e => e.Detail.Contains("stage=saved ")));
@@ -157,6 +165,9 @@ public sealed partial class LidaraLaunchTests
             await Invoke("answer-1");
             await Stage("selected-1", 2);
             await Stage("input", 2);
+            var replay = EngineDiagnostics.Read(journal).Trace;
+            Assert.Equal(2, replay.Count(e => e.Detail.Contains("stage=selected-1 ")));
+            Assert.Equal(2, replay.Count(e => e.Detail.Contains("stage=input ")));
             Assert.Equal("", ((ValuePattern)Element("field").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
             await Invoke("footer-5");
             await Stage("page-pause", 5);
@@ -168,6 +179,9 @@ public sealed partial class LidaraLaunchTests
         finally
         {
             if (!child.HasExited) { child.Kill(true); await child.WaitForExitAsync(); }
+            string path = Path.Combine(root, "input.csv");
+            if (File.Exists(path))
+                foreach (string row in File.ReadLines(path)) output.WriteLine($"probe {api},{row}");
             // The watchdog may finish unloading the startup hook after the
             // main window closes, including on an assertion failure.
             for (int i = 0; i < 50; i++)
@@ -176,6 +190,17 @@ public sealed partial class LidaraLaunchTests
                 catch (UnauthorizedAccessException) { await Task.Delay(100); }
                 catch (IOException) { await Task.Delay(100); }
             }
+        }
+
+        // UIA posts a command to the STA. Observe its result before sending
+        // the next edit, without retrying the command or resetting the field.
+        async Task ExpectValue(string expected)
+        {
+            long start = Stopwatch.GetTimestamp();
+            var value = (ValuePattern)Element("field").GetCurrentPattern(ValuePattern.Pattern);
+            while (value.Current.Value != expected && Stopwatch.GetElapsedTime(start).TotalSeconds < 2)
+                await Task.Delay(20, token);
+            Assert.Equal(expected, value.Current.Value);
         }
 
         void Click(int x, int y)

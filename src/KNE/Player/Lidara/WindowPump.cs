@@ -21,13 +21,20 @@ internal sealed class WindowPump : IDisposable
     private readonly CompositorClock clock = new();
     private FrameTimer? precise;
     private bool triedPrecise;
-    private readonly List<WindowInput> batch = new(64);
+    private readonly List<(WindowInput Input, ulong Time)> batch = new(64);
+    private readonly Action<WindowInput, ulong> append;
     private int scheduled;
     private volatile bool closed;
+    private bool blurred;
+
+    private ulong inputSince;
+
+    internal void BeginInputScope() => inputSince = WindowEvents.NowNs;
 
     internal WindowPump(SceneWindow window, Action<WindowInput> receive, Action<Exception> fail)
     {
         this.receive = receive;
+        append = (input, time) => batch.Add((input, time));
         this.fail = fail;
         timer = new(DispatcherPriority.Background, dispatcher);
         timer.Tick += Tick;
@@ -48,12 +55,19 @@ internal sealed class WindowPump : IDisposable
         try
         {
             batch.Clear();
-            if (events.Drain(batch.Add)) Wake();
+            if (events.DrainTimed(append)) Wake();
             // The recipient may replace the window or close the whole display.
             // No native event pointer survives into that callback.
-            foreach (var input in batch)
+            foreach (var (input, time) in batch)
             {
                 if (closed) return;
+                // A previous callback in this same batch may have opened or
+                // dismissed a modal. Never replay its remaining keys on the game.
+                if (time < inputSince && input.Action is WindowAction.Key or WindowAction.Text or
+                    WindowAction.Move or WindowAction.Press or WindowAction.Release or WindowAction.Wheel) continue;
+                if (input.Action == WindowAction.Blur) blurred = true;
+                if (input.Action == WindowAction.Focus) blurred = false;
+                if (blurred && input.Action is WindowAction.Key or WindowAction.Text) continue;
                 receive(input);
             }
         }
