@@ -1,0 +1,20 @@
+vk wpf-1280-1 max=1 above=0/862730 previous=0
+vk wpf-1280-3 max=1 above=0/862730 previous=77700
+vk wpf-960-1 max=1 above=0/474390 previous=0
+vk wpf-960-3 max=1 above=0/474390 previous=41947
+ui vk api=Vulkan frames=20 intents=4 restored balanced
+gl wpf-1280-1 max=1 above=0/862730 previous=0
+gl wpf-1280-3 max=1 above=0/862730 previous=77700
+gl wpf-960-1 max=1 above=0/474390 previous=0
+gl wpf-960-3 max=1 above=0/474390 previous=41947
+ui gl api=OpenGL frames=20 intents=4 restored balanced
+auto wpf-1280-1 max=1 above=0/862730 previous=0
+auto wpf-1280-3 max=1 above=0/862730 previous=77700
+auto wpf-960-1 max=1 above=0/474390 previous=0
+auto wpf-960-3 max=1 above=0/474390 previous=41947
+ui auto api=Vulkan frames=20 intents=4 restored balanced
+reserve wpf-1280-1 max=1 above=0/862730 previous=0
+reserve wpf-1280-3 max=1 above=0/862730 previous=77700
+reserve wpf-960-1 max=1 above=0/474390 previous=0
+reserve wpf-960-3 max=1 above=0/474390 previous=41947
+ui reserve api=OpenGL frames=20 intents=4 restored balanced

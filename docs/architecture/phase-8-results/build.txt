@@ -1,0 +1,65 @@
+KNE 191e9592edb1af0fdf559267e7e43fd7c6cd69b0 / detached checkout / Release x64
+Windows 10.0.26340 / SDK 11.0.101 / runtime 11.0.1 / PowerShell 7.6.1
+AMD Ryzen 9 9900X / Ultimate Performance / NVIDIA GeForce RTX 5070 Ti 32.0.16.2147 / 3840x2160 120 Hz 144 DPI
+AMD Radeon(TM) Graphics 32.0.21045.35002 / no direct display tested
+Vulkan SDK 1.4.370.0 / SHA256 05B984F7279C82B5E4CEE9DB326ADE1F759230FA07A37F5F1F486F158F3A4102
+glslangValidator.exe AF208FD936CA65D8E1F3CF1B31369D9C64AC72F0845CDF7D37A7161D2E4A46BE
+spirv-val.exe 679C018A2FD4588D6F975BF0F64A85EAEDB6BDCC89836E2F06EF6A80C175577A
+VkLayer_khronos_validation.dll 446C8B86E1D6D37269CF52590143A25678CF852D4A5CB1D00AD3691742B00BCD
+VkLayer_khronos_validation.json A774BD5A5747BD9EBE2D531EAE5B426AC6608459AB59E62BCC2B2747684AF8FC
+Scene.frag.spv 9D4C61D0961804B77609BDD379318191C419542D0BACA62F9999FA8155D6278B
+Scene.vert.spv B7211D513A6B0E46891EBEE0556D4BC015DCA723069CA30554E6918FAEDF3993
+regular-build
+    Предупреждений: 101
+    Ошибок: 0
+Прошло времени 00:00:22.92
+play-build
+    Предупреждений: 74
+    Ошибок: 0
+Прошло времени 00:00:05.39
+export-build
+    Предупреждений: 48
+    Ошибок: 0
+Прошло времени 00:00:07.01
+retest-build
+    Предупреждений: 74
+    Ошибок: 0
+Прошло времени 00:00:05.00
+restore-build
+    Предупреждений: 100
+    Ошибок: 0
+Прошло времени 00:00:11.89
+export-repeat-build
+    Предупреждений: 48
+    Ошибок: 0
+Прошло времени 00:00:07.47
+final-build
+    Предупреждений: 100
+    Ошибок: 0
+Прошло времени 00:00:05.78
+map
+Cycle checks passed.
+Dependency snapshot matches the baseline.
+api-2
+Original types: 474, forwarded: 88. API rows: 4758 direct, 331 inherited, 4 overrides.
+api-3
+Original types: 510, forwarded: 38. API rows: 5987 direct, 0 inherited, 0 overrides.
+api-4
+Original types: 546, forwarded: 0. API rows: 7127 direct, 0 inherited, 0 overrides.
+wpf
+1280: 26 checkpoints, 6 negative checks passed
+640: 26 checkpoints, 6 negative checks passed
+1280: 5 inspection checkpoints passed
+640: 5 inspection checkpoints passed
+mit
+Window: 144 DPI, two actions, text committed.
+10000 items, 10 realized, Sample 01234, search focused
+120 items, 10 realized, Sample 00012, search focused
+20000 items, 10 realized, Sample 01234, search focused
+10000 items, 7 realized, Sample 01234, search focused
+120 items, 7 realized, Sample 00012, search focused
+20000 items, 7 realized, Sample 01234, search focused
+Controls: both sizes, themes and modal focus at 144 DPI.
+Controls UIA: scroll, select, filter, toggle, password, confirm and timer verified.
+Lidara.UI.Skia: 4 surfaces, geometry and pixels verified
+Lidara.UI.Core: frame 1, reorder, idle, document replaced, disposed

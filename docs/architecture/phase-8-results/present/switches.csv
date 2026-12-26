@@ -1,0 +1,7 @@
+"run","eventIndex","elapsedMs","before","after","present","ready","latency","display","dropped"
+"plain","768","13022.1841","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","3.1235","2.9017","42.5807","43.0707","0"
+"plain","3292","55110.1148","1/0 Hardware Composed: Independent Flip","0/1 Hardware Composed: Independent Flip","21.9433","0.9208","47.0397","60.1523","0"
+"capture","2605","43438.0372","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","8.8787","0.801","42.6036","48.4149","0"
+"second","124","2067.6188","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","16.619","0.7443","44.7593","60.0635","0"
+"dialogue","46","774.0144","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","9.9965","0.877","40.1592","49.0263","0"
+"repeat","584","9739.4708","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","12.5632","0.9081","52.3891","63.5315","0"

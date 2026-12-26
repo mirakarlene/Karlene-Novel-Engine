@@ -1,0 +1,2 @@
+editor Vulkan frames=16 balanced
+editor OpenGL frames=16 balanced

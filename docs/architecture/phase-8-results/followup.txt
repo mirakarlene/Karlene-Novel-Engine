@@ -1,0 +1,12 @@
+trace1 KNE.Tests.Phase8.LidaraLaunchTests.Full(api: "vulkan", width: 1280, height: 720)
+Assert.Equal() Failure: Strings differ
+              ↓ (pos 3)
+Expected: "Мира"
+Actual:   "Мир"
+trace2 KNE.Tests.Phase8.LidaraLaunchTests.Full(api: "opengl", width: 960, height: 540)
+Assert.Equal() Failure: Strings differ
+Expected: ""
+Actual:   "и"
+           ↑ (pos 0)
+trace3 KNE.Tests.Phase8.LidaraLaunchTests.Full(api: "opengl", width: 960, height: 540)
+System.InvalidOperationException : choice: Final journal found 0/1 events api=OpenGL stage=menu ms=704 / api=OpenGL stage=shown ms=708 / api=OpenGL stage=ready ms=718 /  / start · Compatibility A / api=OpenGL stage=dialogue ms=1073 / api=OpenGL stage=page-history ms=1257 / api=OpenGL stage=resume ms=1428 / api=OpenGL stage=page-history ms=1471
