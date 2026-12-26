@@ -289,14 +289,17 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
         }
     }
 
-    private static async Task<Process?> ObserveWindowAsync(nint hwnd, int pid, string root, CancellationToken token)
+    private static async Task<Process?> ObserveWindowAsync(nint hwnd, int pid, string root, CancellationToken token,
+        bool dialogue = false)
     {
         if (Environment.GetEnvironmentVariable("KNE_PLAYTEST_OBSERVER") is not { Length: > 0 } path) return null;
-        var observer = Process.Start(new ProcessStartInfo(path)
+        var info = new ProcessStartInfo(path)
         {
             ArgumentList = { hwnd.ToString(), pid.ToString(), root },
             UseShellExecute = false, CreateNoWindow = true
-        })!;
+        };
+        if (dialogue) info.ArgumentList.Add("--dialogue");
+        var observer = Process.Start(info)!;
         while (!File.Exists(Path.Combine(root, "observer.ready")))
         {
             Assert.False(observer.HasExited);

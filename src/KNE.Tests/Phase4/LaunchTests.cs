@@ -427,7 +427,8 @@ public sealed class LaunchTests
         // change loaded WPF assemblies. Build a dependency-free observer instead.
         var framework = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Linq.dll"
-                or "WindowsBase.dll" or "PresentationCore.dll" or "PresentationFramework.dll" or "System.ObjectModel.dll");
+                or "WindowsBase.dll" or "PresentationCore.dll" or "PresentationFramework.dll" or "System.ObjectModel.dll"
+                or "System.Diagnostics.Tracing.dll" or "System.Runtime.InteropServices.dll");
         var result = CSharpCompilation.Create("LaunchHook",
             [CSharpSyntaxTree.ParseText(ShellTrace.Read("StartupHook.cs.txt")), CSharpSyntaxTree.ParseText(observer)],
             framework.Select(p => MetadataReference.CreateFromFile(p)),
