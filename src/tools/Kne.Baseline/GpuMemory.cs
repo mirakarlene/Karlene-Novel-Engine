@@ -24,29 +24,39 @@ internal static class GpuMemory
     static Dictionary<int, long> ByProcess(string path)
     {
         var result = new Dictionary<int, long>();
-        if (PdhOpenQueryW(0, 0, out var query) != 0) return result;
+        ReadInstances(path, (instance,value) =>
+        {
+            if (instance.Split('_') is ["pid", var number, ..] && int.TryParse(number, out int pid))
+                result[pid] = result.GetValueOrDefault(pid) + value;
+        });
+        return result;
+    }
+
+    // Keep the full PDH instance name for multi-adapter investigations.
+    // A counter unavailable for this process must remain absent.
+    internal static void ReadInstances(string path, Action<string,long> accept)
+    {
+        if (PdhOpenQueryW(0, 0, out var query) != 0) return;
         try
         {
             if (PdhAddEnglishCounterW(query, path, 0, out var counter) != 0 ||
-                PdhCollectQueryData(query) != 0) return result;
+                PdhCollectQueryData(query) != 0) return;
             uint bytes = 0;
             const uint large = 0x400;
             PdhGetFormattedCounterArrayW(counter, large, ref bytes, out _, 0);
-            if (bytes == 0) return result;
+            if (bytes == 0) return;
             nint data = Marshal.AllocHGlobal(checked((int)bytes));
             try
             {
-                if (PdhGetFormattedCounterArrayW(counter, large, ref bytes, out var count, data) != 0) return result;
+                if (PdhGetFormattedCounterArrayW(counter, large, ref bytes, out var count, data) != 0) return;
                 for (int i = 0; i < count; i++)
                 {
                     var item = Marshal.PtrToStructure<Item>(data + i * Marshal.SizeOf<Item>());
-                    if (item.Status > 1 || Marshal.PtrToStringUni(item.Name)?.Split('_') is not ["pid", var number, ..] ||
-                        !int.TryParse(number, out int pid)) continue;
-                    result[pid] = result.GetValueOrDefault(pid) + item.Value;
+                    if (item.Status <= 1 && Marshal.PtrToStringUni(item.Name) is { } name)
+                        accept(name, item.Value);
                 }
             }
             finally { Marshal.FreeHGlobal(data); }
-            return result;
         }
         finally { PdhCloseQuery(query); }
     }

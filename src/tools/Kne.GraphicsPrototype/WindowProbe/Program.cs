@@ -28,6 +28,7 @@ internal static unsafe class Program
         if (args is ["resources", ..]) return SceneProbe.Resources(args);
         if (args is ["cost", ..]) return SceneProbe.Cost(args);
         if (args is ["devices", ..]) return DeviceProbe.Run(args);
+        if (args is ["chain-memory", ..]) return SceneProbe.ChainMemory(args);
         if (args is ["compare-live",var liveRoot]) return SceneProbe.CompareLive(liveRoot);
         if (args is ["ui-session" or "live" or "budget" or "replay-budget", ..]) return SceneProbe.Live(args);
         if (args is ["sessions", ..]) return SceneProbe.Sessions(args);

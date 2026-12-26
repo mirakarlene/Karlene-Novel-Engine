@@ -49,6 +49,12 @@ internal static unsafe partial class SceneProbe
         int reads = 0, sessions = 0, cycles = 0, displays = 0;
         bool lifetime = Environment.GetEnvironmentVariable("KNE_DEVICE_LIFETIME") == "1"
             && scenario is "fresh" or "reopen" or "restart" or "surfaces";
+        bool memory = lifetime && Environment.GetEnvironmentVariable("KNE_ADAPTER_MEMORY") == "1";
+        void SampleAdapters(int cycle, string phase)
+        {
+            if (memory) AdapterMemory.Record(folder, phase, cycle, log.Created.GetValueOrDefault("chain"));
+        }
+        SampleAdapters(0, "before");
         var costs = new List<string> { "cycle,openTicks,playTicks" };
         void Census(int cycle, string phase)
         {
@@ -56,6 +62,7 @@ internal static unsafe partial class SceneProbe
             // fixed boundaries, outside opening and the two publications.
             if (!lifetime || cycle is not (1 or 5 or 30 or 60 or 90)) return;
             SampleHost(folder, $"{phase}-{cycle}");
+            SampleAdapters(cycle, phase);
             Console.WriteLine($"snapshot={cycle} phase={phase}" + HandleSample.Read());
         }
         int threadsBefore = process.Threads.Count;
@@ -263,6 +270,7 @@ internal static unsafe partial class SceneProbe
         catch (OutputUnavailable) { status = 2; }
         catch (Exception ex) { Console.Error.WriteLine(ex); status = 1; }
         finally { video.Dispose(); }
+        if (memory && status == 0) AdapterMemory.AfterClose(folder, cycles, log.Created["chain"]);
         process.Refresh();
         var report = new { mode, scenario, sessions, reads, displays, attempts, results, cycles,
             log.Created, log.Released, log.Lifetimes, log.Balanced, faults = faults.Count, threadsBefore, threadsAfter = process.Threads.Count };
