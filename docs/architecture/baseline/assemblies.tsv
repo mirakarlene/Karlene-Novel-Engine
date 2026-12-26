@@ -24,7 +24,7 @@ Editor+Player+Tests	Microsoft.CodeAnalysis.CSharp	5.9.0.0
 Editor+Player	Microsoft.Extensions.DependencyInjection	11.0.0.0
 Editor+Player	Microsoft.Extensions.DependencyInjection.Abstractions	11.0.0.0
 Editor+Player	Microsoft.VisualBasic.Core	16.0.0.0
-Editor+Player	Microsoft.Win32.Primitives	11.0.0.0
+Editor+Player+Tests	Microsoft.Win32.Primitives	11.0.0.0
 Editor+Player	MigraDoc.DocumentObjectModel	6.2.4.0
 Editor+Player	MigraDoc.Rendering-wpf	6.2.4.0
 Editor+Player+Tests	NAudio.Core	3.3.0.0

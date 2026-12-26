@@ -916,6 +916,7 @@ Tests	EngineDiagnosticsTests.cs	PresentationFramework
 Tests	EngineDiagnosticsTests.cs	System.Collections
 Tests	EngineDiagnosticsTests.cs	System.Diagnostics.Process
 Tests	EngineDiagnosticsTests.cs	System.Runtime
+Tests	EngineDiagnosticsTests.cs	System.Text.Json
 Tests	EngineDiagnosticsTests.cs	WindowsBase
 Tests	EngineDiagnosticsTests.cs	xunit.assert
 Tests	EngineDiagnosticsTests.cs	xunit.core
@@ -1847,6 +1848,11 @@ Tests	Phase6/UiSessionTransport.cs	xunit.core
 Tests	Phase8/FullRouteTests.cs	System.Runtime
 Tests	Phase8/FullRouteTests.cs	xunit.assert
 Tests	Phase8/FullRouteTests.cs	xunit.core
+Tests	Phase8/PlayerJournalProbe.cs	Microsoft.Win32.Primitives
+Tests	Phase8/PlayerJournalProbe.cs	System.Diagnostics.Process
+Tests	Phase8/PlayerJournalProbe.cs	System.Linq
+Tests	Phase8/PlayerJournalProbe.cs	System.Runtime
+Tests	Phase8/PlayerJournalProbe.cs	System.Text.Json
 Tests	Phase8/PlayerReferenceTests.cs	PresentationCore
 Tests	Phase8/PlayerReferenceTests.cs	PresentationFramework
 Tests	Phase8/PlayerReferenceTests.cs	System.Linq
