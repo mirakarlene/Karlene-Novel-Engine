@@ -124,15 +124,20 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         if (scene) KNE.Graphics.Backends.OutputLog.Write?.Invoke($"limits images={caps.MinImageCount}..{caps.MaxImageCount} extent={caps.MinImageExtent.Width}x{caps.MinImageExtent.Height}..{caps.MaxImageExtent.Width}x{caps.MaxImageExtent.Height} usage={usage}");
         uint n;
         presentMode = PresentModeKHR.FifoKhr;
-        if (!request.VSync)
+        // Only the isolated player probe opts into MAILBOX. Recheck each
+        // replacement surface and reject an unsupported run instead of
+        // silently reporting FIFO samples as MAILBOX.
+        bool mailbox = request.VSync && AppContext.TryGetSwitch("KNE.ProbeMailbox", out var enabled) && enabled;
+        if (!request.VSync || mailbox)
         {
             Check(wsi.GetPhysicalDeviceSurfacePresentModes(physical, surface, &n, null), "present mode count");
             var modes = new PresentModeKHR[n];
             fixed (PresentModeKHR* ptr = modes)
                 Check(wsi.GetPhysicalDeviceSurfacePresentModes(physical, surface, &n, ptr), "present modes");
-            if (!modes.Contains(PresentModeKHR.ImmediateKhr))
-                throw new NotSupportedException("Immediate presentation is unavailable on this surface");
-            presentMode = PresentModeKHR.ImmediateKhr;
+            presentMode = mailbox ? PresentModeKHR.MailboxKhr : PresentModeKHR.ImmediateKhr;
+            if (Array.IndexOf(modes, presentMode, 0, (int)n) < 0)
+                throw new NotSupportedException(mailbox ? "MAILBOX presentation is unavailable on this surface" :
+                    "Immediate presentation is unavailable on this surface");
         }
         Check(wsi.GetPhysicalDeviceSurfaceFormats(physical, surface, &n, null), "format count");
         var formats = new SurfaceFormatKHR[n];
@@ -207,7 +212,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         images = new Image[n];
         fixed (Image* p = images) Check(swap.GetSwapchainImages(device, chain, &n, p), "images");
         Info = new(OutputMode.Vulkan, driver.Adapter, (int)extent.Width, (int)extent.Height, format.Format.ToString(),
-            (int)n, 0, request.VSync ? "FIFO" : "Immediate", Intermediate ? "BGRA8" : "none", scene ? slots.Length : 0);
+            (int)n, 0, mailbox ? "MAILBOX" : request.VSync ? "FIFO" : "Immediate", Intermediate ? "BGRA8" : "none", scene ? slots.Length : 0);
+        if (AppContext.GetData("KNE.ProbeChain") is Action<string, int> observe)
+            observe(Info.Sync, (int)n);
         KNE.Graphics.Backends.OutputLog.Write?.Invoke($"swap={extent.Width}x{extent.Height} format={format.Format} color={format.ColorSpace} {Info.Sync} images={n} capacity={capacity.Width}x{capacity.Height}");
     }
 

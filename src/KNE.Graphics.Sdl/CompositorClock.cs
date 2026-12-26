@@ -25,10 +25,15 @@ public sealed partial class CompositorClock
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial int DwmGetCompositionTimingInfo(nint window, ref Timing info);
 
-    private bool available = OperatingSystem.IsWindows();
+    // The test host can bypass phase alignment for one player process.
+    // Timeout arbitration and the actual wait stay identical in both runs.
+    private bool available = OperatingSystem.IsWindows() &&
+        !(AppContext.TryGetSwitch("KNE.ProbeOwnDeadline", out bool own) && own);
     private readonly AnimationPacer pacer = new();
     private long nextSample;
     private DisplayCadence clock;
+    private readonly Action<long, long, long, long, long>? observe =
+        AppContext.GetData("KNE.ProbePhase") as Action<long, long, long, long, long>;
     internal int Samples { get; private set; }
     internal long Period => clock.Period;
     internal DisplayCadence Cadence => clock;
@@ -43,7 +48,12 @@ public sealed partial class CompositorClock
         if (animation is not { } frame || timeout <= frame) return timeout;
         if (frame <= TimeSpan.Zero) return frame;
         long now = Stopwatch.GetElapsedTime(0).Ticks;
-        var aligned = TimeSpan.FromTicks(Align(checked(now + frame.Ticks), now) - now);
+        long deadline = checked(now + frame.Ticks);
+        long target = Align(deadline, now);
+        // Optional isolated trace. Record the actual sample used by the
+        // pacer, which can differ from a fresh DWM query after Present.
+        observe?.Invoke(now, deadline, clock.Blank, clock.Period, target);
+        var aligned = TimeSpan.FromTicks(target - now);
         return timeout < aligned ? timeout : aligned;
     }
 

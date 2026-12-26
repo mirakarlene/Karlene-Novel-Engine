@@ -276,9 +276,10 @@ internal sealed partial class LidaraHost : IPlayerHost
     }
 
     private bool clearRequested, reloadRequested;
-    // The animation wakeup uses a millisecond dispatcher. An unlimited
-    // policy removes the 60 Hz cap but still yields between samples.
-    private int Rate => launch.Project.Engine.Performance.Graphics.MaxFps switch { 0 => 1000, var fps => fps };
+    // The startup hook exercises the scheduler without modifying a single
+    // byte of the approved fixture. Normal launches use project settings.
+    private int Rate => AppContext.GetData("KNE.ProbeRate") is int probe and (30 or 60 or 144)
+        ? probe : launch.Project.Engine.Performance.Graphics.MaxFps switch { 0 => 1000, var fps => fps };
 
     public void ReloadPerformanceSettings()
     {
