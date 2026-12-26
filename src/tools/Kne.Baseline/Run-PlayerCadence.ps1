@@ -3,8 +3,9 @@
 # Use a dedicated interactive Windows PowerShell process and an idle desktop.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output, [Parameter(Mandatory)][string]$PresentMon,
-    [switch]$PhaseOnly, [switch]$ReversePhase, [switch]$HoldSample)
+    [switch]$PhaseOnly, [switch]$ReversePhase, [switch]$HoldSample, [switch]$SwitchStudy)
 $ErrorActionPreference = 'Stop'
+if ($SwitchStudy -and $PhaseOnly) { throw 'SwitchStudy and PhaseOnly are separate experiments' }
 if (($ReversePhase -or $HoldSample) -and !$PhaseOnly) { throw 'ReversePhase and HoldSample require PhaseOnly' }
 if ($env:DOTNET_STARTUP_HOOKS -or $env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE -or
     $env:SDL_VIDEO_DRIVER -or $env:SDL_VULKAN_LIBRARY -or (Get-Process KNE -ErrorAction SilentlyContinue)) {
@@ -30,6 +31,30 @@ $env:KNE_PRESENTMON = $pm
 $env:KNE_WAKE_PROFILE = 'baseline'
 $env:KNE_PHASE_TRACE = if ($PhaseOnly) { '1' }
 $env:KNE_HOLD_SAMPLE = if ($HoldSample) { '1' }
+$env:KNE_TRACK_SWITCH = $null
+$env:KNE_COVER_PLAYER = $null
+if ($SwitchStudy) {
+    # ABBA order within each condition. The popup lives in the test host,
+    # and only Focus and its silent repeat activate it over the player.
+    $env:KNE_TRACK_SWITCH = '1'
+    $env:KNE_PHASE_TRACE = '1'
+    $env:KNE_CADENCE_FPS = '60'
+    $env:KNE_MOTION_SECONDS = '16'
+    foreach ($condition in 'Passive','Cover','Focus','Silent') {
+        $env:KNE_COVER_PLAYER = switch ($condition) { 'Cover' { '1' } 'Focus' { 'focus' } 'Silent' { 'silent' } }
+        foreach ($sample in 'dwm1','own1','own2','dwm2') {
+            $clock = $sample.Substring(0,3)
+            $env:KNE_CADENCE = "FIFO-$clock"
+            $name = if ($condition -eq 'Passive') { $sample } else { "$clock$condition$($sample[3])" }
+            $env:KNE_MOTION = "$dir/$name"
+            Write-Output "Running $name"
+            dotnet test $tests -c Release @settings --no-build --filter FullyQualifiedName~LidaraLaunchTests.LiveVulkanMotion
+            if ($LASTEXITCODE) { throw "Player switch test failed for $name" }
+        }
+    }
+    & "$PSScriptRoot/Measure-PlayerSwitches.ps1" -Source $dir -Output "$dir/report" -Archive
+    return
+}
 foreach ($block in '60a','30a','144a','60b') {
     if ($PhaseOnly -and $block -ne '60a') { continue }
     $order = 'FIFO-dwm','FIFO-own','MAILBOX-own','MAILBOX-dwm'
