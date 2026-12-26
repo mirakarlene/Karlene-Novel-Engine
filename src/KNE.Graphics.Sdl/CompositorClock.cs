@@ -34,6 +34,7 @@ public sealed partial class CompositorClock
     private DisplayCadence clock;
     private readonly Action<long, long, long, long, long>? observe =
         AppContext.GetData("KNE.ProbePhase") as Action<long, long, long, long, long>;
+    private readonly bool holdSample = AppContext.TryGetSwitch("KNE.ProbeHoldSample", out bool hold) && hold;
     internal int Samples { get; private set; }
     internal long Period => clock.Period;
     internal DisplayCadence Cadence => clock;
@@ -59,10 +60,18 @@ public sealed partial class CompositorClock
 
     internal long Align(long deadline, long now)
     {
-        if (!available || deadline <= now) return deadline;
+        if (deadline <= now) return deadline;
+        // If a previously working source disappears permanently, use
+        // the same decay as for a failed query. With no samples (own
+        // deadlines) bypass the pacer entirely.
+        if (!available) return Samples == 0 ? deadline : pacer.Wake(default, deadline, now);
         if (now >= nextSample)
         {
-            nextSample = now + (DiagnosticPhase == null ? TimeSpan.TicksPerSecond/4 : 0);
+            // In the isolated recovery test keep a real DWM sample for
+            // one second, beyond its 500 ms validity. No synthetic clock,
+            // extra waits or changes to the monitor are required.
+            long interval = holdSample && observe != null ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerSecond/4;
+            nextSample = now + (DiagnosticPhase == null ? interval : 0);
             Timing data = new() { Size = 292 };
             try
             {
