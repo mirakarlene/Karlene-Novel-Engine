@@ -15,6 +15,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <None Include="../../../../docs/architecture/phase-8-cadence/phase/raw.zip" Link="inputs/cadence.zip" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/architecture/phase-8-relock/control/raw.zip" Link="inputs/period-outlier.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Phase3/Baseline/A.json;../../../KNE.Tests/Phase3/Baseline/B.json" Link="inputs/worker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../KNE.Tests/Phase4/Baseline/A.json;../../../KNE.Tests/Phase4/Baseline/B.json;../../../KNE.Tests/Phase4/Baseline/timer.json" Link="inputs/wpf/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/architecture/phase-5/references/**/*.json" Link="inputs/references/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
