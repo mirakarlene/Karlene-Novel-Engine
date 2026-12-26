@@ -307,6 +307,7 @@ public sealed class ExportTests
             async Task Wait(string expected)
             {
                 var clock = Stopwatch.StartNew();
+                string? journal = null;
                 while (clock.Elapsed.TotalSeconds < 25 && !child.HasExited)
                 {
                     await Task.Delay(60);
@@ -314,6 +315,7 @@ public sealed class ExportTests
                     if (child.MainWindowHandle == 0 || !Directory.Exists(directory)) continue;
                     var path = Directory.GetFiles(directory, $"engine-{child.Id}-*.json").SingleOrDefault();
                     if (path == null) continue;
+                    journal = path;
                     try
                     {
                         // Allow the watchdog to replace the journal atomically between frames.
@@ -324,7 +326,10 @@ public sealed class ExportTests
                     if (last.Failure != null) break;
                     if (last.Trace.Any(e => e.Operation == expected || e.Detail.Contains(expected))) return;
                 }
-                throw new TimeoutException(expected);
+                var detail = last?.Failure == null
+                    ? await PlayerJournalProbe.OnTimeout(child, journal, expected)
+                    : last.Failure.ToString();
+                throw new TimeoutException(expected + " " + detail);
             }
         }
     }

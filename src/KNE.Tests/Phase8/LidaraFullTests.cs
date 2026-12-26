@@ -247,8 +247,13 @@ public sealed partial class LidaraLaunchTests
                     return;
                 }
                 if (child.HasExited || state.Failure != null || Stopwatch.GetElapsedTime(start).TotalSeconds > 10)
-                    throw new InvalidOperationException(name + ": " + state.Failure + " " +
+                {
+                    var detail = state.Failure == null
+                        ? await PlayerJournalProbe.OnTimeout(child, journal, $"stage={name} ", count)
+                        : state.Failure.ToString();
+                    throw new InvalidOperationException(name + ": " + detail + " " +
                         string.Join(" / ",state.Trace.TakeLast(9).Select(e => e.Detail)));
+                }
             }
         }
     }
