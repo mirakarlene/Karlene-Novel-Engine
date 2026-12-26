@@ -96,7 +96,11 @@ internal sealed class EngineDiagnostics
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(temporary, contents, new UTF8Encoding(false));
-            File.Move(temporary, path, true);
+            // An open reader can block Move(overwrite: true) on Windows even
+            // with delete sharing. Replace keeps that reader on its snapshot
+            // and publishes the new file without waiting for another event.
+            if (File.Exists(path)) File.Replace(temporary, path, null);
+            else File.Move(temporary, path);
             PersistenceError = null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -108,8 +112,11 @@ internal sealed class EngineDiagnostics
 
     internal static EngineJournal Read(string path)
     {
-        if (new FileInfo(path).Length > 4_000_000) throw new InvalidDataException("Журнал движка больше 4 МБ.");
-        var data = JsonSerializer.Deserialize<EngineJournal>(File.ReadAllText(path)) ?? throw new InvalidDataException("Пустой журнал движка.");
+        // Check the length and read the same generation, even during a publish.
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length > 4_000_000) throw new InvalidDataException("Журнал движка больше 4 МБ.");
+        using var reader = new StreamReader(stream);
+        var data = JsonSerializer.Deserialize<EngineJournal>(reader.ReadToEnd()) ?? throw new InvalidDataException("Пустой журнал движка.");
         if (data.Trace is null || data.Trace.Length > 200 || data.Project is null) throw new InvalidDataException("Некорректный журнал движка.");
         return data;
     }

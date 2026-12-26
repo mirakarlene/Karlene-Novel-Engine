@@ -15,6 +15,27 @@ namespace KNE.Tests;
 public sealed class EngineDiagnosticsTests
 {
     [Fact]
+    public void OpenReadersKeepTheirSnapshotsAndCannotHideTheLastEventOrCleanExit()
+    {
+        using var fixture = new TempProject();
+        var path = Path.Combine(fixture.Root, "session.json");
+        var trace = new EngineDiagnostics(path, 123, 456, false);
+        using var first = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        trace.Record("dialogue", "ready");
+        Assert.Null(trace.PersistenceError);
+        Assert.Equal("dialogue", EngineDiagnostics.Read(path).Trace[^1].Operation);
+        using var second = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        trace.Complete();
+        Assert.Null(trace.PersistenceError);
+        var final = EngineDiagnostics.Read(path);
+        Assert.True(final.CleanExit);
+        Assert.Equal(trace.Snapshot.Trace, final.Trace);
+        Assert.Single(System.Text.Json.JsonSerializer.Deserialize<EngineJournal>(first)!.Trace);
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<EngineJournal>(second)!.CleanExit);
+        Assert.False(File.Exists(path + ".tmp"));
+    }
+
+    [Fact]
     public void Trace_IsBoundedAndDurable_AndReportIncludesCauseStateOsProjectAndRecentOperations()
     {
         using var fixture = new TempProject();
