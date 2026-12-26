@@ -3,8 +3,9 @@
 # Use a dedicated interactive Windows PowerShell process and an idle desktop.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output, [Parameter(Mandatory)][string]$PresentMon,
-    [switch]$PhaseOnly)
+    [switch]$PhaseOnly, [switch]$ReversePhase, [switch]$HoldSample)
 $ErrorActionPreference = 'Stop'
+if (($ReversePhase -or $HoldSample) -and !$PhaseOnly) { throw 'ReversePhase and HoldSample require PhaseOnly' }
 if ($env:DOTNET_STARTUP_HOOKS -or $env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE -or
     $env:SDL_VIDEO_DRIVER -or $env:SDL_VULKAN_LIBRARY -or (Get-Process KNE -ErrorAction SilentlyContinue)) {
     throw 'Use an idle desktop with default drivers'
@@ -28,10 +29,11 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 $env:KNE_PRESENTMON = $pm
 $env:KNE_WAKE_PROFILE = 'baseline'
 $env:KNE_PHASE_TRACE = if ($PhaseOnly) { '1' }
+$env:KNE_HOLD_SAMPLE = if ($HoldSample) { '1' }
 foreach ($block in '60a','30a','144a','60b') {
     if ($PhaseOnly -and $block -ne '60a') { continue }
     $order = 'FIFO-dwm','FIFO-own','MAILBOX-own','MAILBOX-dwm'
-    if ($block -in '30a','60b') { [array]::Reverse($order) }
+    if ($ReversePhase -or $block -in '30a','60b') { [array]::Reverse($order) }
     $env:KNE_CADENCE_FPS = $block.TrimEnd([char[]]'ab')
     $env:KNE_MOTION_SECONDS = if ($block.StartsWith('60')) { '16' } else { '10' }
     foreach ($mode in $order) {

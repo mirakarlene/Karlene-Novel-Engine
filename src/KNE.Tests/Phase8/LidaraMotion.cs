@@ -78,6 +78,7 @@ public sealed partial class LidaraLaunchTests
                         chain = name + "," + images));
                     if (Environment.GetEnvironmentVariable("KNE_PHASE_TRACE") == "1")
                     {
+                        AppContext.SetSwitch("KNE.ProbeHoldSample", Environment.GetEnvironmentVariable("KNE_HOLD_SAMPLE") == "1");
                         phases = new long[16384,5];
                         AppContext.SetData("KNE.ProbePhase", (Action<long,long,long,long,long>)RecordPhase);
                     }
@@ -317,8 +318,9 @@ public sealed partial class LidaraLaunchTests
                 if (Environment.GetEnvironmentVariable("KNE_PHASE_TRACE") == "1")
                     File.Copy(Path.Combine(root, "phase.csv"), Path.Combine(dir, "phase.csv"));
                 File.WriteAllLines(Path.Combine(dir,"cadence.csv"),
-                    ["mode,images,clock,fps,cpuTicks,vrrStart,vrrMiddle,vrrEnd",
-                     $"{actual},{cadence.Split('-')[1]},{fps},{cpu.Ticks},{firstStatus},{middleStatus},{lastStatus}"]);
+                    ["mode,images,clock,fps,cpuTicks,vrrStart,vrrMiddle,vrrEnd,holdSample",
+                     $"{actual},{cadence.Split('-')[1]},{fps},{cpu.Ticks},{firstStatus},{middleStatus},{lastStatus}," +
+                     (Environment.GetEnvironmentVariable("KNE_HOLD_SAMPLE") == "1" ? "1" : "0")]);
             }
             if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") is { } profile)
             {
