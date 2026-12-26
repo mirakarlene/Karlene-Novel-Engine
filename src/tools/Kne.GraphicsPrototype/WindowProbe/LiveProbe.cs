@@ -136,8 +136,13 @@ internal static unsafe partial class SceneProbe
         SurfaceHost Open(SceneSession session,OutputMode api,Queue<string> queue,int width)
         {
             var buffer = new CaptureBuffer();
+            // Separate pixel check, never part of a timed run. Each recreated
+            // Vulkan device must have its own frame ids and timestamp pool.
+            bool verifyPasses = Environment.GetEnvironmentVariable("KNE_LIVE_GPU_CHECK") == "1";
             var host = new SurfaceHost(session,api,(candidate,token) => new RecoveryWindow(candidate,
-                new(token,queue,candidate,log,buffer,true),typography,shaders,assets,width,width*9/16,controls:false)
+                new(token,queue,candidate,log,buffer,true),typography,shaders,assets,width,width*9/16,controls:false,
+                timing:verifyPasses && candidate == OutputMode.Vulkan
+                    ? new GpuSamples { ProfilePasses=true, BatchOpening=true, RasterHeight=width*9/16 } : null)
                 { Verified = session==stream ? Observe : null });
             try { host.Open([]); return host; }
             catch { host.Dispose(); throw; }

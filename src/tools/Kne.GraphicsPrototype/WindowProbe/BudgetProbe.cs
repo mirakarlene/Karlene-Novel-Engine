@@ -16,6 +16,52 @@ namespace Kne.GraphicsPrototype.WindowProbe;
 
 internal static unsafe partial class SceneProbe
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    // Keep ETW process-scoped and out of opening/upload CPU measurements.
+    // The test runner supplies the pinned PresentMon executable explicitly.
+    private static Process? MonitorPlayer(string folder, int seconds)
+    {
+        if (Environment.GetEnvironmentVariable("KNE_BUDGET_PM") is not { Length: >0 } path) return null;
+        using var file = File.OpenRead(path);
+        if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)) !=
+            "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A")
+            throw new InvalidDataException("Expected PresentMon 2.6.1 x64");
+        return Process.Start(new ProcessStartInfo(path)
+        {
+            UseShellExecute=false, CreateNoWindow=true, RedirectStandardError=true, RedirectStandardOutput=true,
+            ArgumentList = { "--process_id", Environment.ProcessId.ToString(), "--session_name", "KNE-" + Environment.ProcessId,
+                "--timed", (seconds+5).ToString(), "--terminate_after_timed", "--no_console_stats",
+                "--no_track_input", "--v1_metrics", "--qpc_time", "--output_file", Path.Combine(folder,"present.csv") }
+        }) ?? throw new IOException("Unable to start PresentMon");
+    }
+
+    // Keep the approved Lua publications and aspect ratios. Expand only
+    // the three resident images in the explicit bandwidth experiment.
+    private static SceneResources ExpandTextures(Dictionary<Asset,Pixels> assets, SceneResources resources)
+    {
+        var images = resources.Images.ToBuilder();
+        foreach (var key in assets.Keys.ToArray())
+        {
+            var input = assets[key];
+            int scale = key.Id switch { "actor" => 192, "bg" => 320, "night" => 384,
+                _ => throw new InvalidDataException(key.Id) };
+            int w = checked((int)input.Width * scale), h = checked((int)input.Height * scale);
+            byte[] data = new byte[checked(w*h*4)];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int source = (y/scale*(int)input.Width + x/scale)*4;
+                input.Rgba.AsSpan(source,4).CopyTo(data.AsSpan((y*w+x)*4));
+            }
+            assets[key] = new((uint)w,(uint)h,data);
+            string path = "game/" + key.Id + ".png";
+            images[path] = images[path] with { Width=w, Height=h };
+        }
+        return resources with { Images=images.ToImmutable() };
+    }
+
     // One foreground player. Neither an editor VM nor readback of the
     // displayed scene belongs in a frame-time comparison with WPF.
     private static void Budget(TextWriter protocol,string mode,string shaders,string folder,
@@ -27,7 +73,11 @@ internal static unsafe partial class SceneProbe
         var stream = new SceneSession();
         var log = new AllocationLog();
         var faults = new Queue<string>();
-        var timing = new GpuSamples { RasterHeight=1024 };
+        bool profile = mode == "vk" && Environment.GetEnvironmentVariable("KNE_BUDGET_PASSES") == "1";
+        bool batch = mode == "vk" && Environment.GetEnvironmentVariable("KNE_BUDGET_BATCH") == "1";
+        bool large = Environment.GetEnvironmentVariable("KNE_BUDGET_TEXTURES") == "large";
+        if (large) resources = ExpandTextures(assets, resources);
+        var timing = new GpuSamples { RasterHeight=1024, ProfilePasses=profile, BatchOpening=batch };
         var route = mode switch { "vk"=>OutputMode.Vulkan, "gl"=>OutputMode.OpenGL, "reserve"=>OutputMode.Auto,
             _=>throw new ArgumentException(mode) };
         if (route==OutputMode.Auto) faults.Enqueue("Vulkan/borrow");
@@ -64,6 +114,10 @@ internal static unsafe partial class SceneProbe
         preparation?.GetAwaiter().GetResult();
         long ready = Now();
         var window = (RecoveryWindow)player.Active!;
+        int initialDownloads = timing.Trace.Downloads;
+        var trackedWindow = (large || profile || batch || Environment.GetEnvironmentVariable("KNE_BUDGET_PM") != null)
+            ? window.Handle.Hwnd : 0;
+        var inactive = new List<int>();
         CheckProbe(window.Api==(mode=="vk"?OutputMode.Vulkan:OutputMode.OpenGL) && faults.Count==0,"budget selection");
         CheckProbe(window.Handle.Pixels()==(1898,1024),"unexpected drawable extent");
         bool stamp = Environment.GetEnvironmentVariable("KNE_BUDGET_STAMP") == "1";
@@ -106,6 +160,7 @@ internal static unsafe partial class SceneProbe
             long begin = Stopwatch.GetTimestamp();
             if (!player.Paint(style,bound)) return;
             long returned = Stopwatch.GetTimestamp();
+            if (trackedWindow != 0 && GetForegroundWindow() != trackedWindow) inactive.Add(window.Draws);
             phases?.Add(window.Draws, window.Last!.Time.Ticks);
             var ticks = window.Device.LastTicks;
             frames.Add(new(window.Draws,phase,begin,window.PrepareEnd,timing.Submitted,returned,
@@ -137,6 +192,9 @@ internal static unsafe partial class SceneProbe
         static (TimeSpan Time, long Methods) ReadJit() =>
             (JitInfo.GetCompilationTime(currentThread: true), JitInfo.GetCompiledMethodCount(currentThread: true));
         if (measureJit) _ = ReadJit();
+        using var monitor = MonitorPlayer(folder, seconds);
+        var errors = monitor?.StandardError.ReadToEndAsync();
+        var messages = monitor?.StandardOutput.ReadToEndAsync();
         if (live) protocol.WriteLine("ready");
         for (int version=1;version<=10;version++)
         {
@@ -236,7 +294,24 @@ internal static unsafe partial class SceneProbe
             }
         }
         window.Device.Drain();
+        if (monitor != null)
+        {
+            CheckProbe(monitor.WaitForExit(15000), "PresentMon timeout");
+            string report = errors!.GetAwaiter().GetResult() + messages!.GetAwaiter().GetResult();
+            if (monitor.ExitCode != 0 || report.Contains("lost", StringComparison.OrdinalIgnoreCase) ||
+                report.Contains("error:", StringComparison.OrdinalIgnoreCase)) throw new IOException(report);
+        }
+        if (profile)
+        {
+            var detail = frames.Select(t => new { t.Frame, t.Phase, gpu=timing.Milliseconds[t.Frame],
+                stages=timing.Passes[t.Frame] }).ToArray();
+            File.WriteAllText(Path.Combine(folder,"passes.json"),JsonSerializer.Serialize(new
+            {
+                uploads=timing.Transfers.Select(s => new { s.Bytes, s.Ms }), detail
+            }));
+        }
         CheckProbe(window.Uploads==3 && window.Device.Capture==null && checks==timing.Trace.Captures &&
+            initialDownloads==timing.Trace.Downloads &&
             log.Created["window"]==opens.Count && stream.Current!.ReturnToMenu,"unexpected transfer or recovery");
         var view = window.View;
         var stats = window.Device.Resources.Stats;
@@ -257,6 +332,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
             mode,live,lidara=ui!=null,warm,phases,phasePercent,preferredImages,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            profile,batch,large,inactive,frequency=Stopwatch.Frequency,timing.UploadSubmissions,uploadMs=Ms(timing.UploadTicks),uploadWaitMs=Ms(timing.UploadWaitTicks),
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
     }
