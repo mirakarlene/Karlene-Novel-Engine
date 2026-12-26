@@ -1,0 +1,5 @@
+"series","run","elapsedMs","flags","changed","displayMs","presentMs"
+"before","60a-FIFO-dwm","5115.5867","Hardware Composed: Independent Flip/1/0","True","59.02700000000000","16.83710000000000"
+"before","60a-FIFO-dwm","5158.6991","Hardware Composed: Independent Flip/1/0","False","5.49190000000000","43.11240000000000"
+"control","60a-FIFO-dwm","1686.8762","Hardware Composed: Independent Flip/1/0","True","61.37720000000000","6.81360000000000"
+"control","60a-FIFO-dwm","1743.1839","Hardware Composed: Independent Flip/1/0","False","5.48620000000000","56.30770000000000"
