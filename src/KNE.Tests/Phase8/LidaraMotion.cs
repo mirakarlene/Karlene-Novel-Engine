@@ -276,7 +276,18 @@ public sealed partial class LidaraLaunchTests
             long begin = Stopwatch.GetTimestamp();
             long end = begin + seconds * Stopwatch.Frequency;
             string middleStatus = null!, lastStatus = null!;
-            if (cadence == null) await Task.Delay(TimeSpan.FromSeconds(seconds), token);
+            if (cadence != null && Environment.GetEnvironmentVariable("KNE_TRACK_SWITCH") == "1")
+            {
+                var samples = await vrr!.ObserveAsync(hwnd, end, token);
+                child.Refresh();
+                cpu = child.TotalProcessorTime - cpu;
+                middleStatus = samples[samples.Count / 2].Flags;
+                lastStatus = samples[^1].Flags;
+                File.WriteAllLines(Path.Combine(dir, "display-state.csv"),
+                    samples.Select(s => $"{s.Begin},{s.End},{s.Flags},{s.Foreground},{s.Exposed}")
+                        .Prepend("begin,end,flags,foreground,exposed"));
+            }
+            else if (cadence == null) await Task.Delay(TimeSpan.FromSeconds(seconds), token);
             else
             {
                 await Task.Delay(TimeSpan.FromSeconds(seconds / 2d), token);
