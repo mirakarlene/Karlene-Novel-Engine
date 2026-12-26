@@ -46,6 +46,9 @@ public sealed partial class LidaraLaunchTests
             [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             static extern int DwmGetCompositionTimingInfo(IntPtr hwnd, ref Dwm timing);
             static Frames listener;
+            static string chain;
+            static long[,] phases;
+            static int phaseCount;
             static readonly string profile = Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE");
             static readonly bool lean = profile == "lean" || profile == "alloc";
             static readonly bool allocations = profile == "alloc" || profile == "alloc-full";
@@ -66,6 +69,19 @@ public sealed partial class LidaraLaunchTests
             {
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "--play-project") < 0) return;
                 listener = new Frames();
+                if (Environment.GetEnvironmentVariable("KNE_CADENCE") is string mode)
+                {
+                    AppContext.SetSwitch("KNE.ProbeMailbox", mode.StartsWith("MAILBOX-"));
+                    AppContext.SetSwitch("KNE.ProbeOwnDeadline", mode.EndsWith("-own"));
+                    AppContext.SetData("KNE.ProbeRate", int.Parse(Environment.GetEnvironmentVariable("KNE_CADENCE_FPS")));
+                    AppContext.SetData("KNE.ProbeChain", (Action<string,int>)((name, images) =>
+                        chain = name + "," + images));
+                    if (Environment.GetEnvironmentVariable("KNE_PHASE_TRACE") == "1")
+                    {
+                        phases = new long[16384,5];
+                        AppContext.SetData("KNE.ProbePhase", (Action<long,long,long,long,long>)RecordPhase);
+                    }
+                }
                 if (profile == "timing") AppContext.SetSwitch("KNE.TracePresentTiming", true);
                 if (lean || profile == "baseline")
                 {
@@ -73,6 +89,13 @@ public sealed partial class LidaraLaunchTests
                     AppContext.SetData("KNE.SampleWake", (Action<long>)listener.Sample);
                 }
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => listener.Flush();
+            }
+            static void RecordPhase(long now, long deadline, long blank, long period, long target)
+            {
+                if (phaseCount >= phases.GetLength(0)) return;
+                int i = phaseCount++;
+                phases[i,0]=now; phases[i,1]=deadline; phases[i,2]=blank;
+                phases[i,3]=period; phases[i,4]=target;
             }
             void Sample(long sta)
             {
@@ -131,6 +154,15 @@ public sealed partial class LidaraLaunchTests
             }
             void Flush()
             {
+                if (phases != null)
+                {
+                    using var phaseLog = new StreamWriter(Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"), "phase.csv"));
+                    phaseLog.WriteLine("now,deadline,blank,period,target");
+                    for (int i=0; i<phaseCount; ++i)
+                        phaseLog.WriteLine($"{phases[i,0]},{phases[i,1]},{phases[i,2]},{phases[i,3]},{phases[i,4]}");
+                }
+                if (chain != null)
+                    File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"), "chain.txt"), chain);
                 var file = Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"), "frames.csv");
                 for (int key=2; key<samples.Length; ++key)
                 {
@@ -169,6 +201,14 @@ public sealed partial class LidaraLaunchTests
         Directory.CreateDirectory(dir);
         using var copy = new CompatibilityProject("A");
         FullRoute.Prepare(copy);
+        var cadence = Environment.GetEnvironmentVariable("KNE_CADENCE");
+        int fps = 60;
+        if (cadence != null)
+        {
+            Assert.Matches("^(FIFO|MAILBOX)-(own|dwm)$", cadence);
+            fps = int.Parse(Environment.GetEnvironmentVariable("KNE_CADENCE_FPS")!);
+            Assert.Contains(fps, new[] { 30, 60, 144 });
+        }
         using var observer = new TempProject();
         string root = observer.ProjectPath;
         string hook = Path.Combine(root, "LaunchHook.dll");
@@ -194,8 +234,9 @@ public sealed partial class LidaraLaunchTests
                 await Task.Delay(50, token);
                 child.Refresh();
                 Assert.False(child.HasExited);
-                if (child.MainWindowHandle != 0 && EngineDiagnostics.Read(journal).Trace.Any(
-                    e => e.Detail.Contains("api=Vulkan stage=ready "))) break;
+                var trace = EngineDiagnostics.Read(journal).Trace;
+                Assert.DoesNotContain(trace, e => e.Detail.Contains("result=failed/"));
+                if (child.MainWindowHandle != 0 && trace.Any(e => e.Detail.Contains("api=Vulkan stage=ready "))) break;
             }
             var hwnd = child.MainWindowHandle;
             Assert.True(GetClientRect(hwnd, out var size));
@@ -226,9 +267,25 @@ public sealed partial class LidaraLaunchTests
             observerProcess = await ObserveWindowAsync(hwnd, child.Id, dir, token, dialogue);
             await Task.Delay(1800, token);
             if (monitor?.HasExited == true) throw new InvalidOperationException(await errors!);
+            // Read display state from the test process. Keep driver calls,
+            // logging and CPU accounting out of the player's render thread.
+            using var vrr = cadence == null ? null : new DisplayProbe();
+            var firstStatus = vrr?.Status();
+            var cpu = cadence == null ? default : child.TotalProcessorTime;
             long begin = Stopwatch.GetTimestamp();
             long end = begin + seconds * Stopwatch.Frequency;
-            await Task.Delay(TimeSpan.FromSeconds(seconds), token);
+            string middleStatus = null!, lastStatus = null!;
+            if (cadence == null) await Task.Delay(TimeSpan.FromSeconds(seconds), token);
+            else
+            {
+                await Task.Delay(TimeSpan.FromSeconds(seconds / 2d), token);
+                middleStatus = vrr!.Status();
+                var remaining = end - Stopwatch.GetTimestamp();
+                if (remaining > 0) await Task.Delay(TimeSpan.FromSeconds((double)remaining / Stopwatch.Frequency), token);
+                child.Refresh();
+                cpu = child.TotalProcessorTime - cpu;
+                lastStatus = vrr.Status();
+            }
             await Task.Delay(300, token);
             Assert.False(child.HasExited);
             if (observerProcess != null)
@@ -253,6 +310,16 @@ public sealed partial class LidaraLaunchTests
             Assert.Equal(0, child.ExitCode);
             await LaunchTests.WaitForHelpersAsync(root, Path.Combine(root, child.Id + ".trace"), 3, token);
             File.Copy(Path.Combine(root,"frames.csv"), Path.Combine(dir,"frames.csv"));
+            if (cadence != null)
+            {
+                var actual = File.ReadAllText(Path.Combine(root, "chain.txt"));
+                Assert.StartsWith(cadence.Split('-')[0] + ",", actual);
+                if (Environment.GetEnvironmentVariable("KNE_PHASE_TRACE") == "1")
+                    File.Copy(Path.Combine(root, "phase.csv"), Path.Combine(dir, "phase.csv"));
+                File.WriteAllLines(Path.Combine(dir,"cadence.csv"),
+                    ["mode,images,clock,fps,cpuTicks,vrrStart,vrrMiddle,vrrEnd",
+                     $"{actual},{cadence.Split('-')[1]},{fps},{cpu.Ticks},{firstStatus},{middleStatus},{lastStatus}"]);
+            }
             if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") is { } profile)
             {
                 foreach (var name in new[] { "requests", "feedback", "surfaces", "clocks", "wake" })

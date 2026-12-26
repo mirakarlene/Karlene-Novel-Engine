@@ -14,6 +14,54 @@ namespace KNE.Tests.Phase8;
 
 public sealed class LidaraRecoveryTests
 {
+    private sealed class CadenceAttribute : FactAttribute
+    {
+        public CadenceAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("KNE_TEST_CADENCE") != "1" ||
+                Environment.GetEnvironmentVariable("KNE_GPU_TEST") != "1")
+                Skip = "Isolated Vulkan run on a surface with MAILBOX support.";
+        }
+    }
+
+    // Both switches belong to this isolated test process. Require the
+    // requested mode after surface replacement and device recreation.
+    [Cadence]
+    public async Task PresentationModesSurviveRecovery()
+    {
+        var observed = new List<(string Mode, int Images)>();
+        AppContext.SetData("KNE.ProbeChain", (Action<string, int>)((mode, count) => observed.Add((mode, count))));
+        try
+        {
+            foreach (bool mailbox in new[] { true, false })
+            {
+                observed.Clear();
+                AppContext.SetSwitch("KNE.ProbeMailbox", mailbox);
+                AppContext.SetSwitch("KNE.ProbeOwnDeadline", mailbox);
+                if (mailbox)
+                {
+                    var clock = new CompositorClock();
+                    var frame = TimeSpan.FromMilliseconds(16);
+                    Assert.Equal(frame, clock.Delay(frame, frame * 2));
+                    Assert.Equal(frame / 2, clock.Delay(frame, frame / 2));
+                }
+                await ExerciseRecovery(false);
+                Assert.True(observed.Count >= 3);
+                Assert.All(observed, x =>
+                {
+                    Assert.Equal(mailbox ? "MAILBOX" : "FIFO", x.Mode);
+                    Assert.True(x.Images > 0);
+                });
+            }
+        }
+        finally
+        {
+            AppContext.SetData("KNE.ProbeChain", null);
+            AppContext.SetSwitch("KNE.ProbeOwnDeadline", false);
+            AppContext.SetSwitch("KNE.ProbeMailbox", false);
+        }
+    }
+
     private sealed class TimingAttribute : FactAttribute
     {
         public TimingAttribute()
