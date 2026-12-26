@@ -62,6 +62,11 @@ public sealed record Text(string Value, string Family, string Language, double S
     public GlyphMotion? Motion { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double Seconds { get; init; }
+    // Story animation samples the publication clock of the drawing frame.
+    // Explicit phases in standalone commands and older recordings still
+    // use Seconds. A transition replays the frozen child's own time.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseFrameTime { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? RevealedSpan { get; init; }
     // Shape the complete string first. Only the UTF-16 range below is visible.

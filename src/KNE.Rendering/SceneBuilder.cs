@@ -212,6 +212,7 @@ public static class SceneBuilder
 
             var bodyText = Label(parsed.Text,profile?.FontSize ?? theme.FontSize,theme.Foreground,Weight(profile)) with
             {
+                UseFrameTime = story.TextEffect != null && theme.Animate,
                 Motion = story.TextEffect is { } effect && theme.Animate ?
                     new(effect.Kind,effect.Speed,effect.Loop,Color(effect.Color1),Color(effect.Color2)) : null,
                 Spans=spans.ToImmutable(), LineHeight=Math.Max(paragraph?.LineHeight ?? 100,

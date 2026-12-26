@@ -25,10 +25,10 @@ internal sealed class SceneTypography : SceneFonts
         this.samples = samples;
     }
 
-    public override void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale)
+    public override void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale, double seconds)
     {
         if (recorded.Count < 64 && recorded.Add((bounds,text))) Engine.Describe(bounds,text);
-        base.Draw(canvas,bounds,text,paint,sourceScale);
+        base.Draw(canvas,bounds,text,paint,sourceScale,seconds);
     }
 
     public override void Dispose()

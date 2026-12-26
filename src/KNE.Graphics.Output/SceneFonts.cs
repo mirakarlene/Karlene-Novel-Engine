@@ -13,7 +13,7 @@ internal class SceneFonts(TextEngine engine) : ITextPainter, IDisposable
 {
     internal TextEngine Engine { get; } = engine;
     public int Layouts => Engine.Layouts;
-    public virtual void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale) =>
-        Engine.Draw(canvas, bounds, text, paint, sourceScale);
+    public virtual void Draw(SKCanvas canvas, Rect bounds, Text text, SKPaint paint, double? sourceScale, double seconds) =>
+        Engine.Draw(canvas, bounds, text, paint, sourceScale, seconds);
     public virtual void Dispose() => Engine.Dispose();
 }

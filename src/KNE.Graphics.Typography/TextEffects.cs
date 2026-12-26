@@ -9,11 +9,33 @@ namespace KNE.Graphics.Typography;
 
 public sealed partial class TextEngine
 {
+    // One scratch pair per text engine, used only by its drawing thread.
+    // The blob already owns glyph geometry. A cache hit needs no SKFont.
+    private SKPaint? clusterInk;
+    private SKFont? clusterFont;
+
+    private SKFont ClusterFont(string file, float size)
+    {
+        var face = Font(file).Typeface;
+        var font = clusterFont ??= new SKFont(face, size) { Subpixel = true, Edging = SKFontEdging.Antialias };
+        font.Typeface = face;
+        font.Size = size;
+        return font;
+    }
+
+    // Keep exception-safe canvas restoration without allocating a managed
+    // SKAutoCanvasRestore for each cluster of every animated run.
+    private readonly ref struct SavedCanvas(SKCanvas canvas)
+    {
+        private readonly int count = canvas.Save();
+        public void Dispose() => canvas.RestoreToCount(count);
+    }
+
     // Use the already shaped clusters, including ligatures and combining marks.
     // The blob cache owns only glyph geometry. Animation never creates a new
     // layout or blob for another phase of the same cached cluster.
     private void PaintClusters(SKCanvas canvas, Rect bounds, Text text, Placed run, TextSpan? span,
-        int start, int end, float x, float y, SKPaint paint)
+        int start, int end, float x, float y, SKPaint paint, double seconds)
     {
         var part = run.Part;
         var shape = part.Shape;
@@ -24,11 +46,12 @@ public sealed partial class TextEngine
         var spoiler = text.RevealedSpan == span?.Start ? null : decoration?.Spoiler;
         var original = paint.Color;
         float em = (float)key.Size;
-        double cycles = text.Seconds * (motion?.Speed ?? 0);
+        double cycles = seconds * (motion?.Speed ?? 0);
         bool finished = motion is { Loop:false } && cycles >= 1;
         double phase = cycles - Math.Floor(cycles), t = 2*Math.PI*phase;
-        using var font = new SKFont(Font(key.File).Typeface,em) { Subpixel = true, Edging = SKFontEdging.Antialias };
-        using var ink = new SKPaint { IsAntialias = true };
+        var ink = clusterInk ??= new SKPaint();
+        ink.Reset();
+        ink.IsAntialias = true;
         double cursor = 0;
         for (int i = 0; i < glyphs.Length;)
         {
@@ -50,7 +73,7 @@ public sealed partial class TextEngine
                     dx += Step(part,j);
                 }
                 using var builder = new SKTextBlobBuilder();
-                builder.AddPositionedRun(ids,font,offsets);
+                builder.AddPositionedRun(ids,ClusterFont(key.File,em),offsets);
                 if (animated.Count >= 1024) ClearAnimated();
                 animated.Add(id,blob = builder.Build() ?? throw new InvalidDataException("Glyph cluster"));
             }
@@ -103,7 +126,7 @@ public sealed partial class TextEngine
                 continue;
             }
             if (spoiler == "blur") blur=5;
-            using var save = new SKAutoCanvasRestore(canvas,true);
+            using var save = new SavedCanvas(canvas);
             canvas.Translate(cx+tx,cy+ty);
             canvas.RotateDegrees(rotation);
             canvas.Scale(sx,sy);
@@ -131,7 +154,7 @@ public sealed partial class TextEngine
             using var filter = blur > 0 ? SKMaskFilter.CreateBlur(SKBlurStyle.Normal,blur*.5f) : null;
             ink.MaskFilter=filter;
             if (mask)
-                canvas.DrawText("@#$%&?!+*"[(int)(phase*40+n*7)%9].ToString(),px,y,SKTextAlign.Left,font,ink);
+                canvas.DrawText("@#$%&?!+*"[(int)(phase*40+n*7)%9].ToString(),px,y,SKTextAlign.Left,ClusterFont(key.File,em),ink);
             else canvas.DrawText(blob,px,y,ink);
             ink.MaskFilter=null;
             if (span?.Strike == true || spoiler == "strike")

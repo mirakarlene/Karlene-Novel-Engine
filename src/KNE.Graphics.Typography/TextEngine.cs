@@ -479,7 +479,10 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
         maskBytes = 0;
     }
 
-    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint, double? sourceScale = null)
+    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint, double? sourceScale = null) =>
+        Draw(canvas, bounds, label, paint, sourceScale, label.Seconds);
+
+    public void Draw(SKCanvas canvas, Rect bounds, Text label, SKPaint paint, double? sourceScale, double seconds)
     {
         foreach (var run in Resolve(bounds, label).InkRuns)
         {
@@ -497,7 +500,7 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
             float x = (float)(bounds.X + run.X), y = (float)(bounds.Y + run.Y);
             if (style?.Decoration != null || label.Motion != null)
             {
-                PaintClusters(canvas,bounds,label,run,style,start,end,x,y,paint);
+                PaintClusters(canvas,bounds,label,run,style,start,end,x,y,paint,seconds);
                 continue;
             }
             if (!DrawMask(canvas, ink, x, y, bounds.Y, label, run, paint.Color, sourceScale))
@@ -582,6 +585,8 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
     {
         if (disposed) return;
         disposed = true;
+        clusterInk?.Dispose();
+        clusterFont?.Dispose();
         ClearCache();
         foreach (var face in faces.Values) face.Dispose();
         faces.Clear();

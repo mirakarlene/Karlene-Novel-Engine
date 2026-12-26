@@ -141,9 +141,12 @@ public sealed record SceneContent(ImmutableArray<Draw> Commands, ImmutableArray<
             int count = Math.Clamp(visible, 0, Boundaries.Length - 1);
             int start = Suffix ? Boundaries[^(count + 1)] : 0;
             int end = Suffix ? text.Value.Length : Boundaries[count];
-            result = result.SetItem(Body, draw with { Paint = text with { Start = start, Length = end - start } });
+            if (start != text.Start || end - start != text.Length)
+                result = result.SetItem(Body, draw with { Paint = text with { Start = start, Length = end - start } });
         }
-        if (Body >= 0 && result[Body].Paint is Text { Motion: not null } animated)
+        // An adapter can supply its own legacy body command. New story
+        // labels keep the validated command array across animation ticks.
+        if (Body >= 0 && result[Body].Paint is Text { Motion: not null, UseFrameTime: false } animated)
             result = result.SetItem(Body,result[Body] with { Paint = animated with { Seconds = frame.Elapsed.TotalSeconds } });
         if (Editor >= 0 && frame.Draft.Length > 0)
         {

@@ -199,6 +199,26 @@ public class LifecycleTests
         Assert.Single(target.Frames);
     }
 
+    [Fact]
+    public async Task WaveReusesPlanAndPreservesEarlierFrameTime()
+    {
+        var session = new SceneSession();
+        var story = Sample.Story with { TextEffect = new() { Kind = "wave", Speed = 2 } };
+        await session.ConfirmAsync(session.BeginSession(), 1, Area, _ => Task.FromResult(Sample with { Story = story }));
+        using var surface = new SceneSurface(session, new Recorder());
+        var first = Prepare(surface);
+        Assert.True(surface.TryPresent(first));
+        var body = Assert.IsType<Text>(first.Commands.Last().Paint);
+        Assert.True(body.UseFrameTime);
+        Assert.Equal("wave", body.Motion!.Kind);
+        var second = surface.Prepare(Full, TimeSpan.FromMilliseconds(125), Theme, Empty)!;
+        Assert.Same(first.Plan, second.Plan);
+        Assert.Same(body, second.Commands.Last().Paint);
+        Assert.Equal(TimeSpan.Zero, first.Time);
+        Assert.Equal(TimeSpan.FromMilliseconds(125), second.Time);
+        Assert.True(surface.TryPresent(second));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
