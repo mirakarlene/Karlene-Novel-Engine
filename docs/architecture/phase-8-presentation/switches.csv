@@ -1,0 +1,3 @@
+"run","eventIndex","elapsedMs","before","after","present","ready","latency","display","dropped"
+"dialogue","306","5104.2913","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","14.8708","1.7724","37.4697","50.2424","0"
+"repeat","53","898.5857","0/1 Hardware Composed: Independent Flip","1/0 Hardware Composed: Independent Flip","13.8089","0.6835","33.8696","46.1768","0"
