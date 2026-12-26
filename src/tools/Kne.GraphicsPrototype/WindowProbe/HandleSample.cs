@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-// Negative control only. Snapshot our own handle table, without names,
+// Diagnostic probes only. Snapshot our own handle table, without names,
 // stack traces or inspecting/closing any handle owned by the driver.
 internal static partial class HandleSample
 {

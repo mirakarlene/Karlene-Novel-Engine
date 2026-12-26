@@ -47,6 +47,17 @@ internal static unsafe partial class SceneProbe
         var results = new List<object>();
         using var process = Process.GetCurrentProcess();
         int reads = 0, sessions = 0, cycles = 0, displays = 0;
+        bool lifetime = Environment.GetEnvironmentVariable("KNE_DEVICE_LIFETIME") == "1"
+            && scenario is "fresh" or "reopen" or "restart" or "surfaces";
+        var costs = new List<string> { "cycle,openTicks,playTicks" };
+        void Census(int cycle, string phase)
+        {
+            // PSS and WDDM counters can perturb timing. Read them only at
+            // fixed boundaries, outside opening and the two publications.
+            if (!lifetime || cycle is not (1 or 5 or 30 or 60 or 90)) return;
+            SampleHost(folder, $"{phase}-{cycle}");
+            Console.WriteLine($"snapshot={cycle} phase={phase}" + HandleSample.Read());
+        }
         int threadsBefore = process.Threads.Count;
         var options = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
         var video = new SdlVideo();
@@ -89,7 +100,9 @@ internal static unsafe partial class SceneProbe
                 RecoveryWindow Current() => (RecoveryWindow)owner.Active!;
                 try
                 {
+                    long started = lifetime ? Now() : 0;
                     if (!reuse) owner.Open([]);
+                    long opened = lifetime ? Now() : 0;
                     var generation = owner.BeginSession();
                     sessions++;
                     void Confirm(int version)
@@ -107,6 +120,11 @@ internal static unsafe partial class SceneProbe
                     owner.Draft = "draft";
                     owner.Paint(theme, resources);
                     var original = Current().Pixels!;
+                    if (lifetime)
+                    {
+                        costs.Add($"{i},{opened-started},{Now()-opened}");
+                        Census(i,"playing");
+                    }
                     var before = CaptureBuffer.Size(ref buffer.Reference, original.Length);
                     original.CopyTo(before, 0);
                     var snapshot = session.Current;
@@ -238,6 +256,7 @@ internal static unsafe partial class SceneProbe
                 }
                 CheckProbe(((reuse || slot != null) && i < total || log.Balanced) && faults.Count == 0, "Unreleased resource or unconsumed fault");
                 cycles++;
+                Census(cycles,reuse && cycles < total ? "retained" : "closed");
                 if (adapter != null || scenario == "paired" || cycles is 1 or 5 or 10 or 20 or 30 or 60 or 90) Measure(cycles);
             }
         }
@@ -249,6 +268,7 @@ internal static unsafe partial class SceneProbe
             log.Created, log.Released, log.Lifetimes, log.Balanced, faults = faults.Count, threadsBefore, threadsAfter = process.Threads.Count };
         string json = JsonSerializer.Serialize(report, options);
         File.WriteAllText(Path.Combine(folder, "report.json"), json);
+        if (lifetime) File.WriteAllLines(Path.Combine(folder, "lifetime.csv"), costs);
         Console.WriteLine(json);
         return log.Balanced && faults.Count == 0 ? status : 1;
     }
