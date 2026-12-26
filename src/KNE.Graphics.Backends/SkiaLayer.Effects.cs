@@ -130,7 +130,21 @@ internal sealed partial class SkiaLayer
             {
                 using var input = source.Snapshot();
                 Faults?.Step("apply");
-                programs.Filter(destination.Canvas,input,filter,frame.Time,area);
+                // Ganesh batches work across targets. Only in the pass probe,
+                // flush dependencies before tagging the filter's render pass.
+                // Neither flush waits for the device or reads back pixels.
+                var trace = TraceFilter;
+                if (trace != null)
+                {
+                    source.Flush(false, false);
+                    trace(true);
+                }
+                try
+                {
+                    programs.Filter(destination.Canvas,input,filter,frame.Time,area);
+                    if (trace != null) destination.Flush(false, false);
+                }
+                finally { trace?.Invoke(false); }
                 (source,destination) = (destination,source);
             }
             using var result = source.Snapshot();

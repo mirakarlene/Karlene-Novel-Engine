@@ -82,6 +82,7 @@ internal unsafe sealed partial class VulkanOutput
     private void Barrier(CommandBuffer cmd, Image image, ImageLayout from, ImageLayout to,
         AccessFlags src, AccessFlags dst, PipelineStageFlags start, PipelineStageFlags end)
     {
+        if (active != null) active.Barriers++;
         var change = new ImageMemoryBarrier(StructureType.ImageMemoryBarrier, srcAccessMask: src, dstAccessMask: dst,
             oldLayout: from, newLayout: to, srcQueueFamilyIndex: Vk.QueueFamilyIgnored,
             dstQueueFamilyIndex: Vk.QueueFamilyIgnored, image: image, subresourceRange: Color);
@@ -117,15 +118,72 @@ internal unsafe sealed partial class VulkanOutput
         catch { Free(cleanup); throw; }
     }
 
-    private DeviceResources.Entry<Resident> Upload(Pixels pixels)
+    private void LoadOpening(IReadOnlyDictionary<Asset, Pixels> assets)
     {
-        var staging = new Stack<Action>();
+        var requests = DeviceResources.Describe(assets);
+        long start = Timing == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        // A bounded diagnostic experiment, only on the fresh device. Normal
+        // replacement retains the original transactional upload and rollback.
+        if (Timing?.BatchOpening == true)
+        {
+            long total = assets.Values.Sum(p => (long)p.Rgba.Length);
+            if (total > 16 * 1024 * 1024) throw new InvalidDataException("Opening batch exceeds 16 MiB");
+            var staging = new Stack<Action>();
+            try
+            {
+                BeginUpload();
+                textures = Resources.Replace(requests, assets, p => Upload(p, staging), default);
+                SubmitUpload(total);
+            }
+            finally { Free(staging); }
+        }
+        else textures = Resources.Replace(requests, assets, Upload, default);
+        if (Timing != null) Timing.UploadTicks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+    }
+
+    private void BeginUpload()
+    {
+        var slot = slots[0];
+        Begin(slot);
+        if (slot.Trace == null) return;
+        vk.CmdResetQueryPool(slot.Cmd, slot.Timestamps, 0, 2);
+        vk.CmdWriteTimestamp(slot.Cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
+    }
+
+    private void SubmitUpload(long size)
+    {
+        var slot = slots[0];
+        var cmd = slot.Cmd;
+        if (slot.Trace != null) vk.CmdWriteTimestamp(cmd, PipelineStageFlags.BottomOfPipeBit, slot.Timestamps, 1);
+        Check(vk.EndCommandBuffer(cmd), "upload end");
+        var submit = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
+        Check(vk.ResetFences(device, 1, in slot.Done), "upload fence");
+        Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "upload");
+        long start = Timing == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        try { Wait(slot); }
+        catch
+        {
+            // Staging must stay alive even when the bounded fence wait expires.
+            if (!deviceLost) vk.DeviceWaitIdle(device);
+            throw;
+        }
+        if (Timing == null) return;
+        Timing.UploadSubmissions++;
+        Timing.UploadWaitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
+        if (slot.Trace != null) Timing.Transfers.Add((size, ReadTimes(slot, 2)[1]));
+    }
+
+    private DeviceResources.Entry<Resident> Upload(Pixels pixels) => Upload(pixels, null);
+
+    private DeviceResources.Entry<Resident> Upload(Pixels pixels, Stack<Action>? batch)
+    {
+        var staging = batch ?? new Stack<Action>();
         var cleanup = new Stack<Action>();
         var slot = slots[0];
         var cmd = slot.Cmd;
         try
         {
-            Begin(slot);
+            if (batch == null) BeginUpload();
             ulong size = (ulong)pixels.Rgba.Length;
             if (size != 4UL * pixels.Width * pixels.Height) throw new InvalidDataException("RGBA size");
             var (source, memory) = Host(size, BufferUsageFlags.TransferSrcBit, staging);
@@ -149,11 +207,7 @@ internal unsafe sealed partial class VulkanOutput
             var descriptor = Bind(View(image, format, cleanup));
             cleanup.Push(() => vk.FreeDescriptorSets(device, descriptors, 1, in descriptor));
             if (Resources.Stats.Uploads == 0) Sample("texture-recorded");
-            Check(vk.EndCommandBuffer(cmd), "upload end");
-            var submit = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
-            Check(vk.ResetFences(device, 1, in slot.Done), "upload fence");
-            Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "upload");
-            Wait(slot);
+            if (batch == null) SubmitUpload((long)size);
             var info = new SkiaSharp.GRVkImageInfo
             {
                 Image=image.Handle, Alloc=allocation, ImageTiling=(uint)ImageTiling.Optimal,
@@ -169,6 +223,6 @@ internal unsafe sealed partial class VulkanOutput
             Free(cleanup);
             throw;
         }
-        finally { Free(staging); }
+        finally { if (batch == null) Free(staging); }
     }
 }

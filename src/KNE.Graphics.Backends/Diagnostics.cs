@@ -74,6 +74,14 @@ internal abstract class OutputDiagnostics(OutputMode api, AllocationLog log, Cap
 // after the slot fence or at the very end, never wait on the current tick.
 internal sealed class GpuSamples
 {
+    // Only the explicit Vulkan workload experiment enables pass markers.
+    // Keep the existing two-query measurement as an independent control.
+    internal bool ProfilePasses { get; init; }
+    internal bool BatchOpening { get; init; }
+    internal long UploadTicks, UploadWaitTicks;
+    internal int UploadSubmissions;
+    internal readonly List<(long Bytes, double Ms)> Transfers = [];
+    internal readonly Dictionary<long, GpuPasses> Passes = [];
     internal readonly Dictionary<long, double> Milliseconds = new(1024);
     internal readonly TransferTrace Trace = new();
     internal int RasterHeight = 720;
@@ -87,3 +95,6 @@ internal sealed class GpuSamples
         Bytes += pixels.Rgba.Length;
     }
 }
+
+internal readonly record struct GpuPasses(double Native, double Skia, double Shader, double Final,
+    int SkiaPasses, int ShaderPasses, int Barriers, int SkiaBarriers, int Copies, int Submits);

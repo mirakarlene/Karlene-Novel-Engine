@@ -22,6 +22,7 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
     internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
+    internal Action<bool>? TraceFilter { get; set; }
     internal OutputDiagnostics? Faults { get; init; }
     internal EffectLibrary Effects { get; } = new();
 

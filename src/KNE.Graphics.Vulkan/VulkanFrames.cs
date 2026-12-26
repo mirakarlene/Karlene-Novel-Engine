@@ -15,6 +15,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     private sealed class Slot
     {
         public QueryPool Timestamps;
+        public PassTrace? Trace;
         public long Sample;
         public CommandPool Pool;
         public CommandBuffer Cmd, Resume, Finish;
@@ -85,7 +86,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
                 Check(vk.AllocateCommandBuffers(device, &allocation, out slot.Resume), "post-Skia commands");
         }
         plan?.Step("assets");
-        textures = Resources.Replace(DeviceResources.Describe(assets), assets, Upload, default);
+        LoadOpening(assets);
         Sample("upload");
         fallback = textures.Values.First().Descriptor;
         // Keep device resources, the upload and command pools below the
@@ -295,13 +296,16 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var cmd = slot.Cmd;
         if (Timing != null)
         {
-            vk.CmdResetQueryPool(cmd, slot.Timestamps, 0, 2);
+            active = slot.Trace;
+            active?.Reset();
+            vk.CmdResetQueryPool(cmd, slot.Timestamps, 0, active == null ? 2u : Capacity);
             vk.CmdWriteTimestamp(cmd, PipelineStageFlags.TopOfPipeBit, slot.Timestamps, 0);
         }
         StartPass(cmd, scenePass, Intermediate ? slot.Scene : outputs[index].Target);
         var input = ControlPass.Input(frame,effect,Timing);
         PaintScene(cmd, input, split);
         vk.CmdEndRenderPass(cmd);
+        active?.Mark(cmd, Part.Native);
 
         if (split < end || frame.Transition != null) cmd = PaintLayer(slot,next,cmd,slot.Resume,input,split,end);
         if (overlay)
@@ -344,6 +348,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             Intermediate ? PipelineStageFlags.FragmentShaderBit : PipelineStageFlags.BottomOfPipeBit);
         if (Intermediate)
         {
+            active?.Mark(cmd, Part.Final);
             StartPass(cmd, displayPass, output.Target);
             Quad(cmd, new QuadParams { Bounds = new(0, 0, extent.Width, extent.Height), Fill = new((float)frame.Time.TotalSeconds, Timing?.RasterHeight ?? (int)extent.Height, 0, 0), Stroke = ControlPass.Stage(frame),
                 Style = new(0, 0, effect != 0 ? effect : LinearOutput ? 2 : 1, whiteLevel) },
@@ -372,7 +377,11 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             pSignalSemaphores: &finished);
         Check(vk.ResetFences(device, 1, in slot.Done), "reset submit fence");
         Check(vk.QueueSubmit(queue, 1, &submit, slot.Done), "scene submit");
-        if (Timing != null) slot.Sample = frame.Id.Frame;
+        if (Timing != null)
+        {
+            slot.Sample = frame.Id.Frame;
+            active = null;
+        }
         long submitted = Stopwatch.GetTimestamp();
         if (Timing != null) Timing.Submitted = submitted;
         var current = chain;

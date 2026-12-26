@@ -14,19 +14,35 @@ internal unsafe sealed partial class VulkanOutput
     private void CreateTimer(Slot slot)
     {
         if (timestampBits is 0 or > 64 || timestampPeriod <= 0) throw new NotSupportedException("Vulkan timestamps");
-        var info = new QueryPoolCreateInfo(StructureType.QueryPoolCreateInfo, queryType: QueryType.Timestamp, queryCount: 2);
+        var info = new QueryPoolCreateInfo(StructureType.QueryPoolCreateInfo, queryType: QueryType.Timestamp,
+            queryCount: Timing!.ProfilePasses ? Capacity : 2);
         Check(vk.CreateQueryPool(device, &info, null, out slot.Timestamps), "timestamps");
+        if (Timing.ProfilePasses) slot.Trace = new(vk, slot.Timestamps);
         releases.Push(() => vk.DestroyQueryPool(device, slot.Timestamps, null));
     }
 
     private void ReadTimer(Slot slot)
     {
         if (slot.Sample == 0) return;
-        ulong* values = stackalloc ulong[2];
-        Check(vk.GetQueryPoolResults(device, slot.Timestamps, 0, 2, 16, values, 8, QueryResultFlags.Result64Bit), "GPU times");
-        ulong delta = unchecked(values[1] - values[0]) & (ulong.MaxValue >> (64 - (int)timestampBits));
-        Timing!.Milliseconds.Add(slot.Sample, delta * timestampPeriod / 1e6);
+        var times = ReadTimes(slot, slot.Trace?.Count ?? 2);
+        Timing!.Milliseconds.Add(slot.Sample, times[1]);
+        if (slot.Trace != null) Timing.Passes.Add(slot.Sample, slot.Trace.Resolve(times));
         slot.Sample = 0;
+    }
+
+    // Both uploads and frames have already passed their fence here. Never
+    // request WAIT_BIT. Pool indices 0 and 1 retain the whole-frame interval.
+    private double[]? elapsed;
+    private double[] ReadTimes(Slot slot, uint count)
+    {
+        elapsed ??= new double[slot.Trace == null ? 2 : Capacity];
+        ulong* values = stackalloc ulong[(int)count];
+        Check(vk.GetQueryPoolResults(device, slot.Timestamps, 0, count, 8*count, values, 8,
+            QueryResultFlags.Result64Bit), "GPU times");
+        ulong mask = ulong.MaxValue >> (64 - (int)timestampBits);
+        for (int i = 1; i < count; i++)
+            elapsed[i] = (unchecked(values[i] - values[0]) & mask) * timestampPeriod / 1e6;
+        return elapsed;
     }
 
     public void Drain()

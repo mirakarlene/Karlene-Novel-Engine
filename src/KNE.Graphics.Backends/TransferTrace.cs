@@ -14,6 +14,7 @@ internal sealed class TransferTrace
     private readonly List<(long Frame, string Api, uint Width, uint Height, uint Bytes)> copies = new(256);
     internal long Frame;
     internal int Captures;
+    internal int Downloads { get; private set; }
     internal long Parameters;
     private bool suspect;
 
@@ -25,6 +26,7 @@ internal sealed class TransferTrace
 
     internal void Add(string name, uint w, uint h, uint bytesPerPixel)
     {
+        if (name is "glReadPixels" or "vkCmdCopyImageToBuffer") Downloads++;
         copies.Add((Frame, name, w, h, w * h * bytesPerPixel));
         suspect |= name is "glReadPixels" or "vkCmdCopyImageToBuffer" || (w >= 1280 && h >= 720);
     }

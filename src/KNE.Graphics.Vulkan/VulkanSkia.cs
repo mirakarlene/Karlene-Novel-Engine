@@ -55,6 +55,7 @@ internal unsafe sealed partial class VulkanOutput
             // Never throw through a native frame. Fail the hand-off after
             // submission if Skia changed the layout or queue ownership.
             observed++;
+            if (host.active != null) host.active.SkiaBarriers++;
             for (int i = 0; i < imageCount; i++)
             {
                 ref var change = ref images[i];
@@ -87,7 +88,9 @@ internal unsafe sealed partial class VulkanOutput
                 var address = dev != 0
                     ? (nint)host.vk.GetDeviceProcAddr(new Device(dev), name).Handle
                     : (nint)host.vk.GetInstanceProcAddr(new Instance(inst), name).Handle;
-                return host.Timing == null ? address : (transfers ??= new(host.Timing.Trace)).Vulkan(name, address);
+                if (host.Timing == null) return address;
+                if (host.Timing.ProfilePasses) address = host.ProfileSkia(name, address);
+                return (transfers ??= new(host.Timing.Trace)).Vulkan(name, address);
             };
             try
             {
@@ -125,7 +128,9 @@ internal unsafe sealed partial class VulkanOutput
         public void Draw(int index, Slot target, DrawingFrame frame, int start, int end)
         {
             var surface = surfaces[index] ??= Borrow(target);
-            host.Layer!.Draw(context, surface, frame, start, end, Import, host.Resources);
+            if (host.active != null) host.Layer!.TraceFilter = host.active.Filter;
+            try { host.Layer!.Draw(context, surface, frame, start, end, Import, host.Resources); }
+            finally { if (host.active != null) host.Layer!.TraceFilter = null; }
             if (invalidTransition) throw new InvalidOperationException("Vulkan attachment state changed in Skia");
         }
 
