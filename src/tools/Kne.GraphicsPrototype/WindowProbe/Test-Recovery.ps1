@@ -3,15 +3,18 @@
 
 # Run in a fresh PowerShell 7 process on an interactive Windows x64 desktop.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [switch]$Isolated, [switch]$Clients, [switch]$Reopen, [int[]]$Adapters = @(0), [string]$SdkBin = "$env:VULKAN_SDK/Bin")
+param([Parameter(Mandatory)][string]$Output, [switch]$Memory, [switch]$ResizePairs, [switch]$Isolated, [switch]$Clients, [switch]$Reopen, [int[]]$Adapters = @(0), [string]$SdkBin = "$env:VULKAN_SDK/Bin",
+      [string]$ProbeRoot = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 if (@(@($Memory,$ResizePairs,$Isolated,$Clients,$Reopen) | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one measurement suite' }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Windows x64 required' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new directory' }
 if ($env:VK_INSTANCE_LAYERS -or $env:VK_LOADER_LAYERS_ENABLE) { throw 'Remove forced Vulkan layers for timing' }
 $root = (New-Item -ItemType Directory -Path $Output).FullName
-& "$PSScriptRoot/Build-Probe.ps1" -Root $root -SdkBin $SdkBin
-$probe = "$PSScriptRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
+# A corrected verifier can run against the original clean checkout. Build
+# the probe and its control shaders together from that same revision.
+& "$ProbeRoot/Build-Probe.ps1" -Root $root -SdkBin $SdkBin
+$probe = "$ProbeRoot/bin/Release/net11.0/Kne.GraphicsPrototype.WindowProbe.dll"
 # Separate processes make a native crash, timeout or wrong route a failure.
 # Only code 2 with matching attempt history is an expected rejection.
 function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected = 0) {
@@ -67,6 +70,11 @@ function Test-Case([string]$mode,[string]$scenario,[string]$order,[int]$expected
     if ($scenario -eq 'normal' -and !$log.Contains('movement=60 exact')) { throw "$id missing movement check" }
     $actual = ($report.attempts | Where-Object Stage -eq 'begin' | ForEach-Object { $_.Api.Substring(0,1) }) -join ''
     $selected = ($report.results | Select-Object -Last 1).Api
+    if ($scenario -eq 'surface-switch' -and
+        (($report.attempts.Stage -join ',') -cne 'begin,ready,acquire,rebuild-Surface,rebuild,begin,ready' -or
+         $report.attempts[4].Error -cne 'injected')) {
+        throw "$id expected surface loss followed by device failure during rebuild"
+    }
     $sessions = if ($long) { 90 } elseif ($scenario -eq 'stress') { 30 } elseif ($scenario -eq 'cycles') { 10 } elseif ($scenario -in 'reopen-checked','reopen-loss') { 3 } elseif ($expected -and ($scenario.StartsWith('start-') -or $scenario -eq 'both')) { 0 } else { 1 }
     if ($order -ne $actual -or !$report.Balanced -or $report.faults -ne 0 -or
         $report.sessions -ne $sessions -or $report.reads -ne 2*$sessions -or
@@ -194,7 +202,10 @@ $results = & {
     Test-Case auto bounded VVVVO
     Test-Case auto resize-switch VVVVO
     Test-Case auto switch VVVVO
-    Test-Case auto surface-switch VO
+    # FaultPlan.OnStep throws OutputFault (Device) during the surface
+    # rebuild. The first replacement succeeds. The switch and exhaust
+    # cases above and below consume all three attempts before using GL.
+    Test-Case auto surface-switch VV
     Test-Case auto exhaust VVVVO 2
 }
 $results | Export-Csv "$root/summary.csv"
