@@ -32,6 +32,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private KhrSwapchain? swap => driver.swap;
     private uint presentFamily => driver.presentFamily;
     private SwapchainKHR chain;
+    private PresentTiming? feedback;
     private PresentModeKHR presentMode;
     private Image[] images = [];
     private CommandPool pool;
@@ -178,7 +179,18 @@ internal unsafe sealed partial class VulkanOutput : IOutput
             info.PNext = &scaling;
         }
         plan?.Step("swapchain");
+        // A recreated surface can advertise different timing features.
+        // No ID, domain or pending report survives a swapchain replacement.
+        feedback = request.Scene && PresentTiming.Requested ? PresentTiming.TryCreate(driver) : null;
+        if (feedback != null) info.Flags |= (SwapchainCreateFlagsKHR)0x240; // PRESENT_TIMING | PRESENT_ID_2
         var result = swap!.CreateSwapchain(device, &info, null, out chain);
+        if (feedback != null && result is Result.ErrorFeatureNotPresent or Result.ErrorInitializationFailed)
+        {
+            feedback.Disable(-4);
+            feedback = null;
+            info.Flags &= ~(SwapchainCreateFlagsKHR)0x240;
+            result = swap.CreateSwapchain(device, &info, null, out chain);
+        }
         if (reusable && result is Result.ErrorFeatureNotPresent or Result.ErrorInitializationFailed)
         {
             // The scaling hint is optional. Do not retry device or surface loss.
@@ -189,6 +201,7 @@ internal unsafe sealed partial class VulkanOutput : IOutput
         }
         if (result != Result.Success) chain = default;
         Check(result, "swapchain");
+        feedback?.Start(chain);
         plan?.Log.Add("chain");
         Check(swap.GetSwapchainImages(device, chain, &n, null), "image count");
         images = new Image[n];

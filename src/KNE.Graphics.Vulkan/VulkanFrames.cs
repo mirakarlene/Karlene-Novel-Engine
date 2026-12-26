@@ -382,6 +382,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         // Timestamp the actual WSI call only when tracing. A return from
         // QueuePresent does not give the compositor's display time.
         bool trace = PresentationEvents.Log.IsEnabled();
+        PresentTiming.Packet packet = default;
+        if (feedback != null) feedback.Prepare(&packet, &present);
         long entering = trace ? Stopwatch.GetTimestamp() : 0;
         var status = swap!.QueuePresent(presentation, &present);
         long returned = trace ? Stopwatch.GetTimestamp() : 0;
@@ -391,6 +393,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         else Check(status, "scene present");
         CheckStage("present");
         LastTicks = (waited - begin, acquiredAt - waited, submitted - acquiredAt, Stopwatch.GetTimestamp() - submitted);
+        feedback?.Observe(packet.Id, frame.Id.Frame, entering);
         if (trace)
             PresentationEvents.Log.Present(frame.Id.Frame, frame.Id.Publication, begin, waited - begin,
                 acquiredAt - waited, submitted, entering, returned, (int)index, Info.Images);

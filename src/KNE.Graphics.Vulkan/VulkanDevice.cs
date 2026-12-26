@@ -16,6 +16,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
     private KNE.Graphics.Abstractions.IExplicitWindow? window;
     internal string Adapter { get; private set; } = "unselected";
     internal bool flexible;
+    internal bool timing;
     internal uint timestampBits;
     internal double timestampPeriod;
     internal readonly Vk vk = Vk.GetApi();
@@ -76,11 +77,13 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 // fault injector and must still be able to opt into it.
                 flexible = request.Scene && !request.ExactSize && plan?.ExactSize != true && supported.Contains("VK_KHR_get_physical_device_properties2") &&
                     supported.Contains("VK_KHR_get_surface_capabilities2") && supported.Contains("VK_KHR_surface_maintenance1");
-                if (flexible)
+                timing = request.Scene && PresentTiming.Requested && supported.Contains("VK_KHR_get_physical_device_properties2") &&
+                    supported.Contains("VK_KHR_get_surface_capabilities2");
+                if (flexible || timing)
                 {
                     enabled[create.EnabledExtensionCount++] = properties;
                     enabled[create.EnabledExtensionCount++] = capabilities;
-                    enabled[create.EnabledExtensionCount++] = maintenance;
+                    if (flexible) enabled[create.EnabledExtensionCount++] = maintenance;
                 }
                 create.PpEnabledExtensionNames = enabled;
                 var name = layer;
@@ -192,6 +195,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 if (plan != null) plan.Adapter = Adapter;
                 plan?.Step("queue");
                 physical = adapter;
+                timing = timing && PresentTiming.SupportsFeatures(this, list);
                 flexible = flexible && list.Any(e => Marshal.PtrToStringUTF8((nint)e.ExtensionName) ==
                     "VK_KHR_swapchain_maintenance1") && SupportsMaintenance();
                 family = graphics;
@@ -217,7 +221,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
         queues[1].QueueFamilyIndex = presentFamily;
         fixed (byte* name = "VK_KHR_swapchain\0"u8)
         {
-            var extension = stackalloc byte*[2];
+            var extension = stackalloc byte*[5];
             extension[0] = name;
             var create = new DeviceCreateInfo
             {
@@ -225,6 +229,9 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 PpEnabledExtensionNames = extension, EnabledExtensionCount = 1
             };
             fixed (byte* maintenance = "VK_KHR_swapchain_maintenance1"u8)
+            fixed (byte* identifier = "VK_KHR_present_id2"u8)
+            fixed (byte* calibration = "VK_KHR_calibrated_timestamps"u8)
+            fixed (byte* feedback = "VK_EXT_present_timing"u8)
             {
                 var feature = new PhysicalDeviceSwapchainMaintenance1FeaturesKHR(
                     StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesKhr, swapchainMaintenance1: true);
@@ -233,7 +240,24 @@ internal unsafe sealed class VulkanDevice : IDisposable
                     extension[create.EnabledExtensionCount++] = maintenance;
                     create.PNext = &feature;
                 }
-                Check(vk.CreateDevice(physical, &create, null, out device), "device with VK_KHR_swapchain");
+                var ids = new PresentTiming.Feature { Type = 1000479002, Enabled = 1, Next = create.PNext };
+                var times = new PresentTiming.Feature { Type = 1000208000, Enabled = 1, Next = &ids };
+                if (timing)
+                {
+                    extension[create.EnabledExtensionCount++] = identifier;
+                    extension[create.EnabledExtensionCount++] = calibration;
+                    extension[create.EnabledExtensionCount++] = feedback;
+                    create.PNext = &times;
+                }
+                var result = vk.CreateDevice(physical, &create, null, out device);
+                if (timing && result is Result.ErrorFeatureNotPresent or Result.ErrorExtensionNotPresent)
+                {
+                    timing = false;
+                    create.EnabledExtensionCount -= 3;
+                    create.PNext = ids.Next;
+                    result = vk.CreateDevice(physical, &create, null, out device);
+                }
+                Check(result, "device with VK_KHR_swapchain");
             }
             plan?.Log.Add("device");
             plan?.Log.Add("queues", family == presentFamily ? 1 : 2);
