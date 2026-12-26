@@ -1,0 +1,5 @@
+step,inMemory,onDisk,persistenceError
+initial,1,1,False
+during-read,2,2,False
+after-read,2,2,False
+after-next-event,3,3,False
