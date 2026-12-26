@@ -47,6 +47,8 @@ public sealed partial class LidaraLaunchTests
             static extern int DwmGetCompositionTimingInfo(IntPtr hwnd, ref Dwm timing);
             static Frames listener;
             static readonly string profile = Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE");
+            static readonly bool lean = profile == "lean" || profile == "alloc";
+            static readonly bool allocations = profile == "alloc" || profile == "alloc-full";
             readonly long[][,] samples = new long[7][,];
             readonly int[] sizes = new int[7];
             static readonly string[] schemas = {
@@ -55,9 +57,9 @@ public sealed partial class LidaraLaunchTests
                 "feedback,generation,id,domain,domainId,queueEnd,firstPixel,properties,domains,received",
                 "surfaces,generation,status,stages,domain,domainId,duration,interval,version,at",
                 "clocks,generation,domains,domainId,qpc,queue,pixel,deviation,duration",
-                "wake,armed,due,callback,sta,pause,gen0,gen1,gen2"
+                "wake,armed,due,callback,sta,pause,gen0,gen1,gen2" + (allocations ? ",staBytes,processBytes" : "")
             };
-            readonly long[,] rows = new long[profile == "lean" ? 0 : 16384,15];
+            readonly long[,] rows = new long[lean ? 0 : 16384,15];
             int count;
             [System.Runtime.CompilerServices.ModuleInitializer]
             internal static void Install()
@@ -65,9 +67,9 @@ public sealed partial class LidaraLaunchTests
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "--play-project") < 0) return;
                 listener = new Frames();
                 if (profile == "timing") AppContext.SetSwitch("KNE.TracePresentTiming", true);
-                if (profile == "lean" || profile == "baseline")
+                if (lean || profile == "baseline")
                 {
-                    listener.samples[6] = new long[8192,8];
+                    listener.samples[6] = new long[8192,profile == "alloc" ? 10 : 8];
                     AppContext.SetData("KNE.SampleWake", (Action<long>)listener.Sample);
                 }
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => listener.Flush();
@@ -80,12 +82,19 @@ public sealed partial class LidaraLaunchTests
                 data[i,3] = sta;
                 data[i,4] = GC.GetTotalPauseDuration().Ticks;
                 for (int j=0; j<3; j++) data[i,5+j] = GC.CollectionCount(j);
+                // Sample before repaint on the same STA. Process-wide
+                // counters are approximate and only used over the full run.
+                if (profile == "alloc")
+                {
+                    data[i,8] = GC.GetAllocatedBytesForCurrentThread();
+                    data[i,9] = GC.GetTotalAllocatedBytes(false);
+                }
             }
             protected override void OnEventSourceCreated(EventSource source)
             {
-                if (profile == "lean") return;
+                if (lean) return;
                 if (source.Name == "KNE-Graphics-Vulkan") EnableEvents(source, EventLevel.Verbose);
-                if ((profile == "timing" || profile == "wake") && source.Name == "KNE-Player-Timer")
+                if ((profile == "timing" || profile == "wake" || profile == "alloc-full") && source.Name == "KNE-Player-Timer")
                     EnableEvents(source, EventLevel.Verbose);
             }
             protected override void OnEventWritten(EventWrittenEventArgs e)
@@ -96,10 +105,18 @@ public sealed partial class LidaraLaunchTests
                 {
                     // The timer and renderer publish on the same STA. Keep
                     // the earlier frames.csv format for 8.8b controls.
-                    var buffer = samples[key] ??= new long[16384,e.Payload.Count];
+                    // The verbose profile takes its single sample in the
+                    // synchronous timer event, never in both callbacks.
+                    bool measure = key == 6 && allocations;
+                    var buffer = samples[key] ??= new long[16384,e.Payload.Count + (measure ? 2 : 0)];
                     if (sizes[key] < buffer.GetLength(0))
                     {
                         for (int j=0; j<e.Payload.Count; ++j) buffer[sizes[key],j] = Convert.ToInt64(e.Payload[j]);
+                        if (measure)
+                        {
+                            buffer[sizes[key],8] = GC.GetAllocatedBytesForCurrentThread();
+                            buffer[sizes[key],9] = GC.GetTotalAllocatedBytes(false);
+                        }
                         sizes[key]++;
                     }
                     return;
@@ -190,6 +207,8 @@ public sealed partial class LidaraLaunchTests
             action.Invoke();
             await Task.Delay(1000, token);
             Assert.Contains(EngineDiagnostics.Read(journal).Trace, e => e.Detail.Contains("stage=dialogue "));
+            if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") == "alloc")
+                File.WriteAllText(Path.Combine(dir, "player.pid"), child.Id.ToString());
 
             if (Environment.GetEnvironmentVariable("KNE_PRESENTMON") is { Length: > 0 } path)
             {
@@ -249,7 +268,7 @@ public sealed partial class LidaraLaunchTests
                 $"{begin},{end},{Stopwatch.Frequency},{size.Width},{size.Height},{child.Id}"]);
             var rows = File.ReadLines(Path.Combine(dir,"frames.csv")).Skip(1).Select(line=>line.Split(','))
                 .Where(r=>long.Parse(r[6]) >= begin && long.Parse(r[6]) < end).ToArray();
-            if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") == "lean")
+            if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") is "lean" or "alloc")
             {
                 Assert.Empty(rows);
                 Assert.True(File.ReadLines(Path.Combine(dir, "wake.csv")).Count() > 2 * seconds);
