@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 # SPDX-License-Identifier: GPL-3.0-or-later
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Archive)
+param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Archive,
+    [switch]$DisplayRun)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Threading.Thread]::CurrentThread.CurrentCulture = [cultureinfo]::InvariantCulture
@@ -23,7 +24,11 @@ function Add-Distribution([string]$metric, [double[]]$values) {
     })
 }
 
-$runs = foreach ($name in 'timing1','wake1','wake2','timing2','longwake','lean1','lean2','baseline1','baseline2') {
+# The final player run observes foreground state externally. Keep it separate
+# from the nine controls, which do not poll the display driver during motion.
+$names = if ($DisplayRun) { 'timing90' }
+    else { 'timing1','wake1','wake2','timing2','longwake','lean1','lean2','baseline1','baseline2' }
+$runs = foreach ($name in $names) {
     $dir = "$Source/$name"
     $lean = $name -like 'lean*'
     $baseline = $name -like 'baseline*'
@@ -54,6 +59,25 @@ $runs = foreach ($name in 'timing1','wake1','wake2','timing2','longwake','lean1'
     $segments = @{}
     $status = 'off'
     $files = @('wake','action','frames')
+    if ($DisplayRun) {
+        $files += 'display-state','cadence'
+        $cadence = @(Import-Csv "$dir/cadence.csv")
+        if ($cadence.Count -ne 1 -or $cadence[0].mode -ne 'FIFO' -or $cadence[0].clock -ne 'dwm' -or
+            $cadence[0].fps -ne '60' -or $hi-$lo -ne 90*[long]$r.frequency) {
+            throw 'Expected a 90 second FIFO/dwm run at 60 fps'
+        }
+        $display = @(Import-Csv "$dir/display-state.csv")
+        $sample = 0
+        $lastEnd = $lo
+        foreach ($s in $display) {
+            if ([long]$s.begin -lt $lastEnd -or [long]$s.end -lt [long]$s.begin -or
+                $s.foreground -notin '0','1' -or $s.exposed -notmatch '^(-1|[0-5])$') { throw 'Invalid window trace' }
+            $lastEnd = [long]$s.end
+        }
+        if (!$display.Count -or $lastEnd -lt $hi -or [long]$display[0].begin -gt $lo+100*$ms) {
+            throw 'Incomplete window trace'
+        }
+    }
     if ($name -like 'timing*') {
         $files += 'surfaces'
         $surfaces = @(Import-Csv "$dir/surfaces.csv")
@@ -161,6 +185,17 @@ $runs = foreach ($name in 'timing1','wake1','wake2','timing2','longwake','lean1'
             $point.displayInterval = [double]$event.msBetweenDisplayChange
             $point.displayLatency = ([long]$event.QPCTime-$enter)/$ms + [double]$event.msUntilDisplayed
         }
+        if ($DisplayRun) {
+            # Last completed observation before presentation. Keep its age
+            # visible, as a 20 ms poll cannot certify uninterrupted focus.
+            while ($sample+1 -lt $display.Count -and [long]$display[$sample+1].end -le $enter) { ++$sample }
+            $s = $display[$sample]
+            $known = [long]$s.end -le $enter
+            $point.foreground = if ($known) { $s.foreground }
+            $point.exposed = if ($known) { $s.exposed }
+            $point.ageMs = if ($known) { ($enter-[long]$s.end)/$ms }
+            $point.presentMode = if ($event) { $event.PresentMode }
+        }
         if (!$lean -and $requests.ContainsKey($f.enter)) {
             $request = $requests[$f.enter]
             if ($request.frame -ne $f.frame) { throw 'Frame mismatch' }
@@ -205,6 +240,7 @@ $runs = foreach ($name in 'timing1','wake1','wake2','timing2','longwake','lean1'
     })
     if ($rows.Count -lt 2 -or [long]$wakes[-1].sta / 10000 -lt $hi/$ms) { throw "Short motion trace in $name" }
     foreach ($metric in $rows[0].PSObject.Properties.Name | Select-Object -Skip 4) {
+        if ($metric -in 'foreground','exposed','ageMs','presentMode') { continue }
         Add-Distribution $metric @(@($rows.$metric).Where({$null -ne $_}))
     }
     $events = @($pm.Where({[long]$_.QPCTime -ge $lo -and [long]$_.QPCTime -lt $hi}))
