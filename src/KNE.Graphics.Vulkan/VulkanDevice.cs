@@ -23,6 +23,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
     internal Instance instance;
     internal PhysicalDevice physical;
     internal Device device;
+    internal VulkanOutput.DevicePrograms? Programs;
     internal Queue queue;
     internal uint family, presentFamily;
     internal Queue presentation;
@@ -287,6 +288,8 @@ internal unsafe sealed class VulkanDevice : IDisposable
         disposed = true;
         if (device.Handle != 0)
         {
+            Programs?.Dispose();
+            Programs = null;
             swap?.Dispose();
             vk.DestroyDevice(device, null);
             deviceLog?.Remove("queues", family == presentFamily ? 1 : 2);

@@ -40,7 +40,7 @@ internal unsafe sealed partial class VulkanOutput
             Check(wsi!.GetPhysicalDeviceSurfaceSupport(physical, presentFamily, surface, out var supported), "restored queue");
             if (!supported) throw new OutputFault("queue", "No presentation on restored surface");
         }
-        // Recreate baked viewports, framebuffers, completion semaphores
+        // Recreate framebuffers, completion semaphores
         // and borrowed targets. Rebind the existing descriptor slots only
         // after their previous submissions have retired.
         CreateChain(width, height, true, request.Readback, loss == OutputLoss.Surface ? default : previous);

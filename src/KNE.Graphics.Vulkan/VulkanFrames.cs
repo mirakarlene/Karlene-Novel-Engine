@@ -63,12 +63,10 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     {
         controls = shaders.Controls;
         CheckOwner();
-        var (vert, frag) = shaders;
         bool diagnostic = request.Readback;
+        BindPrograms(shaders);
         Layout((uint)(DeviceResources.MaxTextures + 2*slots.Length));
         releases.Push(Resources.Dispose);
-        vertex = Shader(vert);
-        fragment = Shader(frag);
         Sample("modules");
         foreach (var slot in slots)
         {
@@ -97,7 +95,6 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         KNE.Graphics.Backends.OutputLog.Write?.Invoke($"slots={slots.Length} uploads={textures.Count} intermediate={Intermediate} readback={diagnostic}");
     }
 
-    private ShaderModule vertex, fragment;
     private int deviceResources, chainResources;
     private Semaphore[] finishedByImage = [];
 
@@ -112,8 +109,8 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     private void CreateTargets(bool diagnostic)
     {
         plan?.Step("targets");
-        scenePass = CreatePass(Sdr);
-        displayPass = LinearOutput ? CreatePass(Linear) : scenePass;
+        scenePass = programs.Scene;
+        displayPass = LinearOutput ? programs.Display : scenePass;
         if (!request.DeferredProgram) EnsurePrograms();
         readback = diagnostic ? Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases) : default;
         foreach (var slot in slots)
@@ -220,6 +217,10 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             framebuffer: frame, renderArea: new(default, extent), clearValueCount: 1, pClearValues: &clear);
         vk.CmdBeginRenderPass(cmd, &start, SubpassContents.Inline);
         vk.CmdBindPipeline(cmd, PipelineBindPoint.Graphics, pass.Pipeline);
+        // A retained pipeline can serve a different drawable after reopen
+        // or resize. Like the scissor, the viewport belongs to this frame.
+        var viewport = new Viewport(0, 0, extent.Width, extent.Height, 0, 1);
+        vk.CmdSetViewport(cmd, 0, 1, &viewport);
     }
 
     private void Quad(CommandBuffer cmd, QuadParams data, DescriptorSet texture, Rect2D clip)
