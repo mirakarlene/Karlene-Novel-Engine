@@ -1,0 +1,8 @@
+"run","width","height","intervals","staBytes","processBytes","gen0","gen1","gen2","pauseMs","slowPresents","nearPause","presented","shown","dropped","captures","changes","modes"
+"before","1820","1024","5398","4728.18","5170.1","2","1","0","12.795","3","2","5399","5399","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5399)"
+"after","1820","1024","5399","440","828.82","0","0","0","0","1","0","5400","5400","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5400)"
+"repeat","1820","1024","5399","440","828.81","0","0","0","0","2","0","5400","5400","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5400)"
+"return","1820","1024","5399","4728.18","5169.73","2","1","0","14.538","4","2","5400","5400","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5400)"
+"motion","1820","1024","5399","440","828.46","0","0","0","0","0","0","5400","5400","0","5400","5399","Hardware Composed: Independent Flip, 0, 1 (5400)"
+"verboseBefore","1820","1024","5399","5840.19","6313.46","2","2","1","14","5","2","5400","5400","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5400)"
+"verboseAfter","1820","1024","5399","1552","2024.76","1","1","1","5.838","1","1","5400","5400","0","0","0","Hardware Composed: Independent Flip, 0, 1 (5400)"
