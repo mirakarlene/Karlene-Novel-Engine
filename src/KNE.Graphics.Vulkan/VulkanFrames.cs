@@ -379,13 +379,21 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         var present = new PresentInfoKHR(StructureType.PresentInfoKhr, waitSemaphoreCount: 1, pWaitSemaphores: &finished,
             swapchainCount: 1, pSwapchains: &current, pImageIndices: &index);
         CheckStage("submitted");
+        // Timestamp the actual WSI call only when tracing. A return from
+        // QueuePresent does not give the compositor's display time.
+        bool trace = PresentationEvents.Log.IsEnabled();
+        long entering = trace ? Stopwatch.GetTimestamp() : 0;
         var status = swap!.QueuePresent(presentation, &present);
+        long returned = trace ? Stopwatch.GetTimestamp() : 0;
         if (status == Result.SuboptimalKhr) RefreshPending |= !ExpectedCrop();
         else if (status == Result.Success && plan?.Refresh("present") == true)
             RefreshPending = true;
         else Check(status, "scene present");
         CheckStage("present");
         LastTicks = (waited - begin, acquiredAt - waited, submitted - acquiredAt, Stopwatch.GetTimestamp() - submitted);
+        if (trace)
+            PresentationEvents.Log.Present(frame.Id.Frame, frame.Id.Publication, begin, waited - begin,
+                acquiredAt - waited, submitted, entering, returned, (int)index, Info.Images);
         next = (next + 1) % slots.Length;
         if (capture != null)
         {
