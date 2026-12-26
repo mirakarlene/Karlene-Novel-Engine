@@ -166,6 +166,10 @@ internal static unsafe partial class SceneProbe
             }
         }
         if (mode=="reserve") faults.Enqueue("Vulkan/borrow");
+        // This fixture declares its opening effect. The independent replay
+        // deliberately starts cold and compares all pixels, including after
+        // device replacement and a fallback to a different graphics API.
+        using var firstGraph = new OpeningGraph(resources, "game/lines.kneshader", files);
         using var game = Open(stream,route,faults,1280);
         var first = mode is "gl" or "reserve" ? OutputMode.OpenGL : OutputMode.Vulkan;
         CheckProbe(game.Active!.Api==first && faults.Count==0,"initial selection");
@@ -179,11 +183,11 @@ internal static unsafe partial class SceneProbe
         using var previewUi = scene.CreateDialogue();
         using var frameUi = new LidaraDialogue(() => null, focusFirst: false);
         CheckInvalidData(game,resources,files,source,loader);
+        var preparedCache = firstGraph.Complete();
         protocol.WriteLine("ready");
 
         // The second pass consumes only the checked-in recording. Reuse
         // both clients and compare every image without issuing any IPC.
-        var cache = new ProjectShaderCache();
         var commands = new List<string>();
         var once = new List<PresentationEffects>();
         using var archive = new FileStream(Path.Combine(folder,"live.bgra"),FileMode.CreateNew,FileAccess.ReadWrite);
@@ -194,6 +198,7 @@ internal static unsafe partial class SceneProbe
         for (int pass=0;pass<2;pass++)
         {
             bool live = pass==0;
+            var cache = live ? preparedCache : new ProjectShaderCache();
             if (!live) archive.Position = 0;
             var style = theme;
             long playerId = 0, previewId = 0;

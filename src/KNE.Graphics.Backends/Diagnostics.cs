@@ -79,6 +79,7 @@ internal sealed class GpuSamples
     internal bool ProfilePasses { get; init; }
     internal bool BatchOpening { get; init; }
     internal long UploadTicks, UploadWaitTicks;
+    internal long FirstFilterTicks;
     internal int UploadSubmissions;
     internal readonly List<(long Bytes, double Ms)> Transfers = [];
     internal readonly Dictionary<long, GpuPasses> Passes = [];

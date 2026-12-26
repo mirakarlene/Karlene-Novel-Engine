@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Source,[Parameter(Mandatory)][string]$Output,
-    [switch]$Archive,[switch]$Replay)
+    [switch]$Archive,[switch]$Replay,[switch]$Startup,[switch]$ClientOnly)
 $ErrorActionPreference='Stop'
+if ($ClientOnly -and !$Startup) { throw 'Client timing only applies to startup diagnostics' }
 Set-StrictMode -Version Latest
 [Threading.Thread]::CurrentThread.CurrentCulture=[cultureinfo]::InvariantCulture
 $dest=(New-Item $Output -ItemType Directory).FullName
@@ -22,15 +23,18 @@ function Get-Quantile([double[]]$Values, [double]$P=.5) {
     return $Values[[math]::Ceiling($P*$n)-1]
 }
 $groups=[Collections.Generic.List[object]]::new()
-$cases=@(Get-ChildItem $Source -Directory | Where-Object Name -Match '^[1-6]-(control|separate|batch)$')
-if (!$cases.Count -or $cases.Count%3) { throw 'Incomplete series' }
-$names=@('reference')
-foreach ($i in 1..($cases.Count/3)) { $names+="$i-control","$i-separate","$i-batch" }
+$cases=@(Get-ChildItem $Source -Directory | Where-Object Name -Match '^[1-6]-(control|separate|batch|preload)$')
+$variants=if ($Startup) { 'control','preload' } else { 'control','separate','batch' }
+if (!$cases.Count -or $cases.Count%$variants.Count) { throw 'Incomplete series' }
+$names=@()
+if (!$Startup) { $names+='reference' }
+foreach ($i in 1..($cases.Count/$variants.Count)) { foreach ($variant in $variants) { $names+="$i-$variant" } }
+$startupRows=[Collections.Generic.List[object]]::new()
 $runs=foreach ($name in $names) {
     $dir="$Source/$name/vk"
     $data=Get-Content "$dir/budget.json" -Raw -Encoding UTF8|ConvertFrom-Json
     $session=Get-Content "$dir/transport.json" -Raw|ConvertFrom-Json
-    $profile=$name -notmatch 'control'
+    $profile=!$Startup -and $name -notmatch 'control'
     $batch=$name -match 'batch'
     $bytes=if ($name -eq 'reference') { 176 } else { 15990784 }
     $expected=if ($batch) { 1 } else { 3 }
@@ -85,8 +89,8 @@ $runs=foreach ($name in $names) {
     # display tails in the same time range, even when flags change.
     $pm=@(Import-Csv "$dir/present.csv")
     $scale=10000000.0/$data.frequency
-    if (!$pm.Count -or [long]$pm[0].QPCTime*$scale -gt $data.start -or
-        [long]$pm[-1].QPCTime*$scale -lt $data.end) { throw "Partial ETW capture $name" }
+    if (!$pm.Count -or (!$ClientOnly -and ([long]$pm[0].QPCTime*$scale -gt $data.start -or
+        [long]$pm[-1].QPCTime*$scale -lt $data.end))) { throw "Partial ETW capture $name" }
     $previous=''
     $last=0L
     $dropped=$changes=0
@@ -105,20 +109,42 @@ $runs=foreach ($name in $names) {
         }
         $previous=$flags
     }
-    if (@($display).Count -lt $data.seconds*10) { throw "Insufficient display coverage $name" }
+    if (!$ClientOnly -and @($display).Count -lt $data.seconds*10) { throw "Insufficient display coverage $name" }
     $first=$data.raw.Where({$_.Phase -eq 'step6'})[0]
-    [pscustomobject]@{
+    if ($Startup) {
+        $preload=$name -match 'preload'
+        if ((!$ClientOnly -and $data.inactive.Count) -or $preload -ne ($data.hint -eq 'game/lines.kneshader') -or $preload -ne ($data.hintTicks -gt 0) -or
+            $data.skSL -le 0 -or $data.ganesh -le 0 -or $data.clientReady -lt $data.open -or
+            $null -eq $data.adapter -or ($startupRows.Count -and $data.adapter -ne $startupRows[0].adapter)) {
+            throw "Invalid first effect $name"
+        }
+        $intervals=for ($j=1; $j -lt $motion.Count; $j++) { ($motion[$j].sent-$motion[$j-1].sent)/10000.0 }
+        $memory=Get-Content "$dir/step6.json" -Raw|ConvertFrom-Json
+        $startupRows.Add([pscustomobject]@{
+            run=$name; adapter=$data.adapter; readyMs=$data.clientReady/10000; firstSceneMs=$data.commands[0].sinceStart/10000
+            prepareMs=$data.hintTicks/10000; tailMs=$data.tail/10000; skSL=$data.skSL; ganesh=$data.ganesh
+            totalMs=$data.commands[5].sinceStart/10000; sent95=Get-Quantile $intervals .95
+            ws=$memory.ws; private=$memory.priv; dedicated=$memory.dedicated; shared=$memory.sharedBytes
+        })
+    }
+    $result=[pscustomobject]@{
         run=$name; bytes=$bytes; uploads=$expected; uploadMs=$data.uploadMs; waitMs=$data.uploadWaitMs
         transferMs=$uploadGpu; openMs=$data.open/10000; graphMs=$data.commands[5].graph/10000
         firstMs=$data.commands[5].paint/10000; firstGpuMs=$first.gpu; recordMs=$first.record
         frames=$motion.Count; gpuMs=Get-Quantile $motion.gpu; gpu95=Get-Quantile $motion.gpu .95
         fence95=Get-Quantile $motion.wait .95; acquire95=Get-Quantile $motion.acquire .95
-        shown=$display.Count; dropped=$dropped; display95=Get-Quantile $display .95; maxMs=Get-Quantile $display 1
+        shown=$(if (!$ClientOnly) { $display.Count }); dropped=$dropped
+        display95=$(if (!$ClientOnly) { Get-Quantile $display .95 }); maxMs=$(if (!$ClientOnly) { Get-Quantile $display 1 })
         inactive=$data.inactive.Count; flagChanges=$changes
     }
+    # A background window can stop producing displayed frames. Never
+    # substitute driver submissions or incomplete ETW counts for display.
+    if ($ClientOnly) { $result | Select-Object -Property * -ExcludeProperty shown,dropped,display95,maxMs,flagChanges }
+    else { $result }
     if ($Archive) {
         $out=(New-Item "$dest/raw/$name/vk" -ItemType Directory -Force).FullName
         Copy-Item "$dir/budget.json","$dir/transport.json" $out
+        if ($Startup) { Copy-Item "$dir/step6.json" $out }
         if ($profile) { Copy-Item "$dir/passes.json" $out }
         foreach ($event in $pm) { $event.ProcessID='1'; $event.SwapChainAddress='1' }
         $pm | Select-Object ProcessID,SwapChainAddress,QPCTime,PresentMode,SyncInterval,AllowsTearing,Dropped,
@@ -126,7 +152,8 @@ $runs=foreach ($name in $names) {
     }
 }
 $runs|Export-Csv "$dest/runs.csv" -NoTypeInformation
-$groups|Export-Csv "$dest/passes.csv" -NoTypeInformation
+if ($Startup) { $startupRows|Export-Csv "$dest/startup.csv" -NoTypeInformation }
+else { $groups|Export-Csv "$dest/passes.csv" -NoTypeInformation }
 if ($Archive) {
     Compress-Archive "$dest/raw/*" "$dest/raw.zip"
     (Get-FileHash "$dest/raw.zip").Hash|Set-Content "$dest/raw.sha256" -Encoding ASCII

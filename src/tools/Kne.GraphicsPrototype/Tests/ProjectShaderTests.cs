@@ -31,6 +31,30 @@ public sealed class ProjectShaderTests
     private static readonly ImmutableDictionary<string,string> Files =
         ImmutableDictionary<string,string>.Empty.Add(Root,Container).Add(Child,Scalar);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FirstEffectChecksIncludesAndRebindsAfterEmptyScenes(bool edit)
+    {
+        var (prepared, initial) = await ProjectShaderCache.PrepareFirstAsync(Resources, Root, Files, default);
+        Assert.Empty(prepared.Prepare(Resources, SceneSnapshot.Empty, Files).Kernels);
+        var files = edit ? Files.SetItem(Child, Scalar.Replace("0.5","0.1")) : Files;
+        var actual = Assert.Single(prepared.Prepare(Resources with { Revision = 9 }, Active, files).Kernels);
+        var expected = Assert.Single(initial.Kernels);
+        Assert.Equal(9, actual.Key.Revision);
+        if (edit) Assert.NotEqual(expected.Key.Id, actual.Key.Id);
+        else Assert.Same(expected.Code, actual.Code);
+    }
+
+    [Fact]
+    public async Task AbortedPreparationDoesNotPublish()
+    {
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ProjectShaderCache.PrepareFirstAsync(Resources, Root, Files, new CancellationToken(true)));
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            ProjectShaderCache.PrepareFirstAsync(Resources, Root, Files.Remove(Child), default));
+    }
+
     [Fact]
     public void IdentityAndSuppressionDoNotRequestGpuPrograms()
     {

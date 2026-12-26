@@ -18,6 +18,7 @@ internal sealed class RecoveryWindow : SceneWindow
     internal long PrepareEnd { get; private set; }
     internal long CompileEnd { get; private set; }
     internal int Draws { get; private set; }
+    internal long FirstCompileTicks { get; private set; }
     internal Action<SkiaSharp.SKCanvas, long>? DiagnosticOverlay { set => Layer.DiagnosticOverlay = value; }
     internal Action<RecoveryWindow>? Verified { get; init; }
 
@@ -29,6 +30,8 @@ internal sealed class RecoveryWindow : SceneWindow
         this.diagnostic = diagnostic;
         this.plan = plan;
         Device.Capture = data => Pixels = data;
+        if (timing != null)
+            Layer.Effects.OnCompile = ticks => { if (FirstCompileTicks == 0) FirstCompileTicks = ticks; };
     }
 
     public override void Verify(CancellationToken token)

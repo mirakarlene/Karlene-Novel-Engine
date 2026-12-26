@@ -15,6 +15,7 @@ internal sealed class EffectLibrary : IDisposable
     private Dictionary<Asset,Program> current = [];
     private (bool Vulkan, ColorFormat Format) profile;
     internal int Compilations { get; private set; }
+    internal Action<long>? OnCompile { get; set; }
 
     internal bool Publish(ImmutableArray<EffectKernel> kernels, bool vulkan, ColorFormat format, Func<bool> isCurrent)
     {
@@ -32,9 +33,11 @@ internal sealed class EffectLibrary : IDisposable
                     next.Add(k.Key, new(k,old.Effect));
                     continue;
                 }
+                long begin = OnCompile == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
                 var effect = SKRuntimeEffect.CreateShader(k.Code, out string error)
                     ?? throw new InvalidDataException($"{k.Origin} ({(vulkan ? "Vulkan" : "OpenGL")}, SkSL): {error}");
                 created.Add(effect);
+                OnCompile?.Invoke(System.Diagnostics.Stopwatch.GetTimestamp() - begin);
                 Compilations++;
                 next.Add(k.Key, new(k,effect));
             }

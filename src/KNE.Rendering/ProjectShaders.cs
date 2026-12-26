@@ -20,6 +20,31 @@ public sealed class ProjectShaderCache
 {
     private sealed record Entry(string Id, ShaderKernel Kernel, string Source, SortedDictionary<string,string> Inputs);
     private Dictionary<string,Entry> previous = [];
+    private (string Path, Entry Program)? first;
+
+    // Build an isolated CPU cache from an explicit host hint. Nothing is
+    // published to a live scene. Only the completed cache changes hands.
+    // A cancelled or failed attempt cannot poison the active lookup.
+    public static Task<(ProjectShaderCache Cache, ProjectShaders Initial)> PrepareFirstAsync(
+        SceneResources resources, string path, ImmutableDictionary<string,string> files, CancellationToken token)
+    {
+        return Task.Run(() =>
+        {
+            token.ThrowIfCancellationRequested();
+            string key = Key(path);
+            var cache = new ProjectShaderCache();
+            var program = Compile(key, files, token);
+            cache.previous.Add(key, program);
+            token.ThrowIfCancellationRequested();
+            var initial = cache.Prepare(resources, SceneSnapshot.Empty with { Shaders = [key] }, files);
+            token.ThrowIfCancellationRequested();
+            // Scene publications before the first effect normally clear
+            // previous. Keep exactly one speculative root until first use.
+            cache.first = (key, program);
+            cache.previous.Clear();
+            return (cache, initial);
+        }, token);
+    }
 
     public ProjectShaders Prepare(SceneResources resources, SceneSnapshot scene,
         ImmutableDictionary<string,string> files, IReadOnlyDictionary<string,string>? screenNames = null,
@@ -42,8 +67,11 @@ public sealed class ProjectShaderCache
         {
             string key = Key(path);
             if (programs.ContainsKey(key)) continue;
-            if (!previous.TryGetValue(key,out var entry) ||
-                !entry.Inputs.All(pair => files.TryGetValue(pair.Key,out var text) && pair.Value == text))
+            if (!previous.TryGetValue(key,out var entry) && first is { } hint && hint.Path == key)
+                entry = hint.Program;
+            // A hint and a cache hit both require the complete include set.
+            // Bind current uniforms, target and revision even when code matches.
+            if (entry == null || !entry.Inputs.All(pair => files.TryGetValue(pair.Key,out var text) && pair.Value == text))
                 entry = Compile(key,files);
             next.Add(key,entry);
             var (id,kernel,source,_) = entry;
@@ -74,15 +102,17 @@ public sealed class ProjectShaderCache
             if (effect != null) kernels.Add(effect);
         }
         previous = next;
+        if (next.Count != 0) first = null;
         return new(resources with { Programs = programs.ToImmutable() }, kernels.ToImmutable());
     }
 
-    private static Entry Compile(string key, ImmutableDictionary<string,string> files)
+    private static Entry Compile(string key, ImmutableDictionary<string,string> files, CancellationToken token = default)
     {
         var inputs = new SortedDictionary<string,string>(StringComparer.Ordinal);
 
         GraphDocument Read(string name)
         {
+            token.ThrowIfCancellationRequested();
             if (!files.TryGetValue(name, out var text)) throw new InvalidDataException($"Missing include: {name}");
             if (Encoding.UTF8.GetByteCount(text) > 2 * 1024 * 1024) throw new InvalidDataException($"Over 2 MiB: {name}");
             inputs[name] = text;
@@ -100,6 +130,7 @@ public sealed class ProjectShaderCache
         ShaderKernel kernel;
         try { kernel = ShaderCompiler.CompileKernel(Read(key), key, Resolve); }
         catch (InvalidDataException e) { throw new InvalidDataException($"{key}: {e.Message}", e); }
+        token.ThrowIfCancellationRequested();
         // Length-delimited content, including repeated dependencies only
         // once. Changing a live uniform never changes this program key.
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

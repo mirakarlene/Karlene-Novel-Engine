@@ -129,8 +129,14 @@ internal unsafe sealed partial class VulkanOutput
         {
             var surface = surfaces[index] ??= Borrow(target);
             if (host.active != null) host.Layer!.TraceFilter = host.active.Filter;
+            // Only the first filtered CPU call, including Ganesh flush.
+            // GPU timestamps cover a different interval and may overlap it.
+            var sample = host.Timing is { FirstFilterTicks: 0 } timing &&
+                Backends.SkiaLayer.ProjectPass(frame) ? timing : null;
+            long begin = sample == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             try { host.Layer!.Draw(context, surface, frame, start, end, Import, host.Resources); }
             finally { if (host.active != null) host.Layer!.TraceFilter = null; }
+            if (sample != null) sample.FirstFilterTicks = System.Diagnostics.Stopwatch.GetTimestamp() - begin;
             if (invalidTransition) throw new InvalidOperationException("Vulkan attachment state changed in Skia");
         }
 

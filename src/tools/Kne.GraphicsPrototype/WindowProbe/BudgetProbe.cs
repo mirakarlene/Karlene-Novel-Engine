@@ -14,8 +14,37 @@ using Kne.GraphicsPrototype.Adapter;
 
 namespace Kne.GraphicsPrototype.WindowProbe;
 
-internal static unsafe partial class SceneProbe
+internal static partial class SceneProbe
 {
+    // Both live playback and the timed route own this bounded CPU job.
+    // A failed window open must cancel it without masking the device fault.
+    private sealed class OpeningGraph : IDisposable
+    {
+        private readonly CancellationTokenSource stop = new();
+        private readonly Task<ProjectShaderCache> pending;
+        internal long Elapsed { get; private set; }
+
+        internal OpeningGraph(SceneResources resources, string path, ImmutableDictionary<string,string> files)
+        {
+            long begin = Now();
+            pending = Prepare();
+            async Task<ProjectShaderCache> Prepare()
+            {
+                var result = await ProjectShaderCache.PrepareFirstAsync(resources, path, files, stop.Token).ConfigureAwait(false);
+                Elapsed = Now() - begin;
+                return result.Cache;
+            }
+        }
+
+        internal ProjectShaderCache Complete() => pending.GetAwaiter().GetResult();
+
+        public void Dispose()
+        {
+            stop.Cancel();
+            stop.Dispose();
+        }
+    }
+
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
 
@@ -87,10 +116,11 @@ internal static unsafe partial class SceneProbe
             _ => throw new ArgumentException("Expected 2 or 3 FIFO images")
         };
         var opens = new List<long>();
+        int? adapter = int.TryParse(Environment.GetEnvironmentVariable("KNE_BUDGET_ADAPTER"), out var ordinal) ? ordinal : null;
         using var player = new SurfaceHost(stream,route,(api,token)=>
         {
             opens.Add(Now()-started);
-            return new RecoveryWindow(api,new(token,faults,api,log,new(),false) { PreferredImages = preferredImages },typography,shaders,
+            return new RecoveryWindow(api,new(token,faults,api,log,new(),false) { PreferredImages = preferredImages, AdapterIndex = adapter },typography,shaders,
                 assets,1898,1024,diagnostic:false,controls:false,timing:api==OutputMode.Vulkan && mode=="reserve" ? null : timing);
         });
         // Keep the 6.9 renderer as the control on exactly the same host.
@@ -108,10 +138,20 @@ internal static unsafe partial class SceneProbe
         SampleHost(folder,"before");
         long opening = Now();
         bool warm = preparation != null;
+        // The host supplies one known entry point, without inspecting
+        // future snapshots. Never send a GPU object to the worker thread.
+        string? hint = Environment.GetEnvironmentVariable("KNE_BUDGET_FIRST");
+        long tail = 0;
+        using var pending = string.IsNullOrEmpty(hint) ? null : new OpeningGraph(resources, hint, files);
         player.Open([]);
-        // The probe owns this synchronous thread. Preparation has no callback
-        // into it. Include any tail on a slower CPU in time to readiness.
         preparation?.GetAwaiter().GetResult();
+        if (pending != null)
+        {
+            long wait = Now();
+            cache = pending.Complete();
+            tail = Now() - wait;
+        }
+        long hintTicks = pending?.Elapsed ?? 0;
         long ready = Now();
         var window = (RecoveryWindow)player.Active!;
         int initialDownloads = timing.Trace.Downloads;
@@ -332,6 +372,7 @@ internal static unsafe partial class SceneProbe
         File.WriteAllText(Path.Combine(folder,"budget.json"),JsonSerializer.Serialize(new
         {
             mode,live,lidara=ui!=null,warm,phases,phasePercent,preferredImages,seconds,view,opens,clock.Samples,clock.Period,decodeAndSetup=decoded-started,open=ready-opening,commands,memory,raw,
+            hint,adapter,hintTicks,tail,clientReady=ready-clientStart,skSL=Ms(window.FirstCompileTicks),ganesh=Ms(timing.FirstFilterTicks),
             profile,batch,large,inactive,frequency=Stopwatch.Frequency,timing.UploadSubmissions,uploadMs=Ms(timing.UploadTicks),uploadWaitMs=Ms(timing.UploadWaitTicks),
             start,end,trigger,published,checks,stats,sourceHits,motionHits,timing.Uploads, log.Balanced
         }));
