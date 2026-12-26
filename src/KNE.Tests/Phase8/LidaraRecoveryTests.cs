@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
+using System.Diagnostics.Tracing;
 using System.Windows.Automation;
 using KNE.Graphics.Abstractions;
 using KNE.Player.UI;
@@ -13,10 +14,63 @@ namespace KNE.Tests.Phase8;
 
 public sealed class LidaraRecoveryTests
 {
+    private sealed class TimingAttribute : FactAttribute
+    {
+        public TimingAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("KNE_TEST_TIMING") != "1" ||
+                Environment.GetEnvironmentVariable("KNE_GPU_TEST") != "1")
+                Skip = "Run separately on a Vulkan desktop with presentation timing enabled.";
+        }
+    }
+
+    private sealed class TimingListener : EventListener
+    {
+        internal readonly List<(long Generation, long Id)> Requests = [];
+        internal readonly List<(long Generation, long Id)> Reports = [];
+        internal readonly List<long> Status = [];
+
+        protected override void OnEventSourceCreated(EventSource source)
+        {
+            if (source.Name == "KNE-Graphics-Vulkan") EnableEvents(source, EventLevel.Verbose);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs e)
+        {
+            if (e.EventId == 4) Status.Add((long)e.Payload![1]!);
+            if (e.EventId is not (2 or 3)) return;
+            var pair = ((long)e.Payload![0]!, (long)e.Payload[1]!);
+            (e.EventId == 2 ? Requests : Reports).Add(pair);
+        }
+    }
+
+    // Run in a separate test process because the opt-in switch is
+    // process-wide. The normal recovery tests keep their original settings.
+    [Timing]
+    public async Task PresentationTimingSurvivesRecovery()
+    {
+        using var listener = new TimingListener();
+        AppContext.SetSwitch("KNE.TracePresentTiming", true);
+        try { await ExerciseRecovery(true); }
+        finally { AppContext.SetSwitch("KNE.TracePresentTiming", false); }
+        Assert.NotEmpty(listener.Status);
+        Assert.All(listener.Status, code => Assert.Equal(0L, code));
+        var chains = listener.Requests.GroupBy(r => r.Generation).ToArray();
+        Assert.True(chains.Length >= 3);
+        foreach (var chain in chains)
+            Assert.Equal(Enumerable.Range(1, chain.Count()).Select(i => (long)i), chain.Select(r => r.Id));
+        var requests = listener.Requests.ToHashSet();
+        Assert.NotEmpty(listener.Reports);
+        Assert.Equal(listener.Reports.Count, listener.Reports.Distinct().Count());
+        Assert.All(listener.Reports, report => Assert.Contains(report, requests));
+    }
+
     [GpuTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task RecoverOnLiveWorker(bool automatic) => LidaraPumpTests.OnVideoThread(async () =>
+    public Task RecoverOnLiveWorker(bool automatic) => ExerciseRecovery(automatic);
+
+    private static Task ExerciseRecovery(bool automatic) => LidaraPumpTests.OnVideoThread(async () =>
     {
         using var copy = new CompatibilityProject("A");
         FullRoute.Prepare(copy);

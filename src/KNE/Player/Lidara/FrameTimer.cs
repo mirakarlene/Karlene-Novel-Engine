@@ -3,6 +3,7 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Diagnostics;
+using System.Diagnostics.Tracing;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using Microsoft.Win32.SafeHandles;
@@ -35,6 +36,21 @@ internal sealed partial class FrameTimer : IDisposable
     private readonly RegisteredWaitHandle wait;
     private readonly Action repaint;
     private long deadline;
+    private long armed;
+    // The control run samples cumulative pauses once on the STA, without
+    // EventSource payloads or per-wake closures. Only a test startup hook
+    // can supply this in-process delegate. It never schedules a repaint.
+    private readonly Action<long>? sample = AppContext.GetData("KNE.SampleWake") as Action<long>;
+
+    [EventSource(Name = "KNE-Player-Timer")]
+    private sealed class WakeEvents : EventSource
+    {
+        internal static readonly WakeEvents Log = new();
+
+        [Event(1, Level = EventLevel.Verbose)]
+        public void Wake(long armedAt, long due, long callback, long dispatched, long pause, int gen0, int gen1, int gen2)
+            => WriteEvent(1, armedAt, due, callback, dispatched, pause, gen0, gen1, gen2);
+    }
 
     internal static FrameTimer? TryCreate(Action repaint)
     {
@@ -54,7 +70,10 @@ internal sealed partial class FrameTimer : IDisposable
         try
         {
             wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) =>
-                dispatcher.InvokeAsync(Notify, DispatcherPriority.Background), null, Timeout.Infinite, false);
+            {
+                if (WakeEvents.Log.IsEnabled()) QueueObserved(dispatcher);
+                else dispatcher.InvokeAsync(Notify, DispatcherPriority.Background);
+            }, null, Timeout.Infinite, false);
         }
         catch { signal.Dispose(); throw; }
     }
@@ -62,7 +81,8 @@ internal sealed partial class FrameTimer : IDisposable
     internal bool Arm(TimeSpan delay)
     {
         long ticks = Math.Max(1, delay.Ticks);
-        deadline = Stopwatch.GetElapsedTime(0).Ticks + ticks;
+        armed = Stopwatch.GetElapsedTime(0).Ticks;
+        deadline = armed + ticks;
         // A negative due time is relative, in 100 ns units. Never schedule
         // a periodic timer that could keep drawing while the scene is idle.
         if (SetWaitableTimer(signal.SafeWaitHandle, -ticks, 0, 0, 0, 0) != 0) return true;
@@ -70,13 +90,30 @@ internal sealed partial class FrameTimer : IDisposable
         return false;
     }
 
-    private void Notify()
+    // Keep the captured timestamp with its own dispatcher operation. A
+    // later timer signal must never overwrite a queued callback's time.
+    private void QueueObserved(Dispatcher dispatcher)
+    {
+        long callback = Stopwatch.GetElapsedTime(0).Ticks;
+        dispatcher.InvokeAsync(() => Notify(callback), DispatcherPriority.Background);
+    }
+
+    private void Notify() => Notify(0);
+
+    private void Notify(long callback)
     {
         // A wake can already be in the dispatcher queue at cancel, rearm
         // or close. It cannot consume a later deadline or repaint twice.
         if (deadline == 0) return;
-        var left = deadline - Stopwatch.GetElapsedTime(0).Ticks;
+        long dispatched = Stopwatch.GetElapsedTime(0).Ticks;
+        var left = deadline - dispatched;
         if (left > 0 && SetWaitableTimer(signal.SafeWaitHandle, -left, 0, 0, 0, 0) != 0) return;
+        // All timestamps and the cumulative CLR suspension time are in
+        // 100 ns units. Only accepted notifications can cause a repaint.
+        if (callback != 0)
+            WakeEvents.Log.Wake(armed, deadline, callback, dispatched, GC.GetTotalPauseDuration().Ticks,
+                GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+        sample?.Invoke(dispatched);
         deadline = 0;
         repaint();
     }

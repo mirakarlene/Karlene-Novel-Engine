@@ -46,22 +46,65 @@ public sealed partial class LidaraLaunchTests
             [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             static extern int DwmGetCompositionTimingInfo(IntPtr hwnd, ref Dwm timing);
             static Frames listener;
-            readonly long[,] rows = new long[16384,15];
+            static readonly string profile = Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE");
+            readonly long[][,] samples = new long[7][,];
+            readonly int[] sizes = new int[7];
+            static readonly string[] schemas = {
+                "", "",
+                "requests,generation,id,frame,enter",
+                "feedback,generation,id,domain,domainId,queueEnd,firstPixel,properties,domains,received",
+                "surfaces,generation,status,stages,domain,domainId,duration,interval,version,at",
+                "clocks,generation,domains,domainId,qpc,queue,pixel,deviation,duration",
+                "wake,armed,due,callback,sta,pause,gen0,gen1,gen2"
+            };
+            readonly long[,] rows = new long[profile == "lean" ? 0 : 16384,15];
             int count;
             [System.Runtime.CompilerServices.ModuleInitializer]
             internal static void Install()
             {
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "--play-project") < 0) return;
                 listener = new Frames();
+                if (profile == "timing") AppContext.SetSwitch("KNE.TracePresentTiming", true);
+                if (profile == "lean" || profile == "baseline")
+                {
+                    listener.samples[6] = new long[8192,8];
+                    AppContext.SetData("KNE.SampleWake", (Action<long>)listener.Sample);
+                }
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => listener.Flush();
+            }
+            void Sample(long sta)
+            {
+                if (sizes[6] == 8192) return;
+                int i = sizes[6]++;
+                var data = samples[6];
+                data[i,3] = sta;
+                data[i,4] = GC.GetTotalPauseDuration().Ticks;
+                for (int j=0; j<3; j++) data[i,5+j] = GC.CollectionCount(j);
             }
             protected override void OnEventSourceCreated(EventSource source)
             {
+                if (profile == "lean") return;
                 if (source.Name == "KNE-Graphics-Vulkan") EnableEvents(source, EventLevel.Verbose);
+                if ((profile == "timing" || profile == "wake") && source.Name == "KNE-Player-Timer")
+                    EnableEvents(source, EventLevel.Verbose);
             }
             protected override void OnEventWritten(EventWrittenEventArgs e)
             {
-                if (e.EventId != 1 || count >= rows.GetLength(0)) return;
+                if (e.EventId < 1 || e.EventId > 5) return;
+                int key = e.EventSource.Name == "KNE-Player-Timer" ? 6 : e.EventId;
+                if (key != 1)
+                {
+                    // The timer and renderer publish on the same STA. Keep
+                    // the earlier frames.csv format for 8.8b controls.
+                    var buffer = samples[key] ??= new long[16384,e.Payload.Count];
+                    if (sizes[key] < buffer.GetLength(0))
+                    {
+                        for (int j=0; j<e.Payload.Count; ++j) buffer[sizes[key],j] = Convert.ToInt64(e.Payload[j]);
+                        sizes[key]++;
+                    }
+                    return;
+                }
+                if (count >= rows.GetLength(0)) return;
                 Dwm d = new Dwm { Size = 292 };
                 if (DwmGetCompositionTimingInfo(IntPtr.Zero, ref d) != 0) d = default;
                 for (int j=0; j<10; j++) rows[count,j] = Convert.ToInt64(e.Payload[j]);
@@ -72,6 +115,22 @@ public sealed partial class LidaraLaunchTests
             void Flush()
             {
                 var file = Path.Combine(Environment.GetEnvironmentVariable("KNE_ROLE_TRACE"), "frames.csv");
+                for (int key=2; key<samples.Length; ++key)
+                {
+                    if (sizes[key] == 0) continue;
+                    string[] schema = schemas[key].Split(new[] { ',' }, 2);
+                    using var output = new StreamWriter(Path.Combine(Path.GetDirectoryName(file),schema[0]+".csv"));
+                    output.WriteLine(schema[1]);
+                    for (int i=0; i<sizes[key]; ++i)
+                    {
+                        for (int j=0; j<samples[key].GetLength(1); ++j)
+                        {
+                            if (j>0) output.Write(',');
+                            output.Write(samples[key][i,j]);
+                        }
+                        output.WriteLine();
+                    }
+                }
                 using var writer = new StreamWriter(file);
                 writer.WriteLine("frame,publication,begin,wait,acquire,submitted,enter,returned,image,images,period,blank,refresh,compose,composed");
                 for (int i=0; i<count; i++)
@@ -126,7 +185,9 @@ public sealed partial class LidaraLaunchTests
             var button = AutomationElement.FromHandle(hwnd).FindFirst(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.AutomationIdProperty, "start"));
             Assert.NotNull(button);
-            ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            var action = (InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern);
+            long invoked = Stopwatch.GetTimestamp();
+            action.Invoke();
             await Task.Delay(1000, token);
             Assert.Contains(EngineDiagnostics.Read(journal).Trace, e => e.Detail.Contains("stage=dialogue "));
 
@@ -173,10 +234,27 @@ public sealed partial class LidaraLaunchTests
             Assert.Equal(0, child.ExitCode);
             await LaunchTests.WaitForHelpersAsync(root, Path.Combine(root, child.Id + ".trace"), 3, token);
             File.Copy(Path.Combine(root,"frames.csv"), Path.Combine(dir,"frames.csv"));
+            if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") is { } profile)
+            {
+                foreach (var name in new[] { "requests", "feedback", "surfaces", "clocks", "wake" })
+                {
+                    var source = Path.Combine(root, name + ".csv");
+                    if (File.Exists(source)) File.Copy(source, Path.Combine(dir, name + ".csv"));
+                }
+                Assert.True(File.Exists(Path.Combine(dir, "wake.csv")));
+                if (profile == "timing") Assert.True(File.Exists(Path.Combine(dir, "surfaces.csv")));
+                File.WriteAllLines(Path.Combine(dir, "action.csv"), ["invoked", invoked.ToString()]);
+            }
             File.WriteAllLines(Path.Combine(dir,"range.csv"), ["begin,end,frequency,width,height,process",
                 $"{begin},{end},{Stopwatch.Frequency},{size.Width},{size.Height},{child.Id}"]);
             var rows = File.ReadLines(Path.Combine(dir,"frames.csv")).Skip(1).Select(line=>line.Split(','))
                 .Where(r=>long.Parse(r[6]) >= begin && long.Parse(r[6]) < end).ToArray();
+            if (Environment.GetEnvironmentVariable("KNE_WAKE_PROFILE") == "lean")
+            {
+                Assert.Empty(rows);
+                Assert.True(File.ReadLines(Path.Combine(dir, "wake.csv")).Count() > 2 * seconds);
+                return;
+            }
             Assert.True(rows.Length > 2 * seconds, $"Only {rows.Length} frames during motion");
             Assert.All(rows, row=>Assert.Equal("2",row[1]));
         }
