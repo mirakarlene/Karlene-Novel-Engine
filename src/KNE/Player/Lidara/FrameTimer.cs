@@ -67,12 +67,15 @@ internal sealed partial class FrameTimer : IDisposable
         this.repaint = repaint;
         signal = new(handle);
         var dispatcher = Dispatcher.CurrentDispatcher;
+        // Reuse the same action for each notification. Priority and
+        // cancellation checks stay with the dispatcher on the owning STA.
+        Action notify = Notify;
         try
         {
             wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) =>
             {
                 if (WakeEvents.Log.IsEnabled()) QueueObserved(dispatcher);
-                else dispatcher.InvokeAsync(Notify, DispatcherPriority.Background);
+                else dispatcher.InvokeAsync(notify, DispatcherPriority.Background);
             }, null, Timeout.Infinite, false);
         }
         catch { signal.Dispose(); throw; }

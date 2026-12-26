@@ -24,9 +24,12 @@ internal sealed partial class LidaraHost
     {
         var root = page == null ? dialogue.AutomationRoot : menu.AutomationRoot;
         if (root == null || Window.Presented is not { } frame) return;
-        var key = (generation, version, pageRevision, page != null);
-        if (key != published || document != root)
+        var current = (generation, version, pageRevision, page != null);
+        if (current != published || document != root)
         {
+            // Capture the immutable lease key only when replacing the provider.
+            // Animation ticks still publish the current projection every time.
+            var key = current;
             automation?.Dispose();
             published = key;
             document = root;
