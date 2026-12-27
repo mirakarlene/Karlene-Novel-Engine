@@ -1,0 +1,9 @@
+width,trial,phase,selected,realized
+1500,single,initial,1234,68
+1500,single,burst,9417,4427
+1500,single,idle,9417,3163
+1500,single,settled,9417,36
+1100,single,initial,1234,44
+1100,single,burst,9417,2867
+1100,single,idle,9417,1651
+1100,single,settled,9417,24

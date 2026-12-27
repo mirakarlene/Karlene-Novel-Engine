@@ -1,0 +1,11 @@
+trial,section,calls,us,uiBytes
+direct,remove,204,6341579,2268468160
+direct,build,204,6430860,2448307520
+direct,PositionResizeHandles,204,52288,58059872
+direct,RenderCanvasLinks,204,12832159,4781792768
+direct,RenderCanvasGraph,1,242310,106760216
+batch,remove,2,68818,11366192
+batch,build,2,153169,24191904
+batch,PositionResizeHandles,2,4177,1585680
+batch,RenderCanvasLinks,2,226543,37211984
+batch,RenderCanvasGraph,1,564787,107827744

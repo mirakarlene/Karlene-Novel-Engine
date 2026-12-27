@@ -1,0 +1,9 @@
+section,sampledUs
+thread,8010096
+AddVisualChild,2405773
+OnMeasuredSizeChange,5612817
+OnVisualChildrenChanged,1315853
+PortAnchor,83243
+PositionResizeHandles,65393
+RemoveVisualChild,1510704
+RenderCanvasLinks,7461721
