@@ -532,7 +532,8 @@ public partial class ScriptEditor
     private void CommitGraphGesture(string before)
     {
         if (Document?.Graph is not { } graph || graph.Serialize() == before) return;
-        undo.Push(before); TrimHistory(undo); redo.Clear(); UpdateTitle();
+        Document.History.Remember(before);
+        UpdateTitle();
     }
 
     internal void ResizeGraphNode(string id, Rect bounds, bool remember = true)
@@ -542,9 +543,7 @@ public partial class ScriptEditor
         if (Document?.Graph is not { } graph) return;
         var node = graph.Nodes.Single(n => n.Id == id);
         string? before = remember ? graph.Serialize() : null;
-        node.X = Math.Clamp(bounds.X, -1_000_000_000, 1_000_000_000);
-        node.Y = Math.Clamp(bounds.Y, -1_000_000_000, 1_000_000_000);
-        node.Width = Math.Clamp(bounds.Width, 160, 4096); node.Height = Math.Clamp(bounds.Height, 100, 4096);
+        Editing.GraphEdits.Resize(node, new(bounds.X, bounds.Y), bounds.Width, bounds.Height);
         if (cards.TryGetValue(id, out var card))
         {
             card.Width = node.Width; card.Height = node.Height.Value;

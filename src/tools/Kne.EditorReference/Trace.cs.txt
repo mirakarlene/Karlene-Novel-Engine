@@ -24,6 +24,18 @@ namespace KNE.Tests.Phase9;
 // selectors, paths or executable instructions outside the reviewed scenario.
 public sealed partial class EditorInputs
 {
+    // Both 9.0 and the current editor are compiled in their own Git archive.
+    // Inspect the real buffers in either version, never a parallel journal.
+    private static IReadOnlyCollection<string> History(ScriptEditor editor, string name)
+    {
+        if (typeof(ScriptEditor).GetField(name, Private) is { } legacy)
+            return (Stack<string>)legacy.GetValue(editor)!;
+        if (editor.Document == null) return Array.Empty<string>();
+        var history = typeof(ScriptDocument).GetProperty("History", Private)!.GetValue(editor.Document)!;
+        var property = name == "undo" ? "UndoSnapshots" : "RedoSnapshots";
+        return (IReadOnlyCollection<string>)history.GetType().GetProperty(property)!.GetValue(history)!;
+    }
+
     private sealed record Step(string Route, string Target, string Command, string Ready);
     private sealed record Entry(int Index, long StartUs, long EndUs, Step Action, string Source,
         string Result, JsonElement State);
@@ -266,7 +278,7 @@ public sealed partial class EditorInputs
             var node = document.Graph?.Nodes.FirstOrDefault(n => selected.Contains(n.Id));
             var answers = node?.Options.Select(o => new { o.Text, o.Target }).ToArray();
             int? Depth(string stack) => document.IsVisual
-                ? ((Stack<string>)typeof(ScriptEditor).GetField(stack, Private)!.GetValue(editor)!).Count : null;
+                ? History(editor, stack).Count : null;
             return new
             {
                 id, path = Relative(document.FilePath), revision, hash, document.IsDirty, editor.IsSaving,

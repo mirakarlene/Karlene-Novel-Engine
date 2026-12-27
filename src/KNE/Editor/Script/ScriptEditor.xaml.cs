@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using KNE.Editing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,6 +12,13 @@ using System.Windows.Shapes;
 using Microsoft.Win32;
 
 namespace KNE;
+
+public sealed partial class ScriptDocument
+{
+    // This partial is compiled only in the editor. Reusing the XAML view
+    // for a different file cannot transfer history between drafts.
+    internal GraphHistory<string> History { get; } = new(json => json.Length * 2L);
+}
 
 /// <summary>Code editing and visual scene authoring, with graph undo and generated-code preview.</summary>
 public partial class ScriptEditor : UserControl
@@ -119,8 +127,10 @@ public partial class ScriptEditor : UserControl
     private TextBox? invalidPropertyText;
     private string? selectedId;
     private (string Id, int Port)? pendingConnection;
-    private readonly Stack<string> undo = new();
-    private readonly Stack<string> redo = new();
+    private static readonly GraphEdits<VisualScript, ScriptNode> Edits = new(
+        graph => graph.Nodes, node => node.Options, node => node.Character?.Id,
+        (node, id) => node.Character = node.Character! with { Id = id },
+        VisualScript.Parse, graph => graph.Serialize());
     private readonly Dictionary<string, Border> cards = new(StringComparer.Ordinal);
     private readonly List<UIElement> links = [];
 
@@ -297,8 +307,6 @@ public partial class ScriptEditor : UserControl
         documentLifetime = token;
         Document = document;
         frameCatalog = catalog;
-        undo.Clear();
-        redo.Clear();
         selectedId = null;
         selectedIds.Clear();
         pendingConnection = null;
@@ -360,8 +368,6 @@ public partial class ScriptEditor : UserControl
         propertyDraft = false;
         editingPropertyText = null;
         invalidPropertyText = null;
-        undo.Clear();
-        redo.Clear();
         CodeEditor.Clear();
         GraphCanvas.Children.Clear();
         UpdateChoiceRows(null);
@@ -443,8 +449,8 @@ public partial class ScriptEditor : UserControl
             ? "Выберите сценарий в дереве и нажмите «Открыть сценарий»."
             : System.IO.Path.GetRelativePath(projectRoot, Document.FilePath) +
               (Document.IsDirty || propertyDraft ? " *" : "");
-        UndoButton.IsEnabled = Document != null && (Document.IsVisual ? undo.Count > 0 || propertyDraft : CodeEditor.CanUndo);
-        RedoButton.IsEnabled = Document != null && (Document.IsVisual ? redo.Count > 0 && !propertyDraft : CodeEditor.CanRedo);
+        UndoButton.IsEnabled = Document != null && (Document.IsVisual ? Document.History.UndoSnapshots.Count > 0 || propertyDraft : CodeEditor.CanUndo);
+        RedoButton.IsEnabled = Document != null && (Document.IsVisual ? Document.History.RedoSnapshots.Count > 0 && !propertyDraft : CodeEditor.CanRedo);
     }
 
     private void Code_TextChanged(object? sender, EventArgs e)
@@ -507,43 +513,22 @@ public partial class ScriptEditor : UserControl
     {
         editingPropertyText = null;
         if (Document?.Graph == null) return;
-        undo.Push(Document.Graph.Serialize());
-        TrimHistory(undo);
-        redo.Clear();
-    }
-
-    private static void TrimHistory(Stack<string> history)
-    {
-        long bytes = 0;
-        var newest = history.Take(100)
-            .TakeWhile((item, index) => (bytes += item.Length * 2L) <= 16 * 1024 * 1024 || index == 0).Reverse()
-            .ToArray();
-        history.Clear();
-        foreach (string item in newest) history.Push(item);
+        Document.History.Remember(Document.Graph.Serialize());
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         if (!ApplyDraftForHistory()) return;
-        if (Document?.Graph is { } model && undo.TryPop(out string? previous))
-        {
-            redo.Push(model.Serialize());
-            Document.Graph = VisualScript.Parse(previous);
+        if (Document?.Graph is { } model && Document.History.Undo(model.Serialize, json => Document.Graph = VisualScript.Parse(json)))
             Repaint();
-        }
         else if (Document?.IsVisual == false) CodeEditor.Undo();
     });
 
     private void Redo_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         if (!ApplyDraftForHistory()) return;
-        if (Document?.Graph is { } model && redo.TryPop(out string? next))
-        {
-            undo.Push(model.Serialize());
-            TrimHistory(undo);
-            Document.Graph = VisualScript.Parse(next);
+        if (Document?.Graph is { } model && Document.History.Redo(model.Serialize, json => Document.Graph = VisualScript.Parse(json)))
             Repaint();
-        }
         else if (Document?.IsVisual == false) CodeEditor.Redo();
     });
 
@@ -743,10 +728,7 @@ public partial class ScriptEditor : UserControl
         ApplyProperties();
         if (Document?.Graph is not { } model) return;
         SynchronizeGraphSelection();
-        if (selectedIds.Count == 0) return;
-        Remember();
-        model.Nodes.RemoveAll(node => selectedIds.Contains(node.Id));
-        DetachExternalConnections(model.Nodes, model.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal));
+        if (!Edits.Delete(model, selectedIds, Remember)) return;
 
         selectedId = null;
         selectedIds.Clear();

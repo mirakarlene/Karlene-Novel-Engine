@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using KNE.Editing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -60,17 +61,14 @@ public partial class ScriptEditor
         ApplyProperties();
         if (Document?.Graph is not { } graph) return;
         SynchronizeGraphSelection();
-        var copy = VisualScript.Parse(graph.Serialize());
-        copy.Nodes.RemoveAll(node => !selectedIds.Contains(node.Id) || node.Kind == ScriptNodeKind.Start);
-        if (copy.Nodes.Count == 0)
+        var copy = Edits.Copy(graph, selectedIds, out int count);
+        if (copy == null)
         {
             EditorStatus.Text = "Выберите блоки для копирования. Блок «Начало» должен оставаться единственным.";
             return;
         }
-        var included = copy.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
-        DetachExternalConnections(copy.Nodes, included);
-        WriteGraphClipboard(copy.Serialize());
-        EditorStatus.Text = $"Скопировано блоков: {copy.Nodes.Count}. Внутренние связи сохранены.";
+        WriteGraphClipboard(copy);
+        EditorStatus.Text = $"Скопировано блоков: {count}. Внутренние связи сохранены.";
     }
 
     internal void PasteGraphSelection() => PasteGraphBlocks(ReadGraphClipboard());
@@ -80,78 +78,27 @@ public partial class ScriptEditor
         ApplyProperties();
         if (Document?.Graph is not { } graph) return;
         SynchronizeGraphSelection();
-        var copy = VisualScript.Parse(graph.Serialize());
-        copy.Nodes.RemoveAll(node => !selectedIds.Contains(node.Id) || node.Kind == ScriptNodeKind.Start);
-        if (copy.Nodes.Count == 0) return;
-        DetachExternalConnections(copy.Nodes, copy.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal));
-        PasteGraphBlocks(copy.Serialize(), offset: true);
-    }
-
-    private static void DetachExternalConnections(IEnumerable<ScriptNode> nodes, HashSet<string> included)
-    {
-        foreach (var node in nodes)
-        {
-            node.Next = Keep(node.Next); node.True = Keep(node.True); node.False = Keep(node.False);
-            if (node.Kind == ScriptNodeKind.SendFlow) node.Target = Keep(node.Target) ?? "";
-            foreach (var option in node.Options) option.Target = Keep(option.Target);
-            if (node.Shader != null) foreach (string key in node.Shader.Inputs.Where(pair => !included.Contains(pair.Value.Node)).Select(pair => pair.Key).ToArray()) node.Shader.Inputs.Remove(key);
-        }
-        string? Keep(string? target) => target != null && included.Contains(target) ? target : null;
+        PasteGraphBlocks(Edits.Copy(graph, selectedIds, out _), offset: true);
     }
 
     private void PasteGraphBlocks(string? json, bool offset = false)
     {
         if (string.IsNullOrEmpty(json) || Document?.Graph == null) return;
-        if (json.Length > 4_000_000) throw new InvalidDataException("Слишком большой набор блоков в буфере обмена.");
+        if (json.Length > GraphEdits<VisualScript, ScriptNode>.ClipboardLimit)
+            throw new InvalidDataException("Слишком большой набор блоков в буфере обмена.");
         ApplyProperties();
         var graph = Document.Graph;
-        var pasted = VisualScript.Parse(json);
-        if (pasted.IsVisualLua != graph.IsVisualLua) throw new InvalidDataException("Блоки Visual Lua можно вставлять только в .vlua.");
-        if (pasted.Nodes.Any(node => !ShaderLibrary.CanPlace(node.Kind, graph.IsShader))) throw new InvalidDataException("Шейдерные блоки можно вставлять только в .kneshader, кроме контейнера и плагинов.");
-        pasted.Nodes.RemoveAll(node => node.Kind == ScriptNodeKind.Start);
-        if (graph.InitPriority != null && pasted.InitPriority != null)
-            throw new InvalidDataException("В схеме уже есть блок «Инициализация».");
-        if (pasted.Nodes.Count == 0) return;
-        int limit = BlockLimit(graph);
-        if (graph.Nodes.Count + pasted.Nodes.Count > limit) throw new InvalidOperationException($"Допускается не более {limit} блоков.");
-        var identities = pasted.Nodes.ToDictionary(node => node.Id, _ => Guid.NewGuid().ToString("N"), StringComparer.Ordinal);
-        var characterIds = graph.Nodes.Where(node => node.Character != null).Select(node => node.Character!.Id).ToHashSet(StringComparer.Ordinal);
-        var characterRemap = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var node in pasted.Nodes.Where(node => node.Kind == ScriptNodeKind.RegisterCharacter && node.Character != null))
-        {
-            string original = node.Character!.Id, next = original;
-            for (int suffix = 2; !characterIds.Add(next); suffix++) next = original[..Math.Min(original.Length, 70)] + "_" + suffix;
-            characterRemap[original] = next;
-            node.Character = node.Character with { Id = next };
-        }
-        double minX = pasted.Nodes.Min(node => node.X), minY = pasted.Nodes.Min(node => node.Y);
-        double maxX = pasted.Nodes.Max(node => node.X + node.Width), maxY = pasted.Nodes.Max(node => node.Y + NodeHeight(node));
-        double dx = offset ? 32 : (GraphScroll.ActualWidth / 2 - CanvasPan.X) / ZoomSlider.Value - (minX + maxX) / 2;
-        double dy = offset ? 32 : (GraphScroll.ActualHeight / 2 - CanvasPan.Y) / ZoomSlider.Value - (minY + maxY) / 2;
-        foreach (var node in pasted.Nodes)
-        {
-            node.Next = Remap(node.Next); node.True = Remap(node.True); node.False = Remap(node.False);
-            if (node.Kind == ScriptNodeKind.SendFlow) node.Target = Remap(node.Target) ?? "";
-            foreach (var option in node.Options) option.Target = Remap(option.Target);
-            if (node.Shader != null) foreach (string key in node.Shader.Inputs.Keys.ToArray()) { var link = node.Shader.Inputs[key]; if (Remap(link.Node) is { } target) node.Shader.Inputs[key] = link with { Node = target }; else node.Shader.Inputs.Remove(key); }
-            node.Id = identities[node.Id];
-            node.X = Math.Clamp(node.X + dx, -1_000_000_000, 1_000_000_000);
-            node.Y = Math.Clamp(node.Y + dy, -1_000_000_000, 1_000_000_000);
-            if (characterRemap.TryGetValue(node.SpeakerId, out string? speaker)) node.SpeakerId = speaker;
-            if (node.Kind == ScriptNodeKind.UpdateCharacter && node.Character is { } update && characterRemap.TryGetValue(update.Id, out string? updatedId))
-                node.Character = update with { Id = updatedId };
-        }
-        // Validate the complete candidate before changing the live graph or undo history.
-        var candidate = VisualScript.Parse(graph.Serialize());
-        candidate.Nodes.AddRange(pasted.Nodes);
-        _ = candidate.Serialize();
-        Remember();
-        Document.Graph = candidate;
-        selectedIds.Clear(); selectedIds.UnionWith(pasted.Nodes.Select(node => node.Id));
-        selectedId = pasted.Nodes[0].Id;
+        GraphPoint? center = offset ? null : new((GraphScroll.ActualWidth / 2 - CanvasPan.X) / ZoomSlider.Value,
+            (GraphScroll.ActualHeight / 2 - CanvasPan.Y) / ZoomSlider.Value);
+        var result = Edits.Paste(graph, json, BlockLimit(graph), center, NodeHeight, Document.History.Remember);
+        if (result == null) return;
+        editingPropertyText = null;
+        Document.Graph = result.Graph;
+        selectedIds.Clear();
+        selectedIds.UnionWith(result.Selection);
+        selectedId = result.Selection[0];
         Repaint();
-        EditorStatus.Text = $"Добавлено блоков: {pasted.Nodes.Count}. Ctrl+Z — отменить, Ctrl+X — повторить.";
-        string? Remap(string? target) => target != null && identities.TryGetValue(target, out string? mapped) ? mapped : null;
+        EditorStatus.Text = $"Добавлено блоков: {result.Selection.Count}. Ctrl+Z — отменить, Ctrl+X — повторить.";
     }
 
     internal bool HandleGraphShortcut(Key key, ModifierKeys modifiers, DependencyObject? source)
@@ -243,7 +190,7 @@ public partial class ScriptEditor
         });
         Point? origin = null;
         string? before = null;
-        Dictionary<string, Point> positions = [];
+        Dictionary<string, GraphPoint> positions = [];
         header.MouseLeftButtonDown += (_, args) => Guard(() =>
         {
             if (args.Handled || args.OriginalSource is ButtonBase or Thumb) return;
@@ -251,7 +198,7 @@ public partial class ScriptEditor
             ApplyProperties(repaint: false);
             origin = args.GetPosition(GraphScroll);
             before = Document!.Graph!.Serialize();
-            positions = Document.Graph.Nodes.Where(item => selectedIds.Contains(item.Id)).ToDictionary(item => item.Id, item => new Point(item.X, item.Y));
+            positions = GraphEdits.Positions(Document.Graph, selectedIds);
             header.CaptureMouse(); args.Handled = true;
         });
         header.MouseMove += (_, args) =>
@@ -281,13 +228,12 @@ public partial class ScriptEditor
         else if (selectedId != id) { ApplyProperties(repaint: false); selectedId = id; UpdateProperties(); }
     }
 
-    private void MoveGraphNodes(IReadOnlyDictionary<string, Point> positions, Vector delta)
+    private void MoveGraphNodes(IReadOnlyDictionary<string, GraphPoint> positions, Vector delta)
     {
         if (Document?.Graph == null) return;
+        GraphEdits.Move(Document.Graph, positions, new(delta.X, delta.Y));
         foreach (var item in Document.Graph.Nodes.Where(item => positions.ContainsKey(item.Id)))
         {
-            item.X = Math.Clamp(positions[item.Id].X + delta.X, -1_000_000_000, 1_000_000_000);
-            item.Y = Math.Clamp(positions[item.Id].Y + delta.Y, -1_000_000_000, 1_000_000_000);
             if (cards.TryGetValue(item.Id, out var card)) { Canvas.SetLeft(card, item.X); Canvas.SetTop(card, item.Y); }
         }
         UpdateGraphExtent(); RenderLinks();
@@ -299,7 +245,7 @@ public partial class ScriptEditor
         ApplyProperties(repaint: false);
         if (Document?.Graph is not { } graph) return;
         string before = graph.Serialize();
-        MoveGraphNodes(graph.Nodes.Where(item => selectedIds.Contains(item.Id)).ToDictionary(item => item.Id, item => new Point(item.X, item.Y)), delta);
+        MoveGraphNodes(GraphEdits.Positions(graph, selectedIds), delta);
         CommitGraphGesture(before); UpdateTitle();
     }
 }

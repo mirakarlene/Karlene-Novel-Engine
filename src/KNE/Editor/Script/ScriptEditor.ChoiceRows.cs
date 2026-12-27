@@ -119,9 +119,8 @@ public partial class ScriptEditor
         {
             args.Handled = true;
             RefreshTextExpansion();
-            if (ReadOption() is not { } current || current.Text == name.Text) return;
-            RememberPropertyText(name);
-            current.Text = name.Text;
+            if (ReadOption() is not { } current ||
+                !Editing.ChoiceEdits.Rename(current, name.Text, () => RememberPropertyText(name))) return;
             RefreshCardText(Selected!);
             UpdateTitle();
         };

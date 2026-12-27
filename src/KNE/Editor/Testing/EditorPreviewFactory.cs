@@ -17,6 +17,7 @@ internal sealed class EditorPreviewFactory
         (path, owner) => ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
 }
 
+#if !KNE_PLAYER
 internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show, EditorPreviewFactory? factory = null)
 {
     private readonly EditorPreviewFactory previews = factory ?? new();
@@ -76,3 +77,4 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
         }
     }
 }
+#endif

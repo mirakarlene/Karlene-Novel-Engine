@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Globalization;
+using KNE.Editing;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -43,8 +44,8 @@ public partial class ScriptEditor
             field.SelectionChanged += (_, _) => TrackProperties(); return field;
         }
     }
-    private const int MinimumChoiceOptions = 2;
-    private const int MaximumChoiceOptions = 20;
+    private const int MinimumChoiceOptions = ChoiceEdits.Minimum;
+    private const int MaximumChoiceOptions = ChoiceEdits.Maximum;
     private const string MinimumChoiceOptionsHint = "Нужен минимум два варианта";
     private static readonly string[] ChoicePlacementLabels =
         ["Отображение чуть выше центра экрана", "Отображение в диалоговом окне"];
@@ -75,73 +76,48 @@ public partial class ScriptEditor
 
     private void AddChoiceOption_Click(object sender, RoutedEventArgs args) => Guard(() =>
     {
-        if (Selected is not { } node || !IsChoice(node) || node.Options.Count >= MaximumChoiceOptions) return;
-        Remember();
+        if (Selected is not { } node || !IsChoice(node) || !ChoiceEdits.Add(node.Options, Remember)) return;
         pendingConnection = null;
-        node.Options.Add(new ScriptOption());
         var row = AddChoiceRow(node, node.Options.Count - 1);
         CompleteChoiceStructureEdit();
         AnimateNewChoiceRow(row);
         FocusChoiceName(row);
     });
 
-    private void RemoveChoiceOption(ScriptNode node, int index)
-    {
-        if (node.Options.Count > MinimumChoiceOptions) EditChoiceOrder(node, index, null);
-    }
+    private void RemoveChoiceOption(ScriptNode node, int index) =>
+        ApplyChoiceOrder(node, index, null, ChoiceEdits.Reorder(node, node.Options, index, null, Remember));
 
-    private bool MoveChoiceOption(ScriptNode node, int from, int to)
-    {
-        if (!IsChoice(node) || from == to || (uint)from >= node.Options.Count || (uint)to >= node.Options.Count) return false;
-        EditChoiceOrder(node, from, to);
-        return true;
-    }
+    private bool MoveChoiceOption(ScriptNode node, int from, int to) =>
+        ApplyChoiceOrder(node, from, to, ChoiceEdits.Reorder(node, node.Options, from, to, Remember));
 
-    private void EditChoiceOrder(ScriptNode node, int from, int? to)
+    private bool ApplyChoiceOrder(ScriptNode node, int from, int? to, ChoiceEdit change)
     {
-        Remember();
-        // Keep the destination input and the timer default attached to the answer, even when its index changes.
-        var inputs = node.Options.Select((option, index) => (option, input: node.TargetInput(index)))
-            .ToDictionary(item => item.option, item => item.input);
-        var timer = node.ChoiceSettings ?? new ChoiceSettings();
-        var defaultOption = node.Options.ElementAtOrDefault(timer.DefaultOption - 1);
-        var moving = node.Options[from];
-        node.Options.RemoveAt(from);
-        if (to is { } destination) node.Options.Insert(destination, moving);
-        node.TargetInputs = node.Options.Select((option, index) => (index, input: inputs[option]))
-            .Where(item => item.input != 0).ToDictionary(item => item.index, item => item.input);
-        if (node.TargetInputs.Count == 0) node.TargetInputs = null;
-        if (node.Kind == ScriptNodeKind.TimedChoice)
+        if (!change.Changed) return false;
+        if (Selected?.Id == node.Id)
         {
-            int currentDefault = defaultOption == null ? -1 : node.Options.IndexOf(defaultOption);
-            int fallback = currentDefault >= 0 ? currentDefault + 1 : Math.Min(from + 1, node.Options.Count);
-            if (fallback != timer.DefaultOption) node.ChoiceSettings = timer with { DefaultOption = fallback };
-            if (Selected?.Id == node.Id && ExtendedProperties.Children.OfType<TextBox>()
-                    .FirstOrDefault(input => input.Name == "ChoiceDefaultOption") is { } field &&
-                field.Text == timer.DefaultOption.ToString(CultureInfo.InvariantCulture))
+            // Keep a pending timer draft intact. Move existing controls so that
+            // focus and selection survive reordering, even for equal captions.
+            if (change.OldDefault is int previous && change.NewDefault is int next &&
+                ExtendedProperties.Children.OfType<TextBox>().FirstOrDefault(input => input.Name == "ChoiceDefaultOption") is { } field &&
+                field.Text == previous.ToString(CultureInfo.InvariantCulture))
             {
                 updating = true;
-                try { field.Text = fallback.ToString(CultureInfo.InvariantCulture); }
+                try { field.Text = next.ToString(CultureInfo.InvariantCulture); }
                 finally { updating = false; }
             }
+            MoveOrRemoveChoiceRow(from, to);
         }
-        if (Selected?.Id == node.Id) MoveOrRemoveChoiceRow(from, to);
         CompleteChoiceStructureEdit();
+        return true;
     }
 
     internal void DisconnectGraphOutput(string nodeId, int index)
     {
         pendingConnection = null;
-        if (Document?.Graph?.Nodes.FirstOrDefault(node => node.Id == nodeId) is not { } current ||
-            current.Outputs().ElementAtOrDefault(index).Target == null) return;
-        if (IsChoice(current) && current.Options.Count > MinimumChoiceOptions)
-        {
-            RemoveChoiceOption(current, index);
-            return;
-        }
-        Remember();
-        current.SetOutput(index, null);
-        CompleteChoiceStructureEdit();
+        if (Document?.Graph?.Nodes.FirstOrDefault(node => node.Id == nodeId) is not { } node) return;
+        var change = ChoiceEdits.Disconnect(node, node.Options, index, Remember);
+        if (change.Removed) ApplyChoiceOrder(node, index, null, change);
+        else if (change.Changed) CompleteChoiceStructureEdit();
     }
 
     private void CompleteChoiceStructureEdit()

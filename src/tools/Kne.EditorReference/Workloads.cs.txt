@@ -50,9 +50,6 @@ public sealed partial class EditorInputs
         list.ScrollIntoView(list.SelectedItem);
     }
 
-    private static Stack<string> History(ScriptEditor editor,string name) =>
-        (Stack<string>)typeof(ScriptEditor).GetField(name,Private)!.GetValue(editor)!;
-
     [Fact]
     public Task Short() => OnEditorThread(async () =>
     {

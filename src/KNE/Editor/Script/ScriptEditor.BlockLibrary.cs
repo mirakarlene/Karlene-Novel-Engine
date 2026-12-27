@@ -21,14 +21,8 @@ public partial class ScriptEditor
     internal string? GetBlockUnavailableReason(ScriptNodeKind kind)
     {
         if (Document?.Graph is not { } graph) return "Откройте блок-схему.";
-        if (graph.IsShader && !ShaderLibrary.CanPlace(kind, true)) return "Блок несовместим с шейдерной схемой (.kneshader).";
-        if (graph.IsVisualLua ? kind is not (ScriptNodeKind.LuaBlock or ScriptNodeKind.Start or ScriptNodeKind.Comment) :
-            !ShaderLibrary.CanPlace(kind, graph.IsShader) || !BlockLibrary.Definitions.Any(entry => entry.Kind == kind))
-            return "Блок несовместим с этой схемой.";
-        if (kind is ScriptNodeKind.Start or ScriptNodeKind.Initialization && graph.Nodes.Any(node => node.Kind == kind))
-            return kind == ScriptNodeKind.Start ? "В схеме уже есть начало." : "В схеме уже есть блок инициализации.";
-        int limit = BlockLimit(graph);
-        return graph.Nodes.Count >= limit ? $"Достигнут предел в {limit} блоков." : null;
+        return Edits.UnavailableReason(graph, kind, BlockLimit(graph),
+            graph.IsVisualLua || BlockLibrary.Definitions.Any(entry => entry.Kind == kind));
     }
 
     /// <summary>Creates a command at the center of the visible canvas, retaining the viewport and undo history.</summary>
@@ -48,15 +42,9 @@ public partial class ScriptEditor
         node.IsShaderInvocation = kind == ScriptNodeKind.ShaderContainer && Document?.Graph?.IsShader == false;
         double centerX = (GraphScroll.ActualWidth / 2 - CanvasPan.X) / ZoomSlider.Value;
         double centerY = (GraphScroll.ActualHeight / 2 - CanvasPan.Y) / ZoomSlider.Value;
-        node.X = Math.Clamp(centerX - 105, -1_000_000_000, 1_000_000_000);
-        node.Y = Math.Clamp(centerY - 65, -1_000_000_000, 1_000_000_000);
-        if (node.Kind == ScriptNodeKind.RegisterCharacter)
-        {
-            string id = "character"; int suffix = 2;
-            while (Document!.Graph!.Nodes.Any(item => item.Character?.Id == id)) id = "character_" + suffix++;
-            node.Character = node.Character! with { Id = id };
-        }
-        Remember(); Document!.Graph!.Nodes.Add(node); selectedIds.Clear(); selectedIds.Add(node.Id); selectedId = node.Id; Repaint();
+        var graph = Document!.Graph!;
+        Edits.Insert(graph, node, new(centerX, centerY), BlockLimit(graph), Remember);
+        selectedIds.Clear(); selectedIds.Add(node.Id); selectedId = node.Id; Repaint();
         var card = cards[node.Id]; card.Measure(new Size(210, double.PositiveInfinity));
         node.Y = Math.Clamp(centerY - card.DesiredSize.Height / 2, -1_000_000_000, 1_000_000_000);
         Canvas.SetTop(card, node.Y); UpdateGraphExtent(); RenderLinks(); UpdateTitle();
