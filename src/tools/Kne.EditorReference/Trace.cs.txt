@@ -43,7 +43,9 @@ public sealed partial class EditorInputs
     private static string Env(string key) => Environment.GetEnvironmentVariable("KNE_EDITOR_" + key) ?? "";
 
     [Fact]
-    public async Task Trace()
+    public Task Trace() => OnEditorThread(RunTrace);
+
+    private static async Task OnEditorThread(Func<Task> run)
     {
         // The entire route can exceed the 30 s limit of the single-action
         // workspace helper. Keep a separate deadline for each operation.
@@ -53,7 +55,7 @@ public sealed partial class EditorInputs
             var dispatcher = Dispatcher.CurrentDispatcher;
             dispatcher.BeginInvoke(async () =>
             {
-                try { await RunTrace(); done.TrySetResult(); }
+                try { await run(); done.TrySetResult(); }
                 catch (Exception error) { done.TrySetException(error); }
                 finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
             });

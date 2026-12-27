@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    [Fact]
+    public Task Movement() => OnEditorThread(async () =>
+    {
+        int width=int.Parse(Env("WIDTH"));
+        var editor=NewCanvas();
+        var owner=WindowFor(editor,width,width==1500?950:700);
+        owner.Title="KNE · 9.0в · Граф D";
+        owner.WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        owner.ShowActivated=true;
+        owner.ShowInTaskbar=true;
+        try
+        {
+            owner.Show();
+            owner.Activate();
+            await editor.OpenAsync(PathIn("D"),PathIn("D/game/scenes/main.knegraph"));
+            await owner.Dispatcher.InvokeAsync(owner.UpdateLayout,DispatcherPriority.Background);
+            Assert.Equal(203,editor.Document!.Graph!.Nodes.Count);
+            var pan=Find<TranslateTransform>(editor,"CanvasPan");
+            using var self=Process.GetCurrentProcess();
+            var dpi=VisualTreeHelper.GetDpi(owner);
+            if (Environment.GetEnvironmentVariable("KNE_TEST_PROFILE")=="Desktop")
+                Assert.NotEqual(System.Windows.Interop.RenderMode.SoftwareOnly,RenderOptions.ProcessRenderMode);
+            File.WriteAllText(Out("motion.txt"),FormattableString.Invariant(
+                $"{width},{owner.Height},{editor.ActualWidth:F2},{editor.ActualHeight:F2},{dpi.PixelsPerInchX},{Stopwatch.Frequency},{RenderCapability.Tier >> 16}"));
+
+            // No CompositionTarget subscriber during idle: subscribing forces
+            // rendering. Count dispatcher operations and process CPU instead.
+            await Task.Delay(1000);
+            int work=0;
+            void Completed(object? s,DispatcherHookEventArgs e)=>work++;
+            var idle=new Load(self);
+            long start=Stopwatch.GetTimestamp();
+            owner.Dispatcher.Hooks.OperationCompleted+=Completed;
+            await Task.Delay(5000);
+            owner.Dispatcher.Hooks.OperationCompleted-=Completed;
+            File.WriteAllText(Out("idle.csv"),$"us,operations,cpuUs,gpuUs\n{Us(Stopwatch.GetTimestamp()-start)},{work},{idle.End()}\n");
+            foreach(int seconds in new[]{10,90})
+            {
+                string folder=Directory.CreateDirectory(Out(seconds.ToString())).FullName;
+                using var monitor=Env("SIDE")=="capture" ? BeginPresent(self.Id,seconds,folder) : null;
+                var errors=monitor?.StandardError.ReadToEndAsync();
+                await Task.Delay(1200);
+                if (monitor?.HasExited==true) throw new InvalidOperationException(await errors!);
+                var load=new Load(self);
+                await Track(owner,pan,seconds,folder);
+                File.WriteAllText(Path.Combine(folder,"load.csv"),$"cpuUs,gpuUs\n{load.End()}\n");
+                if(monitor!=null)
+                {
+                    await monitor.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                    Assert.True(monitor.ExitCode==0,await errors!);
+                    if (RenderOptions.ProcessRenderMode!=System.Windows.Interop.RenderMode.SoftwareOnly)
+                        Assert.True(File.Exists(Path.Combine(folder,"present.csv")),"No WPF presents captured");
+                }
+            }
+        }
+        finally { owner.Close(); }
+    });
+
+    // Sample PDH outside the timed callbacks. The totals include warmup
+    // and CSV output. GPU engines can run concurrently.
+    private sealed class Load(Process self)
+    {
+        private readonly long? gpu=GpuMemory.EngineTicks().TryGetValue(self.Id,out long ticks)?ticks:null;
+        private readonly long cpu=self.TotalProcessorTime.Ticks;
+        public string End()
+        {
+            long elapsed=self.TotalProcessorTime.Ticks-cpu;
+            long? engines=GpuMemory.EngineTicks().TryGetValue(self.Id,out long end) && end>=gpu ? end-gpu : null;
+            return $"{elapsed/10},{engines/10}";
+        }
+    }
+
+    private static Process BeginPresent(int pid,int seconds,string dir) =>
+        Process.Start(new ProcessStartInfo(Env("PM"))
+        {
+            UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,
+            ArgumentList={ "--process_id",pid.ToString(),"--session_name","KNE-Editor-"+pid,
+                "--timed",(seconds+6).ToString(),"--terminate_after_timed","--no_console_stats",
+                "--no_track_input","--v1_metrics","--qpc_time","--output_file",Path.Combine(dir,"present.csv") }
+        })!;
+
+    private static async Task Track(Window owner,TranslateTransform pan,int seconds,string folder)
+    {
+        var clock=Stopwatch.Frequency;
+        long zero=Stopwatch.GetTimestamp(),begin=zero+clock*2,end=begin+clock*seconds;
+        var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var data=new List<(long stamp,long frame,long change,long queue,int gen0,int gen1,int gen2,bool active,bool visible)>(seconds*240);
+        long last=-1,queued=0,queue=0;
+        var composition=TimeSpan.MinValue;
+        // A WPF rendering callback is a chance to change the transform.
+        // An identical logical frame is left untouched. Never submit late
+        // changes in a burst. Windows presentation is evaluated separately.
+        void OnRender(object? sender,EventArgs args)
+        {
+            var current=((RenderingEventArgs)args).RenderingTime;
+            if(current==composition)return;
+            composition=current;
+            long now=Stopwatch.GetTimestamp();
+            long frame=(now-zero)*60/clock;
+            long changed=0;
+            if(frame!=last)
+            {
+                pan.X=-5*(frame%240<=120?frame%240:240-frame%240);
+                changed=Stopwatch.GetTimestamp();
+                last=frame;
+            }
+            if(now>=begin && now<end)
+                data.Add((now,frame,changed,queue,GC.CollectionCount(0),GC.CollectionCount(1),GC.CollectionCount(2),
+                    owner.IsActive,owner.IsVisible && owner.WindowState!=WindowState.Minimized));
+            if(now>=end){done.TrySetResult();return;}
+            if(queued==0)
+            {
+                queued=now;
+                owner.Dispatcher.BeginInvoke(DispatcherPriority.Input,()=>
+                {
+                    queue=Stopwatch.GetTimestamp()-queued;
+                    queued=0;
+                });
+            }
+        }
+        CompositionTarget.Rendering+=OnRender;
+        try { await done.Task.WaitAsync(TimeSpan.FromSeconds(seconds+10)); }
+        finally { CompositionTarget.Rendering-=OnRender; }
+        Assert.NotEmpty(data);
+        File.WriteAllLines(Path.Combine(folder,"range.csv"),["begin,end,frequency",$"{begin},{end},{clock}"]);
+        File.WriteAllLines(Path.Combine(folder,"ticks.csv"),
+            new[]{"qpc,frame,changed,queue,g0,g1,g2,active,visible"}.Concat(data.Select(d=>
+                $"{d.stamp},{d.frame},{d.change},{d.queue},{d.gen0},{d.gen1},{d.gen2},{d.active},{d.visible}")));
+    }
+}

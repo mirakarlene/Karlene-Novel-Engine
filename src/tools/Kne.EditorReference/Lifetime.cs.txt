@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    [DllImport("user32.dll")] private static extern uint GetGuiResources(nint process, uint flags);
+
+    [Fact]
+    public Task Lifetime() => OnEditorThread(async () =>
+    {
+        int width = int.Parse(Env("WIDTH"));
+        var editor = NewCanvas();
+        var owner = WindowFor(editor,width,width==1500?950:700);
+        var weak = new List<WeakReference>();
+        var rows = new List<string>{"phase,index,workingSet,privateBytes,managed,handles,gdi,user,threads,dedicated,shared,alive,undo,redo"};
+        void Observe(string phase,int index)
+        {
+            using var self=Process.GetCurrentProcess();
+            string Memory(string kind) => GpuMemory.Read(kind).TryGetValue(self.Id,out long bytes)?bytes.ToString():"";
+            var gpu=Memory("Dedicated");
+            var shared=Memory("Shared");
+            self.Refresh();
+            rows.Add($"{phase},{index},{self.WorkingSet64},{self.PrivateMemorySize64},{GC.GetTotalMemory(false)},{self.HandleCount},{GetGuiResources(self.Handle,0)},{GetGuiResources(self.Handle,1)},{self.Threads.Count},{gpu},{shared},{weak.Count(x=>x.IsAlive)},{History(editor,"undo").Count},{History(editor,"redo").Count}");
+        }
+
+        // This is the sole forced collection in the measurement suite.
+        // Weak references are sampled only after the close continuation
+        // has returned to the dispatcher. They do not measure native leases.
+        async Task CheckReleased(string phase)
+        {
+            await owner.Dispatcher.InvokeAsync(()=>{},DispatcherPriority.ApplicationIdle);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Observe(phase,90);
+            weak.Clear();
+        }
+        try
+        {
+            owner.Show();
+            Observe("host",0);
+            for(int i=1;i<=90;i++)
+            {
+                string name=i%2==1?"game/scenes/choices.knegraph":"game/scripts/check.lua";
+                await editor.OpenAsync(PathIn("Workshop"),PathIn("Workshop/"+name));
+                weak.Add(new WeakReference(editor.Document!));
+                owner.UpdateLayout();
+                if(i%10==0) Observe("replace",i);
+            }
+            editor.Clear();
+            await CheckReleased("cleared");
+            for(int i=1;i<=90;i++)
+            {
+                await OpenAndClosePanel(owner,weak);
+                if(i%10==0) Observe("reopen",i);
+            }
+            await CheckReleased("released");
+        }
+        finally { owner.Close(); }
+        Observe("closed",90);
+        // A new HwndSource is observable. WPF owns its render device, so
+        // creating another window does not prove a new device was allocated.
+        Assert.Null(PresentationSource.FromVisual(owner));
+        var next=WindowFor(new Grid(),width,width==1500?950:700);
+        try
+        {
+            next.Show();
+            Assert.NotNull(PresentationSource.FromVisual(next));
+            await OpenAndClosePanel(next,weak);
+            Observe("new-surface",1);
+        }
+        finally { next.Close(); }
+        Assert.Null(PresentationSource.FromVisual(next));
+        Observe("closed-again",1);
+        File.WriteAllLines(Out("lifetime.csv"),rows);
+    });
+
+    private static async Task OpenAndClosePanel(Window owner, List<WeakReference> weak)
+    {
+        var panel=NewCanvas();
+        weak.Add(new WeakReference(panel));
+        owner.Content=panel;
+        await panel.OpenAsync(PathIn("Workshop"),PathIn("Workshop/game/scenes/choices.knegraph"));
+        await owner.Dispatcher.InvokeAsync(owner.UpdateLayout,DispatcherPriority.Loaded);
+        panel.Clear();
+        owner.Content=null;
+        await owner.Dispatcher.InvokeAsync(owner.UpdateLayout,DispatcherPriority.Background);
+    }
+}

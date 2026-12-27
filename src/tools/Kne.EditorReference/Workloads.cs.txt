@@ -1,0 +1,242 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    private static ScriptEditor NewCanvas() => new();
+    private static Window WindowFor(FrameworkElement child, int width, int height)
+    {
+        var owner = new Window { Content=child, Width=width, Height=height, FontFamily=new FontFamily("Segoe UI") };
+        EditorTheme.Apply(owner,"kne");
+        Position(owner);
+        return owner;
+    }
+
+    private static int VisualCount<T>(DependencyObject item)
+    {
+        int count = item is T ? 1 : 0;
+        for (int i=0;i<VisualTreeHelper.GetChildrenCount(item);i++)
+            count += VisualCount<T>(VisualTreeHelper.GetChild(item,i));
+        return count;
+    }
+
+    private static (DockPanel Panel,ListBox List) MakeRows(int count)
+    {
+        var list = new ListBox { ItemsSource=Enumerable.Range(0,count).Select(i=>"Sample "+i.ToString("D5")).ToArray() };
+        var filter = new TextBox();
+        DockPanel.SetDock(filter,Dock.Top);
+        var panel = new DockPanel();
+        panel.Children.Add(filter);
+        panel.Children.Add(list);
+        return (panel,list);
+    }
+
+    private static void ShowRow(ListBox list,int row)
+    {
+        list.SelectedIndex=row;
+        list.ScrollIntoView(list.SelectedItem);
+    }
+
+    private static Stack<string> History(ScriptEditor editor,string name) =>
+        (Stack<string>)typeof(ScriptEditor).GetField(name,Private)!.GetValue(editor)!;
+
+    [Fact]
+    public Task Short() => OnEditorThread(async () =>
+    {
+        int width = int.Parse(Env("WIDTH"));
+        var editor = NewCanvas();
+        var owner = WindowFor(editor,width,width==1500?950:700);
+        var samples = new List<string>{"command,index,us,uiBytes,observedUs,observedBytes,layouts,g0,g1,g2"};
+        var history = new List<string>{"command,undo,redo,historyChars,children,realized,initial,reused"};
+        // Same synchronous boundary as 7.0. No dispatcher yield, readback or
+        // samples serialization inside the interval. Report observer cost apart.
+        void Sample(string name, FrameworkElement root, Action<int> operation, Action<int>? prepare=null)
+        {
+            // Count retained controls at the boundaries, outside the stopwatch.
+            // Keep weak keys so the observer cannot prolong a discarded tree.
+            IEnumerable<DependencyObject> Controls(DependencyObject node)
+            {
+                if(node is ListBoxItem) yield return node;
+                for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)
+                    foreach(var child in Controls(VisualTreeHelper.GetChild(node,i))) yield return child;
+            }
+            IEnumerable<DependencyObject> Items() => ReferenceEquals(root,editor)
+                ? Find<Canvas>(editor,"GraphCanvas").Children.OfType<Border>() : Controls(root);
+            var initial=Items().Select(x=>new WeakReference<DependencyObject>(x)).ToArray();
+            root.LayoutUpdated += Reflow;
+            var observations = new (long ticks,long bytes,long watch,long extra,int updates,int a,int b,int c)[120];
+            for(int i=0;i<130;i++)
+            {
+                prepare?.Invoke(i);
+                int prior=layouts,g0=GC.CollectionCount(0),g1=GC.CollectionCount(1),g2=GC.CollectionCount(2);
+                long bytes=GC.GetAllocatedBytesForCurrentThread();
+                long start=Stopwatch.GetTimestamp();
+                operation(i);
+                root.UpdateLayout();
+                long end=Stopwatch.GetTimestamp();
+                long after=GC.GetAllocatedBytesForCurrentThread();
+                if(ReferenceEquals(root,editor))
+                    _ = Digest(editor.Document!.Graph!.Serialize());
+                else
+                    _ = VisualCount<ListBoxItem>(root);
+                if(i>=10)
+                    observations[i-10]=(end-start,after-bytes,Stopwatch.GetTimestamp()-end,
+                        GC.GetAllocatedBytesForCurrentThread()-after,layouts-prior,
+                        GC.CollectionCount(0)-g0,GC.CollectionCount(1)-g1,GC.CollectionCount(2)-g2);
+            }
+            root.LayoutUpdated -= Reflow;
+            int index=0;
+            foreach(var r in observations)
+                samples.Add($"{name},{++index},{Us(r.ticks)},{r.bytes},{Us(r.watch)},{r.extra},{r.updates},{r.a},{r.b},{r.c}");
+            var undo=History(editor,"undo");
+            var redo=History(editor,"redo");
+            var current=Items().ToHashSet();
+            int reused=initial.Count(w=>w.TryGetTarget(out var item) && current.Contains(item));
+            history.Add($"{name},{undo.Count},{redo.Count},{undo.Concat(redo).Sum(s=>s.Length)},{Find<Canvas>(editor,"GraphCanvas").Children.Count},{VisualCount<ListBoxItem>(root)},{initial.Length},{reused}");
+        }
+        try
+        {
+            owner.Show();
+            await editor.OpenAsync(PathIn("Workshop"),PathIn("Workshop/game/scenes/choices.knegraph"));
+            editor.SelectGraphBlocks(["choice"]);
+            Field(editor,2).Text="К морю";
+            Assert.True(editor.ConnectGraphPorts("choice",2,"choice",0));
+            owner.UpdateLayout();
+            var field=Field(editor,0);
+            Sample("inspector",editor,i=>field.Text=i%2==0?"К мор":"К морю");
+            Assert.Equal("К морю",Field(editor,0).Text);
+            Sample("select",editor,i=>editor.SelectGraphBlocks([i%2==0?"dialogue":"choice"]));
+            Sample("move",editor,i=>Assert.True(editor.ConnectGraphPorts("choice",i%2,"choice",1-i%2)));
+            Assert.Equal("dialogue",editor.Document!.Graph!.Nodes.Single(n=>n.Id=="choice").Options[0].Target);
+            Sample("pan",editor,i=>editor.PanGraph(-5,0));
+            Assert.Equal(-650,Find<TranslateTransform>(editor,"CanvasPan").X);
+            double zoom=Find<Slider>(editor,"ZoomSlider").Value;
+            Sample("zoom",editor,i=>editor.ChangeZoom(i%2==0?-1:1));
+            Assert.Equal(zoom,Find<Slider>(editor,"ZoomSlider").Value);
+            Sample("undo",editor,i=>Press(editor,"UndoButton"),i=>
+            {
+                Assert.True(editor.ConnectGraphPorts("choice",0,"choice",1));
+                editor.UpdateLayout();
+            });
+            Assert.Equal("К морю",Field(editor,0).Text);
+        }
+        finally { owner.Close(); }
+        var (panel,list)=MakeRows(10000);
+        var sample=WindowFor(panel,width==1500?1280:640,width==1500?720:480);
+        try
+        {
+            sample.Show();
+            ShowRow(list,1234);
+            panel.UpdateLayout();
+            Sample("scroll",panel,i=>ShowRow(list,i*73%10000));
+            Assert.Equal(129*73,list.SelectedIndex);
+        }
+        finally { sample.Close(); }
+        File.WriteAllLines(Out("short.csv"),samples);
+        File.WriteAllLines(Out("history.csv"),history);
+    });
+
+    [Fact]
+    public Task Drain() => OnEditorThread(async () =>
+    {
+        int width=int.Parse(Env("WIDTH"));
+        var (panel,list)=MakeRows(10000);
+        var owner=WindowFor(panel,width==1500?1280:640,width==1500?720:480);
+        var rows=new List<string>{"phase,selected,realized"};
+        void Observe(string phase)=>rows.Add($"{phase},{list.SelectedIndex},{VisualCount<ListBoxItem>(list)}");
+        try
+        {
+            owner.Show();
+            ShowRow(list,1234);
+            panel.UpdateLayout();
+            Observe("initial");
+            // Repeat the same burst without the per-operation tree walk.
+            // Count visual children again after asynchronous WPF cleanup.
+            for(int i=0;i<130;i++)
+            {
+                ShowRow(list,i*73);
+                panel.UpdateLayout();
+            }
+            Observe("burst");
+            await owner.Dispatcher.InvokeAsync(panel.UpdateLayout,DispatcherPriority.ApplicationIdle);
+            Observe("idle");
+            await Task.Delay(1500);
+            await owner.Dispatcher.InvokeAsync(panel.UpdateLayout,DispatcherPriority.ApplicationIdle);
+            Observe("settled");
+            Assert.Equal(129*73,list.SelectedIndex);
+            File.WriteAllLines(Out("drain.csv"),rows);
+        }
+        finally { owner.Close(); }
+    });
+
+    [Fact]
+    public Task Scale() => OnEditorThread(async () =>
+    {
+        var rows = new List<string>{"type,count,items,visible,realized,us,uiBytes,indexBytes"};
+        int width = int.Parse(Env("WIDTH"));
+        foreach(int count in new[]{10000,20000})
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            var (panel,list)=MakeRows(count);
+            long source=GC.GetAllocatedBytesForCurrentThread()-before;
+            var owner=WindowFor(panel,width==1500?1280:640,width==1500?720:480);
+            try
+            {
+                long bytes=GC.GetAllocatedBytesForCurrentThread(),start=Stopwatch.GetTimestamp();
+                owner.Show();
+                ShowRow(list,count/2);
+                panel.UpdateLayout();
+                long elapsed=Us(Stopwatch.GetTimestamp()-start);
+                long allocated=GC.GetAllocatedBytesForCurrentThread()-bytes;
+                int realized=VisualCount<ListBoxItem>(list);
+                int visible=Enumerable.Range(0,count).Count(i=>
+                    list.ItemContainerGenerator.ContainerFromIndex(i) is ListBoxItem item &&
+                    item.TranslatePoint(default,list).Y is var y && y>=0 && y<list.ActualHeight);
+                Assert.InRange(realized,1,500);
+                rows.Add($"list,{count},{list.Items.Count},{visible},{realized},{elapsed},{allocated},{source}");
+            }
+            finally { owner.Close(); }
+        }
+        // Build the logical canvas detached. A 2000-node synthetic source is
+        // injected in memory only. Do not write an unsupported project format.
+        var editor=NewCanvas();
+        await editor.OpenAsync(PathIn("Workshop"),PathIn("Workshop/game/scenes/choices.knegraph"));
+        var model=Find<Canvas>(editor,"GraphCanvas");
+        var render=typeof(ScriptEditor).GetMethod("RenderGraph",Private)!;
+        string original=File.ReadAllText(PathIn("stress/many.knegraph"));
+        foreach(int count in new[]{1000,2000})
+        {
+            long before=GC.GetAllocatedBytesForCurrentThread();
+            var graph=VisualScript.Parse(original);
+            for(int i=1000;i<count;i++)
+                graph.Nodes.Add(new(){Id="line"+i,Kind=ScriptNodeKind.Dialogue,
+                    X=40+i%40*320,Y=300+i/40*220,Text="Строка "+i});
+            long source=GC.GetAllocatedBytesForCurrentThread()-before;
+            editor.Document!.Graph=graph;
+            long bytes=GC.GetAllocatedBytesForCurrentThread(),start=Stopwatch.GetTimestamp();
+            render.Invoke(editor,null);
+            long elapsed=Us(Stopwatch.GetTimestamp()-start);
+            long allocated=GC.GetAllocatedBytesForCurrentThread()-bytes;
+            var cards=model.Children.OfType<Border>().ToArray();
+            Assert.Equal(count,cards.Length);
+            var view=new Rect(0,0,width==1500?1000:600,width==1500?510:260);
+            int visible=cards.Count(c=>view.IntersectsWith(new Rect(Canvas.GetLeft(c),Canvas.GetTop(c),c.Width,c.Height)));
+            rows.Add($"graph,{count},{model.Children.Count},{visible},{cards.Length},{elapsed},{allocated},{source}");
+        }
+        editor.Clear();
+        File.WriteAllLines(Out("scale.csv"),rows);
+    });
+}

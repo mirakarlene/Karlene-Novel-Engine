@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    [Fact]
+    public Task Costs() => OnEditorThread(MeasureRoutes);
+
+    private readonly List<string> costs = ["step,route,command,us,cpuUs,uiBytes,processBytes,g0,g1,g2,layout,startQpc,endQpc"];
+    private int layouts;
+    private void Reflow(object? sender, EventArgs args) => layouts++;
+    private static long Us(long ticks) => (long)(ticks * (1_000_000d / Stopwatch.Frequency));
+
+    private async Task Time(int index, string route, string name, Func<Task> command)
+    {
+        using var process = Process.GetCurrentProcess();
+        long cpu = process.TotalProcessorTime.Ticks;
+        var startLayouts = layouts;
+        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        long total = GC.GetTotalAllocatedBytes(true);
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        long start = Stopwatch.GetTimestamp();
+        await command();
+        long end = Stopwatch.GetTimestamp();
+        long ui = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        long allocated = GC.GetTotalAllocatedBytes(true) - total;
+        long cpuUs = (process.TotalProcessorTime.Ticks - cpu) / 10;
+        costs.Add($"{index},{route},{name},{Us(end-start)},{cpuUs},{ui},{allocated},{GC.CollectionCount(0)-g0},{GC.CollectionCount(1)-g1},{GC.CollectionCount(2)-g2},{layouts-startLayouts},{start},{end}");
+    }
+
+    private async Task MeasureRoutes()
+    {
+        var settings = new UserSettingsStore(PathIn("profile/settings.json"));
+        var plan = File.ReadLines(Env("PLAN")).Skip(1).Select(line =>
+        {
+            var c = line.Split('\t');
+            return new Step(c[0],c[1],c[2],c[3]);
+        }).ToArray();
+        Assert.Equal(77,plan.Length);
+        await Time(0, "R12", "startup", async () =>
+        {
+            PrepareHost(settings, await settings.LoadAsync());
+            host.LayoutUpdated += Reflow;
+            host.Show();
+            await host.Dispatcher.InvokeAsync(host.UpdateLayout, DispatcherPriority.Loaded);
+        });
+        try
+        {
+            using var self = Process.GetCurrentProcess();
+            var client = (FrameworkElement)host.Content;
+            var dpi = VisualTreeHelper.GetDpi(host);
+            File.WriteAllText(Out("session.txt"), FormattableString.Invariant(
+                $"{Environment.ProcessId},{host.Width},{host.Height},{client.ActualWidth:F2},{client.ActualHeight:F2},{dpi.PixelsPerInchX},{Stopwatch.Frequency},{self.StartTime.ToUniversalTime():O},{DateTime.UtcNow:O},{RenderCapability.Tier >> 16}"));
+            // Use the recorded commands, skipping redundant full graph rebuilds
+            // and the independent compiler/export stress suites. The integrated
+            // route still saves, closes and reopens its two changed documents.
+            for (int i=1;i<=plan.Length;i++)
+            {
+                if (i is 8 or 9 or 20 or >=22 and <=26 or 30 or 70) continue;
+                var step = plan[i-1];
+                evidence = null;
+                await Until(WorkspaceReady);
+                await Time(i, step.Route, step.Command, async () =>
+                {
+                    await ExecuteStep(step).WaitAsync(TimeSpan.FromSeconds(90));
+                    await ConfirmLayout(i,step);
+                    await Until(WorkspaceReady);
+                });
+                if (i==2)
+                {
+                    Assert.Equal(203,Active.Document!.Graph!.Nodes.Count);
+                }
+                if (i==17)
+                {
+                    await Time(78,"R06","pan", () =>
+                    {
+                        Active.PanGraph(-10,5);
+                        host.UpdateLayout();
+                        return Task.CompletedTask;
+                    });
+                }
+                if (i==19)
+                {
+                    // The undo assertion reads the choice inspector. The
+                    // preview changed the selection to line101.
+                    Active.SelectGraphBlocks(["answer"]);
+                    host.UpdateLayout();
+                    await Time(8,"R09","undo", async () =>
+                    {
+                        await ExecuteStep(plan[7]);
+                        await ConfirmLayout(8,plan[7]);
+                    });
+                }
+            }
+        }
+        finally
+        {
+            await ClosePreviews();
+            await Time(79,"R12","shutdown",CloseHost);
+            host.LayoutUpdated -= Reflow;
+            File.WriteAllLines(Out("costs.csv"), costs);
+        }
+    }
+}
