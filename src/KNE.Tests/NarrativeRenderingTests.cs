@@ -420,7 +420,7 @@ public sealed class NarrativeRenderingTests
             {
                 await window.InitializeAsync(); Field<DispatcherTimer>(window, "sceneClock").Stop();
                 var render = typeof(SceneTestingWindow).GetMethod("RenderAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var scene = Field<SceneTestSession>(window, "scene");
+                var scene = Assert.IsType<SceneTestSession>(window.Run.Scene);
                 await scene.AdvanceAsync();
                 await (Task)render.Invoke(window, null)!;
                 Assert.Equal("text_pause", scene.Story.Kind); Assert.True(Find<Button>(window, "NextFrameButton").IsEnabled);

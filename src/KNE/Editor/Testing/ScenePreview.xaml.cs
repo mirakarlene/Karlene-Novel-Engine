@@ -122,14 +122,14 @@ public partial class ScenePreview : UserControl
     }
 
     public void DisplayScene(ProjectInfo value, RuntimeWindowSettings window, SceneVisuals visuals, StoryFrame story, bool animate, bool allowChoices)
-        => DisplayView(value, new(window, story, visuals, null, default, [], null, 0), animate, allowChoices);
+        => DisplayFrame(value, new(adapter.Capture(new(window, story, visuals, null, default, [], null, 0)), animate, allowChoices), story, visuals);
 
-    internal void DisplayView(ProjectInfo value, in SessionView view, bool animate, bool allowChoices)
+    internal void DisplayFrame(ProjectInfo value, PreviewFrame frame, StoryFrame story, SceneVisuals visuals)
     {
-        var story = view.Story;
+        bool allowChoices = frame.AllowChoices;
         UseStandaloneSurface();
         if (!ReferenceEquals(project, value)) { ConfigureAssets(value); project = value; ApplyTheme(); ConfigureShaders(); }
-        RenderScene(view, animate, allowChoices);
+        RenderScene(frame.Snapshot, story, visuals, frame.Animate, allowChoices);
         ChoicePanel.IsHitTestVisible = allowChoices;
         ScriptScreenCanvas.IsHitTestVisible = MainScriptScreenCanvas.IsHitTestVisible = allowChoices && story.Triggers.Any(trigger => trigger.Kind is "button" or "hotspot");
         foreach (var entry in previewUiButtons)
@@ -321,19 +321,18 @@ public partial class ScenePreview : UserControl
 
     private void RenderSnapshot(EditorPreview value, bool animate)
     {
-        RenderScene(value.ReadView(), animate);
+        var view = value.ReadView();
+        RenderScene(adapter.Capture(view), view.Story, view.Visuals, animate);
         PreviewStatus.Text = value.Status; PreviewStatus.ToolTip = null;
         StepButton.IsEnabled = !value.NeedsChoice && value.Story.CanAdvance;
     }
 
-    private void RenderScene(in SessionView captured, bool animate, bool allowChoices = true)
+    private void RenderScene(RuntimeSnapshot snapshot, StoryFrame story, SceneVisuals visuals, bool animate, bool allowChoices = true)
     {
         if (project == null) return;
-        var (state, changes) = adapter.Project(captured, Viewport);
+        var (state, changes) = adapter.Project(snapshot, Viewport);
         var window = state.Snapshot.Window;
         var frame = state.Snapshot.Story;
-        var visuals = captured.Visuals;
-        var story = captured.Story;
         var theme = project.Engine.Theme;
         string? scenePath = visuals.Scene?.File ?? story.Identity?.Scene.Split("::", StringSplitOptions.None)[0];
         shaders?.SetScene(scenePath, visuals.Scene?.Function);

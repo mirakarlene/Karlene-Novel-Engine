@@ -216,7 +216,9 @@ public static class StartupHook
         }
         if (Id is "B" or "D")
             await Wait(() => (!preview || !(bool)Field(w, "busy")) &&
-                Field(w, preview ? "scene" : "runtime") is { } session &&
+                // Compare pre-9.2 windows with the extracted owner on the same probe.
+                (preview && w.GetType().GetProperty("Run", Flags)?.GetValue(w) is { } run
+                    ? Prop(run, "Scene") : Field(w, preview ? "scene" : "runtime")) is { } session &&
                 (string)Prop(Prop(session, "Story"), "Kind") == "choice", "choice");
         else await Wait(() => Ready() && (Id != "E" || dialogue.Text == "player-v1"), "line");
         Mark("line");

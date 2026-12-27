@@ -166,7 +166,7 @@ public sealed class SceneTestingTests
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
                 Assert.Equal("Choose once", Find<TextBlock>(surface, "DialogueText").Text);
                 var choices = Find<StackPanel>(surface, "ChoicePanel"); Assert.Equal(2, choices.Children.Count); Assert.False(choices.IsHitTestVisible);
-                var frame = Field<EditorPreview>(window, "frame"); Assert.False(frame.Reached); Assert.Equal("choice", frame.Story.Kind);
+                var frame = Assert.IsType<EditorPreview>(window.Run.Frame); Assert.False(frame.Reached); Assert.Equal("choice", frame.Story.Kind);
                 Assert.NotNull(frame.Story.Identity); Assert.Contains("Снимок фрейма", Find<TextBlock>(window, "TestingStatus").Text);
             }
             finally { window.Close(); }
@@ -184,13 +184,13 @@ public sealed class SceneTestingTests
             var window = new SceneTestingWindow(project, new(project.MainScenePath, source, 2, null, true, "main", false), false);
             try
             {
-                Assert.Null(Field<EditorPreview?>(window, "frame"));
+                Assert.Null(window.Run.Frame);
                 await window.InitializeAsync();
                 var surface = Find<ScenePreview>(window, "SceneSurface");
                 Assert.Equal("selected:3", Find<TextBlock>(surface, "DialogueText").Text);
                 Assert.Equal(Visibility.Collapsed, Find<Button>(window, "NextFrameButton").Visibility);
                 var backdrop = Find<AnimatedBackground>(surface, "AnimatedBackdrop"); double phase = backdrop.Phase; backdrop.Step(.05); Assert.Equal(phase, backdrop.Phase);
-                var identity = Field<EditorPreview>(window, "frame").Story.Identity; Assert.NotNull(identity);
+                var identity = window.Run.Frame!.Story.Identity; Assert.NotNull(identity);
                 Assert.Contains($"фрейм {identity.SceneFrameId} / в игре {identity.GlobalFrameId}", Find<TextBlock>(window, "TestingStatus").Text);
                 Assert.Equal(Visibility.Collapsed, Find<Border>(window, "TestingErrorOverlay").Visibility);
                 Capture(window, "frame-window.png");
@@ -250,7 +250,7 @@ public sealed class SceneTestingTests
                 await Until(() => host.Tests.Count == 2);
                 foreach (var testing in host.Tests)
                 {
-                    Assert.Null(Field<SceneTestSession?>(testing, "scene")); Assert.Null(Field<EditorPreview?>(testing, "frame"));
+                    Assert.Null(testing.Run.Scene); Assert.Null(testing.Run.Frame);
                     Assert.Contains("unsaved", Field<EditorSelection>(testing, "selection").Source);
                 }
                 Assert.Equal(new[] { "Главный экран", "Сохранить всё" }, Labels(window, "ExitActionsGroup"));

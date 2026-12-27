@@ -13,6 +13,20 @@ internal sealed class EditorPreviewFactory
     internal Func<ProjectInfo, EditorPreview> CreateFrame { get; init; } = project => new(project, _ => { });
     internal Func<ProjectInfo, EditorSelection, SceneTestSession> CreateScene { get; init; } =
         (project, selection) => new(project, selection);
+    internal Func<ProjectInfo, bool, IPreviewReceiver?>? TryCreateReceiver { get; init; }
+
+    // Resolve capabilities before any worker starts. Unexpected errors must
+    // surface to the editor instead of silently attempting another session.
+    internal PreviewRun CreateRun(ProjectInfo project, EditorSelection selection, bool sceneTest,
+        Func<IPreviewReceiver> fallback)
+    {
+        IPreviewReceiver? receiver;
+        try { receiver = TryCreateReceiver?.Invoke(project, sceneTest); }
+        catch (NotSupportedException) { receiver = null; }
+        receiver ??= fallback();
+        return new(selection, sceneTest ? () => CreateScene(project, selection) : null,
+            sceneTest ? null : () => CreateFrame(project), receiver);
+    }
     internal Func<string, Window, ProjectPlaytest> StartProject { get; init; } =
         (path, owner) => ProjectPlaytest.Start(path, WindowMonitor.WorkAreaFor(owner));
 }

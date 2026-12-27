@@ -20,11 +20,16 @@ internal sealed class PreviewAdapter
         version = 0;
     }
 
-    internal (PresentedState State, PlayerChanges Changes) Project(in SessionView view, GameViewport viewport)
+    internal RuntimeSnapshot Capture(in SessionView view)
+    {
+        if (generation == 0) Reset();
+        return reader.Publish(view);
+    }
+
+    internal (PresentedState State, PlayerChanges Changes) Project(RuntimeSnapshot snapshot, GameViewport viewport)
     {
         if (generation == 0) Reset();
         var previous = Current?.Snapshot;
-        var snapshot = reader.Publish(view);
         if (!ReferenceEquals(snapshot, previous)) version++;
         var state = presenter.Apply(generation, version, snapshot, Area(viewport))!.Value.State;
         var changes = PlayerChanges.Calculate(state, previous?.Window, previous?.Story, previous?.Visuals,

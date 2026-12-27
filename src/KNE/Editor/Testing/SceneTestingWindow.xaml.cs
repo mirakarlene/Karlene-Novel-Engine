@@ -14,11 +14,12 @@ public partial class SceneTestingWindow : Window
     private readonly EditorSelection selection;
     private readonly bool sceneMode;
     private readonly CancellationTokenSource lifetime = new();
-    private SceneTestSession? scene;
-    private EditorPreview? frame;
+    internal PreviewRun Run { get; }
+    private SceneTestSession? scene => Run.Scene;
+    private EditorPreview? frame => Run.Frame;
     private bool busy, closed;
     private Task? opening;
-    private bool snapshotReady;
+    private TaskCompletionSource? drained;
     private readonly DispatcherTimer sceneClock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private long lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
     private Task? closingResources;
@@ -29,18 +30,17 @@ public partial class SceneTestingWindow : Window
         if (!closed) Close();
         if (closingResources != null) await closingResources;
     }
-    private readonly EditorPreviewFactory previews;
     public SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest)
         : this(project, selection, sceneTest, new()) { }
 
     internal SceneTestingWindow(ProjectInfo project, EditorSelection selection, bool sceneTest, EditorPreviewFactory previews)
     {
-        this.previews = previews;
         InitializeComponent(); GraphicsEnvironment.SetSettings(this, project.Engine.Performance.LayerGraphics); this.project = project; this.selection = selection; sceneMode = sceneTest;
         Title = (sceneMode ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + project.Title;
         InitializeTestingTriggers();
         Width = project.Engine.Window.Width; Height = project.Engine.Window.Height;
         SceneSurface.UseStandaloneSurface(previews);
+        Run = previews.CreateRun(project, selection, sceneTest, () => new WpfPreviewReceiver(project, SceneSurface, ApplyViewport));
         NextFrameButton.Visibility = sceneMode ? Visibility.Visible : Visibility.Collapsed;
         SceneSurface.MouseLeftButtonUp += async (_, e) =>
         {
@@ -75,19 +75,11 @@ public partial class SceneTestingWindow : Window
 
     public Task InitializeAsync() => opening ??= ExecuteAsync(async () =>
     {
-        if (sceneMode)
+        await Run.StartAsync(lifetime.Token);
+        if (sceneMode && !closed)
         {
-            scene = previews.CreateScene(project, selection);
-            await scene.RestartAsync(lifetime.Token);
-            if (closed) return;
             lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
             sceneClock.Start();
-        }
-        else
-        {
-            frame = previews.CreateFrame(project);
-            await frame.SeekAsync(selection with { FromMain = false }, lifetime.Token);
-            if (!closed) await SeekTextFrameAsync();
         }
     });
     private async void Testing_Loaded(object sender, RoutedEventArgs e)
@@ -118,28 +110,54 @@ public partial class SceneTestingWindow : Window
     }
     private async void Testing_Closed(object? sender, EventArgs e)
     {
-        closed = true; sceneClock.Stop(); lifetime.Cancel(); SceneSurface.Stop();
+        closed = true; sceneClock.Stop(); lifetime.Cancel();
         closingResources = DisposeClosedSessionsAsync();
         await closingResources;
     }
     private async Task DisposeClosedSessionsAsync()
     {
-        // A cancelled seek may still be constructing its worker. Let it unwind
-        // before disposing the session and its token source.
-        if (opening != null) await opening;
-        await SceneSurface.WaitForShaderShutdownAsync();
-        if (scene != null) await scene.DisposeAsync(); if (frame != null) await frame.DisposeAsync();
-        lifetime.Dispose();
+        // Decoding, seeking and later input commands may all be asynchronous.
+        // Drain the active operation before releasing the receiver and worker.
+        if (busy)
+        {
+            drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await drained.Task;
+        }
+        try { await Run.DisposeAsync(); }
+        finally { lifetime.Dispose(); }
     }
-    private async Task SeekTextFrameAsync()
+    // Surface recovery is exclusive with ticks, input and history navigation.
+    // It must not pass through ExecuteAsync, which publishes a new snapshot
+    // on success and clears the previous one on failure.
+    internal async Task<bool> TryReplaceReceiverAsync(Func<IPreviewReceiver> create)
     {
-        if (frame?.Reached != true) return;
-        await frame.SeekTextFrameAsync(lifetime.Token);
-        snapshotReady = true;
+        if (busy || closed || opening?.IsCompletedSuccessfully != true || Run.Current == null) return false;
+        busy = true;
+        try
+        {
+            await Run.ReplaceReceiverAsync(create(), lifetime.Token);
+            return !closed;
+        }
+        catch (OperationCanceledException) when (closed) { return false; }
+        finally
+        {
+            lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
+            FinishOperation();
+        }
     }
+
+    private void FinishOperation()
+    {
+        busy = false;
+        drained?.TrySetResult();
+        if (!closed) ScheduleTestingTriggers();
+    }
+
     private async Task ExecuteAsync(Func<Task> action)
     {
-        if (busy || closed) return; busy = true; NextFrameButton.IsEnabled = false; SceneSurface.IsHitTestVisible = false;
+        if (busy || closed) return;
+        busy = true;
+        NextFrameButton.IsEnabled = false; SceneSurface.IsHitTestVisible = false;
         BackFrameButton.IsEnabled = RestartSceneButton.IsEnabled = false;
         try { await action(); if (!closed) await RenderAsync(); }
         catch (OperationCanceledException) { }
@@ -147,26 +165,23 @@ public partial class SceneTestingWindow : Window
         {
             if (!closed)
             {
-                SceneSurface.ResetPresentation();
+                Run.ResetPresentation();
                 TestingErrorText.Text = GameErrorReport.TryGet(error)?.Message ?? error.GetBaseException().Message;
                 TestingErrorOverlay.Visibility = Visibility.Visible;
             }
         }
-        finally { busy = false; if (!closed) { SceneSurface.IsHitTestVisible = true; RestartSceneButton.IsEnabled = true; ScheduleTestingTriggers(); } }
+        finally
+        {
+            if (!closed) { SceneSurface.IsHitTestVisible = true; RestartSceneButton.IsEnabled = true; }
+            FinishOperation();
+        }
     }
     private async Task RenderAsync()
     {
+        await Run.PublishAsync(lifetime.Token);
+        if (closed) return;
         if (sceneMode && scene != null)
         {
-            if (!scene.Completed)
-            {
-                var view = scene.ReadView();
-                await SceneSurface.PrepareImagesAsync(project, view.Visuals, lifetime.Token);
-                if (closed) return;
-                ApplyViewport(view.Window);
-                SceneSurface.DisplayView(project, view, true, true);
-            }
-            else SceneSurface.StopChoicePresentation();
             SceneEndOverlay.Visibility = scene.Completed ? Visibility.Visible : Visibility.Collapsed;
             BackFrameButton.IsEnabled = scene.CanGoBack;
             NextFrameButton.IsEnabled = !scene.Story.WaitForKey && (scene.Story.CanAdvance ||
@@ -175,30 +190,18 @@ public partial class SceneTestingWindow : Window
         }
         else if (frame != null)
         {
-            var view = frame.ReadView();
-            await SceneSurface.PrepareImagesAsync(project, view.Visuals, lifetime.Token);
-            if (closed) return;
-            ApplyViewport(view.Window);
-            SceneSurface.DisplayView(project, view, false, (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady);
-            TestingStatus.Text = (frame.NeedsChoice || frame.NeedsInput) && !snapshotReady ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
+            TestingStatus.Text = Run.AwaitingAnswer ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
                 frame.Story.Completed ? "После выделенного сегмента нет текстового фрейма." : "Снимок фрейма · " + frame.Status + DescribeIdentity(frame.Story);
         }
     }
     private static string DescribeIdentity(StoryFrame story) => story.Identity is { } identity
         ? $" · фрейм {identity.SceneFrameId} / в игре {identity.GlobalFrameId} · блок {identity.BlockId}" : "";
-    private async void Choice_Requested(object? sender, int option) => await ExecuteAsync(async () =>
-    {
-        if (sceneMode) await scene!.ChooseAsync(option, lifetime.Token);
-        else { await frame!.ChooseAsync(option, lifetime.Token); await SeekTextFrameAsync(); }
-    });
+    private async void Choice_Requested(object? sender, int option) =>
+        await ExecuteAsync(() => Run.ChooseAsync(option, lifetime.Token));
     private async void Input_Requested(object? sender, TextInputSubmission submission)
     {
-        await ExecuteAsync(async () =>
-        {
-            if (sceneMode) await scene!.SubmitInputAsync(submission.Text, submission.Cancel, lifetime.Token);
-            else { await frame!.SubmitInputAsync(submission.Text, submission.Cancel, lifetime.Token); await SeekTextFrameAsync(); }
-        });
-        if (!closed && (sceneMode && scene?.Story.Kind == "input" || !sceneMode && frame?.NeedsInput == true && !snapshotReady)) SceneSurface.FocusPlayerInput();
+        await ExecuteAsync(() => Run.SubmitAsync(submission.Text, submission.Cancel, lifetime.Token));
+        if (!closed && (scene?.Story.Kind == "input" || frame?.NeedsInput == true && Run.AwaitingAnswer)) SceneSurface.FocusPlayerInput();
     }
     private async void Next_Click(object sender, RoutedEventArgs e)
     {
@@ -209,11 +212,11 @@ public partial class SceneTestingWindow : Window
     }
     private async void Back_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(async () =>
     {
-        ResetTestingTriggers(); SceneSurface.ResetPresentation(); await scene!.BackAsync(lifetime.Token); lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
+        ResetTestingTriggers(); Run.ResetPresentation(); await scene!.BackAsync(lifetime.Token); lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
     });
     private async void Restart_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(async () =>
     {
-        ResetTestingTriggers(); SceneSurface.ResetPresentation(); await scene!.RestartAsync(lifetime.Token); lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
+        ResetTestingTriggers(); Run.ResetPresentation(); await scene!.RestartAsync(lifetime.Token); lastSceneTick = System.Diagnostics.Stopwatch.GetTimestamp();
     });
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
