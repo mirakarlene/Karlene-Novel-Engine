@@ -1,0 +1,89 @@
+result	test
+Passed	KNE.Tests.AccessibilityUiTests.Settings_MinimumWindowKeepsRenderUnderProjectsAndAllSettingsVisibleWithoutScrolling
+Passed	KNE.Tests.AccessibilityUiTests.Settings_ProjectsAndDesignUseSeparateGroupsAndSixPreviewCards_AndLiveSelectionsSurviveSaveReload
+Passed	KNE.Tests.CompactParameterWindowsTests.EveryProjectPageExposesItsConditionalFieldsWithoutScrollingAtTheSupportedWindowSizes(width: 740, height: 680)
+Passed	KNE.Tests.CompactParameterWindowsTests.EveryProjectPageExposesItsConditionalFieldsWithoutScrollingAtTheSupportedWindowSizes(width: 780, height: 840)
+Passed	KNE.Tests.CompactParameterWindowsTests.EveryScenePageExposesItsExpandedFieldsWithoutScrollingAndKeepsTheSelectorAndActionsFixed(width: 740, height: 600)
+Passed	KNE.Tests.CompactParameterWindowsTests.EveryScenePageExposesItsExpandedFieldsWithoutScrollingAndKeepsTheSelectorAndActionsFixed(width: 780, height: 640)
+Passed	KNE.Tests.CompactParameterWindowsTests.ProjectMenuTransitionsSaveIndependentEffectsDirectionsAndDurations
+Passed	KNE.Tests.CompactParameterWindowsTests.ScenePageNavigationKeepsAllFourDraftsAndSaveOrCancelAppliesThemAsOneOperation
+Passed	KNE.Tests.DesignNavigationTests.BlockPicker_AllFifteenCategoriesFitOneNarrowColumnWithGaps_AndCardsKeepTheirSizeAndFavorites
+Passed	KNE.Tests.DesignNavigationTests.CategoryHover_CardsAndNavigationFillFromRightToLeftAnimateBothDirectionsAndFollowAccessibleTints
+Passed	KNE.Tests.DesignNavigationTests.Settings_NewPalettesAreDistinctPersistableAndReadable_AndAccessibilityThumbnailsAreTallWithUniformScaling
+Passed	KNE.Tests.DesignNavigationTests.Welcome_RecentProjectsHeadingAlignsWithTheProjectEntriesInsteadOfTheWideWelcomePanel
+Passed	KNE.Tests.ProjectCreationDialogTests.Chooser_HorizontalCards_ShowCodeAndConnectedBlocks_AndSwitchExclusivePreference
+Passed	KNE.Tests.ProjectCreationDialogTests.VisualProject_MainEditor_StartsInGraphModeWithEditableBlocks
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "auto", fps: 30, palette: "violet")
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "directx", fps: 144, palette: "ocean")
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "opengl", fps: 0, palette: "forest")
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "opengl", fps: 60, palette: "ocean")
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "vulkan", fps: 144, palette: "rose")
+Passed	KNE.Tests.ProjectSetupTests.Creation_ArchitectureFpsAndPaletteRoundTripTogetherWithoutScreensOverridingTheSelection(api: "vulkan", fps: 30, palette: "amber")
+Passed	KNE.Tests.ProjectSetupTests.Creation_CustomResolutionAcceptsExactBoundariesAndInteriorWithoutClamping(width: 1377, height: 777)
+Passed	KNE.Tests.ProjectSetupTests.Creation_CustomResolutionAcceptsExactBoundariesAndInteriorWithoutClamping(width: 3840, height: 2160)
+Passed	KNE.Tests.ProjectSetupTests.Creation_CustomResolutionAcceptsExactBoundariesAndInteriorWithoutClamping(width: 3840, height: 480)
+Passed	KNE.Tests.ProjectSetupTests.Creation_CustomResolutionAcceptsExactBoundariesAndInteriorWithoutClamping(width: 640, height: 2160)
+Passed	KNE.Tests.ProjectSetupTests.Creation_CustomResolutionAcceptsExactBoundariesAndInteriorWithoutClamping(width: 640, height: 480)
+Passed	KNE.Tests.ProjectSetupTests.Creation_DefaultsToFullHdAutomaticApiSixtyFpsAndVioletForBothAuthoringModes(mode: Code)
+Passed	KNE.Tests.ProjectSetupTests.Creation_DefaultsToFullHdAutomaticApiSixtyFpsAndVioletForBothAuthoringModes(mode: Visual)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "classic", width: 1024, height: 768)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "fhd", width: 1920, height: 1080)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "hd", width: 1280, height: 720)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "portrait", width: 1080, height: 1920)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "qhd", width: 2560, height: 1440)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "retro", width: 800, height: 600)
+Passed	KNE.Tests.ProjectSetupTests.Creation_EachResolutionPresetIsPersistedAndBecomesTheRuntimeWindow(id: "wide", width: 2560, height: 1080)
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 0, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 0, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = , MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = , MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 1, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = -1, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 145, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 59, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = , License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = , License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = custom, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = missing, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = direct3d12, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 1080, GraphicsApi = OpenGL, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 2147483647, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 2161, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 1920, Height = 479, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 2147483647, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 3841, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.Creation_InvalidChoicesFailBeforeAnyProjectOrStagingDirectoryIsCreated(options: ProjectCreationOptions { Width = 639, Height = 1080, GraphicsApi = auto, MaxFps = 60, Palette = violet, License = None, CopyrightHolder =  })
+Passed	KNE.Tests.ProjectSetupTests.EmptyTemplate_HasWorkingEntryAndLuaDiagnosticsWithoutDemoContent(mode: Code)
+Passed	KNE.Tests.ProjectSetupTests.EmptyTemplate_HasWorkingEntryAndLuaDiagnosticsWithoutDemoContent(mode: Visual)
+Passed	KNE.Tests.ProjectSetupTests.Options_CreateIndependentSettingsWithoutChangingLegacyDefaultsOrAnotherNewProject
+Passed	KNE.Tests.ProjectSetupTests.Options_ExposeExactlyTheSevenRequestedResolutionPresetsAndFiveNonCustomPalettes
+Passed	KNE.Tests.ProjectSetupTests.Wizard_BackPreservesAuthoringModeCustomSizeArchitectureFpsAndPalette
+Passed	KNE.Tests.ProjectSetupTests.Wizard_CancelExitsWithoutReturningToTemplateSelection
+Passed	KNE.Tests.ProjectSetupTests.Wizard_DefaultChoicesOfferSevenAccurateResolutionThumbnailsAndFiveDistinctPalettePreviews
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "", height: "1080")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "1920", height: "height")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "1920.5", height: "1080")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "2147483648", height: "1080")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "3840", height: "2161")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "3841", height: "2160")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "639", height: "480")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "640", height: "479")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_InvalidCustomDimensionsKeepTheDialogOnSettingsAndShowAnActionableError(width: "abc", height: "1080")
+Passed	KNE.Tests.ProjectSetupTests.Wizard_SettingsCardsAndCreateButtonRemainInsideSmallWorkAreasWithoutScrolling(width: 1024, height: 701)
+Passed	KNE.Tests.ProjectSetupTests.Wizard_SettingsCardsAndCreateButtonRemainInsideSmallWorkAreasWithoutScrolling(width: 640, height: 520)
+Passed	KNE.Tests.ProjectSetupTests.Wizard_SettingsCardsAndCreateButtonRemainInsideSmallWorkAreasWithoutScrolling(width: 760, height: 600)
+Passed	KNE.Tests.ProjectSetupTests.Wizard_ValidSelectionsSubmitTheActualOptionsThroughTheCreateButton
+Passed	KNE.Tests.RevisionWorkspaceTests.EditorTheme_IsWindowScoped_AndRepeatedSwitchesReplacePaletteWithoutDuplicatingStyles
+Passed	KNE.Tests.RevisionWorkspaceTests.Help_ExportsAnOfflineHtmlReferenceForEveryBlock_WithActualParameterAndPortSemantics
+Passed	KNE.Tests.RevisionWorkspaceTests.HelpDialogOpensDocumentationOrReplacesWelcomeWithTheTutorialsPage
+Passed	KNE.Tests.RevisionWorkspaceTests.HomeButton_KeepsDraftsAndReturnsWithoutSavingOrClosingWindow
+Passed	KNE.Tests.RevisionWorkspaceTests.ProjectHistory_RecordsUtcLastOpen_HidesDiscoveredEntryWithoutDeleting_AndReopeningRestoresIt
+Passed	KNE.Tests.RevisionWorkspaceTests.Settings_LegacyHistoryAndInvalidTheme_LoadSafeKneDefaults(json: "{\"Theme\":\"unknown\"}")
+Passed	KNE.Tests.RevisionWorkspaceTests.Settings_LegacyHistoryAndInvalidTheme_LoadSafeKneDefaults(json: "{\"Theme\":null,\"HiddenProjects\":null,\"ProjectL"···)
+Passed	KNE.Tests.RevisionWorkspaceTests.Settings_LegacyHistoryAndInvalidTheme_LoadSafeKneDefaults(json: "{}")
+Passed	KNE.Tests.RevisionWorkspaceTests.ThemeSelector_UpdatesExistingEditorControls_RoundTripsAndRestoresLightWithoutTouchingGamePalette
+Passed	KNE.Tests.RevisionWorkspaceTests.TutorialSelectionShowsDetailsAndStartOpensKnePalettePlaceholder
+Passed	KNE.Tests.RevisionWorkspaceTests.Welcome_RendersPathAndLastOpen_AndCrossHidesOnlyTheRecordAcrossReload
+Passed	KNE.Tests.ScenePreviewUiTests.Preview_CoalescesSelections_RendersLatestUnsavedSegment_AndStepResumesWorker
+Passed	KNE.Tests.ScenePreviewUiTests.Preview_RendersThemeResourcesCharacterAndDialogue_AnimationRequiresSelectedBlockFlag
+Passed	KNE.Tests.ScenePreviewUiTests.Workspace_PreservesFileSidebar_AndGivesFullHeightToEditorWithoutEmbeddedPreview

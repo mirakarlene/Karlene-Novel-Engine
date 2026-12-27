@@ -1,0 +1,211 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Compiled in KNE.Tests only in the disposable reference tree.
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed class EditorInputs
+{
+    private static readonly string Root = Environment.GetEnvironmentVariable("KNE_EDITOR_INPUTS")!;
+    private static string PathIn(string relative) => Path.Combine(Root, relative);
+    private static string[] Manifest() => Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories)
+        .Select(p => $"{Path.GetRelativePath(Root, p).Replace('\\', '/')}\t{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)))}")
+        .Order(StringComparer.Ordinal).ToArray();
+
+    [Fact]
+    public Task Inspect() => Sta(async () =>
+    {
+        Assert.True(Path.IsPathFullyQualified(Root));
+        var settings = new UserSettingsStore(PathIn("profile/settings.json"));
+        var profile = await settings.LoadAsync();
+        Assert.Empty(profile.RecentProjects);
+        Assert.Empty(profile.ApplicationPlugins);
+        Assert.Equal("kne", profile.Theme);
+        Assert.Empty(profile.ProjectsStoragePath);
+        var before = Manifest();
+        foreach (var id in new[] { "A", "B", "C", "D", "E", "Workshop", "Integrated" })
+            await ProjectLoader.LoadProjectAsync(PathIn(id));
+        var integrated = await ProjectLoader.LoadProjectAsync(PathIn("Integrated"));
+        Assert.Contains((await AppearanceDocument.OpenAsync(integrated)).Layout.Screens, s => s.Kind == "custom");
+        var chapter = await ScriptDocument.OpenAsync(integrated.Path, PathIn("Integrated/game/scenes/chapter.knegraph"));
+        Assert.NotEmpty(chapter.Graph!.Compile());
+
+        // Use the real workspace without its Loaded/startup handler. Redirect
+        // both the in-memory profile and all settings writes before opening D.
+        var window = new MainWindow();
+        void Bind(string name, object value) => typeof(MainWindow)
+            .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(window, value);
+        Bind("settingsStore", settings);
+        Bind("settings", profile);
+        var log = new List<string>();
+        try
+        {
+            await Invoke(window, "OpenProjectAsync", PathIn("D"), false);
+            var main = PathIn("D/game/scenes/main.knegraph");
+            await Invoke(window, "OpenScriptAsync", main);
+            await Invoke(window, "OpenScriptAsync", main);
+            var tabs = Find<TabControl>(window, "DocumentTabs");
+            var editor = (ScriptEditor)Assert.Single(tabs.Items.Cast<TabItem>()).Tag;
+            editor.ConfirmSave = _ => MessageBoxResult.No;
+            Assert.Equal(203, editor.Document!.Graph!.Nodes.Count);
+            editor.SelectGraphBlocks(["answer"]);
+            var first = Field(editor, 0);
+            Assert.Equal("Начало", first.Text);
+            first.Text = "Черновик";
+            Assert.True(editor.Document.IsDirty);
+            Press(editor, "UndoButton");
+            Assert.Equal("Начало", Field(editor, 0).Text);
+            Assert.False(editor.Document.IsDirty);
+            editor.SelectGraphBlocks(["line101"]);
+            var draft = await editor.CapturePreviewAsync(false, CancellationToken.None);
+            Assert.Equal("line101", draft!.NodeId);
+            await Invoke(window, "CloseEditorTabAsync", editor);
+            Assert.Empty(tabs.Items);
+            log.Add("D:203,one-tab,edit,undo,clean,line101,closed");
+        }
+        finally { window.Close(); }
+
+        var workshop = PathIn("Workshop");
+        var project = await ProjectLoader.LoadProjectAsync(workshop);
+        Assert.False((await AppearanceDocument.OpenAsync(project)).IsDirty);
+        foreach (var file in new[] { "game/scenes/main.krl", "game/negative.kneshader", "game/scripts/check.lua", "game/scripts/visual.vlua" })
+            Assert.False((await ScriptDocument.OpenAsync(workshop, Path.Combine(workshop, file))).IsDirty);
+        Assert.Equal(1000, VisualScript.Parse(File.ReadAllText(PathIn("stress/many.knegraph"))).Nodes.Count);
+        Assert.Equal(10000, File.ReadLines(PathIn("stress/rows.txt")).Distinct().Count());
+        var limit = PathIn("stress/limit.lua");
+        Assert.Equal(8 * 1024 * 1024, new FileInfo(limit).Length);
+        Assert.False((await ScriptDocument.OpenAsync(PathIn("stress"), limit)).IsDirty);
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            ScriptDocument.OpenAsync(PathIn("stress"), PathIn("stress/overflow.lua")));
+        foreach (var size in new[] { 1280, 640 })
+            await CheckChoice(size, log);
+
+        // Opening a project synchronizes the frame catalogue even when the
+        // edit is undone. This is the only permitted new file, never an input.
+        Assert.DoesNotContain(before, line => line.StartsWith("D/engine/frame-ids.json\t"));
+        var after = Manifest();
+        var frames = Assert.Single(after, line => line.StartsWith("D/engine/frame-ids.json\t"));
+        Assert.Equal(before, after.Where(line => line != frames));
+        var catalog = FrameCatalog.Load(await ProjectLoader.LoadProjectAsync(PathIn("D")));
+        Assert.Equal(203, catalog.Entries.Count);
+        Assert.Equal(103, Assert.Single(catalog.Entries, x => x.NodeId == "line101").Identity.SceneFrameId);
+        log.Add(frames);
+        File.WriteAllLines(PathIn("../observed.txt"), log);
+    });
+
+    private static void Press(ScriptEditor editor, string name) =>
+        Find<Button>(editor, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    private static IEnumerable<DependencyObject> Children(DependencyObject root)
+    {
+        foreach (var item in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            yield return item;
+            foreach (var child in Children(item)) yield return child;
+        }
+    }
+
+    private static TextBox Field(ScriptEditor editor, int index) =>
+        Children(Find<StackPanel>(editor, "ChoiceRows").Children[index]).OfType<TextBox>()
+            .Single(box => AutomationProperties.GetName(box) == $"Вариант {index+1}");
+
+    private static async Task CheckChoice(int size, List<string> log)
+    {
+        var editor = new ScriptEditor();
+        var host = new Window
+        {
+            Content = editor, Width = size == 1280 ? 1500 : 1100, Height = size == 1280 ? 950 : 700,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual
+        };
+        EditorTheme.Apply(host,"kne");
+        try
+        {
+            host.Show();
+            await editor.OpenAsync(PathIn("Workshop"), PathIn("Workshop/game/scenes/choices.knegraph"));
+            editor.SelectGraphBlocks(["choice"]);
+            var canvas = Find<Canvas>(editor, "GraphCanvas");
+            GraphPort Port(int index) => Children(canvas).OfType<GraphPort>()
+                .Single(p => p.NodeId == "choice" && p.OutputIndex == index);
+            // The WPF records used by 7.8 have distinct sizes but identical
+            // option texts and links. Compare all of them, including nulls.
+            var expected = File.ReadLines(PathIn($"reference/{size}.txt")).ToArray();
+            Assert.Equal(4, expected.Length);
+            void Check(int step, string name, int index)
+            {
+                var node = editor.Document!.Graph!.Nodes.Single(n => n.Id == "choice");
+                string state = name + "|" + string.Join("|", node.Options.Select(o => o.Text + ">" + (o.Target ?? "-")))
+                    + "|" + Port(index).Content;
+                Assert.Equal(expected[step], state);
+                log.Add(size + ":" + state);
+            }
+            Field(editor, 2).Text = "К морю";
+            Check(0, "rename", 2);
+            Assert.True(editor.ConnectGraphPorts("choice", 2, "choice", 0));
+            Check(1, "move", 0);
+            Port(0).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Right)
+                { RoutedEvent=UIElement.MouseRightButtonUpEvent });
+            Check(2, "remove", 0);
+            Assert.True(await editor.ExecuteEditorActionAsync("edit.undo", Field(editor, 0)));
+            Check(3, "undo", 0);
+        }
+        finally { host.Close(); }
+    }
+
+    // Both generators use random IDs. Replace them only in these synthetic
+    // documents, keeping references to a node or comment consistent.
+    private static string StableIds(string json)
+    {
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        return System.Text.RegularExpressions.Regex.Replace(json, "\"[a-f0-9]{32}\"", match =>
+        {
+            if (!keys.TryGetValue(match.Value, out string? id))
+                keys.Add(match.Value, id = $"\"{keys.Count + 1:x32}\"");
+            return id;
+        });
+    }
+
+    [Fact]
+    public void Prepare()
+    {
+        var choice = VisualScript.Create();
+        choice.FunctionName = "choices";
+        choice.Nodes[0].Next = "choice";
+        choice.Nodes.Add(new() { Id="choice", Kind=ScriptNodeKind.TimedChoice, X=40, Y=300,
+            ChoiceSettings=new() { DefaultOption=3 },
+            Options=[new() { Text="Да" }, new() { Text="Нет" }, new() { Target="dialogue" }] });
+        File.WriteAllText(PathIn("Workshop/game/scenes/choices.knegraph"), choice.Serialize());
+        var screens = ScreenLayouts.CreateDefaults();
+        screens.AddScreen("Контрольный экран");
+        foreach (string project in new[] { "Workshop", "Integrated" })
+            File.WriteAllText(PathIn(project + "/engine/screens.json"), StableIds(screens.Serialize()));
+        const string lua = "-- Кириллица, e\u0301, 🌊\r\nfunction check_text()\r\n\treturn 'Мира'\r\nend\r\n";
+        File.WriteAllText(PathIn("Workshop/game/scripts/check.lua"), lua);
+        File.WriteAllText(PathIn("Workshop/game/scripts/visual.vlua"),
+            StableIds(VisualLua.ParseSource(lua.Replace("check_text","visual_text")).Serialize()));
+
+        // These are benchmark inputs only. They are never added to game init.
+        Directory.CreateDirectory(PathIn("stress"));
+        var many = VisualScript.Create();
+        for (int i=3;i<1000;i++)
+            many.Nodes.Add(new() { Id="line"+i, Kind=ScriptNodeKind.Dialogue,
+                X=40+i%40*320, Y=300+i/40*220, Text="Строка "+i });
+        File.WriteAllText(PathIn("stress/many.knegraph"), many.Serialize());
+        File.WriteAllLines(PathIn("stress/rows.txt"), Enumerable.Range(1, 10000).Select(i => $"Строка {i:D5}"));
+        // The size limit is expressed in UTF-8 bytes, not UTF-16 code units.
+        var limit = "--" + new string('Я', 4 * 1024 * 1024 - 1);
+        File.WriteAllText(PathIn("stress/limit.lua"), limit);
+        File.WriteAllText(PathIn("stress/overflow.lua"), limit + "!");
+        File.WriteAllText(PathIn("stress/invalid.lua"), "function broken(\r\n");
+    }
+}

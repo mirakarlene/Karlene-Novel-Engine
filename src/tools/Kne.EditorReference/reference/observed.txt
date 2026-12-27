@@ -1,0 +1,10 @@
+D:203,one-tab,edit,undo,clean,line101,closed
+1280:rename|Да>-|Нет>-|К морю>dialogue|К морю
+1280:move|К морю>dialogue|Да>-|Нет>-|К морю
+1280:remove|Да>-|Нет>-|Да
+1280:undo|К морю>dialogue|Да>-|Нет>-|К морю
+640:rename|Да>-|Нет>-|К морю>dialogue|К морю
+640:move|К морю>dialogue|Да>-|Нет>-|К морю
+640:remove|Да>-|Нет>-|Да
+640:undo|К морю>dialogue|Да>-|Нет>-|К морю
+D/engine/frame-ids.json	6596720D9860FDEDB9F4075F26D767834735BC685206259EB54CAE655DE43BFF

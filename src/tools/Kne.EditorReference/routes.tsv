@@ -1,0 +1,17 @@
+id	inputs	start	check	next
+R01	D/game/scenes/main.knegraph,D/game/scripts/gamelogic.lua	Открыть main дважды, выбрать answer, ввести Черновик	Одна вкладка, Undo возвращает Начало и чистый документ	Две изменённые вкладки, отмена закрытия и сохранить всё
+R02	stress/limit.lua,stress/overflow.lua,D/game/scenes/main.knegraph	Открыть ровно 8 МиБ и на байт больше	Принят первый, отклонён второй	Внешняя правка, удаление, отмена, позднее завершение сохранения
+R03	D/game/scenes/main.knegraph	После отмены выбрать line101 и запросить черновик	203 узла, NodeId line101, номер фрейма 103	Исполнение до кадра, выбор и смена вкладки до показа
+R04	D/game/scenes/main.knegraph,Workshop/game/scenes/choices.knegraph,A/game/scenes/main.krl	Открыть два просмотра и ожидающее окно	Независимые владельцы ввода и таймеров	Закрыть ожидающее окно и отдельно запустить игру
+R05	C/game/scenes/main.krl,C/game/bg.png,C/game/actor.png,C/game/negative.kneshader	Просмотр через SceneTestingWindow	Фон, спрайт, диалог и инверсия	Размер, перекрытия, DPI и координаты ввода
+R06	D/game/scenes/main.knegraph,stress/many.knegraph	Прочитать графы D и предельной ёмкости	203 и 1000 узлов	Выделение, панорамирование, провод вне области, отмена
+R07	C/game/negative.kneshader,Workshop/game/negative.kneshader	Открыть копию шейдера инверсии	Черновик без правок	Конфликт компиляций, неверное соединение и переход к ошибке
+R08	Workshop/engine/screens.json,Integrated/engine/screens.json	Открыть макет с контрольным экраном	Чтение без изменения файла, присутствует custom	Тема, слои, отмена, сохранение и штатная игра
+R09	D/game/scenes/main.knegraph,Workshop/game/scenes/choices.knegraph,reference/640.txt,reference/1280.txt	Ответ 3 с пустой подписью и целью dialogue	К морю, перенос на первое место, удаление и Undo по обеим записям	Проверить также обычный выбор, одинаковые подписи, отсоединение при двух ответах и фокус
+R10	Workshop/game/scenes/choices.knegraph,D/game/scenes/main.knegraph	Выделить ответ и отделить свойства	Один владелец изменений	Отложенный ввод, UIA и замена модели
+R11	stress/rows.txt,B/game/scenes/main.krl,B/game/scenes/chapter.knegraph	Подготовить источник списка и открыть B	10000 уникальных строк, операции только в копии B	Прокрутка, переименование, удаление и конфликты
+R12	profile/settings.json,E/plugins/ui.kneplugin.json,E/game/plugins/Ui.cs	Загрузить чистый профиль и метаданные E	Нет недавних проектов и плагинов приложения	Отдельная копия для испорченных настроек, второй экземпляр и WPF-вкладки тестового SDK
+R13	B/game/scenes/main.krl,stress/invalid.lua,Integrated/project.json	Использовать корректный сценарий и испорченный импорт	Отказ не изменяет существующий документ	Создание, перевод, отчёт, навигация, отмена сборки
+R14	profile/settings.json,A/engine/window.json,C/engine/theme.json	Открыть настройки и параметры на временных копиях	Тема kne, пустой профиль	Применение, отмена, возврат фокуса, помощь и ошибки
+R15	Workshop/game/scripts/check.lua,Workshop/game/scripts/visual.vlua,Workshop/game/scenes/main.krl,stress/invalid.lua	Открыть Lua с CRLF, табуляцией, составным знаком и эмодзи, Visual Lua и KRL	Все три документа открываются чистыми	IME, поиск, отладка, двустороннее преобразование и отказ
+R16	Integrated/project.json,Integrated/game/scenes/main.krl,Integrated/game/scenes/chapter.knegraph,Integrated/game/bg.png,Integrated/engine/screens.json	Открыть копию C с главой B и пользовательским экраном	Граф главы компилируется, макет читается	Единый сеанс правки, потеря устройства, сохранение, экспорт и возврат на WPF
