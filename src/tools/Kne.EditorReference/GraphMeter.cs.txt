@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.Windows.Threading;
+
+namespace KNE;
+
+// Only the archived editor is instrumented. All callbacks run on its
+// dispatcher. Sections can nest, so their inclusive values must not be added.
+public partial class ScriptEditor
+{
+    internal static readonly Dictionary<string,(int Calls,long Ticks,long Bytes)> Samples = new();
+    internal static int ChangedCards, Anchors, Connections;
+    private static readonly bool batch = Environment.GetEnvironmentVariable("KNE_EDITOR_SIDE") == "batch";
+    private bool pendingLinks;
+    internal readonly struct Segment(string name) : IDisposable
+    {
+        private readonly long begin = Stopwatch.GetTimestamp();
+        private readonly long allocated = GC.GetAllocatedBytesForCurrentThread();
+        public void Dispose()
+        {
+            var elapsed = Stopwatch.GetTimestamp() - begin;
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            var old = Samples.GetValueOrDefault(name);
+            Samples[name] = (old.Calls + 1, old.Ticks + elapsed, old.Bytes + bytes);
+        }
+    }
+
+    private void OnMeasuredSizeChange()
+    {
+        ChangedCards++;
+        if (!batch) { RenderLinks(); return; }
+        // Counterfactual for one static graph only. Keep the initial render
+        // and defer a single correction until all size notifications arrive.
+        if (pendingLinks) return;
+        pendingLinks = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            pendingLinks = false;
+            RenderLinks();
+        });
+    }
+}

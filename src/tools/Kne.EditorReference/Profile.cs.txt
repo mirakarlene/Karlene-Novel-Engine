@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    [Fact]
+    public Task Profile() => OnEditorThread(MeasureGraph);
+
+    private async Task MeasureGraph()
+    {
+        var store = new UserSettingsStore(PathIn("profile/settings.json"));
+        PrepareHost(store,await store.LoadAsync());
+        Position(host);
+        host.Show();
+        try
+        {
+            project="D";
+            await Invoke(host,"OpenProjectAsync",PathIn(project),false);
+            string file = PathIn("D/game/scenes/main.knegraph");
+            ScriptEditor.Samples.Clear();
+            ScriptEditor.ChangedCards = ScriptEditor.Anchors = ScriptEditor.Connections = 0;
+            using var profiler = Env("SIDE") == "trace" ? StartProfiler() : null;
+            await Time(2,"R01","open",async () =>
+            {
+                await Invoke(host,"OpenScriptAsync",file);
+                await ConfirmLayout(2,new("R01","main","open","graph"));
+                await Until(WorkspaceReady);
+            });
+            var canvas = Find<Canvas>(Active,"GraphCanvas");
+            var curves = canvas.Children.OfType<System.Windows.Shapes.Path>().ToArray();
+            Assert.Equal(203,Active.Document!.Graph!.Nodes.Count);
+            Assert.Equal(203,curves.Length);
+            // Hash endpoints and control points, not object identity or layer order.
+            string signature = Digest(string.Join("\n",curves.Select(p =>
+                p.Data.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order(StringComparer.Ordinal)));
+            File.WriteAllLines(Out("sections.csv"), new[]{"section,calls,us,uiBytes"}.Concat(
+                ScriptEditor.Samples.Select(k => $"{k.Key},{k.Value.Calls},{Us(k.Value.Ticks)},{k.Value.Bytes}")));
+            File.WriteAllLines(Out("graph.csv"),["cardsChanged,anchors,connections,children,geometry,document",
+                $"{ScriptEditor.ChangedCards},{ScriptEditor.Anchors},{ScriptEditor.Connections},{canvas.Children.Count},{signature},{Digest(Active.Document.Graph.Serialize())}"]);
+            if (profiler != null)
+            {
+                await profiler.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
+                Assert.Equal(0,profiler.ExitCode);
+                Assert.True(File.Exists(Out("open.speedscope.json")));
+            }
+            else
+            {
+                // Unlike switching tabs in R01, this rebuilds a closed document
+                // in the same process, after saving first-open counters.
+                await CloseTabs();
+                await Until(WorkspaceReady);
+                await Time(22,"R01","warm-open",async () =>
+                {
+                    await Invoke(host,"OpenScriptAsync",file);
+                    await ConfirmLayout(2,new("R01","main","open","graph"));
+                    await Until(WorkspaceReady);
+                });
+                Assert.Equal(203,Active.Document!.Graph!.Nodes.Count);
+                Active.ConfirmSave = _ => MessageBoxResult.No;
+                Active.SelectGraphBlocks(["answer"]);
+                await ExecuteStep(new("R09","0","rename","К морю"));
+                host.UpdateLayout();
+                ScriptEditor.Samples.Clear();
+                ScriptEditor.ChangedCards = ScriptEditor.Anchors = ScriptEditor.Connections = 0;
+                var undo = new Step("R09","graph","undo","Начало");
+                await Time(8,"R09","undo",async () =>
+                {
+                    await ExecuteStep(undo);
+                    await ConfirmLayout(8,undo);
+                    await Until(WorkspaceReady);
+                });
+                Assert.False(Active.Document.IsDirty);
+                File.WriteAllLines(Out("undo.csv"), new[]{"section,calls,us,uiBytes"}.Concat(
+                    ScriptEditor.Samples.Select(k => $"{k.Key},{k.Value.Calls},{Us(k.Value.Ticks)},{k.Value.Bytes}")));
+            }
+            File.WriteAllLines(Out("costs.csv"),costs);
+        }
+        finally { await CloseHost(); }
+    }
+
+    private static Process StartProfiler()
+    {
+        using var self = Process.GetCurrentProcess();
+        File.WriteAllText(Out("pid.txt"), $"{self.ProcessName} {self.Id} {DateTime.UtcNow:O}");
+        return Process.Start(new ProcessStartInfo(Env("TRACETOOL"))
+        {
+            UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=Out("."),
+            ArgumentList = { "collect","--process-id",self.Id.ToString(),"--profile","dotnet-sampled-thread-time",
+                "--duration","00:00:08","--format","Speedscope","--output",Out("open.nettrace") }
+        })!;
+    }
+}
