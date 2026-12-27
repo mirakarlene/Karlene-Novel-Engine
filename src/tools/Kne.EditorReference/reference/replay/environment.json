@@ -1,0 +1,9 @@
+{
+  "revision": "b742edc39de10a0d7da98d7140e69075d605b7f7",
+  "sdk": "11.0.101",
+  "os": "Microsoft Windows NT 10.0.26340.0",
+  "configuration": "Release",
+  "profile": "CI",
+  "gpuTests": false,
+  "inputHash": "620E492F9ECA5EC465C73C2BBAA6ABB13AED2BC689AF1BE42FCFAED1297BB732"
+}
