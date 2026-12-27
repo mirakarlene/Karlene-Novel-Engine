@@ -19,13 +19,13 @@ foreach($folder in '1500/record','1500/replay','1100/record','1100/replay','drop
     }
 }
 
-function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message){
+function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message,[switch]$Published){
     $target="$copy/$file"
     $original=[IO.File]::ReadAllBytes($target)
     try{
         & $change $target
         try{
-            & "$PSScriptRoot/Review.ps1" -Path $copy -WarningAction SilentlyContinue | Out-Null
+            & "$PSScriptRoot/Review.ps1" -Path $copy -Published:$Published -WarningAction SilentlyContinue | Out-Null
         }catch{
             if(!$_.Exception.Message.Contains($message)){throw}
             "Rejected · $message"
@@ -38,6 +38,24 @@ function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message){
 }
 
 & "$PSScriptRoot/Review.ps1" -Path $copy
+Assert-Rejection 'environment.json' {
+    param($p)
+    $envInfo=Get-Content $p -Raw|ConvertFrom-Json
+    $envInfo.gpuTests=$true
+    $envInfo|ConvertTo-Json|Set-Content $p
+} 'Wrong WPF baseline'
+Assert-Rejection 'environment.json' {
+    param($p)
+    $envInfo=Get-Content $p -Raw|ConvertFrom-Json
+    $envInfo.inputHash='0'*64
+    $envInfo|ConvertTo-Json|Set-Content $p
+} 'Wrong input manifest hash'
+Assert-Rejection '1500/record/host.json' {
+    param($p)
+    $info=Get-Content $p -Raw|ConvertFrom-Json
+    $info.dpi=96
+    $info|ConvertTo-Json -Compress|Set-Content $p
+} 'Different host 1500' -Published
 $file='1500/replay/events.jsonl'
 Assert-Rejection $file {param($p) (Get-Content $p | Select-Object -Skip 1) | Set-Content $p} 'Unexpected event count'
 Assert-Rejection $file {

@@ -61,6 +61,10 @@ if(@($sessions|Group-Object width,trial).Count -ne 20){throw 'Duplicate session'
 $steps=@(0..7)+@(10..17)+@(78,18,19,8,21,27,28,29)+@(31..69)+@(71..77)+79
 $extra=@{0='R12/startup';78='R06/pan';79='R12/shutdown'}
 foreach($s in $sessions){
+    if($s.width -notin '1500','1100' -or $s.height -ne $(if($s.width -eq '1500'){950}else{700}) -or
+       [double]$s.dpi -le 0 -or [double]$s.clientWidth -le 0 -or [double]$s.clientHeight -le 0){
+        throw "Unexpected session geometry $($s.trial)"
+    }
     $pass=$routes.Where({$_.width -eq $s.width -and $_.trial -eq $s.trial})
     if(($pass.step -join ',') -ne ($steps -join ',')){throw "Route order $($s.trial)"}
     foreach($row in $pass){
@@ -71,6 +75,10 @@ foreach($s in $sessions){
         }
         if("$($row.route)/$($row.command)" -cne $key -or [long]$row.us -lt 0){throw "Route step $i"}
     }
+}
+foreach($width in 1500,1100){
+    $geometry=@($sessions.Where({$_.width -eq $width}) | Group-Object clientWidth,clientHeight,dpi,tier)
+    if($geometry.Count -ne 1 -or $geometry[0].Count -ne 10){throw "Mixed sessions $width"}
 }
 $results=foreach($w in 1500,1100){
     $one=$routes.Where({$_.width -eq $w})

@@ -2,12 +2,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Path)
+param([Parameter(Mandatory)][string]$Path,[switch]$Published)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $environment=Get-Content "$Path/environment.json" -Raw | ConvertFrom-Json
 if($environment.revision -cne 'b742edc39de10a0d7da98d7140e69075d605b7f7' -or
-   $environment.configuration -cne 'Release' -or $environment.profile -cne 'CI'){throw 'Wrong WPF baseline'}
+   $environment.configuration -cne 'Release' -or $environment.profile -cne 'CI' -or
+   $environment.gpuTests -isnot [bool] -or $environment.gpuTests){throw 'Wrong WPF baseline'}
+# The original recorder hashed the checkout bytes. Accept either Git line
+# ending for the manifest, never normalize the project files it describes.
+$inputs=[IO.File]::ReadAllText("$PSScriptRoot/reference/inputs.tsv").Replace("`r`n","`n")
+$expectedHashes=foreach($version in $inputs,$inputs.Replace("`n","`r`n")){
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($version)))
+}
+if($environment.inputHash -cnotin $expectedHashes){throw 'Wrong input manifest hash'}
 $plan=@(Import-Csv "$PSScriptRoot/actions.tsv" -Delimiter ([char]9))
 $routes=@($plan.route | Sort-Object -Unique)
 if (($routes -join ',') -cne ((1..16 | ForEach-Object {'R{0:D2}' -f $_}) -join ',')) {throw 'Incomplete plan'}
@@ -51,6 +59,18 @@ foreach($width in 1500,1100){
     $other="$Path/$width/replay"
     $reference=@(Read-Trace $first)
     $repeat=@(Read-Trace $other)
+    if($Published){
+        # A newly recorded pair may agree with itself but differ from Git.
+        # Reuse the same normalization that omits only absolute step times.
+        $pinned="$PSScriptRoot/reference/replay/$width/record"
+        $baseline=@(Read-Trace $pinned)
+        if((Get-Content "$first/host.json" -Raw).Trim() -cne (Get-Content "$pinned/host.json" -Raw).Trim()){
+            throw "Different host $width"
+        }
+        for($i=0;$i -lt $baseline.Count;$i++){
+            if($baseline[$i] -cne $reference[$i]){throw "Published trace mismatch $width step $($i+1)"}
+        }
+    }
     for($i=0;$i -lt $reference.Count;$i++){
         if($reference[$i] -cne $repeat[$i]){throw "Divergence at $width step $($i+1)"}
     }
