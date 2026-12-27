@@ -88,7 +88,10 @@ public sealed partial class PreviewEmbeddingTests
     [EmbeddingTheory]
     [InlineData(1280, 800)]
     [InlineData(640, 480)]
-    public Task ProjectCInExistingViewport(int width, int height) => LidaraPumpTests.OnVideoThread(async () =>
+    public Task ProjectCInExistingViewport(int width, int height) => RunProjectC(width, height, CompareEmbedding);
+
+    private static Task RunProjectC(int width, int height, Func<SceneTestingWindow, Task> compare)
+        => LidaraPumpTests.OnVideoThread(async () =>
     {
         using var copy = new CompatibilityProject("C");
         var project = await copy.LoadAsync();
@@ -96,7 +99,7 @@ public sealed partial class PreviewEmbeddingTests
             7, null, false, "main");
         var host = new SceneTestingWindow(project, selection, false)
         {
-            ShowInTaskbar = false, ShowActivated = Desktop, Left = Desktop ? 60 : -16000, Top = Desktop ? 60 : -16000,
+            ShowInTaskbar = Desktop, ShowActivated = Desktop, Left = Desktop ? 60 : -16000, Top = Desktop ? 60 : -16000,
             WindowStartupLocation = WindowStartupLocation.Manual
         };
         var surface = host.SceneSurface;
@@ -123,50 +126,57 @@ public sealed partial class PreviewEmbeddingTests
             host.Height = height;
             host.UpdateLayout();
             await Task.Delay(180);
-            var area = surface.ViewportContent;
-            double scale = VisualTreeHelper.GetDpi(area).DpiScaleX;
-            int w = (int)Math.Round(area.ActualWidth * scale), h = (int)Math.Round(area.ActualHeight * scale);
-            // The same four logical corners must map to the real Viewbox,
-            // including its margins. Check synthetic DPI separately from the
-            // actual transform on the current monitor.
-            var viewport = WpfScenePresentation.Viewport(surface.PreviewStage, area.RenderSize);
-            foreach (var x in new[] { 0d, 1280d })
-            foreach (var y in new[] { 0d, 720d })
-            {
-                var point = surface.PreviewStage.TranslatePoint(new Point(x,y), area);
-                var actual = viewport.ToPixels(x,y);
-                Assert.InRange(Math.Abs(point.X * scale - actual.X), 0, 1);
-                Assert.InRange(Math.Abs(point.Y * scale - actual.Y), 0, 1);
-                foreach (double ratio in new[] { 1d, 1.25, 1.5, 2 })
-                {
-                    var test = viewport with { DpiX = ratio, DpiY = ratio };
-                    var origin = test.ToPixels(0,0);
-                    var projected = new Projection(origin.X, origin.Y, test.RasterScale, test.RasterScale);
-                    var position = projected.Logical(point.X * ratio, point.Y * ratio);
-                    Assert.InRange(Math.Abs(position.X-x) * test.RasterScale, 0, 1.5);
-                    Assert.InRange(Math.Abs(position.Y-y) * test.RasterScale, 0, 1.5);
-                }
-            }
-            var source = Freeze(area, w, h, scale);
-            Assert.True(source.Distinct().Count() > 64, "Missing control scene");
-            var expected = Bgra(source);
-            var frozen = BitmapSource.Create(w,h,96*scale,96*scale,PixelFormats.Bgra32,null,expected,w*4);
-            frozen.Freeze();
-            Save($"source-{width}", frozen);
-            await CaptureHost(area, $"live-{width}");
-            Log($"window={host.ActualWidth}x{host.ActualHeight} dpi={scale*96} area={w}x{h}");
-            foreach (var api in new[] { OutputMode.Vulkan, OutputMode.OpenGL })
-            {
-                byte[] native = await Exercise(host, api, false, w, h, source, frozen);
-                byte[] shared = await Exercise(host, api, true, w, h, source, frozen);
-                Compare($"{width}-{api}-child", expected, native, w, h);
-                Compare($"{width}-{api}-shared", expected, shared, w, h);
-                Compare($"{width}-{api}-pair", native, shared, w, h);
-                Assert.Same(host, Window.GetWindow(area));
-            }
+            await compare(host);
         }
         finally { await host.CloseForProjectDeletionAsync(); }
     });
+
+    private static async Task CompareEmbedding(SceneTestingWindow host)
+    {
+        var surface = host.SceneSurface;
+        int width = (int)host.Width;
+        var area = surface.ViewportContent;
+        double scale = VisualTreeHelper.GetDpi(area).DpiScaleX;
+        int w = (int)Math.Round(area.ActualWidth * scale), h = (int)Math.Round(area.ActualHeight * scale);
+        // The same four logical corners must map to the real Viewbox,
+        // including its margins. Check synthetic DPI separately from the
+        // actual transform on the current monitor.
+        var viewport = WpfScenePresentation.Viewport(surface.PreviewStage, area.RenderSize);
+        foreach (var x in new[] { 0d, 1280d })
+        foreach (var y in new[] { 0d, 720d })
+        {
+            var point = surface.PreviewStage.TranslatePoint(new Point(x,y), area);
+            var actual = viewport.ToPixels(x,y);
+            Assert.InRange(Math.Abs(point.X * scale - actual.X), 0, 1);
+            Assert.InRange(Math.Abs(point.Y * scale - actual.Y), 0, 1);
+            foreach (double ratio in new[] { 1d, 1.25, 1.5, 2 })
+            {
+                var test = viewport with { DpiX = ratio, DpiY = ratio };
+                var origin = test.ToPixels(0,0);
+                var projected = new Projection(origin.X, origin.Y, test.RasterScale, test.RasterScale);
+                var position = projected.Logical(point.X * ratio, point.Y * ratio);
+                Assert.InRange(Math.Abs(position.X-x) * test.RasterScale, 0, 1.5);
+                Assert.InRange(Math.Abs(position.Y-y) * test.RasterScale, 0, 1.5);
+            }
+        }
+        var source = Freeze(area, w, h, scale);
+        Assert.True(source.Distinct().Count() > 64, "Missing control scene");
+        var expected = Bgra(source);
+        var frozen = BitmapSource.Create(w,h,96*scale,96*scale,PixelFormats.Bgra32,null,expected,w*4);
+        frozen.Freeze();
+        Save($"source-{width}", frozen);
+        await CaptureHost(area, $"live-{width}");
+        Log($"window={host.ActualWidth}x{host.ActualHeight} dpi={scale*96} area={w}x{h}");
+        foreach (var api in new[] { OutputMode.Vulkan, OutputMode.OpenGL })
+        {
+            byte[] native = await Exercise(host, api, false, w, h, source, frozen);
+            byte[] shared = await Exercise(host, api, true, w, h, source, frozen);
+            Compare($"{width}-{api}-child", expected, native, w, h);
+            Compare($"{width}-{api}-shared", expected, shared, w, h);
+            Compare($"{width}-{api}-pair", native, shared, w, h);
+            Assert.Same(host, Window.GetWindow(area));
+        }
+    }
 
     private static async Task<byte[]> Exercise(SceneTestingWindow host, OutputMode api, bool shared,
         int w, int h, byte[] pixels, BitmapSource frozen)

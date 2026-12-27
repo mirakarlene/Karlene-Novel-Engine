@@ -41,9 +41,9 @@ public sealed partial class PreviewEmbeddingTests
         return new((int)Math.Round(origin.X), (int)Math.Round(origin.Y));
     }
 
-    private static async Task CaptureHost(Grid area, string name)
+    private static async Task<byte[]?> CaptureHost(Grid area, string name)
     {
-        if (!Desktop) return;
+        if (!Desktop) return null;
         area.UpdateLayout();
         await Task.Delay(name.StartsWith("live-", StringComparison.Ordinal) ? 600 : 100);
         Marshal.ThrowExceptionForHR(DwmFlush());
@@ -57,7 +57,16 @@ public sealed partial class PreviewEmbeddingTests
         Assert.Equal(origin, CheckForeground(area));
         var data = bitmap.LockBits(new(0,0,w,h), System.Drawing.Imaging.ImageLockMode.ReadOnly,
             System.Drawing.Imaging.PixelFormat.Format32bppRgb);
-        try { Save(name, BitmapSource.Create(w,h,96,96,PixelFormats.Bgr32,null,data.Scan0,h*data.Stride,data.Stride)); }
+        try
+        {
+            var capture = BitmapSource.Create(w,h,96,96,PixelFormats.Bgr32,null,data.Scan0,h*data.Stride,data.Stride);
+            Save(name, capture);
+            // Screen captures are BGRX. Never compare the unused padding byte.
+            var bytes = new byte[w*h*4];
+            capture.CopyPixels(bytes, w*4, 0);
+            for (int i = 3; i < bytes.Length; i += 4) bytes[i] = 255;
+            return bytes;
+        }
         finally { bitmap.UnlockBits(data); }
     }
 
