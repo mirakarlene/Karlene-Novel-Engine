@@ -48,21 +48,23 @@ public partial class ScriptEditor
         Remember(); graph.Nodes.Single(n => n.Id == target).Shader!.Inputs[ShaderLibrary.Get(to.Kind).Inputs[input]] = new(source, output);
         pendingConnection = null; Repaint(); EditorStatus.Text = "Вход значения подключён."; return true;
     }
-    private void DisconnectShaderPort(GraphPort port)
+    private void DisconnectShaderPort(GraphPort port) => DisconnectShaderPort(port.NodeId,port.OutputIndex!.Value);
+
+    internal void DisconnectShaderPort(string id,int port)
     {
         ApplyProperties(repaint: false);
-        if (Document?.Graph is not { IsShader: true } graph || !ShaderLibrary.IsData(graph.Nodes.Single(n => n.Id == port.NodeId))) return;
+        if (Document?.Graph is not { IsShader: true } graph || !ShaderLibrary.IsData(graph.Nodes.Single(n => n.Id == id))) return;
         Remember();
-        if (port.IsOutput)
+        if (port>=0)
         {
             foreach (var node in graph.Nodes.Where(ShaderLibrary.IsData))
-                foreach (string input in node.Shader!.Inputs.Where(pair => pair.Value.Node == port.NodeId && pair.Value.Output == port.OutputIndex).Select(pair => pair.Key).ToArray())
+                foreach (string input in node.Shader!.Inputs.Where(pair => pair.Value.Node == id && pair.Value.Output == port).Select(pair => pair.Key).ToArray())
                     node.Shader.Inputs.Remove(input);
         }
         else
         {
-            var node = graph.Nodes.Single(n => n.Id == port.NodeId);
-            node.Shader!.Inputs.Remove(ShaderLibrary.Get(node.Kind).Inputs[-port.OutputIndex!.Value - 1]);
+            var node = graph.Nodes.Single(n => n.Id == id);
+            node.Shader!.Inputs.Remove(ShaderLibrary.Get(node.Kind).Inputs[-port - 1]);
         }
         pendingConnection = null; Repaint();
     }

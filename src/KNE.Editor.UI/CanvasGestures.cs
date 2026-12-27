@@ -47,7 +47,7 @@ internal sealed class CanvasGestures(FlowCanvas canvas,ICanvasActions actions)
         if (canvas.Frame.Hit(x,y) is not {Semantics.Role:"port"} node) return null;
         var p=canvas.Part(node);
         var b=canvas.Block(p.Index);
-        int? output=p.Kind==PartKind.Output ? p.Row : b.Inputs.Length>1 || b.Inputs[0]!="Вход" ? -1-p.Row : null;
+        int? output=p.Kind==PartKind.Output ? p.Row : b.Values || b.Inputs.Length>1 || b.Inputs[0]!="Вход" ? -1-p.Row : null;
         return new(b.Id,output);
     }
 
@@ -186,7 +186,8 @@ internal sealed class CanvasGestures(FlowCanvas canvas,ICanvasActions actions)
                 if (b.Box!=source!.Blocks[index].Box) actions.Resize(b.Id,b.Box);
                 break;
             case Mode.Area: actions.Select(canvas.Selection.ToArray()); break;
-            case Mode.Disconnect when !lost && target==port && port.Output>=0:
+            case Mode.Disconnect when !lost && target==port && (port.Output>=0 ||
+                source!.Blocks.Any(b=>b.Id==port.Id && b.Values && b.Sources.Any(s=>s.Row==-1-port.Output))):
                 actions.Disconnect(port);
                 break;
             case Mode.Link when !lost:

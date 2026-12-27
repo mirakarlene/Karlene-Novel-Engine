@@ -10,9 +10,15 @@ namespace KNE.Editor.UI;
 internal sealed record CanvasBlock(string Id, UiRect Box, string Title, string Summary, uint Color,
     bool DarkTitle, string[] Inputs, (string Label, string? Target, int Input)[] Outputs)
 {
+    // Flow links live on outputs. Shader inputs own their sources, so a
+    // single visible output can feed several independent destination rows.
+    internal (int Row,string Source,int Output)[] Sources { get; init; }=[];
+    internal bool Values { get; init; }
+    internal bool ShaderHeader { get; init; }
+    internal uint PortColor => Inputs.Length==0 || Color==0xffffffff ? 0xff708090 : Color;
     internal double Anchor(int row, bool output)
     {
-        int count = output ? Outputs.Length : Inputs.Length;
+        int count = Values ? Math.Max(Outputs.Length,Inputs.Length) : output ? Outputs.Length : Inputs.Length;
         return Box.Y + 78.5 + Math.Max(20, Box.Height - 81) * (row + .5) / Math.Max(1, count);
     }
 }
@@ -85,6 +91,16 @@ internal sealed class CanvasIndex
         var connections = new List<Ends>();
         var wires = new List<Wire>();
         var entries = new List<Item>();
+        void Link(int from,int output,int to,int input)
+        {
+            var start=blocks[from];
+            var end=blocks[to];
+            connections.Add(new(from,output,to,input));
+            var wire=new Wire(start.Box.X+start.Box.Width,start.Anchor(output,true),
+                end.Box.X,end.Anchor(input,false),start.PortColor);
+            entries.Add(new(wires.Count,wire.Bounds,true));
+            wires.Add(wire);
+        }
         for (int i=0; i<blocks.Length; i++)
         {
             var b=blocks[i];
@@ -98,13 +114,13 @@ internal sealed class CanvasIndex
             {
                 var (_,id,input)=b.Outputs[j];
                 if (id == null || !byId.TryGetValue(id,out int to)) continue;
-                var target=blocks[to];
-                connections.Add(new(i,j,to,input));
-                var wire = new Wire(r.X+r.Width,b.Anchor(j,true),target.Box.X,target.Anchor(input,false),
-                    b.Inputs.Length==0 ? 0xff708090 : b.Color);
-                entries.Add(new(wires.Count,wire.Bounds,true));
-                wires.Add(wire);
+                Link(i,j,to,input);
             }
+            // Invalid draft links remain compiler diagnostics. The view
+            // must still open and allow navigation to the offending node.
+            foreach (var (row,source,output) in b.Sources)
+                if (byId.TryGetValue(source,out int from) && (uint)output<blocks[from].Outputs.Length &&
+                    (uint)row<b.Inputs.Length) Link(from,output,i,row);
         }
         Wires = wires.ToArray();
         Connections = connections.ToArray();

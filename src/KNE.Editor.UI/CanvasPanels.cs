@@ -25,7 +25,9 @@ internal sealed class CanvasPanels : IFrameReceiver, IDisposable
     private readonly Dictionary<string,Action> commands=[];
     private readonly Dictionary<string,CanvasEntry> entries=[];
     private UiEditor searchField=new(singleLine:true);
-    private string group="narrative";
+    private string group;
+    private readonly string initialGroup;
+    private readonly Action? preview;
     private int groupStart,page,current,capacity,columns,groupRows;
     private CanvasEntry[] results=[];
     internal CanvasPanel Panel { get; private set; }
@@ -38,12 +40,15 @@ internal sealed class CanvasPanels : IFrameReceiver, IDisposable
     internal CanvasEntry Entry(string key) => entries[key];
 
     internal CanvasPanels(UiViewport viewport,IUiTextMetrics metrics,CanvasEntry[] groups,
-        Func<string?,string,CanvasEntry[]> query,Action<CanvasPanel,string> choose)
+        Func<string?,string,CanvasEntry[]> query,Action<CanvasPanel,string> choose,
+        string initialGroup="narrative",Action? preview=null)
     {
         this.viewport=viewport;
         this.groups=groups;
         this.query=query;
         this.choose=choose;
+        this.preview=preview;
+        group=this.initialGroup=initialGroup;
         Root=new(this,metrics);
         Root.SetViewport(viewport);
         Root.Input.Invoked+=Invoke;
@@ -62,9 +67,15 @@ internal sealed class CanvasPanels : IFrameReceiver, IDisposable
         Root.Input.CancelPress();
         Panel=panel;
         searchField=new(singleLine:true);
-        group="narrative";
+        group=initialGroup;
         groupStart=0;
         Filter();
+        int row=Array.FindIndex(groups,g=>g.Id==group);
+        if (panel==CanvasPanel.Library && row>=groupRows)
+        {
+            groupStart=row-groupRows+1;
+            Layout();
+        }
         if (panel!=CanvasPanel.None) FocusField();
         else Root.Input.ClearFocus();
     }
@@ -119,6 +130,7 @@ internal sealed class CanvasPanels : IFrameReceiver, IDisposable
             Bounds=new(0,0,size.Width,38);
             Add("library",new(8,5,157,28),new("","+ Добавить блок"),()=>Open(CanvasPanel.Library));
             Add("search",new(173,5,144,28),new("","Поиск блока"),()=>Open(CanvasPanel.Search));
+            if (preview!=null) Add("preview",new(325,5,200,28),new("","Предпросмотр шейдера"),preview);
         }
         else
         {
