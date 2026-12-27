@@ -10,7 +10,7 @@ namespace KNE.Tests.Phase9;
 
 // Both hosts draw the very same visible frame. Nothing in this pass visits
 // editor controls, scans the document, or rasterizes a bitmap on the CPU.
-internal sealed class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text, SKColor muted) : IDisposable
+internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text, SKColor muted) : IDisposable
 {
     private readonly SKPaint ink=new() {IsAntialias=true};
     private readonly SKPath path=new();
@@ -30,7 +30,7 @@ internal sealed class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text,
             var (kind,i,j)=graph.Part(n);
             if (kind==PartKind.Wire)
             {
-                var w=graph.Index.Wires[i];
+                var w=graph.Link(i);
                 float x=(float)w.X,y=(float)w.Y,end=(float)w.Right,bottom=(float)w.Bottom,d=(float)w.Bend;
                 path.Rewind();
                 path.MoveTo(x,y);
@@ -47,7 +47,7 @@ internal sealed class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text,
                 continue;
             }
 
-            var b=graph.Index.Blocks[i];
+            var b=graph.Block(i);
             var (left,top)=p.ToLocal(n.Bounds.X,n.Bounds.Y);
             var box=SKRect.Create((float)left,(float)top,(float)(n.Bounds.Width/p.Scale),(float)(n.Bounds.Height/p.Scale));
             var color=new SKColor(b.Color);
@@ -115,8 +115,18 @@ internal sealed class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text,
             if (font.MeasureText(value)>box.Width)
             {
                 bool split=wrap && line==0;
-                int length=value.Length;
-                while (length>0 && font.MeasureText(value[..length]+(split ? "" : "…"))>box.Width) length--;
+                // Search only at grapheme boundaries. A long inspector
+                // value must not require measuring every shorter suffix.
+                var starts=System.Globalization.StringInfo.ParseCombiningCharacters(value);
+                int lo=0,hi=starts.Length;
+                while (lo+1<hi)
+                {
+                    int mid=(lo+hi)/2;
+                    if (font.MeasureText(value[..starts[mid]]+(split ? "" : "…"))<=box.Width) lo=mid;
+                    else hi=mid;
+                }
+                int length=starts[lo];
+                if (split && value.LastIndexOf(' ',length) is >0 and var space) length=space;
                 label=value[..length]+(split ? "" : "…");
                 value=value[length..].TrimStart();
             }

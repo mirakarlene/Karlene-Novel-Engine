@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true'">
     <ProjectReference Include="../KNE.Editor.UI/KNE.Editor.UI.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KneLidaraExport)' == 'true'">
     <Compile Include="../tools/Kne.Baseline/GpuMemory.cs" Link="Phase8/GpuMemory.cs" />

@@ -45,9 +45,15 @@ public partial class ScriptEditor
         var graph = Document!.Graph!;
         Edits.Insert(graph, node, new(centerX, centerY), BlockLimit(graph), Remember);
         selectedIds.Clear(); selectedIds.Add(node.Id); selectedId = node.Id; Repaint();
-        var card = cards[node.Id]; card.Measure(new Size(210, double.PositiveInfinity));
-        node.Y = Math.Clamp(centerY - card.DesiredSize.Height / 2, -1_000_000_000, 1_000_000_000);
-        Canvas.SetTop(card, node.Y); UpdateGraphExtent(); RenderLinks(); UpdateTitle();
+        double height=NodeHeight(node);
+        if (cards.TryGetValue(node.Id,out var card))
+        {
+            card.Measure(new Size(210, double.PositiveInfinity));
+            height=card.DesiredSize.Height;
+        }
+        node.Y = Math.Clamp(centerY - height / 2, -1_000_000_000, 1_000_000_000);
+        if (card!=null) Canvas.SetTop(card, node.Y);
+        UpdateGraphExtent(); RenderLinks(); UpdateTitle();
         EditorStatus.Text = "Добавлен блок «" + node.Title + "». Соедините его выходы и настройте свойства.";
     }
 

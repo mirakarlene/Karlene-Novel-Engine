@@ -9,9 +9,14 @@ using static SDL.SDL_EventType;
 namespace KNE.Graphics.Sdl;
 
 public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel }
-public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp }
+public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp, PageDown }
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
-    bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null);
+    bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null)
+{
+    public bool RightButton { get; init; }
+    public bool Control { get; init; }
+    public char Shortcut { get; init; }
+}
 
 // The native watch can run on any thread. It only schedules the current
 // poller. Routes and mailboxes are accessed exclusively on the video thread.
@@ -26,6 +31,9 @@ public sealed unsafe class WindowEvents : IDisposable
     private readonly Queue<(WindowInput Value, ulong Time)> pending = new(64);
     private bool closed;
     public static ulong NowNs => SDL_GetTicksNS();
+    // Per-window opt-in. Runtime clients still receive only left clicks
+    // and their original key set even when an editor window is polling.
+    public bool EditorInput { get; set; }
 
     internal WindowEvents(SdlWindow window, Action wake)
     {
@@ -87,7 +95,7 @@ public sealed unsafe class WindowEvents : IDisposable
                 foreach (var route in routes.Values)
                     route.Enqueue(new(WindowAction.Close), e.common.timestamp);
             }
-            else if (routes.TryGetValue(e.window.windowID, out var target) && Translate(e) is { } input)
+            else if (routes.TryGetValue(e.window.windowID, out var target) && target.Translate(e) is { } input)
                 target.Enqueue(input, e.common.timestamp);
         }
         return true;
@@ -102,7 +110,37 @@ public sealed unsafe class WindowEvents : IDisposable
         if (this != poller && pending.Count == 1) wake();
     }
 
-    private static WindowInput? Translate(SDL_Event e) => e.Type switch
+    private WindowInput? Translate(SDL_Event e)
+    {
+        if (EditorInput)
+        {
+            if (e.Type==SDL_EVENT_KEY_DOWN)
+            {
+                var code=e.key.scancode;
+                bool control=(e.key.mod & SDL_Keymod.SDL_KMOD_CTRL)!=0;
+                var key=code==SDL_Scancode.SDL_SCANCODE_PAGEDOWN ? WindowKey.PageDown : Key(code);
+                return new WindowInput(WindowAction.Key,key,(e.key.mod & SDL_Keymod.SDL_KMOD_SHIFT)!=0,e.key.repeat)
+                {
+                    Control=control,
+                    Shortcut=control && code is >=SDL_Scancode.SDL_SCANCODE_A and <=SDL_Scancode.SDL_SCANCODE_Z
+                        ? (char)('A'+(int)code-(int)SDL_Scancode.SDL_SCANCODE_A) : default
+                };
+            }
+            if (e.Type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && e.button.button is 1 or 3)
+            {
+                var mods=SDL_GetModState();
+                return new WindowInput(e.Type==SDL_EVENT_MOUSE_BUTTON_DOWN ? WindowAction.Press : WindowAction.Release,
+                    Shift:(mods & SDL_Keymod.SDL_KMOD_SHIFT)!=0,X:e.button.x,Y:e.button.y)
+                    { Control=(mods & SDL_Keymod.SDL_KMOD_CTRL)!=0,RightButton=e.button.button==3 };
+            }
+            if (e.Type==SDL_EVENT_MOUSE_WHEEL)
+                return new WindowInput(WindowAction.Wheel,X:e.wheel.mouse_x,Y:e.wheel.mouse_y,Steps:Math.Sign(e.wheel.y))
+                    { Control=(SDL_GetModState() & SDL_Keymod.SDL_KMOD_CTRL)!=0 };
+        }
+        return TranslateCommon(e);
+    }
+
+    private static WindowInput? TranslateCommon(SDL_Event e) => e.Type switch
     {
         SDL_EVENT_WINDOW_CLOSE_REQUESTED => new(WindowAction.Close),
         SDL_EVENT_WINDOW_RESTORED or SDL_EVENT_WINDOW_RESIZED or SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED or

@@ -41,6 +41,7 @@ public sealed class CanvasTheoryAttribute : TheoryAttribute
 public sealed partial class PreviewEmbeddingTests
 {
     [DllImport("user32")] private static extern bool SetForegroundWindow(nint hwnd);
+    private static bool Editing => Environment.GetEnvironmentVariable("KNE_CANVAS_EDIT")=="1";
     private static int Inspection => int.TryParse(Environment.GetEnvironmentVariable("KNE_CANVAS_INSPECT"),
         out int seconds) && seconds is >0 and <=15 ? seconds : 0;
 
@@ -65,14 +66,17 @@ public sealed partial class PreviewEmbeddingTests
 
     // D uses ordinary flow inputs and a single document revision. Never
     // attach a second editing controller or write this selection to disk.
-    private static CanvasIndex Snapshot(ScriptEditor editor)
+    internal static CanvasIndex Snapshot(ScriptEditor editor)
     {
         return new(editor.Document!.Graph!.Nodes.Select(node=>
         {
-            var outputs=node.Outputs().Select(p=>(p.Label,p.Target,0)).ToArray();
-            return new CanvasBlock(node.Id,new(node.X,node.Y,node.Width,node.Height ?? Math.Max(136,88+outputs.Length*28)),
+            var outputs=node.Outputs().Select((p,i)=>(p.Label,p.Target,node.TargetInput(i))).ToArray();
+            string[] inputs=node.Plugin?.Inputs ?? (node.Kind is ScriptNodeKind.Start or ScriptNodeKind.Comment or
+                ScriptNodeKind.Initialization ? [] : ["Вход"]);
+            int rows=Math.Max(outputs.Length,inputs.Length);
+            return new CanvasBlock(node.Id,new(node.X,node.Y,node.Width,node.Height ?? Math.Max(136,88+rows*28)),
                 node.Title,editor.Summary(node),(uint)SKColor.Parse(BlockLibrary.ColorFor(node)),
-                node.Kind==ScriptNodeKind.Start,node.Kind==ScriptNodeKind.Start ? [] : ["Вход"],outputs);
+                node.Kind==ScriptNodeKind.Start || CalculationCompiler.IsCalculation(node.Kind),inputs,outputs);
         }).ToArray());
     }
 
@@ -84,18 +88,20 @@ public sealed partial class PreviewEmbeddingTests
         using var copy=new CompatibilityProject("D");
         var project=await copy.LoadAsync();
         var editor=new ScriptEditor();
+        if (Editing) editor.UseExternalCanvas(true);
         await editor.OpenAsync(copy.Root,project.MainScenePath);
         editor.GraphMode.IsChecked=true;
         var index=Snapshot(editor);
         Assert.Equal(203,index.Blocks.Length);
         Assert.Equal(203,index.Wires.Length);
-        var host=new Window { Title="KNE · R06 · D", Content=editor, Width=width, Height=height,
+        var host=new Window { Title="KNE · R06 · D", Content=Editing ? new Grid {Children={editor}} : editor, Width=width, Height=height,
             ShowInTaskbar=Desktop,ShowActivated=Desktop,Left=Desktop ? 32 : -16000,Top=Desktop ? 32 : -16000,
             WindowStartupLocation=WindowStartupLocation.Manual, ResizeMode=ResizeMode.NoResize };
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(60));
         Process? monitor=null;
         Task<string>? errors=null;
-        var samples=new List<string>{"route,frame,frequency,start,ready,end,visible,wires,commands,width,height,dpi"};
+        var samples=new List<string>{Editing ? "route,samples,previewUs,commitUs,historyBytes,nodes,wires" :
+            "route,frame,frequency,start,ready,end,visible,wires,commands,width,height,dpi"};
         try
         {
             host.Show();
@@ -105,7 +111,7 @@ public sealed partial class PreviewEmbeddingTests
             {
                 host.Activate();
                 while (GetForegroundWindow()!=hwnd) await Task.Delay(100,timeout.Token);
-                if (Inspection==0)
+                if (!Editing && Inspection==0)
                 {
                     monitor=StartMonitor();
                     errors=monitor.StandardError.ReadToEndAsync();
@@ -124,11 +130,27 @@ public sealed partial class PreviewEmbeddingTests
                 byte[]? first=null;
                 foreach (bool embedded in new[]{width==1100,width!=1100})
                 {
-                    var bytes=await CanvasRoute(editor,index,hwnd,new(w,h,dpi.PixelsPerInchX),api,embedded,samples);
-                    if (first!=null) Assert.True(bytes.AsSpan().SequenceEqual(first),$"{api} host pixel mismatch");
+                    // The linked WPF window remains visible in manual SDL
+                    // inspection. Automated runs need only its inspector.
+                    if (Editing) editor.UseExternalCanvas(embedded || Inspection==0);
+                    var bytes=await CanvasRoute(editor,index,hwnd,new(w,h,dpi.PixelsPerInchX),api,embedded,samples,copy.Root);
+                    if (!Editing && first!=null) Assert.True(bytes.AsSpan().SequenceEqual(first),$"{api} host pixel mismatch");
                     first=bytes;
                     if (monitor!=null) Assert.False(monitor.HasExited);
                 }
+            }
+            if (Editing)
+            {
+                var model=editor.Document!.Graph!;
+                var selection=editor.SelectedBlockIds.ToArray();
+                var history=editor.Document.History;
+                var camera=(editor.CanvasPan.X,editor.CanvasPan.Y,editor.ZoomSlider.Value);
+                editor.UseExternalCanvas(false);
+                Assert.Same(model,editor.Document.Graph);
+                Assert.Same(history,editor.Document.History);
+                Assert.Equal(selection,editor.SelectedBlockIds.ToArray());
+                Assert.Equal(camera,(editor.CanvasPan.X,editor.CanvasPan.Y,editor.ZoomSlider.Value));
+                Assert.Equal(model.Nodes.Count,editor.GraphCanvas.Children.OfType<Border>().Count(b=>b.Tag is string));
             }
         }
         finally
@@ -146,10 +168,10 @@ public sealed partial class PreviewEmbeddingTests
                 }
             }
         }
-    },125+4*Inspection);
+    },(Editing ? 300 : 125)+4*Inspection);
 
     private static async Task<byte[]> CanvasRoute(ScriptEditor editor,CanvasIndex index,nint hwnd,UiViewport view,
-        OutputMode api,bool embedded,List<string> samples)
+        OutputMode api,bool embedded,List<string> samples,string projectRoot)
     {
         int w=view.PixelWidth,h=view.PixelHeight;
         string key=api+(embedded ? "-WPF" : "-SDL");
@@ -187,8 +209,11 @@ public sealed partial class PreviewEmbeddingTests
             else { input.Release(x,y); image.ReleaseMouseCapture(); }
             e.Handled=true;
         }
-        image.MouseLeftButtonDown+=(_,e)=>Mouse(e,true);
-        image.MouseLeftButtonUp+=(_,e)=>Mouse(e,false);
+        if (!Editing)
+        {
+            image.MouseLeftButtonDown+=(_,e)=>Mouse(e,true);
+            image.MouseLeftButtonUp+=(_,e)=>Mouse(e,false);
+        }
         image.LostMouseCapture+=(_,_)=>input.CancelPress();
         image.LostKeyboardFocus+=(_,_)=>input.Activate(false);
         image.GotKeyboardFocus+=(_,_)=>input.Activate(true);
@@ -222,7 +247,7 @@ public sealed partial class PreviewEmbeddingTests
         {
             if (embedded)
             {
-                host.PreviewKeyDown+=CanvasKey;
+                if (!Editing) host.PreviewKeyDown+=CanvasKey;
                 editor.GraphCanvas.Visibility=Visibility.Hidden;
                 grid.Children.Insert(grid.Children.IndexOf(editor.GraphCanvas)+1,image);
                 grid.UpdateLayout();
@@ -237,6 +262,10 @@ public sealed partial class PreviewEmbeddingTests
                 if (embedded) image.Focus();
                 await Task.Delay(200);
                 Assert.Equal(owner,GetForegroundWindow());
+            }
+            if (Editing)
+            {
+                return await RunEdits(editor,canvas,view,gpu,events,target,ink,image,Draw,key,samples,projectRoot);
             }
             events.Drain(Native);
             input.Activate(true);

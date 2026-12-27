@@ -113,12 +113,32 @@ public partial class ScriptEditor
     private Thumb? activeResizeThumb;
 
     private static double NodeWidth(ScriptNode node) => node.Width;
+#if KNE_LIDARA_HOST
+    // The test surface replaces only the graph. The document, inspector,
+    // minimap and history remain owned by this editor throughout the lease.
+    private bool externalCanvas;
+    internal void UseExternalCanvas(bool enabled)
+    {
+        if (externalCanvas==enabled) return;
+        ClearCanvasInteraction();
+        externalCanvas=enabled;
+        RenderCanvasGraph();
+    }
+#endif
     private static double NodeHeight(ScriptNode node) => node.Height ?? Math.Max(136, 88 + Math.Max(node.Outputs().Count(), ShaderLibrary.IsShader(node.Kind) ? ShaderLibrary.Get(node.Kind).Inputs.Length : node.Plugin?.Inputs.Length ?? 0) * 28);
 
     private void RenderCanvasGraph()
     {
         ApplyPluginTexture();
         GraphCanvas.Children.Clear(); cards.Clear(); links.Clear(); graphPorts.Clear(); graphOutputLabels.Clear(); resizeHandles.Clear(); cardShadows.Clear();
+#if KNE_LIDARA_HOST
+        if (externalCanvas)
+        {
+            UpdateGraphExtent();
+            GraphMinimap.InvalidateVisual();
+            return;
+        }
+#endif
         TextOptions.SetTextFormattingMode(GraphCanvas, TextFormattingMode.Display);
         TextOptions.SetTextRenderingMode(GraphCanvas, TextRenderingMode.ClearType);
         if (Document?.Graph is not { } graph) return;
@@ -463,6 +483,9 @@ public partial class ScriptEditor
 
     private void RenderCanvasLinks()
     {
+#if KNE_LIDARA_HOST
+        if (externalCanvas) return;
+#endif
         foreach (var link in links) GraphCanvas.Children.Remove(link);
         links.Clear();
         if (Document?.Graph is not { } graph) return;

@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Root,
     [Parameter(Mandatory)][ValidateSet(1100,1500)][int]$Width,
     [string]$PresentMon,
+    [switch]$Edit,
     [ValidateRange(0,15)][int]$InspectSeconds=0
 )
 $ErrorActionPreference='Stop'
@@ -14,7 +15,9 @@ $dir=(New-Item -ItemType Directory -Path $Root).FullName
 $settings=@{
     KNE_CANVAS_TEST='1'; KNE_GPU_TEST='1'; KNE_TEST_PROFILE='GPU'; KNE_EMBEDDING_REPORT=$dir
     KNE_EMBEDDING_DESKTOP='0'; KNE_CANVAS_INSPECT=[string]$InspectSeconds
+    KNE_CANVAS_EDIT=[int]$Edit.IsPresent
 }
+if ($Edit -and $PresentMon) { throw 'Motion recording uses the read-only reference trajectory' }
 if ($InspectSeconds) {
     if ($PresentMon) { throw 'Keep manual inspection separate from motion timings' }
     $settings.KNE_EMBEDDING_DESKTOP='1'
@@ -30,7 +33,8 @@ try {
         [Environment]::SetEnvironmentVariable($key,$settings[$key])
     }
     dotnet test "$PSScriptRoot/../../KNE.Tests" -c Release --no-build --results-directory $dir --logger 'trx;LogFileName=canvas.trx' --filter "FullyQualifiedName~PreviewEmbeddingTests.CanvasHosts&DisplayName~$Width"
-    if ($LASTEXITCODE -or @(Get-ChildItem -LiteralPath $dir -Filter '*.png').Count -ne 4) {
+    $count=if ($Edit) { 12 } else { 4 }
+    if ($LASTEXITCODE -or @(Get-ChildItem -LiteralPath $dir -Filter '*.png').Count -ne $count) {
         throw 'Missing canvas capture'
     }
 }
