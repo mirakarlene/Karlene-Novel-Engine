@@ -119,7 +119,7 @@ public sealed class LidaraPumpTests
     [InlineData(OutputMode.OpenGL)]
     public Task DispatcherAndVideoShareOneThreadWithoutAWorker(OutputMode mode) => OnVideoThread(() => Exercise(mode));
 
-    internal static Task OnVideoThread(Func<Task> run)
+    internal static Task OnVideoThread(Func<Task> run, int timeoutSeconds = 50)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -135,7 +135,7 @@ public sealed class LidaraPumpTests
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return done.Task.WaitAsync(TimeSpan.FromSeconds(50));
+        return done.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds));
     }
 
     private static async Task Exercise(OutputMode mode)

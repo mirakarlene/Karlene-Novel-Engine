@@ -90,7 +90,7 @@ public sealed partial class PreviewEmbeddingTests
     [InlineData(640, 480)]
     public Task ProjectCInExistingViewport(int width, int height) => RunProjectC(width, height, CompareEmbedding);
 
-    private static Task RunProjectC(int width, int height, Func<SceneTestingWindow, Task> compare)
+    private static Task RunProjectC(int width, int height, Func<SceneTestingWindow, Task> compare, int timeoutSeconds = 50)
         => LidaraPumpTests.OnVideoThread(async () =>
     {
         using var copy = new CompatibilityProject("C");
@@ -129,7 +129,7 @@ public sealed partial class PreviewEmbeddingTests
             await compare(host);
         }
         finally { await host.CloseForProjectDeletionAsync(); }
-    });
+    }, timeoutSeconds);
 
     private static async Task CompareEmbedding(SceneTestingWindow host)
     {
