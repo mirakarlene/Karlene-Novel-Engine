@@ -42,7 +42,28 @@ internal sealed class FlowCanvas : IFrameReceiver, IDisposable
     private readonly List<int> cards=[], links=[];
     private readonly List<UiElement> elements=[];
     private readonly Dictionary<string,CanvasPart> parts=new(StringComparer.Ordinal);
-    internal CanvasIndex Index { get; }
+    internal CanvasIndex Index { get; private set; }
+    internal CanvasMotion? Motion { get; set; }
+    internal CanvasBlock Block(int i) => Motion?.Block(i) ?? Index.Blocks[i];
+    internal Wire Link(int i) => Motion?.Link(i) ?? Index.Wires[i];
+    private readonly HashSet<string> selection=new(StringComparer.Ordinal);
+    internal IReadOnlySet<string> Selection => selection;
+
+    internal void SetSelection(IEnumerable<string> ids)
+    {
+        var copy=ids.ToArray();
+        selection.Clear();
+        selection.UnionWith(copy);
+        Selected=copy.FirstOrDefault();
+    }
+
+    internal void Replace(CanvasIndex index)
+    {
+        Root.Input.CancelPress();
+        Motion=null;
+        Index=index;
+        SetSelection(selection.Intersect(index.Blocks.Select(b=>b.Id)));
+    }
     internal UiRoot Root { get; }
     internal UiFrame Frame { get; private set; }
     internal CanvasView View { get; private set; }
@@ -64,7 +85,7 @@ internal sealed class FlowCanvas : IFrameReceiver, IDisposable
         foreach (var node in Frame.Nodes)
             if (node.Id==id && node.Semantics.Role=="button")
             {
-                Selected=node.Semantics.Value;
+                SetSelection([node.Semantics.Value!]);
                 break;
             }
     }
@@ -79,6 +100,7 @@ internal sealed class FlowCanvas : IFrameReceiver, IDisposable
         View=view;
         var world=view.World;
         Index.Query(world,cards,links);
+        Motion?.Include(world,cards,links);
         elements.Clear(); parts.Clear(); VisibleCards=0;
 
         // The image keys are host-defined vector primitives. Lidara owns
@@ -92,7 +114,7 @@ internal sealed class FlowCanvas : IFrameReceiver, IDisposable
             string key=$"{kind}/{row}/{id}";
             parts.Add(key,new(kind,index,row));
             var box=camera.Map(rect);
-            var semantics=card ? new UiSemantics("button",name,id,Selected:id==Selected,Action:"invoke") :
+            var semantics=card ? new UiSemantics("button",name,id,Selected:selection.Contains(id),Action:"invoke") :
                 port ? new UiSemantics("port",name) : default;
             var visual=new UiVisual(new(Width:rect.Width,Height:rect.Height),new(box.X,box.Y,camera.Scale),
                 semantics,HitTest:card || port,Image:key);
@@ -100,10 +122,10 @@ internal sealed class FlowCanvas : IFrameReceiver, IDisposable
             if (card) VisibleCards++;
         }
 
-        foreach (int i in links) Add(PartKind.Wire,i,0,Index.Wires[i].Bounds);
+        foreach (int i in links) Add(PartKind.Wire,i,0,Link(i).Bounds);
         foreach (int i in cards)
         {
-            var b=Index.Blocks[i];
+            var b=Block(i);
             var r=b.Box;
             Add(PartKind.Card,i,0,r,b.Title+" · "+b.Summary);
             Add(PartKind.Title,i,0,new(r.X+10,r.Y+1.5,r.Width-20,32));

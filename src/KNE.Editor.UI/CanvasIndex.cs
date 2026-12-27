@@ -65,18 +65,24 @@ internal sealed class CanvasIndex
     private readonly List<Branch> branches = [];
     internal CanvasBlock[] Blocks { get; }
     internal Wire[] Wires { get; }
+    // Wire order is stable for the lifetime of a snapshot. Preserve the
+    // endpoint rows so dragging can update just the incident curves.
+    internal readonly record struct Ends(int From,int Output,int To,int Input);
+    internal Ends[] Connections { get; }
     internal int Candidates { get; private set; }
     // Capacity includes reserved space. Report the retained array payload
     // separately from transient construction work and document strings.
     internal int IndexBytes =>
         System.Runtime.CompilerServices.Unsafe.SizeOf<Item>()*items.Length +
         System.Runtime.CompilerServices.Unsafe.SizeOf<Branch>()*branches.Capacity +
-        System.Runtime.CompilerServices.Unsafe.SizeOf<Wire>()*Wires.Length;
+        System.Runtime.CompilerServices.Unsafe.SizeOf<Wire>()*Wires.Length +
+        System.Runtime.CompilerServices.Unsafe.SizeOf<Ends>()*Connections.Length;
 
     internal CanvasIndex(CanvasBlock[] blocks)
     {
         Blocks = blocks;
-        var byId = blocks.ToDictionary(b=>b.Id, StringComparer.Ordinal);
+        var byId = Enumerable.Range(0,blocks.Length).ToDictionary(i=>blocks[i].Id, StringComparer.Ordinal);
+        var connections = new List<Ends>();
         var wires = new List<Wire>();
         var entries = new List<Item>();
         for (int i=0; i<blocks.Length; i++)
@@ -91,7 +97,9 @@ internal sealed class CanvasIndex
             for (int j=0; j<b.Outputs.Length; j++)
             {
                 var (_,id,input)=b.Outputs[j];
-                if (id == null || !byId.TryGetValue(id,out var target)) continue;
+                if (id == null || !byId.TryGetValue(id,out int to)) continue;
+                var target=blocks[to];
+                connections.Add(new(i,j,to,input));
                 var wire = new Wire(r.X+r.Width,b.Anchor(j,true),target.Box.X,target.Anchor(input,false),
                     b.Inputs.Length==0 ? 0xff708090 : b.Color);
                 entries.Add(new(wires.Count,wire.Bounds,true));
@@ -99,6 +107,7 @@ internal sealed class CanvasIndex
             }
         }
         Wires = wires.ToArray();
+        Connections = connections.ToArray();
         items = entries.ToArray();
         if (items.Length > 0) Build(0,items.Length);
     }
