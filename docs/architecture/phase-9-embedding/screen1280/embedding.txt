@@ -1,0 +1,595 @@
+window=1280x800 dpi=144 area=1898x1096
+1280-Vulkan-native NVIDIA GeForce RTX 5070 Ti
+1280-Vulkan-native clipLeak=True menuBlocked=True overlayBlocked=True focus=logical UIA=Invoke
+1280-Vulkan-native restored=true
+1280-Vulkan-native pair=0 path=WPF sample=0 returnMs=0.02550 flushMs=8.29230 queueMs=0.20280 dwmMs=8.06400 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=1 returnMs=0.19940 flushMs=8.80550 queueMs=0.21010 dwmMs=8.39600 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=2 returnMs=0.04290 flushMs=7.61840 queueMs=0.19930 dwmMs=7.37620 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=3 returnMs=0.05680 flushMs=9.04590 queueMs=0.34940 dwmMs=8.63970 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=4 returnMs=0.03010 flushMs=7.66150 queueMs=0.15670 dwmMs=7.47470 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=5 returnMs=0.13990 flushMs=8.80450 queueMs=0.36150 dwmMs=8.30310 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=6 returnMs=0.04300 flushMs=7.65750 queueMs=0.15850 dwmMs=7.45600 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=7 returnMs=0.04020 flushMs=8.73100 queueMs=0.30080 dwmMs=8.39000 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=8 returnMs=0.02900 flushMs=7.99240 queueMs=0.12520 dwmMs=7.83820 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=9 returnMs=0.05600 flushMs=8.81670 queueMs=0.18180 dwmMs=8.57890 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=10 returnMs=0.06530 flushMs=7.76400 queueMs=0.15580 dwmMs=7.54290 paints=0
+1280-Vulkan-native pair=0 path=WPF sample=11 returnMs=0.06230 flushMs=8.88320 queueMs=0.24660 dwmMs=8.57430 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=0 returnMs=1.93440 flushMs=8.39050 queueMs=0.06380 dwmMs=6.39230 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=1 returnMs=2.03430 flushMs=8.25690 queueMs=0.06240 dwmMs=6.16020 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=2 returnMs=2.22160 flushMs=8.28700 queueMs=0.13750 dwmMs=5.92790 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=3 returnMs=2.27910 flushMs=8.22870 queueMs=0.21060 dwmMs=5.73900 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=4 returnMs=2.46570 flushMs=8.70600 queueMs=0.04500 dwmMs=6.19530 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=5 returnMs=2.20840 flushMs=8.33950 queueMs=0.15960 dwmMs=5.97150 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=6 returnMs=2.26180 flushMs=8.47080 queueMs=0.30400 dwmMs=5.90500 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=7 returnMs=2.15930 flushMs=7.91890 queueMs=0.06980 dwmMs=5.68980 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=8 returnMs=2.59730 flushMs=8.52960 queueMs=0.16010 dwmMs=5.77220 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=9 returnMs=2.44770 flushMs=8.09840 queueMs=0.10670 dwmMs=5.54400 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=10 returnMs=2.72650 flushMs=8.17100 queueMs=0.04740 dwmMs=5.39710 paints=0
+1280-Vulkan-native pair=0 path=GPU sample=11 returnMs=2.94120 flushMs=8.46590 queueMs=0.12310 dwmMs=5.40160 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=0 returnMs=3.08520 flushMs=8.12440 queueMs=0.14610 dwmMs=4.89310 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=1 returnMs=3.31910 flushMs=8.48000 queueMs=0.06820 dwmMs=5.09270 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=2 returnMs=3.75300 flushMs=8.32940 queueMs=0.06110 dwmMs=4.51530 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=3 returnMs=3.29940 flushMs=8.08250 queueMs=0.18250 dwmMs=4.60060 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=4 returnMs=3.57140 flushMs=8.33580 queueMs=0.10300 dwmMs=4.66140 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=5 returnMs=3.61940 flushMs=8.26470 queueMs=0.04210 dwmMs=4.60320 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=6 returnMs=3.74580 flushMs=8.55730 queueMs=0.10930 dwmMs=4.70220 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=7 returnMs=3.57000 flushMs=8.27010 queueMs=0.14560 dwmMs=4.55450 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=8 returnMs=3.65180 flushMs=8.44910 queueMs=0.04910 dwmMs=4.74820 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=9 returnMs=3.62420 flushMs=8.27110 queueMs=0.13370 dwmMs=4.51320 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=10 returnMs=3.69510 flushMs=8.61370 queueMs=0.18660 dwmMs=4.73200 paints=0
+1280-Vulkan-native pair=1 path=GPU sample=11 returnMs=3.46540 flushMs=7.91590 queueMs=0.08680 dwmMs=4.36370 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=0 returnMs=0.03430 flushMs=7.85570 queueMs=0.15670 dwmMs=7.66470 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=1 returnMs=0.02040 flushMs=8.71370 queueMs=0.16760 dwmMs=8.52570 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=2 returnMs=0.01890 flushMs=7.84460 queueMs=0.09310 dwmMs=7.73260 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=3 returnMs=0.01960 flushMs=8.71150 queueMs=0.19230 dwmMs=8.49960 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=4 returnMs=0.02200 flushMs=7.88170 queueMs=0.07750 dwmMs=7.78220 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=5 returnMs=0.03970 flushMs=8.73320 queueMs=0.18250 dwmMs=8.51100 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=6 returnMs=0.01870 flushMs=7.91650 queueMs=0.06630 dwmMs=7.83150 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=7 returnMs=0.02280 flushMs=8.71230 queueMs=0.20960 dwmMs=8.47990 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=8 returnMs=0.02000 flushMs=7.93620 queueMs=0.06860 dwmMs=7.84760 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=9 returnMs=0.01500 flushMs=8.93230 queueMs=0.14820 dwmMs=8.76910 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=10 returnMs=0.02640 flushMs=8.46500 queueMs=0.09780 dwmMs=8.34080 paints=0
+1280-Vulkan-native pair=1 path=WPF sample=11 returnMs=0.06300 flushMs=8.36910 queueMs=0.25410 dwmMs=8.05200 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=0 returnMs=0.03840 flushMs=8.38300 queueMs=0.08330 dwmMs=8.26130 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=1 returnMs=0.02380 flushMs=9.05130 queueMs=0.10000 dwmMs=8.92750 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=2 returnMs=0.03110 flushMs=8.32860 queueMs=0.08920 dwmMs=8.20830 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=3 returnMs=0.04690 flushMs=7.91570 queueMs=0.12350 dwmMs=7.74530 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=4 returnMs=0.01850 flushMs=7.95770 queueMs=0.07620 dwmMs=7.86300 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=5 returnMs=0.02190 flushMs=8.67740 queueMs=0.20180 dwmMs=8.45370 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=6 returnMs=0.01690 flushMs=7.90900 queueMs=0.06930 dwmMs=7.82280 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=7 returnMs=0.02050 flushMs=8.72460 queueMs=0.15200 dwmMs=8.55210 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=8 returnMs=0.02010 flushMs=7.99540 queueMs=0.07350 dwmMs=7.90180 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=9 returnMs=0.05680 flushMs=8.71720 queueMs=0.15890 dwmMs=8.50150 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=10 returnMs=0.01860 flushMs=8.11220 queueMs=0.06890 dwmMs=8.02470 paints=0
+1280-Vulkan-native pair=2 path=WPF sample=11 returnMs=0.08270 flushMs=9.00110 queueMs=0.26440 dwmMs=8.65400 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=0 returnMs=2.13640 flushMs=8.41470 queueMs=0.07710 dwmMs=6.20120 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=1 returnMs=2.27650 flushMs=8.33240 queueMs=0.03330 dwmMs=6.02260 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=2 returnMs=2.33040 flushMs=8.42880 queueMs=0.09170 dwmMs=6.00670 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=3 returnMs=2.30250 flushMs=8.51910 queueMs=0.07510 dwmMs=6.14150 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=4 returnMs=2.14900 flushMs=7.90810 queueMs=0.02930 dwmMs=5.72980 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=5 returnMs=2.70400 flushMs=8.26180 queueMs=0.09740 dwmMs=5.46040 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=6 returnMs=2.80270 flushMs=8.52740 queueMs=0.07070 dwmMs=5.65400 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=7 returnMs=2.63460 flushMs=8.35470 queueMs=0.07040 dwmMs=5.64970 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=8 returnMs=2.69460 flushMs=8.43510 queueMs=0.15660 dwmMs=5.58390 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=9 returnMs=2.65770 flushMs=7.92010 queueMs=0.07970 dwmMs=5.18270 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=10 returnMs=3.12730 flushMs=8.47970 queueMs=0.02900 dwmMs=5.32340 paints=0
+1280-Vulkan-native pair=2 path=GPU sample=11 returnMs=3.06950 flushMs=10.51000 queueMs=0.09800 dwmMs=7.34250 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=0 returnMs=0.22760 flushMs=8.58070 queueMs=0.03110 dwmMs=8.32200 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=1 returnMs=0.25160 flushMs=8.17200 queueMs=0.04710 dwmMs=7.87330 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=2 returnMs=0.16120 flushMs=8.13190 queueMs=0.08440 dwmMs=7.88630 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=3 returnMs=2.06570 flushMs=8.94980 queueMs=0.97240 dwmMs=5.91170 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=4 returnMs=2.10110 flushMs=8.14540 queueMs=0.03070 dwmMs=6.01360 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=5 returnMs=2.39400 flushMs=8.02160 queueMs=0.11610 dwmMs=5.51150 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=6 returnMs=2.72610 flushMs=8.74390 queueMs=0.03970 dwmMs=5.97810 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=7 returnMs=2.37740 flushMs=8.41210 queueMs=0.03140 dwmMs=6.00330 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=8 returnMs=2.35780 flushMs=7.68110 queueMs=0.09810 dwmMs=5.22520 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=9 returnMs=3.07540 flushMs=8.64410 queueMs=0.04050 dwmMs=5.52820 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=10 returnMs=2.82710 flushMs=8.10510 queueMs=0.03410 dwmMs=5.24390 paints=0
+1280-Vulkan-native pair=3 path=GPU sample=11 returnMs=3.11920 flushMs=8.12840 queueMs=0.07840 dwmMs=4.93080 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=0 returnMs=0.04520 flushMs=7.89880 queueMs=0.22140 dwmMs=7.63220 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=1 returnMs=0.10000 flushMs=8.37330 queueMs=0.18800 dwmMs=8.08530 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=2 returnMs=0.05420 flushMs=8.20340 queueMs=0.17520 dwmMs=7.97400 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=3 returnMs=0.06850 flushMs=8.39380 queueMs=0.12180 dwmMs=8.20350 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=4 returnMs=0.02730 flushMs=8.22680 queueMs=0.21020 dwmMs=7.98930 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=5 returnMs=0.06090 flushMs=8.34390 queueMs=0.19680 dwmMs=8.08620 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=6 returnMs=0.04300 flushMs=8.48540 queueMs=0.09900 dwmMs=8.34340 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=7 returnMs=0.07440 flushMs=8.39500 queueMs=0.20330 dwmMs=8.11730 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=8 returnMs=0.03820 flushMs=8.20000 queueMs=0.14680 dwmMs=8.01500 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=9 returnMs=0.03900 flushMs=8.26650 queueMs=0.27610 dwmMs=7.95140 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=10 returnMs=0.03890 flushMs=8.62890 queueMs=0.11110 dwmMs=8.47890 paints=0
+1280-Vulkan-native pair=3 path=WPF sample=11 returnMs=0.09780 flushMs=8.29130 queueMs=0.19150 dwmMs=8.00200 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=0 returnMs=0.05430 flushMs=8.61540 queueMs=0.22720 dwmMs=8.33390 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=1 returnMs=0.00800 flushMs=8.22940 queueMs=0.14740 dwmMs=8.07400 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=2 returnMs=0.05140 flushMs=8.15800 queueMs=0.10560 dwmMs=8.00100 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=3 returnMs=0.05800 flushMs=8.36040 queueMs=0.13090 dwmMs=8.17150 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=4 returnMs=0.04540 flushMs=8.57000 queueMs=0.20030 dwmMs=8.32430 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=5 returnMs=0.03290 flushMs=7.94950 queueMs=0.11150 dwmMs=7.80510 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=6 returnMs=0.07730 flushMs=8.82090 queueMs=0.27210 dwmMs=8.47150 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=7 returnMs=0.07330 flushMs=7.81380 queueMs=0.16620 dwmMs=7.57430 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=8 returnMs=0.03420 flushMs=8.45050 queueMs=0.22260 dwmMs=8.19370 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=9 returnMs=0.05280 flushMs=8.25040 queueMs=0.11000 dwmMs=8.08760 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=10 returnMs=0.04790 flushMs=8.38950 queueMs=0.20290 dwmMs=8.13870 paints=0
+1280-Vulkan-native pair=4 path=WPF sample=11 returnMs=0.07520 flushMs=8.37540 queueMs=0.11940 dwmMs=8.18080 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=0 returnMs=2.17020 flushMs=8.23520 queueMs=0.04650 dwmMs=6.01850 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=1 returnMs=2.26630 flushMs=8.83320 queueMs=0.54640 dwmMs=6.02050 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=2 returnMs=2.22370 flushMs=8.21780 queueMs=0.13060 dwmMs=5.86350 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=3 returnMs=2.39930 flushMs=7.70800 queueMs=0.06730 dwmMs=5.24140 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=4 returnMs=3.08600 flushMs=9.67280 queueMs=1.62710 dwmMs=4.95970 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=5 returnMs=1.84540 flushMs=7.30690 queueMs=0.12640 dwmMs=5.33510 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=6 returnMs=2.93230 flushMs=8.32270 queueMs=0.13210 dwmMs=5.25830 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=7 returnMs=2.97350 flushMs=8.12060 queueMs=0.05560 dwmMs=5.09150 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=8 returnMs=3.24870 flushMs=8.35770 queueMs=0.09950 dwmMs=5.00950 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=9 returnMs=3.28950 flushMs=8.02250 queueMs=0.03820 dwmMs=4.69480 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=10 returnMs=3.66680 flushMs=8.33080 queueMs=0.03110 dwmMs=4.63290 paints=0
+1280-Vulkan-native pair=4 path=GPU sample=11 returnMs=3.73300 flushMs=8.49800 queueMs=0.08550 dwmMs=4.67950 paints=0
+1280-Vulkan-native marker=WPF ms=41.7983 polls=5
+1280-Vulkan-native marker=WPF ms=24.0997 polls=3
+1280-Vulkan-native marker=WPF ms=33.1102 polls=4
+1280-Vulkan-native marker=WPF ms=33.2853 polls=4
+1280-Vulkan-native marker=WPF ms=32.9553 polls=4
+1280-Vulkan-native marker=WPF ms=33.4695 polls=4
+1280-Vulkan-native marker=WPF ms=34.5850 polls=4
+1280-Vulkan-native marker=WPF ms=23.5908 polls=3
+1280-Vulkan-native marker=WPF ms=24.5658 polls=3
+1280-Vulkan-native marker=WPF ms=41.2811 polls=5
+1280-Vulkan-native marker=WPF ms=24.7327 polls=3
+1280-Vulkan-native marker=WPF ms=41.5182 polls=5
+1280-Vulkan-native marker=GPU ms=8.4622 polls=1
+1280-Vulkan-native marker=GPU ms=7.5759 polls=1
+1280-Vulkan-native marker=GPU ms=8.3864 polls=1
+1280-Vulkan-native marker=GPU ms=7.9437 polls=1
+1280-Vulkan-native marker=GPU ms=8.0258 polls=1
+1280-Vulkan-native marker=GPU ms=8.1376 polls=1
+1280-Vulkan-native marker=GPU ms=8.1349 polls=1
+1280-Vulkan-native marker=GPU ms=8.7948 polls=1
+1280-Vulkan-native marker=GPU ms=7.9367 polls=1
+1280-Vulkan-native marker=GPU ms=8.0629 polls=1
+1280-Vulkan-native marker=GPU ms=7.8493 polls=1
+1280-Vulkan-native marker=GPU ms=8.1979 polls=1
+1280-Vulkan-shared NVIDIA GeForce RTX 5070 Ti
+1280-Vulkan-shared clipLeak=False menuBlocked=False overlayBlocked=False focus=logical UIA=Invoke
+1280-Vulkan-shared restored=true
+1280-Vulkan-shared pair=0 path=WPF sample=0 returnMs=0.00580 flushMs=8.31340 queueMs=0.09380 dwmMs=8.21380 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=1 returnMs=0.00680 flushMs=8.99430 queueMs=0.28440 dwmMs=8.70310 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=2 returnMs=0.00700 flushMs=7.57380 queueMs=0.08980 dwmMs=7.47700 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=3 returnMs=0.00510 flushMs=9.00870 queueMs=0.20150 dwmMs=8.80210 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=4 returnMs=0.00420 flushMs=7.59580 queueMs=0.08120 dwmMs=7.51040 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=5 returnMs=0.00670 flushMs=8.69740 queueMs=0.20070 dwmMs=8.49000 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=6 returnMs=0.00660 flushMs=7.89620 queueMs=0.13200 dwmMs=7.75760 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=7 returnMs=0.00360 flushMs=8.70030 queueMs=0.24280 dwmMs=8.45390 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=8 returnMs=0.00340 flushMs=7.97680 queueMs=0.06430 dwmMs=7.90910 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=9 returnMs=0.00420 flushMs=8.67550 queueMs=0.15010 dwmMs=8.52120 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=10 returnMs=0.00330 flushMs=7.97470 queueMs=0.06300 dwmMs=7.90840 paints=0
+1280-Vulkan-shared pair=0 path=WPF sample=11 returnMs=0.00330 flushMs=8.93560 queueMs=0.15780 dwmMs=8.77450 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=0 returnMs=0.49000 flushMs=7.97940 queueMs=0.08550 dwmMs=7.40390 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=1 returnMs=0.51430 flushMs=8.29650 queueMs=0.10900 dwmMs=7.67320 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=2 returnMs=0.50270 flushMs=8.81650 queueMs=0.11120 dwmMs=8.20260 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=3 returnMs=0.26070 flushMs=7.92470 queueMs=0.14130 dwmMs=7.52270 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=4 returnMs=0.24560 flushMs=8.07950 queueMs=0.08210 dwmMs=7.75180 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=5 returnMs=0.58620 flushMs=8.91300 queueMs=0.15430 dwmMs=8.17250 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=6 returnMs=0.51650 flushMs=8.31550 queueMs=0.09750 dwmMs=7.70150 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=7 returnMs=0.55110 flushMs=8.19390 queueMs=0.18210 dwmMs=7.46070 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=8 returnMs=0.51420 flushMs=8.21970 queueMs=0.11070 dwmMs=7.59480 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=9 returnMs=0.52630 flushMs=8.29420 queueMs=0.13650 dwmMs=7.63140 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=10 returnMs=0.59460 flushMs=8.27930 queueMs=0.09330 dwmMs=7.59140 paints=0
+1280-Vulkan-shared pair=0 path=GPU sample=11 returnMs=0.54350 flushMs=8.27950 queueMs=0.12820 dwmMs=7.60780 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=0 returnMs=0.55950 flushMs=8.24670 queueMs=0.11420 dwmMs=7.57300 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=1 returnMs=0.50890 flushMs=8.41600 queueMs=0.14990 dwmMs=7.75720 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=2 returnMs=0.50720 flushMs=8.21940 queueMs=0.09960 dwmMs=7.61260 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=3 returnMs=0.53120 flushMs=8.32750 queueMs=0.13800 dwmMs=7.65830 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=4 returnMs=0.50980 flushMs=8.21000 queueMs=0.09780 dwmMs=7.60240 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=5 returnMs=0.52870 flushMs=8.51510 queueMs=0.12520 dwmMs=7.86120 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=6 returnMs=0.50020 flushMs=8.33810 queueMs=0.09040 dwmMs=7.74750 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=7 returnMs=0.59640 flushMs=8.37470 queueMs=0.20080 dwmMs=7.57750 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=8 returnMs=0.50030 flushMs=8.19780 queueMs=0.12580 dwmMs=7.57170 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=9 returnMs=0.65500 flushMs=8.52880 queueMs=0.14050 dwmMs=7.73330 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=10 returnMs=0.49210 flushMs=8.03380 queueMs=0.11620 dwmMs=7.42550 paints=0
+1280-Vulkan-shared pair=1 path=GPU sample=11 returnMs=0.66840 flushMs=8.25150 queueMs=0.13110 dwmMs=7.45200 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=0 returnMs=0.00370 flushMs=7.91740 queueMs=0.06790 dwmMs=7.84580 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=1 returnMs=0.00330 flushMs=8.50790 queueMs=0.20520 dwmMs=8.29940 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=2 returnMs=0.01510 flushMs=8.07620 queueMs=0.05050 dwmMs=8.01060 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=3 returnMs=0.00590 flushMs=8.59870 queueMs=0.20620 dwmMs=8.38660 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=4 returnMs=0.00300 flushMs=8.04740 queueMs=0.05850 dwmMs=7.98590 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=5 returnMs=0.00320 flushMs=8.60400 queueMs=0.14910 dwmMs=8.45170 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=6 returnMs=0.00310 flushMs=8.03920 queueMs=0.06120 dwmMs=7.97490 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=7 returnMs=0.00310 flushMs=8.58380 queueMs=0.15340 dwmMs=8.42730 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=8 returnMs=0.00310 flushMs=8.13030 queueMs=0.06080 dwmMs=8.06640 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=9 returnMs=0.00340 flushMs=8.77570 queueMs=0.07440 dwmMs=8.69790 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=10 returnMs=0.00720 flushMs=8.00510 queueMs=0.08870 dwmMs=7.90920 paints=0
+1280-Vulkan-shared pair=1 path=WPF sample=11 returnMs=0.01090 flushMs=8.75480 queueMs=0.28180 dwmMs=8.46210 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=0 returnMs=0.00480 flushMs=7.85900 queueMs=0.07930 dwmMs=7.77490 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=1 returnMs=0.00470 flushMs=9.03520 queueMs=0.21370 dwmMs=8.81680 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=2 returnMs=0.00390 flushMs=7.64890 queueMs=0.06940 dwmMs=7.57560 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=3 returnMs=0.00340 flushMs=8.62060 queueMs=0.18410 dwmMs=8.43310 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=4 returnMs=0.00610 flushMs=7.99300 queueMs=0.28030 dwmMs=7.70660 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=5 returnMs=0.00570 flushMs=8.65240 queueMs=0.13000 dwmMs=8.51670 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=6 returnMs=0.00340 flushMs=7.92950 queueMs=0.06470 dwmMs=7.86140 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=7 returnMs=0.00310 flushMs=8.69970 queueMs=0.15150 dwmMs=8.54510 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=8 returnMs=0.00370 flushMs=8.08240 queueMs=0.07070 dwmMs=8.00800 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=9 returnMs=0.00540 flushMs=8.83570 queueMs=0.26190 dwmMs=8.56840 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=10 returnMs=0.00560 flushMs=7.73970 queueMs=0.08420 dwmMs=7.64990 paints=0
+1280-Vulkan-shared pair=2 path=WPF sample=11 returnMs=0.00490 flushMs=8.91990 queueMs=0.20990 dwmMs=8.70510 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=0 returnMs=0.72520 flushMs=8.05400 queueMs=0.15680 dwmMs=7.17200 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=1 returnMs=0.56060 flushMs=8.32540 queueMs=0.26820 dwmMs=7.49660 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=2 returnMs=0.51000 flushMs=8.41640 queueMs=0.21770 dwmMs=7.68870 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=3 returnMs=0.61200 flushMs=8.35380 queueMs=0.19180 dwmMs=7.55000 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=4 returnMs=0.71710 flushMs=8.47120 queueMs=0.17960 dwmMs=7.57450 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=5 returnMs=0.51250 flushMs=7.94740 queueMs=0.16340 dwmMs=7.27150 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=6 returnMs=0.73570 flushMs=8.62380 queueMs=0.12870 dwmMs=7.75940 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=7 returnMs=0.50050 flushMs=7.93690 queueMs=0.15460 dwmMs=7.28180 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=8 returnMs=0.52790 flushMs=8.40650 queueMs=0.11540 dwmMs=7.76320 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=9 returnMs=0.54180 flushMs=8.26790 queueMs=0.16230 dwmMs=7.56380 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=10 returnMs=0.53900 flushMs=8.30590 queueMs=0.11570 dwmMs=7.65120 paints=0
+1280-Vulkan-shared pair=2 path=GPU sample=11 returnMs=0.54340 flushMs=8.27570 queueMs=0.16750 dwmMs=7.56480 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=0 returnMs=0.24830 flushMs=8.44980 queueMs=0.18220 dwmMs=8.01930 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=1 returnMs=0.24840 flushMs=8.74760 queueMs=0.26830 dwmMs=8.23090 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=2 returnMs=0.73190 flushMs=8.48320 queueMs=0.18190 dwmMs=7.56940 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=3 returnMs=0.56410 flushMs=8.35430 queueMs=0.18300 dwmMs=7.60720 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=4 returnMs=0.51850 flushMs=8.35080 queueMs=0.13880 dwmMs=7.69350 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=5 returnMs=0.62480 flushMs=8.47180 queueMs=0.17140 dwmMs=7.67560 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=6 returnMs=0.48960 flushMs=8.06120 queueMs=0.12370 dwmMs=7.44790 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=7 returnMs=0.63220 flushMs=8.12380 queueMs=0.15860 dwmMs=7.33300 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=8 returnMs=0.67520 flushMs=8.45550 queueMs=0.12540 dwmMs=7.65490 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=9 returnMs=0.56820 flushMs=8.25880 queueMs=0.16850 dwmMs=7.52210 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=10 returnMs=0.60240 flushMs=8.27960 queueMs=0.11910 dwmMs=7.55810 paints=0
+1280-Vulkan-shared pair=3 path=GPU sample=11 returnMs=0.53430 flushMs=8.28010 queueMs=0.18910 dwmMs=7.55670 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=0 returnMs=0.00420 flushMs=8.09020 queueMs=0.07600 dwmMs=8.01000 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=1 returnMs=0.00730 flushMs=8.85710 queueMs=0.25490 dwmMs=8.59490 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=2 returnMs=0.00820 flushMs=8.36940 queueMs=0.10340 dwmMs=8.25780 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=3 returnMs=0.00930 flushMs=8.54440 queueMs=0.22910 dwmMs=8.30600 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=4 returnMs=0.01160 flushMs=7.61440 queueMs=0.12890 dwmMs=7.47390 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=5 returnMs=0.01190 flushMs=8.96990 queueMs=0.26360 dwmMs=8.69440 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=6 returnMs=0.00940 flushMs=7.71430 queueMs=0.12140 dwmMs=7.58350 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=7 returnMs=0.00950 flushMs=8.68260 queueMs=0.18290 dwmMs=8.49020 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=8 returnMs=0.00550 flushMs=7.76410 queueMs=0.09660 dwmMs=7.66200 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=9 returnMs=0.00480 flushMs=8.78490 queueMs=0.11380 dwmMs=8.66630 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=10 returnMs=0.00550 flushMs=7.83240 queueMs=0.10060 dwmMs=7.72630 paints=0
+1280-Vulkan-shared pair=3 path=WPF sample=11 returnMs=0.00460 flushMs=8.86470 queueMs=0.10080 dwmMs=8.75930 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=0 returnMs=0.00580 flushMs=8.00140 queueMs=0.09060 dwmMs=7.90500 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=1 returnMs=0.00470 flushMs=8.66460 queueMs=0.21750 dwmMs=8.44240 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=2 returnMs=0.00490 flushMs=7.94500 queueMs=0.07770 dwmMs=7.86240 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=3 returnMs=0.00620 flushMs=9.01630 queueMs=0.10500 dwmMs=8.90510 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=4 returnMs=0.00620 flushMs=7.58230 queueMs=0.08360 dwmMs=7.49250 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=5 returnMs=0.00540 flushMs=8.91100 queueMs=0.18890 dwmMs=8.71670 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=6 returnMs=0.00700 flushMs=8.01430 queueMs=0.14740 dwmMs=7.85990 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=7 returnMs=0.00710 flushMs=8.77980 queueMs=0.25920 dwmMs=8.51350 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=8 returnMs=0.00640 flushMs=7.64640 queueMs=0.10150 dwmMs=7.53850 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=9 returnMs=0.00480 flushMs=9.08940 queueMs=0.11960 dwmMs=8.96500 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=10 returnMs=0.00550 flushMs=7.45140 queueMs=0.08420 dwmMs=7.36170 paints=0
+1280-Vulkan-shared pair=4 path=WPF sample=11 returnMs=0.00670 flushMs=9.08370 queueMs=0.18550 dwmMs=8.89150 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=0 returnMs=0.50650 flushMs=8.62320 queueMs=0.13910 dwmMs=7.97760 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=1 returnMs=0.24570 flushMs=8.27850 queueMs=0.12820 dwmMs=7.90460 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=2 returnMs=0.47680 flushMs=8.03400 queueMs=0.08020 dwmMs=7.47700 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=3 returnMs=0.52080 flushMs=8.51980 queueMs=0.12020 dwmMs=7.87880 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=4 returnMs=0.47130 flushMs=8.07210 queueMs=0.08280 dwmMs=7.51800 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=5 returnMs=0.47810 flushMs=8.28390 queueMs=0.10650 dwmMs=7.69930 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=6 returnMs=0.56300 flushMs=8.60720 queueMs=0.07530 dwmMs=7.96890 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=7 returnMs=0.60770 flushMs=8.24610 queueMs=0.11050 dwmMs=7.52790 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=8 returnMs=0.49010 flushMs=8.30510 queueMs=0.10630 dwmMs=7.70870 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=9 returnMs=0.53700 flushMs=9.15650 queueMs=0.14190 dwmMs=8.47760 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=10 returnMs=0.53700 flushMs=7.53310 queueMs=0.15250 dwmMs=6.84360 paints=0
+1280-Vulkan-shared pair=4 path=GPU sample=11 returnMs=0.51100 flushMs=8.69310 queueMs=0.15540 dwmMs=8.02670 paints=0
+1280-Vulkan-shared marker=WPF ms=25.1645 polls=3
+1280-Vulkan-shared marker=WPF ms=24.6533 polls=3
+1280-Vulkan-shared marker=WPF ms=24.7662 polls=3
+1280-Vulkan-shared marker=WPF ms=24.4149 polls=3
+1280-Vulkan-shared marker=WPF ms=32.9116 polls=4
+1280-Vulkan-shared marker=WPF ms=24.7437 polls=3
+1280-Vulkan-shared marker=WPF ms=25.2643 polls=3
+1280-Vulkan-shared marker=WPF ms=32.9142 polls=4
+1280-Vulkan-shared marker=WPF ms=32.7642 polls=4
+1280-Vulkan-shared marker=WPF ms=41.6213 polls=5
+1280-Vulkan-shared marker=WPF ms=24.6978 polls=3
+1280-Vulkan-shared marker=WPF ms=33.3467 polls=4
+1280-Vulkan-shared marker=GPU ms=25.3153 polls=3
+1280-Vulkan-shared marker=GPU ms=23.9646 polls=3
+1280-Vulkan-shared marker=GPU ms=25.0872 polls=3
+1280-Vulkan-shared marker=GPU ms=24.6098 polls=3
+1280-Vulkan-shared marker=GPU ms=24.4476 polls=3
+1280-Vulkan-shared marker=GPU ms=24.6226 polls=3
+1280-Vulkan-shared marker=GPU ms=33.5812 polls=4
+1280-Vulkan-shared marker=GPU ms=25.1375 polls=3
+1280-Vulkan-shared marker=GPU ms=24.3480 polls=3
+1280-Vulkan-shared marker=GPU ms=23.2504 polls=3
+1280-Vulkan-shared marker=GPU ms=33.0469 polls=4
+1280-Vulkan-shared marker=GPU ms=43.5363 polls=4
+1280-Vulkan-child pixels=1898x1096 changed=0 outside1=0 max=0
+1280-Vulkan-shared pixels=1898x1096 changed=0 outside1=0 max=0
+1280-Vulkan-pair pixels=1898x1096 changed=0 outside1=0 max=0
+1280-OpenGL-native NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2
+1280-OpenGL-native clipLeak=True menuBlocked=True overlayBlocked=True focus=logical UIA=Invoke
+1280-OpenGL-native restored=true
+1280-OpenGL-native pair=0 path=WPF sample=0 returnMs=0.03440 flushMs=8.29570 queueMs=0.10060 dwmMs=8.16070 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=1 returnMs=0.02070 flushMs=8.81740 queueMs=0.11660 dwmMs=8.68010 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=2 returnMs=0.01910 flushMs=7.76390 queueMs=0.08090 dwmMs=7.66390 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=3 returnMs=0.01530 flushMs=8.76570 queueMs=0.22100 dwmMs=8.52940 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=4 returnMs=0.02590 flushMs=7.93860 queueMs=0.11620 dwmMs=7.79650 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=5 returnMs=0.05620 flushMs=8.99770 queueMs=0.23430 dwmMs=8.70720 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=6 returnMs=0.02640 flushMs=7.59820 queueMs=0.07230 dwmMs=7.49950 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=7 returnMs=0.02280 flushMs=8.72320 queueMs=0.32010 dwmMs=8.38030 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=8 returnMs=0.01520 flushMs=7.87980 queueMs=0.06750 dwmMs=7.79710 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=9 returnMs=0.01650 flushMs=8.91430 queueMs=0.15710 dwmMs=8.74070 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=10 returnMs=0.01440 flushMs=7.72790 queueMs=0.05930 dwmMs=7.65420 paints=0
+1280-OpenGL-native pair=0 path=WPF sample=11 returnMs=0.01310 flushMs=8.73650 queueMs=0.14980 dwmMs=8.57360 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=0 returnMs=0.18870 flushMs=8.44290 queueMs=0.18170 dwmMs=8.07250 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=1 returnMs=0.15010 flushMs=8.30800 queueMs=0.08870 dwmMs=8.06920 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=2 returnMs=0.28700 flushMs=8.41860 queueMs=0.36790 dwmMs=7.76370 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=3 returnMs=0.14090 flushMs=8.23090 queueMs=0.31690 dwmMs=7.77310 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=4 returnMs=0.12940 flushMs=8.27530 queueMs=0.08290 dwmMs=8.06300 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=5 returnMs=0.18380 flushMs=8.24200 queueMs=0.04620 dwmMs=8.01200 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=6 returnMs=0.10810 flushMs=8.26970 queueMs=0.15190 dwmMs=8.00970 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=7 returnMs=0.11330 flushMs=8.34130 queueMs=0.05420 dwmMs=8.17380 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=8 returnMs=0.11600 flushMs=8.33330 queueMs=0.04540 dwmMs=8.17190 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=9 returnMs=0.11760 flushMs=8.34400 queueMs=0.15890 dwmMs=8.06750 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=10 returnMs=0.17600 flushMs=8.27190 queueMs=0.05410 dwmMs=8.04180 paints=0
+1280-OpenGL-native pair=0 path=GPU sample=11 returnMs=0.18220 flushMs=8.32650 queueMs=0.22870 dwmMs=7.91560 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=0 returnMs=0.12110 flushMs=8.28610 queueMs=0.06190 dwmMs=8.10310 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=1 returnMs=0.16150 flushMs=8.60280 queueMs=0.20600 dwmMs=8.23530 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=2 returnMs=0.11010 flushMs=8.07270 queueMs=0.05180 dwmMs=7.91080 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=3 returnMs=0.12490 flushMs=8.28970 queueMs=0.21110 dwmMs=7.95370 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=4 returnMs=0.15870 flushMs=8.37830 queueMs=0.05530 dwmMs=8.16430 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=5 returnMs=0.17230 flushMs=8.54080 queueMs=0.25200 dwmMs=8.11650 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=6 returnMs=0.12500 flushMs=8.58980 queueMs=0.11760 dwmMs=8.34720 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=7 returnMs=0.12370 flushMs=7.92060 queueMs=0.22750 dwmMs=7.56940 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=8 returnMs=0.17960 flushMs=8.66120 queueMs=0.06970 dwmMs=8.41190 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=9 returnMs=0.11750 flushMs=7.97550 queueMs=0.03160 dwmMs=7.82640 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=10 returnMs=0.16740 flushMs=8.49080 queueMs=0.19390 dwmMs=8.12950 paints=0
+1280-OpenGL-native pair=1 path=GPU sample=11 returnMs=0.19030 flushMs=8.32400 queueMs=0.12640 dwmMs=8.00730 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=0 returnMs=0.01610 flushMs=7.88670 queueMs=0.08900 dwmMs=7.78160 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=1 returnMs=0.02930 flushMs=8.55590 queueMs=0.18150 dwmMs=8.34510 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=2 returnMs=0.01570 flushMs=8.01240 queueMs=0.05870 dwmMs=7.93800 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=3 returnMs=0.01540 flushMs=8.65990 queueMs=0.16920 dwmMs=8.47530 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=4 returnMs=0.01550 flushMs=7.98970 queueMs=0.05900 dwmMs=7.91520 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=5 returnMs=0.01320 flushMs=8.65390 queueMs=0.17280 dwmMs=8.46790 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=6 returnMs=0.01720 flushMs=8.01120 queueMs=0.07610 dwmMs=7.91790 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=7 returnMs=0.03690 flushMs=8.63650 queueMs=0.12720 dwmMs=8.47240 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=8 returnMs=0.01500 flushMs=8.11350 queueMs=0.06050 dwmMs=8.03800 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=9 returnMs=0.01940 flushMs=8.92380 queueMs=0.18970 dwmMs=8.71470 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=10 returnMs=0.01870 flushMs=7.95060 queueMs=0.10150 dwmMs=7.83040 paints=0
+1280-OpenGL-native pair=1 path=WPF sample=11 returnMs=0.01670 flushMs=8.59480 queueMs=0.08930 dwmMs=8.48880 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=0 returnMs=0.02200 flushMs=8.86120 queueMs=0.10970 dwmMs=8.72950 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=1 returnMs=0.01490 flushMs=7.72720 queueMs=0.08270 dwmMs=7.62960 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=2 returnMs=0.04930 flushMs=8.71620 queueMs=0.05070 dwmMs=8.61620 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=3 returnMs=0.01320 flushMs=7.90440 queueMs=0.07540 dwmMs=7.81580 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=4 returnMs=0.01820 flushMs=8.84260 queueMs=0.19020 dwmMs=8.63420 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=5 returnMs=0.01450 flushMs=7.94710 queueMs=0.07860 dwmMs=7.85400 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=6 returnMs=0.04590 flushMs=8.92720 queueMs=0.24030 dwmMs=8.64100 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=7 returnMs=0.01200 flushMs=7.69930 queueMs=0.07460 dwmMs=7.61270 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=8 returnMs=0.06570 flushMs=8.83550 queueMs=0.16760 dwmMs=8.60220 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=9 returnMs=0.02230 flushMs=7.76770 queueMs=0.12980 dwmMs=7.61560 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=10 returnMs=0.02200 flushMs=8.70320 queueMs=0.31600 dwmMs=8.36520 paints=0
+1280-OpenGL-native pair=2 path=WPF sample=11 returnMs=0.01820 flushMs=7.93080 queueMs=0.09110 dwmMs=7.82150 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=0 returnMs=0.14670 flushMs=8.20160 queueMs=0.18610 dwmMs=7.86880 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=1 returnMs=0.15730 flushMs=8.47310 queueMs=0.10860 dwmMs=8.20720 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=2 returnMs=0.22680 flushMs=8.55840 queueMs=0.07490 dwmMs=8.25670 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=3 returnMs=0.18160 flushMs=8.14800 queueMs=0.28740 dwmMs=7.67900 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=4 returnMs=0.14820 flushMs=8.46280 queueMs=0.04240 dwmMs=8.27220 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=5 returnMs=0.18970 flushMs=8.29150 queueMs=0.28780 dwmMs=7.81400 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=6 returnMs=0.15890 flushMs=8.20350 queueMs=0.05250 dwmMs=7.99210 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=7 returnMs=0.15380 flushMs=8.34410 queueMs=0.28310 dwmMs=7.90720 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=8 returnMs=0.17530 flushMs=8.43440 queueMs=0.23690 dwmMs=8.02220 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=9 returnMs=0.20070 flushMs=8.20030 queueMs=0.05090 dwmMs=7.94870 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=10 returnMs=0.15340 flushMs=8.43930 queueMs=0.23880 dwmMs=8.04710 paints=0
+1280-OpenGL-native pair=2 path=GPU sample=11 returnMs=0.22460 flushMs=8.35000 queueMs=0.09380 dwmMs=8.03160 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=0 returnMs=0.31870 flushMs=8.32140 queueMs=0.07340 dwmMs=7.92930 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=1 returnMs=0.18870 flushMs=8.47420 queueMs=0.34190 dwmMs=7.94360 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=2 returnMs=0.18130 flushMs=8.48840 queueMs=0.08800 dwmMs=8.21910 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=3 returnMs=0.17600 flushMs=7.88980 queueMs=0.32650 dwmMs=7.38730 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=4 returnMs=0.11810 flushMs=8.33340 queueMs=0.04560 dwmMs=8.16970 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=5 returnMs=0.13950 flushMs=8.17040 queueMs=0.20700 dwmMs=7.82390 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=6 returnMs=0.28940 flushMs=8.50770 queueMs=0.10810 dwmMs=8.11020 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=7 returnMs=0.25400 flushMs=8.41930 queueMs=0.11570 dwmMs=8.04960 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=8 returnMs=0.19520 flushMs=8.53820 queueMs=0.38720 dwmMs=7.95580 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=9 returnMs=0.18180 flushMs=8.01950 queueMs=0.53020 dwmMs=7.30750 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=10 returnMs=0.15270 flushMs=8.15500 queueMs=0.23210 dwmMs=7.77020 paints=0
+1280-OpenGL-native pair=3 path=GPU sample=11 returnMs=0.13310 flushMs=8.36960 queueMs=0.04830 dwmMs=8.18820 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=0 returnMs=0.01740 flushMs=8.14630 queueMs=0.09550 dwmMs=8.03340 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=1 returnMs=0.01530 flushMs=8.42590 queueMs=0.09530 dwmMs=8.31530 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=2 returnMs=0.01470 flushMs=7.98240 queueMs=0.08310 dwmMs=7.88460 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=3 returnMs=0.01590 flushMs=8.71190 queueMs=0.14890 dwmMs=8.54710 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=4 returnMs=0.02360 flushMs=7.93430 queueMs=0.15250 dwmMs=7.75820 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=5 returnMs=0.01410 flushMs=8.64620 queueMs=0.17060 dwmMs=8.46150 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=6 returnMs=0.01820 flushMs=8.00470 queueMs=0.08530 dwmMs=7.90120 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=7 returnMs=0.01590 flushMs=8.61750 queueMs=0.15680 dwmMs=8.44480 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=8 returnMs=0.01350 flushMs=8.07360 queueMs=0.08750 dwmMs=7.97260 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=9 returnMs=0.04910 flushMs=8.62940 queueMs=0.13580 dwmMs=8.44450 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=10 returnMs=0.08500 flushMs=8.19700 queueMs=0.27130 dwmMs=7.84070 paints=0
+1280-OpenGL-native pair=3 path=WPF sample=11 returnMs=0.02470 flushMs=8.74720 queueMs=0.19150 dwmMs=8.53100 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=0 returnMs=0.00730 flushMs=8.21620 queueMs=0.07600 dwmMs=8.13290 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=1 returnMs=0.01780 flushMs=8.94740 queueMs=0.24650 dwmMs=8.68310 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=2 returnMs=0.01740 flushMs=7.75550 queueMs=0.06400 dwmMs=7.67410 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=3 returnMs=0.02440 flushMs=9.24920 queueMs=0.16760 dwmMs=9.05720 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=4 returnMs=0.03850 flushMs=7.36970 queueMs=0.10520 dwmMs=7.22600 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=5 returnMs=0.01890 flushMs=9.13530 queueMs=0.18180 dwmMs=8.93460 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=6 returnMs=0.02470 flushMs=7.59400 queueMs=0.09770 dwmMs=7.47160 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=7 returnMs=0.02110 flushMs=8.69560 queueMs=0.27170 dwmMs=8.40280 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=8 returnMs=0.01830 flushMs=7.79360 queueMs=0.06970 dwmMs=7.70560 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=9 returnMs=0.01680 flushMs=8.87420 queueMs=0.42110 dwmMs=8.43630 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=10 returnMs=0.02890 flushMs=7.86970 queueMs=0.07800 dwmMs=7.76280 paints=0
+1280-OpenGL-native pair=4 path=WPF sample=11 returnMs=0.01590 flushMs=8.71450 queueMs=0.19330 dwmMs=8.50530 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=0 returnMs=0.14260 flushMs=8.36100 queueMs=0.22570 dwmMs=7.99270 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=1 returnMs=0.17620 flushMs=8.22640 queueMs=0.11910 dwmMs=7.93110 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=2 returnMs=0.16900 flushMs=8.43540 queueMs=0.05400 dwmMs=8.21240 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=3 returnMs=0.09250 flushMs=8.44080 queueMs=0.15120 dwmMs=8.19710 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=4 returnMs=0.18010 flushMs=8.34510 queueMs=0.08160 dwmMs=8.08340 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=5 returnMs=0.18720 flushMs=8.76000 queueMs=0.04420 dwmMs=8.52860 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=6 returnMs=0.18670 flushMs=7.96690 queueMs=0.80550 dwmMs=6.97470 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=7 returnMs=0.10280 flushMs=8.20230 queueMs=0.05720 dwmMs=8.04230 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=8 returnMs=0.11580 flushMs=8.19230 queueMs=0.17060 dwmMs=7.90590 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=9 returnMs=0.11890 flushMs=8.22980 queueMs=0.28810 dwmMs=7.82280 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=10 returnMs=0.11170 flushMs=8.36070 queueMs=0.05110 dwmMs=8.19790 paints=0
+1280-OpenGL-native pair=4 path=GPU sample=11 returnMs=0.14320 flushMs=8.27860 queueMs=0.28170 dwmMs=7.85370 paints=0
+1280-OpenGL-native marker=WPF ms=33.1174 polls=4
+1280-OpenGL-native marker=WPF ms=33.3936 polls=4
+1280-OpenGL-native marker=WPF ms=33.2855 polls=4
+1280-OpenGL-native marker=WPF ms=32.6098 polls=4
+1280-OpenGL-native marker=WPF ms=24.6923 polls=3
+1280-OpenGL-native marker=WPF ms=33.2278 polls=4
+1280-OpenGL-native marker=WPF ms=33.5260 polls=4
+1280-OpenGL-native marker=WPF ms=32.9147 polls=4
+1280-OpenGL-native marker=WPF ms=32.9343 polls=4
+1280-OpenGL-native marker=WPF ms=33.0023 polls=4
+1280-OpenGL-native marker=WPF ms=33.3171 polls=4
+1280-OpenGL-native marker=WPF ms=41.7661 polls=5
+1280-OpenGL-native marker=GPU ms=8.4274 polls=1
+1280-OpenGL-native marker=GPU ms=8.2187 polls=1
+1280-OpenGL-native marker=GPU ms=7.5848 polls=1
+1280-OpenGL-native marker=GPU ms=8.4303 polls=1
+1280-OpenGL-native marker=GPU ms=8.0333 polls=1
+1280-OpenGL-native marker=GPU ms=8.1824 polls=1
+1280-OpenGL-native marker=GPU ms=7.7361 polls=1
+1280-OpenGL-native marker=GPU ms=8.1048 polls=1
+1280-OpenGL-native marker=GPU ms=8.2236 polls=1
+1280-OpenGL-native marker=GPU ms=8.5655 polls=1
+1280-OpenGL-native marker=GPU ms=7.8790 polls=1
+1280-OpenGL-native marker=GPU ms=8.1118 polls=1
+1280-OpenGL-shared NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2
+1280-OpenGL-shared clipLeak=False menuBlocked=False overlayBlocked=False focus=logical UIA=Invoke
+1280-OpenGL-shared restored=true
+1280-OpenGL-shared pair=0 path=WPF sample=0 returnMs=0.00610 flushMs=8.27020 queueMs=0.09080 dwmMs=8.17330 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=1 returnMs=0.00700 flushMs=9.25660 queueMs=0.26230 dwmMs=8.98730 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=2 returnMs=0.00390 flushMs=7.67740 queueMs=0.07350 dwmMs=7.60000 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=3 returnMs=0.00390 flushMs=8.81050 queueMs=0.09170 dwmMs=8.71490 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=4 returnMs=0.00340 flushMs=7.64850 queueMs=0.12600 dwmMs=7.51910 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=5 returnMs=0.00590 flushMs=9.02460 queueMs=0.20630 dwmMs=8.81240 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=6 returnMs=0.00420 flushMs=7.58020 queueMs=0.07380 dwmMs=7.50220 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=7 returnMs=0.00490 flushMs=8.96690 queueMs=0.18990 dwmMs=8.77210 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=8 returnMs=0.00340 flushMs=7.60800 queueMs=0.06740 dwmMs=7.53720 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=9 returnMs=0.00580 flushMs=8.69720 queueMs=0.13860 dwmMs=8.55280 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=10 returnMs=0.00610 flushMs=7.94490 queueMs=0.11650 dwmMs=7.82230 paints=0
+1280-OpenGL-shared pair=0 path=WPF sample=11 returnMs=0.00570 flushMs=8.79540 queueMs=0.13390 dwmMs=8.65580 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=0 returnMs=0.32880 flushMs=8.19310 queueMs=0.09280 dwmMs=7.77150 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=1 returnMs=0.31940 flushMs=8.52990 queueMs=0.11390 dwmMs=8.09660 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=2 returnMs=0.25740 flushMs=8.32110 queueMs=0.07810 dwmMs=7.98560 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=3 returnMs=0.34210 flushMs=8.44710 queueMs=0.11270 dwmMs=7.99230 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=4 returnMs=0.23100 flushMs=8.14680 queueMs=0.07310 dwmMs=7.84270 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=5 returnMs=0.28320 flushMs=7.99830 queueMs=0.09390 dwmMs=7.62120 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=6 returnMs=0.25820 flushMs=8.32820 queueMs=0.06590 dwmMs=8.00410 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=7 returnMs=0.43320 flushMs=8.32770 queueMs=0.09180 dwmMs=7.80270 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=8 returnMs=0.30010 flushMs=8.30980 queueMs=0.27020 dwmMs=7.73950 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=9 returnMs=0.24860 flushMs=8.32220 queueMs=0.08810 dwmMs=7.98550 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=10 returnMs=0.26130 flushMs=8.31230 queueMs=0.06380 dwmMs=7.98720 paints=0
+1280-OpenGL-shared pair=0 path=GPU sample=11 returnMs=0.31520 flushMs=8.34990 queueMs=0.08660 dwmMs=7.94810 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=0 returnMs=0.35480 flushMs=8.34090 queueMs=0.10740 dwmMs=7.87870 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=1 returnMs=0.33020 flushMs=8.52730 queueMs=0.10620 dwmMs=8.09090 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=2 returnMs=0.27900 flushMs=8.19610 queueMs=0.06110 dwmMs=7.85600 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=3 returnMs=0.30850 flushMs=8.45490 queueMs=0.10240 dwmMs=8.04400 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=4 returnMs=0.43800 flushMs=8.49860 queueMs=0.08380 dwmMs=7.97680 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=5 returnMs=0.31200 flushMs=8.30460 queueMs=0.09980 dwmMs=7.89280 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=6 returnMs=0.24950 flushMs=7.79010 queueMs=0.07360 dwmMs=7.46700 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=7 returnMs=0.27500 flushMs=8.63090 queueMs=0.10810 dwmMs=8.24780 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=8 returnMs=0.35090 flushMs=8.26610 queueMs=0.07110 dwmMs=7.84410 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=9 returnMs=0.23540 flushMs=8.34790 queueMs=0.17560 dwmMs=7.93690 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=10 returnMs=0.25690 flushMs=8.29130 queueMs=0.07180 dwmMs=7.96260 paints=0
+1280-OpenGL-shared pair=1 path=GPU sample=11 returnMs=0.26580 flushMs=8.31900 queueMs=0.20870 dwmMs=7.84450 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=0 returnMs=0.00330 flushMs=8.08460 queueMs=0.06210 dwmMs=8.01920 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=1 returnMs=0.00560 flushMs=8.89600 queueMs=0.14110 dwmMs=8.74930 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=2 returnMs=0.02750 flushMs=7.75240 queueMs=0.09700 dwmMs=7.62790 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=3 returnMs=0.00320 flushMs=8.60130 queueMs=0.17160 dwmMs=8.42650 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=4 returnMs=0.00320 flushMs=8.05990 queueMs=0.06130 dwmMs=7.99540 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=5 returnMs=0.00310 flushMs=9.05080 queueMs=0.14930 dwmMs=8.89840 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=6 returnMs=0.00580 flushMs=7.69770 queueMs=0.08790 dwmMs=7.60400 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=7 returnMs=0.00460 flushMs=8.81210 queueMs=0.29450 dwmMs=8.51300 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=8 returnMs=0.00480 flushMs=7.88910 queueMs=0.23010 dwmMs=7.65420 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=9 returnMs=0.00640 flushMs=8.60340 queueMs=0.27340 dwmMs=8.32360 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=10 returnMs=0.00370 flushMs=8.01170 queueMs=0.06710 dwmMs=7.94090 paints=0
+1280-OpenGL-shared pair=1 path=WPF sample=11 returnMs=0.00720 flushMs=8.53760 queueMs=0.26380 dwmMs=8.26660 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=0 returnMs=0.00590 flushMs=7.68730 queueMs=0.09190 dwmMs=7.58950 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=1 returnMs=0.00580 flushMs=8.95560 queueMs=0.15950 dwmMs=8.79030 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=2 returnMs=0.00560 flushMs=7.69680 queueMs=0.11280 dwmMs=7.57840 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=3 returnMs=0.00580 flushMs=8.81980 queueMs=0.12180 dwmMs=8.69220 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=4 returnMs=0.00750 flushMs=7.91980 queueMs=0.11290 dwmMs=7.79940 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=5 returnMs=0.00560 flushMs=8.89060 queueMs=0.15510 dwmMs=8.72990 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=6 returnMs=0.00580 flushMs=8.08820 queueMs=0.11190 dwmMs=7.97050 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=7 returnMs=0.00320 flushMs=8.31460 queueMs=0.06560 dwmMs=8.24580 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=8 returnMs=0.00320 flushMs=8.03660 queueMs=0.06230 dwmMs=7.97110 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=9 returnMs=0.00490 flushMs=9.12370 queueMs=0.09770 dwmMs=9.02110 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=10 returnMs=0.00640 flushMs=7.56710 queueMs=0.09300 dwmMs=7.46770 paints=0
+1280-OpenGL-shared pair=2 path=WPF sample=11 returnMs=0.00470 flushMs=8.65750 queueMs=0.22360 dwmMs=8.42920 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=0 returnMs=0.29070 flushMs=8.14310 queueMs=0.07110 dwmMs=7.78130 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=1 returnMs=0.44230 flushMs=8.51070 queueMs=0.10460 dwmMs=7.96380 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=2 returnMs=0.29110 flushMs=8.19090 queueMs=0.06850 dwmMs=7.83130 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=3 returnMs=0.40720 flushMs=8.23360 queueMs=0.11510 dwmMs=7.71130 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=4 returnMs=0.29020 flushMs=8.28510 queueMs=0.06870 dwmMs=7.92620 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=5 returnMs=0.36730 flushMs=8.34610 queueMs=0.09220 dwmMs=7.88660 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=6 returnMs=0.41420 flushMs=8.34070 queueMs=0.06040 dwmMs=7.86610 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=7 returnMs=0.28300 flushMs=8.58430 queueMs=0.09330 dwmMs=8.20800 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=8 returnMs=0.24070 flushMs=8.15330 queueMs=0.06520 dwmMs=7.84740 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=9 returnMs=0.29680 flushMs=8.49600 queueMs=0.08290 dwmMs=8.11630 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=10 returnMs=0.31910 flushMs=8.29760 queueMs=0.16510 dwmMs=7.81340 paints=0
+1280-OpenGL-shared pair=2 path=GPU sample=11 returnMs=0.29810 flushMs=8.19130 queueMs=0.12540 dwmMs=7.76780 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=0 returnMs=0.30670 flushMs=8.32990 queueMs=0.09630 dwmMs=7.92690 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=1 returnMs=0.31520 flushMs=8.25550 queueMs=0.12810 dwmMs=7.81220 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=2 returnMs=0.29990 flushMs=8.42470 queueMs=0.13150 dwmMs=7.99330 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=3 returnMs=0.34880 flushMs=8.19410 queueMs=0.19000 dwmMs=7.65530 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=4 returnMs=0.31280 flushMs=8.27420 queueMs=0.13410 dwmMs=7.82730 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=5 returnMs=0.34870 flushMs=8.27880 queueMs=0.10820 dwmMs=7.82190 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=6 returnMs=0.33230 flushMs=8.48580 queueMs=0.06720 dwmMs=8.08630 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=7 returnMs=0.31230 flushMs=8.40640 queueMs=0.12920 dwmMs=7.96490 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=8 returnMs=0.27250 flushMs=8.22380 queueMs=0.09030 dwmMs=7.86100 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=9 returnMs=0.30960 flushMs=8.23120 queueMs=0.10880 dwmMs=7.81280 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=10 returnMs=0.27540 flushMs=8.29060 queueMs=0.07180 dwmMs=7.94340 paints=0
+1280-OpenGL-shared pair=3 path=GPU sample=11 returnMs=0.27070 flushMs=8.41490 queueMs=0.13310 dwmMs=8.01110 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=0 returnMs=0.00360 flushMs=8.04900 queueMs=0.06630 dwmMs=7.97910 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=1 returnMs=0.00350 flushMs=8.64910 queueMs=0.15810 dwmMs=8.48750 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=2 returnMs=0.00330 flushMs=8.06130 queueMs=0.06830 dwmMs=7.98970 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=3 returnMs=0.00500 flushMs=8.77890 queueMs=0.19040 dwmMs=8.58350 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=4 returnMs=0.01080 flushMs=7.98590 queueMs=0.11380 dwmMs=7.86130 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=5 returnMs=0.00960 flushMs=8.83330 queueMs=0.24050 dwmMs=8.58320 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=6 returnMs=0.00750 flushMs=7.75850 queueMs=0.11870 dwmMs=7.63230 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=7 returnMs=0.00550 flushMs=8.86640 queueMs=0.19810 dwmMs=8.66280 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=8 returnMs=0.00580 flushMs=7.78950 queueMs=0.10960 dwmMs=7.67410 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=9 returnMs=0.01000 flushMs=8.89850 queueMs=0.18350 dwmMs=8.70500 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=10 returnMs=0.00770 flushMs=8.02850 queueMs=0.11050 dwmMs=7.91030 paints=0
+1280-OpenGL-shared pair=3 path=WPF sample=11 returnMs=0.00650 flushMs=8.33160 queueMs=0.25490 dwmMs=8.07020 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=0 returnMs=0.00410 flushMs=8.01900 queueMs=0.07490 dwmMs=7.94000 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=1 returnMs=0.00350 flushMs=8.67920 queueMs=0.17200 dwmMs=8.50370 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=2 returnMs=0.00360 flushMs=7.96510 queueMs=0.07410 dwmMs=7.88740 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=3 returnMs=0.00330 flushMs=8.61170 queueMs=0.16670 dwmMs=8.44170 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=4 returnMs=0.00320 flushMs=8.04960 queueMs=0.06380 dwmMs=7.98260 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=5 returnMs=0.00560 flushMs=8.59360 queueMs=0.12540 dwmMs=8.46260 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=6 returnMs=0.00300 flushMs=8.11110 queueMs=0.06060 dwmMs=8.04750 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=7 returnMs=0.00400 flushMs=8.87760 queueMs=0.14920 dwmMs=8.72440 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=8 returnMs=0.00310 flushMs=7.78400 queueMs=0.06310 dwmMs=7.71780 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=9 returnMs=0.00370 flushMs=8.75850 queueMs=0.21010 dwmMs=8.54470 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=10 returnMs=0.00440 flushMs=7.97680 queueMs=0.08360 dwmMs=7.88880 paints=0
+1280-OpenGL-shared pair=4 path=WPF sample=11 returnMs=0.00580 flushMs=8.97420 queueMs=0.21720 dwmMs=8.75120 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=0 returnMs=0.33430 flushMs=8.14390 queueMs=0.15240 dwmMs=7.65720 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=1 returnMs=0.44490 flushMs=8.26360 queueMs=0.09780 dwmMs=7.72090 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=2 returnMs=0.29920 flushMs=8.32560 queueMs=0.06900 dwmMs=7.95740 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=3 returnMs=0.24810 flushMs=8.27310 queueMs=0.09120 dwmMs=7.93380 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=4 returnMs=0.38750 flushMs=8.33400 queueMs=0.06540 dwmMs=7.88110 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=5 returnMs=0.37890 flushMs=8.31510 queueMs=0.08210 dwmMs=7.85410 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=6 returnMs=0.29550 flushMs=8.39980 queueMs=0.06540 dwmMs=8.03890 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=7 returnMs=0.26930 flushMs=8.26340 queueMs=0.08290 dwmMs=7.91120 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=8 returnMs=0.44750 flushMs=8.31820 queueMs=0.05940 dwmMs=7.81130 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=9 returnMs=0.28320 flushMs=8.36040 queueMs=0.08420 dwmMs=7.99300 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=10 returnMs=0.29820 flushMs=8.32180 queueMs=0.06660 dwmMs=7.95700 paints=0
+1280-OpenGL-shared pair=4 path=GPU sample=11 returnMs=0.35530 flushMs=8.58010 queueMs=0.08960 dwmMs=8.13520 paints=0
+1280-OpenGL-shared marker=WPF ms=33.4369 polls=4
+1280-OpenGL-shared marker=WPF ms=41.6434 polls=5
+1280-OpenGL-shared marker=WPF ms=33.4479 polls=4
+1280-OpenGL-shared marker=WPF ms=32.3997 polls=4
+1280-OpenGL-shared marker=WPF ms=33.3616 polls=4
+1280-OpenGL-shared marker=WPF ms=24.4057 polls=3
+1280-OpenGL-shared marker=WPF ms=33.1079 polls=4
+1280-OpenGL-shared marker=WPF ms=33.0424 polls=4
+1280-OpenGL-shared marker=WPF ms=33.6724 polls=4
+1280-OpenGL-shared marker=WPF ms=24.3418 polls=3
+1280-OpenGL-shared marker=WPF ms=33.0009 polls=4
+1280-OpenGL-shared marker=WPF ms=33.0774 polls=4
+1280-OpenGL-shared marker=GPU ms=33.2979 polls=4
+1280-OpenGL-shared marker=GPU ms=33.0782 polls=4
+1280-OpenGL-shared marker=GPU ms=41.3052 polls=5
+1280-OpenGL-shared marker=GPU ms=41.3709 polls=5
+1280-OpenGL-shared marker=GPU ms=41.8659 polls=5
+1280-OpenGL-shared marker=GPU ms=32.8244 polls=4
+1280-OpenGL-shared marker=GPU ms=32.8530 polls=4
+1280-OpenGL-shared marker=GPU ms=33.1521 polls=4
+1280-OpenGL-shared marker=GPU ms=33.1220 polls=4
+1280-OpenGL-shared marker=GPU ms=25.4172 polls=3
+1280-OpenGL-shared marker=GPU ms=32.5314 polls=4
+1280-OpenGL-shared marker=GPU ms=33.0063 polls=4
+1280-OpenGL-child pixels=1898x1096 changed=0 outside1=0 max=0
+1280-OpenGL-shared pixels=1898x1096 changed=0 outside1=0 max=0
+1280-OpenGL-pair pixels=1898x1096 changed=0 outside1=0 max=0
