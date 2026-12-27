@@ -98,10 +98,15 @@ public sealed class PluginBindingTests
         var command = Assert.Single(workspace.ContextMenu.Items.OfType<MenuItem>());
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var tab = Assert.Single(tabs.Items.OfType<TabItem>(), t => t.Tag is PluginEditorTab);
+        var selected = Assert.Single(window.Session.Tabs);
+        Assert.Same(selected, window.Session.ActiveTab);
+        Assert.Equal(Workspaces.TabKind.Plugin, selected.Kind);
         var view = Assert.Single(workspace.Children.OfType<TextBlock>(), t => t.Tag is PluginEditorTab);
         weak.Add(new(view));
         var close = Assert.Single(((StackPanel)tab.Header).Children.OfType<Button>());
         Invoke(window, "UnloadEditorPlugins");
+        Assert.Empty(window.Session.Tabs);
+        Assert.True(selected.Cancellation.IsCancellationRequested);
         Assert.Null(tab.Tag);
         Assert.Null(view.Tag);
         Assert.Null(workspace.ContextMenu);

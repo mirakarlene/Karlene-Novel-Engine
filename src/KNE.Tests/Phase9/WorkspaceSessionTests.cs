@@ -27,6 +27,22 @@ public sealed class WorkspaceSessionTests
         new(() => new Scope(), p => p.Path, d => d.Path);
 
     [Fact]
+    public void ApplicationPluginCanOwnATabBeforeAProjectOpens()
+    {
+        using var session = Create();
+        var tool = session.OpenTool(TabKind.Plugin);
+        session.Select(tool);
+        Assert.Null(session.Project);
+        Assert.Null(session.ActiveDocument);
+        Assert.Throws<InvalidOperationException>(() => session.OpenTool(TabKind.Navigator));
+        session.Close(tool);
+        Assert.True(tool.Cancellation.IsCancellationRequested);
+        Assert.Empty(session.Tabs);
+        session.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => session.OpenTool(TabKind.Plugin));
+    }
+
+    [Fact]
     public async Task SelectionAndConversionKeepIdentityUntilClose()
     {
         using var session = Create();

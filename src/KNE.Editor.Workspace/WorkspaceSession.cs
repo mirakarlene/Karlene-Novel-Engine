@@ -86,8 +86,13 @@ public sealed class WorkspaceSession<TProject, TDocument>(
 
     public WorkspaceTab<TDocument> OpenTool(TabKind kind)
     {
-        if (Project == null || kind is TabKind.Document || !Enum.IsDefined(kind))
-            throw new InvalidOperationException("Expected a tool in an open project.");
+        // The SDK can register, show and unload an application plugin before
+        // opening a project. Its tab still belongs to this editor session.
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (kind is TabKind.Document || !Enum.IsDefined(kind))
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        if (Project == null && kind != TabKind.Plugin)
+            throw new InvalidOperationException("No open project.");
         var tab = new WorkspaceTab<TDocument>(kind, createScope());
         tabs.Add(tab);
         return tab;
