@@ -228,7 +228,7 @@ public sealed class ProjectStorageTests
                 Assert.Contains("Проект не был обнаружен", message);
                 Assert.Contains("Хранилище проектов", message);
                 Assert.Equal(new StoredProject(missing, false), Assert.Single(WorkspaceTabsTests.Find<ItemsControl>(window, "RecentProjectsList").ItemsSource.Cast<StoredProject>()));
-                Assert.Null(typeof(MainWindow).GetField("currentProject", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window));
+                Assert.Null(window.Session.Project);
                 Assert.Equal(Visibility.Visible, WorkspaceTabsTests.Find<StackPanel>(window, "WelcomePanel").Visibility);
                 Assert.Equal(Visibility.Collapsed, WorkspaceTabsTests.Find<Grid>(window, "ProjectPanel").Visibility);
                 Assert.Equal(new[] { missing }, settings.RecentProjects);

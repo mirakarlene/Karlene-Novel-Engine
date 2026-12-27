@@ -111,6 +111,7 @@ public partial class ScriptEditor : UserControl
 
     private string projectRoot = "";
     private FrameCatalog? frameCatalog;
+    private CancellationToken documentLifetime;
     private bool updating;
     private bool saving;
     private bool propertyDraft;
@@ -270,24 +271,32 @@ public partial class ScriptEditor : UserControl
     /// <param name="root">The project root directory.</param>
     /// <param name="path">Absolute path of the selected scenario.</param>
     /// <returns>A task that completes after both editing views are initialized.</returns>
-    public async Task OpenAsync(string root, string path)
+    public Task OpenAsync(string root, string path) => OpenWorkspaceDocumentAsync(root, path, CancellationToken.None);
+
+    internal async Task OpenWorkspaceDocumentAsync(string root, string path, CancellationToken token)
     {
         CloseKeyCapture();
         CloseQuickSearch();
         CloseCharacterPicker();
         FinishMarquee();
         ClearCanvasInteraction();
-        var document = await ScriptDocument.OpenAsync(root, path);
-        EngineDiagnostics.Trace("Открытие сценария", path);
-        projectRoot = root;
-        Document = document;
-        frameCatalog = null;
+        var document = await ScriptDocument.OpenAsync(root, path, token);
+        token.ThrowIfCancellationRequested();
+        FrameCatalog? catalog = null;
         try
         {
-            var project = await ProjectLoader.LoadProjectAsync(root);
-            frameCatalog = await Task.Run(() => FrameCatalog.Load(project));
+            var project = await ProjectLoader.LoadProjectAsync(root, token);
+            catalog = await Task.Run(() => FrameCatalog.Load(project), token);
         }
         catch (Exception) { /* Invalid drafts must remain editable; runtime and analysis report details. */ }
+        // The first WPF editor can already belong to a different project.
+        // Publish the document and its catalog together after the last await.
+        token.ThrowIfCancellationRequested();
+        EngineDiagnostics.Trace("Открытие сценария", path);
+        projectRoot = root;
+        documentLifetime = token;
+        Document = document;
+        frameCatalog = catalog;
         undo.Clear();
         redo.Clear();
         selectedId = null;

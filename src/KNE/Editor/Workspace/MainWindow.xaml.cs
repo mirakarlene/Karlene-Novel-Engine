@@ -20,7 +20,9 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private UserSettings settings = new();
     private Task<UserSettings>? openingSettings;
-    private ProjectInfo? currentProject;
+    private readonly EditorComposition composition;
+    internal Workspaces.WorkspaceSession<ProjectInfo, ScriptDocument> Session => composition.Session;
+    private ProjectInfo? currentProject => Session.Project;
     private bool busy;
     private bool closed;
     private ProjectChangeMonitor? monitor;
@@ -41,7 +43,9 @@ public partial class MainWindow : Window
         EditorWindowFactory? factory = null)
     {
         windows = factory ?? new();
-        InitializeComponent();
+        composition = windows.CreateWorkspace();
+        try { InitializeComponent(); }
+        catch { composition.Dispose(); throw; }
         ProjectFilesTree.AddHandler(TreeViewItem.CollapsedEvent, new RoutedEventHandler(ProjectFilesTree_Collapsed));
         BehaviorSettingsPage.Content = GeneralSettingsPage.BehaviorPage;
         InitializeAutomation();
@@ -138,10 +142,11 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
-        foreach (var debug in EditorWorkspace.Children.OfType<RemoteDebugView>().ToArray()) _ = debug.DisposeAsync();
+        closed = true;
+        try { ClearEditorTabs(); }
+        finally { composition.Dispose(); }
         foreach (var playtest in projectPlaytests) playtest.Dispose();
         projectPlaytests.Clear();
-        closed = true;
         UnloadEditorPlugins();
         storageTimer.Stop();
         automationTimer.Stop(); notificationDelivery.Dispose(); sessionTime.Stop();
@@ -222,15 +227,8 @@ public partial class MainWindow : Window
         if (closed) return false;
         if (!await CheckCompatibilityAsync(loaded)) return false;
         string? identityWarning = null;
-        if (currentProject != null && !currentProject.Path.Equals(loaded.Path, StringComparison.OrdinalIgnoreCase))
-        {
-            if (!await CanLeaveAllAsync()) return false;
-            ClearEditorTabs();
-            expandedTreePaths.Clear(); selectedTreePath = null;
-            ProjectFilesTree.ItemsSource = null;
-            EditorWorkspace.Visibility = ActiveEditor.Visibility = Visibility.Collapsed;
-            FilesDataGrid.Visibility = Visibility.Visible;
-        }
+        bool switching = currentProject != null && !Session.IsCurrentProject(loaded);
+        if (switching && !await CanLeaveAllAsync()) return false;
         if (!IsDocumentOpen(Path.Combine(loaded.Path, ProjectDiagnosticsTemplate.CodePath)))
         {
             try { await ProjectDiagnosticsTemplate.UpdateStockAsync(loaded, lifetime.Token); }
@@ -240,9 +238,19 @@ public partial class MainWindow : Window
         try { await FrameCatalog.SynchronizeAsync(loaded, lifetime.Token); }
         catch (OperationCanceledException) { throw; }
         catch (Exception error) { identityWarning += " Не удалось обновить ID фреймов: " + error.Message; }
-        if (currentProject == null || !currentProject.Path.Equals(loaded.Path, StringComparison.OrdinalIgnoreCase))
+        if (closed) return false;
+        // Keep the previous workspace intact until preparation has succeeded.
+        if (switching)
+        {
+            ClearEditorTabs();
+            expandedTreePaths.Clear(); selectedTreePath = null;
+            ProjectFilesTree.ItemsSource = null;
+            EditorWorkspace.Visibility = ActiveEditor.Visibility = Visibility.Collapsed;
+            FilesDataGrid.Visibility = Visibility.Visible;
+        }
+        if (!Session.IsCurrentProject(loaded))
         { browserDirectory = ""; FileSearch.Clear(); }
-        currentProject = loaded;
+        Session.SetProject(loaded);
         ScheduleProjectAutomation(loaded.Path);
         try { LoadEditorPlugins(loaded.Path); } catch (Exception error) { identityWarning += " Не удалось загрузить расширения: " + error.Message; }
         EngineDiagnostics.Current?.SetProject(loaded.Title, loaded.Path);

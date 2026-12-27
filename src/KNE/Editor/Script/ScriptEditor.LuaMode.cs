@@ -22,8 +22,10 @@ public partial class ScriptEditor
             try
             {
                 ApplyProperties();
+                var lifetime = documentLifetime;
                 string target = await document.ConvertLuaAsync();
-                await OpenAsync(projectRoot, target);
+                lifetime.ThrowIfCancellationRequested();
+                await OpenWorkspaceDocumentAsync(projectRoot, target, lifetime);
                 LuaFileConverted?.Invoke(this, EventArgs.Empty);
                 EditorStatus.Text = "Файл преобразован в " + Path.GetExtension(target) + ".";
             }

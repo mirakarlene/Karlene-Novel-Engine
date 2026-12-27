@@ -23,8 +23,8 @@ public partial class MainWindow
     private async Task OpenSceneNavigatorAsync()
     {
         if (currentProject == null) return;
-        var existing = DocumentTabs.Items.OfType<TabItem>().FirstOrDefault(tab => tab.Tag is SceneNavigatorTab);
-        if (existing != null) { DocumentTabs.SelectedItem = existing; ShowActiveEditor(); return; }
+        var existing = Session.Tabs.FirstOrDefault(tab => tab.Kind == Workspaces.TabKind.Navigator);
+        if (existing != null) { DocumentTabs.SelectedItem = tabViews[existing]; ShowActiveEditor(); return; }
         var definition = new SceneNavigatorTab(); var view = new SceneNavigatorView { Tag = definition };
         var tab = new TabItem { Tag = definition, ToolTip = "Связи сценариев .krl и .knegraph · только просмотр" };
         var header = new StackPanel { Orientation = Orientation.Horizontal };
@@ -32,14 +32,15 @@ public partial class MainWindow
         var close = new Button { Content = "×", Padding = new Thickness(5, 0, 5, 0), ToolTip = "Закрыть навигатор сцен" };
         close.Click += (_, args) =>
         {
-            args.Handled = true; DocumentTabs.Items.Remove(tab); EditorWorkspace.Children.Remove(view); ShowActiveEditor();
+            args.Handled = true; RemoveWorkspaceTab(tab); EditorWorkspace.Children.Remove(view); ShowActiveEditor();
         };
         header.Children.Add(close); tab.Header = header;
         view.SceneRequested += async (_, node) => await RunOperationAsync(() => OpenNavigatedSceneAsync(node), "Открытие сцены");
         view.RefreshRequested += async (_, _) => await RunOperationAsync(() => RefreshSceneNavigatorAsync(view), "Обновление навигатора сцен");
-        EditorWorkspace.Children.Add(view); DocumentTabs.Items.Add(tab); DocumentTabs.SelectedItem = tab; ShowActiveEditor();
+        EditorWorkspace.Children.Add(view); AttachView(Session.OpenTool(Workspaces.TabKind.Navigator), tab);
+        DocumentTabs.SelectedItem = tab; ShowActiveEditor();
         try { await RefreshSceneNavigatorAsync(view); }
-        catch { DocumentTabs.Items.Remove(tab); EditorWorkspace.Children.Remove(view); ShowActiveEditor(); throw; }
+        catch { RemoveWorkspaceTab(tab); EditorWorkspace.Children.Remove(view); ShowActiveEditor(); throw; }
     }
 
     private async Task OpenNavigatedSceneAsync(SceneNavigationNode node)
@@ -54,7 +55,9 @@ public partial class MainWindow
         if (currentProject is not { } project) return;
         var sources = OpenEditors.Where(editor => editor.Document != null).ToDictionary(editor => editor.Document!.FilePath,
             editor => editor.CaptureNavigationSource(), StringComparer.OrdinalIgnoreCase);
-        var index = await SceneNavigationIndex.BuildAsync(project, sources, lifetime.Token);
-        if (currentProject?.Path == project.Path && EditorWorkspace.Children.Contains(view)) view.Present(index);
+        var tab = Session.Tabs.FirstOrDefault(item => ReferenceEquals(tabViews[item].Tag, view.Tag));
+        if (tab == null) return;
+        var index = await SceneNavigationIndex.BuildAsync(project, sources, tab.Cancellation);
+        if (!tab.Cancellation.IsCancellationRequested) view.Present(index);
     }
 }

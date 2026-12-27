@@ -236,7 +236,7 @@ public partial class MainWindow
     }
     private bool ConfirmApplicationPluginReload()
     {
-        bool pluginTabsOpen = DocumentTabs.Items.OfType<TabItem>().Any(tab => tab.Tag is PluginEditorTab);
+        bool pluginTabsOpen = Session.Tabs.Any(tab => tab.Kind == Workspaces.TabKind.Plugin);
         RemoveExitedPlaytests();
         bool gameRunning = projectPlaytests.Count != 0 || Application.Current?.Windows.OfType<IPlayerWindow>().Any(window => window.IsVisible) == true;
         return (!pluginTabsOpen && !gameRunning) || KneMessageBox.Show(this,

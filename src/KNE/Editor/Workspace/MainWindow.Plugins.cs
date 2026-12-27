@@ -41,7 +41,8 @@ public partial class MainWindow
             AddSceneNavigatorButton();
             editorBindings = new(PluginToolbar, DocumentTabs, EditorWorkspace,
                 (title, action) => RunOperationAsync(() => { action(); return Task.CompletedTask; }, title),
-                PluginEditor, ShowActiveEditor);
+                PluginEditor, ShowActiveEditor,
+                tab => AttachView(Session.OpenTool(Workspaces.TabKind.Plugin), tab), RemoveWorkspaceTab);
             editorBindings.Attach(host.Api.commands, host.Api.tabs);
         }
         catch (Exception error) { UnloadEditorPlugins(); host.Dispose(); applicationPluginLoadError = error.Message; throw; }

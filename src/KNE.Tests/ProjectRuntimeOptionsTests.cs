@@ -104,7 +104,7 @@ public sealed class ProjectRuntimeOptionsTests
                 await WorkspaceTabsTests.Invoke(window, "OpenScriptAsync", script);
                 var tabs = Find<TabControl>(window, "DocumentTabs"); var editor = Assert.IsType<ScriptEditor>(((TabItem)tabs.Items[0]).Tag);
                 var code = Find<KrlCodeEditor>(editor, "CodeEditor"); code.Text += " -- discarded only after explicit deletion"; Assert.True(editor.HasUnsavedChanges);
-                var project = Field<ProjectInfo>(window, "currentProject");
+                var project = Assert.IsType<ProjectInfo>(window.Session.Project);
                 await WorkspaceTabsTests.Invoke(window, "DeleteCurrentProjectAsync", project);
                 Assert.False(Directory.Exists(fixture.ProjectPath)); Assert.Empty(tabs.Items); Assert.False(editor.HasUnsavedChanges);
                 Assert.Null(Find<System.Windows.Controls.DataGrid>(window, "FilesDataGrid").ItemsSource);

@@ -8,7 +8,8 @@ namespace KNE;
 
 /// <summary>One project's v1 commands and view factories on the editor dispatcher.</summary>
 internal sealed class EditorPluginBindings(Panel toolbar, TabControl tabs, Panel workspace,
-    Func<string, Action, Task> run, Func<PluginEditorContext> context, Action showActive) : IDisposable
+    Func<string, Action, Task> run, Func<PluginEditorContext> context, Action showActive,
+    Action<TabItem> addTab, Action<TabItem> removeTab) : IDisposable
 {
     private readonly List<Action> detach = [];
     private readonly Dictionary<TabItem, Action> open = [];
@@ -80,12 +81,12 @@ internal sealed class EditorPluginBindings(Panel toolbar, TabControl tabs, Panel
         open.Add(tab, () =>
         {
             close.Click -= Close;
-            tabs.Items.Remove(tab);
+            removeTab(tab);
             workspace.Children.Remove(content);
             content.Tag = tab.Tag = null;
         });
         header.Children.Add(close); tab.Header = header;
-        workspace.Children.Add(content); tabs.Items.Add(tab); tabs.SelectedItem = tab; showActive();
+        workspace.Children.Add(content); addTab(tab); tabs.SelectedItem = tab; showActive();
     }
 
     internal void CloseTabs()

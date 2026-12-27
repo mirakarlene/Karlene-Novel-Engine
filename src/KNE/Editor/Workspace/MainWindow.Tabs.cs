@@ -4,38 +4,71 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using KNE.Workspaces;
+using EditorTab = KNE.Workspaces.WorkspaceTab<KNE.ScriptDocument>;
 
 namespace KNE;
 
 public partial class MainWindow
 {
-    private ScriptEditor ActiveEditor => (DocumentTabs?.SelectedItem as TabItem)?.Tag as ScriptEditor ?? SceneEditor;
-    private IEnumerable<ScriptEditor> OpenEditors => DocumentTabs.Items.Cast<TabItem>().Select(tab => tab.Tag).OfType<ScriptEditor>();
+    private readonly Dictionary<EditorTab, TabItem> tabViews = [];
+    private readonly SemaphoreSlim openingEditor = new(1, 1);
+    private ScriptEditor ActiveEditor => ActiveView?.Tag as ScriptEditor ?? SceneEditor;
+    private TabItem? ActiveView => Session.ActiveTab is { } tab ? tabViews[tab] : null;
+    private IEnumerable<ScriptEditor> OpenEditors => Session.Tabs.Where(tab => tab.Kind == TabKind.Document)
+        .Select(tab => (ScriptEditor)tabViews[tab].Tag);
     private readonly HashSet<string> expandedTreePaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ScriptEditor, EventHandler> tabStateHandlers = [];
     private string? selectedTreePath;
 
-    private bool IsDocumentOpen(string path) => OpenEditors.Any(editor =>
-        editor.Document?.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase) == true);
+    private bool IsDocumentOpen(string path) => Session.FindDocument(path) != null;
 
     private async Task OpenScriptAsync(string path)
     {
         if (currentProject == null) return;
         path = PathSafety.EnsureInside(currentProject.Path, path);
-        var existing = DocumentTabs.Items.Cast<TabItem>().FirstOrDefault(tab =>
-            (tab.Tag as ScriptEditor)?.Document?.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase) == true);
-        if (existing != null) { DocumentTabs.SelectedItem = existing; ShowActiveEditor(); return; }
+        // The first tab reuses the XAML editor. Reserve it across both reads
+        // so simultaneous requests cannot attach two documents to that view.
+        var cancellation = Session.ProjectCancellation;
+        await openingEditor.WaitAsync(cancellation);
+        try
+        {
+            cancellation.ThrowIfCancellationRequested();
+            ScriptEditor? editor = null;
+            EditorTab model;
+            try
+            {
+                model = await Session.OpenDocumentAsync(path, async (project, token) =>
+                {
+                    editor = OpenEditors.Any() ? CreateTabEditor() : SceneEditor;
+                    await editor.OpenWorkspaceDocumentAsync(project.Path, path, token);
+                    return editor.Document!;
+                });
+                cancellation.ThrowIfCancellationRequested();
+            }
+            catch
+            {
+                if (editor != null) ReleaseEditor(editor);
+                throw;
+            }
+            if (editor != null) AttachDocument(model, editor, currentProject!.Path, path);
+            DocumentTabs.SelectedItem = tabViews[model];
+            ShowActiveEditor();
+        }
+        finally { openingEditor.Release(); }
+    }
 
-        var editor = OpenEditors.Any() ? CreateTabEditor() : SceneEditor;
-        string projectPath = currentProject.Path;
-        try { await editor.OpenAsync(projectPath, path); }
-        catch { if (editor != SceneEditor) EditorWorkspace.Children.Remove(editor); throw; }
-        var tab = new TabItem { Tag = editor, ToolTip = Path.GetRelativePath(currentProject.Path, path) };
+    private void AttachDocument(EditorTab model, ScriptEditor editor, string projectPath, string path)
+    {
+        var tab = new TabItem { Tag = editor };
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 8, 0) };
         void UpdateHeader()
         {
-            string currentPath = editor.Document?.FilePath ?? path;
+            // Lua conversion replaces the document in the same editor.
+            if (editor.Document is { } document && document != model.Document)
+                Session.ReplaceDocument(model, document);
+            string currentPath = model.Document!.FilePath;
             title.Text = Path.GetFileName(currentPath) + (editor.HasUnsavedChanges ? " *" : "");
             tab.ToolTip = Path.GetRelativePath(projectPath, currentPath);
         }
@@ -49,13 +82,31 @@ public partial class MainWindow
             await RunOperationAsync(() => CloseEditorTabAsync(editor), "Закрытие вкладки…");
         };
         header.Children.Add(title); header.Children.Add(close); tab.Header = header; UpdateHeader();
-        DocumentTabs.Items.Add(tab); DocumentTabs.SelectedItem = tab;
-        ShowActiveEditor();
+        AttachView(model, tab);
+    }
+
+    private void AttachView(EditorTab model, TabItem view)
+    {
+        tabViews.Add(model, view);
+        DocumentTabs.Items.Add(view);
+    }
+
+    private EditorTab? ModelOf(TabItem? view) => view == null ? null :
+        tabViews.FirstOrDefault(pair => pair.Value == view).Key;
+
+    private void RemoveWorkspaceTab(TabItem view)
+    {
+        if (ModelOf(view) is not { } model) return;
+        Session.Close(model);
+        tabViews.Remove(model);
+        DocumentTabs.Items.Remove(view);
     }
 
     private ScriptEditor CreateTabEditor()
     {
-        var editor = new ScriptEditor { ShowGraphGrid = settings.ShowGraphGrid, ExtendedSceneBlockLimit = settings.Editor.ExtendedSceneBlockLimit };
+        var editor = windows.CreateEditor();
+        editor.ShowGraphGrid = settings.ShowGraphGrid;
+        editor.ExtendedSceneBlockLimit = settings.Editor.ExtendedSceneBlockLimit;
         editor.ApplyBlockGlow(settings.Editor.GlowMode, settings.Editor.SmoothBlockGlow);
         editor.ApplyGraphMinimap(settings.GraphMinimap);
         editor.ApplyChoicePresentation(settings.Editor.NumberChoiceBadges, settings.Editor.ChoiceChevron);
@@ -81,7 +132,8 @@ public partial class MainWindow
     private void ShowActiveEditor()
     {
         if (EditorWorkspace == null) return;
-        var active = (DocumentTabs.SelectedItem as TabItem)?.Tag;
+        Session.Select(ModelOf(DocumentTabs.SelectedItem as TabItem));
+        var active = ActiveView?.Tag;
         bool editing = active != null;
         DocumentTabs.Visibility = DocumentTabs.HasItems ? Visibility.Visible : Visibility.Collapsed;
         foreach (var editor in EditorWorkspace.Children.OfType<ScriptEditor>())
@@ -95,14 +147,30 @@ public partial class MainWindow
 
     private async Task CloseEditorTabAsync(ScriptEditor editor)
     {
-        var tab = DocumentTabs.Items.Cast<TabItem>().FirstOrDefault(item => ReferenceEquals(item.Tag, editor));
-        if (tab == null || !await editor.CanLeaveAsync()) return;
-        DocumentTabs.Items.Remove(tab);
+        var tab = tabViews.Values.FirstOrDefault(item => ReferenceEquals(item.Tag, editor));
+        if (tab == null || !await editor.CanLeaveAsync() || ModelOf(tab) == null) return;
+        RemoveWorkspaceTab(tab);
+        ReleaseEditor(editor);
+        ShowActiveEditor();
+    }
+
+    private void ReleaseEditor(ScriptEditor editor)
+    {
         DetachTabState(editor);
         editor.CloseDetachedProperties();
         editor.Clear();
-        if (editor != SceneEditor) EditorWorkspace.Children.Remove(editor);
-        ShowActiveEditor();
+        if (editor == SceneEditor) return;
+        editor.Saved -= EditorSaved;
+        editor.BlockLibraryRequested -= SceneEditor_BlockLibraryRequested;
+        editor.TestSceneRequested -= SceneEditor_TestSceneRequested;
+        editor.ExternalEditorRequested -= SceneEditor_ExternalEditorRequested;
+        editor.LuaFileConverted -= SceneEditor_LuaFileConverted;
+        editor.RunRequested -= SceneEditor_RunRequested;
+        editor.MainSceneRequested -= SceneEditor_MainSceneRequested;
+        editor.CloseRequested -= SceneEditor_CloseRequested;
+        editor.ProjectScriptRequested -= SceneEditor_ProjectScriptRequested;
+        editor.SubsystemRequested -= SceneEditor_SubsystemRequested;
+        EditorWorkspace.Children.Remove(editor);
     }
 
     private async Task<bool> CanLeaveAllAsync()
@@ -122,16 +190,12 @@ public partial class MainWindow
         var editors = OpenEditors.ToArray();
         editorBindings?.CloseTabs();
         DocumentTabs.Items.Clear();
+        tabViews.Clear();
+        Session.CloseProject();
         foreach (var debug in EditorWorkspace.Children.OfType<RemoteDebugView>().ToArray()) _ = debug.DisposeAsync();
         foreach (var view in EditorWorkspace.Children.OfType<FrameworkElement>().Where(view => view.Tag is PluginEditorTab or SceneNavigatorTab or RemoteDebugTab).ToArray()) EditorWorkspace.Children.Remove(view);
-        foreach (var editor in editors)
-        {
-            DetachTabState(editor);
-            editor.CloseDetachedProperties();
-            editor.Clear();
-            if (editor != SceneEditor) EditorWorkspace.Children.Remove(editor);
-        }
-        SceneEditor.Clear();
+        foreach (var editor in editors) ReleaseEditor(editor);
+        if (!editors.Contains(SceneEditor)) SceneEditor.Clear();
         ShowActiveEditor();
     }
 

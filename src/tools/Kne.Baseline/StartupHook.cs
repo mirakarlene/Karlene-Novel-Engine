@@ -151,7 +151,7 @@ public static class StartupHook
                 File.WriteAllText(FileAt("editor.pid"), Pid.ToString());
                 Mark("open");
                 await Call(w, "OpenProjectAsync", Env("_PROJECT"), false);
-                object project = Field(w, "currentProject");
+                object project = Prop(w, "Project");
                 Mark("opened");
                 Snapshot("project");
                 if (Role == "vm")

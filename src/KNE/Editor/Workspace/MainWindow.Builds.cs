@@ -85,11 +85,13 @@ public partial class MainWindow
             await OpenScriptAsync(PathSafety.ResolveRelative(project.Path, place.File));
             if (place.NodeId != null) ActiveEditor.NavigateToBlock(place.NodeId); else ActiveEditor.NavigateToSceneLine(place.Line);
         }, "Открытие места остановки");
-        EditorWorkspace.Children.Add(view); DocumentTabs.Items.Add(tab); DocumentTabs.SelectedItem = tab; ShowActiveEditor(); return view;
+        EditorWorkspace.Children.Add(view); AttachView(Session.OpenTool(Workspaces.TabKind.RemoteDebug), tab);
+        DocumentTabs.SelectedItem = tab; ShowActiveEditor(); return view;
     }
     private async Task CloseRemoteDebugAsync(RemoteDebugView view)
     {
-        var tab = DocumentTabs.Items.OfType<TabItem>().FirstOrDefault(item => ReferenceEquals(item.Tag, view.Tag));
-        if (tab != null) DocumentTabs.Items.Remove(tab); EditorWorkspace.Children.Remove(view); ShowActiveEditor(); await view.DisposeAsync();
+        var tab = tabViews.Values.FirstOrDefault(item => ReferenceEquals(item.Tag, view.Tag));
+        if (tab != null) RemoveWorkspaceTab(tab);
+        EditorWorkspace.Children.Remove(view); ShowActiveEditor(); await view.DisposeAsync();
     }
 }

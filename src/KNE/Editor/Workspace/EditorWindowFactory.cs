@@ -6,6 +6,8 @@ namespace KNE;
 internal sealed class EditorWindowFactory
 {
     internal EditorPreviewFactory Previews { get; init; } = new();
+    internal Func<EditorComposition> CreateWorkspace { get; init; } = () => new();
+    internal Func<ScriptEditor> CreateEditor { get; init; } = () => new();
     internal Func<string, MainWindow, UserSettings, PluginHost> Plugins { get; init; } =
         (directory, window, settings) => new(directory, true, window, settings.PluginSandboxMode, settings.DisabledApplicationPlugins);
 
