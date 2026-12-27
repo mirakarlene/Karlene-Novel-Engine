@@ -22,13 +22,16 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     private readonly SKPaint alpha = new();
     private int submissions, primitives;
     internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
+    // The graph probe supplies vector content even on a frame containing
+    // only a clear colour. Borrow the existing Skia pass on both APIs.
+    internal Action<SKCanvas>? CanvasContent { get; set; }
     internal Action<bool>? TraceFilter { get; set; }
     internal OutputDiagnostics? Faults { get; init; }
     internal EffectLibrary Effects { get; } = new();
 
     public int Split(DrawingFrame frame, int end)
     {
-        if (frame.Transition != null || ProjectPass(frame)) return 0;
+        if (CanvasContent != null || frame.Transition != null || ProjectPass(frame)) return 0;
         int start = 0;
         for (int i=0;i<end;i++)
         {
@@ -57,6 +60,11 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             if (frame.Transition != null) DrawTransition(context,canvas,frame,image,resources);
             else if (ProjectPass(frame)) DrawFiltered(context, canvas, frame, image, resources, Effects);
             else PaintRange(canvas, frame, start, end, image, p);
+            if (CanvasContent != null)
+            {
+                canvas.ResetMatrix();
+                CanvasContent(canvas);
+            }
             if (DiagnosticOverlay != null)
             {
                 // Instrument the composed output only. Never put a changing

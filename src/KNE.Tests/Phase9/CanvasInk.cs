@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#if KNE_LIDARA_PLAYTEST
+using KNE.Editor.UI;
+using Lidara.UI.Core;
+using SkiaSharp;
+
+namespace KNE.Tests.Phase9;
+
+// Both hosts draw the very same visible frame. Nothing in this pass visits
+// editor controls, scans the document, or rasterizes a bitmap on the CPU.
+internal sealed class CanvasInk(FlowCanvas graph, SKColor surface, SKColor text, SKColor muted) : IDisposable
+{
+    private readonly SKPaint ink=new() {IsAntialias=true};
+    private readonly SKPath path=new();
+    private readonly SKTypeface regular=SKTypeface.FromFamilyName("Segoe UI");
+    private readonly SKTypeface bold=SKTypeface.FromFamilyName("Segoe UI",SKFontStyle.Bold);
+    private readonly SKFont font=new();
+
+    public void Draw(SKCanvas c)
+    {
+        using var state=new SKAutoCanvasRestore(c);
+        var p=graph.View.Pixels;
+        c.Translate((float)p.X,(float)p.Y);
+        c.Scale((float)p.Scale);
+        foreach (var command in graph.Frame.Commands)
+        {
+            var n=graph.Frame.Nodes[command.Node];
+            var (kind,i,j)=graph.Part(n);
+            if (kind==PartKind.Wire)
+            {
+                var w=graph.Index.Wires[i];
+                float x=(float)w.X,y=(float)w.Y,end=(float)w.Right,bottom=(float)w.Bottom,d=(float)w.Bend;
+                path.Rewind();
+                path.MoveTo(x,y);
+                path.CubicTo(x+d,y,end-d,bottom,end,bottom);
+                Stroke(new SKColor(w.Color).WithAlpha(204),2.2f);
+                c.DrawPath(path,ink);
+                path.Rewind();
+                path.MoveTo(end-10,bottom-5);
+                path.LineTo(end,bottom);
+                path.LineTo(end-10,bottom+5);
+                path.Close();
+                Fill(new(w.Color));
+                c.DrawPath(path,ink);
+                continue;
+            }
+
+            var b=graph.Index.Blocks[i];
+            var (left,top)=p.ToLocal(n.Bounds.X,n.Bounds.Y);
+            var box=SKRect.Create((float)left,(float)top,(float)(n.Bounds.Width/p.Scale),(float)(n.Bounds.Height/p.Scale));
+            var color=new SKColor(b.Color);
+            switch (kind)
+            {
+                case PartKind.Card:
+                    Fill(surface);
+                    c.DrawRoundRect(box,11,11,ink);
+                    Fill(color);
+                    var head=box;
+                    head.Bottom=head.Top+33.5f;
+                    c.DrawRoundRect(head,9,9,ink);
+                    c.DrawRect(head.Left,head.Top+12,head.Width,head.Height-12,ink);
+                    Stroke(n.Semantics.Selected==true ? SKColors.DarkOrange : color,n.Semantics.Selected==true ? 2.5f : 1.5f);
+                    box.Inflate(-.75f,-.75f);
+                    c.DrawRoundRect(box,11,11,ink);
+                    if (n.Id==graph.Root.Input.Focused)
+                    {
+                        box.Inflate(-3,-3);
+                        Stroke(text,1);
+                        c.DrawRoundRect(box,8,8,ink);
+                    }
+                    break;
+                case PartKind.Input:
+                case PartKind.Output:
+                    Fill(SKColors.White);
+                    c.DrawOval(box,ink);
+                    Stroke(b.Inputs.Length==0 ? SKColors.SlateGray : color,2);
+                    box.Inflate(-1,-1);
+                    c.DrawOval(box,ink);
+                    c.DrawLine(box.MidX-2,box.MidY-5,box.MidX+3,box.MidY,ink);
+                    c.DrawLine(box.MidX+3,box.MidY,box.MidX-2,box.MidY+5,ink);
+                    break;
+                case PartKind.Title:
+                    Label(c,box,b.Title,b.DarkTitle ? SKColors.Black : SKColors.White,12,true);
+                    break;
+                case PartKind.Summary:
+                    Label(c,box,b.Summary,text,12,wrap:true);
+                    break;
+                case PartKind.InputLabel:
+                    Label(c,box,b.Inputs[j],muted,11);
+                    break;
+                case PartKind.OutputLabel:
+                    Label(c,box,b.Outputs[j].Label,muted,11,right:true);
+                    break;
+            }
+        }
+    }
+
+    private void Label(SKCanvas c, SKRect box, string value, SKColor color, float size,
+        bool heading=false, bool right=false, bool wrap=false)
+    {
+        if (value.Length==0) return;
+        using var clip=new SKAutoCanvasRestore(c);
+        c.ClipRect(box);
+        font.Typeface=heading ? bold : regular;
+        font.Size=size;
+        Fill(color);
+        float y=wrap ? box.Top+12 : box.MidY+4;
+        // The probe covers the plain Russian labels of scene D. Keep the
+        // summary in its two lines even when viewing a narrow card.
+        for (int line=0;line<(wrap ? 2 : 1) && value.Length>0;line++,y+=16)
+        {
+            string label=value;
+            if (font.MeasureText(value)>box.Width)
+            {
+                bool split=wrap && line==0;
+                int length=value.Length;
+                while (length>0 && font.MeasureText(value[..length]+(split ? "" : "…"))>box.Width) length--;
+                label=value[..length]+(split ? "" : "…");
+                value=value[length..].TrimStart();
+            }
+            else value="";
+            c.DrawText(label,right ? box.Right : box.Left+(heading ? 2 : 0),y,
+                right ? SKTextAlign.Right : SKTextAlign.Left,font,ink);
+        }
+    }
+
+    private void Fill(SKColor color) { ink.Style=SKPaintStyle.Fill; ink.Color=color; }
+    private void Stroke(SKColor color,float width)
+    {
+        ink.Style=SKPaintStyle.Stroke; ink.StrokeWidth=width; ink.Color=color;
+    }
+    public void Dispose()
+    {
+        font.Dispose(); bold.Dispose(); regular.Dispose(); path.Dispose(); ink.Dispose();
+    }
+}
+#endif

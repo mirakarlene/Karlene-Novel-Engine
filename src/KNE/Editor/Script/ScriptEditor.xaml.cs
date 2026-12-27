@@ -751,7 +751,7 @@ public partial class ScriptEditor : UserControl
 
     private void RenderGraph() => RenderCanvasGraph();
 
-    private string Summary(ScriptNode node) => node.Kind switch
+    internal string Summary(ScriptNode node) => node.Kind switch
     {
         ScriptNodeKind.LuaBlock => node.Lua?.Code.Trim() ?? "",
         _ when ShaderLibrary.IsShader(node.Kind) => node.Kind == ScriptNodeKind.ShaderContainer ? node.Path : node.Kind == ScriptNodeKind.ShaderTexture ? "Цель: " + node.Shader?.Target + " " + node.Shader?.Screen : ShaderLibrary.Get(node.Kind).Description,
