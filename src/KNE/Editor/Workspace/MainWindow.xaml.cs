@@ -71,7 +71,7 @@ public partial class MainWindow : Window
     private async void Window_Closing(object? sender, CancelEventArgs e)
     {
         if (EngineDiagnostics.Current?.Snapshot.Failure != null) { closeApproved = true; return; }
-        if (closeApproved || (!OpenEditors.Any() && !busy && !LibraryView.HasPendingPreferenceSave)) return;
+        if (closeApproved || (!OpenEditors.Any() && !busy && !LibraryView.HasPendingPreferenceSave && !previews.HasWindows)) return;
         e.Cancel = true;
         if (checkingClose || busy) return;
         checkingClose = true;
@@ -80,6 +80,7 @@ public partial class MainWindow : Window
             if (await CanLeaveAllAsync())
             {
                 await LibraryView.FlushPendingPreferencesAsync();
+                await previews.CloseAsync();
                 closeApproved = true;
                 // Closing may complete synchronously; re-enter Close only after this event has returned.
                 _ = Dispatcher.BeginInvoke(new Action(Close));
@@ -151,6 +152,7 @@ public partial class MainWindow : Window
         storageTimer.Stop();
         automationTimer.Stop(); notificationDelivery.Dispose(); sessionTime.Stop();
         lifetime.Cancel();
+        _ = previews.CloseAsync();
         monitor?.Dispose();
     }
 

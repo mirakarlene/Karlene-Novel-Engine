@@ -6,6 +6,14 @@ using System.Windows.Controls;
 
 namespace KNE;
 
+internal interface IStandalonePreview
+{
+    string ProjectPath { get; }
+    Task OpenAsync();
+    Task CloseAsync();
+    event Action Closed;
+}
+
 // The launcher carries factories, never a document or a worker shared by two drafts.
 internal sealed class EditorPreviewFactory
 {
@@ -14,6 +22,7 @@ internal sealed class EditorPreviewFactory
     internal Func<ProjectInfo, EditorSelection, SceneTestSession> CreateScene { get; init; } =
         (project, selection) => new(project, selection);
     internal Func<ProjectInfo, bool, IPreviewReceiver?>? TryCreateReceiver { get; init; }
+    internal Func<ProjectInfo, EditorSelection, bool, IStandalonePreview?>? Standalone { get; init; }
 
     // Resolve capabilities before any worker starts. Unexpected errors must
     // surface to the editor instead of silently attempting another session.
@@ -35,6 +44,11 @@ internal sealed class EditorPreviewFactory
 internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show, EditorPreviewFactory? factory = null)
 {
     private readonly EditorPreviewFactory previews = factory ?? new();
+    private readonly HashSet<IStandalonePreview> windows = [];
+    internal bool HasWindows => windows.Count != 0;
+    internal Task CloseAsync(string? path = null) => Task.WhenAll(windows
+        .Where(w => path == null || w.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase))
+        .ToArray().Select(w => w.CloseAsync()));
     internal ProjectPlaytest StartProject(string path, Window owner) => previews.StartProject(path, owner);
 
     internal async Task OpenAsync(ProjectInfo project, ScriptEditor editor, bool sceneTest, string theme,
@@ -53,11 +67,13 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
         // away and back, permanently invalidates the captures that were in flight.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         SceneTestingWindow? waiting = null;
+        IStandalonePreview? native = null;
         void CancelPending()
         {
             request.Cancel();
             // Cancel on the Dispatcher before any queued result can paint a stale frame.
             waiting?.CancelPendingOpening();
+            if (native != null) _ = native.CloseAsync();
         }
         void TabChanged(object sender, SelectionChangedEventArgs args)
         {
@@ -74,7 +90,21 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
             var selection = await editor.CapturePreviewAsync(sceneTest, request.Token);
             if (request.IsCancellationRequested || selection == null || !isCurrent() ||
                 !ReferenceEquals(document, editor.Document)) return;
-            waiting = new SceneTestingWindow(project, selection with { FromMain = false }, sceneTest, previews);
+            selection = selection with { FromMain = false };
+            native = previews.Standalone?.Invoke(project, selection, sceneTest);
+            if (native != null)
+            {
+                // Track independent SDL windows until their workers drain. Only
+                // an opening window belongs to the tab cancellation scope.
+                var owned = native;
+                windows.Add(owned);
+                owned.Closed += () => windows.Remove(owned);
+                try { await owned.OpenAsync(); }
+                catch { await owned.CloseAsync(); throw; }
+                finally { native = null; }
+                return;
+            }
+            waiting = new SceneTestingWindow(project, selection, sceneTest, previews);
             show(waiting);
             // Loaded and the launcher await the same task. A host may also capture
             // an unopened window and initialize it later on its own schedule.

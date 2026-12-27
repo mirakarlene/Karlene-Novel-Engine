@@ -47,6 +47,7 @@ public partial class MainWindow
         foreach (var test in projectPlaytests.Where(test => test.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray())
             await test.CloseAsync(lifetime.Token);
         RemoveExitedPlaytests();
+        await previews.CloseAsync(project.Path);
         if (Application.Current != null)
         {
             foreach (var game in Application.Current.Windows.OfType<IPlayerWindow>().Where(game => game.ProjectPath.Equals(project.Path, StringComparison.OrdinalIgnoreCase)).ToArray()) await game.CloseForProjectDeletionAsync();
