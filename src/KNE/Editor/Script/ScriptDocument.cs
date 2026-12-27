@@ -9,7 +9,10 @@ namespace KNE;
 /// <summary>A project-confined code or visual document with atomic saves and conflict detection.</summary>
 public sealed partial class ScriptDocument
 {
-    private string savedContent;
+    private const int SizeLimit = 8 * 1024 * 1024;
+    private const string SizeError = "Сценарий больше 8 МБ.";
+    private readonly ProjectDocumentFile file;
+    internal long SavedRevision => file.Saved.Number;
     private readonly string root;
 
     /// <summary>Absolute path of the source inside the owning project.</summary>
@@ -25,28 +28,25 @@ public sealed partial class ScriptDocument
     public bool IsVisual => Graph != null;
 
     /// <summary>Whether model or source text differ from the last successful save.</summary>
-    public bool IsDirty => Content != savedContent;
+    public bool IsDirty => Content != file.Saved.Content;
 
     private string Content => Graph?.Serialize() ?? Code;
 
-    private ScriptDocument(string root, string path, string content)
+    private ScriptDocument(string root, string path, string content, byte[]? fingerprint = null)
     {
-        this.root = root;
+        this.root = PathSafety.NormalizeDirectory(root);
         FilePath = path;
-        savedContent = content;
         Code = content;
         if (IsGraphPath(path))
         {
             Graph = VisualScript.Parse(content);
             if (Graph.IsShader != IsShaderPath(path) || Graph.IsVisualLua != IsVisualLuaPath(path))
                 throw new InvalidDataException("Тип схемы должен соответствовать расширению файла.");
-            savedContent = Graph.Serialize();
         }
 
-        diskContent = content;
+        file = new(this.root, path, Content, fingerprint ?? System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(content)),
+            SizeLimit, SizeError, "Файл изменён или удалён вне редактора. Сохраните копию либо откройте файл заново.");
     }
-
-    private string diskContent;
 
     /// <summary>Recognizes the visual source extension without accessing the filesystem.</summary>
     /// <param name="path">A filename or path.</param>
@@ -76,9 +76,8 @@ public sealed partial class ScriptDocument
         path = PathSafety.EnsureInside(root, path);
         if (!IsGraphPath(path) && !IsCodePath(path))
             throw new ArgumentException("Редактор поддерживает .lua, .vlua, .krl, .knegraph и .kneshader.");
-        if (new FileInfo(path).Length > 8 * 1024 * 1024) throw new InvalidDataException("Сценарий больше 8 МБ.");
-        string content = await File.ReadAllTextAsync(path, cancellationToken);
-        return new ScriptDocument(root, path, content);
+        var source = await ProjectDocumentFile.ReadAsync(path, SizeLimit, SizeError, cancellationToken);
+        return new ScriptDocument(root, path, source.Text, source.Fingerprint);
     }
 
     /// <summary>Creates a runnable visual scene without replacing an existing file.</summary>
@@ -130,25 +129,8 @@ public sealed partial class ScriptDocument
     /// <returns>A task that completes once the saved baseline has been updated.</returns>
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
-        string content = Content;
-        if (Encoding.UTF8.GetByteCount(content) > 8 * 1024 * 1024)
-            throw new InvalidDataException("Сценарий больше 8 МБ.");
-        string target = PathSafety.EnsureInside(root, FilePath);
-        string staging = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await File.WriteAllTextAsync(staging, content, cancellationToken);
-            PathSafety.EnsureInside(root, target);
-            if (!File.Exists(target) || await File.ReadAllTextAsync(target, cancellationToken) != diskContent)
-                throw new IOException(
-                    "Файл изменён или удалён вне редактора. Сохраните копию либо откройте файл заново.");
-            File.Move(staging, target, overwrite: true);
-            savedContent = diskContent = content;
-        }
-        finally
-        {
-            if (File.Exists(staging)) File.Delete(staging);
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        await file.SaveAsync(Content, cancellationToken);
     }
 
     /// <summary>Exports generated Lua into a new KRL file, leaving the graph editable.</summary>
@@ -186,6 +168,7 @@ public sealed partial class ScriptDocument
         {
             await File.WriteAllTextAsync(staging, content, cancellationToken);
             PathSafety.EnsureInside(root, target);
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(staging, target, overwrite: false);
         }
         finally

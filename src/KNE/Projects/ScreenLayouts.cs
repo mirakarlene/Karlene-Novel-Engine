@@ -209,27 +209,30 @@ public sealed class ScreenElement
 }
 
 /// <summary>Conflict-aware atomic save of both vector layouts and the appearance theme.</summary>
-public sealed class AppearanceDocument
+public sealed partial class AppearanceDocument
 {
     private readonly string root;
-    private readonly string path;
-    private string? baseline;
-    private string saved;
+    private const int SizeLimit = 2 * 1024 * 1024;
+    private const string SizeError = "Оформление больше 2 МБ.";
+    private readonly ProjectDocumentFile file;
+    internal long SavedRevision => file.Saved.Number;
     public ScreenLayouts Layout { get; private set; }
-    public bool IsDirty => Layout.Serialize() != saved;
+    public bool IsDirty => Layout.Serialize() != file.Saved.Content;
 
-    private AppearanceDocument(string root, string? content, ScreenLayouts layout)
+    private AppearanceDocument(string root, byte[]? fingerprint, ScreenLayouts layout)
     {
-        this.root = root; path = PathSafety.ResolveRelative(root, "engine/screens.json");
-        baseline = content; Layout = layout; saved = layout.Serialize();
+        this.root = PathSafety.NormalizeDirectory(root);
+        Layout = layout;
+        file = new(this.root, PathSafety.ResolveRelative(this.root, "engine/screens.json"), layout.Serialize(),
+            fingerprint, SizeLimit, SizeError, "Оформление изменено другим приложением. Закройте редактор и откройте его снова.");
     }
 
     public static async Task<AppearanceDocument> OpenAsync(ProjectInfo project)
     {
         string path = PathSafety.ResolveRelative(project.Path, "engine/screens.json");
-        if (File.Exists(path) && new FileInfo(path).Length > 2 * 1024 * 1024) throw new InvalidDataException("Оформление больше 2 МБ.");
-        string? content = File.Exists(path) ? await File.ReadAllTextAsync(path) : null;
-        var layout = content == null ? project.Engine.Screens.Clone() : ScreenLayouts.Parse(content);
+        (string Text, byte[] Fingerprint)? source = File.Exists(path)
+            ? await ProjectDocumentFile.ReadAsync(path, SizeLimit, SizeError, default) : null;
+        var layout = source == null ? project.Engine.Screens.Clone() : ScreenLayouts.Parse(source.Value.Text);
         layout.Theme ??= JsonSerializer.Deserialize<GameTheme>(JsonSerializer.Serialize(project.Engine.Theme, EngineSettings.JsonOptions), EngineSettings.JsonOptions)!;
         if (layout.Find("history") == null && layout.Screens.Count < 32)
         {
@@ -239,29 +242,18 @@ public sealed class AppearanceDocument
                 history.Name = "История " + suffix;
             layout.Screens.Add(history);
         }
-        return new(project.Path, content, layout);
+        return new(project.Path, source?.Fingerprint, layout);
     }
 
     public void Restore(string json) => Layout = ScreenLayouts.Parse(json);
-    public async Task SaveAsync()
+    public Task SaveAsync() => SaveAsync(default);
+    public async Task SaveAsync(CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         Layout.Validate();
         EngineSettings.ValidateAppearance(root, Layout.Theme ?? new());
         foreach (var e in Layout.Screens.SelectMany(s => s.Elements))
             if (e.Type == "image") _ = ResourcePaths.Resolve(root, e.Image ?? "");
-        string content = Layout.Serialize();
-        if (System.Text.Encoding.UTF8.GetByteCount(content) > 2 * 1024 * 1024) throw new InvalidDataException("Оформление больше 2 МБ.");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await File.WriteAllTextAsync(temporary, content);
-            PathSafety.EnsureInside(root, path);
-            string? current = File.Exists(path) ? await File.ReadAllTextAsync(path) : null;
-            if (current != baseline) throw new IOException("Оформление изменено другим приложением. Закройте редактор и откройте его снова.");
-            File.Move(temporary, path, overwrite: true);
-            baseline = content; saved = content;
-        }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        await file.SaveAsync(Layout.Serialize(), token);
     }
 }

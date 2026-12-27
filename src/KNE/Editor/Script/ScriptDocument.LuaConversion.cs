@@ -50,8 +50,7 @@ public sealed partial class ScriptDocument
         try
         {
             await File.WriteAllTextAsync(staging, content, encoding, token);
-            if (!File.Exists(source) || await File.ReadAllTextAsync(source, token) != diskContent)
-                throw new IOException("Исходный файл изменён вне редактора.");
+            await file.CheckCurrentAsync(token);
             ProjectBuildMetadata.CheckCurrent(configPath, config);
             token.ThrowIfCancellationRequested();
             PathSafety.EnsureInside(root, source);
