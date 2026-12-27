@@ -39,6 +39,7 @@
   <Project Path="KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
   <Project Path="KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
+  <Project Path="KNE.Editor.Core/KNE.Editor.Core.csproj" />
   <Project Path="KNE.Editor.Workspace/KNE.Editor.Workspace.csproj" />
   <Project Path="KNE.Projects/KNE.Projects.csproj" />
   <Project Path="KNE.Analysis/KNE.Analysis.csproj" />

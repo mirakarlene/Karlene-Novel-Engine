@@ -12,19 +12,19 @@
           Condition="'$(MSBuildProjectName)' == 'KNE.Plugins.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Presentation' or '$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Scripting.Lua' or '$(MSBuildProjectName)' == 'KNE.Persistence' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Syntax'
                      or '$(MSBuildProjectName)' == 'KNE.Diagnostics' or '$(MSBuildProjectName)' == 'KNE.Projects'
-                     or '$(MSBuildProjectName)' == 'KNE.Editor.Workspace'
+                     or '$(MSBuildProjectName)' == 'KNE.Editor.Workspace' or '$(MSBuildProjectName)' == 'KNE.Editor.Core'
                      or '$(MSBuildProjectName)' == 'KNE.Assets' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph'
                      or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">
     <PropertyGroup>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Assets'">KNE.Core</_AllowedLibrary>
-      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
+      <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Editor.Core' or '$(MSBuildProjectName)' == 'KNE.Scripting.Graph' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis'">KNE.Scripting.Syntax</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Presentation' or '$(MSBuildProjectName)' == 'KNE.Runtime.Ipc' or '$(MSBuildProjectName)' == 'KNE.Runtime.Core' or '$(MSBuildProjectName)' == 'KNE.Persistence'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">KNE.Runtime.Contracts</_AllowedLibrary>
       <_LuaCore Condition="'$(MSBuildProjectName)' == 'KNE.Scripting.Lua'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Runtime.Core', 'KNE.Runtime.Core.csproj'))</_LuaCore>
       <_AllowedProject Condition="'$(_AllowedLibrary)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(_AllowedLibrary)', '$(_AllowedLibrary).csproj'))</_AllowedProject>
       <_StorageCore Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_StorageCore>
       <_StorageProjects Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Projects', 'KNE.Projects.csproj'))</_StorageProjects>
-      <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
+      <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Editor.Core' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>
     <ItemGroup>
       <_UnexpectedPackage Include="@(PackageReference)" Condition="'$(_LuaCore)' == '' or '%(PackageReference.Identity)' != 'NLua' or '%(PackageReference.VersionOverride)' != ''" />

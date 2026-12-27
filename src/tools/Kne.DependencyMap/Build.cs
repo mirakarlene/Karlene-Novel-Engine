@@ -17,6 +17,7 @@ internal sealed record Build(string Role, string Directory, JsonElement Data)
         // Cycles.Order lists consumers before their dependencies.
         // Editor-only. Player inputs are independently read from the archive.
         ["KNE.Editor.Workspace"] = "Editor.Workspace",
+        ["KNE.Editor.Core"] = "Editor.Core",
         ["KNE.Persistence"] = "Persistence",
         ["KNE.Assets"] = "Assets",
         ["KNE.Core"] = "Core",
