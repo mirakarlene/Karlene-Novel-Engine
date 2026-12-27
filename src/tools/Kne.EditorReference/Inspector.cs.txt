@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    // Providers outlive their controls when assistive software holds them.
+    // Send synthetic input to the old control, then inspect the live document.
+    [Fact]
+    public Task StaleProvider() => Sta(async () =>
+    {
+        var store = new UserSettingsStore(PathIn("profile/settings.json"));
+        PrepareHost(store, await store.LoadAsync());
+        try
+        {
+            host.Show();
+            project = "Workshop";
+            await Invoke(host, "OpenProjectAsync", PathIn(project), false);
+            await Invoke(host, "OpenScriptAsync", PathIn("Workshop/game/scenes/choices.knegraph"));
+            Active.SelectGraphBlocks(["choice"]);
+            Press(Active, "DetachBlockPropertiesButton");
+            var panel = Find<FrameworkElement>(Active, "BlockPropertiesView");
+            Assert.NotSame(host, Window.GetWindow(panel));
+            var field = Field(Active, 2);
+            var peer = UIElementAutomationPeer.CreatePeerForElement(field)!;
+            var provider = Assert.IsAssignableFrom<System.Windows.Automation.Provider.IValueProvider>(
+                peer.GetPattern(PatternInterface.Value));
+            provider.SetValue("К морю");
+            Assert.Equal("К морю", Port(2).Content);
+            Capture(1, new Step("R10","properties","detach","same-panel"));
+
+            Port(2).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Right)
+                { RoutedEvent = UIElement.MouseRightButtonUpEvent });
+            Assert.Equal(2, Choice.Options.Count);
+            Press(Active,"UndoButton");
+            Assert.Equal("К морю", Field(Active,2).Text);
+            Assert.NotSame(field, Field(Active,2));
+            string restored = Active.Document!.Graph!.Serialize();
+            provider.SetValue("Устаревший ответ");
+            Assert.Equal(restored, Active.Document.Graph.Serialize());
+
+            var editor = Active;
+            Active.SelectGraphBlocks(["dialogue"]);
+            await Invoke(host, "OpenScriptAsync", PathIn("Workshop/game/scenes/main.krl"));
+            Assert.NotSame(editor, Active);
+            string original = Code.Text;
+            await host.Dispatcher.InvokeAsync(() => provider.SetValue("Другая вкладка"), DispatcherPriority.Input);
+            Assert.Equal(original, Code.Text);
+            Assert.Equal(restored, editor.Document.Graph.Serialize());
+            editor.CloseDetachedProperties();
+            Assert.Same(host, Window.GetWindow(panel));
+        }
+        finally { await CloseHost(); }
+    });
+}

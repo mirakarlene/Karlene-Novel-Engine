@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    private ScriptDocument? revision;
+    private async Task AdditionalStep(Step a)
+    {
+        switch (a.Command)
+        {
+            case "limits":
+                Assert.False((await ScriptDocument.OpenAsync(PathIn("stress"), PathIn("stress/limit.lua"))).IsDirty);
+                await Assert.ThrowsAsync<InvalidDataException>(() =>
+                    ScriptDocument.OpenAsync(PathIn("stress"), PathIn("stress/overflow.lua")));
+                break;
+            case "revisions":
+                // SaveAsync captures Content before its first await. Holding the
+                // dispatcher until the next edit makes the ordering reproducible.
+                string path = PathIn("stress/revision.lua");
+                File.WriteAllText(path, "-- 0");
+                revision = await ScriptDocument.OpenAsync(PathIn("stress"), path);
+                revision.Code = "-- 1";
+                var write = revision.SaveAsync();
+                Assert.False(write.IsCompleted);
+                revision.Code = "-- 2";
+                await write;
+                Assert.Equal("-- 1", File.ReadAllText(path));
+                Assert.True(revision.IsDirty);
+                evidence = new { revision.Code, revision.IsDirty };
+                break;
+            case "conflicts":
+                var doc = revision!;
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => doc.SaveAsync(new CancellationToken(true)));
+                Assert.Equal("-- 1", File.ReadAllText(doc.FilePath));
+                File.WriteAllText(doc.FilePath, "-- external");
+                await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+                Assert.Equal("-- external", File.ReadAllText(doc.FilePath));
+                File.Delete(doc.FilePath);
+                await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+                Assert.False(File.Exists(doc.FilePath));
+                Assert.Empty(Directory.GetFiles(PathIn("stress"), "*.tmp"));
+                Assert.Throws<ArgumentException>(() => PathSafety.EnsureInside(PathIn("stress"), PathIn("D/project.json")));
+                break;
+            case "large":
+                var large = new ScriptEditor();
+                try
+                {
+                    await large.OpenAsync(PathIn("stress"), PathIn(a.Target));
+                    Assert.Equal(1000, large.Document!.Graph!.Nodes.Count);
+                    large.SelectGraphBlocks(["line999", "line998"]);
+                    large.ChangeZoom(1);
+                    Assert.Equal(2, large.SelectedBlockIds.Count);
+                    Assert.False(large.Document.IsDirty);
+                    evidence = new { zoom = Find<Slider>(large,"ZoomSlider").Value,
+                        nodes = large.SelectedBlockIds.Order(StringComparer.Ordinal).ToArray() };
+                }
+                finally { large.Clear(); }
+                break;
+            case "unicode":
+                var before = Code.Text;
+                const string sample = "e\u0301, 🌊";
+                Code.Select(before.IndexOf(sample, StringComparison.Ordinal), sample.Length);
+                Assert.Equal(sample, Code.SelectedText);
+                evidence = new { Code.SelectionStart, Code.SelectionLength };
+                Code.SelectedText = "Мира";
+                Code.Undo();
+                Assert.Equal(before, Code.Text);
+                break;
+            case "shader":
+                Active.SelectGraphBlocks(["negative"]);
+                var shader = Active.Document!;
+                var glsl = ShaderGraphCompiler.Compile(shader.Graph!, PathIn(project), shader.FilePath).Glsl;
+                Assert.False(Active.ConnectGraphPorts("negative", 0, "negative", -1));
+                Assert.Equal(glsl, ShaderGraphCompiler.Compile(shader.Graph!, PathIn(project), shader.FilePath).Glsl);
+                Assert.False(shader.IsDirty);
+                evidence = Digest(glsl);
+                break;
+            case "layout":
+                var layout = await AppearanceDocument.OpenAsync(host.Project!);
+                var original = layout.Layout.Serialize();
+                var custom = layout.Layout.Screens.Single(s => s.Kind == "custom");
+                custom.Name = "Правка";
+                Assert.True(layout.IsDirty);
+                layout.Restore(original);
+                Assert.False(layout.IsDirty);
+                layout.Layout.Screens.Single(s => s.Kind == "custom").Name = "Контроль 9";
+                await layout.SaveAsync();
+                var reopened = await AppearanceDocument.OpenAsync(host.Project!);
+                Assert.Equal(layout.Layout.Serialize(), reopened.Layout.Serialize());
+                evidence = Digest(reopened.Layout.Serialize());
+                break;
+            case "list":
+                var rows = File.ReadAllLines(PathIn(a.Target));
+                var list = new ListBox { ItemsSource = rows, Height = 300, Width = 260 };
+                list.Measure(new Size(260,300));
+                list.Arrange(new Rect(0,0,260,300));
+                Assert.Equal(10000, list.Items.Count);
+                list.SelectedItem = rows.Single(s => s == "Строка 10000");
+                list.ScrollIntoView(list.SelectedItem);
+                await list.Dispatcher.InvokeAsync(list.UpdateLayout, DispatcherPriority.Loaded);
+                Assert.Equal(9999, list.SelectedIndex);
+                evidence = list.SelectedIndex;
+                break;
+            case "resource":
+            case "move-file":
+                await MoveBack(a.Target);
+                break;
+            case "settings":
+                var settings = new UserSettingsStore(PathIn("profile/settings.json"));
+                var profile = await settings.LoadAsync();
+                Assert.Empty(profile.RecentProjects);
+                Assert.Empty(profile.ApplicationPlugins);
+                var metadata = PluginMetadata.ReadManifest(PathIn("E/plugins/ui.kneplugin.json"));
+                Assert.Equal(1, metadata.ApiVersion);
+                evidence = new { metadata.Version, metadata.ApiVersion };
+                break;
+            case "import":
+                var hash = Manifest();
+                await Assert.ThrowsAsync<ArgumentException>(() => ScriptImportConverter.FromPathAsync(PathIn(a.Target)));
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    ScriptImportConverter.FromPathAsync(PathIn(a.Target), cancellationToken: new CancellationToken(true)));
+                Assert.Equal(hash, Manifest());
+                break;
+            case "export":
+                await VerifyPlayer();
+                break;
+            case "theme":
+                int count = host.Resources.MergedDictionaries.Count;
+                EditorTheme.Apply(host,"light");
+                EditorTheme.Apply(host,"kne");
+                Assert.Equal(count, host.Resources.MergedDictionaries.Count);
+                break;
+            default: throw new InvalidDataException("Unknown test command");
+        }
+    }
+
+    private async Task VerifyPlayer()
+    {
+        string output = Directory.CreateDirectory(Out("export")).FullName;
+        var settings = new ProjectBuildSettings
+        {
+            GameId = "493b164013d84d0aa648cf0b137e933c", ReleaseMode = "framework_dependent",
+            ReleasePath = output, SaveLocation = "local"
+        };
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        var result = await new GameBuildExporter().BuildAsync(host.Project!, settings, output, token: limit.Token);
+        // Baseline packaging defect: record the dependency independently of
+        // the executable smoke test. Never remove files to make R16 pass.
+        var editorFiles = Directory.GetFiles(result.Directory, "*AvalonEdit*.dll", SearchOption.AllDirectories)
+            .Select(f => new { name = Path.GetFileName(f), bytes = new FileInfo(f).Length }).ToArray();
+        var info = new ProcessStartInfo(result.Executable)
+        {
+            WorkingDirectory = Path.GetDirectoryName(result.Executable)!, UseShellExecute = false,
+            RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
+        };
+        info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
+        info.ArgumentList.Add("--verify-player");
+        using var process = Process.Start(info)!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        try { await process.WaitForExitAsync(limit.Token); }
+        finally
+        {
+            if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
+        }
+        Assert.True(process.ExitCode == 0, await stderr);
+        using var json = JsonDocument.Parse(await stdout);
+        string? text = json.RootElement.GetProperty("Story").GetProperty("Text").GetString();
+        Assert.Equal("{b}Первый{/b}\nВторой", text);
+        Assert.Equal("kne-game:" + settings.GameId, json.RootElement.GetProperty("SaveIdentity").GetString());
+        evidence = new { text, process.ExitCode, settings.ReleaseMode, editorFiles };
+    }
+
+    private static async Task MoveBack(string name)
+    {
+        string root = PathIn(name);
+        string file = Path.GetFullPath(name == "B" ? "game/scenes/chapter.knegraph" : "game/bg.png", root);
+        string target = Path.Combine(root,"game","moved" + Path.GetExtension(file));
+        var project = await ProjectLoader.LoadProjectAsync(root);
+        var files = new ProjectFiles(project);
+        var source = project.Files.Single(x => x.FilePath == file);
+        var bytes = File.ReadAllBytes(file);
+        Assert.Throws<IOException>(() => files.Move(source, Path.Combine(root, "project.json")));
+        files.Move(source, target);
+        Assert.False(File.Exists(file));
+        project = await ProjectLoader.LoadProjectAsync(root);
+        new ProjectFiles(project).Move(project.Files.Single(x => x.FilePath == target), file);
+        Assert.Equal(bytes, File.ReadAllBytes(file));
+    }
+}

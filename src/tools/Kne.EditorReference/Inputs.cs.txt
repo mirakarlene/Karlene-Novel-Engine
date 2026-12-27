@@ -14,10 +14,10 @@ using static KNE.Tests.WorkspaceTabsTests;
 
 namespace KNE.Tests.Phase9;
 
-public sealed class EditorInputs
+public sealed partial class EditorInputs
 {
     private static readonly string Root = Environment.GetEnvironmentVariable("KNE_EDITOR_INPUTS")!;
-    private static string PathIn(string relative) => Path.Combine(Root, relative);
+    private static string PathIn(string relative) => Path.GetFullPath(relative, Root);
     private static string[] Manifest() => Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories)
         .Select(p => $"{Path.GetRelativePath(Root, p).Replace('\\', '/')}\t{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)))}")
         .Order(StringComparer.Ordinal).ToArray();

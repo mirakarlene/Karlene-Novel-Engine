@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+#requires -Version 7.2
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][string]$Output)
+$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+$copy=(New-Item -ItemType Directory -Path $Output).FullName
+# Copy only the small offline files. Do not copy binaries, logs or documents.
+foreach($item in 'environment.json','companion.txt'){
+    Copy-Item -LiteralPath "$Path/$item" -Destination $copy
+}
+foreach($folder in '1500/record','1500/replay','1100/record','1100/replay','drop','previous'){
+    $dest=(New-Item -ItemType Directory "$copy/$folder").FullName
+    foreach($item in 'before.tsv','after.tsv','events.jsonl','closed.txt','host.json','first-error.json'){
+        if(Test-Path -LiteralPath "$Path/$folder/$item"){
+            Copy-Item -LiteralPath "$Path/$folder/$item" -Destination $dest
+        }
+    }
+}
+
+function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message){
+    $target="$copy/$file"
+    $original=[IO.File]::ReadAllBytes($target)
+    try{
+        & $change $target
+        try{
+            & "$PSScriptRoot/Review.ps1" -Path $copy -WarningAction SilentlyContinue | Out-Null
+        }catch{
+            if(!$_.Exception.Message.Contains($message)){throw}
+            "Rejected · $message"
+            return
+        }
+        throw "Accepted damaged $file"
+    }finally{
+        [IO.File]::WriteAllBytes($target,$original)
+    }
+}
+
+& "$PSScriptRoot/Review.ps1" -Path $copy
+$file='1500/replay/events.jsonl'
+Assert-Rejection $file {param($p) (Get-Content $p | Select-Object -Skip 1) | Set-Content $p} 'Unexpected event count'
+Assert-Rejection $file {
+    param($p)
+    $events=Get-Content $p
+    $row=$events[6]|ConvertFrom-Json
+    $row.EndUs=0
+    $events[6]=$row|ConvertTo-Json -Compress -Depth 30
+    $events|Set-Content $p
+} 'Malformed step 7'
+Assert-Rejection $file {
+    param($p)
+    $events=Get-Content $p
+    $row=$events[6]|ConvertFrom-Json
+    $row.State.tabs[0].answers[0].Target='line101'
+    $events[6]=$row|ConvertTo-Json -Compress -Depth 30
+    $events|Set-Content $p
+} 'Divergence at 1500 step 7'
+Assert-Rejection 'previous/first-error.json' {
+    param($p)
+    (Get-Content $p -Raw).Replace('late-event','timeout')|Set-Content $p
+} 'Fault not detected'
+Assert-Rejection 'drop/after.tsv' {param($p) Add-Content $p 'unexpected'} 'Unexpected file change'
+Assert-Rejection 'companion.txt' {param($p) (Get-Content $p | Select-Object -Skip 1) | Set-Content $p} 'Incomplete companion tests'

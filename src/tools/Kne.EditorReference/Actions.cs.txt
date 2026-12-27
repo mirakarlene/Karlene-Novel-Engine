@@ -1,0 +1,261 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+public sealed partial class EditorInputs
+{
+    private GraphPort Port(int index) => Children(Find<Canvas>(Active, "GraphCanvas"))
+        .OfType<GraphPort>().Single(p => p.NodeId == Choice.Id && p.OutputIndex == index);
+    private ScriptNode Choice => Active.Document!.Graph!.Nodes.Single(n => n.Id == (project == "D" ? "answer" : "choice"));
+    private const string Marker = " -- контроль";
+
+    private async Task ExecuteStep(Step a)
+    {
+        switch (a.Command)
+        {
+            case "project":
+                project = a.Target;
+                await Invoke(host, "OpenProjectAsync", PathIn(project), false);
+                Assert.Equal(project, Relative(host.Project!.Path));
+                break;
+            case "open":
+            case "reopen":
+                var file = PathIn(project + "/" + a.Target);
+                await Invoke(host, "OpenScriptAsync", file);
+                Assert.Equal(file, Active.Document!.FilePath);
+                Active.ConfirmSave = _ => MessageBoxResult.No;
+                if (a.Command == "reopen") Assert.Equal(2, Tabs.Items.Count);
+                else Assert.Equal(a.Ready == "graph", Active.Document.IsVisual);
+                break;
+            case "append":
+                Code.CaretIndex = Code.Text.Length;
+                Code.SelectedText = Marker;
+                Assert.True(Active.Document!.IsDirty);
+                break;
+            case "select":
+            case "verify-answer":
+            case "edit-line":
+            case "verify-line":
+                Active.SelectGraphBlocks([a.Target]);
+                Assert.Contains(a.Target, Active.SelectedBlockIds);
+                if (a.Command == "verify-answer") Assert.Equal(a.Ready, Field(Active, 0).Text);
+                if (a.Target == "line")
+                {
+                    if (a.Command == "edit-line") Find<TextBox>(Active, "SceneTextInput").Text = "Глава 9";
+                    Assert.Equal("Глава 9", Active.Document!.Graph!.Nodes.Single(n => n.Id == "line").Text);
+                    Assert.Equal(a.Command == "edit-line", Active.Document.IsDirty);
+                }
+                break;
+            case "rename":
+                int index = int.Parse(a.Target);
+                var field = Field(Active, index);
+                FocusManager.SetFocusedElement(host, field);
+                field.Text = "К морю";
+                var peer = UIElementAutomationPeer.CreatePeerForElement(field)!;
+                Assert.Equal(a.Ready, Choice.Options[index].Text);
+                Assert.Equal(a.Ready, Port(index).Content);
+                Assert.Equal($"Вариант {index+1}", peer.GetName());
+                evidence = new { port = Port(index).Content, name = peer.GetName(), role = peer.GetAutomationControlType().ToString() };
+                break;
+            case "undo":
+            case "redo":
+                Press(Active, a.Command == "undo" ? "UndoButton" : "RedoButton");
+                Assert.Equal(a.Ready, Field(Active, 0).Text);
+                Assert.Equal(a.Ready, Port(0).Content);
+                if (project == "Workshop" && a.Command == "undo") Assert.Equal("dialogue", Choice.Options[0].Target);
+                break;
+            case "cancel-close":
+                var current = Active;
+                current.ConfirmSave = _ => MessageBoxResult.Cancel;
+                await Invoke(host, "CloseEditorTabAsync", current);
+                Assert.Same(current, Active);
+                Assert.Equal(2, Tabs.Items.Count);
+                Assert.All(Tabs.Items.Cast<TabItem>(), t => Assert.True(((ScriptEditor)t.Tag).Document!.IsDirty));
+                break;
+            case "preview":
+            case "play":
+                await OpenPreview(a.Command == "play");
+                break;
+            case "choose":
+                var window = preview!;
+                var button = (Button)window.SceneSurface.ChoicePanel.Children[int.Parse(a.Target)-1];
+                var center = new Point(button.ActualWidth/2, button.ActualHeight/2);
+                Assert.True(center.X > 0 && center.Y > 0);
+                var point = button.TranslatePoint(center, window);
+                var stage = button.TranslatePoint(center, window.SceneSurface.PreviewStage);
+                var hit = window.InputHitTest(point) as DependencyObject;
+                Assert.True(hit == button || hit != null && button.IsAncestorOf(hit));
+                evidence = new { windowX = Math.Round(point.X,2), windowY = Math.Round(point.Y,2),
+                    sceneX = Math.Round(stage.X,2), sceneY = Math.Round(stage.Y,2) };
+                Click(button);
+                await Until(() => Line101(window));
+                break;
+            case "backtrack":
+                Click((Button)scene!.SceneSurface.ChoicePanel.Children[1]);
+                await Until(() => Line101(scene));
+                Click(scene.BackFrameButton);
+                await Until(() => HasChoice(scene));
+                break;
+            case "independent":
+                Tabs.SelectedIndex = 1;
+                Assert.True(Line101(preview!) && HasChoice(scene!));
+                Tabs.SelectedIndex = 0;
+                break;
+            case "close-previews":
+                await ClosePreviews();
+                break;
+            case "resize":
+                var surface = scene!.SceneSurface;
+                var snapshot = surface.Presentation!.Snapshot;
+                scene.Width = 800;
+                scene.Height = 600;
+                scene.UpdateLayout();
+                await Until(() => surface.Presentation?.Area.Width == surface.ViewportContent.ActualWidth);
+                Assert.Same(snapshot, surface.Presentation.Snapshot);
+                Assert.True(surface.ViewportContent.ActualWidth > 0);
+                evidence = new { surface.ViewportContent.ActualWidth, surface.ViewportContent.ActualHeight };
+                break;
+            case "switch-before-window":
+            case "switch-before-frame":
+                await InvalidateOpening(a.Command == "switch-before-frame");
+                break;
+            case "save":
+                Assert.All(Tabs.Items.Cast<TabItem>(), t => Assert.True(((ScriptEditor)t.Tag).Document!.IsDirty));
+                await Invoke(host, "SaveAllEditorsAsync");
+                var saved = new List<string>();
+                foreach (TabItem tab in Tabs.Items)
+                {
+                    var doc = ((ScriptEditor)tab.Tag).Document!;
+                    Assert.False(doc.IsDirty);
+                    var bytes = File.ReadAllBytes(doc.FilePath);
+                    Assert.Equal(Encoding.UTF8.GetBytes(doc.Graph?.Serialize() ?? doc.Code), bytes);
+                    saved.Add(Digest(Encoding.UTF8.GetString(bytes)));
+                }
+                evidence = saved;
+                break;
+            case "close":
+                await CloseTabs();
+                break;
+            case "verify-code":
+                Assert.EndsWith(Marker, Code.Text);
+                Assert.False(Active.Document!.IsDirty);
+                break;
+            case "move":
+                Assert.True(Active.ConnectGraphPorts("choice", 2, "choice", 0));
+                Assert.Equal("dialogue", Choice.Options[0].Target);
+                Assert.Equal("К морю", Port(0).Content);
+                break;
+            case "disconnect":
+                Port(0).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Right)
+                    { RoutedEvent = UIElement.MouseRightButtonUpEvent });
+                Assert.Equal(2, Choice.Options.Count);
+                Assert.Null(Choice.Options[0].Target);
+                Assert.Equal("Да", Field(Active, 0).Text);
+                break;
+            case "connect":
+                Assert.True(Active.ConnectGraphPorts("choice", 0, "dialogue", null));
+                Assert.Equal("dialogue", Choice.Options[0].Target);
+                break;
+            case "detach":
+            case "reattach":
+                var view = Find<FrameworkElement>(Active, "BlockPropertiesView");
+                if (a.Command == "detach") Press(Active, "DetachBlockPropertiesButton");
+                else Active.CloseDetachedProperties();
+                var owner = Window.GetWindow(view);
+                Assert.NotNull(owner);
+                Assert.Equal(a.Command == "reattach", ReferenceEquals(host,owner));
+                evidence = new { owner = owner.GetType().Name, field = Field(Active, 0).Text };
+                break;
+            default:
+                await AdditionalStep(a);
+                break;
+        }
+    }
+
+    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    private static bool Line101(SceneTestingWindow window) =>
+        window.SceneSurface.Presentation?.Snapshot.Story.Identity?.BlockId == "line101" &&
+        window.SceneSurface.DialogueText.Text == "Строка 101" && window.SceneSurface.IsHitTestVisible;
+    private static bool HasChoice(SceneTestingWindow window) =>
+        window.SceneSurface.Presentation?.Answers.Length == 2 && window.SceneSurface.IsHitTestVisible;
+
+    private static async Task Until(Func<bool> ready)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!ready())
+        {
+            if (limit.IsCancellationRequested) throw new TimeoutException();
+            await Task.Delay(10);
+        }
+    }
+
+    private async Task OpenPreview(bool play)
+    {
+        var launcher = new EditorPreviewLauncher(Tabs, w =>
+        {
+            if (play) scene = (SceneTestingWindow)w;
+            else preview = (SceneTestingWindow)w;
+            Position(w);
+            w.Show();
+        });
+        await launcher.OpenAsync(host.Project!, Active, play, "kne", () => true, default);
+        var target = (play ? scene : preview)!;
+        if (project == "D")
+        {
+            await Until(() => HasChoice(target));
+            Assert.Equal("К морю", target.SceneSurface.Presentation!.Answers[0].Option.Text);
+            Assert.DoesNotContain("К морю", File.ReadAllText(Active.Document!.FilePath));
+        }
+        else
+            await Until(() => target.SceneSurface.Presentation?.Snapshot.Story.Text.Contains("Первый") == true);
+    }
+
+    private async Task ClosePreviews()
+    {
+        foreach (var w in new[] { preview, scene }.OfType<SceneTestingWindow>())
+        {
+            await w.CloseForProjectDeletionAsync();
+            Assert.Null(w.SceneSurface.Presentation);
+        }
+        preview = scene = null;
+    }
+
+    private async Task InvalidateOpening(bool afterShow)
+    {
+        SceneTestingWindow? waiting = null;
+        void Switch() { Tabs.SelectedIndex = 1; Tabs.SelectedIndex = 0; }
+        var launcher = new EditorPreviewLauncher(Tabs, w =>
+        {
+            waiting = (SceneTestingWindow)w;
+            Position(w);
+            w.Show();
+            Switch();
+        });
+        try
+        {
+            var pending = launcher.OpenAsync(host.Project!, Active, false, "kne", () => true, default);
+            if (!afterShow) Switch();
+            await pending;
+            Assert.Equal(afterShow, waiting != null);
+            if (waiting != null) Assert.False(waiting.IsVisible);
+        }
+        finally { if (waiting != null) await waiting.CloseForProjectDeletionAsync(); }
+    }
+}

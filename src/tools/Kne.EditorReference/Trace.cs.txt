@@ -1,0 +1,292 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Xunit;
+using static KNE.Tests.WorkspaceTabsTests;
+
+namespace KNE.Tests.Phase9;
+
+// Test-only command recorder. A replay may supply observations, never arbitrary
+// selectors, paths or executable instructions outside the reviewed scenario.
+public sealed partial class EditorInputs
+{
+    private sealed record Step(string Route, string Target, string Command, string Ready);
+    private sealed record Entry(int Index, long StartUs, long EndUs, Step Action, string Source,
+        string Result, JsonElement State);
+    private readonly Dictionary<ScriptDocument, int> identities = [];
+    private readonly Dictionary<int, (string Hash, int Revision)> versions = [];
+    private MainWindow host = null!;
+    private TabControl Tabs => Find<TabControl>(host, "DocumentTabs");
+    private ScriptEditor Active => (ScriptEditor)((TabItem)Tabs.SelectedItem).Tag;
+    private KrlCodeEditor Code => Find<KrlCodeEditor>(Active, "CodeEditor");
+    private string project = "";
+    private SceneTestingWindow? preview, scene;
+    private object? evidence;
+    private static string Digest(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    private static string Relative(string file) => Path.GetRelativePath(Root, file).Replace('\\', '/');
+    private static string Out(string file) => PathIn("../" + file);
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private static string Env(string key) => Environment.GetEnvironmentVariable("KNE_EDITOR_" + key) ?? "";
+
+    [Fact]
+    public async Task Trace()
+    {
+        // The entire route can exceed the 30 s limit of the single-action
+        // workspace helper. Keep a separate deadline for each operation.
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.BeginInvoke(async () =>
+            {
+                try { await RunTrace(); done.TrySetResult(); }
+                catch (Exception error) { done.TrySetException(error); }
+                finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
+            });
+            Dispatcher.Run();
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        await done.Task.WaitAsync(TimeSpan.FromMinutes(9));
+    }
+
+    private async Task RunTrace()
+    {
+        Assert.True(Path.IsPathFullyQualified(Root));
+        var plan = File.ReadLines(Env("PLAN")).Skip(1).Select(line =>
+        {
+            var c = line.Split('\t');
+            Assert.Equal(4, c.Length);
+            return new Step(c[0], c[1], c[2], c[3]);
+        }).ToArray();
+        var expected = Env("TRACE") == "" ? null : File.ReadLines(Env("TRACE"))
+            .Select(line => JsonSerializer.Deserialize<Entry>(line)!).ToArray();
+        if (expected != null)
+        {
+            Assert.Equal(plan.Length, expected.Length);
+            long previous = 0;
+            for (int i = 0; i < plan.Length; i++)
+            {
+                var item = expected[i];
+                Assert.Equal(i + 1, item.Index);
+                Assert.Equal(plan[i], item.Action);
+                Assert.True(item.StartUs >= previous && item.EndUs >= item.StartUs);
+                Assert.Equal("ok", item.Result);
+                previous = item.EndUs;
+            }
+        }
+
+        // Do not run normal startup: it would read the user's recent projects.
+        var store = new UserSettingsStore(PathIn("profile/settings.json"));
+        var profile = await store.LoadAsync();
+        PrepareHost(store, profile);
+        var clock = Stopwatch.StartNew();
+        long Now() => clock.Elapsed.Ticks / 10;
+        using var output = new StreamWriter(Out("events.jsonl"), false) { AutoFlush = true };
+        try
+        {
+            host.Show();
+            File.WriteAllText(Out("host.json"), JsonSerializer.Serialize(new
+            {
+                host.Width, host.Height, dpi = VisualTreeHelper.GetDpi(host).PixelsPerInchX,
+                theme = profile.Theme, language = System.Globalization.CultureInfo.CurrentUICulture.Name,
+                runtime = Environment.Version.ToString(), mode = "offscreen", input = "commands"
+            }));
+            for (int i = 0; i < plan.Length; i++)
+            {
+                var action = expected?[i].Action ?? plan[i];
+                var start = Now();
+                evidence = null;
+                string source = action.Command switch
+                {
+                    "disconnect" => "WPF.MouseRightButtonUp",
+                    "choose" or "undo" or "redo" or "detach" => "WPF.Click",
+                    "rename" or "append" or "edit-line" or "unicode" => "WPF.Text",
+                    _ => "command"
+                };
+                JsonElement actual = JsonSerializer.SerializeToElement<object?>(null);
+                try
+                {
+                    // Dispatch once. Completion, dispatcher quiescence and state
+                    // are independent checks. Timestamps never drive a retry.
+                    await Until(WorkspaceReady);
+                    await ExecuteStep(action).WaitAsync(TimeSpan.FromSeconds(action.Command == "export" ? 255 : 60));
+                    await ConfirmLayout(i+1, action);
+                    await Until(WorkspaceReady);
+                    actual = Snapshot();
+                    if (action.Command is "rename" or "preview" or "choose" or "detach" or "resize")
+                        Capture(i+1, action);
+                    if (expected != null && (expected[i].Source != source ||
+                        !JsonElement.DeepEquals(expected[i].State, actual)))
+                        throw new InvalidDataException("state-diverged");
+                    output.WriteLine(JsonSerializer.Serialize(new Entry(i+1, start, Now(), action, source, "ok", actual)));
+                }
+                catch (Exception ex)
+                {
+                    if (actual.ValueKind == JsonValueKind.Null)
+                    {
+                        try { actual = Snapshot(); }
+                        catch (Exception) { /* Preserve the original failure even for a missing control. */ }
+                    }
+                    string reason = ex.Message == "missing-layout" ? "missing-layout" :
+                        ex is TimeoutException ? "timeout" :
+                        ex.Message == "late-event" ? "late-event" :
+                        ex.Message == "state-diverged" ? "state-diverged" : ex.GetType().Name;
+                    output.WriteLine(JsonSerializer.Serialize(new Entry(i+1, start, Now(), action, source, reason, actual)));
+                    File.WriteAllText(Out("first-error.json"), JsonSerializer.Serialize(new
+                        { index = i+1, action, reason, expected = expected?[i].State, actual }));
+                    throw;
+                }
+            }
+        }
+        finally
+        {
+            await ClosePreviews();
+            await CloseHost();
+            File.WriteAllText(Out("closed.txt"), "closed");
+        }
+    }
+
+    private void PrepareHost(UserSettingsStore store, object profile)
+    {
+        host = new MainWindow { Width = int.Parse(Env("WIDTH")) };
+        host.Height = host.Width == 1500 ? 950 : 700;
+        Position(host);
+        host.Loaded -= typeof(MainWindow).GetMethod("Window_Loaded", Private)!.CreateDelegate<RoutedEventHandler>(host);
+        typeof(MainWindow).GetField("settingsStore", Private)!.SetValue(host, store);
+        typeof(MainWindow).GetField("settings", Private)!.SetValue(host, profile);
+    }
+
+    private async Task CloseHost()
+    {
+        await CloseTabs();
+        await Until(WorkspaceReady);
+        host.Close();
+        await Until(() => !host.IsVisible);
+    }
+
+    // Capture client contents only. Screen coordinates may point outside
+    // this process. PNGs are local evidence and never an input to a command.
+    private void Capture(int index, Step action)
+    {
+        Window owner = action.Command switch
+        {
+            "choose" or "preview" => preview!,
+            "resize" => scene!,
+            "detach" => Window.GetWindow(Find<FrameworkElement>(Active,"BlockPropertiesView")),
+            _ => host
+        };
+        // The detached inspector has a 14 DIP content margin. Its own
+        // ActualWidth excludes it, but Render includes the visual offset.
+        // Capture the presenter to retain both edges, including that margin.
+        owner.UpdateLayout();
+        var client = (FrameworkElement)VisualTreeHelper.GetParent((FrameworkElement)owner.Content);
+        var dpi = VisualTreeHelper.GetDpi(client);
+        var image = new RenderTargetBitmap((int)Math.Ceiling(client.ActualWidth*dpi.DpiScaleX),
+            (int)Math.Ceiling(client.ActualHeight*dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        image.Render(client);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var file = File.Create(Out($"{index:D3}-{action.Command}.png"));
+        encoder.Save(file);
+    }
+
+    // The file watcher temporarily disables every child of ProjectPanel
+    // during refresh. Observing IsEnabled mid-refresh loses undo availability.
+    private bool WorkspaceReady() => Find<FrameworkElement>(host, "ProjectPanel").IsEnabled &&
+        !(bool)typeof(MainWindow).GetField("busy", Private)!.GetValue(host)!;
+
+    // A reply belongs to exactly one command. Simulate a missing callback
+    // or deliver the previous layout's ticket while a real worker is alive.
+    // An unsolicited reply must never unblock the next editor operation.
+    private async Task ConfirmLayout(int index, Step action)
+    {
+        string injection = action.Command == "preview" ? Env("FAULT") : "";
+        var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await host.Dispatcher.InvokeAsync(() =>
+        {
+            host.UpdateLayout();
+            if (injection != "drop") completion.SetResult(injection == "previous" ? index - 1 : index);
+        }, DispatcherPriority.Loaded);
+        int reply;
+        try { reply = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1)); }
+        catch (TimeoutException) { throw new TimeoutException("missing-layout"); }
+        if (reply != index) throw new InvalidDataException("late-event");
+    }
+
+    private static void Position(Window window)
+    {
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = window.Top = -10000;
+    }
+
+    private async Task CloseTabs()
+    {
+        foreach (var item in Tabs.Items.Cast<TabItem>().ToArray())
+        {
+            var editor = (ScriptEditor)item.Tag;
+            editor.ConfirmSave = _ => MessageBoxResult.No;
+            await Invoke(host, "CloseEditorTabAsync", editor);
+        }
+        Assert.Empty(Tabs.Items);
+    }
+
+    private JsonElement Snapshot()
+    {
+        var tabs = Tabs.Items.Cast<TabItem>().Select(item =>
+        {
+            var editor = (ScriptEditor)item.Tag;
+            var document = editor.Document!;
+            if (!identities.TryGetValue(document, out int id)) identities[document] = id = identities.Count + 1;
+            var hash = Digest(document.Graph?.Serialize() ?? document.Code);
+            var prior = versions.GetValueOrDefault(id);
+            int revision = prior.Revision + (prior.Hash == hash ? 0 : 1);
+            versions[id] = (hash, revision);
+            var pan = Find<TranslateTransform>(editor, "CanvasPan");
+            var code = Find<KrlCodeEditor>(editor, "CodeEditor");
+            var selected = editor.SelectedBlockIds.Order(StringComparer.Ordinal).ToArray();
+            var node = document.Graph?.Nodes.FirstOrDefault(n => selected.Contains(n.Id));
+            var answers = node?.Options.Select(o => new { o.Text, o.Target }).ToArray();
+            int? Depth(string stack) => document.IsVisual
+                ? ((Stack<string>)typeof(ScriptEditor).GetField(stack, Private)!.GetValue(editor)!).Count : null;
+            return new
+            {
+                id, path = Relative(document.FilePath), revision, hash, document.IsDirty, editor.IsSaving,
+                title = ((StackPanel)item.Header).Children.OfType<TextBlock>().Single().Text,
+                selected, answers, zoom = Find<Slider>(editor, "ZoomSlider").Value,
+                x = Math.Round(pan.X, 2), y = Math.Round(pan.Y, 2),
+                code.CaretIndex, code.SelectionLength, undoDepth = Depth("undo"), redoDepth = Depth("redo"),
+                undo = Find<Button>(editor, "UndoButton").IsEnabled, redo = Find<Button>(editor, "RedoButton").IsEnabled
+            };
+        }).ToArray();
+        static object? Surface(SceneTestingWindow? window) => window == null ? null : new
+        {
+            window.IsVisible, frame = window.SceneSurface.Presentation?.Snapshot.Story.Identity?.BlockId,
+            text = window.SceneSurface.Presentation?.Snapshot.Story.Text,
+            answers = window.SceneSurface.Presentation?.Answers.Select(x => x.Option.Text).ToArray()
+        };
+        var focus = FocusManager.GetFocusedElement(host) as FrameworkElement;
+        return JsonSerializer.SerializeToElement(new
+        {
+            project, active = Tabs.SelectedIndex, tabs,
+            focus = focus?.Name, control = focus?.GetType().Name,
+            preview = Surface(preview), scene = Surface(scene), evidence
+        });
+    }
+}
