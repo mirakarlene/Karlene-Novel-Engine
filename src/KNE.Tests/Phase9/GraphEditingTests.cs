@@ -146,6 +146,11 @@ public sealed class GraphEditingTests
         Assert.Equal((-10d, 20d), (node.X, node.Y));
         Assert.Equal((90d, -30d), (graph.Nodes[2].X, graph.Nodes[2].Y));
         Assert.Throws<ArgumentOutOfRangeException>(() => GraphEdits.Move(graph, initial, new(double.NaN, 0)));
+        GraphEdits.Resize(node, new(1, 2), 10, 5000);
+        Assert.Equal(160, node.Width);
+        Assert.Equal(4096, node.Height);
+        Assert.Throws<ArgumentOutOfRangeException>(() => GraphEdits.Resize(node, new(0, double.NaN), 200, 200));
+        Assert.Equal((1d, 2d), (node.X, node.Y));
         Assert.Equal(0, graph.Nodes[0].X);
     }
 }

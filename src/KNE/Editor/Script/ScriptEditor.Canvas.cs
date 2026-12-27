@@ -546,9 +546,10 @@ public partial class ScriptEditor
         Editing.GraphEdits.Resize(node, new(bounds.X, bounds.Y), bounds.Width, bounds.Height);
         if (cards.TryGetValue(id, out var card))
         {
-            card.Width = node.Width; card.Height = node.Height.Value;
+            double height = NodeHeight(node);
+            card.Width = node.Width; card.Height = height;
             Canvas.SetLeft(card, node.X); Canvas.SetTop(card, node.Y);
-            if (card.Child is StackPanel content && content.Children[content.Children.Count - 1] is Grid ports) ports.Height = Math.Max(20, node.Height.Value - 81);
+            if (card.Child is StackPanel content && content.Children[content.Children.Count - 1] is Grid ports) ports.Height = Math.Max(20, height - 81);
         }
         UpdateGraphExtent(); RenderLinks();
         if (before != null) CommitGraphGesture(before);
