@@ -1,0 +1,12 @@
+capture,pixels,different,over2,maxChannelDelta
+SDL-animated-preview.png,787500,24,0,1
+SDL-animated.png,1000469,8359,3,9
+SDL-loop-preview.png,787500,24,0,1
+SDL-loop.png,1000469,4023,0,2
+SDL-negative-preview.png,787500,16,0,1
+SDL-negative.png,1000469,6115,4,9
+SDL-source.png,1000469,420,0,1
+WPF-animated.png,1000469,8332,3,9
+WPF-loop.png,1000469,4021,0,2
+WPF-negative.png,1000469,6089,4,9
+WPF-source.png,1000469,391,0,1
