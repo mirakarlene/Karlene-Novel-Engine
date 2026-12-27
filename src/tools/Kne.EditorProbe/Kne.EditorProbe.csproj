@@ -6,7 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Model/**/*.cs" />
+    <None Include="../../KNE.Tests/Compatibility/Fixtures/D/game/scenes/main.knegraph"
+          Link="references/D.knegraph" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="Model/Kne.EditorProbe.Model.csproj" />
+    <ProjectReference Include="../../KNE.Editor.UI/KNE.Editor.UI.csproj" />
     <ProjectReference Include="../../Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

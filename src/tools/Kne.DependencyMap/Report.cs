@@ -60,6 +60,7 @@ internal sealed partial class Report
                 if (library.Value.GetProperty("type").GetString() == "project" &&
                     (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
                         ("Assets" or "Persistence", "../KNE.Core/KNE.Core.csproj") or
+                        ("Editor.UI", "../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj") or
                         ("Persistence", "../KNE.Projects/KNE.Projects.csproj") or
                         ("Scripting.Lua", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj") or
                         ("Scripting.Lua" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
