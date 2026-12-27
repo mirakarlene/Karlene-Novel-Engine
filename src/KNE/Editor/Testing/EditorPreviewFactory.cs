@@ -57,15 +57,30 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
         if (editor.Document is not { } document || lifetime.IsCancellationRequested) return;
         if (document.Graph is { IsShader: true } graph)
         {
-            var shader = new ShaderPreviewWindow(project, graph, document.FilePath);
-            EditorTheme.Apply(shader, theme);
-            show(shader);
+            var tab=tabs.SelectedItem;
+            var opening=CancellationTokenSource.CreateLinkedTokenSource(lifetime,editor.DocumentLifetime);
+            var shader = new ShaderPreviewWindow(project, graph, document.FilePath,id=>
+            {
+                if (editor.Document!=document || lifetime.IsCancellationRequested) return;
+                if (tab!=null && tabs.Items.Contains(tab)) tabs.SelectedItem=tab;
+                if (isCurrent()) editor.NavigateToBlock(id);
+            },opening.Token);
+            var items=(System.Collections.Specialized.INotifyCollectionChanged)tabs.Items;
+            void Removed(object? sender,System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+            {
+                if (tab!=null && !tabs.Items.Contains(tab)) shader.Close();
+            }
+            items.CollectionChanged+=Removed;
+            shader.Closed+=(_,_)=>{ items.CollectionChanged-=Removed; opening.Dispose(); };
+            try { EditorTheme.Apply(shader, theme); show(shader); }
+            catch { shader.Close(); throw; }
             return;
         }
 
         // Two launch clicks on the same draft are independent. Changing tabs, even
         // away and back, permanently invalidates the captures that were in flight.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        bool preparingLua=false;
         SceneTestingWindow? waiting = null;
         IStandalonePreview? native = null;
         void CancelPending()
@@ -81,13 +96,30 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
         }
         void DocumentChanged(object? sender, EventArgs args)
         {
-            if (!ReferenceEquals(document, editor.Document)) CancelPending();
+            if (preparingLua || !ReferenceEquals(document, editor.Document)) CancelPending();
         }
         tabs.SelectionChanged += TabChanged;
         editor.DocumentStateChanged += DocumentChanged;
         try
         {
-            var selection = await editor.CapturePreviewAsync(sceneTest, request.Token);
+            EditorSelection? selection;
+            try
+            {
+                var preparation=editor.CapturePreviewAsync(sceneTest,request.Token);
+                // Applying fields can notify synchronously. From this point
+                // on a change invalidates both the line map and error target.
+                preparingLua=document.Graph?.IsVisualLua==true;
+                selection=await preparation;
+            }
+            catch (System.IO.InvalidDataException error) when (preparingLua && isCurrent() &&
+                !request.IsCancellationRequested && ReferenceEquals(document,editor.Document))
+            {
+                preparingLua=false;
+                if (error.Data["KNE.VisualLua.NodeId"] is string id) editor.NavigateToBlock(id);
+                editor.EditorStatus.Text=error.Message;
+                return;
+            }
+            finally { preparingLua=false; }
             if (request.IsCancellationRequested || selection == null || !isCurrent() ||
                 !ReferenceEquals(document, editor.Document)) return;
             selection = selection with { FromMain = false };

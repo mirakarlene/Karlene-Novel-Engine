@@ -93,7 +93,14 @@ public static class ShaderCompiler
             try { child = CompileGraph(nested.Read(), node.Path, depth); }
             catch (InvalidDataException e) when (functions != null)
             {
-                throw new InvalidDataException($"{nested.Key} ({node.Id}): {e.Message}", e);
+                throw AtNode(new InvalidDataException($"{nested.Key} ({node.Id}): {e.Message}", e),node.Id);
+            }
+            catch (InvalidDataException e)
+            {
+                // A child file can reuse an ID from its parent. Navigate to
+                // the container in the open document, never to a namesake.
+                AtNode(e,node.Id);
+                throw;
             }
             files.Remove(nested.Key);
             return child;
@@ -297,9 +304,15 @@ public static class ShaderCompiler
         foreach (var node in plugins.Values) if (!visited.Contains(node.Id)) Visit(node);
     }
 
+    private static InvalidDataException AtNode(InvalidDataException error,string id)
+    {
+        error.Data["KNE.Shader.NodeId"]=id;
+        return error;
+    }
+
     [DoesNotReturn]
     private static void Fail(GraphNodeData node, Func<GraphNodeData, string>? title, string message) =>
-        throw new InvalidDataException($"Шейдер, блок «{title?.Invoke(node) ?? node.Kind.ToString()}» ({node.Id}): {message}.");
+        throw AtNode(new InvalidDataException($"Шейдер, блок «{title?.Invoke(node) ?? node.Kind.ToString()}» ({node.Id}): {message}."),node.Id);
 
     // Keep the original Windows shader header and its final LF even in LF-only source archives.
     private static readonly string Header = """

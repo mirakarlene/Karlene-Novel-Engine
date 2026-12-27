@@ -24,6 +24,12 @@ public static class ShaderGraphCompiler
     public static VisualScript Create() => VisualScript.FromGraphDocument(ShaderCompiler.Create());
 
     public static CompiledShaderGraph Compile(VisualScript graph, string root, string? sourcePath = null, IReadOnlyDictionary<string, double[]>? exposed = null)
+        => CompileSnapshot(graph,root,sourcePath,exposed,null);
+
+    // The editor can freeze the transitive sources it actually validated
+    // for the second backend. Do not enumerate or reread project files.
+    internal static CompiledShaderGraph CompileSnapshot(VisualScript graph,string root,string? sourcePath,
+        IReadOnlyDictionary<string,double[]>? exposed,IDictionary<string,string>? sources)
     {
         ArgumentNullException.ThrowIfNull(graph);
         string Key(string file) => Path.GetRelativePath(root, file).Replace('\\', '/');
@@ -38,7 +44,7 @@ public static class ShaderGraphCompiler
         {
             var node = (ScriptNode)container;
             InvalidDataException Error(string reason) =>
-                new($"Шейдер, блок «{node.Title}» ({node.Id}): {reason}.");
+                new($"Шейдер, блок «{node.Title}» ({node.Id}): {reason}.") { Data={["KNE.Shader.NodeId"]=node.Id} };
 
             if (!ScriptPaths.IsShaderPath(node.Path)) throw Error("выберите файл .kneshader");
             string path = PathSafety.ResolveRelative(root, node.Path);
@@ -50,7 +56,10 @@ public static class ShaderGraphCompiler
             return new(relative, () =>
             {
                 if (new FileInfo(path).Length > 2 * 1024 * 1024) throw Error("файл больше 2 МБ");
-                return VisualScript.Parse(File.ReadAllText(path));
+                if (sources!=null && sources.TryGetValue(relative,out var cached)) return VisualScript.Parse(cached);
+                string text=File.ReadAllText(path);
+                if (sources!=null) sources[relative]=text;
+                return VisualScript.Parse(text);
             });
         }
     }

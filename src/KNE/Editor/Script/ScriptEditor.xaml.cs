@@ -120,6 +120,7 @@ public partial class ScriptEditor : UserControl
     private string projectRoot = "";
     private FrameCatalog? frameCatalog;
     private CancellationToken documentLifetime;
+    internal CancellationToken DocumentLifetime => documentLifetime;
     private bool updating;
     private bool saving;
     private bool propertyDraft;
