@@ -120,6 +120,13 @@ public sealed partial class ProjectBuildTests
     private static void AssertCleanSource(ZipArchive zip)
     {
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
+        // The player has no workspace reference. Shipping its consumers alone
+        // is just as broken as including the editor library in the payload.
+        Assert.DoesNotContain(paths, path =>
+            path.StartsWith("src/KNE.Editor.", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("src/KNE/Editor/Workspace/MainWindow", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("src/KNE/Editor/Workspace/EditorWindowFactory", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("src/KNE/Editor/Workspace/EditorPluginBindings.cs", StringComparison.OrdinalIgnoreCase));
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj", "src/KNE.Plugins.Contracts/PluginDescriptor.cs",
