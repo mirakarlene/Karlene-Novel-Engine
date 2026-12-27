@@ -3,11 +3,21 @@
 
 namespace KNE.Editing;
 
+// Layouts have a count limit only. Graph snapshots also have a UTF-16
+// budget. Neither history owns the text editor's native undo stack.
+public sealed class GraphHistory<T>(Func<T, long> bytes) : SnapshotHistory<T>(bytes, 16 * 1024 * 1024);
+public sealed class LayoutHistory() : SnapshotHistory<string>(_ => 0, 0);
+
 /// <summary>One history per draft. The host chooses how to capture its document and selection.</summary>
-public sealed class GraphHistory<T>(Func<T, long> bytes)
+public abstract class SnapshotHistory<T>
 {
-    private readonly Buffer undo = new(bytes);
-    private readonly Buffer redo = new(bytes);
+    private readonly Buffer undo;
+    private readonly Buffer redo;
+    private protected SnapshotHistory(Func<T, long> bytes, long budget)
+    {
+        undo = new(bytes, budget);
+        redo = new(bytes, budget);
+    }
     public IReadOnlyCollection<T> UndoSnapshots => undo.Items;
     public IReadOnlyCollection<T> RedoSnapshots => redo.Items;
 
@@ -33,7 +43,7 @@ public sealed class GraphHistory<T>(Func<T, long> bytes)
 
     // Track UTF-16 payload incrementally instead of rebuilding a stack on
     // every edit. Each direction keeps at least its most recent snapshot.
-    private sealed class Buffer(Func<T, long> size)
+    private sealed class Buffer(Func<T, long> size, long budget)
     {
         public LinkedList<T> Items { get; } = new();
         private long used;
@@ -42,7 +52,7 @@ public sealed class GraphHistory<T>(Func<T, long> bytes)
         {
             used += size(snapshot);
             Items.AddFirst(snapshot);
-            while (Items.Count > 1 && (Items.Count > 100 || used > 16 * 1024 * 1024))
+            while (Items.Count > 1 && (Items.Count > 100 || used > budget))
             {
                 used -= size(Items.Last!.Value);
                 Items.RemoveLast();

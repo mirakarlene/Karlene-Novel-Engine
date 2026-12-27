@@ -10,14 +10,18 @@ using System.Windows.Shapes;
 
 namespace KNE;
 
+public sealed partial class AppearanceDocument
+{
+    internal Editing.LayoutHistory History { get; } = new();
+}
+
 public partial class AppearanceEditor : UserControl
 {
     public AppearanceDocument? Document { get; private set; }
     private ProjectInfo? project;
     private GameScreen? screen;
     private ScreenElement? selected;
-    private readonly Stack<string> undo = new();
-    private readonly Stack<string> redo = new();
+    private AppearanceDocument? saving;
     private bool filling;
     private bool fieldsDirty;
     private Point? dragStart;
@@ -53,26 +57,40 @@ public partial class AppearanceEditor : UserControl
 
     public async Task OpenAsync(ProjectInfo value)
     {
-        project = value; Document = await AppearanceDocument.OpenAsync(value);
-        undo.Clear(); redo.Clear(); Refresh(Document.Layout.Screens.FirstOrDefault()?.Id);
+        var document = await AppearanceDocument.OpenAsync(value);
+        dragStart = null; dragSnapshot = null;
+        project = value; Document = document;
+        Refresh(Document.Layout.Screens.FirstOrDefault()?.Id);
         EditorStatus.Text = "Оформление · изменения применяются при следующем запуске игры";
     }
 
     public async Task<bool> CanLeaveAsync()
     {
+        if (saving != null) return false;
         if (!IsDirty) return true;
         var choice = KneMessageBox.Show(Window.GetWindow(this), "Сохранить изменения оформления?", "Оформление", MessageBoxButton.YesNoCancel);
         if (choice == MessageBoxResult.Cancel) return false;
-        if (choice == MessageBoxResult.Yes) await SaveAsync();
-        return true;
+        if (choice == MessageBoxResult.No) return true;
+        var document = Document;
+        await SaveAsync();
+        return ReferenceEquals(document, Document) && !IsDirty;
     }
 
     public async Task SaveAsync()
     {
-        if (Document == null) return;
-        if (fieldsDirty && !ApplyFields()) throw new InvalidOperationException(EditorStatus.Text);
-        await Document.SaveAsync(); fieldsDirty = false;
-        EditorStatus.Text = "Оформление сохранено в engine/screens.json";
+        if (Document is not { } document) return;
+        if (saving != null) throw new InvalidOperationException("Сохранение ещё не завершено.");
+        saving = document;
+        try
+        {
+            // ApplyFields clears only the fields incorporated into this revision.
+            // A later edit may still be in the controls when the write completes.
+            if (fieldsDirty && !ApplyFields()) throw new InvalidOperationException(EditorStatus.Text);
+            await document.SaveAsync();
+            if (ReferenceEquals(document, Document))
+                EditorStatus.Text = IsDirty ? "Изменения не сохранены" : "Оформление сохранено в engine/screens.json";
+        }
+        finally { saving = null; }
     }
 
     private bool Commit(Action edit)
@@ -84,7 +102,7 @@ public partial class AppearanceEditor : UserControl
             edit(); Document.Layout.Validate();
             EngineSettings.ValidateAppearance(project.Path, Document.Layout.Theme!);
             string after = Document.Layout.Serialize();
-            if (before != after) { undo.Push(before); if (undo.Count > 100) { var recent = undo.Take(100).Reverse().ToArray(); undo.Clear(); foreach (var item in recent) undo.Push(item); } redo.Clear(); }
+            if (before != after) Document.History.Remember(before);
             Refresh(screen?.Id ?? id, selected?.Id); EditorStatus.Text = "Изменения не сохранены";
             return true;
         }
@@ -250,8 +268,14 @@ public partial class AppearanceEditor : UserControl
     });
     private void RaiseLayer_Click(object sender, RoutedEventArgs e) => ChangeLayer(1);
     private void LowerLayer_Click(object sender, RoutedEventArgs e) => ChangeLayer(-1);
-    private void Undo_Click(object sender, RoutedEventArgs e) { if (Document != null && undo.TryPop(out string? value)) { redo.Push(Document.Layout.Serialize()); Document.Restore(value); Refresh(screen?.Id); } }
-    private void Redo_Click(object sender, RoutedEventArgs e) { if (Document != null && redo.TryPop(out string? value)) { undo.Push(Document.Layout.Serialize()); Document.Restore(value); Refresh(screen?.Id); } }
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        if (Document is { } doc && doc.History.Undo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
+    }
+    private void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        if (Document is { } doc && doc.History.Redo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
+    }
     private void PreviewMotion_Click(object sender, RoutedEventArgs e) { if (fieldsDirty && !ApplyFields()) return; Draw(true); }
 
     private void Canvas_Down(object sender, MouseButtonEventArgs e)
@@ -278,7 +302,8 @@ public partial class AppearanceEditor : UserControl
     }
     private void EndDrag()
     {
-        if (dragSnapshot != null && Document?.Layout.Serialize() != dragSnapshot) { undo.Push(dragSnapshot); redo.Clear(); }
+        if (dragSnapshot != null && Document is { } doc && doc.Layout.Serialize() != dragSnapshot)
+            doc.History.Remember(dragSnapshot);
         dragStart = null; dragSnapshot = null;
     }
     private void Canvas_Up(object sender, MouseButtonEventArgs e) { EndDrag(); DesignCanvas.ReleaseMouseCapture(); }

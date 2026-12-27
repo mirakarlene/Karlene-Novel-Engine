@@ -24,8 +24,8 @@
        Removing only its project reference still compiles the WPF partials. -->
   <ItemGroup Condition="'$(KnePlayerBuild)' == 'true'">
     <Compile Remove="Editor/Workspace/MainWindow*.cs;Editor/Workspace/EditorWindowFactory*.cs;Editor/Workspace/EditorPluginBindings.cs" />
-    <Compile Remove="Editor/Script/ScriptEditor*.cs" />
-    <Page Remove="Editor/Workspace/MainWindow.xaml;Editor/Script/ScriptEditor.xaml" />
+    <Compile Remove="Editor/Script/ScriptEditor*.cs;Editor/Appearance/AppearanceEditor.xaml.cs" />
+    <Page Remove="Editor/Workspace/MainWindow.xaml;Editor/Script/ScriptEditor.xaml;Editor/Appearance/AppearanceEditor.xaml" />
   </ItemGroup>
   <!-- Player identity belongs to this project only. The source probe sees
        the same conditions as publish before per-game properties exist. -->

@@ -312,7 +312,9 @@ public partial class ScriptEditor : UserControl
         pendingConnection = null;
         CanvasPan.X = CanvasPan.Y = 0;
         updating = true;
-        CodeEditor.Text = document.IsVisual ? "" : document.Code;
+        // A tab can reuse the same XAML control after close or conversion.
+        // AvalonEdit stores undo in TextDocument, never share it across drafts.
+        CodeEditor.Document = new ICSharpCode.AvalonEdit.Document.TextDocument(document.IsVisual ? "" : document.Code);
         CodeEditor.IsReadOnly = document.IsVisual;
         bool luaFile = ScriptDocument.IsLuaPath(document.FilePath);
         ApplyLuaModeAppearance(true);
@@ -368,7 +370,7 @@ public partial class ScriptEditor : UserControl
         propertyDraft = false;
         editingPropertyText = null;
         invalidPropertyText = null;
-        CodeEditor.Clear();
+        CodeEditor.Document = new ICSharpCode.AvalonEdit.Document.TextDocument();
         GraphCanvas.Children.Clear();
         UpdateChoiceRows(null);
         cards.Clear();
@@ -402,39 +404,51 @@ public partial class ScriptEditor : UserControl
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.No) return true;
+        var document = Document;
         await SaveAsync();
-        return true;
+        return ReferenceEquals(document, Document) && !HasUnsavedChanges;
     }
 
     /// <summary>Applies property edits and persists the current scene.</summary>
     /// <returns>A task that completes after saving, or faults on a conflict.</returns>
     public async Task SaveAsync()
     {
-        if (Document == null) return;
+        if (Document is not { } document) return;
         if (saving) throw new InvalidOperationException("Сохранение ещё не завершено.");
+        var lifetime = documentLifetime;
+        var root = projectRoot;
+        bool IsCurrent() => ReferenceEquals(document, Document) && !lifetime.IsCancellationRequested;
         bool changed = HasUnsavedChanges;
         saving = true;
         IsEnabled = false;
         try
         {
             ApplyProperties();
-            await Document.SaveAsync();
-            EngineDiagnostics.Trace("Сценарий сохранён", Document.FilePath);
+            await document.SaveAsync(lifetime);
+            if (!IsCurrent()) return;
+            EngineDiagnostics.Trace("Сценарий сохранён", document.FilePath);
             UpdateTitle();
-            EditorStatus.Text = "Сценарий сохранён.";
+            EditorStatus.Text = HasUnsavedChanges ? "Изменения не сохранены" : "Сценарий сохранён.";
             try
             {
-                frameCatalog = await FrameCatalog.SynchronizeAsync(await ProjectLoader.LoadProjectAsync(projectRoot));
-                RenderGraph(); UpdateProperties();
+                var catalog = await FrameCatalog.SynchronizeAsync(await ProjectLoader.LoadProjectAsync(root, lifetime));
+                if (!IsCurrent()) return;
+                frameCatalog = catalog;
+                // A detached inspector may already hold a newer, unapplied value.
+                if (!HasUnsavedChanges) { RenderGraph(); UpdateProperties(); }
             }
-            catch (Exception error) { EditorStatus.Text += " ID будут обновлены после исправления проекта: " + error.Message; }
+            catch (Exception error)
+            {
+                if (!IsCurrent()) return;
+                EditorStatus.Text += " ID будут обновлены после исправления проекта: " + error.Message;
+            }
         }
         finally
         {
             saving = false;
             IsEnabled = true;
         }
-        Saved?.Invoke(this, changed);
+        if (IsCurrent()) Saved?.Invoke(this, changed);
     }
     internal bool IsSaving => saving;
     internal event Action<ScriptEditor, bool>? Saved;
