@@ -167,9 +167,8 @@ internal sealed class Inspector(UiRoot root, bool mvvm) : IDisposable
     {
         if (binding==null || root.LastPresented?.Hit(x,y) is not { } hit) return;
         var rows = binding.State.Rows;
-        if (rows.Length<=2) return;
         var target = rows.FirstOrDefault(r=>"port-"+r.Key==hit.Key);
-        if (target!=null) binding.Dispatch(new Change.Remove(target.Key));
+        if (target!=null) binding.Dispatch(new Change.Disconnect(target.Key));
     }
 
     internal void Key(UiKey key,bool ctrl=false)

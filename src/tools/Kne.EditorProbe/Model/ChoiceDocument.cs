@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
+using KNE.Editing;
 
 namespace Kne.EditorProbe;
 
@@ -13,17 +14,18 @@ internal abstract record Change
     internal sealed record Rename(int Key, string Text) : Change;
     internal sealed record Move(int Key, int Onto) : Change;
     internal sealed record Remove(int Key) : Change;
+    internal sealed record Disconnect(int Key) : Change;
     internal sealed record Undo : Change;
 }
 
 internal sealed class ChoiceDocument
 {
-    private sealed record Entry(int Key, GraphOption Option, string Caption, int Input);
-    private sealed record Snapshot(Entry[] Entries, ChoiceSettings? Timer, int Selection);
-    private readonly Stack<Snapshot> history = new();
-    private readonly Dictionary<GraphOption,int> keys = new();
-    internal GraphDocument Graph { get; }
-    internal GraphNode Choice { get; }
+    // Keys and selection are transient. Only the graph uses the project codec.
+    private sealed record Snapshot(string Json, int[] Keys, int Selection);
+    private readonly GraphHistory<Snapshot> history = new(s => s.Json.Length * 2L);
+    private readonly Dictionary<GraphOption, int> keys = new();
+    internal GraphDocument Graph { get; private set; }
+    internal GraphNode Choice { get; private set; }
     internal int Selection { get; private set; }
     internal int Revision { get; private set; }
     internal event Action? Changed;
@@ -32,78 +34,59 @@ internal sealed class ChoiceDocument
     internal ChoiceDocument(GraphDocument graph)
     {
         Graph = graph;
-        Choice = graph.Nodes.Single(n=>n.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice);
-        foreach (var option in Choice.Options) keys.Add(option,keys.Count+1);
+        Choice = graph.Nodes.Single(n => n.Kind is ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice);
+        foreach (var option in Choice.Options) keys.Add(option, keys.Count + 1);
         Selection = keys[Choice.Options[0]];
     }
 
     internal Answer[] Read() => Choice.Options.Select((o,i) =>
         new Answer(keys[o],o.Text,o.Target,Choice.TargetInput(i))).ToArray();
 
+    private Snapshot Capture(int selected) => new(Graph.Serialize(), Choice.Options.Select(o => keys[o]).ToArray(), selected);
+
+    private void Restore(Snapshot snapshot)
+    {
+        var restored = GraphDocument.Parse(snapshot.Json);
+        Choice = restored.Nodes.Single(n => n.Id == Choice.Id);
+        Graph = restored;
+        keys.Clear();
+        for (int i = 0; i < snapshot.Keys.Length; ++i) keys.Add(Choice.Options[i], snapshot.Keys[i]);
+        Selection = snapshot.Selection;
+    }
+
     internal bool Apply(Change change)
     {
         if (change is Change.Undo)
         {
-            if (!history.TryPop(out var previous)) return false;
-            Restore(previous);
+            if (!history.Undo(() => Capture(Selection), Restore)) return false;
         }
         else
         {
-            var entries = Choice.Options.Select((o,i) => new Entry(keys[o],o,o.Text,Choice.TargetInput(i))).ToList();
-            int Find(int key) => entries.FindIndex(e=>e.Key==key);
             int key = change switch
             {
                 Change.Move m => m.Key, Change.Rename r => r.Key, Change.Remove d => d.Key,
+                Change.Disconnect d => d.Key, _ => throw new ArgumentOutOfRangeException(nameof(change))
+            };
+            var answers = Choice.Options;
+            int Find(int id) => answers.FindIndex(o => keys[o] == id);
+            int from = Find(key);
+            if (from < 0) return false;
+            var option = answers[from];
+            void Remember() => history.Remember(Capture(key));
+            var edit = change switch
+            {
+                Change.Rename rename => new ChoiceEdit(ChoiceEdits.Rename(option, rename.Text, Remember)),
+                Change.Move move => ChoiceEdits.Reorder(Choice, answers, from, Find(move.Onto), Remember),
+                Change.Disconnect => ChoiceEdits.Disconnect(Choice, answers, from, Remember),
+                Change.Remove => ChoiceEdits.Reorder(Choice, answers, from, null, Remember),
                 _ => throw new ArgumentOutOfRangeException(nameof(change))
             };
-            int from = Find(key);
-            if (from<0) return false;
-            var before = new Snapshot(entries.ToArray(),Choice.ChoiceSettings,key);
-            var timer = before.Timer;
-            int selected = key;
-            if (change is Change.Rename rename)
-            {
-                if (entries[from].Caption==rename.Text) return false;
-                entries[from] = entries[from] with { Caption=rename.Text };
-            }
-            else
-            {
-                int to = change is Change.Move move ? Find(move.Onto) : -1;
-                if (change is Change.Move && (to<0 || to==from) ||
-                    change is Change.Remove && entries.Count<=2) return false;
-                // Mirror ScriptEditor.EditChoiceOrder. Carry the target input
-                // with its option, and only then rebuild the one-based timeout.
-                var moving = entries[from];
-                var timeout = entries.ElementAtOrDefault((timer?.DefaultOption ?? 1)-1);
-                entries.RemoveAt(from);
-                int fallback = Math.Min(from,entries.Count-1);
-                if (to>=0) entries.Insert(to,moving);
-                else selected = entries[fallback].Key;
-                if (Choice.Kind==ScriptNodeKind.TimedChoice)
-                {
-                    int next = timeout==null ? -1 : Find(timeout.Key);
-                    timer = (timer ?? new()) with { DefaultOption=1+(next<0 ? fallback : next) };
-                }
-            }
-            history.Push(before);
-            Restore(new(entries.ToArray(),timer,selected));
+            if (!edit.Changed) return false;
+            if (edit.Removed) keys.Remove(option);
+            Selection = edit.Removed ? keys[answers[Math.Min(from, answers.Count - 1)]] : key;
         }
         Revision++;
         Changed?.Invoke();
         return true;
-    }
-
-    private void Restore(Snapshot snapshot)
-    {
-        Choice.Options.Clear();
-        Choice.TargetInputs = null;
-        foreach (var row in snapshot.Entries)
-        {
-            row.Option.Text = row.Caption;
-            if (row.Input!=0) (Choice.TargetInputs ??= new()).Add(Choice.Options.Count,row.Input);
-            Choice.Options.Add(row.Option);
-        }
-        Choice.ChoiceSettings = snapshot.Timer;
-        Selection = snapshot.Selection;
     }
 }

@@ -154,6 +154,28 @@ public sealed class InspectorTests
     }
 
     [Fact]
+    public void DisconnectAtMinimumPreservesRowsAndUndoRestoresTheDestinationInput()
+    {
+        using var p = new Probe(640);
+        using var view = new Inspector(p.Root, true);
+        var doc = Create();
+        doc.Choice.TargetInputs = new() { [2] = 2 };
+        Assert.True(doc.Apply(new Change.Remove(2)));
+        view.Open(doc);
+        var port = p.Center("port-3");
+        view.RightClick(port.X, port.Y);
+        Assert.Equal(new[] { 1, 3 }, doc.Read().Select(answer => answer.Key));
+        Assert.Null(doc.Choice.Options[1].Target);
+        Assert.Equal(0, doc.Choice.TargetInput(1));
+        Assert.False(doc.Apply(new Change.Disconnect(3)));
+        Assert.False(doc.Apply(new Change.Remove(3)));
+        view.Key(UiKey.Undo);
+        Assert.Equal("dialogue", doc.Choice.Options[1].Target);
+        Assert.Equal(2, doc.Choice.TargetInput(1));
+        Assert.Equal(2, doc.Choice.ChoiceSettings!.DefaultOption);
+    }
+
+    [Fact]
     public void RejectedDropsDoNotWriteHistory()
     {
         using var p = new Probe(640);
