@@ -68,11 +68,24 @@ public sealed partial class PreviewEmbeddingTests
         {
             target.Attach(host.Handle, w, h);
             var frame = Frame(w, h);
-            for (int i = 0; i < 3; i++) target.Present(() => gpu.Present(frame));
+            var region = new System.Windows.Int32Rect(41, 13, 19, 9);
+            target.Present(() => gpu.Present(frame), region);
             var result = target.ReadPixels();
             for (int i = 0; i < pixels.Length; i += 4)
                 (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
             Assert.Equal(pixels, result);
+            // Deliberately change the *entire* source. A full blit, wrong
+            // Y origin or discarded surround must all fail this assertion.
+            Rect bounds = new(0,0,w,h);
+            var white = new Draw(bounds, bounds, new Rectangle(0xffffffff));
+            var next = frame with { Plan = frame.Plan.WithCommands(frame.Plan.Commands.Add(white)) };
+            target.Present(() => gpu.Present(next), region);
+            for (int y = region.Y; y < region.Y + region.Height; y++)
+                Array.Fill(pixels, (byte)255, (y*w + region.X)*4, region.Width*4);
+            Assert.Equal(pixels, target.ReadPixels());
+            Assert.Throws<ArgumentOutOfRangeException>(() => target.Present(() => gpu.Present(next), new(w-1,0,2,1)));
+            target.Present(() => gpu.Present(frame));
+            Assert.Equal(result, target.ReadPixels());
             Assert.Equal(3, target.Copies);
         }
         return Task.CompletedTask;

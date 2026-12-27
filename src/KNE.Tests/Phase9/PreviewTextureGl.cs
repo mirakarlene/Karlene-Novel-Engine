@@ -59,7 +59,8 @@ internal sealed unsafe class PreviewTextureGl() : PreviewTexture(OutputMode.Open
                 throw new InvalidOperationException("WGL framebuffer");
             // Flip once while copying from GL's bottom-left framebuffer to
             // the top-down D3D surface. No host pixels are involved.
-            gl.BlitFramebuffer(0, 0, width, height, 0, height, width, 0,
+            int left = Region.X, top = Region.Y, right = left + Region.Width, bottom = top + Region.Height;
+            gl.BlitFramebuffer(left, height - bottom, right, height - top, left, bottom, right, top,
                 ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
         }
         finally

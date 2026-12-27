@@ -56,17 +56,19 @@ internal sealed unsafe class PreviewTextureVulkan() : PreviewTexture(OutputMode.
         if (target.Handle == 0) Import(vk, physical, device, extent);
         if (owner.Handle != device.Handle || extent.Width != Image.PixelWidth || extent.Height != Image.PixelHeight)
             throw new InvalidOperationException("Stale external image");
-        // Every frame overwrites the entire allocation. Acquire it from the
-        // external owner and return it in GENERAL before the submission fence.
+        // Discard only on first use. Later partial copies must retain all
+        // texels outside the dirty rectangle across external ownership.
         const uint foreign = 0xfffffffe;
         var range = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
         var enter = new ImageMemoryBarrier(StructureType.ImageMemoryBarrier, dstAccessMask: AccessFlags.TransferWriteBit,
-            oldLayout: ImageLayout.Undefined, newLayout: ImageLayout.TransferDstOptimal,
+            oldLayout: Copies == 0 ? ImageLayout.Undefined : ImageLayout.General, newLayout: ImageLayout.TransferDstOptimal,
             srcQueueFamilyIndex: foreign, dstQueueFamilyIndex: family, image: target, subresourceRange: range);
         vk.CmdPipelineBarrier(cmd, PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit,
             0, 0, null, 0, null, 1, &enter);
         var layers = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, 0, 1);
-        var copy = new ImageCopy(srcSubresource: layers, dstSubresource: layers, extent: new(extent.Width, extent.Height, 1));
+        var offset = new Offset3D(Region.X, Region.Y, 0);
+        var copy = new ImageCopy(srcSubresource: layers, dstSubresource: layers,
+            srcOffset: offset, dstOffset: offset, extent: new((uint)Region.Width, (uint)Region.Height, 1));
         vk.CmdCopyImage(cmd, source, ImageLayout.TransferSrcOptimal, target, ImageLayout.TransferDstOptimal, 1, &copy);
         var leave = new ImageMemoryBarrier(StructureType.ImageMemoryBarrier, srcAccessMask: AccessFlags.TransferWriteBit,
             oldLayout: ImageLayout.TransferDstOptimal, newLayout: ImageLayout.General,

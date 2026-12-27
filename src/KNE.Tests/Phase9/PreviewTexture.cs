@@ -45,14 +45,23 @@ internal abstract class PreviewTexture(OutputMode api) : OutputDiagnostics(api, 
         finally { Image.Unlock(); }
     }
 
-    internal void Present(Action submit)
+    protected Int32Rect Region { get; private set; }
+
+    internal void Present(Action submit, Int32Rect? damage = null)
     {
         if (!Image.IsFrontBufferAvailable) throw new InvalidOperationException("WPF front buffer unavailable");
+        // A new allocation has no retained pixels. Missing damage information
+        // also means a full frame, never a guess based on the last draw call.
+        var full = new Int32Rect(0, 0, Image.PixelWidth, Image.PixelHeight);
+        Region = Copies == 0 ? full : damage ?? full;
+        if (Region.Width <= 0 || Region.Height <= 0 || Region.X < 0 || Region.Y < 0 ||
+            Region.X > full.Width - Region.Width || Region.Y > full.Height - Region.Height)
+            throw new ArgumentOutOfRangeException(nameof(damage));
         Image.Lock();
         try
         {
             submit();
-            Image.AddDirtyRect(new Int32Rect(0, 0, Image.PixelWidth, Image.PixelHeight));
+            Image.AddDirtyRect(Region);
             Copies++;
         }
         finally { Image.Unlock(); }
