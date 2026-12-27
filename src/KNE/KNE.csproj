@@ -25,6 +25,11 @@
   <ItemGroup Condition="'$(KnePlayerBuild)' == 'true'">
     <Compile Remove="Editor/Workspace/MainWindow*.cs;Editor/Workspace/EditorWindowFactory*.cs;Editor/Workspace/EditorPluginBindings.cs" />
     <Compile Remove="Editor/Script/ScriptEditor*.cs;Editor/Appearance/AppearanceEditor.xaml.cs" />
+    <!-- Preview windows own an editor draft. Their receiver and launcher
+         must stay out of both the source archive and the published game. -->
+    <Compile Remove="Editor/Testing/EditorPreviewFactory.cs;Editor/Testing/EditorPreviewRun.cs;Editor/Testing/PreviewAdapter.cs" />
+    <Compile Remove="Editor/Testing/ScenePreview.*.cs;Editor/Testing/SceneTestingWindow.*.cs" />
+    <Page Remove="Editor/Testing/ScenePreview.xaml;Editor/Testing/SceneTestingWindow.xaml" />
     <Page Remove="Editor/Workspace/MainWindow.xaml;Editor/Script/ScriptEditor.xaml;Editor/Appearance/AppearanceEditor.xaml" />
   </ItemGroup>
   <!-- Player identity belongs to this project only. The source probe sees
