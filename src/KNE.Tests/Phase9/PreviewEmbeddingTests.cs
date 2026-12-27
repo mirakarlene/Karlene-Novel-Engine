@@ -87,6 +87,11 @@ public sealed partial class PreviewEmbeddingTests
             target.Present(() => gpu.Present(frame));
             Assert.Equal(result, target.ReadPixels());
             Assert.Equal(3, target.Copies);
+            target.PresentLatest(gpu, []);
+            target.PresentLatest(gpu, [frame, frame, next]);
+            Array.Fill(pixels, (byte)255);
+            Assert.Equal(pixels, target.ReadPixels());
+            Assert.Equal(4, target.Copies);
         }
         return Task.CompletedTask;
     });

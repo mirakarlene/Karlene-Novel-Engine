@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Interop;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Backends;
+using KNE.Graphics.Output;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -46,6 +47,16 @@ internal abstract class PreviewTexture(OutputMode api) : OutputDiagnostics(api, 
     }
 
     protected Int32Rect Region { get; private set; }
+
+    // Only complete, replaceable snapshots of one surface in one dispatcher
+    // turn qualify. Never collapse input, resource mutations or story steps.
+    // Earlier snapshots may have changed other pixels, so copy the full result.
+    internal void PresentLatest(SceneWindow gpu, ReadOnlySpan<DrawingFrame> snapshots)
+    {
+        if (snapshots.IsEmpty) return;
+        var latest = snapshots[^1];
+        Present(() => gpu.Present(latest));
+    }
 
     internal void Present(Action submit, Int32Rect? damage = null)
     {
