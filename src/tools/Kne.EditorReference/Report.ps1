@@ -8,7 +8,16 @@ Set-StrictMode -Version Latest
 $dir=(New-Item -ItemType Directory -Path $Output).FullName
 $manifest="$Source/sha256.tsv"
 $files=Get-ChildItem -LiteralPath $Source -File | Where-Object Name -notin 'sha256.tsv','.gitattributes' | Sort-Object Name
-$hashes=foreach($file in $files){"$($file.Name)`t$((Get-FileHash $file.FullName).Hash)"}
+$hashes=foreach($file in $files){
+    # A subdirectory git archive on Windows can expand LF despite local
+    # attributes. Canonicalize only CRLF in the uncompressed UTF-8 tables.
+    $hash=if($file.Extension -eq '.csv'){
+        $utf8=[Text.UTF8Encoding]::new($false,$true)
+        $csv=$utf8.GetString([IO.File]::ReadAllBytes($file.FullName)).Replace("`r`n","`n")
+        [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($utf8.GetBytes($csv)))
+    }else{(Get-FileHash $file.FullName).Hash}
+    "$($file.Name)`t$hash"
+}
 if(Compare-Object (Get-Content $manifest) $hashes -CaseSensitive){throw 'Reference file list or hash mismatch'}
 function Read-Series($name){
     $file="$Source/$name.csv"
@@ -73,7 +82,9 @@ $results=foreach($w in 1500,1100){
     }
 }
 if($results.Where({$_.primary}).Count -ne 32){throw 'Primary coverage'}
-$results|Export-Csv "$dir/routes.csv" -NoTypeInformation
+# Add-Member uses hash tables. Fix column order across PowerShell processes.
+$results | Select-Object width,route,step,operation,primary,metric,median,minDelta,medianDelta,maxDelta,a,b,bytes,cpu |
+    Export-Csv "$dir/routes.csv" -NoTypeInformation
 $short=Read-Series short
 if($short.Count -ne 2*5*2*7*120){throw 'Short operations'}
 $series=foreach($g in ($short|Group-Object width,trial,command)){
@@ -83,7 +94,8 @@ $series=foreach($g in ($short|Group-Object width,trial,command)){
     Stats $s.us|Add-Member -NotePropertyMembers @{width=$s[0].width;trial=$s[0].trial;command=$s[0].command
         bytes=(Stats $s.uiBytes).p50;observer=(Stats $s.observedUs).p50;updates=($s.layouts|Measure-Object -Sum).Sum} -PassThru
 }
-$series|Export-Csv "$dir/short.csv" -NoTypeInformation
+$series | Select-Object width,trial,command,n,min,p50,p95,p99,max,over20,bytes,observer,updates |
+    Export-Csv "$dir/short.csv" -NoTypeInformation
 $summary=foreach($g in ($series|Group-Object width,command)){
     foreach($field in 'p50','p95','p99','max','over20','observer','bytes','updates'){Pairs $g.Group $field}
 }
@@ -168,6 +180,7 @@ $frames=foreach($seconds in 10,90){
             g0=[int]$callbacks[-1].g0-[int]$callbacks[0].g0;g2=[int]$callbacks[-1].g2-[int]$callbacks[0].g2})
     }
 }
-$frames|Export-Csv "$dir/frames.csv" -NoTypeInformation
+$frames | Select-Object trial,seconds,stage,n,min,p50,p95,p99,max,over20 |
+    Export-Csv "$dir/frames.csv" -NoTypeInformation
 $counts|Export-Csv "$dir/counts.csv" -NoTypeInformation
 $outliers|Export-Csv "$dir/outliers.csv" -NoTypeInformation
