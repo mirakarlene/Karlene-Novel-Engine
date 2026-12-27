@@ -6,7 +6,14 @@ namespace KNE.Editing;
 // Layouts have a count limit only. Graph snapshots also have a UTF-16
 // budget. Neither history owns the text editor's native undo stack.
 public sealed class GraphHistory<T>(Func<T, long> bytes) : SnapshotHistory<T>(bytes, 16 * 1024 * 1024);
-public sealed class LayoutHistory() : SnapshotHistory<string>(_ => 0, 0);
+
+// Keep editor-only state out of the layout model shared with the player.
+// Replacing the draft always replaces both stacks in a single assignment.
+public sealed class LayoutDraft<TDocument>(TDocument document) : SnapshotHistory<string>(_ => 0, 0)
+    where TDocument : class
+{
+    public TDocument Document { get; } = document;
+}
 
 /// <summary>One history per draft. The host chooses how to capture its document and selection.</summary>
 public abstract class SnapshotHistory<T>

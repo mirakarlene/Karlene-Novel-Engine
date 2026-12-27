@@ -209,7 +209,7 @@ public sealed class ScreenElement
 }
 
 /// <summary>Conflict-aware atomic save of both vector layouts and the appearance theme.</summary>
-public sealed partial class AppearanceDocument
+public sealed class AppearanceDocument
 {
     private readonly string root;
     private const int SizeLimit = 2 * 1024 * 1024;

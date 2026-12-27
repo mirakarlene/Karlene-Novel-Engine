@@ -10,14 +10,10 @@ using System.Windows.Shapes;
 
 namespace KNE;
 
-public sealed partial class AppearanceDocument
-{
-    internal Editing.LayoutHistory History { get; } = new();
-}
-
 public partial class AppearanceEditor : UserControl
 {
-    public AppearanceDocument? Document { get; private set; }
+    private Editing.LayoutDraft<AppearanceDocument>? draft;
+    public AppearanceDocument? Document => draft?.Document;
     private ProjectInfo? project;
     private GameScreen? screen;
     private ScreenElement? selected;
@@ -59,8 +55,8 @@ public partial class AppearanceEditor : UserControl
     {
         var document = await AppearanceDocument.OpenAsync(value);
         dragStart = null; dragSnapshot = null;
-        project = value; Document = document;
-        Refresh(Document.Layout.Screens.FirstOrDefault()?.Id);
+        project = value; draft = new(document);
+        Refresh(document.Layout.Screens.FirstOrDefault()?.Id);
         EditorStatus.Text = "Оформление · изменения применяются при следующем запуске игры";
     }
 
@@ -95,20 +91,21 @@ public partial class AppearanceEditor : UserControl
 
     private bool Commit(Action edit)
     {
-        if (Document == null || project == null) return false;
-        string before = Document.Layout.Serialize(); string? id = screen?.Id; string? elementId = selected?.Id;
+        if (draft == null || project == null) return false;
+        var document = draft.Document;
+        string before = document.Layout.Serialize(); string? id = screen?.Id; string? elementId = selected?.Id;
         try
         {
-            edit(); Document.Layout.Validate();
-            EngineSettings.ValidateAppearance(project.Path, Document.Layout.Theme!);
-            string after = Document.Layout.Serialize();
-            if (before != after) Document.History.Remember(before);
+            edit(); document.Layout.Validate();
+            EngineSettings.ValidateAppearance(project.Path, document.Layout.Theme!);
+            string after = document.Layout.Serialize();
+            if (before != after) draft.Remember(before);
             Refresh(screen?.Id ?? id, selected?.Id); EditorStatus.Text = "Изменения не сохранены";
             return true;
         }
         catch (Exception ex)
         {
-            Document.Restore(before); Refresh(id, elementId); EditorStatus.Text = ex.Message; return false;
+            document.Restore(before); Refresh(id, elementId); EditorStatus.Text = ex.Message; return false;
         }
     }
 
@@ -270,11 +267,11 @@ public partial class AppearanceEditor : UserControl
     private void LowerLayer_Click(object sender, RoutedEventArgs e) => ChangeLayer(-1);
     private void Undo_Click(object sender, RoutedEventArgs e)
     {
-        if (Document is { } doc && doc.History.Undo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
+        if (draft is { Document: var doc } && draft.Undo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
     }
     private void Redo_Click(object sender, RoutedEventArgs e)
     {
-        if (Document is { } doc && doc.History.Redo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
+        if (draft is { Document: var doc } && draft.Redo(doc.Layout.Serialize, doc.Restore)) Refresh(screen?.Id);
     }
     private void PreviewMotion_Click(object sender, RoutedEventArgs e) { if (fieldsDirty && !ApplyFields()) return; Draw(true); }
 
@@ -302,8 +299,8 @@ public partial class AppearanceEditor : UserControl
     }
     private void EndDrag()
     {
-        if (dragSnapshot != null && Document is { } doc && doc.Layout.Serialize() != dragSnapshot)
-            doc.History.Remember(dragSnapshot);
+        if (dragSnapshot != null && draft != null && draft.Document.Layout.Serialize() != dragSnapshot)
+            draft.Remember(dragSnapshot);
         dragStart = null; dragSnapshot = null;
     }
     private void Canvas_Up(object sender, MouseButtonEventArgs e) { EndDrag(); DesignCanvas.ReleaseMouseCapture(); }
