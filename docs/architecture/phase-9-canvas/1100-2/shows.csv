@@ -1,0 +1,601 @@
+route,runtime,mode,dropped,presentUs,untilUs
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,532.9,1136.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,17165.1,699.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,33890.4,745
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,50589.8,684.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,67316.9,763.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,84250.3,693.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,100495,705.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,117408.8,680.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,133941.7,1032
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,150461.2,711.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,167256.6,688.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,183964.8,677.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,201346.5,690.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,217319.3,737.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,234011.9,704.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,251014.8,1405.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,267168,684.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,284111.4,901.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,300386,1262.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,316998.1,711.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,333743.2,1026.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,351362.3,685.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,367380.9,1093.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,384309.6,737.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,400529.8,1147.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,417618.5,703.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,434089.3,1125
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,450963,676.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,467109,945.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,483708.6,661.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,501211.3,857.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,517671.3,696.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,533890.2,734.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,550400.6,1196.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,567528.5,665
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,584035.5,821.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,600807.9,696.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,617104.5,800.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,634031,682
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,651396.9,932.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,667467.2,799.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,684027.2,719
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,700596.2,1054.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,717300.9,676.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,733821.3,769.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,750329.3,654
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,767443.3,701.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,784066.9,675.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,801300.7,753.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,817471.7,979.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,834284.8,686
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,850417.2,1399.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,867416.1,684.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,883957.2,1227.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,900986,688.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,917374.3,818.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,933534.5,740.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,950678.7,828.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,967231,1079.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,984375.2,676.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1000518.4,1028.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1017325.8,697.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1034044.6,1029.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1050873.4,695.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1066987.8,708.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1084001.7,701
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1101066,1130.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1117103.5,688.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1133849.8,683
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1150357.6,1132.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1167386.9,668.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1183808.4,1049.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1200995,679
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1217367.3,946.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1233914.8,697.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1251169.3,994.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1267294.4,947.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1284361.2,675
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1300782.7,1293.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1317148.4,706.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1333662.1,690.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1350624.9,694.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1367370.6,896.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1384084.5,636.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1400462,668.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1417475,688.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1434171.1,923.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1450298.8,667.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1467176.6,676.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1484303,946.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1500578.1,731.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1517459.4,738.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1534411.7,1069.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1550354.6,746.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1567549.8,742.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1584289.7,1107.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1600974.5,671.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1617488.1,1169.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1634406.8,689.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1650716.5,842
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1667412.5,712.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1684489.9,987.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1700447.3,980
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1717555.5,721
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1733930.9,1398.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1750505.4,742.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1767615.4,812.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1783682,720.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1800480.1,701.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1817432.9,1210.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1834257.7,740.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1851167.7,875.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1867586,831.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1884169.2,697.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1900559.5,860
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1917512.8,723.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1934179.4,963.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1950602.9,735.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1967312.1,719.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,1984003.9,745.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2000641.4,721.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2017157.4,776.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2033713.1,723.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2050916.5,801.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2067636.2,992.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2084603.2,753.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2100943.3,985
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2117395.9,779.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2134401.3,884.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2150933.5,764.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2167547,738.2
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2183934.2,952.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2200461.6,751.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2217412.5,929.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2234058.6,873.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2250352.8,741.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2267400.5,716.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2284315.2,702.4
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2300625.2,718.5
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2317391.9,774
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2334215.3,879.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2351479.7,761.3
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2367435.9,1109.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2384632.3,787.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2400896.8,1350.9
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2417708,750.7
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2434611.5,1005.6
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2450820.7,764.8
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2467618.4,716.1
+Vulkan-SDL,DXGI,Hardware Composed: Independent Flip,0,2483824.7,1029.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,3707.4,9332.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,19824.7,9900.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,36832.1,9574.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,54245.7,8816.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,69624.6,10064.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,86050.7,10304.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,104787.9,16588
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,119909.1,9795.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,135933.2,10433.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,152589.2,10458.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,170046.9,9651.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,186358.8,10011.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,203225.9,9806.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,219526.9,10186.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,235516.5,10859
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,252433.6,10592.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,269207.7,10485.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,286354,10016.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,302461.8,10575.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,319432.1,10305.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,335785.9,10591.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,352166.8,10873.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,369290.2,10400.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,385652.6,10707.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,402281.1,10763.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,418854,10838.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,435427.2,10933.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,452434.5,10593.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,468726,10967.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,485368.7,11013.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,501960,11082.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,518745.9,10966.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,535369.9,11042.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,552449.4,10589.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,568591.4,11106
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,586496.6,9918.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,602461,10572.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,618723.9,11002.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,636494.3,9876.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,652941.7,10100.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,669619.6,10083.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,685260.1,11127.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,702169.1,10884
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,718676.9,11045.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,735298.4,11086.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,752160.9,10884.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,769315.1,10394.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,785802.6,10614.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,802451.4,10607
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,819476.9,10241.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,835529.8,10849.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,852074.3,10977
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,870895.5,8817.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,885160.5,11228.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,901725,11318.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,918581,11132.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,935301.1,11098.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,952035.2,11028
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,968605.5,11109.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,985040.4,11358
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1001766.9,11281.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1018278.9,11475.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1035317.6,11090.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1052241.3,10832.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1068361.2,11357.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1085519.3,10872.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1101652.2,11401.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1118440.5,11283.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1134828.8,11575.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1151871.1,11191.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1168720.7,11015.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1185542.5,10862.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1201847,11229.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1218725.8,11013.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1235735.2,10701.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1251871,11203.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1268355.5,11378.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1285021.2,11384.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1302079.3,10985.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1318109.5,11669.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1335100.3,11301.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1352391.4,10690.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1368879.4,10857.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1385590.3,10826.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1402424.3,10653.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1418529.5,11204.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1435318.1,11105.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1451498.8,11568.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1468066,11675
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1485641.2,10778.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1501733.4,11343.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1518265.3,11475.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1535055.9,11361.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1551771.5,11305.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1568390.8,11346.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1584919.9,11490
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1601485.7,11587.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1618425.5,11334.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1634690.8,11719.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1652052.9,11038.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1668476.3,11274.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1685077.8,11345.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1702673,10415.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1718944.1,10816
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1734965.1,11460.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1751714.6,11376.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1768015.3,11734.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1785179.4,11269.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1801608.1,11475.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1818684.3,11084.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1834837.8,11627.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1851763.5,11318.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1868381.2,11370.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1885381.9,11034.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1901877.7,11230.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1918945,10809.8
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1935432.2,10992.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1951549.7,11543.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1968071,11681.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,1986098.3,10343.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2001541.8,11559.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2018256.5,11513.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2034742.7,11688.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2051304.9,11794.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2068253.1,11515.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2084847.7,11587.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2101874.6,11240.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2118687.7,11093.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2135116.2,11333.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2151596.4,11504.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2168230.1,11552.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2185078.1,11360.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2201677.2,11433.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2218246.9,11529.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2234767.7,11686.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2252431.9,10676.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2268250.7,11523.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2284859.3,11589
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2301912.9,11193.6
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2318864,10916.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2335457.8,11000.2
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2351951.7,11161
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2368789.9,11010.1
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2385095.7,11376.4
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2401995.3,11124.7
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2418267.7,11518.9
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2435119.5,11335.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2451985.5,11145.3
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2468297.6,11487.5
+Vulkan-WPF,D3D9,Composed: Copy with GPU GDI,0,2485360.2,11092.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,627.1,12915.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,17139.2,13099
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,33681.6,13205.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,50714,12870
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,67395.1,12857.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,83630.3,13277.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,100730.2,12816.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,117433.9,12775.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,134549.2,12345.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,150304.9,13252.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,167270.8,12955.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,184545.7,12352.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,200707.2,12840.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,217034.3,13192.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,234083.6,12806
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,250494.2,13105.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,267212,13046.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,284095,12825.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,300728.3,12817.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,317316.9,12900.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,333594.3,13291.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,350661.9,12917
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,367182.6,13062.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,384018.1,12889.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,400603.1,12953.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,417177.1,13049.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,434159,12756.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,450863,12705.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,467019.7,13222.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,483680.4,13248.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,500839.5,12744.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,517227.3,13036.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,534073.2,12842.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,550648.2,12940.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,567290.1,12989.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,583971.8,12945.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,600624.8,12942.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,617021.1,13209.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,634192.7,12723.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,650861.6,12731.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,667078.9,13154.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,683656,13264
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,700398.4,13193.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,718763,11474.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,734088.5,12835.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,750482.1,13108.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,767032.7,13254.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,784146.5,12790.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,800931.8,12673.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,817127.2,13133.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,833907.9,13021.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,850638.9,12947.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,867317,12945.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,884097.4,12837.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,900598.5,12993.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,917328.5,12924.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,933641.4,13313.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,950647.7,12976.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,967187.6,13066.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,983764.5,13169
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1000270.3,13308.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1017343.3,12922.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1033862,13075.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1050828.3,12764
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1067409.6,12856.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1083857.7,13079.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1100934.5,12638.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1117425.9,12846.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1134254.7,12685.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1150568,13034.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1167278.4,12997.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1183943.9,12996.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1200736.7,12848.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1217344.3,12921.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1233903.6,13042.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1250961,12644.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1267723.6,12537.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1284083.2,12844.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1300599.8,12979.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1317197.6,13064.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1334034.2,12892.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1350653.6,12956.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1367006.8,13274.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1384033.3,12910.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1400640.2,12963.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1417404.5,12906
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1434232.8,12697.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1450909.7,12722.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1467655.2,12657.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1484162.5,12776.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1500974.7,12613.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1516997.7,13283.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1534036.9,12922.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1550898.8,12701.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1567633.3,12645.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1584027.3,12924.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1600556.3,13033.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1617432.9,12852.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1633861.5,13099.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1650900.5,12717.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1667302.6,12971.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1683963.8,12995.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1700811.1,12782.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1717371.4,12904.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1734094.1,12849.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1750973.6,12630.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1766962.6,13320.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1784160.9,12787.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1800624.9,12981.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1817701.9,12587.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1833788.4,13158.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1850706,12924.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1867874.4,12423.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1883813.9,13144.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1900846.5,12757.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1917675.9,12609.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1934105.9,12895
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1950950.3,12702.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1967092.3,13212.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,1984337.4,12632
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2000831.7,12817.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2017711.1,12587.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2033845.1,13117.9
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2050911.9,12705
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2067609.4,12706.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2083746.1,13228.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2100280.2,13350.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2116934.2,13353.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2133835,13128.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2150859.2,12764.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2167403,12900.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2183873.5,13116.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2200926.2,12729.6
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2217510.2,12789.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2233869.8,13104.5
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2250947.7,12697.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2267688.8,12629
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2283921.6,13043.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2300666.8,12979
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2317678.6,12627.1
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2333938.5,13029.3
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2350740.3,12914
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2367516.5,12802.2
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2383781.6,13207.4
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2400521.6,13148.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2417848.1,12482
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2433562.8,13435.7
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2450901.8,12752.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2467060.9,13238.8
+OpenGL-SDL,Other,Composed: Copy with GPU GDI,0,2483886,13085.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2032.1,12783
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,18454.9,13027.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,34822.3,13308.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,52047.2,12767.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,68402.4,13082
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,85063.1,13095.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,101951.7,12897.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,118593.6,12892.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,135420.4,12716.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,151805.3,13001.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,169635.7,11849.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,185365.5,12797.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,201682.5,13168.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,218374.8,13129.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,235146.3,12994.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,251819.7,13033.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,268871.4,12629.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,285279.1,12887.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,302076.8,12748.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,318669.3,12811
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,335374.9,12771.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,351671.7,13159
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,368200.8,13312.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,384854.4,13311.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,401603.1,13201.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,418537.5,12993.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,436544.2,11616.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,452147.5,12668.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,468671.6,12855.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,485130.8,13032
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,501544.6,13295.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,518700.2,12831.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,535187,12964.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,551831.6,13002.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,568283.7,13219.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,584966.4,13191.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,601874.3,12994.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,618731.6,12785.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,635132.5,13038.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,652567.2,12249.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,668985.2,12522.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,685244.2,12957.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,701953.6,12883.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,718575,12949.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,735267.5,12905.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,751990.8,12880.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,768633.1,12887.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,785085.3,13084.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,801720,13107.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,818248.6,13246.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,834922.4,13246.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,851844.8,13003.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,868657.9,12859.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,885395.2,12787.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,901963.6,12863.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,918525.1,12987.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,935018.9,13161.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,951917.7,12952.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,968934.8,12573.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,985395.8,12789.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1002259.4,12596.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1018467.8,13081.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1035246,12924.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1051903.3,12951.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1068523.3,13029.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1084910.6,13281.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1101488.6,13400.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1118722.4,12785.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1135439.9,12747.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1151556.4,13280.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1168232.6,13294.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1185018.8,13194.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1202076.7,12812.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1218477.8,13064.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1234905.5,13276.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1251936.9,12930.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1268596.7,12971.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1285053.4,13147.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1302195.6,12705.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1318571.2,12958.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1335371.8,12817
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1351798.1,13100.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1368727.4,12809.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1385162.2,13044.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1401770.7,13072.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1418379.2,13157.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1435276.1,12916.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1451703.5,13156.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1468447.1,13121
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1485017.9,13215.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1502085.6,12775.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1518460.3,13063.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1534883.5,13306.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1552008,12866.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1568574,12970.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1584962,13248.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1601887.9,12988.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1618446.2,13096.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1635379.5,12820.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1651816.3,13070.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1668532.1,13024.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1684789.9,13452.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1701930,12975.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1718454,13089.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1734993.2,13212.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1751923.8,12966.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1768459.7,13096.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1784954.3,13268.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1801713.9,13170.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1818141.3,13399.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1835306.5,12897.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1851916.4,12975.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1868251,13337.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1885436.6,12796.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1902009.9,12877.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1918534.3,13006.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1935238.4,12969.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1951822.6,13107.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1968438.3,13092.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,1985692.3,12574.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2002089.3,12816.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2018653.8,12899.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2035330.4,12894
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2053594.3,11308.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2068314.2,13257.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2085271.8,12979.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2102051.3,12855
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2118336.7,13226.4
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2135184.1,13044.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2152202.5,12747.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2168431.8,13161.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2185123.5,13118.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2201525,13371.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2218893,12671.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2235182.6,13043.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2251857.9,13085.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2268321.6,13260.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2285295.6,12951.5
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2301746.4,13168.7
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2318637.6,12934.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2335048.5,13189.3
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2351922.6,13022.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2368193.1,13389.9
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2385381.6,12879.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2402069.7,12855.6
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2418718.1,12850.8
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2434937.4,13321.2
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2451817.5,13101.1
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2468448,13133
+OpenGL-WPF,D3D9,Composed: Copy with GPU GDI,0,2485560.8,12689
