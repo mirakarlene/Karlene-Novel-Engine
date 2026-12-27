@@ -17,6 +17,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
     private readonly SKTypeface regular=SKTypeface.FromFamilyName("Segoe UI");
     private readonly SKTypeface bold=SKTypeface.FromFamilyName("Segoe UI",SKFontStyle.Bold);
     private readonly SKFont font=new();
+    private static readonly SKColor[] Palette=ShaderRainbow.Colors.ToArray().Select(v=>SKColor.Parse(v)).ToArray();
 
     public void Draw(SKCanvas c)
     {
@@ -59,8 +60,14 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
                     Fill(color);
                     var head=box;
                     head.Bottom=head.Top+33.5f;
-                    c.DrawRoundRect(head,9,9,ink);
-                    c.DrawRect(head.Left,head.Top+12,head.Width,head.Height-12,ink);
+                    using (var gradient=b.ShaderHeader ? SKShader.CreateLinearGradient(head.Location,
+                        new(head.Right,head.Bottom),Palette,null,SKShaderTileMode.Clamp) : null)
+                    {
+                        ink.Shader=gradient;
+                        c.DrawRoundRect(head,9,9,ink);
+                        c.DrawRect(head.Left,head.Top+12,head.Width,head.Height-12,ink);
+                        ink.Shader=null;
+                    }
                     Stroke(n.Semantics.Selected==true ? SKColors.DarkOrange : color,n.Semantics.Selected==true ? 2.5f : 1.5f);
                     box.Inflate(-.75f,-.75f);
                     c.DrawRoundRect(box,11,11,ink);
@@ -75,7 +82,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
                 case PartKind.Output:
                     Fill(SKColors.White);
                     c.DrawOval(box,ink);
-                    Stroke(b.Inputs.Length==0 ? SKColors.SlateGray : color,2);
+                    Stroke(new SKColor(b.PortColor),2);
                     box.Inflate(-1,-1);
                     c.DrawOval(box,ink);
                     c.DrawLine(box.MidX-2,box.MidY-5,box.MidX+3,box.MidY,ink);
@@ -98,7 +105,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
     }
 
     private void Label(SKCanvas c, SKRect box, string value, SKColor color, float size,
-        bool heading=false, bool right=false, bool wrap=false)
+        bool heading=false, bool right=false, bool wrap=false,int lines=2)
     {
         if (value.Length==0) return;
         using var clip=new SKAutoCanvasRestore(c);
@@ -107,14 +114,13 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
         font.Size=size;
         Fill(color);
         float y=wrap ? box.Top+12 : box.MidY+4;
-        // The probe covers the plain Russian labels of scene D. Keep the
-        // summary in its two lines even when viewing a narrow card.
-        for (int line=0;line<(wrap ? 2 : 1) && value.Length>0;line++,y+=16)
+        // Card summaries use two lines. Diagnostics can wrap in a taller area.
+        for (int line=0;line<(wrap ? lines : 1) && value.Length>0;line++,y+=16)
         {
             string label=value;
             if (font.MeasureText(value)>box.Width)
             {
-                bool split=wrap && line==0;
+                bool split=wrap && line+1<lines;
                 // Search only at grapheme boundaries. A long inspector
                 // value must not require measuring every shorter suffix.
                 var starts=System.Globalization.StringInfo.ParseCombiningCharacters(value);

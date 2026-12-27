@@ -6,9 +6,11 @@ param(
     [Parameter(Mandatory)][ValidateSet(1100,1500)][int]$Width,
     [string]$PresentMon,
     [switch]$Edit,
+    [switch]$Special,
     [ValidateRange(0,15)][int]$InspectSeconds=0
 )
 $ErrorActionPreference='Stop'
+if ($Special) { $Edit=$true }
 if (Test-Path -LiteralPath $Root) { throw 'Use a fresh directory per size and run' }
 $dir=(New-Item -ItemType Directory -Path $Root).FullName
 # PresentMon is optional. Only the interactive run may reveal SDL windows.
@@ -32,8 +34,9 @@ try {
         $old[$key]=[Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key,$settings[$key])
     }
-    dotnet test "$PSScriptRoot/../../KNE.Tests" -c Release --no-build --results-directory $dir --logger 'trx;LogFileName=canvas.trx' --filter "FullyQualifiedName~PreviewEmbeddingTests.CanvasHosts&DisplayName~$Width"
-    $count=if ($Edit) { 12 } else { 4 }
+    $route=if ($Special) { 'SpecialGraphs' } else { 'CanvasHosts' }
+    dotnet test "$PSScriptRoot/../../KNE.Tests" -c Release --no-build --results-directory $dir --logger 'trx;LogFileName=canvas.trx' --filter "FullyQualifiedName~PreviewEmbeddingTests.$route&DisplayName~$Width"
+    $count=if ($Special) { 22 } elseif ($Edit) { 12 } else { 4 }
     if ($LASTEXITCODE -or @(Get-ChildItem -LiteralPath $dir -Filter '*.png').Count -ne $count) {
         throw 'Missing canvas capture'
     }

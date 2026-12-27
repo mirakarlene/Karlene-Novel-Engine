@@ -23,7 +23,7 @@ public sealed partial class PreviewEmbeddingTests
 {
     private static async Task<byte[]> RunEdits(ScriptEditor editor,FlowCanvas canvas,UiViewport view,
         SceneWindow gpu,WindowEvents events,PreviewTexture? target,CanvasInk ink,Image image,
-        Action draw,string key,List<string> samples,string projectRoot)
+        Action draw,string key,List<string> samples,string projectRoot,SceneDisplay display,ProjectInfo? special)
     {
         bool embedded=target!=null;
         var host=Window.GetWindow(editor);
@@ -38,7 +38,28 @@ public sealed partial class PreviewEmbeddingTests
         editor.ZoomSlider.Value=1;
         editor.PanGraph(-editor.CanvasPan.X,-editor.CanvasPan.Y);
         editor.SelectGraphBlocks([]);
-        using var session=new CanvasBinding(editor,canvas,view,embedded);
+        CanvasShaderPreview? shader=null;
+        Task compilation=Task.CompletedTask;
+        void Preview()
+        {
+            double scale=view.Projection.Scale;
+            bool small=!Desktop && view.LogicalSize.Width<1000;
+            var size=new UiViewport((int)((small ? 700 : 980)*scale),(int)((small ? 500 : 680)*scale),view.Dpi);
+            if (shader==null || shader.Closed)
+                shader=new(display,gpu.Api,special!,editor,ink,size,Desktop);
+            compilation=shader.CompileAsync();
+        }
+        using var session=new CanvasBinding(editor,canvas,view,embedded,special==null ? null : Preview);
+        var tabs=new TabControl();
+        tabs.Items.Add(new TabItem {Tag=editor});
+        tabs.SelectedIndex=0;
+        var launcher=new EditorPreviewLauncher(tabs,w=>{ w.Owner=host; w.Show(); });
+        async void Launch(object? sender,EventArgs args)
+        {
+            if (special==null || editor.Document?.Graph?.IsShader!=true) return;
+            if (embedded) await launcher.OpenAsync(special,editor,false,"kne",()=>host.IsVisible,default);
+            else Preview();
+        }
         events.EditorInput=!embedded;
         gpu.Layer.CanvasContent=c=>ink.DrawEditing(c,session);
         bool typing=false;
@@ -71,7 +92,7 @@ public sealed partial class PreviewEmbeddingTests
         {
             overlay.Visibility=Visibility.Visible;
             parent.UpdateLayout();
-            library.Open(editor.CanAddBlock,false,editor.GetBlockUnavailableReason);
+            library.Open(editor.CanAddBlock,editor.Document!.Graph!.IsVisualLua,editor.GetBlockUnavailableReason);
         }
         void Close()
         {
@@ -120,12 +141,19 @@ public sealed partial class PreviewEmbeddingTests
         host.PreviewMouseDown+=MouseButtonEvent;
         host.PreviewMouseUp+=MouseButtonEvent;
         host.PreviewKeyDown+=KeyboardEvent;
+        editor.RunRequested+=Launch;
+        editor.TestSceneRequested+=Launch;
         try
         {
             events.Drain(_=>{});
             canvas.Root.Input.Activate(true);
             Render();
-            byte[] result=ReplayEdits(editor,canvas,session,events,library,image,Render,Capture,key,samples);
+            byte[] result=special==null ? ReplayEdits(editor,canvas,session,events,library,image,Render,Capture,key,samples) :
+                await ReplaySpecial(editor,canvas,session,special,Capture,key,async ()=>
+                {
+                    await compilation;
+                    return shader!;
+                });
             Assert.Equal(initial,editor.Document.Graph!.Serialize());
             if (Inspection>0)
             {
@@ -133,6 +161,11 @@ public sealed partial class PreviewEmbeddingTests
                 while (timer.Elapsed.TotalSeconds<Inspection && host.IsVisible)
                 {
                     if (!embedded) events.Drain(session.Native);
+                    if (shader is {Closed:false})
+                    {
+                        shader.Pump();
+                        shader.Draw(timer.Elapsed);
+                    }
                     Render();
                     await Task.Delay(16);
                 }
@@ -144,6 +177,17 @@ public sealed partial class PreviewEmbeddingTests
         }
         finally
         {
+            editor.RunRequested-=Launch;
+            editor.TestSceneRequested-=Launch;
+            tabs.Items.Clear();
+            if (shader is { Closed:false })
+            {
+                var resources=shader.Resources;
+                shader.Dispose();
+                Assert.Equal(0,resources.Stats.Owners);
+                Assert.Equal(0,resources.Stats.Targets);
+                Assert.Equal(0,resources.Stats.Textures);
+            }
             host.PreviewMouseDown-=MouseButtonEvent;
             host.PreviewMouseUp-=MouseButtonEvent;
             host.PreviewKeyDown-=KeyboardEvent;

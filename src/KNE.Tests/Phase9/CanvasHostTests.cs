@@ -71,12 +71,24 @@ public sealed partial class PreviewEmbeddingTests
         return new(editor.Document!.Graph!.Nodes.Select(node=>
         {
             var outputs=node.Outputs().Select((p,i)=>(p.Label,p.Target,node.TargetInput(i))).ToArray();
-            string[] inputs=node.Plugin?.Inputs ?? (node.Kind is ScriptNodeKind.Start or ScriptNodeKind.Comment or
+            bool values=ShaderLibrary.IsData(node);
+            string[] inputs=values ? ShaderLibrary.Get(node.Kind).Inputs : node.Plugin?.Inputs ?? (node.Kind is ScriptNodeKind.Start or ScriptNodeKind.Comment or
                 ScriptNodeKind.Initialization ? [] : ["Вход"]);
             int rows=Math.Max(outputs.Length,inputs.Length);
+            bool lua=editor.Document.Graph.IsVisualLua;
+            string category=lua && node.Kind==ScriptNodeKind.Start ? "lua_flow" : node.Category;
+            var mode=BlockAccessibility.GetMode(editor);
+            bool dark=lua ? BlockAccessibility.Presentation(category,mode).Foreground==Colors.Black :
+                node.Kind==ScriptNodeKind.Start || CalculationCompiler.IsCalculation(node.Kind) || editor.Document.Graph.IsShader;
+            string summary=editor.Summary(node);
             return new CanvasBlock(node.Id,new(node.X,node.Y,node.Width,node.Height ?? Math.Max(136,88+rows*28)),
-                node.Title,editor.Summary(node),(uint)SKColor.Parse(BlockLibrary.ColorFor(node)),
-                node.Kind==ScriptNodeKind.Start || CalculationCompiler.IsCalculation(node.Kind),inputs,outputs);
+                node.Title,lua ? summary.ReplaceLineEndings(" ").Replace('\t',' ') : summary,
+                (uint)SKColor.Parse(BlockLibrary.ColorFor(node)),dark,inputs,outputs)
+            {
+                Values=values,
+                ShaderHeader=values && mode=="normal",
+                Sources=values ? node.Shader!.Inputs.Select(p=>(Array.IndexOf(inputs,p.Key),p.Value.Node,p.Value.Output)).ToArray() : []
+            };
         }).ToArray());
     }
 
@@ -171,10 +183,11 @@ public sealed partial class PreviewEmbeddingTests
     },(Editing ? 300 : 125)+4*Inspection);
 
     private static async Task<byte[]> CanvasRoute(ScriptEditor editor,CanvasIndex index,nint hwnd,UiViewport view,
-        OutputMode api,bool embedded,List<string> samples,string projectRoot)
+        OutputMode api,bool embedded,List<string> samples,string projectRoot,ProjectInfo? special=null)
     {
         int w=view.PixelWidth,h=view.PixelHeight;
         string key=api+(embedded ? "-WPF" : "-SDL");
+        if (special!=null) key+="-"+Path.GetFileNameWithoutExtension(editor.Document!.FilePath);
         var target=embedded ? Shared(api) : null;
         OutputDiagnostics probe=target!=null ? target : new PreviewCapture(api);
         using var display=new SceneDisplay {Probe=probe};
@@ -265,7 +278,7 @@ public sealed partial class PreviewEmbeddingTests
             }
             if (Editing)
             {
-                return await RunEdits(editor,canvas,view,gpu,events,target,ink,image,Draw,key,samples,projectRoot);
+                return await RunEdits(editor,canvas,view,gpu,events,target,ink,image,Draw,key,samples,projectRoot,display,special);
             }
             events.Drain(Native);
             input.Activate(true);

@@ -27,7 +27,7 @@ internal sealed class CanvasBinding : ICanvasActions, IDisposable
     internal CanvasPanels? Panels { get; }
     internal bool Modal => Panels is {Panel:not CanvasPanel.None};
 
-    internal CanvasBinding(ScriptEditor editor,FlowCanvas canvas,UiViewport view,bool embedded)
+    internal CanvasBinding(ScriptEditor editor,FlowCanvas canvas,UiViewport view,bool embedded,Action? preview=null)
     {
         this.editor=editor;
         document=editor.Document!;
@@ -36,19 +36,22 @@ internal sealed class CanvasBinding : ICanvasActions, IDisposable
         Gestures=new(canvas,this);
         if (!embedded)
         {
-            CanvasEntry[] groups=[new("recent","Недавнее"),..BlockLibrary.Groups.Select(g=>
+            var categories=document.Graph!.IsVisualLua ? LuaPalette.Groups : BlockLibrary.Groups;
+            CanvasEntry[] groups=[new("recent","Недавнее"),..categories.Select(g=>
                 new CanvasEntry(g.Id,g.Title,Color:(uint)SKColor.Parse(g.Color)))];
-            Panels=new(view,metrics,groups,Query,Choose);
+            Panels=new(view,metrics,groups,Query,Choose,document.Graph.IsVisualLua ? "lua_flow" :
+                document.Graph.IsShader ? "shaders" : "narrative",document.Graph.IsShader ? preview : null);
         }
         editor.DocumentStateChanged+=Changed;
         Sync();
     }
 
+    private IEnumerable<BlockDefinition> Definitions => document.Graph!.IsVisualLua ? LuaPalette.Definitions : BlockLibrary.Definitions;
     private CanvasEntry[] Query(string? group,string query)
     {
         if (group==null)
             return editor.SearchGraphBlocks(query).Select(r=>new CanvasEntry(r.Id,r.Label)).ToArray();
-        var definitions=BlockLibrary.Definitions;
+        var definitions=Definitions;
         var entries=group=="recent" ? preferences.Recent.SelectMany(id=>definitions.Where(b=>BlockLibraryPreferences.Key(b)==id))
             : definitions.Where(b=>b.Group==group);
         return entries.Where(b=>b.Title.Contains(query.Trim(),StringComparison.OrdinalIgnoreCase) ||
@@ -65,7 +68,7 @@ internal sealed class CanvasBinding : ICanvasActions, IDisposable
         if (panel==CanvasPanel.Search) editor.NavigateToBlock(id);
         else
         {
-            var definition=BlockLibrary.Definitions.FirstOrDefault(b=>BlockLibraryPreferences.Key(b)==id);
+            var definition=Definitions.FirstOrDefault(b=>BlockLibraryPreferences.Key(b)==id);
             if (definition==null || !editor.CanAddBlock(definition.Kind)) return;
             editor.AddBlock(definition);
             preferences.RecordUse(definition);
@@ -113,7 +116,12 @@ internal sealed class CanvasBinding : ICanvasActions, IDisposable
     public void Resize(string id,UiRect bounds) =>
         editor.ResizeGraphNode(id,new(bounds.X,bounds.Y,bounds.Width,bounds.Height));
     public void Connect(CanvasPort a,CanvasPort b) => editor.ConnectGraphPorts(a.Id,a.Output,b.Id,b.Output);
-    public void Disconnect(CanvasPort p) => editor.DisconnectGraphOutput(p.Id,p.Output!.Value);
+    public void Disconnect(CanvasPort p)
+    {
+        if (document.Graph!.IsShader && ShaderLibrary.IsData(document.Graph.Nodes.Single(n=>n.Id==p.Id)))
+            editor.DisconnectShaderPort(p.Id,p.Output!.Value);
+        else editor.DisconnectGraphOutput(p.Id,p.Output!.Value);
+    }
     public void Camera(UiTransform camera) => editor.PanGraph(camera.X-editor.CanvasPan.X,camera.Y-editor.CanvasPan.Y);
 
     internal void LoseCapture()
