@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Path,[switch]$Published)
+param([Parameter(Mandatory)][string]$Path,[switch]$Published,[string]$Candidate)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $environment=Get-Content "$Path/environment.json" -Raw | ConvertFrom-Json
-if($environment.revision -cne 'b742edc39de10a0d7da98d7140e69075d605b7f7' -or
+$revision=& "$PSScriptRoot/Revision.ps1" $Candidate
+if($environment.revision -cne $revision -or
    $environment.configuration -cne 'Release' -or $environment.profile -cne 'CI' -or
    $environment.gpuTests -isnot [bool] -or $environment.gpuTests){throw 'Wrong WPF baseline'}
 # The original recorder hashed the checkout bytes. Accept either Git line
@@ -59,7 +60,7 @@ foreach($width in 1500,1100){
     $other="$Path/$width/replay"
     $reference=@(Read-Trace $first)
     $repeat=@(Read-Trace $other)
-    if($Published){
+    if($Published -or $Candidate){
         # A newly recorded pair may agree with itself but differ from Git.
         # Reuse the same normalization that omits only absolute step times.
         $pinned="$PSScriptRoot/reference/replay/$width/record"

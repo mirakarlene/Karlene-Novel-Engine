@@ -164,7 +164,9 @@ public sealed partial class EditorInputs
         var result = await new GameBuildExporter().BuildAsync(host.Project!, settings, output, token: limit.Token);
         // Baseline packaging defect: record the dependency independently of
         // the executable smoke test. Never remove files to make R16 pass.
-        var editorFiles = Directory.GetFiles(result.Directory, "*AvalonEdit*.dll", SearchOption.AllDirectories)
+        var editorFiles = Directory.GetFiles(result.Directory, "*.dll", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f).Contains("AvalonEdit", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetFileName(f).StartsWith("KNE.Editor.", StringComparison.OrdinalIgnoreCase))
             .Select(f => new { name = Path.GetFileName(f), bytes = new FileInfo(f).Length }).ToArray();
         var info = new ProcessStartInfo(result.Executable)
         {

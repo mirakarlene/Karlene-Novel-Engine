@@ -38,6 +38,14 @@ function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message,[s
 }
 
 & "$PSScriptRoot/Review.ps1" -Path $copy
+# A valid tape from a different revision cannot stand in for the candidate.
+try {
+    & "$PSScriptRoot/Review.ps1" -Path $copy -Candidate ('0' * 40)
+    throw 'Accepted different candidate revision'
+} catch {
+    if ($_.Exception.Message -cne 'Wrong WPF baseline') {throw}
+    'Rejected · different candidate revision'
+}
 Assert-Rejection 'environment.json' {
     param($p)
     $envInfo=Get-Content $p -Raw|ConvertFrom-Json

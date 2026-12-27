@@ -117,6 +117,11 @@ public sealed partial class ProjectBuildTests
         typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
         ?? throw new InvalidDataException("Missing KNE.BuildSource.zip");
 
+    private static bool IsEditorShell(string path) =>
+        path.StartsWith("Editor/Workspace/MainWindow", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("Editor/Workspace/EditorWindowFactory", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("Editor/Workspace/EditorPluginBindings.cs", StringComparison.OrdinalIgnoreCase);
+
     private static void AssertCleanSource(ZipArchive zip)
     {
         var paths = zip.Entries.Select(e => e.FullName).ToArray();
@@ -124,9 +129,7 @@ public sealed partial class ProjectBuildTests
         // is just as broken as including the editor library in the payload.
         Assert.DoesNotContain(paths, path =>
             path.StartsWith("src/KNE.Editor.", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("src/KNE/Editor/Workspace/MainWindow", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("src/KNE/Editor/Workspace/EditorWindowFactory", StringComparison.OrdinalIgnoreCase) ||
-            path.Equals("src/KNE/Editor/Workspace/EditorPluginBindings.cs", StringComparison.OrdinalIgnoreCase));
+            (path.StartsWith("src/KNE/", StringComparison.OrdinalIgnoreCase) && IsEditorShell(path["src/KNE/".Length..])));
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj", "src/KNE.Plugins.Contracts/PluginDescriptor.cs",
@@ -216,6 +219,7 @@ public sealed partial class ProjectBuildTests
         {
             string path = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (path.Split('/').Any(part => part is "bin" or "obj")) continue;
+            if (IsEditorShell(path)) continue;
 #if !KNE_LIDARA_EXPORT
             if (path.StartsWith("Player/Lidara/", StringComparison.Ordinal)) continue;
 #endif

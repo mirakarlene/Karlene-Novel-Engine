@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output)
+param([Parameter(Mandatory)][string]$Output,[string]$Candidate)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
-$revision='b742edc39de10a0d7da98d7140e69075d605b7f7'
+$revision=& "$PSScriptRoot/Revision.ps1" $Candidate
 $repo=(Resolve-Path "$PSScriptRoot/../../..").Path
 $dir=(New-Item -ItemType Directory -Path $Output).FullName
 # Freeze the reference application and the two WPF traces together. The
@@ -14,7 +14,9 @@ git -C $repo archive -o "$dir/source.zip" $revision src LICENSE LICENSE-EXCEPTIO
 if ($LASTEXITCODE) {throw 'Cannot export the reference commit'}
 [IO.Compression.ZipFile]::ExtractToDirectory("$dir/source.zip","$dir/tree")
 $src="$dir/tree/src"
-& "$PSScriptRoot/Inventory.ps1" -Output "$dir/inventory" -Source $src -Verify
+# Candidate sources must still be mapped, but their line numbers and hashes
+# are expected to change. Check the original source hashes in Test-Inventory.
+& "$PSScriptRoot/Inventory.ps1" -Output "$dir/inventory" -Source $src -Verify:(!$Candidate)
 Copy-Item -LiteralPath "$PSScriptRoot/Inputs.cs.txt" -Destination "$src/KNE.Tests/EditorInputs.cs"
 $fixtures="$src/KNE.Tests/Compatibility"
 $env:KNE_TEST_PROFILE='CI'

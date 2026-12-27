@@ -7,11 +7,19 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $dir=(New-Item $Output -ItemType Directory).FullName
 $inventory="$PSScriptRoot/Inventory.ps1"
-& $inventory -Output "$dir/verified" -Verify
+# The checked-in inventory records source hashes and line numbers from
+# 9.0a. Reconstruct those files even when running from a later editor.
+$revision=& "$PSScriptRoot/Revision.ps1"
+git -C "$PSScriptRoot/../../.." archive -o "$dir/source.zip" $revision src/KNE src/KNE.Tests
+if ($LASTEXITCODE) {throw 'Cannot export inventory baseline'}
+[IO.Compression.ZipFile]::ExtractToDirectory("$dir/source.zip","$dir/tree")
+$source="$dir/tree/src"
+& $inventory -Output "$dir/verified" -Source $source -Verify
 
 # Corrupt only private copies. A PowerShell exception unrelated to the
 # expected invariant must not count as a successful negative case.
 function Assert-Rejection([string]$Case,[string]$Expected,[hashtable]$Options) {
+    if (!$Options.ContainsKey('Source')) { $Options.Source=$source }
     try { & $inventory -Output "$dir/$Case" -Verify @Options }
     catch {
         if (!$_.Exception.Message.StartsWith($Expected,[StringComparison]::Ordinal)) {throw}
@@ -38,7 +46,6 @@ $rows | Export-Csv "$catalog/screens.tsv" -NoTypeInformation -Delimiter "`t"
 Assert-Rejection duplicate 'Duplicate ID' @{Catalog=$catalog}
 
 # Build just the files read by Inventory. No project build or desktop needed.
-$source=(Resolve-Path "$PSScriptRoot/../..").Path
 $copy="$dir/copy"
 $files=Import-Csv "$dir/verified/sources.tsv" -Delimiter "`t" | ForEach-Object {"KNE/$($_.source)"}
 $files+=Import-Csv "$PSScriptRoot/screens.tsv" -Delimiter "`t" | ForEach-Object {"KNE.Tests/$($_.test)"}

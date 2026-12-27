@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[string]$Replay)
+param([Parameter(Mandatory)][string]$Output,[string]$Replay,[string]$Candidate)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $dir=(New-Item $Output -ItemType Directory).FullName
@@ -36,12 +36,13 @@ function Compare-Reference([string]$root,[string]$pattern,[string[]]$paths){
     "$($entries.Count) matching $pattern"
 }
 Compare-Reference "$dir/tables" '*.csv' (Get-ChildItem "$dir/tables" -File).Name
+if(!$Replay -and $Candidate){throw 'Candidate verification requires live WPF results'}
 if(!$Replay){'Offline only. No live WPF observations verified.';return}
 
 # Review the live output against the committed tape even when a caller
 # supplied a fresh record/replay pair agreeing with itself.
 $live=(Resolve-Path -LiteralPath $Replay).Path
-& "$PSScriptRoot/Review.ps1" -Path $live -Published
+& "$PSScriptRoot/Review.ps1" -Path $live -Published -Candidate $Candidate
 $results=([xml](Get-Content "$live/companion.trx" -Raw)).TestRun.Results.UnitTestResult
 if(@($results.Where({$_.outcome -ne 'Passed'})).Count -or
    (Compare-Object (Get-Content "$live/companion.txt") $results.testName -CaseSensitive)){

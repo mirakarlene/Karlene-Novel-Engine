@@ -3,14 +3,15 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-      [string]$Reference)
+      [string]$Reference,[string]$Candidate)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $dir=(New-Item -ItemType Directory -Path $Output).FullName
 if($Reference){$Reference=(Resolve-Path -LiteralPath $Reference).Path}
 # Use the pinned export, input generator and two independent profiles of
 # 9.0a. No trace code is compiled into the working solution or shipped SDK.
-& "$PSScriptRoot/Run.ps1" -Output "$dir/base"
+$revision=& "$PSScriptRoot/Revision.ps1" $Candidate
+& "$PSScriptRoot/Run.ps1" -Output "$dir/base" -Candidate $Candidate
 $src="$dir/base/tree/src"
 foreach($part in 'Trace','Actions','Checks','Inspector'){
     Copy-Item -LiteralPath "$PSScriptRoot/$part.cs.txt" -Destination "$src/KNE.Tests/Editor$part.cs"
@@ -75,7 +76,7 @@ Push-Location $src
 try{
     dotnet build KNE.Tests -c Release --no-restore -p:NuGetAudit=false *> "$dir/trace-build.log"
     if($LASTEXITCODE){throw "Build failed, see $dir/trace-build.log"}
-    [ordered]@{revision=(git -C $PSScriptRoot rev-parse b742edc); sdk=(dotnet --version);
+    [ordered]@{revision=$revision; sdk=(dotnet --version);
         os=[Environment]::OSVersion.VersionString; configuration='Release'; profile='CI'; gpuTests=$false;
         inputHash=(Get-FileHash "$PSScriptRoot/reference/inputs.tsv").Hash} | ConvertTo-Json | Set-Content "$dir/environment.json"
     foreach($width in 1500,1100){
@@ -112,4 +113,4 @@ try{
     $tests.testName | Sort-Object | Set-Content "$dir/companion.txt"
 } finally { Pop-Location }
 
-& "$PSScriptRoot/Review.ps1" -Path $dir
+& "$PSScriptRoot/Review.ps1" -Path $dir -Candidate $Candidate
