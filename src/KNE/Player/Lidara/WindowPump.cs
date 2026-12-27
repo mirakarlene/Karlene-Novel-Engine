@@ -6,6 +6,7 @@
 using System.Windows.Threading;
 using KNE.Graphics.Output;
 using KNE.Graphics.Sdl;
+using Lidara.UI.Core;
 
 namespace KNE;
 
@@ -26,6 +27,17 @@ internal sealed class WindowPump : IDisposable
     private int scheduled;
     private volatile bool closed;
     private bool blurred;
+    private bool draining, deferred;
+
+    internal static UiKey? Key(WindowKey key) => key switch
+    {
+        WindowKey.Enter => UiKey.Enter, WindowKey.Space => UiKey.Space,
+        WindowKey.Tab or WindowKey.Down or WindowKey.Up => UiKey.Tab,
+        WindowKey.Escape => UiKey.Escape, WindowKey.Backspace => UiKey.Backspace,
+        WindowKey.Delete => UiKey.Delete, WindowKey.Left => UiKey.Left, WindowKey.Right => UiKey.Right,
+        WindowKey.Home => UiKey.Home, WindowKey.End => UiKey.End,
+        _ => (UiKey?)null
+    };
 
     private ulong inputSince;
 
@@ -52,6 +64,10 @@ internal sealed class WindowPump : IDisposable
     {
         if (closed) return;
         Interlocked.Exchange(ref scheduled, 0);
+        // A synchronous Win32 resize can dispatch another pending wake while
+        // SDL is pumping. A nested drain must never reuse the outer batch.
+        if (draining) { deferred = true; return; }
+        draining = true;
         try
         {
             batch.Clear();
@@ -72,6 +88,11 @@ internal sealed class WindowPump : IDisposable
             }
         }
         catch (Exception error) { fail(error); }
+        finally
+        {
+            draining = false;
+            if (deferred) { deferred = false; Wake(); }
+        }
     }
 
     internal void Arm(TimeSpan? animation, TimeSpan? timeout = null)

@@ -30,6 +30,9 @@ public sealed record SceneResources(long Revision,
     // Optional host screen, already translated to logical stage commands.
     // Replacing the immutable binding invalidates layout without a Lua turn.
     public ImmutableArray<Draw> Overlay { get; init; } = [];
+    // Optional host controls below the 1280x720 stage, in the same logical
+    // units. The gameplay coordinate system and input projection stay paired.
+    public double BottomInset { get; init; }
     public ImmutableArray<Draw> Modal { get; init; } = [];
     // Menus replace gameplay controls. Prompts instead retain the current
     // picture beneath their scrim, including the pending editor.

@@ -74,6 +74,12 @@ public sealed class SceneSurface(SceneSession session, IDrawingTarget target, IT
             lastResources = resources;
         }
         var local = state.Frame(elapsed, draft);
+        if (resources.BottomInset != 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(resources.BottomInset);
+            if (!double.IsFinite(resources.BottomInset)) throw new ArgumentOutOfRangeException(nameof(resources));
+            viewport = viewport with { LogicalHeight = viewport.LogicalHeight + resources.BottomInset };
+        }
         var origin = viewport.ToPixels(0, 0);
         var projection = new Projection(origin.X, origin.Y, viewport.Scale * viewport.DpiX, viewport.Scale * viewport.DpiY);
         var frame = new DrawingFrame(new(state.Generation, state.Version, generation, ++number),

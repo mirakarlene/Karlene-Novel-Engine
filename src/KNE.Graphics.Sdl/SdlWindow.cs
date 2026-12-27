@@ -33,7 +33,19 @@ internal unsafe sealed class SdlVideo : IDisposable
             if (owners == 0)
             {
                 SDL_SetMainReady();
-                Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
+                // The editor can already have an SDL2 window for a WPF shader.
+                // Keep SDL3's Win32 window procedure on a separate class.
+                if (OperatingSystem.IsWindows())
+                {
+                    const uint byteAlignClient = 0x1000, ownDc = 0x0020;
+                    Require(SDL_RegisterApp("KNE_SDL3", byteAlignClient | ownDc, 0), "window class");
+                }
+                try { Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video"); }
+                catch
+                {
+                    if (OperatingSystem.IsWindows()) SDL_UnregisterApp();
+                    throw;
+                }
                 thread = Environment.CurrentManagedThreadId;
             }
             CheckThread();
@@ -93,6 +105,7 @@ internal unsafe sealed class SdlVideo : IDisposable
             released = true;
             if (--owners != 0) return;
             SDL_Quit();
+            if (OperatingSystem.IsWindows()) SDL_UnregisterApp();
             thread = 0;
         }
     }
@@ -210,6 +223,9 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         SdlVideo.Require(SDL_GetWindowSizeInPixels(Handle, &w, &h), "pixels");
         return (SDL_GetWindowFlags(Handle) & SDL_WindowFlags.SDL_WINDOW_MINIMIZED) != 0 ? default : (w, h);
     }
+
+    internal void MinimumSize(int width, int height) =>
+        SdlVideo.Require(SDL_SetWindowMinimumSize(Handle, width, height), "minimum size");
 
     internal void Resize(int width, int height)
     {

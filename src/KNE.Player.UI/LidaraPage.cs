@@ -51,6 +51,7 @@ public sealed partial class LidaraPage : IDisposable
     private readonly string language;
     private readonly UiDrawing drawing;
     private readonly ITextMetrics metrics;
+    private readonly int height;
     private readonly Dictionary<long,string> verbs = [];
     private ImmutableArray<Draw> pending;
     private DrawingFrame? accepted;
@@ -69,13 +70,17 @@ public sealed partial class LidaraPage : IDisposable
     public long Focus => root.Input.Focused;
 
     public LidaraPage(ITextMetrics fonts, string family, string language, Func<DrawingFrame?> displayed)
+        : this(fonts, family, language, displayed, 720) { }
+
+    public LidaraPage(ITextMetrics fonts, string family, string language, Func<DrawingFrame?> displayed, int height)
     {
+        this.height = height;
         this.displayed = displayed;
         this.language = language;
         metrics = fonts;
         drawing = new(fonts, family, language);
         root = new(drawing, drawing);
-        root.SetViewport(new(1280,720));
+        root.SetViewport(new(1280,height));
         root.Input.Invoked += id =>
         {
             invoked = verbs.GetValueOrDefault(id);
@@ -188,7 +193,7 @@ public sealed partial class LidaraPage : IDisposable
         }
         // UI Automation may send focus and invoke as separate requests.
         // Replacing the document on focus alone invalidates the target id.
-        var content = UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:720),
+        var content = UiElement.Create<Element,UiVisual>("page",new(new(Width:1280,Height:height),
             Semantics: new(modal ? "dialog" : "group",name,Modal:modal),Fill:modal ? (prompt ? 0x99000000u : 0xAA160D24u) : null),children.ToArray());
         if (opening) root.ReplaceDocument(content);
         else root.SetContent(content);

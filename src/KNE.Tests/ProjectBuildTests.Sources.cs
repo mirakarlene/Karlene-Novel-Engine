@@ -118,6 +118,7 @@ public sealed partial class ProjectBuildTests
         ?? throw new InvalidDataException("Missing KNE.BuildSource.zip");
 
     private static bool IsEditorShell(string path) =>
+        path.StartsWith("Editor/Testing/EditorPreview.Lidara", StringComparison.OrdinalIgnoreCase) ||
         path.Equals("Editor/Testing/EditorPreviewFactory.cs", StringComparison.OrdinalIgnoreCase) ||
         path.Equals("Editor/Testing/EditorPreviewRun.cs", StringComparison.OrdinalIgnoreCase) ||
         path.Equals("Editor/Testing/PreviewAdapter.cs", StringComparison.OrdinalIgnoreCase) ||

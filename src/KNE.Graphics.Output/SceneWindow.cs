@@ -157,6 +157,8 @@ public class SceneWindow : IFrameOutput
         View = view;
     }
 
+    public void MinimumSize(int width, int height) => window.MinimumSize(width, height);
+
     public GameViewport Resize(int width, int height)
     {
         window.Resize(width, height);

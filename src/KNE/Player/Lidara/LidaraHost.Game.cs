@@ -193,15 +193,7 @@ internal sealed partial class LidaraHost
         }
         if (!visible || page == "loading" || busy && prompt == null || !surface.CanInteract ||
             Window.Presented is not { } frame || Expire()) return;
-        var key = input.Key switch
-        {
-            WindowKey.Enter => UiKey.Enter, WindowKey.Space => UiKey.Space,
-            WindowKey.Tab or WindowKey.Down or WindowKey.Up => UiKey.Tab,
-            WindowKey.Escape => UiKey.Escape, WindowKey.Backspace => UiKey.Backspace,
-            WindowKey.Delete => UiKey.Delete, WindowKey.Left => UiKey.Left, WindowKey.Right => UiKey.Right,
-            WindowKey.Home => UiKey.Home, WindowKey.End => UiKey.End,
-            _ => (UiKey?)null
-        };
+        var key = WindowPump.Key(input.Key);
         bool shift = input.Shift || input.Key == WindowKey.Up;
         bool keyboard = input.Action == WindowAction.Key && !input.Repeat;
         if (page != null)
