@@ -10,6 +10,7 @@
     <PackageReference Include="Silk.NET.OpenGL" />
     <PackageReference Include="SkiaSharp" />
     <InternalsVisibleTo Include="KNE.Graphics.Output" />
+    <InternalsVisibleTo Include="KNE.Tests" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
   <Import Project="../KNE.Graphics.Backends/Backend.Dependencies.targets" />

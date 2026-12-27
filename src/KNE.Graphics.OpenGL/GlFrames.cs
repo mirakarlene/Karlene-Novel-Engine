@@ -7,6 +7,13 @@ using Silk.NET.OpenGL;
 
 namespace KNE.Graphics.OpenGL;
 
+// Probe-only sink. The caller owns the destination and synchronizes its
+// consumer. The scene FBO stays bound for reading until Copy returns.
+internal interface IGlTarget
+{
+    void Copy(GL gl, int width, int height);
+}
+
 internal unsafe sealed partial class GlOutput : ISceneOutput
 {
     // Resolve the complete set used by this path before uploading scene data.
@@ -238,6 +245,14 @@ internal unsafe sealed partial class GlOutput : ISceneOutput
         }
         gl.Disable(EnableCap.ScissorTest);
         if (split < end || frame.Transition != null) PaintLayer(input,split,end,0);
+        if (plan is IGlTarget external)
+        {
+            if (effect != 0 || overlay || Timing != null || Capture != null)
+                throw new NotSupportedException("Expected a complete SDR scene for the embedding probe.");
+            external.Copy(gl, width, height);
+            Check("external copy");
+            return;
+        }
         gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,overlay ? filteredBuffer : 0);
         if (effect == 0)
             gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);

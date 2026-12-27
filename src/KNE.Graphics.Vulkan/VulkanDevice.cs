@@ -44,7 +44,10 @@ internal unsafe sealed class VulkanDevice : IDisposable
             byte** names = (byte**)window.Extensions(out uint count);
             for (int i = 0; i < count; i++)
                 KNE.Graphics.Backends.OutputLog.Write?.Invoke($"WSI={Marshal.PtrToStringUTF8((nint)names[i])}");
-            var application = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version10 };
+            // Only the Windows embedding probe imports foreign device memory.
+            // Vulkan 1.1 supplies the core dependencies of the Win32 extension.
+            var application = new ApplicationInfo { SType = StructureType.ApplicationInfo,
+                ApiVersion = plan is IVulkanTarget ? Vk.Version11 : Vk.Version10 };
             var create = new InstanceCreateInfo
             {
                 SType = StructureType.InstanceCreateInfo, PApplicationInfo = &application,
@@ -222,7 +225,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
         queues[1].QueueFamilyIndex = presentFamily;
         fixed (byte* name = "VK_KHR_swapchain\0"u8)
         {
-            var extension = stackalloc byte*[5];
+            var extension = stackalloc byte*[6];
             extension[0] = name;
             var create = new DeviceCreateInfo
             {
@@ -230,6 +233,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
                 PpEnabledExtensionNames = extension, EnabledExtensionCount = 1
             };
             fixed (byte* maintenance = "VK_KHR_swapchain_maintenance1"u8)
+            fixed (byte* external = "VK_KHR_external_memory_win32\0"u8)
             fixed (byte* identifier = "VK_KHR_present_id2"u8)
             fixed (byte* calibration = "VK_KHR_calibrated_timestamps"u8)
             fixed (byte* feedback = "VK_EXT_present_timing"u8)
@@ -241,6 +245,7 @@ internal unsafe sealed class VulkanDevice : IDisposable
                     extension[create.EnabledExtensionCount++] = maintenance;
                     create.PNext = &feature;
                 }
+                if (plan is IVulkanTarget) extension[create.EnabledExtensionCount++] = external;
                 var ids = new PresentTiming.Feature { Type = 1000479002, Enabled = 1, Next = create.PNext };
                 var times = new PresentTiming.Feature { Type = 1000208000, Enabled = 1, Next = &ids };
                 if (timing)

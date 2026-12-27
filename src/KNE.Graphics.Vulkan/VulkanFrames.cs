@@ -10,6 +10,11 @@ using Semaphore = Silk.NET.Vulkan.Semaphore;
 
 namespace KNE.Graphics.Vulkan;
 
+internal interface IVulkanTarget
+{
+    void Record(Vk vk, PhysicalDevice physical, Device device, uint family, CommandBuffer cmd, Image source, Extent2D extent);
+}
+
 internal unsafe sealed partial class VulkanOutput : ISceneOutput
 {
     private sealed class Slot
@@ -289,7 +294,7 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
         long waited = Stopwatch.GetTimestamp();
         // Only direct output requires a swap image while drawing. Defer
         // acquisition for Skia so an exception cannot strand a WSI semaphore.
-        bool late = split < end || frame.Transition != null || overlay;
+        bool late = split < end || frame.Transition != null || overlay || plan is IVulkanTarget;
         var target = overlay ? FilteredTarget(slot) : slot;
         uint index = late ? 0 : Acquire(slot);
         long acquiredAt = Stopwatch.GetTimestamp();
@@ -321,6 +326,24 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
             vk.CmdEndRenderPass(cmd);
             cmd = PaintLayer(target,next+slots.Length,cmd,slot.Finish,frame,end+1,frame.Commands.Length);
             effect = 0;
+        }
+        if (plan is IVulkanTarget external)
+        {
+            // Do not acquire or present the hidden bootstrap swapchain. The
+            // experiment measures a synchronous handoff to another compositor.
+            if (!Intermediate || effect != 0 || overlay || Timing != null || Capture != null)
+                throw new NotSupportedException("Expected a complete SDR scene for the embedding probe.");
+            Barrier(cmd, target.Intermediate, ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
+                AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferReadBit,
+                PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.TransferBit);
+            external.Record(vk, physical, device, family, cmd, target.Intermediate, extent);
+            Check(vk.EndCommandBuffer(cmd), "end external copy");
+            var copy = new SubmitInfo(StructureType.SubmitInfo, commandBufferCount: 1, pCommandBuffers: &cmd);
+            Check(vk.ResetFences(device, 1, in slot.Done), "reset external fence");
+            Check(vk.QueueSubmit(queue, 1, &copy, slot.Done), "submit external copy");
+            Wait(slot);
+            next = (next + 1) % slots.Length;
+            return;
         }
         if (late)
         {
