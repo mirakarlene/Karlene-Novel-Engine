@@ -56,6 +56,35 @@ public sealed class WorkspaceSession<TProject, TDocument>(
     public WorkspaceTab<TDocument>? FindDocument(string path) => tabs.Find(tab =>
         tab.Document is { } document && StringComparer.OrdinalIgnoreCase.Equals(documentPath(document), path));
 
+    // Capture identities before any asynchronous backup. Content is captured
+    // independently by each document once its pending fields have been applied.
+    public DocumentBatch CaptureDocuments() => new(tabs);
+
+    public sealed class DocumentBatch
+    {
+        private readonly (WorkspaceTab<TDocument> Tab, TDocument Draft, CancellationToken Lifetime)[] entries;
+
+        internal DocumentBatch(IEnumerable<WorkspaceTab<TDocument>> source) =>
+            entries = source.Where(tab => tab.Document != null)
+                .Select(tab => (tab, tab.Document!, tab.Cancellation)).ToArray();
+
+        public async Task SaveAsync(Func<WorkspaceTab<TDocument>, TDocument, Task> save)
+        {
+            foreach (var (tab, draft, lifetime) in entries)
+            {
+                void CheckOwner()
+                {
+                    lifetime.ThrowIfCancellationRequested();
+                    if (!ReferenceEquals(tab.Document, draft))
+                        throw new OperationCanceledException("Document replaced during save.");
+                }
+                CheckOwner();
+                await save(tab, draft);
+                CheckOwner();
+            }
+        }
+    }
+
     public async Task<WorkspaceTab<TDocument>> OpenDocumentAsync(string path,
         Func<TProject, CancellationToken, Task<TDocument>> load)
     {

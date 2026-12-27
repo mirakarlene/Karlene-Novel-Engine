@@ -107,10 +107,11 @@ public partial class MainWindow
         if (currentProject is not { } project) return;
         var editors = OpenEditors.Where(editor => editor.Document != null).ToArray();
         if (!editors.Any(editor => editor.HasUnsavedChanges)) return;
+        var batch = Session.CaptureDocuments();
         string[] files = editors.Select(editor => editor.Document!.FilePath).ToArray();
         var history = HistoryStore;
         if (settings.Editor.KeepHistory) await history.CreateAsync(project.Path, "history", settings.Editor.AutosaveVersions, files, lifetime.Token);
-        try { foreach (var editor in editors) await editor.SaveAsync(); }
+        try { await batch.SaveAsync(SaveTabAsync); }
         finally
         {
             // Preserve successful files even if a later tab hits an external-edit conflict.

@@ -181,8 +181,16 @@ public partial class MainWindow
 
     private async Task SaveAllEditorsAsync()
     {
-        foreach (var editor in OpenEditors.ToArray()) await editor.SaveAsync();
+        await Session.CaptureDocuments().SaveAsync(SaveTabAsync);
         QueueProjectBackup();
+    }
+
+    private Task SaveTabAsync(EditorTab tab, ScriptDocument document)
+    {
+        if (!tabViews.TryGetValue(tab, out var view) || view.Tag is not ScriptEditor editor ||
+            !ReferenceEquals(document, editor.Document))
+            throw new OperationCanceledException("Вкладка сценария уже закрыта или заменена.");
+        return editor.SaveAsync();
     }
 
     private void ClearEditorTabs()

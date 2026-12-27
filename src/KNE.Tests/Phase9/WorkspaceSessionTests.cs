@@ -26,6 +26,31 @@ public sealed class WorkspaceSessionTests
     private static WorkspaceSession<File, File> Create() =>
         new(() => new Scope(), p => p.Path, d => d.Path);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveBatchDoesNotFollowReplacedOrReopenedDocuments(bool convert)
+    {
+        using var session = Create();
+        session.SetProject(new("game"));
+        var first = await session.OpenDocumentAsync("a.lua", (_, _) => Task.FromResult(new File("a.lua")));
+        session.OpenTool(TabKind.Navigator);
+        var second = await session.OpenDocumentAsync("b.lua", (_, _) => Task.FromResult(new File("b.lua")));
+        var batch = session.CaptureDocuments();
+        var saved = new List<File>();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => batch.SaveAsync(async (_, draft) =>
+        {
+            saved.Add(draft);
+            if (convert) session.ReplaceDocument(second, new File("b.vlua"));
+            else
+            {
+                session.Close(second);
+                await session.OpenDocumentAsync("b.lua", (_, _) => Task.FromResult(new File("b.lua")));
+            }
+        }));
+        Assert.Same(first.Document, Assert.Single(saved));
+    }
+
     [Fact]
     public void ApplicationPluginCanOwnATabBeforeAProjectOpens()
     {
