@@ -20,10 +20,30 @@ internal unsafe sealed class SdlVideo : IDisposable
         if (!ok) throw new SdlFailure($"{step}: {SDL_GetError()}");
     }
 
+    // SDL video and its event queue belong to one thread even when several
+    // displays coexist. Only the last owner may tear down the native subsystem.
+    private static readonly Lock gate = new();
+    private static int thread, owners;
+    private bool released;
+
     internal SdlVideo()
     {
-        SDL_SetMainReady();
-        Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
+        lock (gate)
+        {
+            if (owners == 0)
+            {
+                SDL_SetMainReady();
+                Require(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "video");
+                thread = Environment.CurrentManagedThreadId;
+            }
+            CheckThread();
+            owners++;
+        }
+    }
+
+    internal static void CheckThread()
+    {
+        if (thread != Environment.CurrentManagedThreadId) throw new InvalidOperationException("SDL video thread");
     }
 
     internal static float PrimaryScale => SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
@@ -64,7 +84,18 @@ internal unsafe sealed class SdlVideo : IDisposable
     }
 
     internal static void Delay(long ticks) => SDL_DelayPrecise(checked((ulong)ticks * 100));
-    public void Dispose() => SDL_Quit();
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            if (released) return;
+            CheckThread();
+            released = true;
+            if (--owners != 0) return;
+            SDL_Quit();
+            thread = 0;
+        }
+    }
 }
 
 internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDisposable
@@ -104,6 +135,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         }
     }
 
+    internal WindowEvents? Events { get; set; }
     internal SDL_WindowID Id => SDL_GetWindowID(Handle);
     internal void Center(DisplayArea area, int width, int height)
     {
@@ -256,6 +288,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
 
     public void Dispose()
     {
+        Events?.Dispose();
         if (handle != null && !borrowed) SDL_DestroyWindow(Handle);
         handle = null;
     }

@@ -13,21 +13,38 @@ public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right,
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null);
 
-// One video queue for the single-window playtest. The STA dispatcher delivers
-// native messages. The watch can run on any thread and only schedules a drain.
+// The native watch can run on any thread. It only schedules the current
+// poller. Routes and mailboxes are accessed exclusively on the video thread.
 public sealed unsafe class WindowEvents : IDisposable
 {
+    private static readonly Dictionary<SDL_WindowID, WindowEvents> routes = [];
+    private static volatile WindowEvents? poller;
+    private readonly SdlWindow window;
     private readonly SDL_WindowID id;
-    private GCHandle signal;
+    private readonly Action wake;
+    private readonly ulong since;
+    private readonly Queue<(WindowInput Value, ulong Time)> pending = new(64);
+    private bool closed;
     public static ulong NowNs => SDL_GetTicksNS();
 
     internal WindowEvents(SdlWindow window, Action wake)
     {
+        SdlVideo.CheckThread();
         id = window.Id;
-        signal = GCHandle.Alloc(wake);
-        if (SDL_AddEventWatch(&Wake, GCHandle.ToIntPtr(signal))) return;
-        signal.Free();
-        throw new SdlFailure("SDL event watch");
+        this.window = window;
+        this.wake = wake;
+        since = NowNs;
+        routes.Add(id, this);
+        if (poller == null)
+        {
+            if (!SDL_AddEventWatch(&Wake, 0))
+            {
+                routes.Remove(id);
+                throw new SdlFailure("SDL event watch");
+            }
+            poller = this;
+        }
+        window.Events = this;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
@@ -37,7 +54,7 @@ public sealed unsafe class WindowEvents : IDisposable
         // schedule a fresh dispatcher operation every time the queue emptied.
         if (e->Type != SDL_EVENT_POLL_SENTINEL)
         {
-            try { ((Action)GCHandle.FromIntPtr(context).Target!)(); }
+            try { poller?.wake(); }
             catch (Exception error) { System.Diagnostics.Trace.TraceError(error.ToString()); }
         }
         return true;
@@ -49,18 +66,40 @@ public sealed unsafe class WindowEvents : IDisposable
     // delivery until the native queue has been drained.
     public bool DrainTimed(Action<WindowInput, ulong> receive)
     {
-        ObjectDisposedException.ThrowIf(!signal.IsAllocated, this);
-        // Bound native work even when resize or mouse motion floods the queue.
+        SdlVideo.CheckThread();
+        ObjectDisposedException.ThrowIf(closed, this);
+        bool more = this == poller && Poll();
+        for (int i = 0; !closed && i < 64 && pending.TryDequeue(out var item); i++)
+            receive(item.Value, item.Time);
+        return !closed && (more || pending.Count != 0);
+    }
+
+    private bool Poll()
+    {
+        // Translate before polling again. The native UTF-8 string can expire
+        // before another dispatcher operation gets to consume this batch.
         for (int i = 0; i < 64; i++)
         {
             SDL_Event e;
             if (!SDL_PollEvent(&e)) return false;
-            if (e.Type == SDL_EVENT_QUIT) receive(new(WindowAction.Close), e.common.timestamp);
-            else if (e.window.windowID == id && Translate(e) is { } input)
-                receive(input, e.common.timestamp);
-            if (!signal.IsAllocated) return false;
+            if (e.Type == SDL_EVENT_QUIT)
+            {
+                foreach (var route in routes.Values)
+                    route.Enqueue(new(WindowAction.Close), e.common.timestamp);
+            }
+            else if (routes.TryGetValue(e.window.windowID, out var target) && Translate(e) is { } input)
+                target.Enqueue(input, e.common.timestamp);
         }
         return true;
+    }
+
+    private void Enqueue(WindowInput input, ulong time)
+    {
+        // Re-observing the same HWND creates a fresh input generation. Reject
+        // messages left in SDL as well as retiring the previous mailbox.
+        if (time != 0 && time < since) return;
+        pending.Enqueue((input, time));
+        if (this != poller && pending.Count == 1) wake();
     }
 
     private static WindowInput? Translate(SDL_Event e) => e.Type switch
@@ -103,8 +142,17 @@ public sealed unsafe class WindowEvents : IDisposable
 
     public void Dispose()
     {
-        if (!signal.IsAllocated) return;
-        SDL_RemoveEventWatch(&Wake, GCHandle.ToIntPtr(signal));
-        signal.Free();
+        if (closed) return;
+        SdlVideo.CheckThread();
+        closed = true;
+        window.Events = null;
+        pending.Clear();
+        routes.Remove(id);
+        if (poller != this) return;
+        poller = routes.Values.FirstOrDefault();
+        // An already scheduled drain on the retired owner can no longer poll.
+        // Transfer responsibility even if no more native events arrive.
+        if (poller != null) poller.wake();
+        else SDL_RemoveEventWatch(&Wake, 0);
     }
 }
