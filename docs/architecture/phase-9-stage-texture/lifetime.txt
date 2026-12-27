@@ -1,0 +1,16 @@
+Vulkan-shared generation=0 revision=30 alive=0 handles=1118 threads=58 user=30 gdi=12 working=381681664 private=396234752 dedicated=142766080 shared=45207552 idle=45613056 evictions=0
+Vulkan-shared generation=0 revision=60 alive=0 handles=1118 threads=58 user=30 gdi=12 working=381599744 private=418713600 dedicated=163258368 shared=45207552 idle=66060288 evictions=17
+Vulkan-shared generation=0 revision=90 alive=0 handles=1118 threads=58 user=30 gdi=12 working=381403136 private=418566144 dedicated=163258368 shared=45207552 idle=66060288 evictions=47
+Vulkan-shared generation=1 revision=1 alive=0 handles=1136 threads=58 user=30 gdi=13 working=373542912 private=397340672 dedicated=108048384 shared=45207552 idle=0 evictions=0
+Vulkan-native generation=0 revision=30 alive=0 handles=1061 threads=50 user=32 gdi=22 working=392232960 private=408268800 dedicated=132370432 shared=46407680 idle=45613056 evictions=0
+Vulkan-native generation=0 revision=60 alive=0 handles=1061 threads=50 user=32 gdi=22 working=394612736 private=411013120 dedicated=152862720 shared=46407680 idle=66060288 evictions=17
+Vulkan-native generation=0 revision=90 alive=0 handles=1062 threads=50 user=32 gdi=22 working=400896000 private=415457280 dedicated=152870912 shared=48504832 idle=66060288 evictions=47
+Vulkan-native generation=1 revision=1 alive=0 handles=1066 threads=50 user=32 gdi=23 working=402276352 private=417185792 dedicated=86593536 shared=46010368 idle=0 evictions=0
+OpenGL-shared generation=0 revision=30 alive=0 handles=948 threads=42 user=31 gdi=24 working=404668416 private=418045952 dedicated=117342208 shared=21499904 idle=38486016 evictions=0
+OpenGL-shared generation=0 revision=60 alive=0 handles=948 threads=42 user=31 gdi=24 working=400560128 private=413929472 dedicated=152014848 shared=21499904 idle=66355200 evictions=9
+OpenGL-shared generation=0 revision=90 alive=0 handles=948 threads=42 user=31 gdi=24 working=399343616 private=412667904 dedicated=152014848 shared=21499904 idle=66355200 evictions=39
+OpenGL-shared generation=1 revision=1 alive=0 handles=951 threads=42 user=31 gdi=24 working=400904192 private=411783168 dedicated=78716928 shared=21499904 idle=0 evictions=0
+OpenGL-native generation=0 revision=30 alive=0 handles=853 threads=32 user=32 gdi=22 working=400740352 private=409464832 dedicated=101294080 shared=19951616 idle=38486016 evictions=0
+OpenGL-native generation=0 revision=60 alive=0 handles=853 threads=32 user=31 gdi=22 working=400818176 private=408793088 dedicated=135966720 shared=19951616 idle=66355200 evictions=9
+OpenGL-native generation=0 revision=90 alive=0 handles=853 threads=32 user=31 gdi=22 working=400879616 private=408801280 dedicated=135966720 shared=19951616 idle=66355200 evictions=39
+OpenGL-native generation=1 revision=1 alive=0 handles=854 threads=32 user=32 gdi=22 working=386826240 private=387883008 dedicated=57163776 shared=19951616 idle=0 evictions=0
