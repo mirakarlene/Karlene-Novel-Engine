@@ -103,9 +103,9 @@ public sealed partial class LidaraLaunchTests
             {
                 Assert.True(GetClientRect(hwnd, out var rect));
                 nint point = ((int)(rect.Height * (y / 720d)) << 16) | (rect.Width / 2);
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x200, 0, point));
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x201, 1, point));
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x202, 0, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x200, 0, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x201, 1, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x202, 0, point));
             }
 
             async Task Stage(string name, int count = 1)

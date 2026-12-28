@@ -206,15 +206,15 @@ public sealed partial class LidaraLaunchTests
         void Click(int x, int y)
         {
             nint point = ((int)Math.Round(y * height / 720d) << 16) | (int)Math.Round(x * width / 1280d);
-            Assert.True(LidaraPumpTests.Post(hwnd, 0x200, 0, point));
-            Assert.True(LidaraPumpTests.Post(hwnd, 0x201, 1, point));
-            Assert.True(LidaraPumpTests.Post(hwnd, 0x202, 0, point));
+            Assert.True(WindowMessages.Post(hwnd, 0x200, 0, point));
+            Assert.True(WindowMessages.Post(hwnd, 0x201, 1, point));
+            Assert.True(WindowMessages.Post(hwnd, 0x202, 0, point));
         }
 
         void Key(nuint key, int scan)
         {
-            Assert.True(LidaraPumpTests.Post(hwnd, 0x100, key, (scan << 16) | 1));
-            Assert.True(LidaraPumpTests.Post(hwnd, 0x101, key, unchecked((int)0xc0000001) | (scan << 16)));
+            Assert.True(WindowMessages.Post(hwnd, 0x100, key, (scan << 16) | 1));
+            Assert.True(WindowMessages.Post(hwnd, 0x101, key, unchecked((int)0xc0000001) | (scan << 16)));
         }
 
         AutomationElement Element(string id)

@@ -382,18 +382,18 @@ public sealed class ExportTests
             {
                 // Space would activate a focused quick-save button again.
                 const int point = (120 << 16) | 200;
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x200, 0, point));
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x201, 1, point));
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x202, 0, point));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x200, 0, point));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x201, 1, point));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x202, 0, point));
             }
 
             void Key(nuint key, int scan)
             {
                 // The test opens SDL without desktop activation. Deliver the
                 // focus event to this HWND before posting synthetic key input.
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x0007, 0, 0));
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x100, key, (scan << 16) | 1));
-                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x101, key, unchecked((int)0xc0000001) | (scan << 16)));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x0007, 0, 0));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x100, key, (scan << 16) | 1));
+                Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x101, key, unchecked((int)0xc0000001) | (scan << 16)));
             }
 
             void Invoke(string id)

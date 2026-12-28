@@ -185,9 +185,9 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
                 double scale = Math.Min(rect.Width / 1280d, rect.Height / 720d);
                 int py = (int)Math.Round(rect.Height / 2d + (y - 360) * scale);
                 nint point = (py << 16) | (rect.Width / 2);
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x200, 0, point));
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x201, 1, point));
-                Assert.True(LidaraPumpTests.Post(hwnd, 0x202, 0, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x200, 0, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x201, 1, point));
+                Assert.True(WindowMessages.Post(hwnd, 0x202, 0, point));
             }
 
             async Task Stage(string name, int count = 1)
@@ -257,7 +257,7 @@ public sealed partial class LidaraLaunchTests(ITestOutputHelper output)
             // can write its .trace. Keep a handle to the actual worker.
             int workerId = int.Parse(await File.ReadAllTextAsync(Path.Combine(root, "delayed.pid"), timeout.Token));
             using var worker = Process.GetProcessById(workerId);
-            if (closeEarly) Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x10, 0, 0));
+            if (closeEarly) Assert.True(WindowMessages.Post(child.MainWindowHandle, 0x10, 0, 0));
             else
             {
                 await File.WriteAllTextAsync(Path.Combine(root, "resume"), "", timeout.Token);

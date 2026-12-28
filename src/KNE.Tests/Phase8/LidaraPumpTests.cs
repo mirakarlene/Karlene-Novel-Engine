@@ -3,7 +3,6 @@
 
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Output;
@@ -111,9 +110,6 @@ public sealed class LidaraPumpTests
         Assert.Equal(1, paints);
     });
 
-    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
-    internal static extern bool Post(nint hwnd, uint message, nuint key, nint data);
-
     [GpuTheory]
     [InlineData(OutputMode.Vulkan)]
     [InlineData(OutputMode.OpenGL)]
@@ -171,12 +167,12 @@ public sealed class LidaraPumpTests
         PushInput(fresh: true);
         await Task.Delay(100);
         Assert.DoesNotContain(seen, i => i.Key == WindowKey.Delete);
-        Assert.True(Post(handle, 0x200, 0, (80 << 16) | 100));
-        Assert.True(Post(handle, 0x201, 1, (80 << 16) | 100));
-        Assert.True(Post(handle, 0x202, 0, (80 << 16) | 100));
+        Assert.True(WindowMessages.Post(handle, 0x200, 0, (80 << 16) | 100));
+        Assert.True(WindowMessages.Post(handle, 0x201, 1, (80 << 16) | 100));
+        Assert.True(WindowMessages.Post(handle, 0x202, 0, (80 << 16) | 100));
         pump.Arm(TimeSpan.FromMilliseconds(20));
         await Task.Delay(200);
-        Assert.True(Post(handle, 0x10, 0, 0));
+        Assert.True(WindowMessages.Post(handle, 0x10, 0, 0));
         await close.Task.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Contains(seen, i => i.Action == WindowAction.Resize);
         Assert.Contains(seen, i => i.Action == WindowAction.Repaint);
