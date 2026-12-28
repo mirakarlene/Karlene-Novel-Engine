@@ -27,6 +27,15 @@ internal sealed class BrowserHost : IDisposable
     internal bool Closed { get; private set; }
     internal nint Handle => window.NativeHandle;
 
+    internal Func<string,SKImage?>? ShellImage { get; set; }
+    internal Func<bool>? Enabled { get; set; }
+    internal Func<WindowInput,bool>? ShellInput { get; set; }
+    internal void Visible(bool value)
+    {
+        if (value) window.Show();
+        else window.Hide();
+    }
+
     internal BrowserHost(SceneDisplay display,OutputMode api,MainWindow workspace,UiViewport view,bool show=false)
     {
         window = display.Open(api,"Проект",view.PixelWidth,view.PixelHeight,default,hidden:true);
@@ -35,12 +44,12 @@ internal sealed class BrowserHost : IDisposable
             events = window.Observe(() => {});
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");
-            renderer = new(() => null,key => Icons.Resolve(Panel,key),face);
+            renderer = new(() => null,key => ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face);
             Binding = new(workspace,renderer);
             Panel.Resize(view);
             window.Layer.CanvasContent = Paint;
             window.MinimumSize((int)(1100*view.Projection.Scale),(int)(700*view.Projection.Scale));
-            automation = new(Handle,Panel.Root,() => Binding.Ready && !Closed,Refresh);
+            automation = new(Handle,Panel.Root,() => Binding.Ready && !Closed && Enabled?.Invoke() != false,Refresh);
             if (show) window.Show();
         }
         catch
@@ -66,6 +75,7 @@ internal sealed class BrowserHost : IDisposable
     internal void Input(WindowInput input)
     {
         if (Closed || disposed) return;
+        if (Enabled?.Invoke() == false || ShellInput?.Invoke(input) == true) return;
         if (input.Action == WindowAction.Close) { Closed = true; return; }
         if (input.Action is WindowAction.Blur or WindowAction.Focus)
         {

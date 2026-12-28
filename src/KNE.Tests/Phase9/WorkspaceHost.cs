@@ -1,0 +1,266 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#if KNE_LIDARA_PLAYTEST
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using KNE.Editor.UI;
+using KNE.Graphics.Abstractions;
+using KNE.Graphics.Sdl;
+using SkiaSharp;
+
+namespace KNE.Tests.Phase9;
+
+// One dispatcher owns both windows. The role keeps the profile lease and
+// MainWindow owns the session, commands, monitors, plugins and draft editors.
+internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDisposable
+{
+    private readonly Dictionary<string,ScriptDocument> documents = [];
+    private readonly Dictionary<string,SKImage> artwork = [];
+    private long serial;
+    private object? recentSource;
+    private RecentItem[] recent = [];
+    private bool switching,executing,returnRequested,disposed;
+    private (Color Start,Color End)? logoColors;
+    private bool refreshRequested;
+    private Task pending = Task.CompletedTask;
+    private BrowserHost? host;
+    internal BrowserHost Host => host!;
+    internal bool Active { get; private set; }
+    internal bool Enabled => Active && !disposed && !switching && !executing &&
+        !workspace.ShellClosed && !workspace.ShellBusy && Host.Binding.Ready;
+    internal string? Fallback { get; private set; }
+
+    internal async Task StartAsync(Func<BrowserHost> create)
+    {
+        if (!interactive)
+        {
+            workspace.WindowStartupLocation = WindowStartupLocation.Manual;
+            workspace.Left = workspace.Top = -32000;
+            workspace.ShowActivated = workspace.ShowInTaskbar = false;
+        }
+        // Native WPF dialogs need an owner even if the user hasn't opened a document yet.
+        new WindowInteropHelper(workspace).EnsureHandle();
+        await workspace.StartWorkspaceAsync();
+        if (workspace.ShellClosed) return;
+        try
+        {
+            host = create();
+            host.Enabled = () => Enabled;
+            host.ShellInput = Input;
+            host.ShellImage = key => artwork.GetValueOrDefault(key);
+            host.Panel.Command = Dispatch;
+            workspace.FilesRequested += Return;
+            returnRequested = true;
+            await SyncAsync();
+        }
+        catch (Exception error) when (error is OutputFault or DllNotFoundException or NotSupportedException or SdlFailure)
+        {
+            Fallback = error.Message;
+            Dispose();
+            workspace.Show();
+        }
+    }
+
+    private void Return() => returnRequested = true;
+
+    private bool Input(WindowInput input)
+    {
+        if (input.Action == WindowAction.Close) { Dispatch("exit",null); return true; }
+        if (input.Action != WindowAction.Key || Host.Panel.MenuPath != null) return false;
+        // SDL scancodes use USB key positions, independent of RU/EN layout.
+        var key = input.ScanCode switch
+        {
+            >= 4 and <= 29 => Key.A+(input.ScanCode-4),
+            >= 30 and <= 38 => Key.D1+(input.ScanCode-30),
+            39 => Key.D0,
+            >= 58 and <= 69 => Key.F1+(input.ScanCode-58),
+            >= 104 and <= 115 => Key.F13+(input.ScanCode-104),
+            73 => Key.Insert,
+            _ => Enum.TryParse<Key>(input.Key.ToString(),out var parsed) ? parsed : Key.None
+        };
+        ModifierKeys modifiers = (input.Control ? ModifierKeys.Control : 0) |
+            (input.Shift ? ModifierKeys.Shift : 0) | (input.Alt ? ModifierKeys.Alt : 0);
+        if (key == Key.None || workspace.ShellShortcut(key,modifiers) is not {} action) return false;
+        if (action is not ("general.help" or "general.settings" or "file.open") &&
+            (workspace.ShellHome || action is not ("file.save_all" or "navigation.files" or "navigation.refresh"
+            or "navigation.scenes" or "file.new" or "file.close" or "debug.analyze" or "debug.run" or "debug.build")))
+            return false;
+        if (!input.Repeat) Dispatch(action,null);
+        return true;
+    }
+
+    private void Dispatch(string action,string? path)
+    {
+        if (Enabled) pending = RunAsync(action,path);
+    }
+
+    private async Task RunAsync(string action,string? path)
+    {
+        refreshRequested = true;
+        executing = true;
+        try
+        {
+            switch (action)
+            {
+                case "exit": workspace.Close(); break;
+                case "document" or "dismiss":
+                    if (path != null && documents.TryGetValue(path,out var doc))
+                        await workspace.ShellDocumentAsync(doc,action == "dismiss");
+                    break;
+                case "file.close": Host.Panel.ShowFiles(); break;
+                case "navigation.files": Host.Panel.ShowFiles(); break;
+                case "navigation.scenes": Host.Panel.Navigate(); break;
+                default: await workspace.ShellCommandAsync(action,path); break;
+            }
+        }
+        finally { executing = false; }
+    }
+
+    internal async Task SyncAsync()
+    {
+        if (switching || disposed || workspace.ShellClosed) return;
+        switching = true;
+        try
+        {
+            await pending;
+            await Host.Binding.Pending;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            if (workspace.ShellClosed || workspace.ShellBusy) return;
+            if (workspace.ShellNeedsPluginUi ||
+                !workspace.ShellFiles && !workspace.ShellHome)
+            {
+                returnRequested = refreshRequested = false;
+                if (!workspace.IsVisible)
+                {
+                    workspace.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                }
+                if (Active)
+                {
+                    Active = false;
+                    Host.Panel.Cancel();
+                    Host.Visible(false);
+                }
+                return;
+            }
+            if (!Active && !returnRequested) return;
+            if (workspace.Session.Project != null && !Host.Binding.Alive)
+                await Host.Binding.BindAsync();
+            if (!Host.Binding.Alive || workspace.ShellClosed) return;
+            var panel = Host.Panel;
+            if (workspace.ShellHome) UpdateRecent();
+            if (returnRequested) panel.ShowFiles();
+            panel.Status = workspace.OperationStatus.Text;
+            panel.Mount(new(workspace.ShellHome,workspace.ShellHome ? workspace.WelcomeGreeting.Text :
+                workspace.ProjectTitleTextBlock.Text,recent,Tabs()));
+            await Host.Icons.UpdateAsync(Host.Binding);
+            if (!Active)
+            {
+                // Drain stale SDL events while input is gated. Don't hide the
+                // previous editor until the destination has presented a frame.
+                Host.Pump();
+                Host.Draw();
+                if (interactive) Host.Visible(true);
+                if (workspace.IsVisible) workspace.Hide();
+                Active = true;
+            }
+            returnRequested = refreshRequested = false;
+        }
+        finally
+        {
+            switching = false;
+            if (Active && !disposed && !workspace.ShellClosed) Host.Refresh();
+        }
+    }
+
+    private WorkspaceTab[] Tabs()
+    {
+        var open = workspace.ShellDocuments.ToArray();
+        foreach (var id in documents.Keys.Where(k => !open.Any(d => d.Document == documents[k])).ToArray())
+            documents.Remove(id);
+        return open.Select(d =>
+        {
+            string id = documents.FirstOrDefault(p => p.Value == d.Document).Key ?? (++serial).ToString();
+            documents[id] = d.Document;
+            return new WorkspaceTab(id,d.Title);
+        }).ToArray();
+    }
+
+    private void UpdateRecent()
+    {
+        var source = workspace.RecentProjectsList.ItemsSource;
+        // Welcome refreshes its recent list periodically. Only re-rasterize
+        // the WPF watercolor asset when the palette itself changes.
+        var colors = (workspace.WelcomeLogo.StartColor,workspace.WelcomeLogo.EndColor);
+        if (colors != logoColors)
+        {
+            var logo = new WatercolorLogo { Width=960, Height=125,
+                StartColor=colors.StartColor,EndColor=colors.EndColor };
+            logo.Measure(new(960,125));
+            logo.Arrange(new(0,0,960,125));
+            if (artwork.Remove("logo",out var old)) old.Dispose();
+            artwork["logo"] = Raster(logo,960,125);
+            logoColors = colors;
+        }
+        if (recentSource == source) return;
+        foreach (var item in recent)
+            if (item.Image != null && artwork.Remove(item.Image,out var icon)) icon.Dispose();
+        recentSource = source;
+        recent = (source?.Cast<StoredProject>() ?? []).Select(p =>
+        {
+            string? key = null;
+            if (p.Icon is {} icon)
+            {
+                var visual = new DrawingVisual();
+                using (var ctx = visual.RenderOpen()) ctx.DrawImage(icon,new(0,0,40,40));
+                artwork[key = "project/"+p.Path] = Raster(visual,40,40);
+            }
+            return new RecentItem(p.Path,p.Label,p.LastOpenedLabel,p.IsAvailable,key);
+        }).ToArray();
+    }
+
+    private static SKImage Raster(Visual visual,int w,int h)
+    {
+        var bitmap = new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        byte[] bytes = new byte[w*h*4];
+        bitmap.CopyPixels(bytes,w*4,0);
+        return SKImage.FromPixelCopy(new(w,h,SKColorType.Bgra8888,SKAlphaType.Premul),bytes);
+    }
+
+    internal async Task InspectAsync(int seconds)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!disposed && !workspace.ShellClosed && clock.Elapsed.TotalSeconds < seconds)
+        {
+            Host.Pump();
+            // The browser updates its own retained tree. Synchronize the
+            // surrounding shell only when the owner or its state changes.
+            if (returnRequested || !pending.IsCompletedSuccessfully || !Host.Binding.Pending.IsCompletedSuccessfully ||
+                !Host.Binding.Alive || Active && (workspace.ShellHome
+                    ? recentSource != workspace.RecentProjectsList.ItemsSource
+                    : !workspace.ShellFiles) || refreshRequested)
+                await SyncAsync();
+            else if (Active) await Host.Icons.UpdateAsync(Host.Binding);
+            if (Active && !workspace.ShellClosed) Host.Draw();
+            await Task.Delay(16);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        Active = false;
+        workspace.FilesRequested -= Return;
+        host?.Dispose();
+        foreach (var image in artwork.Values) image.Dispose();
+        artwork.Clear();
+    }
+}
+#endif
