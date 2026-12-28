@@ -583,6 +583,11 @@ public partial class ScriptEditor : UserControl
 
     private void UpdateProperties()
     {
+#if KNE_LIDARA_HOST
+        // Even a selection round trip to the same block invalidates providers
+        // for its old fields. In-place typing and row moves keep this lease.
+        InspectorRevision++;
+#endif
         updating = true;
         propertyDraft = false;
         editingPropertyText = null;
