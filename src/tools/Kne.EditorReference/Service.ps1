@@ -23,7 +23,7 @@ try {
     # tests and a zero exit code. Check every API, size and capture by name.
     foreach ($api in 'Vulkan','OpenGL') {
         foreach ($width in 1100,1500) {
-            $stages=@('break','help','about','catalog','lesson','graph','test','plugins')
+            $stages=@('break','modal-break','help','about','catalog','lesson','graph','test','plugins')
             foreach ($stage in $stages) {
                 $file=Join-Path $dir "service-$api-$width-$stage.png"
                 if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }

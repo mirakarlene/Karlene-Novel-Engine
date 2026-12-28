@@ -52,8 +52,12 @@ public sealed partial class PreviewEmbeddingTests
                 {
                     w.HelpDocumentDirectory=Path.Combine(storage.Root,"guide");
                     w.OpenHelpDocument=path=>document=path;
-                    shell = new(w,false,useHelp:true,useSettings:true,useBreaks:true)
+                    // Exercise the combined composition: opening one family
+                    // of forms must not change the owner of the next family.
+                    shell = new(w,false,useHelp:true,useSettings:true,useBreaks:true,useCreation:true,
+                        useProjectParameters:true,useSceneParameters:true,transfers:TransferScreens.All)
                     {
+                        MinimumDialog=width==1100,
                         PickPlugins=()=>pick,NewPluginPath=ext=>ext==".lua"?plugin:csharp,
                         OpenRepository=url=>
                         {
@@ -101,7 +105,7 @@ public sealed partial class PreviewEmbeddingTests
                     if(pending.IsCompleted) await pending;
                     Assert.True(done(),reason+" / "+shell.Modal?.Panel.Sheet?.Title+" / "+workspace.OperationStatus.Text);
                 }
-                async Task<BrowserHost> Page<T>(BrowserHost? previous=null) where T:CommandForm
+                async Task<BrowserHost> Page<T>(BrowserHost? previous=null) where T:FormSheet
                 {
                     await Until(()=>shell.Modal!=previous && shell.Modal?.Panel.Sheet is T,typeof(T).Name);
                     Assert.False(shell.Enabled);
@@ -131,6 +135,48 @@ public sealed partial class PreviewEmbeddingTests
                     }
                     var clock=workspace.SessionClock;
                     var strict=new EditorPreferences { BreakReminders=true,StrictBreak=true,BreakDuration=10 };
+                    async Task ModalBreak(BrowserHost owner,bool expire=false)
+                    {
+                        var sheet=owner.Panel.Sheet;
+                        var focus=owner.Panel.Focused;
+                        Assert.True(clock.Advance(TimeSpan.FromHours(1),strict));
+                        var pause=await Page<BreakSheet>(owner);
+                        var timer=Assert.IsType<BreakSheet>(pause.Panel.Sheet);
+                        Assert.Equal("minimize",pause.Panel.Focused);
+                        Assert.False(owner.Enabled!());
+                        Assert.False(host.Enabled!());
+                        owner.Input(new(WindowAction.Close));
+                        owner.Input(new(WindowAction.Text,Text:"лишний ввод"));
+                        pause.Input(new(WindowAction.Close));
+                        pause.Input(new(WindowAction.Key,WindowKey.Escape));
+                        Assert.False(owner.Closed || pause.Closed);
+                        Assert.True(clock.IsOnBreak);
+                        if(expire)
+                        {
+                            Click("minimize",pause);
+                            host.Restore();
+                            host.Pump();
+                            Assert.Same(pause,shell.Modal);
+                            Assert.True(clock.IsOnBreak);
+                        }
+                        pause.Input(new(WindowAction.Key,WindowKey.Tab){Shift=true});
+                        Assert.Equal("finish",pause.Panel.Focused);
+                        await Accessible(pause,"finish","Снять досрочно",role:ControlType.Button);
+                        var before=timer.Countdown;
+                        clock.Advance(TimeSpan.FromMinutes(2),strict);
+                        await Until(()=>timer.Countdown!=before,"countdown");
+                        if(expire)
+                        {
+                            Capture("modal-break",pause);
+                            clock.Advance(TimeSpan.FromMinutes(10),strict);
+                        }
+                        else pause.Input(new(WindowAction.Key,WindowKey.Enter));
+                        await Until(()=>shell.Modal==owner,"restore dialog");
+                        Assert.False(clock.IsOnBreak);
+                        Assert.True(owner.Enabled!());
+                        Assert.Same(sheet,owner.Panel.Sheet);
+                        Assert.Equal(focus,owner.Panel.Focused);
+                    }
                     void StartBreak()
                     {
                         Assert.True(clock.Advance(TimeSpan.FromHours(1),strict));
@@ -169,6 +215,8 @@ public sealed partial class PreviewEmbeddingTests
                     Assert.Same(help,shell.Modal);
                     Click("repository",help);
                     var error=await Page<NoticeSheet>();
+                    await ModalBreak(error);
+                    Assert.False(help.Enabled!());
                     Click("ok",error);
                     await Until(()=>shell.Modal==help && help.Enabled?.Invoke()==true,"repository error");
                     Assert.Equal("repository",help.Panel.Focused);
@@ -221,6 +269,22 @@ public sealed partial class PreviewEmbeddingTests
                     Assert.True(File.Exists(document),workspace.OperationStatus.Text);
                     await Command("general.settings");
                     var form=Assert.IsType<SettingsSheet>(host.Panel.Sheet);
+                    Begin("keysOpen");
+                    var keys=await Page<HotkeySheet>();
+                    Click("filter",keys);
+                    keys.Input(new(WindowAction.Text,Text:"Сохранить текущий"));
+                    await ModalBreak(keys,true);
+                    Assert.Equal("Сохранить текущий",((HotkeySheet)keys.Panel.Sheet!).Draft.Query);
+                    Click("reject",keys);
+                    await Finish();
+                    Assert.Equal("keysOpen",host.Panel.Focused);
+                    // Closing one modal must not leak its text or focus into
+                    // the next copy of the same form.
+                    Begin("keysOpen");
+                    keys=await Page<HotkeySheet>();
+                    Assert.Empty(((HotkeySheet)keys.Panel.Sheet!).Draft.Query);
+                    Click("reject",keys);
+                    await Finish();
                     for(int i=0;i<3;i++) Click("next");
                     Assert.Equal(3,form.Page);
                     async Task Create(string extension)
@@ -233,6 +297,13 @@ public sealed partial class PreviewEmbeddingTests
                     }
                     await Command("addPlugin");
                     Assert.Empty(form.Plugins!.Rows);
+                    Begin("createPlugin");
+                    var language=await Page<PluginLanguageSheet>();
+                    await ModalBreak(language);
+                    language.Input(new(WindowAction.Key,WindowKey.Escape));
+                    await Finish();
+                    Assert.Empty(form.Plugins.Rows);
+                    Assert.False(File.Exists(csharp));
                     await Create(".lua");
                     Assert.Contains(plugin,opened);
                     Assert.Single(form.Plugins.Rows);
@@ -292,8 +363,24 @@ public sealed partial class PreviewEmbeddingTests
                     await Command("source");
                     Assert.Contains(plugin,opened);
                     await Command("back");
+                    Begin("new");
+                    Click("cancel",await Page<CreationPrompt>());
+                    await Finish();
+                    Assert.Equal("new",host.Panel.Focused);
                     document=null;
                     await Command("recent/"+root);
+                    async Task CancelDialog<T>(string action) where T:FormSheet
+                    {
+                        Begin(action);
+                        var dialog=await Page<T>();
+                        Click("cancel",dialog);
+                        await Finish();
+                        Assert.True(shell.Enabled,shell.Fallback);
+                        Assert.Equal(action,host.Panel.Focused);
+                    }
+                    await CancelDialog<ProjectSheet>("project");
+                    await CancelDialog<SceneSheet>("scene");
+                    await CancelDialog<TranslationSheet>("translations");
                     host.Input(new(WindowAction.Key){ScanCode=58});
                     await shell.SyncAsync();
                     Assert.True(File.Exists(document));
@@ -312,6 +399,7 @@ public sealed partial class PreviewEmbeddingTests
                 }
                 finally
                 {
+                    workspace.SessionClock.EndBreak();
                     for(int i=0;i<80 && !pending.IsCompleted;i++)
                     {
                         shell.Modal?.Input(new(WindowAction.Close));
