@@ -49,7 +49,7 @@ internal sealed class BrowserHost : IDisposable
             Panel.Resize(view);
             window.Layer.CanvasContent = Paint;
             window.MinimumSize((int)(1100*view.Projection.Scale),(int)(700*view.Projection.Scale));
-            automation = new(Handle,Panel.Root,() => Binding.Ready && !Closed && Enabled?.Invoke() != false,Refresh);
+            automation = new(Handle,Panel.Root,() => (Binding.Ready || Panel.Running) && !Closed && Enabled?.Invoke() != false,Refresh);
             if (show) window.Show();
         }
         catch
@@ -82,7 +82,9 @@ internal sealed class BrowserHost : IDisposable
             Panel.Cancel();
             Panel.Root.Input.Activate(input.Action == WindowAction.Focus);
         }
-        if (!Binding.Ready) return;
+        // Launch refreshes the project before publish. The old file snapshot
+        // is no longer actionable, but cancellation still belongs to this task.
+        if (!Binding.Ready && !Panel.Running) return;
         switch (input.Action)
         {
             case WindowAction.Press: Panel.Press(input.X,input.Y,input.RightButton,input.Shift); break;

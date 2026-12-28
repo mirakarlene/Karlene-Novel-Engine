@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private ProjectChangeMonitor? monitor;
     private string? monitoredPath;
     private bool pendingRefresh;
+    internal Task ProjectRefresh { get; private set; } = Task.CompletedTask;
     private int viewRevision;
     private bool closeApproved;
     private bool checkingClose;
@@ -196,6 +197,7 @@ public partial class MainWindow : Window
             SettingsPanel.PreviewKeyDown += blockSettingsInput;
         }
         else SettingsPanel.IsEnabled = false;
+        keepProjectResult = false;
         OperationStatus.Text = status;
         EngineDiagnostics.Trace("Операция редактора", status);
         try
@@ -223,7 +225,7 @@ public partial class MainWindow : Window
                 if (keepSettingsPalette) SettingsPanel.IsHitTestVisible = true;
                 else SettingsPanel.IsEnabled = true;
             }
-            if (pendingRefresh && !closed) { pendingRefresh = false; _ = RefreshChangedProjectAsync(); }
+            if (pendingRefresh && !closed) { pendingRefresh = false; ProjectRefresh = RefreshChangedProjectAsync(); }
         }
     }
 
@@ -597,7 +599,7 @@ public partial class MainWindow : Window
             if (!closed && monitor == source && currentProject?.Path == path)
             {
                 if (busy) pendingRefresh = true;
-                else _ = RefreshChangedProjectAsync();
+                else ProjectRefresh = RefreshChangedProjectAsync();
             }
         }));
     }
@@ -629,14 +631,21 @@ public partial class MainWindow : Window
         if (busy || closed || currentProject is not { } project) return;
         busy = true;
         WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = SettingsPanel.IsEnabled = false;
-        try { await OpenProjectAsync(project.Path); }
+        // Reports and saves trigger the watcher too. Do not erase the result
+        // of a completed command when the reload itself has nothing to report.
+        string result = keepProjectResult ? OperationStatus.Text : "";
+        try
+        {
+            if (await OpenProjectAsync(project.Path) && !closed && OperationStatus.Text.Length == 0)
+                OperationStatus.Text = result;
+        }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (!closed) OperationStatus.Text = "Не удалось обновить проект: " + ex.Message; }
         finally
         {
             busy = false;
             if (!closed) WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = SettingsPanel.IsEnabled = true;
-            if (pendingRefresh && !closed) { pendingRefresh = false; _ = RefreshChangedProjectAsync(); }
+            if (pendingRefresh && !closed) { pendingRefresh = false; ProjectRefresh = RefreshChangedProjectAsync(); }
         }
     }
 

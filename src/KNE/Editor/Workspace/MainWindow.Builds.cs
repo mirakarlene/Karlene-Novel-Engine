@@ -56,6 +56,7 @@ public partial class MainWindow
             projectPlaytests.Add(previews.StartProject(project.Path, this));
             return;
         }
+        OperationStatus.Text = "Сборка тестового проекта…";
         RemoteDebugView? debug = null;
         if (options.TestMode == "remote_debug") debug = OpenRemoteDebug(project);
         try

@@ -114,12 +114,13 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
         uint color=Foreground,double size=14,double padding=0,double scale=1)
     {
-        if (click != null) actions.Add(key,click);
+        bool blocked = Running && key != "cancel";
+        if (!blocked && click != null) actions.Add(key,click);
         var editor = key == "search" ? search : null;
         string? command = editor != null ? "setValue" : click == null ? null : role == "row" ? "select" : "invoke";
         var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:padding),
-            new(box.X,box.Y,Scale:scale),new(role,name ?? label,Selected:selected,Action:command,SkipTab:skip,Scroll:scroll),
-            HitTest:command != null,Fill:fill,Outline:stroke,FocusColor:Accent,Editor:editor,Image:image,
+            new(box.X,box.Y,Scale:scale),new(role,name ?? label,Disabled:blocked && (command != null || scroll != null),Selected:selected,Action:blocked ? null : command,SkipTab:skip,Scroll:blocked ? null : scroll),
+            HitTest:!blocked && command != null,Fill:fill,Outline:stroke,FocusColor:Accent,Editor:editor,Image:image,
             Text:label == "" && editor == null ? null : new(label,size,color,wrap));
         return UiElement.Create<Element,Part>(key,new(visual,this,key),children ?? []);
     }
@@ -150,7 +151,8 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         if (shell == null && Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
         var area = new UiRect(228,top+46,w-228,h-80-top-(shell == null ? 0 : 92));
         Tree(area.Height,reveal,area.Y);
-        if (Scenes != null) Navigation(area);
+        if (ShowingAnalysis) Findings(area);
+        else if (Scenes != null) Navigation(area);
         else Browser(area,reveal);
         if (tooltip is {} tip)
         {
@@ -161,8 +163,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
             parts.Add(Node("tip",new(Math.Min(tip.X+14,w-width),Math.Max(0,Math.Min(tip.Y+18,h-height)),width,height),
                 tip.Text,fill:Background,stroke:Muted,padding:8,wrap:true));
         }
-        string info = Scenes == null ? "Файлов: "+Model.Count : "";
-        parts.Add(Node("status",new(0,h-26,w,24),Fit(info+"  "+Status,w),"status",color:Muted));
+        StatusLine(w,h);
         if (menu is {} request && Model.Current(request)) Popup(request,w,h);
         Root.SetContent(Node("workspace/"+epoch,new(0,0,w,h),role:"group",name:"Проект",
             fill:0xff241e32,children:parts.ToArray()));

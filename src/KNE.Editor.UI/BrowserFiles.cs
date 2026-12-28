@@ -144,6 +144,7 @@ internal sealed partial class BrowserPanel
 
     private void PickTree(BrowserItem item)
     {
+        ShowingAnalysis = false;
         if (twice && !item.Folder) { Open(item); return; }
         if (item.Folder)
         {

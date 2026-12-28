@@ -6,6 +6,7 @@ namespace KNE;
 public partial class MainWindow
 {
     private CancellationTokenSource? activeOperation;
+    private bool keepProjectResult;
 
     // RunOperationAsync owns the busy flag and handles errors for both shells.
     // A project switch invalidates the command even if the window stays open.
@@ -16,6 +17,7 @@ public partial class MainWindow
         {
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, Session.ProjectCancellation);
             activeOperation = source;
+            keepProjectResult = true;
             try { await operation(project, source.Token); }
             finally { activeOperation = null; }
         }, status);

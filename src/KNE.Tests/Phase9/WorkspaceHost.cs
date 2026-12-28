@@ -17,7 +17,7 @@ namespace KNE.Tests.Phase9;
 
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
-internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDisposable
+internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -59,7 +59,7 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
     {
         if (host != null) return host;
         host = createSurface!();
-        host.Enabled = () => Enabled;
+        host.Enabled = () => Enabled || AcceptCancellation;
         host.ShellInput = Input;
         host.ShellImage = key => artwork.GetValueOrDefault(key);
         host.Panel.Command = Dispatch;
@@ -70,6 +70,7 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
 
     private bool Input(WindowInput input)
     {
+        if (Host.Panel.Running) return OperationInput(input);
         if (input.Action == WindowAction.Close) { Dispatch("exit",null); return true; }
         if (input.Action != WindowAction.Key || Host.Panel.MenuPath != null) return false;
         // SDL scancodes use USB key positions, independent of RU/EN layout.
@@ -96,7 +97,8 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
 
     private void Dispatch(string action,string? path)
     {
-        if (Enabled) pending = RunAsync(action,path);
+        if (action == "cancel" && AcceptCancellation) workspace.CancelOperation();
+        else if (Enabled) pending = RunAsync(action,path);
     }
 
     private async Task RunAsync(string action,string? path)
@@ -107,10 +109,24 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         {
             switch (action)
             {
+                case "debug.analyze": await AnalyzeAsync(); break;
+                case "finding": await GoToAsync(path); break;
+                case "document" or "dismiss" when Host.Panel.Analysis is {} page && path == page.Id:
+                    if (action == "dismiss")
+                    {
+                        analysis = null;
+                        Host.Panel.PresentAnalysis(null);
+                    }
+                    else Host.Panel.PresentAnalysis(page);
+                    break;
                 case "exit": workspace.Close(); break;
                 case "document" or "dismiss":
                     if (path != null && documents.TryGetValue(path,out var doc))
                         await workspace.ShellDocumentAsync(doc,action == "dismiss");
+                    break;
+                case "file.close" when Host.Panel.ShowingAnalysis:
+                    analysis = null;
+                    Host.Panel.PresentAnalysis(null);
                     break;
                 case "file.close": Host.Panel.ShowFiles(); break;
                 case "navigation.files": Host.Panel.ShowFiles(); break;
@@ -127,9 +143,18 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         switching = true;
         try
         {
-            await pending;
+            await PumpOperationAsync();
+            if (analysis?.Project.IsCancellationRequested == true)
+            {
+                analysis = null;
+                host?.Panel.PresentAnalysis(null);
+            }
             if (host != null) await host.Binding.Pending;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            // The import or report may have caused a deferred watcher reload.
+            // Wait for that snapshot before deciding which shell owns the tab.
+            while (!workspace.ShellClosed && !workspace.ProjectRefresh.IsCompleted)
+                await workspace.ProjectRefresh;
             if (workspace.ShellClosed || workspace.ShellBusy) return;
             // The v1 SDK always receives the prepared WPF owner. Negotiate
             // before creating any SDL surface, including on later project
@@ -195,12 +220,14 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         var open = workspace.ShellDocuments.ToArray();
         foreach (var id in documents.Keys.Where(k => !open.Any(d => d.Document == documents[k])).ToArray())
             documents.Remove(id);
-        return open.Select(d =>
+        var tabs = open.Select(d =>
         {
             string id = documents.FirstOrDefault(p => p.Value == d.Document).Key ?? (++serial).ToString();
             documents[id] = d.Document;
             return new WorkspaceTab(id,d.Title);
-        }).ToArray();
+        }).ToList();
+        if (Host.Panel.Analysis is {} page) tabs.Insert(0,new(page.Id,"Анализ проекта"));
+        return tabs.ToArray();
     }
 
     private void UpdateRecent()

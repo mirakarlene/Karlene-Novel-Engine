@@ -28,6 +28,11 @@ internal sealed partial class BrowserPanel
     private void Scroll(string key,int first)
     {
         if (key == "tree") firstTree = first;
+        else if (key == "findings")
+        {
+            firstFinding = Offset(first,findingPage,Analysis!.Rows.Length,-1);
+            finding = Math.Clamp(finding,firstFinding,firstFinding+findingPage-1);
+        }
         else firstFile = first;
         Layout();
     }
@@ -51,6 +56,7 @@ internal sealed partial class BrowserPanel
         }
         else if (px < 220 && LongNames && shift) ShiftTree(-steps*36);
         else if (px < 220) Scroll("tree",firstTree-steps*3);
+        else if (ShowingAnalysis) Scroll("findings",firstFinding-steps*3);
         else if (Scenes == null) Scroll("files",firstFile-steps*(Model.Table ? 3 : 1));
     }
 
@@ -76,7 +82,7 @@ internal sealed partial class BrowserPanel
             {
                 if (!t.Rail.Contains(px,py)) continue;
                 tracking = id;
-                double offset = py-t.Rail.Y-(t.Rail.Height-t.Thumb)*(id == "tree" ? firstTree : firstFile)/t.Maximum;
+                double offset = py-t.Rail.Y-(t.Rail.Height-t.Thumb)*(id == "tree" ? firstTree : id == "findings" ? firstFinding : firstFile)/t.Maximum;
                 grip = offset >= 0 && offset <= t.Thumb ? offset : t.Thumb/2;
                 Thumb(id,py);
                 return;
@@ -153,6 +159,7 @@ internal sealed partial class BrowserPanel
             Layout();
         }
         else if (Typing) Root.Input.Key(key,shift,clipboard:clipboard);
+        else if (active == "findings" && ShowingAnalysis) FindingKeyDown(key);
         else if (active == "map") SceneKey(key);
         else if (active == "zoom" && key is UiKey.Left or UiKey.Right)
             Scale(Zoom+(key == UiKey.Left ? -.1 : .1),Map.X+Map.Width/2,Map.Y+Map.Height/2);
