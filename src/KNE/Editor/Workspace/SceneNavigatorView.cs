@@ -181,7 +181,7 @@ public sealed class SceneNavigatorView : UserControl
         if (index.Nodes.Count == 0) status.Text += "\nВ проекте пока нет сценариев .krl или .knegraph.";
     }
 
-    private static Dictionary<string, Point> Layout(SceneNavigationIndex index)
+    internal static Dictionary<string, Point> Layout(SceneNavigationIndex index)
     {
         var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
         var outgoing = index.Links.GroupBy(link => link.Source).ToDictionary(group => group.Key, group => group.Select(link => link.Target).ToArray());

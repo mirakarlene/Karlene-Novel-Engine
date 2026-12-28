@@ -127,10 +127,11 @@ public partial class MainWindow
     private Task PerformBrowserActionAsync(ProjectBrowserEntry entry, string action) =>
         entry.File is { } file ? PerformFileActionAsync(file, action) : PerformFolderActionAsync(entry, action);
 
-    private async Task PerformFolderActionAsync(ProjectBrowserEntry entry, string action)
+    private async Task<string?> PerformFolderActionAsync(ProjectBrowserEntry entry, string action)
     {
-        if (currentProject is not { } project) return;
-        if (action == "Открыть") { TryNavigateBrowserDirectory(entry.RelativePath); return; }
+        if (currentProject is not { } project) return null;
+        if (action == "Открыть") { TryNavigateBrowserDirectory(entry.RelativePath); return null; }
+        string? applied = null;
         await RunOperationAsync(async () =>
         {
             string source = ProjectDirectories.Validate(project, entry.RelativePath);
@@ -171,7 +172,9 @@ public partial class MainWindow
             }
             await OpenProjectAsync(project.Path);
             if (target != null) RefreshBrowserEntries(Path.GetRelativePath(project.Path, target));
+            applied = target;
         }, "Работа с папкой…");
+        return applied;
     }
 
     // Resolve the hit row rather than the last selection. A blank/header click must never reopen it.

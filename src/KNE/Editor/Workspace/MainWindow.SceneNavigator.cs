@@ -53,8 +53,7 @@ public partial class MainWindow
     private async Task RefreshSceneNavigatorAsync(SceneNavigatorView view)
     {
         if (currentProject is not { } project) return;
-        var sources = OpenEditors.Where(editor => editor.Document != null).ToDictionary(editor => editor.Document!.FilePath,
-            editor => editor.CaptureNavigationSource(), StringComparer.OrdinalIgnoreCase);
+        var sources = BrowserSources();
         var tab = Session.Tabs.FirstOrDefault(item => ReferenceEquals(tabViews[item].Tag, view.Tag));
         if (tab == null) return;
         var index = await SceneNavigationIndex.BuildAsync(project, sources, tab.Cancellation);

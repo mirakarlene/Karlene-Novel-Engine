@@ -19,6 +19,7 @@ public readonly record struct WindowInput(WindowAction Action, WindowKey Key = d
     public bool? LeftPressed { get; init; }
     public bool Control { get; init; }
     public bool Alt { get; init; }
+    public bool DoubleClick { get; init; }
     public char Shortcut { get; init; }
 }
 
@@ -139,7 +140,8 @@ public sealed unsafe class WindowEvents : IDisposable
                 var mods=SDL_GetModState();
                 return new WindowInput(e.Type==SDL_EVENT_MOUSE_BUTTON_DOWN ? WindowAction.Press : WindowAction.Release,
                     Shift:(mods & SDL_Keymod.SDL_KMOD_SHIFT)!=0,X:e.button.x,Y:e.button.y)
-                    { Control=(mods & SDL_Keymod.SDL_KMOD_CTRL)!=0,RightButton=e.button.button==3 };
+                    { Control=(mods & SDL_Keymod.SDL_KMOD_CTRL)!=0,RightButton=e.button.button==3,
+                        DoubleClick=e.button.clicks==2 };
             }
             if (e.Type==SDL_EVENT_MOUSE_WHEEL)
                 return new WindowInput(WindowAction.Wheel,X:e.wheel.mouse_x,Y:e.wheel.mouse_y,Steps:Math.Sign(e.wheel.y))

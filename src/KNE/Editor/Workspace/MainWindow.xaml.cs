@@ -609,9 +609,14 @@ public partial class MainWindow : Window
         await PerformBrowserActionAsync(entry, action);
     }
 
-    private async Task PerformFileActionAsync(ProjectFile file, string action)
+    private Task PerformFileActionAsync(ProjectFile file, string action) => ExecuteFileActionAsync(file, action);
+
+    // Both views use the same guards, prompts and refresh. The replay can
+    // supply a dialog result on a disposable project. Null means cancelled.
+    private async Task<string?> ExecuteFileActionAsync(ProjectFile file, string action, Func<BrowserDialogResult?>? prompt = null)
     {
-        if (busy || currentProject is not { } project) return;
+        if (busy || currentProject is not { } project) return null;
+        string? target = null;
         var operations = new ProjectFiles(project);
         await RunOperationAsync(async () =>
         {
@@ -629,16 +634,17 @@ public partial class MainWindow : Window
                 case "Переименовать":
                     if (IsDocumentOpen(source))
                         throw new InvalidOperationException("Открытый сценарий нельзя переименовать. Сначала закройте его в редакторе.");
-                    string name = Interaction.InputBox("Введите новое имя с расширением:", "Переименование", file.FileName);
-                    if (name.Length == 0) return;
-                    await Task.Run(() => operations.Rename(file, name), lifetime.Token);
+                    string? name = prompt != null ? prompt()?.Value : Interaction.InputBox("Введите новое имя с расширением:", "Переименование", file.FileName);
+                    if (string.IsNullOrEmpty(name) || currentProject != project) return;
+                    target = await Task.Run(() => operations.Rename(file, name), lifetime.Token);
                     await OpenProjectAsync(project.Path);
                     break;
                 case "Дублировать":
                     var copyDialog = CreateFileDialog(project.Path, Path.GetFileNameWithoutExtension(file.FileName) + "_copy" + Path.GetExtension(file.FileName));
                     copyDialog.Title = "Дублировать файл";
-                    if (copyDialog.ShowDialog(this) != true) return;
-                    await Task.Run(() => operations.Duplicate(file, copyDialog.FileName), lifetime.Token);
+                    string? copyPath = prompt != null ? prompt()?.Value : copyDialog.ShowDialog(this) == true ? copyDialog.FileName : null;
+                    if (string.IsNullOrEmpty(copyPath) || currentProject != project) return;
+                    target = await Task.Run(() => operations.Duplicate(file, copyPath), lifetime.Token);
                     await OpenProjectAsync(project.Path);
                     break;
                 case "Переместить":
@@ -646,20 +652,23 @@ public partial class MainWindow : Window
                         throw new InvalidOperationException("Открытый сценарий нельзя переместить. Сначала закройте его в редакторе.");
                     var moveDialog = CreateFileDialog(project.Path, file.FileName);
                     moveDialog.Title = "Переместить файл · выберите новый путь внутри проекта";
-                    if (moveDialog.ShowDialog(this) != true) return;
-                    await Task.Run(() => operations.Move(file, moveDialog.FileName), lifetime.Token);
+                    string? movePath = prompt != null ? prompt()?.Value : moveDialog.ShowDialog(this) == true ? moveDialog.FileName : null;
+                    if (string.IsNullOrEmpty(movePath) || currentProject != project) return;
+                    target = await Task.Run(() => operations.Move(file, movePath), lifetime.Token);
                     await OpenProjectAsync(project.Path);
                     break;
                 case "Удалить":
                     if (IsDocumentOpen(source))
                         throw new InvalidOperationException("Открытый сценарий нельзя удалить. Сначала закройте его в редакторе.");
-                    if (KneMessageBox.Show(this, $"Удалить {file.FileName}? Действие необратимо.", "Удаление",
-                        MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                    bool confirmed = prompt != null ? prompt() != null : KneMessageBox.Show(this, $"Удалить {file.FileName}? Действие необратимо.", "Удаление",
+                        MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+                    if (!confirmed || currentProject != project) return;
                     await Task.Run(() => operations.Delete(file), lifetime.Token);
                     await OpenProjectAsync(project.Path);
                     break;
             }
         }, "Работа с файлом…");
+        return target;
     }
 
     private static SaveFileDialog CreateFileDialog(string root, string suggestedName) => new()
