@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
@@ -31,8 +30,7 @@ internal partial class HelpChoicesWindow : Window
     private void About_Click(object sender, RoutedEventArgs e)
     {
         var assembly = typeof(HelpChoicesWindow).Assembly;
-        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? assembly.GetName().Version?.ToString();
-        AboutVersion.Text = "Версия " + version;
+        AboutVersion.Text = "Версия " + AboutKne.Version;
         if (AboutLogo.Source == null)
         {
             var resource = new Uri($"pack://application:,,,/{assembly.GetName().Name};component/Resources/KneLogo.png");

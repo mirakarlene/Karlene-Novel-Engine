@@ -8,50 +8,18 @@ namespace KNE;
 
 public partial class TutorialsPage : UserControl
 {
-    internal enum TopicStatus { Unavailable, Available, Completed }
-    internal sealed record Topic(string Title, string Level, string Formats, int Minutes,
-        TopicStatus Status = TopicStatus.Unavailable, IReadOnlyList<BlockGroup>? Sections = null, string Description = "")
+    internal sealed record Topic : TutorialTopic
     {
-        public string EstimatedDuration => $"Около {Minutes} мин";
-        public bool CanStart => Status != TopicStatus.Unavailable;
-        public bool Completed => Status == TopicStatus.Completed;
-        public string StatusText => Status switch { TopicStatus.Available => "Доступно", TopicStatus.Completed => "Завершено", _ => "Недоступно" };
-        public string LevelColor => Level switch
-        {
-            "Начинающий" => "#367ADB",
-            "Базовый" => "#348865",
-            "Продвинутый" => "#AA5F21",
-            "Опытный" => "#AB4863",
-            _ => "#8B5DC5"
-        };
-        public string AccessibleName => $"{Title}. {Level}. {Formats}. {EstimatedDuration}. {StatusText}";
-        public IEnumerable<FormatLabel> FormatLabels => Formats.Split(" · ").Select(name =>
-            new FormatLabel(name, ProjectFileFormats.ImportGroups.SelectMany(group => group)
-                .First(format => format.Extension.Equals("." + name, StringComparison.OrdinalIgnoreCase))));
+        internal Topic(TutorialTopic source) : base(source) { }
+        public IEnumerable<FormatLabel> FormatLabels => Labels.Select(label=>new FormatLabel(label.Name,label.Format));
     }
 
     internal sealed record FormatLabel(string Name, ProjectFileFormat Format)
     {
         public FrameworkElement Icon => ProjectFileFormats.Icon(Format);
     }
-    private static readonly BlockGroup[] narrativeSections = BlockLibrary.BuiltInGroups.Where(group => group.Id == "narrative").ToArray();
-    private static readonly Topic[] codeTopics =
-    [
-        new("Искусство нарратива", "Начинающий", "KRL", 30, TopicStatus.Available, narrativeSections,
-            "Самая вводная без перенасыщения водой часть знакомства с KNE, его системой файлов, правилами инициализации и базовыми методами заполнения текстовым контентом, но не слишком сухо"),
-        new("Первая сцена на KRL", "Базовый", "KRL", 10),
-        new("Выборы и переходы в коде", "Продвинутый", "KRL", 15),
-        new("Функции и модули Lua", "Опытный", "Lua", 20),
-        new("Связь Lua и KRL", "Дополнительное", "KRL · Lua", 15)
-    ];
-    private static readonly Topic[] graphTopics =
-    [
-        codeTopics[0] with { Formats = "knegraph" },
-        new("Первая сцена в блок-схеме", "Базовый", "knegraph", 10),
-        new("Выборы и переходы между блоками", "Продвинутый", "knegraph", 15),
-        new("Эффекты сцены с шейдерами", "Опытный", "knegraph · kneshader", 20),
-        new("Связь сцены с модулем VLua", "Дополнительное", "knegraph · VLua", 15)
-    ];
+    private static readonly Topic[] codeTopics = TutorialCatalog.Code.Select(item=>new Topic(item)).ToArray();
+    private static readonly Topic[] graphTopics = TutorialCatalog.Graph.Select(item=>new Topic(item)).ToArray();
     private Topic? selected;
 
     public TutorialsPage()
@@ -89,6 +57,6 @@ public partial class TutorialsPage : UserControl
     private void Start_Click(object sender, RoutedEventArgs e)
     {
         if (selected != null)
-            KneMessageBox.Show(Window.GetWindow(this), "Туториал будет добавлен позже.", selected.Title);
+            KneMessageBox.Show(Window.GetWindow(this), TutorialCatalog.UnavailableMessage, selected.Title);
     }
 }

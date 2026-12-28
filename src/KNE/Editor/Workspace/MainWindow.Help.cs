@@ -30,7 +30,7 @@ public partial class MainWindow
 
     private void TutorialsBack_Click(object sender, RoutedEventArgs e) => ShowPanel(WelcomePanel);
 
-    private Task OpenGuideAsync() => RunOperationAsync(async () =>
+    internal Task OpenGuideAsync() => RunOperationAsync(async () =>
     {
         string path = await BlockHelpDocument.WriteAsync(HelpCacheDirectory, lifetime.Token);
         if (OpenHelpDocument is { } open) open(path);
