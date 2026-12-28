@@ -59,6 +59,7 @@ end
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $scene -Recurse
     $gameSettings=[IO.File]::ReadAllText("$scene/engine/game.json") | ConvertFrom-Json -AsHashtable
     $gameSettings['debug_enabled']=$true
+    $gameSettings['auto_save']=$true
     [IO.File]::WriteAllText("$scene/engine/game.json",($gameSettings | ConvertTo-Json),$utf)
     New-Item "$scene/translations" -ItemType Directory | Out-Null
     $key=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($utf.GetBytes("Dialogue`nИнверсия")))
@@ -187,7 +188,8 @@ foreach ($mode in 'false','true') {
         $result=Invoke-Player "$api-restart" @($restart,$api,'--verify-restart')
         if ([regex]::Matches($result.Text,'worker-exit \d+ 0').Count -ne 2 -or $result.Text -notmatch 'closed 4') { throw 'Failed A-restart' }
         $result=Invoke-Player "$api-scene" @($scene,$api,'--verify-scene')
-        if ($result.Text -notmatch 'transition' -or $result.Text -notmatch 'closed 5') { throw 'Failed KRL scene' }
+        if ($result.Text -notmatch 'transition-skip' -or [regex]::Matches($result.Text,'transition-complete').Count -ne 9 -or
+            $result.Text -notmatch 'closed 41') { throw 'Failed KRL scene' }
         "Passed restart and KRL scene $mode $api"
         $result=Invoke-Player "$api-media" @($media,$api,'--verify-media')
         if ($result.Text -notmatch 'video-ended' -or $result.Text -notmatch 'closed 4') { throw 'Failed media' }

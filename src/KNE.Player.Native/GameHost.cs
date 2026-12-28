@@ -202,7 +202,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             finally { CloseProfile(); }
         }
         if (failure != null) throw failure;
-        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => 5, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
+        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
         if (verification != null && (!closeReceived || version != expected))
             throw new InvalidOperationException("Unexpected termination of the control route");
         Console.WriteLine($"closed {version}");
@@ -239,6 +239,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
         if (HasPage && !surface.InTransition) menu.Accept(Window.Presented!, scene.Modal);
         PublishDocument();
+        if (awaitTransition && !surface.InTransition && surface.CanInteract)
+        {
+            awaitTransition = false;
+            Console.WriteLine("transition-complete");
+            ControlRoute.Enter();
+        }
         var story = stream.Current!.Snapshot.Story;
         pump.Arm(!HasPage && (story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
     }

@@ -10,6 +10,9 @@ namespace KNE.Player.Native;
 // active worker as the interactive host, with an isolated storage location.
 internal sealed partial class GameHost
 {
+    private bool awaitTransition;
+    private const int SceneTurns = 41;
+
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
     {
         if (verification == "--verify-error")
@@ -31,10 +34,17 @@ internal sealed partial class GameHost
         }
         else if (newTurn && verification != null)
         {
-            if (verification == "--verify-scene" && version == 4)
+            if (verification == "--verify-scene" && version % 4 == 0)
             {
                 if (!surface.InTransition) throw new InvalidDataException("Missing transition");
-                Console.WriteLine("transition");
+                if (version != 4)
+                {
+                    // After exercising skip, let the actual SDL animation
+                    // timer render all nine remaining visits to completion.
+                    awaitTransition = true;
+                    return;
+                }
+                Console.WriteLine("transition-skip");
                 surface.SkipTransition();
                 Paint();
             }
@@ -59,15 +69,16 @@ internal sealed partial class GameHost
             }
             else if (verification == "--verify-scene")
             {
-                switch (version)
+                switch ((version - 1) % 4 + 1)
                 {
-                    case 1 when InMenu:
+                    case 1 when InMenu && version == SceneTurns && images.Count == 3 && saves.Exists("auto"):
+                        ControlRoute.Close(); break;
+                    case 1 when InMenu && version < SceneTurns:
                     case 2 when images.Count >= 2 && worker.Snapshot.Visuals.Character != null:
                     case 3 when Window.Presented.Plan.Kernels.Count == 1 && diagnostics &&
                         worker.Snapshot.Story.Text == "Инверсия" && stream.Current!.Snapshot.Story.Text == "Inversion":
                     case 4 when worker.Snapshot.Story.Text == "После перехода":
                         ControlRoute.Enter(); break;
-                    case 5 when InMenu: ControlRoute.Close(); break;
                     default: throw new InvalidDataException("Unexpected scene at " + version);
                 }
             }
