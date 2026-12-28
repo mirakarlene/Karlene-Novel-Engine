@@ -22,7 +22,8 @@ internal sealed class ExtensionCatalog
     private sealed record Candidate(string File, string Root, string Source, ExtensionManifest Manifest, byte[] Snapshot, bool Global);
 
     private readonly ExtensionAdmission admission;
-    private readonly Dictionary<string, Candidate> pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Candidate> admitted = new(StringComparer.Ordinal);
+    internal ExtensionRole Role => admission.Role;
     internal ImmutableArray<AdmittedExtension> Entries { get; private set; } = [];
 
     private ExtensionCatalog(ExtensionAdmission admission) => this.admission = admission;
@@ -96,7 +97,7 @@ internal sealed class ExtensionCatalog
         {
             token.ThrowIfCancellationRequested();
             bool defer = !item.Global && item.Manifest.LoadOnDemand && admission.Role != ExtensionRole.Editor;
-            if (defer) result.pending.Add(item.Manifest.Id, item);
+            result.admitted.Add(item.Manifest.Id, item);
             entries.Add(result.Prepare(item, defer));
         }
         result.Entries = entries.MoveToImmutable();
@@ -108,7 +109,8 @@ internal sealed class ExtensionCatalog
     internal AdmittedExtension PrepareDeferred(string id, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        if (!pending.TryGetValue(id, out var item)) throw new KeyNotFoundException(id);
+        if (!admitted.TryGetValue(id, out var item) || !item.Manifest.LoadOnDemand || Role == ExtensionRole.Editor)
+            throw new KeyNotFoundException(id);
         if (!admission.Enabled || admission.Disabled(item.File))
             throw new InvalidOperationException("Загрузка расширения отключена.");
         PluginPrivileges.EnsureUserProcess();
@@ -118,6 +120,16 @@ internal sealed class ExtensionCatalog
             throw new InvalidDataException($"Манифест плагина {id} изменён.");
         admission.Demand(item.Manifest, item.File, item.Source);
         return Prepare(item, false);
+    }
+
+    // Permissions granted for admission can be revoked while a session is
+    // running. Recheck before executing or lending access to a resource.
+    internal void Demand(string id)
+    {
+        var item = admitted[id];
+        if (!admission.Enabled || admission.Disabled(item.File))
+            throw new InvalidOperationException("Загрузка расширения отключена.");
+        admission.Demand(item.Manifest, item.File, item.Source);
     }
 
     private AdmittedExtension Prepare(Candidate item, bool defer)

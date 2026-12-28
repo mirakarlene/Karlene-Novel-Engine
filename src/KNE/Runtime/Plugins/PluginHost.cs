@@ -11,12 +11,14 @@ namespace KNE;
 internal sealed record ApplicationPluginLoad(bool Loaded, bool Blocked = false, string? Warning = null, string? Error = null);
 
 /// <summary>Owns source assemblies and their registrations for exactly one project session.</summary>
-internal sealed partial class PluginHost : IDisposable
+internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
 {
     private CSharpPluginCompiler? compiler;
     private Action<string, string>? loadWorkerModule;
     private CancellationTokenSource? uiLifetime;
-    private bool disposed;
+    private volatile bool disposed;
+    private readonly object sessionLock = new();
+    private ExtensionSession? session;
     private NLua.Lua? editorLua;
     private readonly List<LuaPluginSandbox> sandboxes = [];
     private readonly HashSet<string> managedSources = new(StringComparer.OrdinalIgnoreCase);
@@ -235,10 +237,50 @@ internal sealed partial class PluginHost : IDisposable
         Api.RegisterSource(path, plugin?.Children, () => (compiler ??= new(Api)).Execute(path, source, context, plugin?.Children));
         return true;
     });
+    // The host and the session retire together. Startup never exposes a
+    // partial registry, even when cancellation races with the last module.
+    internal async Task<ExtensionSession> OpenV2Async(IEnumerable<string>? manifests = null,
+        ExtensionGrants? grants = null, Func<string, string, string>? luaEntryPoint = null,
+        CancellationToken token = default)
+    {
+        var catalog = InspectV2(manifests, grants, token: token);
+        ExtensionSession candidate;
+        lock (sessionLock)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (session != null) throw new InvalidOperationException("Сеанс SDK v2 уже создан.");
+            session = candidate = new(catalog, Api.ProjectDirectory, policy, luaEntryPoint);
+        }
+        try
+        {
+            await candidate.StartAsync(token).ConfigureAwait(false);
+            ObjectDisposedException.ThrowIf(disposed, this);
+            return candidate;
+        }
+        catch
+        {
+            await candidate.DisposeAsync().ConfigureAwait(false);
+            lock (sessionLock) session = null;
+            throw;
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        return session?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
     public void Dispose()
     {
-        if (disposed) return;
-        disposed = true;
+        lock (sessionLock)
+        {
+            if (disposed) return;
+            disposed = true;
+        }
+        // Legacy IDisposable callers trigger cancellation without blocking a
+        // UI thread. V2 owners await DisposeAsync for full teardown.
+        if (session != null) _ = session.DisposeAsync();
         try { uiLifetime?.Cancel(); }
         catch (AggregateException error) { EngineDiagnostics.Trace("Остановка плагинов", error.Message); }
         uiLifetime?.Dispose();

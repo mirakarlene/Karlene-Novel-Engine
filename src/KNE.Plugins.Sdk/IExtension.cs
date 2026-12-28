@@ -13,12 +13,30 @@ public interface IExtension : IDisposable
     ValueTask<JsonElement> InvokeAsync(ExtensionEvent message, CancellationToken cancellationToken);
 }
 
+/// <summary>Optional initialization after construction, before publishing any registrations.</summary>
+public interface IExtensionStartup : IExtension
+{
+    void Initialize(IExtensionContext context, CancellationToken cancellationToken);
+}
+
+/// <summary>Borrowed for one initialization or invocation. Never store this object for a future call.</summary>
+public interface IExtensionContext
+{
+    ExtensionRole Role { get; }
+    string ExtensionId { get; }
+    /// <summary>During initialization, subscribe one declared contribution to a named host event.</summary>
+    void Subscribe(string contributionId, string eventName);
+    string ReadText(string relativePath);
+    string HttpGet(string url);
+}
+
 /// <summary>Copy JSON at the session boundary so a disposed reader cannot invalidate a pending request.</summary>
 public sealed class ExtensionEvent(string contributionId, string action, JsonElement payload)
 {
     public string ContributionId { get; } = contributionId;
     public string Action { get; } = action;
     public JsonElement Payload { get; } = payload.Clone();
+    public IExtensionContext? Context { get; init; }
 }
 
 public enum ViewItemKind { Text = 1, Action, Input }
