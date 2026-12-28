@@ -7,7 +7,7 @@ namespace KNE.Editor.UI;
 
 // Commands describe navigation only. The session owner chooses when to
 // create a directory, migrate data or open a document.
-internal abstract class CreationForm(string title,FormColors colors) : FormSheet
+internal abstract class CommandForm(string title,FormColors colors) : FormSheet
 {
     internal override string Title => title;
     internal override FormColors Colors => colors;
@@ -30,6 +30,8 @@ internal abstract class CreationForm(string title,FormColors colors) : FormSheet
         s.Label(key,new(area.X+left,area.Y,area.Width-left,area.Height),text,size,ink);
     }
 }
+
+internal abstract class CreationForm(string title,FormColors colors) : CommandForm(title,colors);
 
 internal sealed class CreationPrompt(string title,string message,string? initial,FormColors colors)
     : CreationForm(title,colors)

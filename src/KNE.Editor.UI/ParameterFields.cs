@@ -103,6 +103,7 @@ internal sealed partial class FormSurface
             }
             input.LastCaret=input.Editor.Caret;
         }
+        input.MaxOffset=total-page;
         int first=input.Offset=Math.Clamp(input.Offset,0,total-page);
         Box(key+"/box",box,Colors.Background,Colors.Border);
         Group("scroll/"+key,box,()=>
@@ -112,10 +113,25 @@ internal sealed partial class FormSurface
         },new(first,page,total),input.Name);
     }
 
+    // Nested editors are laid out in their group's coordinates. Wheel input
+    // arrives in window coordinates and must not steal the outer list's wheel.
+    internal void PlaceParagraph(string key,UiRect area)
+    {
+        var (input,box)=paragraphs[key];
+        double top=Math.Max(0,box.Y),bottom=Math.Min(area.Height,box.Y+box.Height);
+        paragraphs[key]=(input,new(area.X+box.X,area.Y+top,box.Width,Math.Max(0,bottom-top)));
+    }
+
     private bool ScrollParagraph(double x,double y,int steps)
     {
         foreach (var (input,box) in paragraphs.Values)
-            if (box.Contains(x,y)) { input.Offset=Math.Max(0,input.Offset-steps*40); return true; }
+            if (box.Contains(x,y))
+            {
+                int next=Math.Clamp(input.Offset-steps*40,0,input.MaxOffset);
+                if (next==input.Offset) continue;
+                input.Offset=next;
+                return true;
+            }
         return false;
     }
 

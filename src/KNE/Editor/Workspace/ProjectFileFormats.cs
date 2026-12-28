@@ -19,53 +19,15 @@ internal static class SceneResourceFilters
         string.Join(';', extensions.Select(extension => "*" + extension));
 }
 
-internal sealed record ProjectFileFormat(string Extension, string Title, string Symbol, string Color, string? Folder = null)
-{
-    internal bool IsDirectory { get; init; }
-    internal bool IsPlaceholder { get; init; }
-    internal IReadOnlyList<string>? Extensions { get; init; }
-    internal string Filter
-    {
-        get
-        {
-            if (Extensions is { } extensions) return $"{Title}|{string.Join(';', extensions.Select(extension => "*" + extension))}";
-            return Extension.Length == 0 ? "Все файлы (*.*)|*.*" : $"{Title} (*{Extension})|*{Extension}";
-        }
-    }
-
-    internal bool Accepts(string extension) => Extensions is { } extensions
-        ? extensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
-        : Extension.Length == 0 || Extension.Equals(extension, StringComparison.OrdinalIgnoreCase);
-}
-
 internal static class ProjectFileFormats
 {
-    internal static readonly ProjectFileFormat Krl = new(".krl", "Сценарий KRL", "‹›", "#7A4ACA", "game/scenes");
-    internal static readonly ProjectFileFormat Graph = new(".knegraph", "Блок-схема KNE", "◇", "#9D4FC0", "game/scenes");
-    internal static readonly ProjectFileFormat Lua = new(".lua", "Скрипт Lua", "", "#2856AD", "game/scripts");
-    internal static readonly ProjectFileFormat VisualLua = new(".vlua", "VLua-модуль", "", "#228350", "game/scripts");
-    private static readonly ProjectFileFormat Text = new(".txt", "Текст", "≡", "#53647B");
-    private static readonly ProjectFileFormat Json = new(".json", "JSON", "{}", "#916219");
-    private static readonly ProjectFileFormat Csv = new(".csv", "Таблица CSV", "", "#A2544E");
-    private static readonly ProjectFileFormat Shader = new(".kneshader", "Шейдерная схема", "◈", "#AD3361", "game/shaders");
-    private static readonly ProjectFileFormat RenPy = new(".rpy", "Сценарий Ren’Py", "RP", "#A83868");
-    private static readonly ProjectFileFormat Word = new(".docx", "Документ Word", "W", "#2856AD");
-    private static readonly ProjectFileFormat Other = new("", "Другое", "?", "#53647B");
-    private static readonly ProjectFileFormat Directory = new("", "Папка", "", "#AE7924") { IsDirectory = true };
-    private static readonly ProjectFileFormat CSharp = new(".cs", "Скрипт C#", "C#", Krl.Color, "game/scripts");
-    private static readonly ProjectFileFormat Image = new("", "Изображения", "▧", "#C15B18")
-    { Extensions = [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".ico", ".tif", ".tiff", ".svg", ".avif"] };
-    private static readonly ProjectFileFormat Audio = new("", "Аудио", "♪", "#168775")
-    { Extensions = [".wav", ".mp3", ".ogg", ".flac", ".aac", ".m4a", ".wma", ".opus", ".aiff"] };
-    private static readonly ProjectFileFormat Video = new("", "Видео", "▶", "#337C9E")
-    { Extensions = [".mp4", ".m4v", ".webm", ".mov", ".mkv", ".avi", ".wmv", ".mpeg", ".mpg"] };
-    private static readonly ProjectFileFormat Markdown = new(".md", "Markdown", "M↓", "#7166B5");
-    private static readonly ProjectFileFormat Placeholder = new("", "…", "", "#53647B") { IsPlaceholder = true };
-
-    internal static IReadOnlyList<ProjectFileFormat[]> CreateGroups { get; } =
-        [[Directory, Text, Json], [Krl, Lua, CSharp], [Graph, Shader, VisualLua], [Csv, Other, Placeholder]];
-    internal static IReadOnlyList<ProjectFileFormat[]> ImportGroups { get; } =
-        [[Directory, Text, Json, Markdown], [Word, Krl, Lua, RenPy], [Video, Graph, Shader, VisualLua], [Image, Audio, Other, Placeholder]];
+    internal static ProjectFileFormat Krl => ProjectFormatCatalog.Krl;
+    internal static ProjectFileFormat Graph => ProjectFormatCatalog.Graph;
+    internal static ProjectFileFormat Lua => ProjectFormatCatalog.Lua;
+    internal static ProjectFileFormat VisualLua => ProjectFormatCatalog.VisualLua;
+    internal static ProjectFileFormat Csv => ProjectFormatCatalog.Csv;
+    internal static IReadOnlyList<ProjectFileFormat[]> CreateGroups => ProjectFormatCatalog.CreateGroups;
+    internal static IReadOnlyList<ProjectFileFormat[]> ImportGroups => ProjectFormatCatalog.ImportGroups;
 
     internal const string Page = "M5,1 H19 L27,9 V31 H5 Z M19,1 V9 H27";
     internal const string FolderShape = "M2,7 H13 L16,11 H30 V27 H2 Z";

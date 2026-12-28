@@ -109,13 +109,8 @@ public partial class MainWindow
         return dialog.ShowDialog() == true ? dialog.Value : null;
     }
 
-    internal static string CompleteFileName(string name, string extension)
-    {
-        PathSafety.ValidateFileName(name);
-        if (extension.Length > 0 && !name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) name += extension;
-        PathSafety.ValidateFileName(name);
-        return name;
-    }
+    internal static string CompleteFileName(string name, string extension) =>
+        ProjectFormatCatalog.CompleteFileName(name, extension);
 
     private string? PickDestinationFolder(string allowedRoot, string initial)
     {

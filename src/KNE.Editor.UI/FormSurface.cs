@@ -16,7 +16,7 @@ internal abstract record FormValue(string Key,string Name)
 internal sealed record TextValue(string Id,string Caption,string Initial,bool ReadOnly = false,bool Multiline=false) : FormValue(Id,Caption)
 {
     internal UiEditor Editor { get; private set; } = new(Initial,singleLine:!Multiline);
-    internal int Offset, LastCaret = -1;
+    internal int Offset, MaxOffset, LastCaret = -1;
     internal string Text => Editor.Value;
     internal void Replace(string text) => Editor = new(text,singleLine:!Multiline);
 }
