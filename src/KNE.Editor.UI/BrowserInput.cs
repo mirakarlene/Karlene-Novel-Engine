@@ -67,6 +67,8 @@ internal sealed partial class BrowserPanel
         var (px,py) = View.Projection.ToLocal(x,y);
         HideTip();
         var key = Frame.Hit(x,y)?.Key;
+        if (form != null && !right && key != null && form.BeginSlide(key,px))
+        { Focus(key); return; }
         if (right)
         {
             if (menu != null) { Dismiss(); return; }
@@ -100,6 +102,7 @@ internal sealed partial class BrowserPanel
     internal void Move(double x,double y)
     {
         var (px,py) = View.Projection.ToLocal(x,y);
+        if (form?.Slide(px)==true) return;
         if (tracking != null) Thumb(tracking,py);
         else if (zooming) ZoomAt(px);
         else if (panning)
@@ -126,12 +129,14 @@ internal sealed partial class BrowserPanel
     {
         tooltip = null;
         tracking = null;
+        form?.EndSlide();
         panning = zooming = false;
         Root.Input.CancelPress();
     }
 
     internal void Release(double x,double y,bool doubleClick=false)
     {
+        if (form?.Sliding==true) { Move(x,y); Cancel(); return; }
         if (tracking != null || panning || zooming) { Move(x,y); Cancel(); return; }
         twice = doubleClick;
         try { Root.Input.Release(x,y); }
@@ -145,7 +150,12 @@ internal sealed partial class BrowserPanel
         var active = Focused;
         if (form != null)
         {
-            if (!form.Key(active,key,shift)) Root.Input.Key(key,shift,clipboard:clipboard);
+            if (!form.Key(active,key,shift))
+            {
+                if (active!=null && form.Multiline(active) && key==UiKey.Enter) Root.Input.Text("\n");
+                else Root.Input.Key(key,shift,clipboard:clipboard);
+                if (active!=null && form.Multiline(active)) Layout();
+            }
             Root.TryPresent();
             return;
         }

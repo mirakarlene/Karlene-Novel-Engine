@@ -13,11 +13,12 @@ internal abstract record FormValue(string Key,string Name)
     internal bool Enabled { get; set; } = true;
 }
 
-internal sealed record TextValue(string Id,string Caption,string Initial,bool ReadOnly = false) : FormValue(Id,Caption)
+internal sealed record TextValue(string Id,string Caption,string Initial,bool ReadOnly = false,bool Multiline=false) : FormValue(Id,Caption)
 {
-    internal UiEditor Editor { get; private set; } = new(Initial,singleLine:true);
+    internal UiEditor Editor { get; private set; } = new(Initial,singleLine:!Multiline);
+    internal int Offset, LastCaret = -1;
     internal string Text => Editor.Value;
-    internal void Replace(string text) => Editor = new(text,singleLine:true);
+    internal void Replace(string text) => Editor = new(text,singleLine:!Multiline);
 }
 
 internal sealed record FlagValue(string Id,string Caption,bool Initial) : FormValue(Id,Caption)
@@ -47,7 +48,7 @@ internal abstract class FormSheet
     internal string? NextFocus { get; set; }
 }
 
-internal sealed class FormSurface(IUiTextMetrics metrics)
+internal sealed partial class FormSurface(IUiTextMetrics metrics)
 {
     private sealed record Part(UiVisual Visual,FormSurface Owner,string Key);
     private sealed class Element : UiComponent<Part>
@@ -98,6 +99,8 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
         order.Clear();
         typing.Clear();
         choices.Clear();
+        paragraphs.Clear();
+        sliders.Clear();
         parts = [];
         model.Draw(this,width,height);
         if (popup != null && !choices.ContainsKey(popup.Key)) popup = null;
@@ -196,6 +199,8 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
 
     internal void Scroll(string key,int offset)
     {
+        if (key.StartsWith("scroll/") && paragraphs.TryGetValue(key[7..],out var entry))
+        { entry.Input.Offset=offset; redraw(); return; }
         if (popup == null) sheet.Scroll(key,offset);
         else if (key == "options") first = Math.Clamp(offset,0,Math.Max(0,popup.Options.Length-page));
         redraw();
@@ -248,6 +253,7 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
     internal bool Wheel(double x,double y,int steps)
     {
         if (popup != null) Scroll("options",first-steps*3);
+        else if (ScrollParagraph(x,y,steps)) redraw();
         else if (sheet.Wheel(x,y,steps)) redraw();
         return true;
     }
@@ -270,6 +276,7 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
                 first = Math.Clamp(first,highlight-page+1,highlight);
             }
         }
+        else if (focused != null && sliders.TryGetValue(focused,out var slider) && SlideKey(slider,key)) { }
         else if (sheet.Key(focused,key,shift)) { }
         else if (key == UiKey.Tab && order.Count > 0)
         {
@@ -281,6 +288,9 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
         }
         else if (focused != null && choices.TryGetValue(focused,out var value) && key is UiKey.Up or UiKey.Down)
         {
+            // Projects without any shader graphs still show the custom
+            // transition selector. There is no valid index to step to.
+            if (value.Options.Length==0) return true;
             value.Index = Math.Clamp(value.Index+(key == UiKey.Up ? -1 : 1),0,value.Options.Length-1);
             sheet.Changed(focused);
         }
