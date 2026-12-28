@@ -30,6 +30,9 @@ public sealed partial class PreviewEmbeddingTests
             using var storage = new TempProject();
             string root=storage.ProjectPath;
             string target=Path.Combine(storage.Root,"Весна");
+            string source=Path.Combine(storage.Root,"review.rpy");
+            const string sourceText="label example:\n    \"Hello\"\n    return";
+            File.WriteAllText(source,sourceText);
             string old=storage.Write("old.knegraph",ProjectCompatibilityTests.Legacy("logic"));
             var store=new UserSettingsStore(Path.Combine(storage.Root,"profile","settings.json"));
             await store.SaveAsync(new UserSettings { ProjectsStoragePath=storage.Root, RecentProjects=[root],Theme=width==1500?"light":"kne",
@@ -44,7 +47,11 @@ public sealed partial class PreviewEmbeddingTests
             {
                 var starting=role.OpenShellAsync(w => workspace=w,_ => Assert.Fail(),w =>
                 {
-                    shell = new(w,false,useCreation:true) { MinimumDialog=width==1100,PickStorageParent=()=>storage.Root };
+                    shell = new(w,false,useCreation:true,transfers:TransferScreens.All,useBreaks:true)
+                    {
+                        MinimumDialog=width==1100,PickStorageParent=()=>storage.Root,
+                        ImportSource=_=>source,ImportFolder=folder=>folder
+                    };
                     return shell.StartAsync(() => new(display,api,w,view));
                 });
                 for(int i=0;i<500 && shell?.Modal==null && !starting.IsCompleted;i++) await Task.Delay(10);
@@ -91,7 +98,7 @@ public sealed partial class PreviewEmbeddingTests
                     if(pending.IsCompleted) await pending;
                     Assert.True(done(),reason+" / "+shell.Modal?.Panel.Sheet?.Title+" / "+workspace.OperationStatus.Text);
                 }
-                async Task<BrowserHost> Page<T>(BrowserHost? previous=null) where T:CreationForm
+                async Task<BrowserHost> Page<T>(BrowserHost? previous=null) where T:CommandForm
                 {
                     await Until(()=>shell.Modal!=previous && shell.Modal?.Panel.Sheet is T,typeof(T).Name);
                     Assert.False(shell.Enabled);
@@ -289,6 +296,71 @@ public sealed partial class PreviewEmbeddingTests
                     var readme=File.ReadAllText(Path.Combine(target,"README.txt"));
                     Assert.Contains("Мира",readme);
                     Assert.Contains("Permission is hereby granted",readme);
+                    Assert.Equal(before,File.ReadAllText(old));
+
+                    // Continue R13 on the newly created project. A fresh host would
+                    // lose the editor selection and hide stale report identities.
+                    async Task Files()
+                    {
+                        if(!shell.Active) await workspace.ShellCommandAsync("navigation.files");
+                        await shell.SyncAsync();
+                        Assert.True(shell.Enabled,shell.Fallback);
+                        Assert.Equal(target,workspace.Session.Project?.Path);
+                    }
+                    await Files();
+                    string destination=Path.Combine(target,"game","scenes","review.krl");
+                    async Task<BrowserHost> Import()
+                    {
+                        Begin("import");
+                        Click("format/7",await Page<ImportPicker>());
+                        return await Page<ScriptReviewSheet>();
+                    }
+                    Click("cancel",await Import());
+                    await Finish();
+                    Assert.False(File.Exists(destination));
+                    var review=await Import();
+                    Type(review,"code","function review()\n show_character('absent.png')\nend");
+                    Click("save",review);
+                    Click("ok",await Page<CreationPrompt>());
+                    await Finish();
+                    Assert.Equal(sourceText,File.ReadAllText(source));
+                    Assert.Equal(destination,workspace.Session.ActiveDocument?.FilePath);
+                    await Files();
+                    Begin("debug.analyze");
+                    await Finish();
+                    var report=Assert.IsType<AnalysisPage>(host.Panel.Analysis);
+                    int issue=Array.FindIndex(report.Rows,r=>r.Code=="KNE302" && r.Location.EndsWith("review.krl:2"));
+                    Assert.True(issue>=0,string.Join(", ",report.Rows.Select(r=>r.Code+" "+r.Location)));
+                    Capture("analysis");
+                    Begin($"finding/{report.Id}/{issue}");
+                    await Finish();
+                    Assert.Equal(destination,workspace.Session.ActiveDocument?.FilePath);
+                    var editor=workspace.BrowserEditor.CodeEditor;
+                    Assert.Equal(editor.Document.GetLineByNumber(2).Offset,editor.CaretIndex);
+                    editor.Text="function review()\n d(nil,'"+new string('я',510)+"')\nend";
+                    await Files();
+                    Begin("debug.analyze");
+                    await Finish();
+                    var updated=Assert.IsType<AnalysisPage>(host.Panel.Analysis);
+                    Assert.NotEqual(report.Id,updated.Id);
+                    Assert.DoesNotContain(updated.Rows,r=>r.Code=="KNE302");
+                    Begin("dismiss/"+updated.Id);
+                    await Finish();
+                    var options=new ProjectBuildSettings { GameId=Guid.NewGuid().ToString("N"),
+                        ReleasePath=Path.Combine(storage.Root,"release"),TestPath=Path.Combine(storage.Root,"test"),
+                        ReleaseMode="framework_dependent",SaveLocation="local" };
+                    await ProjectBuildSettingsStore.SaveAsync(target,options);
+                    Begin("debug.build");
+                    var check=await Page<ReleaseSheet>();
+                    Assert.True(((ReleaseSheet)check.Panel.Sheet!).CanBuild,workspace.OperationStatus.Text);
+                    Click("continue",check);
+                    await Until(()=>shell.Modal==null && Directory.Exists(options.ReleasePath) &&
+                        Directory.EnumerateDirectories(options.ReleasePath,".kne-build-*").Any(),"export started");
+                    Click("cancel");
+                    await Finish();
+                    Assert.Empty(Directory.GetFileSystemEntries(options.ReleasePath));
+                    Assert.Contains("отменена",workspace.OperationStatus.Text);
+                    Assert.DoesNotContain("absent.png",File.ReadAllText(destination));
                     Assert.Equal(before,File.ReadAllText(old));
                 }
                 finally

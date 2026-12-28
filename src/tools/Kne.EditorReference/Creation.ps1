@@ -24,7 +24,7 @@ try {
     foreach ($api in 'Vulkan','OpenGL') {
         foreach ($width in 1100,1500) {
             $stages=@('name','mode','preview','licenses','holder','invalid','setup','collision',
-                'compatibility','newer','issues')
+                'compatibility','newer','issues','analysis')
             if ($width -eq 1500) { $stages+='storage' }
             foreach ($stage in $stages) {
                 $file=Join-Path $dir "creation-$api-$width-$stage.png"
