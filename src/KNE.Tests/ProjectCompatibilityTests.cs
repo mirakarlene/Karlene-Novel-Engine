@@ -221,7 +221,7 @@ public sealed class ProjectCompatibilityTests
         });
     }
 
-    private static string Legacy(string category)
+    internal static string Legacy(string category)
     {
         var graph = new VisualScript { FunctionName = "legacy", Nodes = [
             new() { Id = "start", Kind = ScriptNodeKind.Start, Next = "value" },
