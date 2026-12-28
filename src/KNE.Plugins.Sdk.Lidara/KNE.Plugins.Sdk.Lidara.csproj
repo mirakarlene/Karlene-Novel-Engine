@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Plugins.Sdk/KNE.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+  </ItemGroup>
+</Project>
