@@ -8,10 +8,34 @@ namespace Kne.PlayerProbe;
 
 internal static partial class Program
 {
+    internal static void WriteImages(string dir)
+    {
+        using var bitmap = new SKBitmap(1920,1080);
+        for (int i = 0; i < 20; i++)
+        {
+            bitmap.Erase(new SKColor((byte)(i*11), 86, 164));
+            using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            using var target = File.Open(Path.Combine(dir, $"change{i}.png"), FileMode.CreateNew);
+            png.SaveTo(target);
+        }
+    }
+
     // One second of indexed MJPEG. Only the test writer depends on the
     // encoder. Playback uses the Media Foundation codecs installed on Windows.
     private static void WriteMovie(string path)
     {
+        // Use a non-silent signal so an empty/zero-filled decode cannot pass.
+        using (var audio = new BinaryWriter(new FileStream(Path.ChangeExtension(path, ".wav"), FileMode.CreateNew)))
+        {
+            audio.Write("RIFF"u8);
+            audio.Write(16036);
+            audio.Write("WAVEfmt "u8);
+            audio.Write(16); audio.Write((short)1); audio.Write((short)1);
+            audio.Write(8000); audio.Write(16000); audio.Write((short)2); audio.Write((short)16);
+            audio.Write("data"u8); audio.Write(16000);
+            for (int i = 0; i < 8000; i++)
+                audio.Write((short)(2048 * Math.Sin(Math.Tau * 440 * i / 8000)));
+        }
         const int width = 160, height = 90, fps = 10;
         using var file = new FileStream(path, FileMode.CreateNew);
         using var writer = new BinaryWriter(file);

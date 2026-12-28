@@ -188,6 +188,26 @@ internal sealed partial class GameHost
                             }
                         }, null);
                     }
+                    else if (verification is "--verify-media" or "--verify-media-close")
+                    {
+                        // Test the actual playback provider without opening an audio device.
+                        float[] samples = new float[256];
+                        int n, count = 0, crossings = 0;
+                        float last = 0, peak = 0;
+                        while ((n = gain.Read(samples)) > 0)
+                        {
+                            if ((count += n) > 8000) throw new InvalidDataException("Длина сигнала.");
+                            foreach (float sample in samples.AsSpan(0, n))
+                            {
+                                if (last <= 0 && sample > 0) crossings++;
+                                peak = Math.Max(peak, Math.Abs(sample));
+                                last = sample;
+                            }
+                        }
+                        if (count != 8000 || peak is < .061f or > .064f || crossings != 440 || gain.WaveFormat.SampleRate != 8000)
+                            throw new InvalidDataException($"PCM {count} {peak} {crossings}");
+                        Console.WriteLine($"pcm {item.Channel} {count} {crossings}");
+                    }
                     else if (gain.Read(new float[128]) == 0) throw new InvalidDataException("Пустая аудиодорожка.");
                     channels[item.Channel] = track = new(item.Version, reader, gain, output);
                     track.Update(item.Volume * scene.MasterVolume * (item.Channel == "music"

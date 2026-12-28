@@ -14,14 +14,21 @@ internal sealed partial class GameHost
     private readonly ProjectShaderCache shaders = new();
     private readonly Dictionary<string,SceneImage> images = [];
 
+    private HashSet<string> previousImages = [];
+
     private async Task PrepareSceneAsync(SceneSnapshot scene, CancellationToken token)
     {
         // Keep both sides of a transition resident until the renderer has
         // sampled its outgoing scene. Only decode files actually requested.
         var required = project.Layouts.Screens.SelectMany(s => s.Elements)
             .Where(e => e.Type == "image").Select(e => e.Image)
-            .Append(scene.Background).Append(scene.Character).OfType<string>().Distinct();
+            .Append(scene.Background).Append(scene.Character).OfType<string>().ToHashSet();
+        // Keep one outgoing generation, not every background ever visited.
+        // ReplaceImages releases the backend's references after the switch.
         bool changed = false;
+        foreach (var old in images.Keys.Where(k => !required.Contains(k) && !previousImages.Contains(k)).ToArray())
+            changed |= images.Remove(old);
+        previousImages = required;
         foreach (var path in required)
         {
             if (images.ContainsKey(path)) continue;

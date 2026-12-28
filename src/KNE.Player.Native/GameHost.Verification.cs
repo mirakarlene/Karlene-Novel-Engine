@@ -27,7 +27,26 @@ internal sealed partial class GameHost
 
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
     {
-        if (verification == "--verify-error")
+        if (verification == "--verify-churn")
+        {
+            if (version is 1 or 82 && InMenu)
+            {
+                if (version == 1) ControlRoute.Enter();
+                else ControlRoute.Close();
+                return;
+            }
+            int index = (int)(version - 2) % 20;
+            if (worker.Snapshot.Visuals.Background != $"game/change{index}.png" ||
+                !resources.Images.ContainsKey($"game/change{index}.png") || images.Count > 3)
+                throw new InvalidDataException("Состав текстур на шаге " + version);
+            if (index == 19)
+            {
+                using var process = System.Diagnostics.Process.GetCurrentProcess();
+                Console.WriteLine($"churn {version} images={images.Count} bytes={images.Values.Sum(i => i.Rgba.LongLength)} private={process.PrivateMemorySize64} handles={process.HandleCount}");
+            }
+            ControlRoute.Enter();
+        }
+        else if (verification == "--verify-error")
         {
             if (version == 1) ControlRoute.Enter();
             else if (page == "error" && menu.FocusedAction == "restart")
@@ -84,7 +103,7 @@ internal sealed partial class GameHost
             {
                 switch ((version - 1) % 4 + 1)
                 {
-                    case 1 when InMenu && version == SceneTurns && images.Count == 3 && saves.Exists("auto"):
+                    case 1 when InMenu && version == SceneTurns && images.Count is >= 1 and <= 3 && saves.Exists("auto"):
                         ControlRoute.Close(); break;
                     case 1 when InMenu && version < SceneTurns:
                     case 2 when images.Count >= 2 && worker.Snapshot.Visuals.Character != null:

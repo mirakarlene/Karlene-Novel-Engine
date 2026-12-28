@@ -41,8 +41,8 @@ if ($Gpu) {
     $script=@'
 function main()
     set_text_speed(0)
-    play_music('game/tone.wav')
-    play_sound('game/tone.wav')
+    play_music('game/probe.wav')
+    play_sound('game/probe.wav')
     d(nil, 'Звук')
     stop_music()
     stop_audio('sfx')
@@ -52,6 +52,16 @@ function main()
 end
 '@
     [IO.File]::WriteAllText("$media/game/scenes/main.krl", $script, $utf)
+    $churn=Join-Path $dir 'Смена ресурсов'
+    Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $churn -Recurse
+    dotnet run --project "$src/tools/Kne.PlayerProbe" -c Release --no-build -- --images "$churn/game"
+    if ($LASTEXITCODE) { throw 'Cannot prepare images' }
+    $lines=foreach ($i in 0..79) {
+        "    background('game/change$($i%20).png')"
+        "    d(nil, 'Кадр $i')"
+    }
+    $churnScript="function main()`n    set_text_speed(0)`n    show_character('game/actor.png', 'right')`n$($lines -join "`n")`n    kne_end('menu', '')`nend"
+    [IO.File]::WriteAllText("$churn/game/scenes/main.krl",$churnScript,$utf)
     $restart=Join-Path $dir 'Контроль A-restart'
     Copy-Item -LiteralPath $full -Destination $restart -Recurse
     [IO.File]::WriteAllText("$restart/game/scenes/main.krl", "function main()`n    set_text_speed(0)`n    d(nil, state.order)`n    restart_game()`nend", $utf)
@@ -191,8 +201,11 @@ foreach ($mode in 'false','true') {
         if ($result.Text -notmatch 'transition-skip' -or [regex]::Matches($result.Text,'transition-complete').Count -ne 9 -or
             $result.Text -notmatch 'closed 41') { throw 'Failed KRL scene' }
         "Passed restart and KRL scene $mode $api"
+        $result=Invoke-Player "$api-churn" @($churn,$api,'--verify-churn')
+        if ([regex]::Matches($result.Text,'churn ').Count -ne 4 -or $result.Text -notmatch 'closed 82') { throw 'Resource churn' }
+        $result.Text -split "`n" | Where-Object { $_ -match '^churn ' }
         $result=Invoke-Player "$api-media" @($media,$api,'--verify-media')
-        if ($result.Text -notmatch 'video-ended' -or $result.Text -notmatch 'closed 4') { throw 'Failed media' }
+        if ([regex]::Matches($result.Text,'pcm \w+ 8000 440').Count -ne 2 -or $result.Text -notmatch 'video-ended' -or $result.Text -notmatch 'closed 4') { throw 'Failed media' }
         $result=Invoke-Player "$api-media-close" @($media,$api,'--verify-media-close')
         if ($result.Text -notmatch 'video-close' -or $result.Text -match 'video-ended' -or $result.Text -notmatch 'closed 3') {
             throw 'Movie survived host cancellation'
