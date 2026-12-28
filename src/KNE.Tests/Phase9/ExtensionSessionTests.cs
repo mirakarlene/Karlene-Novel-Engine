@@ -123,33 +123,200 @@ public sealed class ExtensionSessionTests
         Assert.Equal("baba", File.ReadAllText(log));
     }
 
-    [Fact]
-    public async Task HostCanRoundTripDifferentModulePayloadsAcrossSessions()
+    private static GameCheckpoint Point(TempProject project, int score = 1) =>
+        new(1, project.ProjectPath, "f", 1, [], new("dialogue", "", "Диалог", []),
+            JsonSerializer.SerializeToElement(new { score }));
+
+    private const string StatefulLua = """
+        local initial = kne_get_state()
+        function kne_invoke(id, action, payloadJson)
+            if action == "initial" then return initial end
+            if action == "write" then kne_set_state(payloadJson) end
+            return kne_get_state()
+        end
+        """;
+
+    [Theory]
+    [InlineData("lua")]
+    [InlineData("vlua")]
+    public async Task HostRestoresByIdAfterDisabledAndUnloadedResaves(string language)
     {
         using var project = new TempProject();
-        Write(project, Module("managed"), Code.Replace("return JsonSerializer.SerializeToElement(++count);",
-            "return e.Payload;"));
-        Write(project, Module("script", "lua") with { LoadOnDemand = true },
-            "function kne_invoke(id, action, payload) return payload end");
+        var script = Module("script", language) with { LoadOnDemand = true };
+        Write(project, script, language == "lua" ? StatefulLua : VisualLua.ParseSource(StatefulLua).Serialize());
+        Write(project, Module("managed"), """
+            using System.Text.Json;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using KNE.Plugins.Sdk;
+            public sealed class Counter : IExtensionStartup
+            {
+                public void Initialize(IExtensionContext context, CancellationToken token)
+                {
+                    if (context.State.ValueKind == JsonValueKind.Null)
+                        context.State = JsonSerializer.SerializeToElement(10);
+                }
+
+                public ValueTask<JsonElement> InvokeAsync(ExtensionEvent e, CancellationToken token)
+                {
+                    if (e.Action == "write") e.Context!.State = e.Payload;
+                    return ValueTask.FromResult(e.Context!.State);
+                }
+
+                public void Dispose() { }
+            }
+            """);
         var store = new GameSaveStore(project.ProjectPath, Path.Combine(project.Root, "saves"));
-        var payloads = new Dictionary<string, int> { ["managed"] = 17, ["script"] = 23 };
-        // The probe owns the routing for this test. No production game
-        // variables or implicit save/load callbacks are introduced here.
         await using (var first = Worker(project))
         {
             var session = await first.OpenV2Async(grants: Grant);
-            var snapshots = ExtensionSnapshot.Read(Empty);
-            foreach (var (id, value) in payloads)
-                snapshots[id] = ExtensionSnapshot.Copy(await session.InvokeAsync(ExtensionKind.Block,
-                    id, "probe", JsonSerializer.SerializeToElement(value)));
-            await store.SaveAsync("quick", new(1, project.ProjectPath, "f", 1, [], new("dialogue", "", "Диалог", []),
-                ExtensionSnapshot.Merge(Empty, snapshots)));
+            Assert.Equal(10, (await session.InvokeAsync(ExtensionKind.Block, "managed", "read", Empty)).GetInt32());
+            Assert.Equal(JsonValueKind.Null, (await session.InvokeAsync(ExtensionKind.Block, "script", "initial", Empty)).ValueKind);
+            await session.InvokeAsync(ExtensionKind.Block, "script", "write", JsonSerializer.SerializeToElement(new { name = "Алиса" }));
+            await session.InvokeAsync(ExtensionKind.Block, "managed", "write", JsonSerializer.SerializeToElement(17));
+            await store.SaveAsync("quick", await session.CaptureCheckpointAsync(Point(project)));
         }
-        var restored = ExtensionSnapshot.Read((await store.LoadAsync("quick")).State);
-        await using var second = Worker(project);
-        var next = await second.OpenV2Async(grants: Grant);
-        foreach (var (id, value) in payloads)
-            Assert.Equal(value, (await next.InvokeAsync(ExtensionKind.Block, id, "probe", restored[id])).GetInt32());
+
+        // Recreate game state just like a fresh frame. No manual copying of the
+        // old extension section and no execution of the disabled source.
+        var disabled = Path.Combine(project.ProjectPath, script.Source);
+        await using (var second = new PluginHost(project.ProjectPath, false, new object(), PluginSandbox.Trusted,
+            disabledApplicationPlugins: [disabled]))
+        {
+            var session = await second.OpenV2Async(grants: Grant, checkpoint: await store.LoadAsync("quick"));
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => session.IncludeAsync("script"));
+            Assert.Equal(17, (await session.InvokeAsync(ExtensionKind.Block, "managed", "read", Empty)).GetInt32());
+            await session.InvokeAsync(ExtensionKind.Block, "managed", "write", JsonSerializer.SerializeToElement(29));
+            await store.SaveAsync("quick", await session.CaptureCheckpointAsync(Point(project, 2)));
+        }
+
+        await using var third = Worker(project);
+        var saved = await store.LoadAsync("quick");
+        var next = await third.OpenV2Async(grants: Grant, checkpoint: saved);
+        Assert.Equal(2, saved.State.GetProperty("score").GetInt32());
+        Assert.Equal(29, (await next.InvokeAsync(ExtensionKind.Block, "managed", "read", Empty)).GetInt32());
+        var beforeInclude = await next.CaptureCheckpointAsync(Point(project, 3));
+        Assert.Equal("Алиса", beforeInclude.State.GetProperty(ExtensionSnapshot.Key)
+            .GetProperty("script").GetProperty("name").GetString());
+        var initial = await next.InvokeAsync(ExtensionKind.Block, "script", "initial", Empty);
+        Assert.Equal("Алиса", initial.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task DisabledHostPreservesUnknownIdsIncludingNullAndFalse()
+    {
+        using var project = new TempProject();
+        project.Write("plugins/bad.kneplugin.json", "not read");
+        var original = Point(project) with { State = JsonElement.Parse("""
+            {"score":1,"__kne_extensions_v2":{"gone":null,"Gone":false,"unknown":[3,4]}}
+            """) };
+        await using var host = new PluginHost(project.ProjectPath, false, new object(),
+            loadedPolicy: new() { AllowPlugins = false });
+        var session = await host.OpenV2Async(checkpoint: original);
+        var checkpoint = await session.CaptureCheckpointAsync(Point(project, 2));
+        var snapshots = checkpoint.State.GetProperty(ExtensionSnapshot.Key);
+        Assert.Equal(JsonValueKind.Null, snapshots.GetProperty("gone").ValueKind);
+        Assert.False(snapshots.GetProperty("Gone").GetBoolean());
+        Assert.Equal(4, snapshots.GetProperty("unknown")[1].GetInt32());
+        Assert.Equal(2, checkpoint.State.GetProperty("score").GetInt32());
+    }
+
+    [Fact]
+    public async Task CapturingExistingCheckpointKeepsUnclaimedIdsAndOverridesOnlyCurrentModule()
+    {
+        using var project = new TempProject();
+        Write(project, Module("script", "lua"), StatefulLua);
+        await using var host = Worker(project);
+        var session = await host.OpenV2Async(grants: Grant);
+        var point = Point(project) with { State = JsonElement.Parse("""
+            {"score":3,"__kne_extensions_v2":{"other":false,"script":1}}
+            """) };
+        await session.InvokeAsync(ExtensionKind.Block, "script", "write", JsonElement.Parse("null"));
+        var current = (await session.CaptureCheckpointAsync(point)).State.GetProperty(ExtensionSnapshot.Key);
+        Assert.False(current.GetProperty("other").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, current.GetProperty("script").ValueKind);
+        Assert.Equal(1, point.State.GetProperty(ExtensionSnapshot.Key).GetProperty("script").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("{\"__kne_extensions_v2\":{\"x\":1,\"x\":2}}")]
+    [InlineData("{\"__kne_extensions_v2\":{},\"__kne_extensions_v2\":{}}")]
+    [InlineData("{\"__kne_extensions_v2\":null}")]
+    public async Task AmbiguousStateCannotSilentlyOverwriteDisabledData(string json)
+    {
+        using var project = new TempProject();
+        await using var host = Worker(project);
+        var invalid = Point(project) with { State = JsonElement.Parse(json) };
+        await Assert.ThrowsAsync<InvalidDataException>(() => host.OpenV2Async(checkpoint: invalid));
+        var session = await host.OpenV2Async();
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.CaptureCheckpointAsync(invalid));
+    }
+
+    [Fact]
+    public async Task RejectedWritesDoNotReplaceLastCommittedSnapshot()
+    {
+        using var project = new TempProject();
+        Write(project, Module("script", "lua"), """
+            kne_set_state("7")
+            function kne_invoke(id, action, payload)
+                if action == "read" then return kne_get_state() end
+                kne_set_state("42")
+                if action == "badState" then kne_set_state("not JSON") end
+                if action == "tooBig" then kne_set_state(string.rep("x", 262145)) end
+                if action == "badReply" then return "not JSON" end
+                if action == "fail" then error("test") end
+                return "3"
+            end
+            """);
+        await using var host = Worker(project);
+        var session = await host.OpenV2Async(grants: Grant);
+        foreach (var action in new[] { "badState", "tooBig", "badReply", "fail" })
+            await Assert.ThrowsAsync<PluginSourceException>(() =>
+                session.InvokeAsync(ExtensionKind.Block, "script", action, Empty));
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.ExecuteBlockAsync("script", Empty, 2));
+        Assert.Equal(7, (await session.InvokeAsync(ExtensionKind.Block, "script", "read", Empty)).GetInt32());
+        Assert.Equal(3, await session.ExecuteBlockAsync("script", Empty, 3));
+        Assert.Equal(42, (await session.InvokeAsync(ExtensionKind.Block, "script", "read", Empty)).GetInt32());
+    }
+
+    [Fact]
+    public async Task SaveQueuedBehindCancelledCallbackDoesNotSeeItsWrite()
+    {
+        using var project = new TempProject();
+        Write(project, Module("managed"), Code.Replace("old = context;", """
+            old = context;
+            using var doc = JsonDocument.Parse("10");
+            context.State = doc.RootElement;
+            """).Replace("if (e.Action == \"expired\") return JsonSerializer.SerializeToElement(old!.Role);", """
+            if (e.Action == "expired") old!.State = e.Payload;
+            e.Context!.State = e.Payload;
+            """));
+        await using var host = Worker(project);
+        var session = await host.OpenV2Async(grants: Grant);
+        await Assert.ThrowsAsync<PluginSourceException>(() =>
+            session.InvokeAsync(ExtensionKind.Block, "managed", "expired", Empty));
+        using var cancellation = new CancellationTokenSource();
+        var pending = session.InvokeAsync(ExtensionKind.Block, "managed", "late", Empty, cancellation.Token);
+        var save = session.CaptureCheckpointAsync(Point(project));
+        Assert.False(save.IsCompleted);
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(10, (await save).State.GetProperty(ExtensionSnapshot.Key).GetProperty("managed").GetInt32());
+    }
+
+    [Fact]
+    public async Task IndentationInSlotDoesNotIncreaseSnapshotBudget()
+    {
+        using var project = new TempProject();
+        var store = new GameSaveStore(project.ProjectPath, Path.Combine(project.Root, "saves"));
+        var payload = JsonSerializer.SerializeToElement(new int[32000]);
+        var checkpoint = Point(project) with { State = ExtensionSnapshot.Merge(Empty,
+            new Dictionary<string, JsonElement> { ["gone"] = payload }) };
+        await store.SaveAsync("quick", checkpoint);
+        var restored = await store.LoadAsync("quick");
+        Assert.True(restored.State.GetProperty(ExtensionSnapshot.Key).GetProperty("gone").GetRawText().Length >
+            ExtensionSnapshot.MaximumBytes);
+        Assert.Equal(32000, ExtensionSnapshot.Read(restored.State)["gone"].GetArrayLength());
     }
 
     [Fact]
@@ -254,13 +421,19 @@ public sealed class ExtensionSessionTests
     {
         using var project = new TempProject();
         var module = Module("late", "lua") with { LoadOnDemand = true };
-        Write(project, module, "kne_on('late', 'ready')");
+        Write(project, module, "kne_on('late', 'ready')\nkne_set_state('17')");
         await using var host = Worker(project);
         var session = await host.OpenV2Async(grants: Grant);
         var error = await Assert.ThrowsAsync<PluginSourceException>(() => session.IncludeAsync("late"));
         Assert.Contains("kne_invoke", error.Message);
         Assert.Empty(await session.PublishAsync("ready", Empty));
-        project.Write(module.Source, "kne_on('late', 'ready')\nfunction kne_invoke() return '42' end");
+        var afterFailure = await session.CaptureCheckpointAsync(Point(project));
+        Assert.False(afterFailure.State.TryGetProperty(ExtensionSnapshot.Key, out _));
+        project.Write(module.Source, """
+            assert(kne_get_state() == 'null')
+            kne_on('late', 'ready')
+            function kne_invoke() return '42' end
+            """);
         await session.IncludeAsync("late");
         Assert.Equal(42, Assert.Single(await session.PublishAsync("ready", Empty)).GetInt32());
     }
