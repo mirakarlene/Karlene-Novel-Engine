@@ -12,6 +12,7 @@
     <ProjectReference Include="../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
     <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
+    <ProjectReference Include="../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraExport)' == 'true' and '$(KnePlayerBuild)' == 'true'">

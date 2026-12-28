@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
+    <ProjectReference Include="../../KNE.Player.UI/KNE.Player.UI.csproj" />
+  </ItemGroup>
+  <Target Name="RejectDesktopHost" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <_Desktop Include="@(FrameworkReference)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('Microsoft.WindowsDesktop'))" />
+      <_Desktop Include="@(ReferencePath)" Condition="'%(Filename)' == 'PresentationFramework' or '%(Filename)' == 'PresentationCore' or '%(Filename)' == 'ICSharpCode.AvalonEdit'" />
+    </ItemGroup>
+    <Error Condition="'@(_Desktop)' != ''" Text="The independent player probe cannot use @(_Desktop)" />
+  </Target>
+</Project>

@@ -50,12 +50,14 @@ public sealed class ExportTests
         var game = await new GameBuildExporter().BuildAsync(project, settings, settings.ReleasePath, token: timeout.Token);
         using var sources = ZipFile.OpenRead(Path.Combine(game.Directory, "runtime-source", "KNE-Runtime-Source.zip"));
         Assert.NotNull(sources.GetEntry("src/KNE.Plugins.Sdk.Lidara/LidaraViews.cs"));
+        Assert.NotNull(sources.GetEntry("src/KNE.Player.Sdl/WindowPump.cs"));
         Assert.Null(sources.GetEntry("src/KNE.Tests/Phase9/GameExtensionFixture.cs"));
         string payload = Directory.CreateDirectory(Path.Combine(output.Root, "installed")).FullName;
         ZipFile.ExtractToDirectory(game.Package!, payload);
         Assert.Empty(Directory.GetFiles(payload, "*AvalonEdit*.dll", SearchOption.AllDirectories));
         Assert.DoesNotContain("AvalonEdit", File.ReadAllText(Path.Combine(payload, "Game.deps.json")), StringComparison.OrdinalIgnoreCase);
         Assert.True(File.Exists(Path.Combine(payload,"KNE.Plugins.Sdk.Lidara.dll")));
+        Assert.True(File.Exists(Path.Combine(payload,"KNE.Player.Sdl.dll")));
         var launch = new GameProcess(Path.Combine(payload,Path.GetFileName(game.Executable)),
             Path.Combine(output.Root,"bundle"),Path.Combine(payload,"saves"),IsolateDesktopRuntime(output.Root));
         await launch.VerifyRestricted();

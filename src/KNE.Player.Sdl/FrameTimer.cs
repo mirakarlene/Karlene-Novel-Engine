@@ -5,7 +5,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.Runtime.InteropServices;
-using System.Windows.Threading;
 using Microsoft.Win32.SafeHandles;
 
 namespace KNE;
@@ -52,30 +51,27 @@ internal sealed partial class FrameTimer : IDisposable
             => WriteEvent(1, armedAt, due, callback, dispatched, pause, gen0, gen1, gen2);
     }
 
-    internal static FrameTimer? TryCreate(Action repaint)
+    internal static FrameTimer? TryCreate(Action repaint, SynchronizationContext? owner = null)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)) return null;
+        owner ??= SynchronizationContext.Current ?? throw new InvalidOperationException("Missing video thread context");
         const uint highResolution = 2, access = 0x00100002; // SYNCHRONIZE | TIMER_MODIFY_STATE
         var handle = Create(0, 0, highResolution, access);
-        if (!handle.IsInvalid) return new(handle, repaint);
+        if (!handle.IsInvalid) return new(handle, repaint, owner);
         handle.Dispose();
         return null;
     }
 
-    private FrameTimer(SafeWaitHandle handle, Action repaint)
+    private FrameTimer(SafeWaitHandle handle, Action repaint, SynchronizationContext owner)
     {
         this.repaint = repaint;
         signal = new(handle);
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        // Reuse the same action for each notification. Priority and
-        // cancellation checks stay with the dispatcher on the owning STA.
-        Action notify = Notify;
         try
         {
             wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) =>
             {
-                if (WakeEvents.Log.IsEnabled()) QueueObserved(dispatcher);
-                else dispatcher.InvokeAsync(notify, DispatcherPriority.Background);
+                if (WakeEvents.Log.IsEnabled()) QueueObserved(owner);
+                else owner.Post(static state => ((FrameTimer)state!).Notify(0), this);
             }, null, Timeout.Infinite, false);
         }
         catch { signal.Dispose(); throw; }
@@ -95,13 +91,11 @@ internal sealed partial class FrameTimer : IDisposable
 
     // Keep the captured timestamp with its own dispatcher operation. A
     // later timer signal must never overwrite a queued callback's time.
-    private void QueueObserved(Dispatcher dispatcher)
+    private void QueueObserved(SynchronizationContext owner)
     {
         long callback = Stopwatch.GetElapsedTime(0).Ticks;
-        dispatcher.InvokeAsync(() => Notify(callback), DispatcherPriority.Background);
+        owner.Post(_ => Notify(callback), null);
     }
-
-    private void Notify() => Notify(0);
 
     private void Notify(long callback)
     {

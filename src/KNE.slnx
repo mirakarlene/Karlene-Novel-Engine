@@ -55,6 +55,7 @@
   <Folder Name="/graphics/">
     <Project Path="KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
     <Project Path="KNE.Player.UI/KNE.Player.UI.csproj" />
+    <Project Path="KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <Project Path="KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <Project Path="KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <Project Path="KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
@@ -65,6 +66,7 @@
     <Project Path="KNE.Rendering/KNE.Rendering.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/Kne.PlayerProbe/Kne.PlayerProbe.csproj" />
     <Project Path="tools/Kne.EditorProbe/Model/Kne.EditorProbe.Model.csproj" />
     <Project Path="tools/Kne.Baseline/Kne.Baseline.csproj" />
     <Project Path="tools/Kne.DependencyMap/Kne.DependencyMap.csproj" />

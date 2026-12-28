@@ -139,7 +139,8 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
                 (int)Math.Round(Math.Min(480, view.Height) * view.DpiY));
         }
         typing = false;
-        pump = new(Window, Input, error => Failed?.Invoke(error));
+        pump = new(Window, Input, error => Failed?.Invoke(error), new System.Windows.Threading.DispatcherSynchronizationContext(
+            System.Windows.Threading.Dispatcher.CurrentDispatcher, System.Windows.Threading.DispatcherPriority.Background));
         WindowChanged?.Invoke(Window);
     }
 

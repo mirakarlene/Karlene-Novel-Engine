@@ -32,6 +32,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Vulkan/KNE.Graphics.Vulkan.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Rendering/KNE.Rendering.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Player.UI/KNE.Player.UI.csproj" />
+    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />

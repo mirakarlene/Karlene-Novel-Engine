@@ -138,7 +138,8 @@ internal sealed partial class LidaraHost : IPlayerHost
         typing = false;
         if (observed != null && preferences.Fullscreen == true) Window.Fullscreen(true);
         observed = Window;
-        pump = new WindowPump(Window, Input, Fail);
+        pump = new WindowPump(Window, Input, Fail, new System.Windows.Threading.DispatcherSynchronizationContext(
+            System.Windows.Threading.Dispatcher.CurrentDispatcher, System.Windows.Threading.DispatcherPriority.Background));
         if (visible) Window.Show();
     }
 

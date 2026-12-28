@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <InternalsVisibleTo Include="KNE" />
+    <InternalsVisibleTo Include="Game" />
+    <InternalsVisibleTo Include="KNE.Tests" />
+    <InternalsVisibleTo Include="Kne.PlayerProbe" />
+  </ItemGroup>
+</Project>

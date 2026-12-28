@@ -3,7 +3,7 @@
 
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.Windows.Threading;
+using System.Diagnostics;
 using KNE.Graphics.Output;
 using KNE.Graphics.Sdl;
 using Lidara.UI.Core;
@@ -14,11 +14,12 @@ namespace KNE;
 // Never run a second blocking SDL loop or wait synchronously for IPC here.
 internal sealed class WindowPump : IDisposable
 {
-    private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+    private readonly SynchronizationContext owner;
     private readonly Action<WindowInput> receive;
     private readonly Action<Exception> fail;
     private readonly WindowEvents events;
-    private readonly DispatcherTimer timer;
+    private readonly Timer timer;
+    private long deadline;
     private readonly CompositorClock clock = new();
     private FrameTimer? precise;
     private bool triedPrecise;
@@ -50,13 +51,14 @@ internal sealed class WindowPump : IDisposable
 
     internal void BeginInputScope() => inputSince = WindowEvents.NowNs;
 
-    internal WindowPump(SceneWindow window, Action<WindowInput> receive, Action<Exception> fail)
+    internal WindowPump(SceneWindow window, Action<WindowInput> receive, Action<Exception> fail,
+        SynchronizationContext? owner = null)
     {
+        this.owner = owner ?? SynchronizationContext.Current ?? throw new InvalidOperationException("Missing video thread context");
         this.receive = receive;
         append = (input, time) => batch.Add((input, time));
         this.fail = fail;
-        timer = new(DispatcherPriority.Background, dispatcher);
-        timer.Tick += Tick;
+        timer = new Timer(_ => this.owner.Post(static state => ((WindowPump)state!).TimeoutTick(), this));
         events = window.Observe(Wake);
         Wake();
     }
@@ -64,7 +66,7 @@ internal sealed class WindowPump : IDisposable
     private void Wake()
     {
         if (closed || Interlocked.Exchange(ref scheduled, 1) != 0) return;
-        dispatcher.InvokeAsync(Drain, DispatcherPriority.Background);
+        owner.Post(static state => ((WindowPump)state!).Drain(), this);
     }
 
     private void Drain()
@@ -105,7 +107,8 @@ internal sealed class WindowPump : IDisposable
     internal void Arm(TimeSpan? animation, TimeSpan? timeout = null)
     {
         if (closed) return;
-        timer.Stop();
+        if (deadline != 0) timer.Change(Timeout.Infinite, Timeout.Infinite);
+        deadline = 0;
         precise?.Cancel();
         var remaining = clock.Delay(animation, timeout);
         if (remaining == null) return;
@@ -114,19 +117,30 @@ internal sealed class WindowPump : IDisposable
             if (!triedPrecise)
             {
                 triedPrecise = true;
-                precise = FrameTimer.TryCreate(() => Tick(null, EventArgs.Empty));
+                precise = FrameTimer.TryCreate(Tick, owner);
             }
             if (precise?.Arm(remaining.Value) == true) return;
         }
-        // Keep the original STA timer for non-animated scenes and systems
-        // without high-resolution waitable timers.
-        timer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, Math.Ceiling(remaining.Value.TotalMilliseconds)));
-        timer.Start();
+        deadline = Stopwatch.GetElapsedTime(0).Ticks + Math.Max(1, remaining.Value.Ticks);
+        Schedule(remaining.Value);
     }
 
-    private void Tick(object? sender, EventArgs args)
+    private void Schedule(TimeSpan delay) =>
+        timer.Change((int)Math.Clamp(Math.Ceiling(delay.TotalMilliseconds), 1, int.MaxValue), Timeout.Infinite);
+
+    private void TimeoutTick()
     {
-        timer.Stop();
+        // A callback already posted by the pool can outlive cancellation
+        // or a switch to an animated frame. Only the STA owns this deadline.
+        if (closed || deadline == 0) return;
+        long left = deadline - Stopwatch.GetElapsedTime(0).Ticks;
+        if (left > 0) { Schedule(TimeSpan.FromTicks(left)); return; }
+        deadline = 0;
+        Tick();
+    }
+
+    private void Tick()
+    {
         if (closed) return;
         try { receive(new(WindowAction.Repaint)); }
         catch (Exception error) { fail(error); }
@@ -136,8 +150,7 @@ internal sealed class WindowPump : IDisposable
     {
         if (closed) return;
         closed = true;
-        timer.Stop();
-        timer.Tick -= Tick;
+        timer.Dispose();
         precise?.Dispose();
         events.Dispose();
     }

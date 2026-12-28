@@ -194,11 +194,14 @@ public sealed partial class ProjectBuildTests
         foreach (var required in new[] { "src/KNE.Plugins.Sdk.Lidara/LidaraViews.cs", "src/Lidara.UI/LICENSE", "src/Lidara.UI/Directory.Build.props",
             "src/Lidara.UI/Directory.Packages.props", "src/KNE.Graphics.Typography/Directory.Packages.props",
             "src/KNE.Graphics.Vulkan/Directory.Packages.props", "src/KNE.Graphics.Output/Shaders/Scene.frag.spv",
+            "src/KNE.Player.Sdl/WindowPump.cs", "src/KNE.Player.Sdl/FrameTimer.cs",
+            "src/KNE.Player.Sdl/VideoLoop.cs",
             "src/KNE.Graphics.Output/Shaders/Scene.vert.spv", "src/KNE/Player/Lidara/LidaraSurface.cs" })
             Assert.Contains(required, paths);
 #else
         Assert.DoesNotContain(paths, path => path.StartsWith("src/KNE.Plugins.Sdk.Lidara/") || path.StartsWith("src/Lidara.UI/") || path.StartsWith("src/KNE.Graphics.")
             || path.StartsWith("src/KNE/Player/Lidara/") || path.StartsWith("src/KNE.Player.UI/")
+            || path.StartsWith("src/KNE.Player.Sdl/")
             || path.StartsWith("src/KNE.UI.Adapter/") || path.StartsWith("src/KNE.Rendering/"));
 #endif
         Assert.DoesNotContain(paths, path => path.StartsWith("src/tools/"));
