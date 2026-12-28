@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace KNE;
 
-internal sealed class GameSystemConsent(string directory)
+internal sealed class GameSystemConsent(string directory, bool rememberDenial = true)
 {
     internal const string FileName = "system-permissions.json";
     private readonly string path = PathSafety.ResolveRelative(directory, FileName);
@@ -27,8 +27,11 @@ internal sealed class GameSystemConsent(string directory)
                 decisions = await JsonSerializer.DeserializeAsync<Dictionary<string, bool>>(input, cancellationToken: token)
                     .ConfigureAwait(false) ?? throw new InvalidDataException("Файл разрешений системы пуст.");
             }
-            if (decisions.TryGetValue(category, out bool allowed)) return allowed;
+            if (decisions.TryGetValue(category, out bool allowed) && (allowed || rememberDenial)) return allowed;
             allowed = await ask().ConfigureAwait(false);
+            // The native player asks again on the next access. Existing hosts
+            // keep their durable denial policy until their own migration.
+            if (!allowed && !rememberDenial) return false;
             decisions[category] = allowed;
             Directory.CreateDirectory(directory);
             string temporary = PathSafety.ResolveRelative(directory, Guid.NewGuid().ToString("N") + ".tmp");

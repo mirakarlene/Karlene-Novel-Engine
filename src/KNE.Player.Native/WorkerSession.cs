@@ -17,6 +17,8 @@ internal sealed class WorkerSession : IRuntimeSession
     private readonly Task<string> errors;
     private long next;
     private bool disposed;
+    internal Func<SystemCall, CancellationToken, Task<SystemReply>> SystemRequest { get; init; } =
+        (_, _) => Task.FromResult(SystemReply.Failure("System services unavailable"));
 
     internal WorkerSession(GameProject project)
     {
@@ -48,18 +50,31 @@ internal sealed class WorkerSession : IRuntimeSession
         SessionCommand.Start => Exchange("start", 0, token),
         SessionCommand.Advance => Exchange("advance", 0, token),
         SessionCommand.Choose choice => Exchange("choose", choice.Option, token),
+        SessionCommand.Submit { Cancel: false } input => Exchange("input", 0, token, input.Text),
+        SessionCommand.Tick tick => Exchange("tick", 0, token, seconds: tick.Seconds),
         _ => throw new NotSupportedException()
     };
 
-    private async Task Exchange(string command, int option, CancellationToken token)
+    private async Task Exchange(string command, int option, CancellationToken token, string? text = null, double seconds = 0)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
-        var reply = await client.ExchangeAsync(new(++next, command, Option: option),
-            message => Console.WriteLine(message.Text),
-            (_, _) => Task.FromResult(SystemReply.Failure("No external services in A-min")), limit.Token)
-            .ConfigureAwait(false);
+        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds),
+            message => Console.WriteLine(message.Text), async (call, ct) =>
+            {
+                // A user may leave the permission panel open longer than the
+                // worker timeout. Closing the window must still cancel IPC.
+                limit.CancelAfter(Timeout.InfiniteTimeSpan);
+                try
+                {
+                    var request = SystemRequest(call, ct);
+                    if (await Task.WhenAny(request, Exit).ConfigureAwait(false) == Exit)
+                        throw new IOException("Lua-worker disconnected during a system request.");
+                    return await request.ConfigureAwait(false);
+                }
+                finally { limit.CancelAfter(TimeSpan.FromSeconds(15)); }
+            }, limit.Token).ConfigureAwait(false);
         Snapshot = reply.Snapshot ?? throw new InvalidDataException(reply.Error ?? "Missing Lua snapshot");
     }
 
@@ -94,23 +109,39 @@ internal sealed class WorkerSession : IRuntimeSession
         using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
         using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
         var server = new Protocol.WorkerServer(input, output);
-        using var story = new StorySession(new GameProject(root));
-        long expected = 0;
-        while (await server.ReadRequestAsync() is { } request)
+        var project = new GameProject(root);
+        if (await server.ReadRequestAsync() is not { } first) return;
+        // EOF during a nested request means that the window closed. Lua may
+        // catch that failure with pcall, so remember the channel loss outside
+        // the VM and never start another operation on the closed connection.
+        bool abandoned = false;
+        using var story = new StorySession(project, async call =>
         {
-            if (request.Id != ++expected) throw new InvalidDataException("Invalid Lua command sequence.");
-            try
+            if (abandoned) throw new OperationCanceledException();
+            try { return await server.CallHostAsync(call, default); }
+            catch (System.Threading.Channels.ChannelClosedException)
             {
-                var snapshot = story.Execute(request.Command, request.Option);
-                server.Send(new("log", Text: Program.CheckHost("worker")));
-                server.Send(new("result", request.Id, Snapshot: snapshot));
-            }
-            catch (Exception e)
-            {
-                server.Send(new("error", request.Id, Error: e.Message));
+                abandoned = true;
                 throw;
             }
-        }
+        });
+        long expected = 0;
+        Exception? failure = null;
+        await server.RunAsync(first, request =>
+        {
+            if (failure != null || request.Id != ++expected) throw new InvalidDataException("Invalid Lua command sequence.");
+            var snapshot = story.Execute(request.Command, request.Option, request.Text, request.Seconds);
+            server.Send(new("log", Text: Program.CheckHost("worker")));
+            return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: snapshot));
+        }, (request, ex) =>
+        {
+            if (!abandoned) failure ??= ex;
+            return new("error", request.Id, Error: ex.Message);
+        }, status =>
+        {
+            if (status != 0) failure ??= new IOException("Invalid IPC stream");
+        });
+        if (failure != null) throw failure;
         Program.CheckHost("worker");
     }
 }

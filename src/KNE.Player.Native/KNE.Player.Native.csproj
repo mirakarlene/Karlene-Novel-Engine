@@ -6,6 +6,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../KNE/Runtime/State/GameSystemConsent.cs" Link="GameSystemConsent.cs" />
+    <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
     <ProjectReference Include="../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
     <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />

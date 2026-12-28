@@ -206,6 +206,23 @@ public sealed class MetaSystemRuntimeTests
     }
 
     [Fact]
+    public async Task NativeConsentAsksAgainAfterDenialAndStoresOnlyApproval()
+    {
+        using var fixture = new TempProject();
+        string profile = Path.Combine(fixture.Root, "native");
+        var consent = new GameSystemConsent(profile, rememberDenial: false);
+        Assert.False(await consent.AllowAsync("external", () => Task.FromResult(false), default));
+        Assert.False(File.Exists(Path.Combine(profile, GameSystemConsent.FileName)));
+        Assert.True(await consent.AllowAsync("external", () => Task.FromResult(true), default));
+        var reopened = new GameSystemConsent(profile, rememberDenial: false);
+        Assert.True(await reopened.AllowAsync("external", () => throw new InvalidOperationException(), default));
+        Assert.False(await reopened.AllowAsync("files", () => Task.FromResult(false), default));
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(profile, GameSystemConsent.FileName)));
+        Assert.True(document.RootElement.GetProperty("external").GetBoolean());
+        Assert.False(document.RootElement.TryGetProperty("files", out _));
+    }
+
+    [Fact]
     public async Task ConsentRemembersBothDenialsAndApprovalsAcrossInstancesAndKeepsCategoriesAndGamesSeparate()
     {
         using var fixture = new TempProject(); string first = Path.Combine(fixture.Root, "permissions-one"), second = Path.Combine(fixture.Root, "permissions-two"); int prompts = 0;

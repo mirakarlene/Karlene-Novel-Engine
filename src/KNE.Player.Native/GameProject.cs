@@ -8,11 +8,14 @@ using System.Text.Json;
 
 namespace KNE.Player.Native;
 
-// The allowlist is the same A-min revision used by ReviewedGame. The worker
+// The allowlist is the same A-min and A-full revisions used by ReviewedGame. The worker
 // verifies its own bytes and runs only those bytes, even if the files change.
 internal sealed class GameProject : IStoryProgramSource
 {
-    internal const string Revision = "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631";
+    private const string FullRevision = "5927832C282B1A67FF07B6727550AEB99709C12BFF14AF15E9C8E0EDE65ECEC6";
+    internal bool Full { get; }
+    internal byte[]? Tone { get; }
+    private const string Revision = "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631";
     private readonly Dictionary<string, string> chunks = new(StringComparer.Ordinal);
     internal string Root { get; }
     internal RuntimeWindowSettings Window { get; }
@@ -20,7 +23,7 @@ internal sealed class GameProject : IStoryProgramSource
 
     internal GameProject(string path)
     {
-        Root = Path.GetFullPath(path);
+        Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var inventory = new List<string>();
         var options = new EnumerationOptions
@@ -42,8 +45,9 @@ internal sealed class GameProject : IStoryProgramSource
             inventory.Add($"{name} {Convert.ToHexString(SHA256.HashData(data))}\n");
         }
         inventory.Sort(StringComparer.Ordinal);
-        if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(inventory)))) != Revision)
-            throw Unsupported();
+        string revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(inventory))));
+        if (revision is not (Revision or FullRevision)) throw Unsupported();
+        Full = revision == FullRevision;
 
         var config = JsonSerializer.Deserialize<ProjectConfiguration>(files["project.json"], ProjectConfiguration.JsonOptions);
         if (config?.EntryPoints?.MainScene is not { } entry || config.EngineFormatVersion != 2) throw Unsupported();
@@ -63,10 +67,19 @@ internal sealed class GameProject : IStoryProgramSource
             if (priority != null || name == "game/scripts/gamelogic.lua") startup.Add((priority ?? 0, name));
         }
         var order = startup.OrderBy(s => s.Priority).ThenBy(s => s.Name, StringComparer.Ordinal).Select(s => s.Name).ToArray();
-        Program = new([new("main", entry, 1)], order, entry, null, "", false, false, Revision, this);
+        List<StoryFunction> sceneFunctions = [new("main", entry, 1)];
+        if (Full)
+        {
+            Tone = files["game/tone.wav"];
+            const string chapter = "game/scenes/chapter.knegraph";
+            var graph = GraphDocument.Parse(Encoding.UTF8.GetString(files[chapter]));
+            chunks.Add(chapter, new ScriptCompiler().Compile(graph).Source);
+            sceneFunctions.Add(new(graph.FunctionName, chapter, 2));
+        }
+        Program = new(sceneFunctions, order, entry, null, "", false, false, revision, this);
     }
 
-    private static InvalidDataException Unsupported() => new("Поддерживается только контрольный проект A-min без расширений.");
+    private static InvalidDataException Unsupported() => new("Поддерживаются только контрольные проекты A-min и A-full без расширений.");
     public IEnumerable<string> OpeningScenes() => [Program.EntryPath];
     public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? "main" : throw Unsupported();
     public string ChunkPath(string path) => path;

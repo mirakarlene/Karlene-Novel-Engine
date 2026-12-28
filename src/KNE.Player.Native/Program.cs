@@ -21,8 +21,8 @@ internal static class Program
                 return 0;
             }
             if (args.Length is < 1 or > 3 ||
-                (args.Length == 3 && args[2] is not ("--verify" or "--verify-close" or "--verify-disconnect")))
-                throw new ArgumentException("KNE.Player.Native <A-min> [Auto|Vulkan|OpenGL] [--verify|--verify-close|--verify-disconnect]");
+                (args.Length == 3 && args[2] is not ("--verify" or "--verify-close" or "--verify-disconnect" or "--verify-full" or "--verify-prompt-close" or "--verify-uia")))
+                throw new ArgumentException("KNE.Player.Native <A-min|A-full> [Auto|Vulkan|OpenGL] [--verify|--verify-close|--verify-disconnect|--verify-full|--verify-prompt-close|--verify-uia]");
             var api = args.ElementAtOrDefault(1) switch
             {
                 null or "Auto" => OutputMode.Auto,
@@ -31,6 +31,8 @@ internal static class Program
                 _ => throw new ArgumentException("Unknown graphics API")
             };
             var project = new GameProject(args[0]);
+            if (args.Length == 3 && project.Full != (args[2] is "--verify-full" or "--verify-prompt-close" or "--verify-uia"))
+                throw new ArgumentException("Verification route does not match the project");
             VideoLoop.Run(stop => new GameHost(project, api, args.ElementAtOrDefault(2)).RunAsync(stop));
             Console.WriteLine(CheckHost("player"));
             return 0;
@@ -49,7 +51,7 @@ internal static class Program
             string? name = assembly.GetName().Name;
             if (name is "PresentationFramework" or "PresentationCore" or "WindowsBase" or
                 "System.Windows.Forms" or "ICSharpCode.AvalonEdit" or "KNE" ||
-                role == "worker" && name is "KNE.Player.UI" or "KNE.Graphics.Output" or "Lidara.UI.Core")
+                role == "worker" && name is "KNE.Player.UI" or "KNE.Graphics.Output" or "Lidara.UI.Core" or "Lidara.UI.Platform.Windows")
                 throw new InvalidOperationException($"Unexpected assembly {name} in {role}");
         }
         return $"{role} {Environment.ProcessId} no-desktop";
