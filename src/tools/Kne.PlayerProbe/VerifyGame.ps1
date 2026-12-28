@@ -1,0 +1,120 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+#requires -Version 7.2
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Output,[switch]$Gpu)
+$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+if (!$IsWindows) { throw 'Windows x64 is required' }
+$dir=(New-Item $Output -ItemType Directory).FullName
+$src=(Resolve-Path "$PSScriptRoot/../..").Path
+$project=Join-Path $dir 'Контроль A-min'
+$utf=[Text.UTF8Encoding]::new($false)
+Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/A" -Destination $project -Recurse
+foreach ($name in 'engine/game.json','game/scenes/main.krl') {
+    $source=Join-Path "$src/KNE.Tests/Phase8/A-min" (Split-Path $name -Leaf)
+    $text=[IO.File]::ReadAllText($source).Replace("`r`n","`n").TrimEnd([char]10)
+    [IO.File]::WriteAllText("$project/$name",$text,$utf)
+}
+function Get-ProjectFiles {
+    Get-ChildItem -LiteralPath $project -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
+        $_.FullName + ' ' + (Get-FileHash -LiteralPath $_.FullName).Hash
+    }
+}
+$before=Get-ProjectFiles
+$changed=Join-Path $dir 'Changed'
+Copy-Item -LiteralPath $project -Destination $changed -Recurse
+[IO.File]::AppendAllText("$changed/game/scripts/a.lua"," -- changed",$utf)
+
+function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(),[switch]$Reject) {
+    $info=[Diagnostics.ProcessStartInfo]::new("$publish/KNE.Player.Native.exe")
+    $info.WorkingDirectory=$publish
+    $info.UseShellExecute=$false
+    $info.CreateNoWindow=$true
+    $info.RedirectStandardInput=$true
+    $info.RedirectStandardOutput=$true
+    $info.RedirectStandardError=$true
+    $info.StandardInputEncoding=$utf
+    $info.StandardOutputEncoding=$utf
+    $info.StandardErrorEncoding=$utf
+    foreach ($arg in $arguments) { $info.ArgumentList.Add($arg) }
+    $process=[Diagnostics.Process]::Start($info)
+    try {
+        $stdout=$process.StandardOutput.ReadToEndAsync()
+        $stderr=$process.StandardError.ReadToEndAsync()
+        foreach ($command in $commands) { $process.StandardInput.WriteLine($command) }
+        # The worker must exit on EOF, including when a turn is still pending.
+        $process.StandardInput.Close()
+        if (!$process.WaitForExit(45000)) {
+            $process.Kill($true)
+            $process.WaitForExit()
+            throw "Timeout $name"
+        }
+        $log=$stdout.GetAwaiter().GetResult()
+        $errors=$stderr.GetAwaiter().GetResult()
+        [IO.File]::WriteAllText("$dir/$mode-$name.log",$log+$errors,$utf)
+        if (($process.ExitCode -ne 0) -ne $Reject.IsPresent) { throw "Unexpected exit $name $errors $log" }
+        return @{Id=$process.Id;Text=$log;Errors=$errors}
+    } finally { $process.Dispose() }
+}
+
+foreach ($mode in 'false','true') {
+    $publish=Join-Path $dir $mode
+    dotnet publish "$src/KNE.Player.Native/KNE.Player.Native.csproj" -c Release -r win-x64 --self-contained $mode -o $publish
+    if ($LASTEXITCODE) { throw "Publish failed $mode" }
+    $config=Get-Content "$publish/KNE.Player.Native.runtimeconfig.json" -Raw | ConvertFrom-Json -AsHashtable
+    $frameworks=@(foreach ($key in 'framework','frameworks','includedFrameworks') {
+        foreach ($framework in $config.runtimeOptions[$key]) { $framework.name }
+    })
+    $deps=Get-Content "$publish/KNE.Player.Native.deps.json" -Raw
+    if ($frameworks.Count -ne 1 -or $frameworks[0] -cne 'Microsoft.NETCore.App' -or
+        $deps -match 'WindowsDesktop|PresentationFramework|PresentationCore|AvalonEdit|KNE\.Editor\.|System\.Windows\.Forms|Lidara\.UI\.Platform\.Windows') {
+        throw 'Unexpected desktop dependency'
+    }
+
+    $reject=Invoke-Player changed @($changed) -Reject
+    if ($reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'A-min') { throw 'Unexpected project admission' }
+    $reject=Invoke-Player changedWorker @('--worker',$changed) -Reject
+    if ($reject.Errors -notmatch 'A-min') { throw 'Worker did not validate the project' }
+    $prepare='{"Id":1,"Command":"prepare_opening"}'
+    $start='{"Id":2,"Command":"start"}'
+    $worker=Invoke-Player eof @('--worker',$project) @($prepare,$start)
+    $rows=@($worker.Text.Trim().Split([char]10) | ConvertFrom-Json)
+    if ($rows.Count -ne 4 -or $rows[3].Id -ne 2 -or $rows[3].Snapshot.Story.Text -cne 'first|second' -or
+        $rows[2].Text -ne "worker $($worker.Id) no-desktop") { throw 'Unexpected worker transcript' }
+    $bad=Invoke-Player sequence @('--worker',$project) @($start) -Reject
+    if ($bad.Errors -notmatch 'Invalid Lua command sequence') { throw 'Bad sequence accepted' }
+    $bad=Invoke-Player turn @('--worker',$project) @($prepare,$start,'{"Id":3,"Command":"choose","Option":1}') -Reject
+    if ($bad.Text -notmatch 'Unexpected command choose in dialogue') { throw 'Wrong turn accepted' }
+    "Passed self-contained=$mode admission, IPC, init, EOF and invalid turns"
+    if (!$Gpu) { continue }
+
+    # End the request stream at the interactive menu without sending any key.
+    # The waiting player must notice worker exit and terminate on its own.
+    $lost=Invoke-Player disconnect @($project,'Auto','--verify-disconnect') -Reject
+    if ($lost.Errors -notmatch 'Lua-worker stopped while waiting for input' -or
+        $lost.Text -notmatch 'worker-start (\d+)') { throw "Missed worker exit $($lost.Errors)" }
+    $workerId=[int]$Matches[1]
+    if ($lost.Text -notmatch "worker $workerId no-desktop" -or $lost.Text -notmatch "worker-exit $workerId 0" -or
+        (Get-Process -Id $workerId -ErrorAction SilentlyContinue)) { throw "Leaked worker $workerId" }
+    "Passed self-contained=$mode idle disconnect"
+    foreach ($api in 'Vulkan','OpenGL','Auto') {
+        foreach ($run in '--verify','--verify-close') {
+            $result=Invoke-Player "$api$run" @($project,$api,$run)
+            $log=$result.Text
+            if ($log -notmatch 'worker-start (\d+)') { throw 'No worker' }
+            $child=[int]$Matches[1]
+            if ($child -eq $result.Id -or $log -notmatch "worker-exit $child 0" -or
+                $log -notmatch "player $($result.Id) no-desktop" -or
+                (Get-Process -Id $child -ErrorAction SilentlyContinue)) { throw "Process leak $log" }
+            if ($api -ne 'Auto' -and $log -notmatch "api $api") { throw 'Unexpected fallback' }
+            if ($run -eq '--verify-close') {
+                if ($log -match 'frame ' -or $log -notmatch 'closed 0') { throw 'Late first frame' }
+            } elseif ($log -notmatch 'closed 7' -or $log -notmatch 'route 2 menu' -or $log -notmatch 'route 1 menu' -or
+                [regex]::Matches($log,"worker $child no-desktop").Count -ne 7) { throw "Incomplete run $log" }
+            "Passed self-contained=$mode $api $run player=$($result.Id) worker=$child"
+        }
+    }
+}
+if (Compare-Object $before (Get-ProjectFiles) -CaseSensitive) { throw 'A-min modified during playback' }

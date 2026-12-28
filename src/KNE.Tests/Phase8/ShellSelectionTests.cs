@@ -115,17 +115,16 @@ public sealed class ShellSelectionTests
     // timed choice or input field, and exercises both menu return paths.
     internal static void PrepareMinimal(CompatibilityProject copy)
     {
-        File.WriteAllText(Path.Combine(copy.Root, "engine/game.json"), """
-            {"main_menu":true,"auto_save":false,"rollback_depth":4,"debug_enabled":false}
-            """);
-        File.WriteAllText(Path.Combine(copy.Root, "game/scenes/main.krl"), """
-            function main()
-                set_text_speed(0)
-                d(nil, state.order)
-                state.route = kne_choice([[{"prompt":"Выход","options":[{"text":"Назад"},{"text":"Дальше"}]}]])
-                kne_end('menu', '')
-            end
-            """.Replace("\r\n", "\n"));
+        // The native player and the established host must run identical
+        // bytes, including the absence of a terminal newline in A-min.
+        static string Read(string name)
+        {
+            using var input = typeof(ShellSelectionTests).Assembly.GetManifestResourceStream("A-min." + name)!;
+            using var reader = new StreamReader(input);
+            return reader.ReadToEnd().Replace("\r\n", "\n").TrimEnd('\n');
+        }
+        File.WriteAllText(Path.Combine(copy.Root, "engine/game.json"), Read("game.json"));
+        File.WriteAllText(Path.Combine(copy.Root, "game/scenes/main.krl"), Read("main.krl"));
     }
 
     [Fact]

@@ -40,6 +40,7 @@
     <ProjectReference Include="../KNE/KNE.csproj" />
     <Compile Include="../KNE/Runtime/Worker/WorkerProtocolTypes.cs" Link="Phase3/WorkerProtocolTypes.cs" />
     <EmbeddedResource Include="../examples/plugins/*" LogicalName="SdkExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Phase8/A-min/*" LogicalName="A-min.%(Filename)%(Extension)" />
     <EmbeddedResource Include="PathSafetyContract/*" WithCulture="false" LogicalName="PathSafetyContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SyntaxContract/*" WithCulture="false" LogicalName="SyntaxContract.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ProjectsContract/*" WithCulture="false" LogicalName="ProjectsContract.%(Filename)%(Extension)" />
