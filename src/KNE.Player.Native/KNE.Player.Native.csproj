@@ -6,6 +6,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="NAudio.WinMM" />
+    <PackageReference Include="NAudio.Wasapi" />
+    <Compile Include="../KNE/Runtime/LuaInlineText.cs" Link="LuaInlineText.cs" />
+    <Compile Include="../KNE/Player/GamePreferences.cs" Link="GamePreferences.cs" />
+    <Compile Include="../KNE/Projects/ScreenLayouts.Shared.cs" Link="ScreenLayouts.Shared.cs" />
     <Compile Include="../KNE/Runtime/State/GameSystemConsent.cs" Link="GameSystemConsent.cs" />
     <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />

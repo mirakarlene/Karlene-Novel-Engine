@@ -19,7 +19,7 @@ internal sealed partial class GameHost
     private nint hwnd;
     private bool typing, fullscreen, blurred;
     private (int Width, int Height) minimum;
-    private bool HasPage => InMenu || prompt != null;
+    private bool HasPage => InMenu || page != null || prompt != null;
 
     private void Attach()
     {
@@ -97,18 +97,19 @@ internal sealed partial class GameHost
                 pump.BeginInputScope();
                 if (HasPage) PageAction(menu.TakeAutomationAction());
                 else if (dialogue.TakeAutomationAction() is { } command) Send(command);
+                if (footer != null) HandleFooter();
                 if (ready) Paint();
             });
         }
         var p = frame.Projection;
         bridge!.PublishAutomation(p.Left, p.Top, p.ScaleX, p.ScaleY);
-        bool edit = !blurred && !HasPage && dialogue.Editing;
+        bool edit = !blurred && (HasPage ? page == "saves" && menu.FocusedAction == "edit_slot" : dialogue.Editing);
         if (typing != edit) Window.TextInput(typing = edit);
         if (typing)
         {
             // An empty editor may not yet have a shaped caret. Keep SDL text
             // input active and position candidates at the field's leading edge.
-            var caret = root.Input.Caret ?? root.LastPresented!.Value.Nodes.First(node => node.Id == dialogue.Focused).Visible;
+            var caret = root.Input.Caret ?? root.LastPresented!.Value.Nodes.First(node => node.Id == (HasPage ? menu.Focus : dialogue.Focused)).Visible;
             Window.InputArea((int)Math.Round(p.Left + caret.X * p.ScaleX),
                 (int)Math.Round(p.Top + caret.Y * p.ScaleY),
                 1, (int)Math.Ceiling(caret.Height * p.ScaleY));

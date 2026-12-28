@@ -19,20 +19,21 @@ namespace KNE.Player.Native;
 internal sealed partial class GameHost(GameProject project, OutputMode api, string? verification)
 {
     private readonly SceneSession stream = new();
-    private readonly SceneTheme theme = new(Font: "Segoe UI");
-    private readonly PageItem[] items = MainMenu(project);
+    private SceneTheme theme = project.Theme;
     private readonly Channel<SessionCommand> commands = Channel.CreateBounded<SessionCommand>(1);
     private SurfaceHost surface = null!;
     private SceneWindow Window => (SceneWindow)surface.Active!;
     private LidaraDialogue dialogue = null!;
     private LidaraPage menu = null!;
+    private LidaraPage? overlay;
+    private readonly bool diagnostics = project.Game.TryGetProperty("debug_enabled", out var debug) && debug.GetBoolean();
     private CancellationTokenSource lifetime = null!;
     private Exception? failure;
     private long resize;
     private WindowPump pump = null!;
     private readonly Stopwatch elapsed = new();
     private TimeSpan turnStart;
-    private readonly SceneResources resources = SceneResources.Empty with { Project = project.Root };
+    private SceneResources resources = SceneResources.Empty with { Project = project.Root };
     private bool ready, pressed, advance, closeReceived;
     private string? pressedButton;
     private bool InMenu => stream.Current!.Snapshot.Story is { Kind: "idle" } or { EndAction: "menu" };
@@ -50,58 +51,144 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         Console.WriteLine($"api {Window.Api}");
         using var view = dialogue = surface.CreateDialogue();
         dialogue.EditorLayout = true;
-        using var page = menu = new(display.Metrics, theme.Font, "ru", () => Window.Presented);
+        using var menuLifetime = menu = new(display.Metrics, theme.Font, project.Language, () => Window.Presented);
+        using var overlayLifetime = overlay = project.Full ? new(display.Metrics, theme.Font, project.Language, () => Window.Presented) : null;
         long generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
-        var area = new PresentationArea("ru", size.Width, size.Height);
+        var area = new PresentationArea(project.Language, size.Width, size.Height);
         long version = 0;
-        await using var worker = new WorkerSession(project) { SystemRequest = RequestAsync };
+        WorkerSession StartWorker() => new(project) { SystemRequest = RequestAsync };
+        var worker = StartWorker();
+        if (project.Full) dialogue.FooterInvoked += index => footer = index;
         using var events = pump = new WindowPump(Window, Input, error => { failure = error; lifetime.Cancel(); }, playerInput: true);
         try
         {
             Attach();
             OpenProfile();
+            OpenStorage();
+            if (verification == "--verify-scene") preferences.Language = "en";
+            area = new PresentationArea(preferences.Language ?? project.Language, size.Width, size.Height);
+            worker.PlayerSpeed = preferences.TextSpeed;
             var preparing = worker.PrepareAsync(token);
             if (verification == "--verify-close") ControlRoute.Close();
             await preparing;
             token.ThrowIfCancellationRequested();
-            await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Snapshot), token);
+            await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+            bool newTurn = true;
             while (!token.IsCancellationRequested)
             {
                 if (verification == "--verify") ControlRoute.CheckSize(Window, version, minimum);
                 if (verification == "--verify-full" && version == 8) Window.Resize(minimum.Width, minimum.Height);
                 UpdateBounds();
-                if (InMenu) StopSound();
+                if (newTurn)
+                {
+                    if (InMenu) { StopSound(); automatic = false; }
+                    ReleasePreviews();
+                    await PrepareSceneAsync(stream.Current!.Snapshot.Visuals, token);
+                    page = null;
+                    focus = InMenu ? "start" : null;
+                    notice = null;
+                    gameFrame = null;
+                    turnStart = elapsed.Elapsed;
+                }
+                if (project.Full && scriptError == null) SyncAudio(worker.Snapshot.Visuals);
+                RefreshFooter();
                 // Playback time is monotonic across turns, the choice deadline
                 // starts when this particular turn becomes interactive.
-                elapsed.Start();
-                turnStart = elapsed.Elapsed;
+                if (!HasPage) elapsed.Start();
                 pump.BeginInputScope();
                 ready = true;
                 Paint();
-                if (version == 1 && verification == null) Window.Show();
-                if (verification != null)
-                {
-                    if (worker.Snapshot.Story.Input != null && document?.Input.Caret == null)
-                        throw new InvalidDataException("Missing IME caret");
-                    if (Window.Presented == null || (InMenu ? menu.FocusedAction != "start" : surface.Dialogue == null))
-                        throw new InvalidOperationException("The frame is not interactive");
-                    if (verification == "--verify-disconnect") worker.CompleteRequests();
-                    else if (verification == "--verify-uia")
-                    {
-                        Console.WriteLine($"uia {version} {hwnd}");
-                        if (version is 2 or 6 or 7) ControlRoute.Enter();
-                        if (version == 8) ControlRoute.Close();
-                    }
-                    else if (project.Full) ControlRoute.Full(version, worker.Snapshot, questions, reads, profile);
-                    else ControlRoute.Next(version, worker.Snapshot);
-                }
+                if (newTurn && version == 1 && verification == null) Window.Show();
+                if (verification != null) CheckTurn(worker, version, newTurn);
+
                 // Losing the worker in an idle scene must not leave the
                 // player waiting forever for input to discover the failure.
                 var input = commands.Reader.ReadAsync(token).AsTask();
                 if (await Task.WhenAny(input, worker.Exit) == worker.Exit)
                     throw new IOException("Lua-worker stopped while waiting for input.");
                 var command = await input;
-                await stream.ExecuteAsync(generation, ++version, area, worker, command, token);
+                if (command is SessionCommand.Process { Command: "restart" } && scriptError != null)
+                {
+                    await RestartAsync();
+                    scriptError = null;
+                    newTurn = true;
+                    await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Snapshot), token);
+                    continue;
+                }
+                if (command is SessionCommand.Process operation)
+                {
+                    newTurn = await StorageAsync(worker, operation.Command, token);
+                    if (newTurn)
+                    {
+                        generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
+                        await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+                    }
+                    continue;
+                }
+
+                newTurn = true;
+                if (worker.PlayerSpeed != preferences.TextSpeed)
+                {
+                    worker.PlayerSpeed = preferences.TextSpeed;
+                    if (command is not SessionCommand.Start) await worker.ChangeSpeedAsync(preferences.TextSpeed, token);
+                }
+                var previous = worker.Snapshot.Story;
+                if (command is SessionCommand.Start)
+                {
+                    if (!InMenu) await RestartAsync();
+                    rollback.Clear();
+                    autosave.Reset();
+                }
+
+                try
+                {
+                    await stream.ConfirmAsync(generation, ++version, area, async ct =>
+                    {
+                        await worker.ExecuteAsync(command, ct);
+                        return Localize(worker.Snapshot);
+                    }, token);
+                }
+                catch (ScenarioFailure ex)
+                {
+                    // Keep the last confirmed picture behind the modal. Never
+                    // resume a failed coroutine, even when the user retries.
+                    StopSound();
+                    automatic = false;
+                    newTurn = false;
+                    scriptError = ex.Message;
+                    page = "error";
+                    focus = "restart";
+                    continue;
+                }
+                if (worker.Previous is { } before) rollback.Push(before);
+                if (worker.Snapshot.Story.EndAction == "restart")
+                {
+                    await RestartAsync();
+                    await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+                }
+                else if (project.Full && !InMenu && command is not SessionCommand.Start &&
+                    autosave.Completed(!project.Game.TryGetProperty("auto_save", out var enabled) || enabled.GetBoolean(),
+                        project.Game.TryGetProperty("auto_save_interval", out var interval) ? interval.GetString()! : "dialogue",
+                        project.Game.TryGetProperty("auto_save_actions", out var count) ? count.GetInt32() : 10, previous.Kind))
+                {
+                    try { await saves.SaveAsync("auto", (await worker.GetCheckpointAsync(token)) with { Rollback = [.. rollback.Snapshot()] }, token); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Console.Error.WriteLine(ex.Message); }
+                }
+
+                async Task RestartAsync()
+                {
+                    // Replace the worker only after its predecessor has exited.
+                    // Keep the SDL window and GPU context across a restart.
+                    await worker.DisposeAsync();
+                    token.ThrowIfCancellationRequested();
+                    StopSound();
+                    rollback.Clear();
+                    autosave.Reset();
+                    worker = StartWorker();
+                    worker.PlayerSpeed = preferences.TextSpeed;
+                    await worker.PrepareAsync(token);
+                    generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
+                }
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -111,26 +198,15 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             lifetime.Cancel();
             prompt?.TrySetCanceled();
             Detach();
-            CloseProfile();
+            try { await worker.DisposeAsync(); }
+            finally { CloseProfile(); }
         }
         if (failure != null) throw failure;
-        long expected = verification switch { "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
+        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => 5, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
         if (verification != null && (!closeReceived || version != expected))
             throw new InvalidOperationException("Unexpected termination of the control route");
         Console.WriteLine($"closed {version}");
     }
-
-    private static PageItem[] MainMenu(GameProject project) => DefaultMenu.Items().Select(e =>
-        new PageItem(e.Id, e.Type, e.Action, e.Text switch
-        {
-            "{{title}}" => project.Window.Title,
-            "{{subtitle}}" => "Ваша история начинается здесь",
-            "{{start_label}}" => "Начать игру",
-            "{{continue_label}}" => "Продолжить",
-            "{{exit_label}}" => "Выйти",
-            _ => e.Text
-        }, e.X, e.Y, e.Width, e.Height, e.FontSize, e.Opacity,
-            e.Type != "button" || e.Action is "start" or "exit") { SourceId = e.Id }).ToArray();
 
     private void Paint()
     {
@@ -140,9 +216,14 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (prompt != null)
             scene = scene with { Modal = menu.Build("permission", Permission, theme,
                 document != null && menu.FocusedAction == "yes" ? "yes" : "no") };
-        else if (InMenu)
-            scene = scene with { HideDialogue = true, Modal = menu.Build("main_menu", items, theme,
-                menu.FocusedAction is "start" or "exit" ? menu.FocusedAction : "start") };
+        else if (HasPage) scene = WithPage(scene);
+        if (overlay != null && prompt == null && (diagnostics || !HasPage && notice != null))
+        {
+            var visit = stream.Current!.Snapshot.Visuals.Scene;
+            var items = !HasPage && notice != null ? GamePages.Notice(notice)
+                : GamePages.Diagnostics($"Lidara.UI · {Window.Api}\n{visit?.File} · {visit?.Function}\n{stream.Current.Snapshot.Story.Kind}");
+            scene = scene with { Overlay = overlay.Build("diagnostics", items, theme, modal: false) };
+        }
         surface.Invalidate();
         var metrics = Window.Metrics();
         if (metrics.Width <= 0 || metrics.Height <= 0)
@@ -153,19 +234,26 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             surface.Resize(++resize, default, theme, scene);
             return;
         }
-        elapsed.Start();
+        if (HasPage) elapsed.Stop();
+        else elapsed.Start();
         if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
-        if (HasPage) menu.Accept(Window.Presented!, scene.Modal);
+        if (HasPage && !surface.InTransition) menu.Accept(Window.Presented!, scene.Modal);
         PublishDocument();
         var story = stream.Current!.Snapshot.Story;
-        pump.Arm(!HasPage && (story.ChoiceTimer != null || story.TextEffect != null) ? TimeSpan.FromSeconds(1d / 60) : null);
+        pump.Arm(!HasPage && (story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
     }
 
     private bool Expire()
     {
-        if (HasPage || stream.Current!.Snapshot.Story.ChoiceTimer is not { } timer ||
-            (elapsed.Elapsed - turnStart).TotalSeconds < timer.RemainingSeconds) return false;
-        Send(new SessionCommand.Tick(timer.RemainingSeconds));
+        if (HasPage) return false;
+        var story = stream.Current!.Snapshot.Story;
+        double? seconds = story.ChoiceTimer?.RemainingSeconds ?? story.RemainingSeconds;
+        // Tick requests are capped at one minute. Long pauses resume in
+        // bounded increments without making the player wait twice.
+        if ((elapsed.Elapsed - turnStart).TotalSeconds < Math.Min(60, seconds ?? 3)) return false;
+        if (seconds.HasValue) Send(new SessionCommand.Tick(Math.Min(60, seconds.Value)));
+        else if (automatic && story.CanAdvance) Send(new SessionCommand.Advance());
+        else return false;
         return true;
     }
 
@@ -189,13 +277,22 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             pending.TrySetResult(action == "yes");
             return;
         }
-        if (action == "exit") lifetime.Cancel();
-        if (action == "start") Send(new SessionCommand.Start());
+        Navigate(action);
     }
 
     private void Input(WindowInput input)
     {
         if (input.Action == WindowAction.Close) { closeReceived = true; lifetime.Cancel(); return; }
+        if (movie != null)
+        {
+            if (input.Action == WindowAction.Resize)
+            {
+                var size = Window.Metrics();
+                movie.Resize((int)Math.Round(size.Width * size.DpiX), (int)Math.Round(size.Height * size.DpiY));
+            }
+            movie.Key(input);
+            return;
+        }
         if (input.Action == WindowAction.Blur)
         {
             blurred = true;
@@ -222,6 +319,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             return;
         }
         if (input.Repeat && !typing) return;
+        if (surface.InTransition && input.Action is WindowAction.Key or WindowAction.Press or WindowAction.Release)
+        {
+            if (input.Action != WindowAction.Press && surface.SkipTransition()) Paint();
+            return;
+        }
         if (input.Action is WindowAction.Repaint or WindowAction.Resize)
         {
             if (input.Action == WindowAction.Resize) UpdateBounds();
@@ -234,6 +336,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         SessionCommand? command = null;
         if (HasPage)
         {
+            if (input.Action == WindowAction.Text && menu.Edit(shown, input.Text!)) { Paint(); return; }
+            if (input.Action == WindowAction.Wheel && menu.Scroll(shown, input.X, input.Y, -input.Steps))
+            {
+                if (page == "saves") Queue("thumbnails");
+                else Paint();
+                return;
+            }
             var point = shown.Projection.Logical(input.X, input.Y);
             if (input.Action == WindowAction.Press) { pressedButton = menu.Frame.Hit(point.X, point.Y)?.Key; return; }
             var action = key.HasValue ? menu.Key(shown, key.Value, shift) :
@@ -244,6 +353,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         else if (surface.Dialogue is { } current)
         {
+            if (project.Full && input.Action == WindowAction.Key && !stream.Current!.Snapshot.Story.HasTextInput())
+            {
+                if (input.Key == WindowKey.Escape) { OpenPage("pause", "resume"); return; }
+                if (input.Key == WindowKey.PageUp && rollback.Count > 0) { Queue("rewind"); return; }
+            }
             if (input.Action == WindowAction.Composition)
             {
                 if (typing && dialogue.ComposeInput(current, string.IsNullOrEmpty(input.Text) ? null : input.Text))
@@ -287,6 +401,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     ? new SessionCommand.Advance() : dialogue.Key(current, key.Value, shift, input.Repeat, bridge);
             if (input.Action == WindowAction.Wheel && dialogue.Scroll(current, input.X, input.Y, -input.Steps)) Paint();
         }
+        if (footer != null) { HandleFooter(); if (ready) Paint(); return; }
         if (command != null) Send(command);
         else if (key.HasValue || input.Action == WindowAction.Release) Paint();
     }

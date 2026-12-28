@@ -8,16 +8,20 @@ using System.Text.Json;
 
 namespace KNE.Player.Native;
 
-// The allowlist is the same A-min and A-full revisions used by ReviewedGame. The worker
-// verifies its own bytes and runs only those bytes, even if the files change.
-internal sealed class GameProject : IStoryProgramSource
+// Both processes independently admit a snapshot. Only the exact A-min, A-full and
+// A-restart controls can bypass the restricted grammar for their Lua services.
+internal sealed partial class GameProject : IStoryProgramSource
 {
     private const string FullRevision = "5927832C282B1A67FF07B6727550AEB99709C12BFF14AF15E9C8E0EDE65ECEC6";
+    private const string RestartRevision = "68982C225B817897DCAE87BB8F4F99034B22BA343EDB8DECDC9F3DB882E92341";
+    internal int Depth { get; }
+    internal JsonElement Game { get; }
+    internal ScreenLayouts Layouts { get; } = ScreenLayouts.Defaults();
     internal bool Full { get; }
-    internal byte[]? Tone { get; }
     private const string Revision = "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631";
     private readonly Dictionary<string, string> chunks = new(StringComparer.Ordinal);
     internal string Root { get; }
+    internal string Language { get; }
     internal RuntimeWindowSettings Window { get; }
     internal StoryProgram Program { get; }
 
@@ -31,6 +35,7 @@ internal sealed class GameProject : IStoryProgramSource
             RecurseSubdirectories = false, AttributesToSkip = 0, IgnoreInaccessible = false
         };
         int visited = 0;
+        long total = 0;
         IEnumerable<FileSystemInfo> Enumerate(DirectoryInfo directory)
         {
             foreach (var entry in directory.EnumerateFileSystemInfos("*", options))
@@ -46,12 +51,17 @@ internal sealed class GameProject : IStoryProgramSource
         }
         foreach (var item in Enumerate(new DirectoryInfo(Root)))
         {
-            if (++visited > 32) throw Unsupported();
+            if (++visited > 2048) throw Unsupported();
             if (item is not FileInfo file) continue;
             var name = Path.GetRelativePath(Root, item.FullName).Replace('\\', '/');
             if (name == "log.txt") continue;
+            if (IsMedia(name))
+            {
+                Media.Add(name);
+                if (name != "game/tone.wav") { inventory.Add($"media {name}\n"); continue; }
+            }
             using var input = file.OpenRead();
-            if (input.Length > 2 * 1024 * 1024) throw Unsupported();
+            if (input.Length > 8 * 1024 * 1024 || (total += input.Length) > 64 * 1024 * 1024) throw Unsupported();
             var data = new byte[input.Length];
             input.ReadExactly(data);
             files.Add(name, data);
@@ -59,36 +69,59 @@ internal sealed class GameProject : IStoryProgramSource
         }
         inventory.Sort(StringComparer.Ordinal);
         string revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(inventory))));
-        if (revision is not (Revision or FullRevision)) throw Unsupported();
-        Full = revision == FullRevision;
+        RevisionId = revision;
+        Full = revision != Revision;
 
         var config = JsonSerializer.Deserialize<ProjectConfiguration>(files["project.json"], ProjectConfiguration.JsonOptions);
         if (config?.EntryPoints?.MainScene is not { } entry || config.EngineFormatVersion != 2) throw Unsupported();
+        Language = config.Metadata?.DefaultLanguage ?? "ru";
+        var hooks = config.EntryPoints;
+        if (new[] { hooks.PreMenuScene, hooks.SplashImage, hooks.IdleScript, hooks.SaveScript,
+                hooks.ExitScript, hooks.MenuScript, hooks.ErrorScript }.Any(h => !string.IsNullOrWhiteSpace(h)) ||
+            !string.IsNullOrWhiteSpace(hooks.InitScript) && (hooks.InitScript != "game/scripts/gamelogic.lua" ||
+                !files.ContainsKey(hooks.InitScript))) throw Unsupported();
         using var settings = JsonDocument.Parse(files["engine/window.json"]);
         var size = settings.RootElement;
         Window = new(config.DisplayName(Path.GetFileName(Root)), size.GetProperty("width").GetInt32(),
             size.GetProperty("height").GetInt32(), "#FF201134");
         using var game = JsonDocument.Parse(files["engine/game.json"]);
-        if (!game.RootElement.GetProperty("main_menu").GetBoolean()) throw Unsupported();
+        Game = game.RootElement.Clone();
+        if (!Game.GetProperty("main_menu").GetBoolean()) throw Unsupported();
+        Depth = Game.TryGetProperty("rollback_depth", out var depth) ? depth.GetInt32() : 100;
+        if (Depth is < 0 or > 1000) throw Unsupported();
 
+        if (Window.Width is < 320 or > 8192 || Window.Height is < 180 or > 8192 ||
+            Game.TryGetProperty("auto_save_actions", out var count) && count.GetInt32() is < 1 or > 1000)
+            throw Unsupported();
+        ReadSettings(files);
         var startup = new List<(int Priority, string Name)>();
         foreach (var (name, bytes) in files)
         {
-            if (Path.GetExtension(name) is not (".lua" or ".krl")) continue;
+            var extension = Path.GetExtension(name);
+            if (extension.ToLowerInvariant() is ".lua" or ".krl" or ".knegraph" &&
+                (!name.StartsWith("game/", StringComparison.Ordinal) || extension != extension.ToLowerInvariant()))
+                throw Unsupported();
+            if (extension is not (".lua" or ".krl")) continue;
+            if (revision is not (Revision or FullRevision or RestartRevision))
+                CheckSource(name, new UTF8Encoding(false, true).GetString(bytes));
             var (priority, source) = LuaInitialization.Declaration(Encoding.UTF8.GetString(bytes));
             chunks.Add(name, source);
             if (priority != null || name == "game/scripts/gamelogic.lua") startup.Add((priority ?? 0, name));
         }
         var order = startup.OrderBy(s => s.Priority).ThenBy(s => s.Name, StringComparer.Ordinal).Select(s => s.Name).ToArray();
-        List<StoryFunction> sceneFunctions = [new("main", entry, 1)];
-        if (Full)
+        List<StoryFunction> sceneFunctions = [];
+        foreach (var (name, source) in chunks)
+            if (name.EndsWith(".krl", StringComparison.Ordinal))
+                sceneFunctions.AddRange(LuaSource.Functions(source).Select(f => new StoryFunction(f.Name, name, f.Line)));
+        foreach (var (name, bytes) in files.Where(p => p.Key.EndsWith(".knegraph", StringComparison.Ordinal)))
         {
-            Tone = files["game/tone.wav"];
-            const string chapter = "game/scenes/chapter.knegraph";
-            var graph = GraphDocument.Parse(Encoding.UTF8.GetString(files[chapter]));
-            chunks.Add(chapter, new ScriptCompiler().Compile(graph).Source);
-            sceneFunctions.Add(new(graph.FunctionName, chapter, 2));
+            var graph = GraphDocument.Parse(Encoding.UTF8.GetString(bytes));
+            CheckGraph(graph);
+            chunks.Add(name, new ScriptCompiler().Compile(graph).Source);
+            sceneFunctions.Add(new(graph.FunctionName, name, 1));
         }
+        if (!sceneFunctions.Any(f => f.Path == entry && f.Name == "main") ||
+            sceneFunctions.DistinctBy(f => f.Name).Count() != sceneFunctions.Count) throw Unsupported();
         Program = new(sceneFunctions, order, entry, null, "", false, false, Fingerprint(), this);
 
         // Match ProjectProgramSource for projects without extensions or scene overrides.
@@ -113,7 +146,7 @@ internal sealed class GameProject : IStoryProgramSource
         }
     }
 
-    private static InvalidDataException Unsupported() => new("Поддерживаются только контрольные проекты A-min и A-full без расширений.");
+    private static InvalidDataException Unsupported() => new("Проект вне поддерживаемого набора A-min, A-full, A-restart и проверяемых KRL и графов без расширений.");
     public IEnumerable<string> OpeningScenes() => [Program.EntryPath];
     public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? "main" : throw Unsupported();
     public string ChunkPath(string path) => path;

@@ -11,12 +11,13 @@ namespace KNE.Player.Native;
 
 // Only the worker creates Lua objects. System requests go back to the
 // player, which owns consent, storage and the native window.
-internal sealed class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system) : IDisposable, IStoryExecutor
+internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system) : IDisposable, IStoryExecutor
 {
     private readonly LuaExecutionBudget budget = new();
     private LuaMachine? machine;
     private StorySnapshot story = StorySnapshot.Empty;
-    private long frame;
+    private int? initialSpeed;
+    private long journalFrame;
     private int speed;
     private static readonly JsonSerializerOptions Settings = new()
     {
@@ -34,13 +35,14 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
         return JsonSerializer.SerializeToElement(LuaValues.ReadState(state, 0));
     }
 
-    private RuntimeSnapshot Snapshot() => new(project.Window, story, SceneSnapshot.Empty, journal.Snapshot, State());
+    private RuntimeSnapshot Snapshot() => new(project.Window, story, story.Completed ? SceneSnapshot.Empty : visuals, journal.Snapshot, State());
 
     internal SessionCheckpoint Capture()
     {
         if (story.Kind == "idle" || story.Completed) throw new InvalidOperationException("Нет активной сцены.");
         return new(1, project.Root, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, State())
         {
+            InitialDialogueSpeed = initialSpeed,
             SystemResults = history.SystemResults() is { } results ? [.. results] : null,
             DialogueJournal = journal.Snapshot, DialoguePosition = journal.Snapshot.Position
         };
@@ -54,6 +56,8 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
             point.Lists is { } lists && (lists.ValueKind != JsonValueKind.Object || lists.EnumerateObject().Any()))
             throw new InvalidDataException("Слот несовместим с этой версией проекта.");
         SessionStateRules.ValidateValue(point.State);
+        initialSpeed = point.InitialDialogueSpeed;
+        if (initialSpeed is < 0 or > CommandDefaults.MaximumDialogueSpeed) throw new InvalidDataException("Скорость текста.");
         seed = point.Seed;
         budget.Begin(TimeSpan.FromSeconds(10), default);
         history = new(this);
@@ -66,6 +70,8 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
                     LuaValues.StateLiteral(point.State) + "; for k,v in pairs(saved) do state[k]=v end", "KNE restore");
                 if (point.DialogueJournal != null) journal.Restore(point.DialogueJournal);
             });
+        // Effects heard before the checkpoint must not play a second time.
+        visuals = visuals with { AudioChannels = [.. visuals.AudioChannels.Where(c => c.Loop || c.Channel == "music")] };
         return Snapshot();
     }
 
@@ -78,18 +84,21 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
         Resume(null);
     }
 
-    internal RuntimeSnapshot Execute(string command, int option, string? text, double seconds, bool cancel = false)
+    internal RuntimeSnapshot Execute(string command, int option, string? text, double seconds, bool cancel = false, int? playerSpeed = null)
     {
         budget.Begin(TimeSpan.FromSeconds(5), default);
+        if (playerSpeed is < 0 or > CommandDefaults.MaximumDialogueSpeed) throw new InvalidDataException("Скорость текста.");
         if (command == "prepare_opening" && machine == null)
         {
+            initialSpeed = playerSpeed;
             history = new(this);
             Initialize();
         }
         else if (command == "start" && machine != null && (story.Kind == "idle" || story.Completed))
         {
-            if (story.Completed)
+            if (story.Completed || playerSpeed != null && initialSpeed != playerSpeed)
             {
+                initialSpeed = playerSpeed;
                 history = new(this);
                 seed = Random.Shared.Next();
                 journal = new();
@@ -128,7 +137,7 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
                 else if (input.BranchOnResult && input.HasErrorOutput) Resume("error");
                 else story = story with { InputFeedback = input.FailureMessage };
                 break;
-            case "text_speed" when action.Option is >= 0 and <= 100:
+            case "text_speed" when action.Option is >= 0 and <= CommandDefaults.MaximumDialogueSpeed:
                 speed = action.Option;
                 break;
             default:
@@ -140,7 +149,9 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
     private void Initialize()
     {
         machine?.Dispose();
-        speed = -1;
+        speed = initialSpeed ?? -1;
+        journalFrame = 0;
+        visuals = SceneSnapshot.Empty;
         machine = LuaMachine.Create();
         var lua = machine;
         lua["kne_seed"] = seed;
@@ -154,18 +165,20 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
         lua.Register(this, nameof(Request), "kne_host_request", true);
         lua.Register(this, nameof(RecordChoice), "kne_record_history_choice", true);
         lua.InstallBase();
+        lua.DoString("state = " + LuaValues.StateLiteral(project.InitialState), "KNE initial state");
+        lua.ApplyPolicy(true);
         lua.InstallScheduler();
+        BindScene(lua);
+        lua.Register(this, nameof(Fragments), "kne_prepare_inline_dialogue", true);
+        lua.Register(this, nameof(Inline), "kne_inline_text", true);
         lua.InstallNarrative();
         lua.InstallChoices();
         lua.InstallTextInput();
-        // These two reviewed projects need no plugin, journal or scene
-        // overrides. The host checks both the operation and its arguments.
         lua.DoString("""
             function kne_should_publish_variables() return false end
             function kne_error_snapshot_needed() return false end
             function kne_record_script_context() end
             function kne_record_script_error() end
-            function kne_scene_enter() return "" end
             function kne_scene_check_call(_, depth) return depth < 64 and "" or "Call depth exceeded" end
             function kne_scene_select() end
             function kne_scene_present() end
@@ -174,21 +187,20 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
             function kne_scene_retain() end
             function kne_scene_release() end
             function kne_scene_exit() end
-            -- End nodes clear the shader stack. Neither reviewed project can install one.
-            function clear_shaders(suppress) assert(not suppress) end
             function kne_transition_pending() end
             function restart_game() return kne_end("restart") end
             function kne_validate_end(action)
                 return (action == "menu" or action == "restart") and "" or "Unsupported end action"
             end
-            function kne_inline_text(text) return text end
+            function kne_clear_remembered_text() end
+            kne_inline_known = {}
+            for key in pairs(state) do kne_inline_known[key] = true end
+            setmetatable(state, {__newindex = function(values, key, value)
+                kne_inline_known[key] = true; rawset(values, key, value)
+            end})
             function kne_prepare_dialogue(speaker,character,effect)
                 assert(not character)
                 return {[0]=speaker,[2]=effect,[3]=""}
-            end
-            function kne_prepare_inline_dialogue(text)
-                local n = utf8.len(text)
-                return {[0]="",1,text,"final",n,n}
             end
             local function request(operation, argument)
                 local result = kne_host_request(operation, argument)
@@ -200,7 +212,7 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
                 request("persistent_set", v)
             end})
             function clipboard_read() return request("clipboard_read", "") end
-            function play_sound(path) request("play_sound", path) end
+
             """, "KNE reviewed game services");
         lua.InstallHook();
         lua.DeclareSceneFunctions(project.Program, default);
@@ -211,11 +223,6 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
     public string[] Request(string operation, string argument)
     {
         if (!project.Full) throw new InvalidOperationException("No services in A-min");
-        if (operation == "play_sound")
-        {
-            if (!history.IsReplaying) return Invoke(operation, JsonSerializer.SerializeToElement(argument));
-            return ["", ""];
-        }
         var result = history.CallSystem(operation, operation switch
         {
             "persistent_set" => JsonSerializer.SerializeToElement(new[] { "last", argument }),
@@ -233,21 +240,13 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
 
     SystemReplayEntry IStoryExecutor.CallSystem(string operation, JsonElement arguments)
     {
-        string[] reply = Invoke(operation, operation == "persistent_set" ? arguments[1] : JsonSerializer.SerializeToElement(""));
-        return new(operation, arguments, operation == "clipboard_read" && reply[1] == ""
-            ? JsonSerializer.SerializeToElement(reply[0]) : JsonSerializer.SerializeToElement<object?>(null),
-            reply[1] == "" ? null : reply[1]);
-    }
-
-    private string[] Invoke(string operation, JsonElement argument)
-    {
         var started = Stopwatch.GetTimestamp();
         try
         {
             // The coroutine is synchronous. Exclude time spent awaiting the
             // player (including the human response) from its CPU deadline.
-            var result = system(new(operation, argument)).GetAwaiter().GetResult();
-            return [result.Value.ValueKind == JsonValueKind.String ? result.Value.GetString()! : "", result.Error ?? ""];
+            var result = system(new(operation, arguments)).GetAwaiter().GetResult();
+            return new(operation, arguments, result.Value, result.Error);
         }
         finally { budget.ExcludeWait(Stopwatch.GetTimestamp() - started); }
     }
@@ -260,15 +259,19 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
         return [json, ""];
     }
 
+    public string[] Fragments(string text, int flags) =>
+        LuaInlineText.Fragments(LuaInlineText.Resolve(machine!, text, _ => false), flags);
+
+    public string Inline(string text) => InlineText.ToMarkup(LuaInlineText.Resolve(machine!, text, _ => false));
+
     private void Resume(object? answer, double seconds = 0)
     {
         story = machine!.Resume((e, table) =>
         {
-            var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options]) { PresentationId = ++frame };
+            var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options]) { PresentationId = Convert.ToInt64(table?["presentation_id"] ?? 0) };
             return e.Kind switch
             {
-                "dialogue" => next with { TextEffect = table!["effect"] is string fx
-                    ? JsonSerializer.Deserialize<TextEffectData>(fx, Settings) : null },
+                "dialogue" => Dialogue(next, table!),
                 "choice" => next with
                 {
                     RemainingSeconds = table!["remaining"] is { } time ? Convert.ToDouble(time) : null,
@@ -280,12 +283,16 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
                         Convert.ToDouble(table["remaining"] ?? value), (string)table["timer_display"]) : null
                 },
                 "input" => InputFrame(next, (string)table!["input"]),
-                "completed" when e.EndAction is "menu" or "restart" => next with { EndAction = e.EndAction },
+                "completed" when e.EndAction is null or "menu" or "restart" => next with { EndAction = e.EndAction ?? "menu" },
                 _ => throw new InvalidDataException($"Unsupported Lua event {e.Kind}")
             };
         }, answer, seconds, tick: seconds > 0);
-        if (story.Kind == "dialogue")
+        // Reveal and final display are two events for the same authored line.
+        if (story.Kind == "dialogue" && (story.PresentationId == 0 || story.PresentationId != journalFrame))
+        {
+            journalFrame = story.PresentationId;
             journal.Record(InlineText.Parse(story.Speaker).Text, InlineText.Parse(story.Text).Text, false);
+        }
     }
 
     private static StorySnapshot InputFrame(StorySnapshot next, string json)
@@ -299,7 +306,7 @@ internal sealed class StorySession(GameProject project, Func<SystemCall, Task<Sy
     public int GetSpeed() => speed;
     public string SetSpeed(int value)
     {
-        if (value != 0) return "Unsupported text speed";
+        if (value is < 0 or > CommandDefaults.MaximumDialogueSpeed) return "Unsupported text speed";
         speed = value;
         return "";
     }

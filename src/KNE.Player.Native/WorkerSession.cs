@@ -8,6 +8,8 @@ using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, object, KNE.RuntimeSn
 
 namespace KNE.Player.Native;
 
+internal sealed class ScenarioFailure(string message) : Exception(message);
+
 // Parent and child use separate processes of the same apphost. Only the
 // parent owns a window. Standard streams are private redirected IPC pipes.
 internal sealed class WorkerSession : IRuntimeSession
@@ -16,12 +18,15 @@ internal sealed class WorkerSession : IRuntimeSession
     private readonly Protocol.WorkerClient client;
     private readonly Task<string> errors;
     private long next;
+    private readonly string revision;
     private bool disposed;
+    private bool reportedFailure;
     internal Func<SystemCall, CancellationToken, Task<SystemReply>> SystemRequest { get; init; } =
         (_, _) => Task.FromResult(SystemReply.Failure("System services unavailable"));
 
     internal WorkerSession(GameProject project)
     {
+        revision = project.RevisionId;
         var info = new ProcessStartInfo(Environment.ProcessPath!)
         {
             UseShellExecute = false, CreateNoWindow = true,
@@ -41,9 +46,12 @@ internal sealed class WorkerSession : IRuntimeSession
     }
 
     public RuntimeSnapshot Snapshot { get; private set; } = null!;
+    internal SessionCheckpoint? Previous { get; private set; }
     internal Task Exit { get; }
+    internal int? PlayerSpeed { get; set; }
+    internal Task ChangeSpeedAsync(int speed, CancellationToken token) => Exchange("text_speed", speed, token);
 
-    internal Task PrepareAsync(CancellationToken token) => Exchange("prepare_opening", 0, token);
+    internal Task PrepareAsync(CancellationToken token) => Exchange("prepare_opening", 0, token, revision);
 
     public Task ExecuteAsync(SessionCommand command, CancellationToken token = default) => command switch
     {
@@ -60,7 +68,7 @@ internal sealed class WorkerSession : IRuntimeSession
         ObjectDisposedException.ThrowIf(disposed, this);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
-        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel),
+        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed),
             message => Console.WriteLine(message.Text), async (call, ct) =>
             {
                 // A user may leave the permission panel open longer than the
@@ -75,7 +83,15 @@ internal sealed class WorkerSession : IRuntimeSession
                 }
                 finally { limit.CancelAfter(TimeSpan.FromSeconds(15)); }
             }, limit.Token).ConfigureAwait(false);
+        if (reply.Type == "error" && command is not ("restore" or "checkpoint" or "prepare_opening"))
+        {
+            // The caller can display the failure now. The server still returns
+            // a nonzero exit code on EOF for standalone protocol clients.
+            reportedFailure = true;
+            throw new ScenarioFailure(reply.Error ?? "Ошибка сценария");
+        }
         Snapshot = reply.Snapshot ?? throw new InvalidDataException(reply.Error ?? "Missing Lua snapshot");
+        Previous = reply.Checkpoint;
         return reply;
     }
 
@@ -103,7 +119,7 @@ internal sealed class WorkerSession : IRuntimeSession
                 throw;
             }
             Console.WriteLine($"worker-exit {child.Id} {child.ExitCode}");
-            if (child.ExitCode != 0) throw new IOException(await errors);
+            if (child.ExitCode != 0 && !reportedFailure) throw new IOException(await errors);
         }
     }
 
@@ -114,6 +130,10 @@ internal sealed class WorkerSession : IRuntimeSession
         var server = new Protocol.WorkerServer(input, output);
         var project = new GameProject(root);
         if (await server.ReadRequestAsync() is not { } first) return;
+        // Each process inventories the project independently. A rebuild
+        // between the two reads must not mix a new script with stale assets.
+        if (first.Command == "prepare_opening" && first.Text != null && first.Text != project.RevisionId)
+            throw new InvalidDataException("Состав проекта изменился при запуске.");
         // EOF during a nested request means that the window closed. Lua may
         // catch that failure with pcall, so remember the channel loss outside
         // the VM and never start another operation on the closed connection.
@@ -152,7 +172,15 @@ internal sealed class WorkerSession : IRuntimeSession
                     story.Dispose();
                     story = candidate;
                 }
-                else current = story.Execute(request.Command, request.Option, request.Text, request.Seconds, request.Cancel);
+                else
+                {
+                    // Return the previous rollback position with the new turn.
+                    // A second round trip for every click would stall presentation.
+                    if (project.Full && project.Depth > 0 && current?.Story.Kind is "dialogue" or "choice" &&
+                        request.Command is "advance" or "choose" or "tick")
+                        point = story.Capture() with { DialogueJournal = null };
+                    current = story.Execute(request.Command, request.Option, request.Text, request.Seconds, request.Cancel, request.DialogueSpeed);
+                }
                 server.Send(new("log", Text: Program.CheckHost("worker")));
                 return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: current, Checkpoint: point));
             }, (request, ex) =>
