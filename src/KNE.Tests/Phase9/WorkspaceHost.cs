@@ -48,6 +48,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         }
         // Native WPF dialogs need an owner even if the user hasn't opened a document yet.
         new WindowInteropHelper(workspace).EnsureHandle();
+        workspace.ExtensionProfile = ExtensionProfile;
         workspace.DeferSettingsStartup = useSettings;
         workspace.DeferProjectStartup = useCreation;
         try { await workspace.StartWorkspaceAsync(); }
@@ -168,6 +169,11 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 case "form" when settings != null && path != null:
                     await SettingsAsync(path,settings);
                     break;
+                case "extensions" or "extension":
+                case "document" or "dismiss" when path != null && extensionTabs.ContainsKey(path):
+                case "file.close" when Host.Panel.Extension != null:
+                    await ExtensionActionAsync(action,path);
+                    break;
                 case "debug.analyze": await AnalyzeAsync(); break;
                 case "finding": await GoToAsync(path); break;
                 case "document" or "dismiss" when Host.Panel.Analysis is {} page && path == page.Id:
@@ -200,6 +206,9 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 workspace.ShellRelease=null;
                 workspace.ShellOperationError=null;
             }
+            // The pump can consume the initial refresh while a command awaits
+            // its provider. Synchronize tabs and status once more on completion.
+            refreshRequested = true;
             executing = false;
         }
     }
@@ -269,6 +278,9 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 if (refresh != workspace.ProjectRefresh) continue;
                 if (!Host.Binding.Alive) return;
                 var panel = Host.Panel;
+                await SyncExtensionsAsync();
+                if (disposed || workspace.ShellClosed) return;
+                if (refresh != workspace.ProjectRefresh) continue;
                 if (workspace.ShellHome) UpdateRecent();
                 if (returnRequested) panel.ShowFiles();
                 panel.Status = workspace.OperationStatus.Text;
@@ -323,6 +335,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
             return new WorkspaceTab(id,d.Title);
         }).ToList();
         if (Host.Panel.Analysis is {} page) tabs.Insert(0,new(page.Id,"Анализ проекта"));
+        tabs.InsertRange(0,extensionTabs.Select(pair => new WorkspaceTab(pair.Key,pair.Value.Page.Title)));
         return tabs.ToArray();
     }
 
@@ -395,6 +408,8 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         if (useCreation) workspace.ShellCompatibility=null;
         workspace.FilesRequested -= Return;
         createSurface = null;
+        StopExtensions();
+        workspace.ExtensionProfile=null;
         host?.Dispose();
         foreach (var image in artwork.Values) image.Dispose();
         artwork.Clear();

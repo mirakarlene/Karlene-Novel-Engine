@@ -29,6 +29,7 @@ internal sealed partial class BrowserPanel
     {
         if (form != null) { form.Scroll(key,first); return; }
         if (key == "tree") firstTree = first;
+        else if (key == "extension-list" && Extension != null) Extension.First = first;
         else if (key == "findings")
         {
             firstFinding = Offset(first,findingPage,Analysis!.Rows.Length,-1);
@@ -58,6 +59,7 @@ internal sealed partial class BrowserPanel
         }
         else if (px < 220 && LongNames && shift) ShiftTree(-steps*36);
         else if (px < 220) Scroll("tree",firstTree-steps*3);
+        else if (Extension != null) Scroll("extension-list",Extension.First-steps*3);
         else if (ShowingAnalysis) Scroll("findings",firstFinding-steps*3);
         else if (Scenes == null) Scroll("files",firstFile-steps*(Model.Table ? 3 : 1));
     }
@@ -66,7 +68,8 @@ internal sealed partial class BrowserPanel
     {
         var (px,py) = View.Projection.ToLocal(x,y);
         HideTip();
-        var key = Frame.Hit(x,y)?.Key;
+        var hit = Frame.Hit(x,y);
+        var key = hit is {} node && !InComponent(node.Id) ? node.Key : null;
         if(form!=null && Sheet is TutorialsSheet) form.PointerGuide=key=="mira";
         if (form != null && !right && key != null && form.BeginSlide(key,px))
         { Focus(key); return; }
@@ -87,7 +90,7 @@ internal sealed partial class BrowserPanel
             {
                 if (!t.Rail.Contains(px,py)) continue;
                 tracking = id;
-                double offset = py-t.Rail.Y-(t.Rail.Height-t.Thumb)*(id == "tree" ? firstTree : id == "findings" ? firstFinding : firstFile)/t.Maximum;
+                double offset = py-t.Rail.Y-(t.Rail.Height-t.Thumb)*(id == "tree" ? firstTree : id == "findings" ? firstFinding : id == "extension-list" ? Extension!.First : firstFile)/t.Maximum;
                 grip = offset >= 0 && offset <= t.Thumb ? offset : t.Thumb/2;
                 Thumb(id,py);
                 return;
@@ -177,6 +180,7 @@ internal sealed partial class BrowserPanel
             }
             else if (key is UiKey.Enter or UiKey.Space) Root.Input.Key(key);
         }
+        else if (Extension != null && MoveExtension(active,key,shift)) { }
         else if (key == UiKey.Tab)
         {
             Root.Input.Key(key,shift);

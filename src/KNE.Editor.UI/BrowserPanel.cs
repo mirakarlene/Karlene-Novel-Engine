@@ -13,7 +13,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private sealed class Element : UiComponent<Part>
     {
         protected override UiVisual Describe() => Parameters.Visual;
-        protected override void OnEdited() => Parameters.Owner.Filter();
+        protected override void OnEdited() { if (Parameters.Key == "search") Parameters.Owner.Filter(); }
         protected override void OnScroll(int first) => Parameters.Owner.Scroll(Parameters.Key,first);
     }
 
@@ -39,7 +39,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
     private FormSurface? form;
     internal FormSheet? Sheet { get; private set; }
-    internal bool Typing => form?.Typing(Focused) ?? (Focused == "search");
+    internal bool Typing => form?.Typing(Focused) ?? (Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
 
     internal void PresentForm(FormSheet? model)
     {
@@ -73,6 +73,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private void Invoke(long id)
     {
         var node = Frame.Nodes.First(n => n.Id == id);
+        if (InComponent(id)) return;
         string key = node.Key;
         if (form != null)
         {
@@ -137,11 +138,11 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private UiElement Node(string key,UiRect box,string label="",string role="text",Action? click=null,
         uint? fill=null,uint? stroke=null,bool? selected=null,string? name=null,bool wrap=false,
         bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
-        uint color=Foreground,double size=14,double padding=0,double scale=1)
+        uint color=Foreground,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false)
     {
-        bool blocked = Running && key != "cancel";
+        bool blocked = disabled || Running && key != "cancel";
         if (!blocked && click != null) actions.Add(key,click);
-        var editor = key == "search" ? search : null;
+        var editor = key == "search" ? search : field;
         string? command = editor != null ? "setValue" : click == null ? null : role == "row" ? "select" : "invoke";
         var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:padding),
             new(box.X,box.Y,Scale:scale),new(role,name ?? label,Disabled:blocked && (command != null || scroll != null),Selected:selected,Action:blocked ? null : command,SkipTab:skip,Scroll:blocked ? null : scroll),
@@ -187,7 +188,8 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         if (shell == null && Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
         var area = new UiRect(228,top+46,w-228,h-80-top-(shell == null ? 0 : 92));
         Tree(area.Height,reveal,area.Y);
-        if (ShowingAnalysis) Findings(area);
+        if (Extension is {} extension) ExtensionBody(extension,area);
+        else if (ShowingAnalysis) Findings(area);
         else if (Scenes != null) Navigation(area);
         else Browser(area,reveal);
         if (tooltip is {} tip)

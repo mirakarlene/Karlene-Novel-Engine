@@ -99,7 +99,7 @@ internal sealed partial class BrowserPanel
         for (int i=firstTab;i<Math.Min(firstTab+count,tabs.Length);i++,x+=200)
         {
             var tab = tabs[i];
-            Button("document/"+tab.Id,new(x,52,160,36),Fit(tab.Title,143),() => Command!("document",tab.Id),tab.Id == Analysis?.Id && ShowingAnalysis,name:tab.Title);
+            Button("document/"+tab.Id,new(x,52,160,36),Fit(tab.Title,143),() => Command!("document",tab.Id),tab.Id == Extension?.Id || tab.Id == Analysis?.Id && ShowingAnalysis,name:tab.Title);
             Button("dismiss/"+tab.Id,new(x+160,52,34,36),"×",() => Command!("dismiss",tab.Id),name:"Закрыть "+tab.Title);
         }
         if (firstTab+count < tabs.Length)
@@ -115,6 +115,7 @@ internal sealed partial class BrowserPanel
         ActionButton("navigation.refresh","Обновить",wrap ? 138 : 686,wrap ? bottom+42 : bottom,106);
         ActionButton("debug.analyze","Анализ проекта",w-302,bottom,142);
         ActionButton("debug.run","Запустить проект",w-154,bottom,154);
+        if (ExtensionsEnabled) ActionButton("extensions","Расширения",278,bottom+42,140);
         ActionButton("debug.build","Собрать релиз",w-154,bottom+42,154);
     }
 
@@ -126,7 +127,7 @@ internal sealed partial class BrowserPanel
 
     internal void ShowFiles()
     {
-        if (ShowingAnalysis) { ShowingAnalysis = false; Layout(); }
+        if (ShowingAnalysis || Extension != null) { ShowingAnalysis = false; Extension = null; Layout(); }
         if (Scenes != null) CloseTab();
     }
 }

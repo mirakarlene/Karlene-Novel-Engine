@@ -23,7 +23,7 @@ internal sealed partial class BrowserPanel
         if (page != Analysis) firstFinding = finding = firstTab = 0;
         Analysis = page;
         ShowingAnalysis = page != null;
-        if (ShowingAnalysis) Scenes = null;
+        if (ShowingAnalysis) { Scenes = null; Extension = null; }
         Cancel();
         Layout();
         if (ShowingAnalysis)
@@ -50,7 +50,7 @@ internal sealed partial class BrowserPanel
 
     private void StatusLine(double w,double h)
     {
-        string prefix = !Running && !ShowingAnalysis && Scenes == null ? "Файлов: "+Model.Count+"  " : "";
+        string prefix = !Running && Extension == null && !ShowingAnalysis && Scenes == null ? "Файлов: "+Model.Count+"  " : "";
         double width = canCancel ? w-124 : w;
         string text = prefix + Status;
         parts.Add(Node("status",new(0,h-26,width,24),Fit(text.ReplaceLineEndings(" "),width),"status",name:text,color:Muted));

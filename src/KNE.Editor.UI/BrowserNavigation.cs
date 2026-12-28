@@ -24,6 +24,7 @@ internal sealed partial class BrowserPanel
             PanX = PanY = 0;
             scene = null;
         }
+        Extension = null;
         ShowingAnalysis = false;
         Scenes = scenes;
         sceneWidth = scenes.Nodes.Select(n => n.X+340).DefaultIfEmpty(1).Max();
