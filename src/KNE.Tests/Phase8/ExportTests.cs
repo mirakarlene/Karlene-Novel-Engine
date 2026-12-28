@@ -33,6 +33,35 @@ public sealed class ExportTests
     }
 
     [ExportGraphicsTheory]
+    [InlineData("E-v2")]
+    public async Task GameExtensionExport(string version)
+    {
+        using var copy = new CompatibilityProject("A");
+        Phase9.GameExtensionFixture.Prepare(copy);
+        await using var output = new ExportDirectory();
+        var settings = new ProjectBuildSettings
+        {
+            GameId = Guid.NewGuid().ToString("N"), ReleaseMode = "framework_dependent",
+            ReleasePath = Path.Combine(output.Root, "export"), SaveLocation = "local"
+        };
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var project = await copy.LoadAsync();
+        project.PluginSandboxMode = PluginSandbox.Trusted;
+        var game = await new GameBuildExporter().BuildAsync(project, settings, settings.ReleasePath, token: timeout.Token);
+        using var sources = ZipFile.OpenRead(Path.Combine(game.Directory, "runtime-source", "KNE-Runtime-Source.zip"));
+        Assert.NotNull(sources.GetEntry("src/KNE.Plugins.Sdk.Lidara/LidaraViews.cs"));
+        Assert.Null(sources.GetEntry("src/KNE.Tests/Phase9/GameExtensionFixture.cs"));
+        string payload = Directory.CreateDirectory(Path.Combine(output.Root, "installed")).FullName;
+        ZipFile.ExtractToDirectory(game.Package!, payload);
+        Assert.True(File.Exists(Path.Combine(payload,"KNE.Plugins.Sdk.Lidara.dll")));
+        var launch = new GameProcess(Path.Combine(payload,Path.GetFileName(game.Executable)),
+            Path.Combine(output.Root,"bundle"),Path.Combine(payload,"saves"),IsolateDesktopRuntime(output.Root));
+        await launch.VerifyRestricted();
+        await launch.Play("Vulkan", version: version);
+        await launch.Play("OpenGL", version: version);
+    }
+
+    [ExportGraphicsTheory]
     [InlineData("A-min")]
     [InlineData("A-restart")]
     public async Task MinimalMenu(string version)
@@ -219,6 +248,19 @@ public sealed class ExportTests
             return info;
         }
 
+        internal async Task VerifyRestricted()
+        {
+            var info = Start("--verify-player");
+            info.RedirectStandardError = true;
+            info.StandardErrorEncoding = System.Text.Encoding.UTF8;
+            using var child = Process.Start(info)!;
+            var stderr = child.StandardError.ReadToEndAsync();
+            try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30)); }
+            finally { if (!child.HasExited) { child.Kill(true); await child.WaitForExitAsync(); } }
+            Assert.Equal(1, child.ExitCode);
+            Assert.Contains("доверенный профиль", await stderr);
+        }
+
         internal async Task Verify(string id)
         {
             var info = Start("--verify-player", "--system-restart");
@@ -240,6 +282,7 @@ public sealed class ExportTests
             bool wpf = api == "Wpf";
             var info = wpf ? Start(fallback ? "--player-shell=lidara" : "--player-shell=wpf")
                 : Start("--player-shell=lidara", "--player-api=" + api.ToLowerInvariant());
+            if (version=="E-v2") info.Environment["KNE_GAME_EXTENSION_PROFILE"]="E-v2:trusted";
             if (restart) info.ArgumentList.Add("--system-restart");
             if (fallback) info.Environment["SDL_VIDEO_DRIVER"] = "kne-unavailable";
             using var child = Process.Start(info)!;
@@ -258,7 +301,45 @@ public sealed class ExportTests
                     Assert.Contains(last!.Trace, e => e.Detail.Contains($"result={version} features="));
                     Invoke(restart ? "continue" : "start");
                     await Wait($"api={api} stage=" + (restart ? "loaded " : "dialogue "));
+                    if (version=="E-v2")
+                    {
+                        await Wait("stage=page-extension ");
+                        var field=Element("field/name");
+                        Assert.Equal(ControlType.Edit,field.Current.ControlType);
+                        ((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).SetValue("Мира");
+                        await Task.Delay(150);
+                        Invoke("field/save");
+                        await Wait("stage=extension-invoke ");
+                        Assert.Equal("Имя сохранено",Element("field/status").Current.Name);
+                        Invoke("back");
+                        await Wait("stage=resume ");
+                    }
                     Assert.Contains("first|second", Element("body").Current.Name);
+                    if (version == "E-v2")
+                    {
+                        Invoke("footer-3");
+                        await Wait("stage=saved ");
+                        var point = await new GameSaveStore(info.WorkingDirectory, saves).LoadAsync("quick");
+                        var states = ExtensionSnapshot.Read(point.State);
+                        Assert.Equal("Мира", states["form"].GetProperty("values").GetProperty("name").GetString());
+                        Assert.Equal(1, states["logic"].GetProperty("port").GetInt32());
+                        Advance();
+                        await Wait("stage=choice ");
+                        Assert.Equal("Карточка игрока", Element("custom-card").Current.Name);
+                        // Let the entire choice timeout elapse under the component.
+                        await Task.Delay(4300);
+                        Assert.NotNull(Element("custom-card"));
+                        var clock = Stopwatch.StartNew();
+                        Key(27, 1);
+                        await Wait("stage=timeout ");
+                        Assert.True(clock.Elapsed.TotalSeconds > 3);
+                        Assert.Contains("route=2", Element("body").Current.Name);
+                        Advance();
+                        await Wait("stage=restarted ");
+                        Invoke("continue");
+                        await Wait("stage=loaded ");
+                        Assert.Contains("first|second", Element("body").Current.Name);
+                    }
                     if (!restart && version == "A-full")
                     {
                         Invoke("footer-3");
@@ -296,6 +377,24 @@ public sealed class ExportTests
                 AutomationElement.FromHandle(child.MainWindowHandle).FindFirst(TreeScope.Descendants,
                     new PropertyCondition(AutomationElement.AutomationIdProperty, id)) ??
                 throw new InvalidOperationException("Missing UIA element " + id);
+
+            void Advance()
+            {
+                // Space would activate a focused quick-save button again.
+                const int point = (120 << 16) | 200;
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x200, 0, point));
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x201, 1, point));
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x202, 0, point));
+            }
+
+            void Key(nuint key, int scan)
+            {
+                // The test opens SDL without desktop activation. Deliver the
+                // focus event to this HWND before posting synthetic key input.
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x0007, 0, 0));
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x100, key, (scan << 16) | 1));
+                Assert.True(LidaraPumpTests.Post(child.MainWindowHandle, 0x101, key, unchecked((int)0xc0000001) | (scan << 16)));
+            }
 
             void Invoke(string id)
             {

@@ -108,6 +108,7 @@ internal sealed class LidaraPreviewWindow : IStandalonePreview
 
     private void Tick(object? sender, EventArgs args)
     {
+        if (Receiver.HasModal) { tick = Stopwatch.GetTimestamp(); return; }
         if (busy || closed || error || Run.Scene is not { Story.NeedsTick: true } scene) return;
         double seconds = Math.Clamp(Stopwatch.GetElapsedTime(tick).TotalSeconds, .001, 60);
         _ = ExecuteAsync(() => scene.TickAsync(seconds, lifetime.Token));

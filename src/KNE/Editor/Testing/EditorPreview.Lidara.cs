@@ -16,14 +16,14 @@ namespace KNE;
 
 // One display per editor composition. Sharing fonts does not share the
 // sessions, native surfaces, input trees or currently bound GL contexts.
-internal sealed class PreviewDisplays
+internal sealed class PreviewDisplays(Func<SceneDisplay>? create = null)
 {
     private SceneDisplay? display;
     internal int Count { get; private set; }
 
     internal SceneDisplay Acquire()
     {
-        display ??= new();
+        display ??= create?.Invoke() ?? new();
         Count++;
         return display;
     }
@@ -59,6 +59,15 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
     private bool upload;
     internal PreviewPanel? Panel { get; }
     private OutputFault? loss;
+    private GameScreenSession? screens;
+    private LidaraPage? modal;
+    private readonly CancellationTokenSource lifetime = new();
+    private Task inputAction = Task.CompletedTask;
+    private Task retiring = Task.CompletedTask;
+    private string? modalPress;
+    private (long Presentation, string Screen)? shown;
+    internal bool HasModal => screens?.View != null;
+    internal LidaraPage? Modal => modal;
 
     internal SceneWindow Window => (SceneWindow)surface.Active!;
     internal PresentedState? State => stream.Current;
@@ -140,8 +149,19 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
         token.ThrowIfCancellationRequested();
         var snapshot = frame.Snapshot;
         var scene = snapshot.Visuals;
-        if (scene.OverlayScreen != null || !snapshot.PluginScreens.IsEmpty || !scene.Shaders.IsEmpty)
+        if (scene.OverlayScreen != null || snapshot.PluginScreens.Length > 1 || !scene.Shaders.IsEmpty)
             throw new NotSupportedException("Unsupported preview screen or shader");
+        // A timer update republishes the same screen ID. Once dismissed,
+        // reopen it only for a new presentation or a fresh worker.
+        if (snapshot.PluginScreens is [var screen] && shown != (snapshot.Story.PresentationId, screen))
+        {
+            await retiring;
+            screens ??= await GameScreenSession.StartAsync(project, token);
+            modal ??= new(display.Metrics, theme.Font, language, () => Window.Presented);
+            await screens.ShowAsync(screen, token);
+            resources = resources with { Screens = screens.Screens };
+            shown = (snapshot.Story.PresentationId, screen);
+        }
         var paths = (scene.Background, scene.Character);
         if (paths != bound || resources.Revision == 0 && theme.BackgroundImage != null)
         {
@@ -205,7 +225,8 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
         }
         current = frame;
         finished = false;
-        if (frame.Animate) clock.Start();
+        if (HasModal) clock.Stop();
+        else if (frame.Animate) clock.Start();
         Paint(true);
     }
 
@@ -223,6 +244,7 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
             return;
         }
 
+        var output = HasModal ? resources with { Modal = modal!.BuildExtension(screens!.View!, style) } : resources;
         if (upload && loss == null)
         {
             try { Window.ReplaceImages(images); }
@@ -235,29 +257,64 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
         {
             loss = null;
             CancelPointer();
-            surface.Recover(fault, view, style, resources, upload ? () => Window.ReplaceImages(images) : null);
+            surface.Recover(fault, view, style, output, upload ? () => Window.ReplaceImages(images) : null);
             pump!.BeginInputScope();
         }
         else
         {
             if (force) surface.Invalidate();
-            if (!surface.Resize(++resize, view, style, resources)) surface.Paint(style, resources);
+            if (!surface.Resize(++resize, view, style, output)) surface.Paint(style, output);
         }
         upload = false;
         Observe();
-        bool text = !finished && current.AllowChoices && stream.Current!.ShowInput;
+        if (HasModal) modal!.Accept(Window.Presented!, output.Modal);
+        bool text = HasModal || !finished && current.AllowChoices && stream.Current!.ShowInput;
         if (typing != text) Window.TextInput(typing = text);
-        pump!.Arm(current.Animate && !finished ? surface.Deadline - clock.Elapsed : null);
+        pump!.Arm(!HasModal && current.Animate && !finished ? surface.Deadline - clock.Elapsed : null);
     }
 
     private void CancelPointer()
     {
         pressed = advance = false;
+        modalPress = null;
         Panel?.Cancel();
         dialogue.AutomationRoot?.Input.CancelPress();
     }
 
-    private void Input(WindowInput input)
+    private async Task HandleModalAsync(WindowInput input)
+    {
+        if (Window.Presented is not { } frame || modal == null || screens == null) return;
+        try
+        {
+            string? action = null;
+            if (input.Action is WindowAction.Press or WindowAction.Release)
+            {
+                var point = frame.Projection.Logical(input.X, input.Y);
+                var hit = modal.Frame.Hit(point.X, point.Y)?.Key;
+                if (input.Action == WindowAction.Press) { modalPress = hit; return; }
+                if (hit != null && modalPress == hit) action = modal.Click(frame, input.X, input.Y);
+                modalPress = null;
+            }
+            else if (input.Action == WindowAction.Key && WindowPump.ExtensionKey(input.Key) is { } key)
+                action = modal.Key(frame, key, input.Shift || input.Key == WindowKey.Up, input.Repeat);
+            else if (input.Action == WindowAction.Text) modal.Edit(frame, input.Text!);
+            else if (input.Action == WindowAction.Wheel) modal.Scroll(frame, input.X, input.Y, -input.Steps);
+            else return;
+            if (action == "back")
+            {
+                screens.Close(modal);
+                CancelPointer();
+                pump!.BeginInputScope();
+                if (current?.Animate == true) clock.Start();
+            }
+            else if (action != null) await screens.InvokeAsync(action, lifetime.Token);
+            if (!closed) Paint(true);
+        }
+        catch (OperationCanceledException) when (closed) { }
+        catch (Exception error) { if (!closed) Failed?.Invoke(error); }
+    }
+
+    internal void Input(WindowInput input)
     {
         if (closed || observed != surface.Active) return;
         switch (input.Action)
@@ -277,6 +334,11 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
                 return;
         }
         if (Busy?.Invoke() == true || !surface.CanInteract) return;
+        if (HasModal)
+        {
+            if (inputAction.IsCompleted) inputAction = HandleModalAsync(input);
+            return;
+        }
         if (Panel?.Handle(input) == true)
         {
             // Rebuilding the modal between press and release cancels its capture.
@@ -321,6 +383,7 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
 
     public void Complete()
     {
+        if (HasModal) screens!.Close(modal!);
         finished = true;
         clock.Stop();
         CancelPointer();
@@ -333,23 +396,44 @@ internal sealed class LidaraPreviewReceiver : IPreviewReceiver
     {
         current = null;
         Complete();
+        shown = null;
+        if (screens != null)
+        {
+            retiring = screens.DisposeAsync().AsTask();
+            screens = null;
+            resources = resources with { Screens = SceneResources.Empty.Screens };
+        }
         BeginPlayback();
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        if (closed) return default;
+        if (closed) return;
         closed = true;
         pump?.Dispose();
         current = null;
         images = [];
-        try { Panel?.Dispose(); dialogue.Dispose(); }
+        try
+        {
+            lifetime.Cancel();
+            await inputAction;
+            if (screens != null)
+            {
+                screens.Close(modal!);
+                await screens.DisposeAsync();
+            }
+            await retiring;
+        }
         finally
         {
-            try { surface.Dispose(); }
-            finally { displays.Release(); }
+            lifetime.Dispose();
+            try { modal?.Dispose(); Panel?.Dispose(); dialogue.Dispose(); }
+            finally
+            {
+                try { surface.Dispose(); }
+                finally { displays.Release(); }
+            }
         }
-        return default;
     }
 }
 #endif
