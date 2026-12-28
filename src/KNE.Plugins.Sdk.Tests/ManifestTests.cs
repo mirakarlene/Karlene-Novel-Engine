@@ -65,6 +65,21 @@ public sealed class ManifestTests
         (both with { Permissions = [ExtensionPermission.Blocks] }).Validate();
         var command = both with { Contributions = [new("do", ExtensionKind.EditorCommand)] };
         Assert.Throws<InvalidDataException>(() => command.Validate());
-        (command with { Permissions = [ExtensionPermission.UserInterface] }).Validate();
+        Assert.Throws<InvalidDataException>(() => (command with { Permissions = [ExtensionPermission.UserInterface] }).Validate());
+        (command with { Permissions = [ExtensionPermission.UserInterface, ExtensionPermission.ReadGraph, ExtensionPermission.EditGraph] }).Validate();
+    }
+
+    [Theory]
+    [InlineData(ExtensionKind.Validator, ExtensionPermission.ReadGraph)]
+    [InlineData(ExtensionKind.Translation, ExtensionPermission.ReadGraph, ExtensionPermission.EditGraph)]
+    [InlineData(ExtensionKind.Theme, ExtensionPermission.UserInterface)]
+    [InlineData(ExtensionKind.EditorCommand, ExtensionPermission.UserInterface, ExtensionPermission.ReadGraph, ExtensionPermission.EditGraph)]
+    public void StrictEditorRights(ExtensionKind kind, params ExtensionPermission[] rights)
+    {
+        var data = Empty with { Roles = [ExtensionRole.Editor], Contributions = [new("r", kind)], Permissions = [..rights] };
+        data.Validate();
+        foreach (var right in rights)
+            Assert.Throws<InvalidDataException>(() => (data with { Permissions = data.Permissions.Remove(right) }).Validate());
+        Assert.Throws<InvalidDataException>(() => (data with { Roles = [ExtensionRole.Player] }).Validate());
     }
 }

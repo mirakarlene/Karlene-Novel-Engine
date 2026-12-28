@@ -10,7 +10,7 @@ using KNE.Plugins.Sdk;
 namespace KNE;
 
 /// <summary>One serial execution lane per host, shared by startup, callbacks and shutdown.</summary>
-internal sealed class ExtensionSession : IAsyncDisposable
+internal sealed partial class ExtensionSession : IAsyncDisposable
 {
     private readonly string root;
     private readonly PluginAssets assets;

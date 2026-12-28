@@ -14,13 +14,13 @@ namespace KNE.Tests.Phase9;
 public sealed class ExtensionAdmissionTests
 {
     private static ExtensionManifest Module(string id = "demo", string source = "game/demo.lua") =>
-        new(2, id, source, []) { Roles = [Editor, Worker] };
+        new(2, id, source, []) { Roles = [ExtensionRole.Editor, Worker] };
 
     private static string Write(TempProject files, ExtensionManifest data, string file = "plugins/demo.kneplugin.json") =>
         files.Write(file, Encoding.UTF8.GetString(data.ToUtf8()));
 
     private static ImmutableHashSet<ExtensionPermission> All(string file, string path, string id) =>
-        [Blocks, UserInterface, FileSystem, Network, ExecuteCode];
+        [Blocks, UserInterface, FileSystem, Network, ExecuteCode, ReadGraph, EditGraph];
 
     [Fact]
     public void ReadGlobalFirstAndProjectByNameWithoutExecutingOrRegistering()
@@ -29,7 +29,7 @@ public sealed class ExtensionAdmissionTests
         using var global = new TempProject();
         var csharp = Module("global", "code/test.cs") with
         {
-            Permissions = [ExecuteCode, UserInterface],
+            Permissions = [ExecuteCode, UserInterface, ReadGraph, EditGraph],
             Contributions = [new("cmd", ExtensionKind.EditorCommand)],
             LicenseFile = "license.txt", Name = "Global", Author = "Author"
         };
@@ -68,7 +68,7 @@ public sealed class ExtensionAdmissionTests
         using var files = new TempProject();
         var manifest = Module() with
         {
-            Roles = [Editor, Worker, Player], Permissions = [Blocks, UserInterface], LoadOnDemand = true,
+            Roles = [ExtensionRole.Editor, Worker, ExtensionRole.Player], Permissions = [Blocks, UserInterface, ReadGraph, EditGraph], LoadOnDemand = true,
             Contributions = [new("block", ExtensionKind.Block), new("cmd", ExtensionKind.EditorCommand),
                 new("screen", ExtensionKind.GameScreen, ViewMode.Declarative)]
         };
@@ -95,7 +95,7 @@ public sealed class ExtensionAdmissionTests
         {
             Write(files, Module("screen", "game/s.cs") with
             {
-                Roles = [Player], Permissions = [ExecuteCode, UserInterface], LoadOnDemand = true,
+                Roles = [ExtensionRole.Player], Permissions = [ExecuteCode, UserInterface], LoadOnDemand = true,
                 LidaraCoreVersion = "0.5.0.0", Contributions = [new("s", ExtensionKind.GameScreen, ViewMode.Lidara)]
             });
             using var player = new PluginHost(files.ProjectPath, false, window, PluginSandbox.Trusted);

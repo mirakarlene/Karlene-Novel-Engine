@@ -240,9 +240,14 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
     // The host and the session retire together. Startup never exposes a
     // partial registry, even when cancellation races with the last module.
     internal async Task<ExtensionSession> OpenV2Async(IEnumerable<string>? manifests = null,
-        ExtensionGrants? grants = null, GameCheckpoint? checkpoint = null, CancellationToken token = default)
+        ExtensionGrants? grants = null, GameCheckpoint? checkpoint = null, CancellationToken token = default,
+        IReadOnlyDictionary<string, string>? selected = null)
     {
-        var catalog = InspectV2(manifests, grants, token: token);
+        Version? core = null;
+#if KNE_LIDARA_HOST && !KNE_PLAYER
+        if (role == PluginRole.Editor) core = Plugins.Sdk.Lidara.LidaraViews.CoreVersion;
+#endif
+        var catalog = InspectV2(manifests, grants, core, token: token, selected: selected);
         ExtensionSession candidate;
         lock (sessionLock)
         {

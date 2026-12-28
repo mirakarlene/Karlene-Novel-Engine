@@ -15,7 +15,8 @@ internal sealed partial class PluginHost
     // invoke the legacy attribute reader, compile a plugin or register a view.
     internal ExtensionCatalog InspectV2(IEnumerable<string>? applicationManifests = null,
         ExtensionGrants? grants = null, Version? lidaraCoreVersion = null,
-        bool includeProject = true, CancellationToken token = default)
+        bool includeProject = true, CancellationToken token = default,
+        IReadOnlyDictionary<string, string>? selected = null)
     {
         // A retained inspection must not extend the lifetime of a retired
         // window, plugin registry or VM via the policy callback.
@@ -30,7 +31,7 @@ internal sealed partial class PluginHost
 
         var admission = new ExtensionAdmission(Current, policy, PluginSandbox.Normalize(sandboxMode),
             grants, lidaraCoreVersion);
-        return ExtensionCatalog.Discover(Api.ProjectDirectory, admission, applicationManifests, includeProject, token);
+        return ExtensionCatalog.Discover(Api.ProjectDirectory, admission, applicationManifests, includeProject, token, selected);
     }
 }
 

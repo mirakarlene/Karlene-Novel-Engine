@@ -8,17 +8,20 @@ using System.Text.Json.Serialization;
 
 namespace KNE.Plugins.Sdk;
 
-public enum ExtensionKind { EditorCommand = 1, EditorTab, GameScreen, Block }
+public enum ExtensionKind { EditorCommand = 1, EditorTab, GameScreen, Block, Validator, Translation, Theme }
 public enum ViewMode { None, Declarative, Lidara }
 
 public enum ExtensionRole { Editor = 1, Player, Worker }
-public enum ExtensionPermission { Blocks = 1, UserInterface, FileSystem, Network, ExecuteCode }
+public enum ExtensionPermission { Blocks = 1, UserInterface, FileSystem, Network, ExecuteCode, ReadGraph, EditGraph }
 
 public sealed record Contribution(string Id, ExtensionKind Kind, ViewMode View = ViewMode.None)
 {
+    public string? Title { get; init; }
+
     public bool AppliesTo(ExtensionRole role) => Kind switch
     {
-        ExtensionKind.EditorCommand or ExtensionKind.EditorTab => role == ExtensionRole.Editor,
+        ExtensionKind.EditorCommand or ExtensionKind.EditorTab or ExtensionKind.Validator or
+            ExtensionKind.Translation or ExtensionKind.Theme => role == ExtensionRole.Editor,
         ExtensionKind.GameScreen => role == ExtensionRole.Player,
         ExtensionKind.Block => role is ExtensionRole.Editor or ExtensionRole.Worker,
         _ => false
@@ -129,7 +132,16 @@ public sealed record ExtensionManifest(int ApiVersion, string Id, string Source,
             // Blocks need a definition in the editor and an executor in the worker.
             if (Enum.GetValues<ExtensionRole>().Any(role => item.AppliesTo(role) && !Roles.Contains(role)))
                 throw new InvalidDataException($"Missing role for {item.Id}.");
-            Require(item.Kind == ExtensionKind.Block ? ExtensionPermission.Blocks : ExtensionPermission.UserInterface);
+            if (item.Title is { } title && (string.IsNullOrWhiteSpace(title) || title.Length > 160 || title.Any(char.IsControl)))
+                throw new InvalidDataException($"Invalid title for {item.Id}.");
+            // A UI grant alone must never expose an open document to a module.
+            if (item.Kind is ExtensionKind.EditorCommand or ExtensionKind.Translation or ExtensionKind.Validator)
+                Require(ExtensionPermission.ReadGraph);
+            if (item.Kind is ExtensionKind.EditorCommand or ExtensionKind.Translation)
+                Require(ExtensionPermission.EditGraph);
+            if (item.Kind == ExtensionKind.Block) Require(ExtensionPermission.Blocks);
+            if (item.Kind is ExtensionKind.EditorCommand or ExtensionKind.EditorTab or ExtensionKind.GameScreen or ExtensionKind.Theme)
+                Require(ExtensionPermission.UserInterface);
             hasComponent |= item.View == ViewMode.Lidara;
         }
 

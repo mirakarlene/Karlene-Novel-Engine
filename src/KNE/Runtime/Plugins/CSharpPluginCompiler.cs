@@ -50,12 +50,14 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
     }
 
     // V2 shares Roslyn and the collectible loader, but the compile-time surface
-    // excludes the host, v1, UI assemblies and the project's other extensions.
+    // excludes the host, v1 and the project's other extensions. The editor
+    // supplies the optional UI references only for a declared component.
     // C# still requires trust: reference filtering is not process isolation.
-    internal static CompiledPlugin<IExtension> CompileExtension(string path, string source, CancellationToken token)
-        => Compile<IExtension>(path, source, token, null);
+    internal static CompiledPlugin<IExtension> CompileExtension(string path, string source, CancellationToken token, bool component)
+        => Compile<IExtension>(path, source, token, null, component);
 
-    private static CompiledPlugin<T> Compile<T>(string path, string source, CancellationToken cancellationToken, StartupTrace? trace) where T : class
+    private static CompiledPlugin<T> Compile<T>(string path, string source, CancellationToken cancellationToken,
+        StartupTrace? trace, bool component = false) where T : class
     {
         SyntaxTree tree;
         using (trace?.Stage("Roslyn · разбор исходника"))
@@ -65,6 +67,11 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
         MetadataReference[] references;
         using (trace?.Stage("Roslyn · подготовка ссылок на .NET"))
             references = typeof(T) == typeof(IExtension) ? ExtensionReferences.Value : References.Value;
+#if KNE_LIDARA_HOST && !KNE_PLAYER
+        if (component) references = ComponentReferences.Value;
+#else
+        if (component) throw new NotSupportedException("Компоненты Lidara.UI недоступны в этом хосте.");
+#endif
         using var assemblyStream = new MemoryStream();
         using var symbolsStream = new MemoryStream();
         EmitResult emitted;
@@ -91,11 +98,18 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             symbolsStream.Position = 0;
             using (trace?.Stage(".NET · загрузка DLL плагина"))
                 assembly = loadContext.LoadFromStream(assemblyStream, symbolsStream);
+#if KNE_LIDARA_HOST && !KNE_PLAYER
+            if (component) Plugins.Sdk.Lidara.LidaraViews.CheckReferences(assembly.GetReferencedAssemblies());
+#endif
             using var initialization = trace?.Stage("Создание экземпляра " + typeof(T).Name);
             var implementations = assembly.GetTypes().Where(t => t.IsPublic && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                 typeof(T).IsAssignableFrom(t)).ToArray();
             if (implementations.Length != 1)
                 throw new PluginSourceException(path, null, $"C#-файл должен объявлять ровно один public класс {typeof(T).Name}.");
+#if KNE_LIDARA_HOST && !KNE_PLAYER
+            if (component && !typeof(Plugins.Sdk.Lidara.ILidaraViewProvider).IsAssignableFrom(implementations[0]))
+                throw new PluginSourceException(path, null, "Для компонента требуется ILidaraViewProvider.");
+#endif
             var constructor = implementations[0].GetConstructor(Type.EmptyTypes)
                 ?? throw new PluginSourceException(path, null, $"{typeof(T).Name} требует public конструктор без параметров.");
             cancellationToken.ThrowIfCancellationRequested();
@@ -127,6 +141,12 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             .Where(IsFramework).Append(typeof(IExtension).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(ReadReference).ToArray();
     });
+
+#if KNE_LIDARA_HOST && !KNE_PLAYER
+    private static readonly Lazy<MetadataReference[]> ComponentReferences = new(() =>
+        [.. ExtensionReferences.Value, ReadReference(typeof(Plugins.Sdk.Lidara.ILidaraViewProvider).Assembly.Location),
+            ReadReference(typeof(global::Lidara.UI.Core.UiElement).Assembly.Location)]);
+#endif
 
     private static bool IsFramework(string? path)
     {

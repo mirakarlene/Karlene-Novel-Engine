@@ -29,7 +29,8 @@ internal sealed class ExtensionCatalog
     private ExtensionCatalog(ExtensionAdmission admission) => this.admission = admission;
 
     internal static ExtensionCatalog Discover(string project, ExtensionAdmission admission,
-        IEnumerable<string>? applicationManifests, bool includeProject, CancellationToken token)
+        IEnumerable<string>? applicationManifests, bool includeProject, CancellationToken token,
+        IReadOnlyDictionary<string, string>? selected)
     {
         token.ThrowIfCancellationRequested();
         var result = new ExtensionCatalog(admission);
@@ -45,10 +46,14 @@ internal sealed class ExtensionCatalog
         void Add(string file, string root, bool global)
         {
             token.ThrowIfCancellationRequested();
-            if (admission.Disabled(file)) return;
+            if (admission.Disabled(file) || selected != null && !selected.ContainsKey(file)) return;
             byte[] snapshot = ReadManifest(root, file);
             var manifest = ExtensionManifest.Parse(snapshot.AsSpan().StartsWith(Encoding.UTF8.Preamble)
                 ? snapshot.AsSpan(Encoding.UTF8.Preamble.Length) : snapshot);
+            // A profile pins both path and ID, even for modules requesting
+            // zero permissions (which never need to call the grant provider).
+            if (selected != null && selected[file] != manifest.Id)
+                throw new InvalidDataException($"ID расширения не совпадает с профилем: {file}");
             string requested = Relative(root, manifest.Source);
             if (admission.Disabled(requested)) return;
             var source = ResolveSource(root, requested);
@@ -78,9 +83,13 @@ internal sealed class ExtensionCatalog
         if (includeProject)
         {
             string folder = PathSafety.ResolveRelative(project, "plugins");
-            if (Directory.Exists(folder))
+            if (selected != null || Directory.Exists(folder))
             {
-                var files = Directory.EnumerateFiles(folder, "*.kneplugin.json").Take(65).ToArray();
+                // An explicit editor profile selects a closed set of files.
+                // Include missing selections so a typo fails before starting any code.
+                var files = (selected == null ? Directory.EnumerateFiles(folder, "*.kneplugin.json") :
+                    selected.Keys.Where(file => string.Equals(Path.GetDirectoryName(file),folder,
+                        StringComparison.OrdinalIgnoreCase))).Take(65).ToArray();
                 if (files.Length > 64) throw new InvalidDataException("Не более 64 расширений проекта.");
                 foreach (string file in files.Order(StringComparer.Ordinal)) Add(file, project, false);
             }

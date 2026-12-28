@@ -25,10 +25,13 @@ internal sealed class ExtensionInstance : IDisposable
             instance = new LuaExtension(code, entry);
             return;
         }
-        var result = CSharpPluginCompiler.CompileExtension(entry.Source, code, token);
+        var result = CSharpPluginCompiler.CompileExtension(entry.Source, code, token,
+            entry.Contributions.Any(c => c.View == ViewMode.Lidara));
         instance = result.Instance;
         loader = result.Context;
     }
+
+    internal IExtension Provider => instance ?? throw new ObjectDisposedException(nameof(ExtensionInstance));
 
     internal void Initialize(ExtensionTurn turn, List<ExtensionSubscription> subscriptions, CancellationToken token)
     {

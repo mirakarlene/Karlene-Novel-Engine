@@ -8,6 +8,9 @@
     <DefineConstants>$(DefineConstants);KNE_LIDARA_HOST</DefineConstants>
     <_KneLidaraHost>true</_KneLidaraHost>
   </PropertyGroup>
+  <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+    <ProjectReference Include="../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
+  </ItemGroup>
   <ItemGroup Condition="'$(_KneLidaraHost)' == 'true'">
     <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
     <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
