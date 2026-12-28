@@ -14,8 +14,6 @@ public sealed record EditorPreviewSource(string FilePath, string Source, string?
     }
 }
 
-public sealed record PreviewLocation(string File, int Line, string? NodeId, int? FunctionLine = null);
-
 internal sealed record PreviewSeek(string File, int Line, string? NodeId, int? FunctionLine, bool NextText = false, int MaximumSteps = 2000)
 {
     internal bool Matches(PreviewLocation? location) =>

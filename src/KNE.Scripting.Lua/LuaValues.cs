@@ -10,6 +10,21 @@ namespace KNE;
 
 public static class LuaValues
 {
+    public static Dictionary<string, object?> ReadDiagnostics(LuaTable table)
+    {
+        var result = new Dictionary<string, object?>();
+        foreach (KeyValuePair<object, object> entry in table)
+        {
+            if (entry.Key is not string key) continue;
+            if (entry.Value is LuaTable nested)
+            {
+                using (nested) result[key] = ReadDiagnostics(nested);
+            }
+            else if (entry.Value is null or bool or string or long or int or double) result[key] = entry.Value;
+        }
+        return result;
+    }
+
     public static object ReadState(LuaTable table, int depth, bool allowArray = false)
     {
         if (depth > 16) throw new InvalidDataException("state слишком глубокий или содержит цикл.");

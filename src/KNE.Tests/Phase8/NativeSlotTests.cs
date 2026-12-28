@@ -24,6 +24,72 @@ public sealed class NativeSlotTests
     }
 
     [NativeFact]
+    public async Task PublishedWorkerStopsAtKrlAndGraphAndResumesAfterDetach()
+    {
+        foreach (bool graph in new[] { false, true })
+        {
+            using var copy = new CompatibilityProject("A");
+            string file = graph ? "game/scenes/main.knegraph" : "game/scenes/main.krl";
+            if (graph)
+            {
+                string config = Path.Combine(copy.Root, "project.json");
+                File.WriteAllText(config, File.ReadAllText(config).Replace("main.krl", "main.knegraph"));
+                File.Delete(Path.Combine(copy.Root, "game/scenes/main.krl"));
+                File.WriteAllText(Path.Combine(copy.Root, file), """
+                    {"Version":1,"FunctionName":"main","Nodes":[
+                     {"Id":"s","Kind":"Start","Next":"speed"},
+                     {"Id":"speed","Kind":"SetDialogueSpeed","Amount":0,"Next":"text"},
+                     {"Id":"text","Kind":"Dialogue","Text":"ok","Next":"end"},
+                     {"Id":"end","Kind":"End","EndAction":"menu"}]}
+                    """);
+            }
+            else File.WriteAllText(Path.Combine(copy.Root,file), "function main()\n set_text_speed(0)\n d(nil,'ok')\n kne_end('menu','')\nend");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var token = timeout.Token;
+            var pauses = System.Threading.Channels.Channel.CreateUnbounded<DebugSnapshot>();
+            await using var remote = new RemoteDebugConnection();
+            remote.Changed += value => { if (value.Paused) pauses.Writer.TryWrite(value); };
+            await remote.SetBreakpointsAsync([graph ? new(file, NodeId: "text") : new(file, 3)]);
+            var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("KNE_NATIVE_SLOT_PROBE")!)
+            {
+                UseShellExecute = false, CreateNoWindow = true, ArgumentList = { "--worker", copy.Root },
+                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8
+            };
+            start.Environment[RemoteDebugConnection.EnvironmentName] = remote.PipeName;
+            using var child = Process.Start(start)!;
+            var errors = child.StandardError.ReadToEndAsync();
+            var client = new Protocol.WorkerClient(child.StandardOutput, child.StandardInput);
+            Task<Protocol.WorkerMessage> Call(int id, string command) => client.ExchangeAsync(new(id, command), _ => { },
+                (_, _) => throw new InvalidOperationException(), token);
+            try
+            {
+                var run = Task.Run(async () => { await Call(1, "prepare_opening"); return await Call(2, "start"); }, token);
+                for (int i = 0; i < 8; i++)
+                {
+                    var paused = pauses.Reader.ReadAsync(token).AsTask();
+                    if (await Task.WhenAny(paused, run) == run) throw new InvalidDataException("Missed breakpoint " + (await run).Error);
+                    var snapshot = await paused;
+                    var location = Assert.IsType<PreviewLocation>(snapshot.Location);
+                    Assert.Equal(file, location.File);
+                    if (graph ? location.NodeId == "text" : location.Line == 3)
+                    {
+                        Assert.True(snapshot.Variables.GetProperty("Globals").TryGetProperty("state", out _));
+                        await remote.SendAsync("detach");
+                        break;
+                    }
+                    await remote.SendAsync(i == 0 ? "step" : "continue");
+                }
+                Assert.Equal("ok", (await run).Snapshot!.Story.Text);
+                child.StandardInput.Close();
+                await child.WaitForExitAsync(token);
+                Assert.True(child.ExitCode == 0, await errors);
+            }
+            finally { if (!child.HasExited) child.Kill(); }
+        }
+    }
+
+    [NativeFact]
     public async Task ExchangeWithPublishedWorker()
     {
         string? exe = Environment.GetEnvironmentVariable("KNE_NATIVE_SLOT_PROBE");

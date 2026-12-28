@@ -15,7 +15,7 @@ public sealed record DebugBreakpoint(string File, int Line = 0, string? NodeId =
     internal void Validate()
     {
         if (string.IsNullOrWhiteSpace(File) || File.Length > 2000 || Path.IsPathRooted(File) || File.Replace('\\', '/').Split('/').Any(p => p is ".." or "." or "")) throw new InvalidDataException("Точка останова требует относительный путь сцены.");
-        if (NodeId == null ? !Path.GetExtension(File).Equals(".krl", StringComparison.OrdinalIgnoreCase) || Line is < 1 or > 1000000 : !ScriptDocument.IsVisualPath(File) || NodeId.Length is < 1 or > 128 || Line != 0) throw new InvalidDataException("Точка останова: строка .krl либо ID блока .knegraph.");
+        if (NodeId == null ? !Path.GetExtension(File).Equals(".krl", StringComparison.OrdinalIgnoreCase) || Line is < 1 or > 1000000 : !ScriptPaths.IsVisualPath(File) || NodeId.Length is < 1 or > 128 || Line != 0) throw new InvalidDataException("Точка останова: строка .krl либо ID блока .knegraph.");
     }
 }
 
@@ -58,7 +58,7 @@ public sealed class RuntimeDebugger : IDisposable
         lock (sync)
         {
             if (!attached) return false;
-            bool graph = ScriptDocument.IsVisualPath(file);
+            bool graph = ScriptPaths.IsVisualPath(file);
             if (graph ? node.Length == 0 : !Path.GetExtension(file).Equals(".krl", StringComparison.OrdinalIgnoreCase) || node.Length != 0) return false;
             return pauseRequested || step || breakpoints.Any(point => point.File.Replace('\\', '/').Equals(file.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase) && (graph ? point.NodeId == node : point.NodeId == null && point.Line == line));
         }

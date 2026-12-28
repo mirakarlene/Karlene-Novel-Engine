@@ -69,7 +69,14 @@ internal sealed class WorkerSession : IRuntimeSession
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
         var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed),
-            message => Console.WriteLine(message.Text), async (call, ct) =>
+            message =>
+            {
+                // A breakpoint can outlast the watchdog. User cancellation
+                // remains connected while a debugger inspects the worker.
+                if (message.Type == "debug_paused") limit.CancelAfter(Timeout.InfiniteTimeSpan);
+                else if (message.Type == "debug_running") limit.CancelAfter(TimeSpan.FromSeconds(15));
+                else Console.WriteLine(message.Text);
+            }, async (call, ct) =>
             {
                 // A user may leave the permission panel open longer than the
                 // worker timeout. Closing the window must still cancel IPC.
@@ -137,6 +144,8 @@ internal sealed class WorkerSession : IRuntimeSession
         // EOF during a nested request means that the window closed. Lua may
         // catch that failure with pcall, so remember the channel loss outside
         // the VM and never start another operation on the closed connection.
+        await using var debug = WorkerDebugConnection.Connect(paused =>
+            server.Send(new(paused ? "debug_paused" : "debug_running")));
         bool abandoned = false;
         StorySession Create() => new(project, async call =>
         {
@@ -147,7 +156,7 @@ internal sealed class WorkerSession : IRuntimeSession
                 abandoned = true;
                 throw;
             }
-        });
+        }, debug?.Debugger);
         var story = Create();
         RuntimeSnapshot? current = null;
         long expected = 0;
@@ -189,6 +198,8 @@ internal sealed class WorkerSession : IRuntimeSession
                 return new("error", request.Id, Error: ex.Message);
             }, status =>
             {
+                // Parent EOF must release a breakpoint even if the IDE remains open.
+                debug?.Debugger.Control("detach");
                 if (status != 0) failure ??= new IOException("Invalid IPC stream");
             });
         }

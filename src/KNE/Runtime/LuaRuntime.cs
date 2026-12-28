@@ -626,20 +626,6 @@ public sealed partial class LuaRuntime : IGameSession
         }
     }
 
-    private static Dictionary<string, object?> ReadDiagnostics(LuaTable table)
-    {
-        var result = new Dictionary<string, object?>();
-        foreach (KeyValuePair<object, object> entry in table)
-        {
-            if (entry.Key is not string key) continue;
-            if (entry.Value is LuaTable nested)
-            {
-                using (nested) result[key] = ReadDiagnostics(nested);
-            }
-            else if (entry.Value is null or bool or string or long or int or double) result[key] = entry.Value;
-        }
-        return result;
-    }
     public void PrintToUI(string text) { if (!replaying) output(text); }
 
     public void SetWindowTitle(string title)

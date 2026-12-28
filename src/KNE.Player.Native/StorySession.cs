@@ -11,7 +11,7 @@ namespace KNE.Player.Native;
 
 // Only the worker creates Lua objects. System requests go back to the
 // player, which owns consent, storage and the native window.
-internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system) : IDisposable, IStoryExecutor
+internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system, RuntimeDebugger? debugger) : IDisposable, IStoryExecutor
 {
     private readonly LuaExecutionBudget budget = new();
     private LuaMachine? machine;
@@ -214,10 +214,34 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             function clipboard_read() return request("clipboard_read", "") end
 
             """, "KNE reviewed game services");
+        if (debugger != null)
+        {
+            lua["kne_debug_enabled"] = true;
+            lua.Register(this, nameof(ShouldPause), "kne_debug_should_pause", true);
+            lua.Register(this, nameof(WaitForDebugger), "kne_debug_wait", true);
+            lua.Register(this, nameof(ReceiveVariables), "kne_receive_variables", true);
+            lua.DoString("kne_diagnostics_baseline()", "KNE debugger");
+        }
         lua.InstallHook();
         lua.DeclareSceneFunctions(project.Program, default);
         lua.InitializeScripts(project.Program);
         lua.Preload(project.Program, default);
+    }
+
+    private JsonElement variables;
+    public void ReceiveVariables(NLua.LuaTable snapshot)
+    {
+        using (snapshot) variables = JsonSerializer.SerializeToElement(LuaValues.ReadDiagnostics(snapshot));
+    }
+
+    public bool ShouldPause(string file, int line, string node) =>
+        !history.IsReplaying && debugger?.ShouldPause(file, line, node) == true;
+
+    public void WaitForDebugger(string file, int line, string node)
+    {
+        // Only the VM thread reads Lua state. A disconnect releases Wait.
+        if (debugger != null && !history.IsReplaying)
+            budget.ExcludeWait(debugger.Wait(new(file, line, node.Length == 0 ? null : node), variables, default));
     }
 
     public string[] Request(string operation, string argument)
