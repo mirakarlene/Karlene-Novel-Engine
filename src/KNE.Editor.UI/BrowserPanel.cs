@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Lidara.UI.Core;
+
+namespace KNE.Editor.UI;
+
+// Only visible rows become components. The two list containers survive
+// recycling, so keyboard focus does not silently follow a recycled index.
+internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
+{
+    private sealed record Part(UiVisual Visual,BrowserPanel Owner,string Key);
+    private sealed class Element : UiComponent<Part>
+    {
+        protected override UiVisual Describe() => Parameters.Visual;
+        protected override void OnEdited() => Parameters.Owner.Filter();
+        protected override void OnScroll(int first) => Parameters.Owner.Scroll(Parameters.Key,first);
+    }
+
+    private const uint Accent = 0xfff49a47, Surface = 0xff302940, Background = 0xff191527,
+        Foreground = 0xfff3f1fa, Selected = 0xff59436d, Muted = 0xffc7bed7;
+    private const string Intro = "В этом окне можно выбрать папку и файл, который вы хотите отредактировать. Чтоб перемещаться по папкам вы можете использовать либо файловый инспектор в панели слева, либо проводник в этом окне";
+    private readonly Dictionary<string,Action> actions = [];
+    private readonly List<UiElement> parts = [];
+    private readonly IUiTextMetrics metrics;
+    private readonly Action<BrowserRequest> send;
+    private UiEditor search = new(singleLine:true);
+    private BrowserRequest? menu;
+    private double menuX,menuY;
+    private int firstTree,firstFile,treePage,filePage,columns;
+    private string? treeSelection;
+    private bool twice;
+    private object? owner;
+    private long epoch;
+    internal BrowserModel Model { get; }
+    internal UiRoot Root { get; }
+    internal UiFrame Frame { get; private set; }
+    internal UiViewport View { get; private set; }
+    internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
+    internal bool Typing => Focused == "search";
+    internal bool LongNames { get; set; }
+    internal string Status { get; set; } = "";
+    internal int Columns => columns;
+    internal BrowserScenes? Scenes { get; private set; }
+    internal Dictionary<string,BrowserItem> Icons { get; } = [];
+    internal string? MenuPath => menu?.Path;
+
+    internal BrowserPanel(BrowserModel model,IUiTextMetrics metrics,Action<BrowserRequest> send)
+    {
+        Model = model;
+        this.metrics = metrics;
+        this.send = send;
+        Root = new(this,metrics);
+        Root.Input.Invoked += Invoke;
+    }
+
+    void IFrameReceiver.Receive(UiFrame frame) => Frame = frame;
+    private void Invoke(long id)
+    {
+        string key = Frame.Nodes.First(n => n.Id == id).Key;
+        if (actions.TryGetValue(key,out var execute)) execute();
+    }
+
+    internal void Resize(UiViewport view)
+    {
+        Cancel();
+        View = view;
+        Root.SetViewport(view);
+        Layout(reveal:true);
+    }
+
+    internal void Rebind()
+    {
+        Cancel();
+        menu = null;
+        Scenes = null;
+        firstTree = firstFile = 0;
+        treeSelection = Model.Selected;
+        if (!ReferenceEquals(owner,Model.Project))
+        {
+            owner = Model.Project;
+            epoch++;
+            search = new(Model.Query,singleLine:true);
+            Status = "";
+            horizontal = 0;
+        }
+        Layout(reveal:true);
+    }
+
+    private void Filter()
+    {
+        Model.Filter(search.Value);
+        firstTree = firstFile = 0;
+        menu = null;
+        Layout();
+    }
+
+    private string Fit(string label,double width)
+    {
+        if (metrics.Measure(label,14).Width <= width) return label;
+        int low = 0, high = label.Length;
+        while (low+1 < high)
+        {
+            int mid = (low+high)/2;
+            if (metrics.Measure(label[..mid]+"…",14).Width <= width) low = mid;
+            else high = mid;
+        }
+        if (low > 0 && char.IsHighSurrogate(label[low-1])) low--;
+        return label[..low]+"…";
+    }
+
+    private UiElement Node(string key,UiRect box,string label="",string role="text",Action? click=null,
+        uint? fill=null,uint? stroke=null,bool? selected=null,string? name=null,bool wrap=false,
+        bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
+        uint color=Foreground,double size=14,double padding=0,double scale=1)
+    {
+        if (click != null) actions.Add(key,click);
+        var editor = key == "search" ? search : null;
+        string? command = editor != null ? "setValue" : click == null ? null : role == "row" ? "select" : "invoke";
+        var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:padding),
+            new(box.X,box.Y,Scale:scale),new(role,name ?? label,Selected:selected,Action:command,SkipTab:skip,Scroll:scroll),
+            HitTest:command != null,Fill:fill,Outline:stroke,FocusColor:Accent,Editor:editor,Image:image,
+            Text:label == "" && editor == null ? null : new(label,size,color,wrap));
+        return UiElement.Create<Element,Part>(key,new(visual,this,key),children ?? []);
+    }
+
+    private void Button(string key,UiRect box,string text,Action click,bool? selected=null,string? name=null) =>
+        parts.Add(Node(key,box,text,"button",click,selected == true ? Selected : Surface,
+            selected == true ? Accent : 0xff686079,selected,name,padding:box.Height < 30 ? 2 : 7));
+
+    internal void Layout(bool reveal=false)
+    {
+        if (View.IsEmpty) return;
+        parts.Clear();
+        actions.Clear();
+        Icons.Clear();
+        tracks.Clear();
+        var (w,h) = View.LogicalSize;
+        parts.Add(Node("search",new(0,0,220,36),role:"edit",fill:Background,stroke:0xff686079,
+            name:"Поиск файлов",padding:8));
+        if (search.Value.Length == 0 && !Typing)
+            parts.Add(Node("hint",new(9,8,194,22),"Поиск...",color:Muted));
+        if (Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
+        var area = new UiRect(228,46,w-228,h-80);
+        Tree(h-80,reveal);
+        if (Scenes != null) Navigation(area);
+        else Browser(area,reveal);
+        if (tooltip is {} tip)
+        {
+            double width = Math.Min(500,metrics.Measure(tip.Text,14).Width+20);
+            double height = (metrics.Shape(tip.Text,14,width-16)?.Metrics.Height ?? 20)+16;
+            // Keep the hint outside the pointer hit path. Long names and
+            // diagnostics remain readable even when the column is narrow.
+            parts.Add(Node("tip",new(Math.Min(tip.X+14,w-width),Math.Max(0,Math.Min(tip.Y+18,h-height)),width,height),
+                tip.Text,fill:Background,stroke:Muted,padding:8,wrap:true));
+        }
+        string info = Scenes == null ? "Файлов: "+Model.Count : "";
+        parts.Add(Node("status",new(0,h-26,w,24),Fit(info+"  "+Status,w),"status",color:Muted));
+        if (menu is {} request && Model.Current(request)) Popup(request,w,h);
+        Root.SetContent(Node("workspace/"+epoch,new(0,0,w,h),role:"group",name:"Проект",
+            fill:0xff241e32,children:parts.ToArray()));
+        Root.TryPresent();
+    }
+
+    private static int Offset(int first,int page,int count,int selected)
+    {
+        if (selected >= 0) first = Math.Clamp(first,selected-page+1,selected);
+        return Math.Clamp(first,0,Math.Max(0,count-page));
+    }
+
+    private double horizontal;
+    private void Tree(double height,bool reveal)
+    {
+        const int pitch = 26;
+        var tree = Model.Tree;
+        treePage = Math.Max(1,(int)((height-(LongNames ? 24 : 0))/pitch));
+        firstTree = Offset(firstTree,treePage,tree.Length,reveal && treeSelection != null ? Array.FindIndex(tree,f => f.Path == treeSelection) : -1);
+        List<UiElement> rows = [];
+        for (int i=firstTree;i<Math.Min(tree.Length,firstTree+treePage);i++)
+        {
+            var item = tree[i];
+            double y = (i-firstTree)*pitch;
+            double x = Math.Min(154,item.Depth*16)-(LongNames ? horizontal : 0);
+            bool active = item.Path == treeSelection;
+            string label = LongNames ? item.Name : Fit(item.Name,184-x);
+            double width = LongNames ? Math.Max(184-x,metrics.Measure(label,14).Width+8) : 184-x;
+            rows.Add(Node("tree/"+item.Path,new(x+21,y,width,pitch),label,"row",() => PickTree(item),
+                active ? Selected : null,selected:active,name:item.Path,skip:true,padding:3));
+            if (!item.Folder) continue;
+            bool open = Model.Expanded(item.Path);
+            rows.Add(Node("fold/"+item.Path,new(x,y,21,pitch),"","button",() =>
+            {
+                Model.Toggle(item.Path);
+                if (open) horizontal = 0;
+                Layout();
+            },name:(open ? "Свернуть " : "Развернуть ")+item.Name,skip:true,padding:3));
+        }
+        AddList("tree","Файлы проекта",new(0,46,220,height),rows,firstTree,treePage,tree.Length);
+        if (LongNames)
+        {
+            Button("prev",new(0,46+height-22,36,22),"←",() => ShiftTree(-40));
+            Button("next",new(184,46+height-22,36,22),"→",() => ShiftTree(40));
+        }
+    }
+
+    private void ShiftTree(double delta)
+    {
+        double max = Model.Tree.Skip(firstTree).Take(treePage)
+            .Select(f => metrics.Measure(f.Name,14).Width+f.Depth*16-174).DefaultIfEmpty().Max();
+        horizontal = Math.Clamp(horizontal+delta,0,Math.Max(0,max));
+        Layout();
+    }
+
+    private void AddList(string key,string name,UiRect box,List<UiElement> rows,int first,int page,int count)
+    {
+        parts.Add(Node(key,box,role:"list",name:name,fill:Background,click:() => {},
+            scroll:new(first,page,count),children:rows.ToArray()));
+        if (count <= page) return;
+        double thumb = Math.Max(22,box.Height*page/count);
+        var rail = new UiRect(box.X+box.Width-10,box.Y,10,box.Height);
+        tracks[key] = (rail,thumb,count-page);
+        parts.Add(Node(key+"-rail",rail,fill:Surface));
+        parts.Add(Node(key+"-thumb",rail with {Y=box.Y+(box.Height-thumb)*first/(count-page),Height=thumb},fill:Muted));
+    }
+
+    public void Dispose()
+    {
+        Root.Input.Invoked -= Invoke;
+        Root.Dispose();
+        actions.Clear();
+        Icons.Clear();
+    }
+}
