@@ -77,11 +77,11 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             throw new PluginSourceException(path, line, "Не удалось скомпилировать C#-плагин:\n" + string.Join("\n", errors.Select(d => d.ToString())));
         }
         var loadContext = new AssemblyLoadContext(name, isCollectible: true);
+        Assembly? assembly = null;
         try
         {
             assemblyStream.Position = 0;
             symbolsStream.Position = 0;
-            Assembly assembly;
             using (trace?.Stage(".NET · загрузка DLL плагина"))
                 assembly = loadContext.LoadFromStream(assemblyStream, symbolsStream);
             using var initialization = trace?.Stage("Создание экземпляра IKnePlugin");
@@ -95,7 +95,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
         }
         catch (Exception error)
         {
-            loadContext.Unload();
+            PluginAssemblyLifetime.Unload(loadContext, assembly);
             if (error is PluginSourceException) throw;
             throw new PluginSourceException(path, FindLine(error, path), "Не удалось создать C#-плагин: " + (error.InnerException?.Message ?? error.Message), error);
         }
@@ -161,7 +161,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
                 if (owner == null && plugin.Instance is IDisposable resource) resource.Dispose();
             }
             catch (Exception error) { EngineDiagnostics.Trace("Освобождение плагина", error.Message); }
-            finally { plugin.Context.Unload(); }
+            finally { PluginAssemblyLifetime.Unload(plugin.Context, plugin.Instance.GetType().Assembly); }
         }
         cache.Clear();
     }
