@@ -28,12 +28,25 @@ internal sealed class GameProject : IStoryProgramSource
         var inventory = new List<string>();
         var options = new EnumerationOptions
         {
-            RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false
+            RecurseSubdirectories = false, AttributesToSkip = 0, IgnoreInaccessible = false
         };
         int visited = 0;
-        foreach (var item in new DirectoryInfo(Root).EnumerateFileSystemInfos("*", options))
+        IEnumerable<FileSystemInfo> Enumerate(DirectoryInfo directory)
         {
-            if (++visited > 32 || (item.Attributes & FileAttributes.ReparsePoint) != 0) throw Unsupported();
+            foreach (var entry in directory.EnumerateFileSystemInfos("*", options))
+            {
+                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) throw Unsupported();
+                // Do not traverse saved data or count slots against the source limit.
+                if (directory.FullName == Root && entry is DirectoryInfo &&
+                    entry.Name.Equals("saves", StringComparison.OrdinalIgnoreCase)) continue;
+                yield return entry;
+                if (entry is DirectoryInfo child)
+                    foreach (var nested in Enumerate(child)) yield return nested;
+            }
+        }
+        foreach (var item in Enumerate(new DirectoryInfo(Root)))
+        {
+            if (++visited > 32) throw Unsupported();
             if (item is not FileInfo file) continue;
             var name = Path.GetRelativePath(Root, item.FullName).Replace('\\', '/');
             if (name == "log.txt") continue;
@@ -76,7 +89,28 @@ internal sealed class GameProject : IStoryProgramSource
             chunks.Add(chapter, new ScriptCompiler().Compile(graph).Source);
             sceneFunctions.Add(new(graph.FunctionName, chapter, 2));
         }
-        Program = new(sceneFunctions, order, entry, null, "", false, false, revision, this);
+        Program = new(sceneFunctions, order, entry, null, "", false, false, Fingerprint(), this);
+
+        // Match ProjectProgramSource for projects without extensions or scene overrides.
+        // Hash the admitted bytes, never a later revision reopened by the worker.
+        string Fingerprint()
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            void Append(string value) => hash.AppendData(Encoding.UTF8.GetBytes(value));
+            Append("functions-v1:main");
+            Append(entry.Replace('/', Path.DirectorySeparatorChar));
+            foreach (string name in chunks.Keys.Append("project.json").Order(StringComparer.OrdinalIgnoreCase))
+            {
+                Append(name.Replace('/', Path.DirectorySeparatorChar));
+                hash.AppendData(files[name]);
+            }
+            if (files.TryGetValue("engine/state.json", out var state))
+            {
+                Append("engine/state.json");
+                hash.AppendData(state);
+            }
+            return Convert.ToHexString(hash.GetHashAndReset());
+        }
     }
 
     private static InvalidDataException Unsupported() => new("Поддерживаются только контрольные проекты A-min и A-full без расширений.");

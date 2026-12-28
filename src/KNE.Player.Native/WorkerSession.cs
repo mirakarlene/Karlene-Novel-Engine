@@ -50,17 +50,17 @@ internal sealed class WorkerSession : IRuntimeSession
         SessionCommand.Start => Exchange("start", 0, token),
         SessionCommand.Advance => Exchange("advance", 0, token),
         SessionCommand.Choose choice => Exchange("choose", choice.Option, token),
-        SessionCommand.Submit { Cancel: false } input => Exchange("input", 0, token, input.Text),
+        SessionCommand.Submit input => Exchange("input", 0, token, input.Text, cancel: input.Cancel),
         SessionCommand.Tick tick => Exchange("tick", 0, token, seconds: tick.Seconds),
         _ => throw new NotSupportedException()
     };
 
-    private async Task Exchange(string command, int option, CancellationToken token, string? text = null, double seconds = 0)
+    private async Task<Protocol.WorkerMessage> Exchange(string command, int option, CancellationToken token, string? text = null, double seconds = 0, SessionCheckpoint? point = null, bool cancel = false)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
-        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds),
+        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel),
             message => Console.WriteLine(message.Text), async (call, ct) =>
             {
                 // A user may leave the permission panel open longer than the
@@ -76,10 +76,13 @@ internal sealed class WorkerSession : IRuntimeSession
                 finally { limit.CancelAfter(TimeSpan.FromSeconds(15)); }
             }, limit.Token).ConfigureAwait(false);
         Snapshot = reply.Snapshot ?? throw new InvalidDataException(reply.Error ?? "Missing Lua snapshot");
+        return reply;
     }
 
-    public Task<SessionCheckpoint> GetCheckpointAsync(CancellationToken token = default) => throw new NotSupportedException();
-    public Task RestoreAsync(SessionCheckpoint checkpoint, CancellationToken token = default) => throw new NotSupportedException();
+    public async Task<SessionCheckpoint> GetCheckpointAsync(CancellationToken token = default) =>
+        (await Exchange("checkpoint", 0, token)).Checkpoint ?? throw new InvalidDataException("Пустое сохранение.");
+    public Task RestoreAsync(SessionCheckpoint checkpoint, CancellationToken token = default) =>
+        Exchange("restore", 0, token, point: checkpoint);
 
     internal void CompleteRequests() => child.StandardInput.Close();
 
@@ -115,7 +118,7 @@ internal sealed class WorkerSession : IRuntimeSession
         // catch that failure with pcall, so remember the channel loss outside
         // the VM and never start another operation on the closed connection.
         bool abandoned = false;
-        using var story = new StorySession(project, async call =>
+        StorySession Create() => new(project, async call =>
         {
             if (abandoned) throw new OperationCanceledException();
             try { return await server.CallHostAsync(call, default); }
@@ -125,22 +128,43 @@ internal sealed class WorkerSession : IRuntimeSession
                 throw;
             }
         });
+        var story = Create();
+        RuntimeSnapshot? current = null;
         long expected = 0;
         Exception? failure = null;
-        await server.RunAsync(first, request =>
+        try
         {
-            if (failure != null || request.Id != ++expected) throw new InvalidDataException("Invalid Lua command sequence.");
-            var snapshot = story.Execute(request.Command, request.Option, request.Text, request.Seconds);
-            server.Send(new("log", Text: Program.CheckHost("worker")));
-            return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: snapshot));
-        }, (request, ex) =>
-        {
-            if (!abandoned) failure ??= ex;
-            return new("error", request.Id, Error: ex.Message);
-        }, status =>
-        {
-            if (status != 0) failure ??= new IOException("Invalid IPC stream");
-        });
+            await server.RunAsync(first, request =>
+            {
+                if (failure != null || request.Id != ++expected) throw new InvalidDataException("Invalid Lua command sequence.");
+                SessionCheckpoint? point = null;
+                if (request.Command == "checkpoint") point = story.Capture();
+                else if (request.Command == "restore" && current != null)
+                {
+                    // A failed replay must leave the current coroutine resumable.
+                    var candidate = Create();
+                    try { current = candidate.Restore(request.Checkpoint ?? throw new InvalidDataException()); }
+                    catch (Exception ex)
+                    {
+                        candidate.Dispose();
+                        return Task.FromResult(new Protocol.WorkerMessage("error", request.Id, Error: ex.Message));
+                    }
+                    story.Dispose();
+                    story = candidate;
+                }
+                else current = story.Execute(request.Command, request.Option, request.Text, request.Seconds, request.Cancel);
+                server.Send(new("log", Text: Program.CheckHost("worker")));
+                return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: current, Checkpoint: point));
+            }, (request, ex) =>
+            {
+                if (!abandoned) failure ??= ex;
+                return new("error", request.Id, Error: ex.Message);
+            }, status =>
+            {
+                if (status != 0) failure ??= new IOException("Invalid IPC stream");
+            });
+        }
+        finally { story.Dispose(); }
         if (failure != null) throw failure;
         Program.CheckHost("worker");
     }

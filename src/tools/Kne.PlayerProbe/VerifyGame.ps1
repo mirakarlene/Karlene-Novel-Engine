@@ -85,6 +85,15 @@ foreach ($mode in 'false','true') {
         throw 'Unexpected desktop dependency'
     }
 
+    if ($Gpu) {
+        $priorProbe = $env:KNE_NATIVE_SLOT_PROBE
+        try {
+            $env:KNE_NATIVE_SLOT_PROBE = Join-Path $publish 'KNE.Player.Native.exe'
+            dotnet test "$src/KNE.Tests" -c Release --no-build --filter 'FullyQualifiedName~NativeSlotTests'
+            if ($LASTEXITCODE) { throw "Slot compatibility failed $mode" }
+        } finally { $env:KNE_NATIVE_SLOT_PROBE = $priorProbe }
+    }
+
     $reject=Invoke-Player changed @($changed) -Reject
     if ($reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'A-min') { throw 'Unexpected project admission' }
     $reject=Invoke-Player changedWorker @('--worker',$changed) -Reject
