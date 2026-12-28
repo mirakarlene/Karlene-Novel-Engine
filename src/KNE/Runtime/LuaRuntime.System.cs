@@ -143,7 +143,7 @@ public sealed partial class LuaRuntime
         foreach (var entry in entries)
         {
             if (entry is null || entry.Operation == null || !SystemBlocks.FunctionNames.Contains(entry.Operation) ||
-                entry.Arguments.ValueKind != JsonValueKind.Array || entry.Arguments.GetArrayLength() > 3 ||
+                entry.Arguments.ValueKind != JsonValueKind.Array || entry.Arguments.GetArrayLength() > (entry.Operation == "show_video" ? 6 : 3) ||
                 entry.Value.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidDataException("Повреждена запись журнала системных команд.");
             SessionStateRules.ValidateValue(entry.Value, allowNull: true);

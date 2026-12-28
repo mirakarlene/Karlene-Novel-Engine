@@ -391,14 +391,3 @@ public partial class GameWindow
         catch (Exception ex) { Notify(ex.Message); }
     }
 }
-
-public sealed class GamePreferences
-{
-    public bool Animate { get; set; } = true;
-    public bool? Fullscreen { get; set; }
-    public double MusicVolume { get; set; } = 0.8;
-    public double SoundVolume { get; set; } = 0.8;
-    public int TextSpeed { get; set; } = DialogueSpeed.Default;
-    public string? Language { get; set; }
-    public HashSet<string> ReadLines { get; set; } = new(StringComparer.Ordinal);
-}
