@@ -36,7 +36,7 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) == true) TxtProjectsStorage.Text = dialog.FolderName;
     }
 
-    private async Task<bool> EnsureProjectStorageAsync()
+    private async Task<bool> EnsureProjectStorageAsync(Func<Task<(string Parent,string Name)?>>? chooseStorage)
     {
         if (!string.IsNullOrWhiteSpace(settings.ProjectsStoragePath))
         {
@@ -45,11 +45,15 @@ public partial class MainWindow
             Directory.CreateDirectory(settings.ProjectsStoragePath);
             return true;
         }
-        var parent = new OpenFolderDialog { Title = "Выберите место для хранилища проектов KNE" };
-        if (parent.ShowDialog(this) != true) return false;
-        string name = Interaction.InputBox("Название папки хранилища проектов:", "Хранилище проектов", "projects");
-        if (string.IsNullOrWhiteSpace(name)) return false;
-        string storage = ProjectStorage.Create(parent.FolderName, name.Trim());
+        (string Parent,string Name)? Choose()
+        {
+            var parent = new OpenFolderDialog { Title = "Выберите место для хранилища проектов KNE" };
+            if (parent.ShowDialog(this) != true) return null;
+            return (parent.FolderName,Interaction.InputBox("Название папки хранилища проектов:", "Хранилище проектов", "projects"));
+        }
+        var storageChoice = chooseStorage==null ? Choose() : await chooseStorage();
+        if (storageChoice is not {} choice || string.IsNullOrWhiteSpace(choice.Name)) return false;
+        string storage = ProjectStorage.Create(choice.Parent,choice.Name.Trim());
         var next = new UserSettings { ShowGraphGrid = settings.ShowGraphGrid, ProjectBrowserView = settings.ProjectBrowserView, Graphics = settings.Graphics, EditorPath = settings.EditorPath, ProjectsStoragePath = storage, RecentProjects = settings.RecentProjects, HiddenProjects = settings.HiddenProjects, ProjectLastOpened = settings.ProjectLastOpened, Theme = settings.Theme, UserName = settings.UserName, AccessibilityMode = settings.AccessibilityMode, WelcomeObjects = settings.WelcomeObjects };
         next.Editor = settings.Editor; next.Hotkeys = settings.Hotkeys; next.ApplicationPlugins = settings.ApplicationPlugins;
         next.DisabledApplicationPlugins = settings.DisabledApplicationPlugins;

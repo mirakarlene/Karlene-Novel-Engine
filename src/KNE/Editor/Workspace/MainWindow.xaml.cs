@@ -251,7 +251,7 @@ public partial class MainWindow : Window
         try { loaded = await ProjectLoader.LoadProjectAsync(path, lifetime.Token); }
         catch (InvalidDataException error) when (ProjectCompatibility.FromError(error) is { } issue)
         {
-            _ = SelectCompatibilityAction([issue]);
+            _ = await SelectCompatibilityActionAsync([issue]);
             return false;
         }
         loaded.ApplicationPlugins = settings.ActiveApplicationPlugins.ToArray();
@@ -328,10 +328,25 @@ public partial class MainWindow : Window
     }
 
     internal Task CreateWorkspaceProjectAsync(string name, ProjectAuthoringMode mode, ProjectCreationOptions options) =>
+        CreateFromDraftAsync(name,mode,options,null,null);
+
+    internal Task CreateFromDraftAsync(string name,ProjectAuthoringMode mode,ProjectCreationOptions options,
+        Func<Task<(string Parent,string Name)?>>? chooseStorage,Action<Exception>? failed) =>
         RunOperationAsync(async () =>
         {
-            if (!await EnsureProjectStorageAsync()) return;
-            string path = await ProjectCreator.CreateEmptyProjectAsync(name, settings.ProjectsStoragePath, mode, options, lifetime.Token);
+            string path;
+            try
+            {
+                if (!await EnsureProjectStorageAsync(chooseStorage)) return;
+                path=await ProjectCreator.CreateEmptyProjectAsync(name,settings.ProjectsStoragePath,mode,options,lifetime.Token);
+            }
+            catch(Exception error) when (failed!=null && error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+            {
+                failed(error);
+                return;
+            }
+            // The folder has been committed. A later opening failure belongs
+            // to the workspace and must never offer to create it a second time.
             if (!await OpenProjectAsync(path, remember: true)) return;
             if (currentProject != null) await OpenScriptAsync(currentProject.MainScenePath);
         }, "Создание проекта…");

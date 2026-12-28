@@ -13,7 +13,7 @@ public partial class MainWindow
     {
         var issues = await ProjectCompatibility.InspectAsync(project, lifetime.Token);
         if (issues.Count == 0) return true;
-        if (SelectCompatibilityAction(issues) != ProjectCompatibilityAction.Migrate || issues.Any(issue => !issue.CanMigrate)) return false;
+        if (await SelectCompatibilityActionAsync(issues) != ProjectCompatibilityAction.Migrate || issues.Any(issue => !issue.CanMigrate)) return false;
         if (IsDocumentOpenInProject(project.Path))
             throw new InvalidOperationException("Закройте вкладки этого проекта перед миграцией: их несохранённые правки должны быть сохранены или отклонены.");
         string backup = await ProjectCompatibility.MigrateAsync(project, lifetime.Token);
@@ -21,8 +21,14 @@ public partial class MainWindow
         return true;
     }
 
-    private ProjectCompatibilityAction SelectCompatibilityAction(IReadOnlyList<ProjectCompatibilityIssue> issues)
+#if KNE_LIDARA_HOST
+    internal Func<IReadOnlyList<ProjectCompatibilityIssue>,Task<ProjectCompatibilityAction>>? ShellCompatibility { get; set; }
+#endif
+    private Task<ProjectCompatibilityAction> SelectCompatibilityActionAsync(IReadOnlyList<ProjectCompatibilityIssue> issues)
     {
+#if KNE_LIDARA_HOST
+        if (ShellCompatibility!=null) return ShellCompatibility(issues);
+#endif
         ProjectCompatibilityAction action;
         if (ChooseCompatibilityAction != null) action = ChooseCompatibilityAction(issues);
         else
@@ -42,7 +48,7 @@ public partial class MainWindow
                     else BtnCreateProject_Click(this, new RoutedEventArgs());
                 }));
         }
-        return action;
+        return Task.FromResult(action);
     }
     private bool IsDocumentOpenInProject(string path) => currentProject?.Path.Equals(path, StringComparison.OrdinalIgnoreCase) == true && OpenEditors.Any();
 }

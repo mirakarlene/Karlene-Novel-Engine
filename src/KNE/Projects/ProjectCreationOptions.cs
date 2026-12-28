@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+using System.Globalization;
 
 namespace KNE;
 
@@ -34,6 +35,22 @@ public sealed record ProjectCreationOptions
         new("portrait", "1080×1920 · Вертикально", 1080, 1920, "Для чтения с телефона")];
     /// <summary>Palettes with complete, predictable initial game colors.</summary>
     public static IReadOnlyList<GraphicsOption<string>> Palettes { get; } = [new("violet", "Фиолетовая"), new("ocean", "Океан"), new("rose", "Розовая"), new("forest", "Лес"), new("amber", "Янтарь")];
+
+    internal static ProjectCreationOptions FromFields(ProjectResolution? resolution,string width,string height,
+        string api,int fps,string palette,ProjectLicense license=ProjectLicense.None,string holder="")
+    {
+        static int Dimension(string text,string name) =>
+            int.TryParse(text.Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int number)
+                ? number : throw new InvalidDataException(name+": введите целое число пикселей.");
+        var result=new ProjectCreationOptions
+        {
+            Width=resolution?.Width ?? Dimension(width,"Ширина"),
+            Height=resolution?.Height ?? Dimension(height,"Высота"),
+            GraphicsApi=api,MaxFps=fps,Palette=palette,License=license,CopyrightHolder=holder
+        };
+        result.Validate();
+        return result;
+    }
 
     /// <summary>Rejects invalid choices before creating directories or writing project files.</summary>
     public void Validate()

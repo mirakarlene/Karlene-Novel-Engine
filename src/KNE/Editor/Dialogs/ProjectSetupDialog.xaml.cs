@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,16 +18,9 @@ public partial class ProjectSetupDialog : Window
     private ProjectResolution? resolution = ProjectCreationOptions.Resolutions[0];
     private string palette = "violet";
     /// <summary>The validated choices submitted for the new project.</summary>
-    public ProjectCreationOptions Options
-    {
-        get
-        {
-            int width = resolution?.Width ?? Dimension(CustomWidthInput.Text, "Ширина");
-            int height = resolution?.Height ?? Dimension(CustomHeightInput.Text, "Высота");
-            var options = new ProjectCreationOptions { Width = width, Height = height, GraphicsApi = (string?)GraphicsApiInput.SelectedValue ?? "auto", MaxFps = (int?)FrameRateInput.SelectedValue ?? 60, Palette = palette };
-            options.Validate(); return options;
-        }
-    }
+    public ProjectCreationOptions Options => ProjectCreationOptions.FromFields(resolution,CustomWidthInput.Text,
+        CustomHeightInput.Text,(string?)GraphicsApiInput.SelectedValue ?? "auto",(int?)FrameRateInput.SelectedValue ?? 60,palette);
+
     public ProjectSetupDialog()
     {
         InitializeComponent();
@@ -42,7 +34,6 @@ public partial class ProjectSetupDialog : Window
         AddResolution(null);
         foreach (var item in ProjectCreationOptions.Palettes) AddPalette(item);
     }
-    private static int Dimension(string text, string name) => int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : throw new InvalidDataException(name + ": введите целое число пикселей.");
     private RadioButton Card(string name, string group, object content)
     {
         var card = new RadioButton { Name = name, GroupName = group, Content = content, Style = (Style)FindResource("SetupCard") };
