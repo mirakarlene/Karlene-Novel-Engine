@@ -55,6 +55,8 @@ public sealed class ExportTests
             // The same admission code must compile in the standalone player
             // without shipping SDK tests or the optional UI provider.
             string game = Path.GetDirectoryName(built.Executable)!;
+            Assert.Empty(Directory.GetFiles(game, "*AvalonEdit*.dll", SearchOption.AllDirectories));
+            Assert.DoesNotContain("AvalonEdit", File.ReadAllText(Path.Combine(game, "Game.deps.json")), StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(Path.Combine(game, "KNE.Plugins.Sdk.dll")));
             Assert.False(File.Exists(Path.Combine(game, "KNE.Plugins.Sdk.Lidara.dll")));
             Assert.False(File.Exists(Path.Combine(game, "KNE.Plugins.Sample.dll")));

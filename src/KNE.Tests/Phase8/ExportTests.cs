@@ -53,6 +53,8 @@ public sealed class ExportTests
         Assert.Null(sources.GetEntry("src/KNE.Tests/Phase9/GameExtensionFixture.cs"));
         string payload = Directory.CreateDirectory(Path.Combine(output.Root, "installed")).FullName;
         ZipFile.ExtractToDirectory(game.Package!, payload);
+        Assert.Empty(Directory.GetFiles(payload, "*AvalonEdit*.dll", SearchOption.AllDirectories));
+        Assert.DoesNotContain("AvalonEdit", File.ReadAllText(Path.Combine(payload, "Game.deps.json")), StringComparison.OrdinalIgnoreCase);
         Assert.True(File.Exists(Path.Combine(payload,"KNE.Plugins.Sdk.Lidara.dll")));
         var launch = new GameProcess(Path.Combine(payload,Path.GetFileName(game.Executable)),
             Path.Combine(output.Root,"bundle"),Path.Combine(payload,"saves"),IsolateDesktopRuntime(output.Root));
@@ -137,6 +139,7 @@ public sealed class ExportTests
                      "Lidara.UI.Platform.Windows.dll", "SDL3.dll", "libSkiaSharp.dll", "libHarfBuzzSharp.dll",
                      "Silk.NET.Vulkan.dll", "Silk.NET.OpenGL.dll" })
             Assert.Single(Directory.GetFiles(binaries, file, SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(binaries, "*AvalonEdit*.dll", SearchOption.AllDirectories));
         Assert.Empty(Directory.GetFiles(binaries, "*.pdb", SearchOption.AllDirectories));
         Assert.Empty(Directory.GetFiles(binaries, "Kne.GraphicsPrototype*", SearchOption.AllDirectories));
         var notice = Assert.Single(Directory.GetFiles(binaries, "Lidara.UI.LICENSE.txt", SearchOption.AllDirectories));

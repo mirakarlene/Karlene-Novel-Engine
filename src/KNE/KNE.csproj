@@ -24,6 +24,10 @@
   <!-- The source probe and real player must both omit the editor shell.
        Removing only its project reference still compiles the WPF partials. -->
   <ItemGroup Condition="'$(KnePlayerBuild)' == 'true'">
+    <!-- The import review and minimaps are the last consumers of AvalonEdit
+         outside ScriptEditor. Keep the source probe and publish identical. -->
+    <Compile Remove="Language/KrlCodeEditor.cs;Editor/Script/EditorMinimap.cs;Editor/Dialogs/ImportReviewWindow.xaml.cs" />
+    <Page Remove="Editor/Dialogs/ImportReviewWindow.xaml" />
     <Compile Remove="Editor/Workspace/MainWindow*.cs;Editor/Workspace/EditorWindowFactory*.cs;Editor/Workspace/EditorPluginBindings.cs" />
     <Compile Remove="Editor/Script/ScriptEditor*.cs;Editor/Appearance/AppearanceEditor.xaml.cs;Editor/Appearance/AppearanceSession.cs" />
     <!-- Preview windows own an editor draft. Their receiver and launcher
@@ -79,7 +83,7 @@
   <ItemGroup>
     <PackageReference Include="System.Speech" />
     <PackageReference Include="PDFsharp-MigraDoc-WPF" />
-    <PackageReference Include="AvalonEdit" />
+    <PackageReference Include="AvalonEdit" Condition="'$(KnePlayerBuild)' != 'true'" />
     <PackageReference Include="NLua" />
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />
