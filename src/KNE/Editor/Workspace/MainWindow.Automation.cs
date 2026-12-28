@@ -147,12 +147,17 @@ public partial class MainWindow
     }
     private async Task ManualBackupAsync()
     {
-        var preferences = GeneralSettingsPage.Value;
+        await BackupWithPreferencesAsync(GeneralSettingsPage.Value);
+        GeneralSettingsPage.Status.Text = OperationStatus.Text;
+    }
+
+    private async Task BackupWithPreferencesAsync(EditorPreferences preferences)
+    {
         if (await ChooseSnapshotProjectAsync() is not { } path) return;
         await RunOperationAsync(async () =>
         {
             if (string.Equals(currentProject?.Path, path, StringComparison.OrdinalIgnoreCase)) await SaveAllEditorsAsync();
-            await CreateBackupAsync(path, preferences); pendingBackups.Remove(path); GeneralSettingsPage.Status.Text = OperationStatus.Text;
+            await CreateBackupAsync(path, preferences); pendingBackups.Remove(path);
         }, "Создание полной резервной копии…");
     }
     private async Task OpenVersionHistoryAsync()

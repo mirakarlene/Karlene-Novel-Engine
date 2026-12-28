@@ -17,7 +17,7 @@ namespace KNE.Tests.Phase9;
 
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
-internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive) : IDisposable
+internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -47,12 +47,23 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         }
         // Native WPF dialogs need an owner even if the user hasn't opened a document yet.
         new WindowInteropHelper(workspace).EnsureHandle();
-        await workspace.StartWorkspaceAsync();
+        workspace.DeferSettingsStartup = useSettings;
+        try { await workspace.StartWorkspaceAsync(); }
+        finally { workspace.DeferSettingsStartup = false; }
         if (workspace.ShellClosed) return;
         createSurface = create;
         workspace.FilesRequested += Return;
         returnRequested = true;
         await SyncAsync();
+        if (useSettings && workspace.ShellHome && workspace.ShellProfile.Editor.Startup == "settings")
+        {
+            if (Enabled)
+            {
+                Dispatch("general.settings",null);
+                await SyncAsync();
+            }
+            else await workspace.ApplyStartupBehaviorAsync();
+        }
     }
 
     private BrowserHost Surface()
@@ -72,20 +83,9 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
     {
         if (Host.Panel.Running) return OperationInput(input);
         if (input.Action == WindowAction.Close) { Dispatch("exit",null); return true; }
+        if (Host.Panel.Sheet != null) return false;
         if (input.Action != WindowAction.Key || Host.Panel.MenuPath != null) return false;
-        // SDL scancodes use USB key positions, independent of RU/EN layout.
-        var key = input.ScanCode switch
-        {
-            >= 4 and <= 29 => Key.A+(input.ScanCode-4),
-            >= 30 and <= 38 => Key.D1+(input.ScanCode-30),
-            39 => Key.D0,
-            >= 58 and <= 69 => Key.F1+(input.ScanCode-58),
-            >= 104 and <= 115 => Key.F13+(input.ScanCode-104),
-            73 => Key.Insert,
-            _ => Enum.TryParse<Key>(input.Key.ToString(),out var parsed) ? parsed : Key.None
-        };
-        ModifierKeys modifiers = (input.Control ? ModifierKeys.Control : 0) |
-            (input.Shift ? ModifierKeys.Shift : 0) | (input.Alt ? ModifierKeys.Alt : 0);
+        var (key,modifiers) = Translate(input);
         if (key == Key.None || workspace.ShellShortcut(key,modifiers) is not {} action) return false;
         if (action is not ("general.help" or "general.settings" or "file.open") &&
             (workspace.ShellHome || action is not ("file.save_all" or "navigation.files" or "navigation.refresh"
@@ -109,6 +109,13 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         {
             switch (action)
             {
+                case "general.settings" when useSettings && workspace.ShellHome:
+                    settings = new(workspace,id=>Dispatch("form",id),Host.Api.ToString());
+                    Host.Panel.PresentForm(settings.Sheet);
+                    break;
+                case "form" when settings != null && path != null:
+                    await SettingsAsync(path,settings);
+                    break;
                 case "debug.analyze": await AnalyzeAsync(); break;
                 case "finding": await GoToAsync(path); break;
                 case "document" or "dismiss" when Host.Panel.Analysis is {} page && path == page.Id:

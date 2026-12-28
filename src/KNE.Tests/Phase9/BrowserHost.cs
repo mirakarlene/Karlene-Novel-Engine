@@ -18,6 +18,7 @@ internal sealed class BrowserHost : IDisposable
     private readonly WindowEvents events;
     private readonly SKTypeface face;
     private readonly SkiaReceiver renderer;
+    private readonly FormIcons formIcons = new();
     private readonly InspectorAutomation automation;
     private bool typing,disposed;
     private long revision;
@@ -36,20 +37,32 @@ internal sealed class BrowserHost : IDisposable
         else window.Hide();
     }
 
-    internal BrowserHost(SceneDisplay display,OutputMode api,MainWindow workspace,UiViewport view,bool show=false)
+    private readonly SceneDisplay display;
+    private readonly MainWindow workspace;
+    internal OutputMode Api { get; }
+
+    internal BrowserHost OpenModal(FormSheet sheet,UiViewport view,int minWidth,int minHeight) =>
+        new(display,Api,workspace,view,false,sheet.Title,minWidth,minHeight,this,sheet);
+
+    internal BrowserHost(SceneDisplay display,OutputMode api,MainWindow workspace,UiViewport view,bool show=false,
+        string title="Проект",int minWidth=1100,int minHeight=700,BrowserHost? parent=null,FormSheet? initial=null)
     {
-        window = display.Open(api,"Проект",view.PixelWidth,view.PixelHeight,default,hidden:true);
+        this.display = display;
+        this.workspace = workspace;
+        Api = api;
+        window = display.Open(api,title,view.PixelWidth,view.PixelHeight,default,hidden:true);
         try
         {
+            if (parent != null) window.SetModalParent(parent.window);
             events = window.Observe(() => {});
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");
-            renderer = new(() => null,key => ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face);
+            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face);
             Binding = new(workspace,renderer);
-            Panel.Resize(view);
+            Panel.Resize(view,initial);
             window.Layer.CanvasContent = Paint;
-            window.MinimumSize((int)(1100*view.Projection.Scale),(int)(700*view.Projection.Scale));
-            automation = new(Handle,Panel.Root,() => (Binding.Ready || Panel.Running) && !Closed && Enabled?.Invoke() != false,Refresh);
+            window.MinimumSize((int)(minWidth*view.Projection.Scale),(int)(minHeight*view.Projection.Scale));
+            automation = new(Handle,Panel.Root,() => (Binding.Ready || Panel.Running || Panel.Sheet != null) && !Closed && Enabled?.Invoke() != false,Refresh);
             if (show) window.Show();
         }
         catch
@@ -84,7 +97,7 @@ internal sealed class BrowserHost : IDisposable
         }
         // Launch refreshes the project before publish. The old file snapshot
         // is no longer actionable, but cancellation still belongs to this task.
-        if (!Binding.Ready && !Panel.Running) return;
+        if (!Binding.Ready && !Panel.Running && Panel.Sheet == null) return;
         switch (input.Action)
         {
             case WindowAction.Press: Panel.Press(input.X,input.Y,input.RightButton,input.Shift); break;
@@ -126,6 +139,7 @@ internal sealed class BrowserHost : IDisposable
     private void Paint(SKCanvas c)
     {
         renderer.Draw(c,Panel.Frame);
+        if (Panel.Sheet != null) return;
         // Draw chevrons as strokes. Segoe UI does not contain every
         // directional glyph and missing glyphs obscure the expansion state.
         using (var arrow = new SKPaint { Color=SKColors.White,IsAntialias=true,StrokeWidth=1.5f })
@@ -202,6 +216,7 @@ internal sealed class BrowserHost : IDisposable
         events.Dispose();
         Binding.Dispose();
         Icons.Dispose();
+        formIcons.Dispose();
         renderer.Dispose();
         face.Dispose();
         window.Dispose();

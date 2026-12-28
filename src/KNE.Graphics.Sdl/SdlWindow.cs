@@ -225,6 +225,12 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         return (SDL_GetWindowFlags(Handle) & SDL_WindowFlags.SDL_WINDOW_MINIMIZED) != 0 ? default : (w, h);
     }
 
+    internal void SetModalParent(SdlWindow parent)
+    {
+        SdlVideo.Require(SDL_SetWindowParent(Handle,parent.Handle),"modal parent");
+        SdlVideo.Require(SDL_SetWindowModal(Handle,true),"modal window");
+    }
+
     internal void MinimumSize(int width, int height) =>
         SdlVideo.Require(SDL_SetWindowMinimumSize(Handle, width, height), "minimum size");
 

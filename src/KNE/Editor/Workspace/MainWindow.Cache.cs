@@ -8,7 +8,9 @@ namespace KNE;
 
 public partial class MainWindow
 {
-    private async void ClearEditorCache_Click(object sender, RoutedEventArgs e) => await RunOperationAsync(async () =>
+    private async void ClearEditorCache_Click(object sender, RoutedEventArgs e) => await ClearEditorCacheAsync();
+
+    private Task ClearEditorCacheAsync() => RunOperationAsync(async () =>
     {
         if (KneMessageBox.Show(this, "Удалить временные файлы редактора и очистить кэш ресурсов?", "Очистка кэша",
             MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;

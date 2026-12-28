@@ -12,6 +12,9 @@ public partial class MainWindow
     {
         string action = settings.Editor.Startup;
         if (action == "home") return;
+#if KNE_LIDARA_HOST
+        if (action == "settings" && DeferSettingsStartup) return;
+#endif
         if (action == "settings") { BtnSettings_Click(this, new RoutedEventArgs()); return; }
         string? path = action == "last" ? settings.RecentProjects.FirstOrDefault() : settings.Editor.StartupProject;
         try

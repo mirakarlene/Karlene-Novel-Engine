@@ -14,13 +14,16 @@ public partial class MainWindow
     private readonly List<string> applicationPluginDraft = [];
     private readonly HashSet<string> disabledApplicationPluginDraft = new(StringComparer.OrdinalIgnoreCase);
     private string? applicationPluginLoadError;
-    private static readonly Brush pluginGreen = PluginStatusBrush(0x4EBB78);
-    private static readonly Brush pluginYellow = PluginStatusBrush(0xDFAE43);
-    private static readonly Brush pluginRed = PluginStatusBrush(0xE15E68);
-    private static readonly Brush pluginGray = PluginStatusBrush(0x91919B);
+    private const int pluginGreen = 0x4EBB78;
+    private const int pluginYellow = 0xDFAE43;
+    private const int pluginRed = 0xE15E68;
+    private const int pluginGray = 0x91919B;
     private readonly Dictionary<string, ApplicationPluginLoad> lastApplicationPluginLoads = new(StringComparer.OrdinalIgnoreCase);
-    private sealed record ApplicationPluginEntry(string Name, string Path, string Status, Brush StatusBrush,
-        string Summary, string Detail, PluginMetadata? Metadata);
+    internal sealed record ApplicationPluginEntry(string Name, string Path, string Status, int Rgb,
+        string Summary, string Detail, PluginMetadata? Metadata)
+    {
+        public Brush StatusBrush => PluginStatusBrush(Rgb);
+    }
     private string SelectedPluginSandbox => PluginSandboxStrict.IsChecked == true ? PluginSandbox.Strict :
         PluginSandboxTrusted.IsChecked == true ? PluginSandbox.Trusted : PluginSandbox.Limited;
     private int settingsPage;
@@ -79,10 +82,12 @@ public partial class MainWindow
         brush.Freeze();
         return brush;
     }
-    private ApplicationPluginEntry DescribeApplicationPlugin(string path)
+    private ApplicationPluginEntry DescribeApplicationPlugin(string path) =>
+        DescribePlugin(path,disabledApplicationPluginDraft.Contains(path));
+
+    internal ApplicationPluginEntry DescribePlugin(string path,bool disabled)
     {
         string name = Path.GetFileName(path);
-        bool disabled = disabledApplicationPluginDraft.Contains(path);
         if (!File.Exists(path))
             return new(name, path, disabled ? "Отключён" : "Ошибка загрузки", disabled ? pluginGray : pluginRed,
                 "Добавляет: не указано", "Файл не найден: " + path, null);
@@ -94,7 +99,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException)
         { metadataError = "Не удалось прочитать сведения о плагине: " + error.Message; }
-        ApplicationPluginEntry Entry(string status, Brush brush, string? detail = null) =>
+        ApplicationPluginEntry Entry(string status, int brush, string? detail = null) =>
             new(metadata?.Name ?? name, path, status, brush, metadata?.Declarations.Summary ?? "Добавляет: не указано",
                 detail ?? path, metadata);
         if (disabled) return Entry("Отключён", pluginGray, metadataError);
@@ -170,6 +175,16 @@ public partial class MainWindow
         }
         picker.Content = choices;
         if (picker.ShowDialog() != true || extension == null) return;
+        await SavePluginTemplateAsync(extension,path =>
+        {
+            AddApplicationPluginFiles([path]);
+            ApplicationPluginsList.SelectedItem = ApplicationPluginsList.Items.OfType<ApplicationPluginEntry>()
+                .FirstOrDefault(entry => entry.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    private async Task SavePluginTemplateAsync(string extension,Action<string> add)
+    {
         var save = new SaveFileDialog { Title = "Создать плагин", Filter = $"Плагин KNE (*{extension})|*{extension}",
             DefaultExt = extension, AddExtension = true, OverwritePrompt = false };
         if (save.ShowDialog(this) != true) return;
@@ -178,9 +193,7 @@ public partial class MainWindow
             if (!Path.GetExtension(save.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Используйте расширение " + extension + ".");
             PluginTemplates.Create(save.FileName, settings.UserName);
-            AddApplicationPluginFiles([save.FileName]);
-            ApplicationPluginsList.SelectedItem = ApplicationPluginsList.Items.OfType<ApplicationPluginEntry>()
-                .FirstOrDefault(entry => entry.Path.Equals(save.FileName, StringComparison.OrdinalIgnoreCase));
+            add(save.FileName);
             OpenPluginSource(save.FileName);
             return Task.CompletedTask;
         }, "Создание плагина…");
@@ -217,22 +230,26 @@ public partial class MainWindow
     private void ReloadAllPlugins_Click(object sender, RoutedEventArgs e) => RequestApplicationPluginReload(null);
     private void RequestApplicationPluginReload(string? source)
     {
+        var error = ReloadFromProfile(source,HasPluginDraftChanges);
+        if (error != "") ApplicationPluginsStatus.Text = error;
+    }
+
+    private string ReloadFromProfile(string? source,bool changed)
+    {
         if (!EngineLaunch.PluginsEnabled)
         {
-            ApplicationPluginsStatus.Text = "Для перезагрузки плагинов сначала перезапустите KNE с разрешёнными плагинами.";
-            return;
+            return "Для перезагрузки плагинов сначала перезапустите KNE с разрешёнными плагинами.";
         }
-        if (HasPluginDraftChanges)
+        if (changed)
         {
-            ApplicationPluginsStatus.Text = "Сохраните изменения списка и режима песочницы перед перезагрузкой.";
-            return;
+            return "Сохраните изменения списка и режима песочницы перед перезагрузкой.";
         }
         if (source != null && lastApplicationPluginLoads.TryGetValue(source, out var result) && result.Blocked)
         {
-            ApplicationPluginsStatus.Text = result.Warning;
-            return;
+            return result.Warning ?? "";
         }
         if (ConfirmApplicationPluginReload()) ReloadApplicationPlugins();
+        return applicationPluginLoadError ?? "";
     }
     private bool ConfirmApplicationPluginReload()
     {

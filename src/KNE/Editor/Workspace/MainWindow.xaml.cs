@@ -399,22 +399,9 @@ public partial class MainWindow : Window
 
     private async Task SaveSettingsAsync()
     {
-        string editorPath = TxtEditorPath.Text.Trim().Trim('"');
-        if (editorPath.Length > 0 && (!Path.IsPathFullyQualified(editorPath) ||
-            !File.Exists(editorPath) || !Path.GetExtension(editorPath).Equals(".exe", StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("Укажите полный путь к существующему .exe редактора или оставьте поле пустым.");
-        string storage = TxtProjectsStorage.Text.Trim().Trim('"');
-        if (storage.Length > 0)
-        {
-            if (!Path.IsPathFullyQualified(storage)) throw new ArgumentException("Укажите полный путь хранилища проектов.");
-            storage = PathSafety.NormalizeDirectory(storage); PathSafety.RejectLinks(storage);
-            Directory.CreateDirectory(storage);
-        }
-        string userName = TxtUserName.Text.Trim();
-        if (userName.Length > 80 || userName.Any(char.IsControl)) throw new ArgumentException("Имя пользователя: до 80 символов, без переносов строк и управляющих символов.");
+        string editorPath = TxtEditorPath.Text, storage = TxtProjectsStorage.Text, userName = TxtUserName.Text;
         bool pluginsChanged = HasPluginDraftChanges;
         var editor = GeneralSettingsPage.Value with { LuaLibraryMotion = DisableLuaLibraryMotionInput.IsChecked != true };
-        editor.Validate(); ValidateBackupStorage(editor, storage);
         var next = new UserSettings { ProjectBrowserView = ProjectBrowserViewInput.SelectedValue as string == "table" ? "table" : "tiles", ApplicationPlugins = applicationPluginDraft.ToList(), Graphics = AppGraphicsInput.Value, EditorPath = editorPath, ProjectsStoragePath = storage, RecentProjects = settings.RecentProjects, HiddenProjects = settings.HiddenProjects, ProjectLastOpened = settings.ProjectLastOpened, Theme = EditorTheme.Normalize((string?)ThemeInput.SelectedValue), UserName = userName, AccessibilityMode = BlockAccessibility.GetMode(this), WelcomeObjects = WelcomeBubbles.Normalize((string?)WelcomeObjectInput.SelectedValue) };
         next.DisabledApplicationPlugins = applicationPluginDraft.Where(disabledApplicationPluginDraft.Contains).ToList();
         next.PluginSandboxMode = SelectedPluginSandbox;
@@ -424,6 +411,31 @@ public partial class MainWindow : Window
         next.GraphMinimap = new(GraphMinimapColorsInput.IsChecked == true,
             GraphMinimapSizeInput.SelectedValue is double width ? width : 126,
             (string?)GraphMinimapCornerInput.SelectedValue ?? "bottom_right");
+        await CommitProfileAsync(next,pluginsChanged);
+    }
+
+    // Both owners submit an independent candidate. Save first so a failed
+    // write never promotes the draft to the running editor's profile.
+    private async Task CommitProfileAsync(UserSettings next,bool pluginsChanged)
+    {
+        string editorPath = next.EditorPath.Trim().Trim('"');
+        if (editorPath.Length > 0 && (!Path.IsPathFullyQualified(editorPath) ||
+            !File.Exists(editorPath) || !Path.GetExtension(editorPath).Equals(".exe", StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Укажите полный путь к существующему .exe редактора или оставьте поле пустым.");
+        string storage = next.ProjectsStoragePath.Trim().Trim('"');
+        if (storage.Length > 0)
+        {
+            if (!Path.IsPathFullyQualified(storage)) throw new ArgumentException("Укажите полный путь хранилища проектов.");
+            storage = PathSafety.NormalizeDirectory(storage); PathSafety.RejectLinks(storage);
+            Directory.CreateDirectory(storage);
+        }
+        string userName = next.UserName.Trim();
+        if (userName.Length > 80 || userName.Any(char.IsControl)) throw new ArgumentException("Имя пользователя: до 80 символов, без переносов строк и управляющих символов.");
+        next.EditorPath = editorPath;
+        next.ProjectsStoragePath = storage;
+        next.UserName = userName;
+        next.Editor.Validate();
+        ValidateBackupStorage(next.Editor,storage);
         if (pluginsChanged && !ConfirmApplicationPluginReload()) return;
         await settingsStore.SaveAsync(next);
         settings = next; GraphicsEnvironment.SetSettings(this, settings.Graphics);
