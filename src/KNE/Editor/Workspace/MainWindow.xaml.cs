@@ -727,20 +727,21 @@ public partial class MainWindow : Window
         OverwritePrompt = false
     };
 
-    private async void BtnRunProject_Click(object sender, RoutedEventArgs e)
-    {
-        if (currentProject is not { } project) return;
-        await RunOperationAsync(async () =>
+    private async void BtnRunProject_Click(object sender, RoutedEventArgs e) => await RunProjectAsync();
+
+    private Task RunProjectAsync() =>
+        RunProjectOperationAsync("Запуск проекта…", async (project, token) =>
         {
             await SaveAllEditorsAsync();
+            token.ThrowIfCancellationRequested();
             // Re-read configuration and files changed by the external editor.
             if (!await OpenProjectAsync(project.Path)) return;
             if (closed || currentProject == null) return;
             _ = currentProject.MainScenePath;
             _ = currentProject.InitScriptPath;
-            await RunConfiguredProjectAsync(currentProject);
-        }, "Запуск проекта…");
-    }
+            token.ThrowIfCancellationRequested();
+            await RunConfiguredProjectAsync(currentProject, token);
+        });
 
     private async void BtnOpenScript_Click(object sender, RoutedEventArgs e)
     {

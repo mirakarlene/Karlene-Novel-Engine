@@ -27,10 +27,10 @@ public partial class MainWindow
             case "navigation.scenes": await RunOperationAsync(OpenSceneNavigatorAsync, "Навигатор сцен"); break;
             case "navigation.refresh": BtnRefresh_Click(this, new RoutedEventArgs()); break;
             case "blocks.library": SceneEditor_BlockLibraryRequested(this, EventArgs.Empty); break;
-            case "debug.run": BtnRunProject_Click(this, new RoutedEventArgs()); break;
+            case "debug.run": await RunProjectAsync(); break;
             case "debug.test": OpenTestingWindow(sceneTest: true); break;
-            case "debug.analyze": BtnAnalyzeProject_Click(this, new RoutedEventArgs()); break;
-            case "debug.build": BtnBuildRelease_Click(this, new RoutedEventArgs()); break;
+            case "debug.analyze": await AnalyzeProjectAsync(); break;
+            case "debug.build": await BuildReleaseAsync(); break;
             default: return false;
         }
         return true;

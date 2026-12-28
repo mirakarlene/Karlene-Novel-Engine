@@ -9,33 +9,32 @@ namespace KNE;
 
 public partial class MainWindow
 {
-    private async void BtnBuildRelease_Click(object sender, RoutedEventArgs e)
-    {
-        if (currentProject is not { } project) return;
-        await RunOperationAsync(async () =>
+    private async void BtnBuildRelease_Click(object sender, RoutedEventArgs e) => await BuildReleaseAsync();
+
+    private Task BuildReleaseAsync() =>
+        RunProjectOperationAsync("Сборка релиза…", async (project, token) =>
         {
             await SaveAllEditorsAsync();
-            var analysis = await ProjectAnalyzer.AnalyzeAsync(project.Path, lifetime.Token);
+            var analysis = await ProjectAnalyzer.AnalyzeAsync(project.Path, token);
             if (analysis.RequiresBuildConfirmation && new ReleaseAnalysisWindow(this, settings.Theme, analysis).ShowDialog() != true)
             {
                 OperationStatus.Text = analysis.ErrorCount > 0 ? "Сборка остановлена из-за ошибок проекта." : "Сборка отменена.";
                 return;
             }
             var options = ProjectBuildSettingsStore.Load(project.Path);
-            var loaded = await ProjectLoader.LoadProjectAsync(project.Path, lifetime.Token);
+            var loaded = await ProjectLoader.LoadProjectAsync(project.Path, token);
             if (options.GameId == "" || string.IsNullOrWhiteSpace(options.ReleasePath))
             {
                 if (string.IsNullOrWhiteSpace(options.ReleasePath))
                     options.ReleasePath = ProjectBuildSettings.DefaultOutput(project.Path, settings.ProjectsStoragePath);
-                await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, options, ProjectExeMetadata.From(options), token: lifetime.Token);
+                await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, options, ProjectExeMetadata.From(options), token: token);
                 options = ProjectBuildSettingsStore.Load(project.Path);
             }
             var built = await new GameBuildExporter().BuildAsync(loaded, options, options.ReleasePath,
-                log: line => Dispatcher.BeginInvoke(() => OperationStatus.Text = line), token: lifetime.Token);
+                log: BuildProgress(token), token: token);
             OperationStatus.Text = "Готово: " + (built.Package ?? built.Executable);
             notifications.Add(new("build", "Релизная сборка завершена: " + project.Title, Critical: true));
-        }, "Сборка релиза…");
-    }
+        });
 
     private sealed class RemoteDebugTab;
     private readonly List<ProjectPlaytest> projectPlaytests = [];
@@ -48,7 +47,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task RunConfiguredProjectAsync(ProjectInfo project)
+    private async Task RunConfiguredProjectAsync(ProjectInfo project, CancellationToken token)
     {
         var options = ProjectBuildSettingsStore.Load(project.Path);
         if (options.TestMode == "vm")
@@ -62,13 +61,14 @@ public partial class MainWindow
         try
         {
             var build = await new GameBuildExporter().BuildAsync(project, options, options.TestPath, test: true,
-                log: line => Dispatcher.BeginInvoke(() => OperationStatus.Text = line), token: lifetime.Token);
+                log: BuildProgress(token), token: token);
+            token.ThrowIfCancellationRequested();
             notifications.Add(new("build", "Тестовая сборка завершена: " + project.Title, Critical: true));
             var start = new ProcessStartInfo(build.Executable) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(build.Executable)!, WindowStyle = ProcessWindowStyle.Normal };
             // A release executable exposes no listening port; only this explicit editor launch enables the worker's JSON client.
             start.Environment.Remove(RemoteDebugConnection.EnvironmentName);
             if (debug != null) start.Environment[RemoteDebugConnection.EnvironmentName] = debug.Connection.PipeName;
-            using (Process.Start(start) ?? throw new InvalidOperationException("Не удалось запустить тестовый билд.")) { }
+            windows.StartTestBuild(start);
         }
         catch { if (debug != null) await CloseRemoteDebugAsync(debug); throw; }
     }
@@ -82,7 +82,9 @@ public partial class MainWindow
         close.Click += async (_, args) => { args.Handled = true; await CloseRemoteDebugAsync(view); }; header.Children.Add(close); tab.Header = header;
         view.SourceRequested += place => _ = RunOperationAsync(async () =>
         {
+            if (!Session.IsCurrentProject(project) || !EditorWorkspace.Children.Contains(view)) return;
             await OpenScriptAsync(PathSafety.ResolveRelative(project.Path, place.File));
+            if (!EditorWorkspace.Children.Contains(view)) return;
             if (place.NodeId != null) ActiveEditor.NavigateToBlock(place.NodeId); else ActiveEditor.NavigateToSceneLine(place.Line);
         }, "Открытие места остановки");
         EditorWorkspace.Children.Add(view); AttachView(Session.OpenTool(Workspaces.TabKind.RemoteDebug), tab);

@@ -78,6 +78,8 @@ internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
         return new(performance.RenderProxy, label, performance.SkiaBackend, performance.Graphics.MsaaSamples);
     }
 
+    internal Action<string,string>? ObserveSource { get; init; }
+
     public override async Task<string?> ReadAsync(string path, CancellationToken token)
     {
         // A missing executable would shift all subsequent numeric identities.
@@ -85,7 +87,9 @@ internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
         if (ScriptPaths.IsExecutablePath(path)) pendingScripts++;
         string full = PathSafety.ResolveRelative(root, path);
         if (new FileInfo(full).Length > ProjectSources.Limit) return null;
-        return await File.ReadAllTextAsync(full, token).ConfigureAwait(false);
+        string text = await File.ReadAllTextAsync(full, token).ConfigureAwait(false);
+        ObserveSource?.Invoke(path, text);
+        return text;
     }
 
     public override AssetFacts Asset(AssetKind kind, string resource)

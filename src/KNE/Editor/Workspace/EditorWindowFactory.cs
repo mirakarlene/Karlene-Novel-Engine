@@ -5,6 +5,13 @@ namespace KNE;
 
 internal sealed class EditorWindowFactory
 {
+    internal Func<MainWindow, string, string?>? ScriptSource { get; init; }
+    internal Func<MainWindow, string, string?>? ScriptTarget { get; init; }
+    internal Action<System.Diagnostics.ProcessStartInfo> StartTestBuild { get; init; } = start =>
+    {
+        using var process = System.Diagnostics.Process.Start(start)
+            ?? throw new InvalidOperationException("Не удалось запустить тестовый билд.");
+    };
     internal UserSettingsStore Settings { get; init; } = new();
     internal EditorPreviewFactory Previews { get; init; } = new();
     internal Func<EditorComposition> CreateWorkspace { get; init; } = () => new();

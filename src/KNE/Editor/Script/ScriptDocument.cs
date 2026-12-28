@@ -12,6 +12,7 @@ public sealed partial class ScriptDocument
     private const int SizeLimit = 8 * 1024 * 1024;
     private const string SizeError = "Сценарий больше 8 МБ.";
     private readonly ProjectDocumentFile file;
+    internal Task CheckCurrentAsync(CancellationToken token) => file.CheckCurrentAsync(token);
     internal long SavedRevision => file.Saved.Number;
     private readonly string root;
 

@@ -62,7 +62,7 @@ public partial class MainWindow
             case "appearance": BtnAppearance_Click(this,new RoutedEventArgs()); break;
             case "project": ProjectParameters_Click(this,new RoutedEventArgs()); break;
             case "scene": SceneParameters_Click(this,new RoutedEventArgs()); break;
-            case "import": BtnImportFile_Click(this,new RoutedEventArgs()); break;
+            case "import": await ImportFileAsync(); break;
             default: await ExecuteWorkspaceActionAsync(action); break;
         }
     }

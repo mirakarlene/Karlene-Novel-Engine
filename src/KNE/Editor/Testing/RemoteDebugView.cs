@@ -78,5 +78,5 @@ internal sealed class RemoteDebugView : UserControl, IAsyncDisposable
             if (snapshot.Variables.ValueKind == JsonValueKind.Object) Variables.Text = JsonSerializer.Serialize(snapshot.Variables, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         });
     }
-    public async ValueTask DisposeAsync() { if (disposed) return; disposed = true; Connection.Changed -= Present; await Connection.DisposeAsync(); }
+    public async ValueTask DisposeAsync() { if (disposed) return; disposed = true; SourceRequested = null; Connection.Changed -= Present; await Connection.DisposeAsync(); }
 }

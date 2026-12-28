@@ -29,12 +29,14 @@ public partial class MainWindow
     private async void BtnSaveAll_Click(object sender, RoutedEventArgs e) =>
         await RunOperationAsync(SaveAllEditorsAsync, "Сохранение проекта…");
 
-    private async void BtnImportFile_Click(object sender, RoutedEventArgs e) => await RunOperationAsync(async () =>
+    private async void BtnImportFile_Click(object sender, RoutedEventArgs e) => await ImportFileAsync();
+
+    private Task ImportFileAsync() => RunProjectOperationAsync("Импорт файла…", async (project, token) =>
     {
-        if (currentProject is not { } project || PickProjectFormat(import: true) is not { } format) return;
+        if (PickProjectFormat(import: true) is not { } format) return;
         if (format.Extension is ".rpy" or ".docx")
         {
-            await ImportScriptAsync(project, format.Extension);
+            await ImportScriptAsync(project, format.Extension, token);
             return;
         }
         string gameRoot = PathSafety.ResolveRelative(project.Path, "game");
@@ -45,8 +47,8 @@ public partial class MainWindow
             string name = Path.GetFileName(PathSafety.NormalizeDirectory(folder.FolderName));
             string? target = PickNamedDestination(gameRoot, gameRoot, name.Length > 0 ? name : "Папка", "");
             if (target == null) return;
-            await ProjectDirectories.CopyAsync(project.Path, folder.FolderName, target, lifetime.Token);
-            await OpenProjectAsync(project.Path);
+            await ProjectDirectories.CopyAsync(project.Path, folder.FolderName, target, token);
+            await FinishImportAsync(project);
             return;
         }
         var source = new OpenFileDialog { Title = "Выберите файл для импорта", Filter = format.Filter };
@@ -56,38 +58,64 @@ public partial class MainWindow
             throw new InvalidDataException("Выберите файл для импорта через плитку «" + format.Title + "».");
         string? destination = PickNamedDestination(gameRoot, gameRoot, Path.GetFileNameWithoutExtension(source.FileName), extension);
         if (destination == null) return;
-        await ProjectImport.CopyFileAsync(project.Path, source.FileName, destination, lifetime.Token);
-        await OpenProjectAsync(project.Path);
-    }, "Импорт файла…");
+        await ProjectImport.CopyFileAsync(project.Path, source.FileName, destination, token);
+        await FinishImportAsync(project);
+    });
 
-    private async Task ImportScriptAsync(ProjectInfo project, string extension)
+    private async Task ImportScriptAsync(ProjectInfo project, string extension, CancellationToken token)
     {
-        var source = new OpenFileDialog { Title = "Экспериментальный импорт " + extension, Filter = $"Сценарий (*{extension})|*{extension}" };
-        if (source.ShowDialog(this) != true) return;
-        if (!Path.GetExtension(source.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase))
+        string? path;
+        if (windows.ScriptSource is {} pick) path = pick(this, extension);
+        else
+        {
+            var source = new OpenFileDialog { Title = "Экспериментальный импорт " + extension, Filter = $"Сценарий (*{extension})|*{extension}" };
+            path = source.ShowDialog(this) == true ? source.FileName : null;
+        }
+        if (path == null) return;
+        if (!Path.GetExtension(path).Equals(extension, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Выберите исходный файл формата " + extension + ".");
         string prefix = "import_" + Guid.NewGuid().ToString("N")[..8];
-        var conversion = await ScriptImportConverter.FromPathAsync(source.FileName, prefix, lifetime.Token);
-        var review = new ImportReviewWindow(conversion, Path.GetFileName(source.FileName)) { Owner = this };
+        OperationStatus.Text = "Преобразование сценария…";
+        var conversion = await ScriptImportConverter.FromPathAsync(path, prefix, token);
+        token.ThrowIfCancellationRequested();
+        var review = new ImportReviewWindow(conversion, Path.GetFileName(path)) { Owner = this };
         EditorTheme.Apply(review, settings.Theme);
-        if (review.ShowDialog() != true) return;
+        if (review.ShowDialog() != true) { OperationStatus.Text = "Импорт отменён."; return; }
         string gameRoot = PathSafety.ResolveRelative(project.Path, "game");
-        string? target = PickNamedDestination(gameRoot, Path.Combine(gameRoot, "scenes"), Path.GetFileNameWithoutExtension(source.FileName), ".krl");
-        if (target == null) return;
-        await ProjectImport.WriteScriptAsync(project.Path, target, review.EditedCode, lifetime.Token);
-        await OpenProjectAsync(project.Path); await OpenScriptAsync(target);
+        string? target = windows.ScriptTarget is {} select ? select(this, path) :
+            PickNamedDestination(gameRoot, Path.Combine(gameRoot, "scenes"), Path.GetFileNameWithoutExtension(path), ".krl");
+        if (target == null) { OperationStatus.Text = "Импорт отменён."; return; }
+        await ProjectImport.WriteScriptAsync(project.Path, target, review.EditedCode, token);
+        await FinishImportAsync(project);
+        await OpenScriptAsync(target);
     }
 
-    public async Task<string?> AnalyzeCurrentProjectAsync()
+    private async Task FinishImportAsync(ProjectInfo project)
     {
-        if (currentProject == null) return null;
+        // The atomic publish has succeeded. Finish refreshing the workspace even
+        // if the user pressed Escape while the final rename was completing.
+        activeOperation = null;
+        if (await OpenProjectAsync(project.Path)) OperationStatus.Text = "Импорт завершён.";
+    }
+
+    public Task<string?> AnalyzeCurrentProjectAsync() => currentProject == null
+        ? Task.FromResult<string?>(null) : AnalyzeAndReportAsync(currentProject, lifetime.Token);
+
+    private async Task<string?> AnalyzeAndReportAsync(ProjectInfo project, CancellationToken token,
+        Action<ProjectAnalysisResult,string>? show = null, Action<string,string>? observe = null)
+    {
         await SaveAllEditorsAsync();
-        var result = await ProjectAnalyzer.AnalyzeAsync(currentProject.Path, lifetime.Token);
-        string report = await ProjectAnalyzer.SaveReportAsync(currentProject.Path, result, lifetime.Token);
-        presentAnalysisReport(report);
+        var result = await ProjectAnalyzer.AnalyzeSourcesAsync(project.Path, token, observe);
+        string report = await ProjectAnalyzer.SaveReportAsync(project.Path, result, token);
+        token.ThrowIfCancellationRequested();
+        if (show == null) presentAnalysisReport(report);
+        else show(result, report);
         OperationStatus.Text = $"Анализ завершён: ошибок {result.ErrorCount}, предупреждений {result.WarningCount}, сообщений {result.InformationCount}. Отчёт: {report}";
         return report;
     }
-    private async void BtnAnalyzeProject_Click(object sender, RoutedEventArgs e) =>
-        await RunOperationAsync(async () => { await AnalyzeCurrentProjectAsync(); }, "Анализ проекта без запуска…");
+
+    private Task AnalyzeProjectAsync() => RunProjectOperationAsync("Анализ проекта без запуска…",
+        (project, token) => AnalyzeAndReportAsync(project, token));
+
+    private async void BtnAnalyzeProject_Click(object sender, RoutedEventArgs e) => await AnalyzeProjectAsync();
 }

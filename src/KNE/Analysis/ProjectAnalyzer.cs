@@ -58,15 +58,19 @@ public sealed record ProjectAnalysisStatistics(int Dialogues = 0, int DialogueWo
 /// <summary>Static diagnostics over saved sources; game scripts are not executed. Registered extension validators run trusted plugin code.</summary>
 public static partial class ProjectAnalyzer
 {
-    public static Task<ProjectAnalysisResult> AnalyzeAsync(string projectRoot, CancellationToken cancellationToken = default)
+    public static Task<ProjectAnalysisResult> AnalyzeAsync(string projectRoot, CancellationToken cancellationToken = default) =>
+        AnalyzeSourcesAsync(projectRoot, cancellationToken, null);
+
+    internal static Task<ProjectAnalysisResult> AnalyzeSourcesAsync(string projectRoot, CancellationToken cancellationToken,
+        Action<string,string>? observe)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectRoot);
-        return Task.Run(() => AnalyzeSavedAsync(projectRoot, cancellationToken), cancellationToken);
+        return Task.Run(() => AnalyzeSavedAsync(projectRoot, cancellationToken, observe), cancellationToken);
     }
 
-    private static async Task<ProjectAnalysisResult> AnalyzeSavedAsync(string root, CancellationToken token)
+    private static async Task<ProjectAnalysisResult> AnalyzeSavedAsync(string root, CancellationToken token, Action<string,string>? observe)
     {
-        await using var input = new SavedAnalysisInput(root, token);
+        await using var input = new SavedAnalysisInput(root, token) { ObserveSource = observe };
         var result = await AnalysisRules.AnalyzeAsync(input, token).ConfigureAwait(false);
         var findings = result.Findings;
         FrameCatalog? frames = null;
