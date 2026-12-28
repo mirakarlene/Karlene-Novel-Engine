@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
-param([Parameter(Mandatory)][string]$Root,[switch]$RunRoutes)
+param([Parameter(Mandatory)][string]$Root,[switch]$RunRoutes,[string]$CatalogSource)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if (Test-Path -LiteralPath $Root) { throw 'Use a new report directory' }
@@ -24,6 +24,9 @@ Add-Source Script/ScriptEditor.Inspector inspector
 Add-Source Testing/ShaderPreviewRevision shader-preview
 Add-Source Workspace/MainWindow.BrowserPort 'files,file-menu,navigation'
 Add-Source Workspace/MainWindow.Diagnostics analysis
+if (!$CatalogSource -or (Test-Path "$CatalogSource/KNE/Editor/Workspace/MainWindow.ExtensionWorkspace.cs")) {
+    Add-Source Workspace/MainWindow.ExtensionWorkspace 'workspace,plugins'
+}
 Add-Source Workspace/MainWindow.Operations 'import,build,game'
 Add-Source Workspace/MainWindow.SettingsShell 'settings,plugins,plugin-new'
 Add-Source Workspace/MainWindow.Shell 'home,workspace'
@@ -35,6 +38,9 @@ Add-Source Workspace/SceneParameterSession scene
 Add-Source Workspace/TutorialCatalog 'tutorial,help'
 $rows | Export-Csv "$dir/screens.tsv" -Delimiter "`t" -NoTypeInformation
 Copy-Item -LiteralPath "$PSScriptRoot/routes.tsv" -Destination $dir
+# A replay checks this catalogue against its archived candidate, not the
+# developer's current checkout. Inventory.ps1 still checks every source.
+if ($CatalogSource) { return }
 & "$PSScriptRoot/Inventory.ps1" -Catalog $dir -Output "$dir/current"
 
 # Do not count registration as a UI test. Each row has a scope, an owner

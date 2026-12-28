@@ -38,6 +38,16 @@ function Assert-Rejection([string]$file,[scriptblock]$change,[string]$message,[s
 }
 
 & "$PSScriptRoot/Review.ps1" -Path $copy
+# The two historical runs agree on the same faulty package. Requiring a
+# clean player must still reject them without modifying the reference tape.
+$originalRevision=(Get-Content "$copy/environment.json" -Raw | ConvertFrom-Json).revision
+try {
+    & "$PSScriptRoot/Review.ps1" -Path $copy -Candidate $originalRevision -CleanPlayer
+    throw 'Accepted AvalonEdit in the player'
+} catch {
+    if ($_.Exception.Message -cne 'Published trace mismatch 1500 step 70') {throw}
+    'Rejected · historical AvalonEdit payload'
+}
 # A valid tape from a different revision cannot stand in for the candidate.
 try {
     & "$PSScriptRoot/Review.ps1" -Path $copy -Candidate ('0' * 40)

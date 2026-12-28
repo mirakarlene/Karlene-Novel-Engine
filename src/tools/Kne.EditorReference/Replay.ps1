@@ -3,9 +3,12 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-      [string]$Reference,[string]$Candidate)
+      [string]$Reference,[string]$Candidate,[switch]$CleanPlayer)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
+if ($CleanPlayer -and (!$Candidate -or $Reference)) {
+    throw 'CleanPlayer requires a candidate and two fresh observations'
+}
 $dir=(New-Item -ItemType Directory -Path $Output).FullName
 if($Reference){$Reference=(Resolve-Path -LiteralPath $Reference).Path}
 # Use the pinned export, input generator and two independent profiles of
@@ -113,4 +116,4 @@ try{
     $tests.testName | Sort-Object | Set-Content "$dir/companion.txt"
 } finally { Pop-Location }
 
-& "$PSScriptRoot/Review.ps1" -Path $dir -Candidate $Candidate
+& "$PSScriptRoot/Review.ps1" -Path $dir -Candidate $Candidate -CleanPlayer:$CleanPlayer

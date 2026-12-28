@@ -16,7 +16,13 @@ if ($LASTEXITCODE) {throw 'Cannot export the reference commit'}
 $src="$dir/tree/src"
 # Candidate sources must still be mapped, but their line numbers and hashes
 # are expected to change. Check the original source hashes in Test-Inventory.
-& "$PSScriptRoot/Inventory.ps1" -Output "$dir/inventory" -Source $src -Verify:(!$Candidate)
+$catalog=$PSScriptRoot
+if ($Candidate -and (Test-Path "$src/KNE/Editor/Workspace/TutorialCatalog.cs")) {
+    # 9.7 added editor partials. Keep the published 9.0 registry immutable.
+    $catalog="$dir/catalog"
+    & "$PSScriptRoot/Forms.ps1" -Root $catalog -CatalogSource $src
+}
+& "$PSScriptRoot/Inventory.ps1" -Output "$dir/inventory" -Source $src -Catalog $catalog -Verify:(!$Candidate)
 Copy-Item -LiteralPath "$PSScriptRoot/Inputs.cs.txt" -Destination "$src/KNE.Tests/EditorInputs.cs"
 $fixtures="$src/KNE.Tests/Compatibility"
 $env:KNE_TEST_PROFILE='CI'

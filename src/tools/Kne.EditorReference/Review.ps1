@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Path,[switch]$Published,[string]$Candidate)
+param([Parameter(Mandatory)][string]$Path,[switch]$Published,[string]$Candidate,[switch]$CleanPlayer)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
+if ($CleanPlayer -and !$Candidate) { throw 'CleanPlayer requires an explicit candidate commit' }
 $environment=Get-Content "$Path/environment.json" -Raw | ConvertFrom-Json
 $revision=& "$PSScriptRoot/Revision.ps1" $Candidate
 if($environment.revision -cne $revision -or
@@ -65,6 +66,20 @@ foreach($width in 1500,1100){
         # Reuse the same normalization that omits only absolute step times.
         $pinned="$PSScriptRoot/reference/replay/$width/record"
         $baseline=@(Read-Trace $pinned)
+        if ($CleanPlayer) {
+            # Only the historical R16 defect is expected to change. Check
+            # its precise identity and size before updating the expectation
+            # in memory. Never filter either of the two new observations.
+            $index=[array]::IndexOf($plan.command,'export')
+            $expected=$baseline[$index] | ConvertFrom-Json -AsHashtable
+            $old=$expected.State.evidence.editorFiles
+            if ($expected.Action.Route -cne 'R16' -or $old.Count -ne 1 -or
+                $old[0].name -cne 'ICSharpCode.AvalonEdit.dll' -or $old[0].bytes -ne 622592) {
+                throw "Unexpected historical export at $width"
+            }
+            $expected.State.evidence.editorFiles=@()
+            $baseline[$index]=ConvertTo-Json $expected -Compress -Depth 30
+        }
         if((Get-Content "$first/host.json" -Raw).Trim() -cne (Get-Content "$pinned/host.json" -Raw).Trim()){
             throw "Different host $width"
         }
