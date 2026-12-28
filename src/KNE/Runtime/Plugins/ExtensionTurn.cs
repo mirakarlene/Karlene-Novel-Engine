@@ -5,6 +5,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using KNE.Plugins.Sdk;
 
 namespace KNE;
@@ -20,9 +21,12 @@ internal sealed class ExtensionTurn : IExtensionContext, IDisposable
     private PluginAssets? assets;
     private readonly string root;
     private readonly List<ExtensionSubscription>? subscriptions;
+    private static readonly JsonElement Empty = JsonElement.Parse("null");
+    private readonly JsonElement initial;
+    internal JsonElement? PendingState { get; private set; }
 
     internal ExtensionTurn(ExtensionCatalog catalog, AdmittedExtension entry, string root, PluginAssets assets,
-        CancellationToken token, List<ExtensionSubscription>? subscriptions)
+        CancellationToken token, List<ExtensionSubscription>? subscriptions, JsonElement initial)
     {
         this.catalog = catalog;
         this.entry = entry;
@@ -30,6 +34,7 @@ internal sealed class ExtensionTurn : IExtensionContext, IDisposable
         this.assets = assets;
         this.token = token;
         this.subscriptions = subscriptions;
+        this.initial = initial.ValueKind == JsonValueKind.Undefined ? Empty : initial;
     }
 
     private ExtensionCatalog Current
@@ -44,6 +49,14 @@ internal sealed class ExtensionTurn : IExtensionContext, IDisposable
 
     public ExtensionRole Role => Current.Role;
     public string ExtensionId => entry.Manifest.Id;
+
+    // A turn never receives the session dictionary. An exception, cancellation
+    // or invalid result discards this local write without touching other IDs.
+    public JsonElement State
+    {
+        get { _ = Current; return PendingState ?? initial; }
+        set { _ = Current; PendingState = ExtensionSnapshot.Copy(value); }
+    }
 
     public void Subscribe(string contributionId, string eventName)
     {

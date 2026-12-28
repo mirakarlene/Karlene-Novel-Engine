@@ -3,13 +3,12 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.IO;
-using System.Text;
 using System.Text.Json;
 
 namespace KNE;
 
-// Keep the existing slot envelope. A host explicitly packs the module
-// snapshots alongside game variables, without exposing other modules' data.
+// The session owns snapshots independently of the active module registry.
+// Preserve the existing slot envelope alongside ordinary game variables.
 internal static class ExtensionSnapshot
 {
     internal const string Key = "__kne_extensions_v2";
@@ -17,10 +16,14 @@ internal static class ExtensionSnapshot
 
     internal static JsonElement Copy(JsonElement value)
     {
-        if (value.ValueKind == JsonValueKind.Undefined ||
-            Encoding.UTF8.GetByteCount(value.GetRawText()) > MaximumBytes)
-            throw new InvalidDataException("Состояние расширения отсутствует или превышает 256 КиБ.");
-        return value.Clone();
+        if (value.ValueKind == JsonValueKind.Undefined)
+            throw new InvalidDataException("Состояние расширения должно быть значением JSON.");
+        // SlotCodec writes indented JSON. Measure the same compact form on
+        // both sides so indentation cannot invalidate a previously valid save.
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(value);
+        if (bytes.Length > MaximumBytes)
+            throw new InvalidDataException("Состояние расширения превышает 256 КиБ.");
+        return JsonElement.Parse(bytes);
     }
 
     internal static Dictionary<string, JsonElement> Read(JsonElement state)
@@ -29,7 +32,15 @@ internal static class ExtensionSnapshot
         if (state.ValueKind == JsonValueKind.Undefined) return result;
         if (state.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Ожидался объект состояния игры.");
-        if (!state.TryGetProperty(Key, out var saved)) return result;
+        JsonElement saved = default;
+        foreach (var field in state.EnumerateObject())
+        {
+            if (!field.NameEquals(Key)) continue;
+            if (saved.ValueKind != JsonValueKind.Undefined)
+                throw new InvalidDataException("Повторный раздел состояния SDK v2.");
+            saved = field.Value;
+        }
+        if (saved.ValueKind == JsonValueKind.Undefined) return result;
         if (saved.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Некорректное состояние SDK v2.");
         foreach (var property in saved.EnumerateObject())
@@ -44,22 +55,28 @@ internal static class ExtensionSnapshot
     {
         if (state.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Ожидался объект состояния игры.");
+        // A checkpoint can already carry snapshots from another role. Keep
+        // its unclaimed IDs even when this host started without a checkpoint.
+        if (state.TryGetProperty(Key, out _))
+        {
+            var combined = Read(state);
+            foreach (var pair in snapshots) combined[pair.Key] = pair.Value;
+            snapshots = combined;
+        }
+        if (snapshots.Count == 0) return state.Clone();
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer))
         {
             writer.WriteStartObject();
             foreach (var property in state.EnumerateObject())
                 if (!property.NameEquals(Key)) property.WriteTo(writer);
-            if (snapshots.Count > 0)
+            writer.WriteStartObject(Key);
+            foreach (var (id, value) in snapshots)
             {
-                writer.WriteStartObject(Key);
-                foreach (var (id, value) in snapshots)
-                {
-                    writer.WritePropertyName(id);
-                    value.WriteTo(writer);
-                }
-                writer.WriteEndObject();
+                writer.WritePropertyName(id);
+                value.WriteTo(writer);
             }
+            writer.WriteEndObject();
             writer.WriteEndObject();
         }
         if (buffer.Length > SlotCodec.MaximumBytes)

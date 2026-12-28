@@ -23,7 +23,8 @@ internal sealed class LuaExtension(string code, AdmittedExtension entry) : IExte
     {
         vm.State.Encoding = Encoding.UTF8;
         var bindings = new LuaBindings(vm);
-        foreach (var name in new[] { nameof(Subscribe), nameof(ReadText), nameof(HttpGet), nameof(Cancelled) })
+        foreach (var name in new[] { nameof(Subscribe), nameof(ReadText), nameof(HttpGet), nameof(Cancelled),
+                     nameof(GetState), nameof(SetState) })
             bindings.Register(this, name, "host_" + name, guarded: true);
 
         // Only the bootstrap can access load/debug. No fallback to _G, no
@@ -42,7 +43,11 @@ internal sealed class LuaExtension(string code, AdmittedExtension entry) : IExte
                 assert=assert, error=error, ipairs=ipairs, next=next, pairs=pairs, select=select,
                 tonumber=tonumber, tostring=tostring, type=type, math=math, string=string,
                 table=table, utf8=utf8, kne_on=host_Subscribe, kne_read_text=host_ReadText,
-                kne_http_get=host_HttpGet
+                kne_http_get=host_HttpGet, kne_get_state=host_GetState,
+                kne_set_state=function(json)
+                    assert(type(json) == "string", "kne_set_state ожидает строку JSON")
+                    host_SetState(json)
+                end
             }
             -- Bind only once, after the module has defined its functions.
             -- Modules with no contributions for this role may be init-only.
@@ -95,6 +100,14 @@ internal sealed class LuaExtension(string code, AdmittedExtension entry) : IExte
     }
 
     public bool Cancelled() => cancellation.IsCancellationRequested;
+    public string GetState() => Current.State.GetRawText();
+    public void SetState(string json)
+    {
+        if (Encoding.UTF8.GetByteCount(json) > ExtensionSnapshot.MaximumBytes)
+            throw new InvalidDataException("Состояние расширения превышает 256 КиБ.");
+        using var document = JsonDocument.Parse(json);
+        Current.State = document.RootElement;
+    }
     public void Subscribe(string contributionId, string name) => Current.Subscribe(contributionId, name);
     public string ReadText(string relativePath) => Current.ReadText(relativePath);
     public string HttpGet(string url) => Current.HttpGet(url);

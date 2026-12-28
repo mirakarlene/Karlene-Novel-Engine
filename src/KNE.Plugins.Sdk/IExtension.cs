@@ -24,6 +24,11 @@ public interface IExtensionContext
 {
     ExtensionRole Role { get; }
     string ExtensionId { get; }
+    /// <summary>
+    /// JSON owned by this extension ID, initially JSON null. A successful turn
+    /// commits the assigned snapshot. The host saves it without a plugin callback.
+    /// </summary>
+    JsonElement State { get; set; }
     /// <summary>During initialization, subscribe one declared contribution to a named host event.</summary>
     void Subscribe(string contributionId, string eventName);
     string ReadText(string relativePath);

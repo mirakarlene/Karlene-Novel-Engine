@@ -18,13 +18,18 @@ internal sealed class ExtensionSession : IAsyncDisposable
     private ExtensionCatalog Catalog => sourceCatalog ?? throw new ObjectDisposedException(nameof(ExtensionSession));
     private readonly Dictionary<string, ExtensionInstance> active = new(StringComparer.Ordinal);
     private readonly Dictionary<(ExtensionKind Kind, string Id), string> routes = [];
+    private readonly Dictionary<string, JsonElement> snapshots;
     private readonly SemaphoreSlim lane = new(1, 1);
     private readonly CancellationTokenSource lifetime = new();
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int closing;
 
-    internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy)
+    internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy,
+        GameCheckpoint? checkpoint)
     {
+        // Restore the complete map before startup. Filtering by today's catalog
+        // would erase data for disabled, missing and not-yet-loaded modules.
+        snapshots = ExtensionSnapshot.Read(checkpoint?.State ?? default);
         sourceCatalog = catalog;
         // Index only the contributions admitted for this role, including
         // deferred ones. No reflection or full catalog scan on block execution.
@@ -33,6 +38,30 @@ internal sealed class ExtensionSession : IAsyncDisposable
                 routes.Add((registration.Kind, registration.Id), item.Manifest.Id);
         this.root = root;
         assets = new PluginAssets(root, policy);
+    }
+
+    internal Task<GameCheckpoint> CaptureCheckpointAsync(GameCheckpoint checkpoint, CancellationToken token = default)
+    {
+        var state = checkpoint.State.Clone();
+        return RunAsync(ct =>
+        {
+            // Serialize on the callback lane so a save cannot observe a
+            // partially updated turn. Do not initialize modules to save them.
+            ct.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(checkpoint with { State = ExtensionSnapshot.Merge(state, snapshots) });
+        }, token);
+    }
+
+    private ExtensionTurn BeginTurn(AdmittedExtension entry, CancellationToken token,
+        List<ExtensionSubscription>? subscriptions = null) =>
+        new(Catalog, entry, root, assets, token, subscriptions, snapshots.GetValueOrDefault(entry.Manifest.Id));
+
+    private void Commit(ExtensionTurn turn, CancellationToken token)
+    {
+        Catalog.Demand(turn.ExtensionId);
+        token.ThrowIfCancellationRequested();
+        if (Volatile.Read(ref closing) != 0) throw new OperationCanceledException(token);
+        if (turn.PendingState is { } value) snapshots[turn.ExtensionId] = value;
     }
 
     private static (int Priority, string Code) Prepare(AdmittedExtension item)
@@ -67,10 +96,9 @@ internal sealed class ExtensionSession : IAsyncDisposable
         {
             candidate = new(entry, code, token);
             var subscriptions = new List<ExtensionSubscription>();
-            using var turn = new ExtensionTurn(Catalog, entry, root, assets, token, subscriptions);
+            using var turn = BeginTurn(entry, token, subscriptions);
             candidate.Initialize(turn, subscriptions, token);
-            Catalog.Demand(id);
-            token.ThrowIfCancellationRequested();
+            Commit(turn, token);
             active.Add(id, candidate);
             return candidate;
         }
@@ -115,12 +143,10 @@ internal sealed class ExtensionSession : IAsyncDisposable
         CancellationToken token = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(outputCount);
-        var result = await InvokeAsync(ExtensionKind.Block, id, "execute", parameters, token).ConfigureAwait(false);
-        // Graph ports are one-based. Only a terminal block has output 0.
-        if (result.ValueKind != JsonValueKind.Number || !result.TryGetInt32(out int output) ||
-            (outputCount == 0 ? output != 0 : output < 1 || output > outputCount))
-            throw new InvalidDataException($"Блок {id} вернул недопустимый номер выхода.");
-        return output;
+        var request = new ExtensionEvent(id, "execute", parameters);
+        var result = await RunAsync(ct => InvokeCore(Require(routes[(ExtensionKind.Block, id)], ct),
+            request, ct, outputCount), token).ConfigureAwait(false);
+        return result.GetInt32();
     }
 
     internal Task<ImmutableArray<JsonElement>> PublishAsync(string name, JsonElement payload, CancellationToken token = default)
@@ -138,7 +164,8 @@ internal sealed class ExtensionSession : IAsyncDisposable
         }, token);
     }
 
-    private async ValueTask<JsonElement> InvokeCore(ExtensionInstance module, ExtensionEvent message, CancellationToken token)
+    private async ValueTask<JsonElement> InvokeCore(ExtensionInstance module, ExtensionEvent message,
+        CancellationToken token, int? outputCount = null)
     {
         var entry = module.Entry;
         // Check the final route for both direct calls and event subscribers.
@@ -146,19 +173,25 @@ internal sealed class ExtensionSession : IAsyncDisposable
             entry.Contributions.Any(c => c.Kind == ExtensionKind.Block && c.Id == message.ContributionId))
             throw new InvalidOperationException("Блок исполняется только в Lua-worker.");
         Catalog.Demand(entry.Manifest.Id);
-        using var turn = new ExtensionTurn(Catalog, entry, root, assets, token, null);
+        using var turn = BeginTurn(entry, token);
+        JsonElement result;
         try
         {
-            var result = await module.InvokeAsync(new(message.ContributionId, message.Action, message.Payload)
+            result = await module.InvokeAsync(new(message.ContributionId, message.Action, message.Payload)
                 { Context = turn }, token).ConfigureAwait(false);
-            Catalog.Demand(entry.Manifest.Id);
-            return result;
         }
         catch (Exception error)
         {
             token.ThrowIfCancellationRequested();
             throw Failure(entry, error);
         }
+        // Validate the selected port before committing any changes made by
+        // this block. Only a terminal block can successfully return zero.
+        if (outputCount is int count && (result.ValueKind != JsonValueKind.Number ||
+            !result.TryGetInt32(out int output) || (count == 0 ? output != 0 : output < 1 || output > count)))
+            throw new InvalidDataException($"Блок {message.ContributionId} вернул недопустимый номер выхода.");
+        Commit(turn, token);
+        return result;
     }
 
     private async Task<T> RunAsync<T>(Func<CancellationToken, ValueTask<T>> action, CancellationToken token)
@@ -198,6 +231,7 @@ internal sealed class ExtensionSession : IAsyncDisposable
                 foreach (var module in active.Values.Reverse()) module.Dispose();
                 active.Clear();
                 routes.Clear();
+                snapshots.Clear();
                 // A stale caller can retain the session handle. Drop source
                 // snapshots and the grant provider as soon as the lane drains.
                 sourceCatalog = null;
