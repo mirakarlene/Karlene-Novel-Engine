@@ -51,7 +51,24 @@ public partial class MainWindow
             foreach (var (path, status) in host.ApplicationLoads) lastApplicationPluginLoads[path] = status;
         }
     }
-    private PluginEditorContext PluginEditor() => new(currentProject!.Path, () => ActiveEditor.GetPluginGraph(), graph => ActiveEditor.ReplacePluginGraph(graph));
+    private long pluginGeneration;
+
+    private PluginEditorContext PluginEditor()
+    {
+        // A plugin can retain this context past a reload, even at the same
+        // project path. Never let a retired generator edit the next session,
+        // or keep the window alive through the context's delegates.
+        var owner = new WeakReference<MainWindow>(this);
+        long generation = pluginGeneration;
+        ScriptEditor Resolve()
+        {
+            if (!owner.TryGetTarget(out var window) || window.closed || generation != window.pluginGeneration)
+                throw new ObjectDisposedException(nameof(PluginEditorContext));
+            window.Dispatcher.VerifyAccess();
+            return window.ActiveEditor;
+        }
+        return new(currentProject!.Path, () => Resolve().GetPluginGraph(), graph => Resolve().ReplacePluginGraph(graph));
+    }
     private Button AddPluginButton(string title, Action execute, double horizontalPadding = 14)
     {
         var button = EditorPluginBindings.CreateButton(title, horizontalPadding);
@@ -62,6 +79,8 @@ public partial class MainWindow
     private void UnloadEditorPlugins()
     {
         Dispatcher.VerifyAccess();
+        // Invalidate contexts before detaching views can re-enter the dispatcher.
+        pluginGeneration++;
         editorBindings?.Dispose(); editorBindings = null;
         PluginToolbar.Children.Clear();
         if (ReferenceEquals(PluginCatalog.Current, editorPlugins?.Api)) PluginCatalog.Current = null;

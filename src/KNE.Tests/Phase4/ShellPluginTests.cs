@@ -79,7 +79,7 @@ public sealed class ShellPluginTests
     // Optional .NET 11 diagnostic only. Inspect the existing keys after GC.
     // Calling FromSystemType would itself register a type and invalidate the probe.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static string CountWpfKeys(List<WeakReference> types)
+    internal static string CountWpfKeys(List<WeakReference> types)
     {
         var field = typeof(System.Windows.DependencyObjectType).GetField("DTypeFromCLRType",
             BindingFlags.Static | BindingFlags.NonPublic);
