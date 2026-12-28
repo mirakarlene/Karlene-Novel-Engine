@@ -71,6 +71,21 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
     internal FormColors Colors => sheet.Colors;
     internal bool Typing(string? key) => key != null && typing.Contains(key);
     internal double Measure(string text,int size = 14) => metrics.Measure(text,size).Width;
+    // Preserve the full accessible name while shortening a visual file path.
+    internal string Fit(string text,double width,int size=14)
+    {
+        if (Measure(text,size)<=width) return text;
+        int low=0, high=text.Length;
+        while (low+1<high)
+        {
+            int mid=(low+high)/2;
+            if (Measure(text[..mid]+"…",size)<=width) low=mid;
+            else high=mid;
+        }
+        if (low>0 && char.IsHighSurrogate(text[low-1])) low--;
+        return text[..low]+"…";
+    }
+
     internal double Height(string text,double width,int size = 14) =>
         Math.Ceiling(metrics.Shape(text,size,Math.Max(1,width))?.Metrics.Height ?? size+6);
 
@@ -159,7 +174,7 @@ internal sealed class FormSurface(IUiTextMetrics metrics)
         else if (value is ChoiceValue choice)
         {
             choices[key] = choice;
-            Button(key,box,choice.Text,enabled,name:value.Name+" · "+choice.Text,
+            Button(key,box,Fit(choice.Text,box.Width-32),enabled,name:value.Name+" · "+choice.Text,
                 command:() => Open(choice));
             Icon(key+"/arrow",new(box.X+box.Width-22,box.Y+9,16,16),"arrow",Colors.Muted);
         }

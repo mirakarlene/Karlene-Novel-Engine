@@ -10,6 +10,10 @@ public partial class MainWindow
     internal UserSettings ShellProfile => settings;
     internal string DefaultBackup => EditorPreferences.DefaultBackupPath(settings.ProjectsStoragePath,settingsStore.SettingsPath);
 
+    internal Task<string?> ShellSnapshotProjectAsync() => ChooseSnapshotProjectAsync();
+    internal async Task<string> SnapshotTitleAsync(string path) =>
+        currentProject?.Path == path ? currentProject.Title : (await ProjectLoader.LoadProjectAsync(path,lifetime.Token)).Title;
+
     internal bool ChangedPlugins(UserSettings draft) =>
         !draft.ApplicationPlugins.SequenceEqual(settings.ApplicationPlugins,StringComparer.OrdinalIgnoreCase) ||
         !new HashSet<string>(settings.DisabledApplicationPlugins,StringComparer.OrdinalIgnoreCase).SetEquals(draft.DisabledApplicationPlugins) ||
@@ -38,7 +42,6 @@ public partial class MainWindow
             case "clearRecent":
                 return await LibraryView.ClearRecentAsync() ? "Раздел «Недавнее» очищен." :
                     "Раздел «Недавнее» очищен в этом сеансе. Изменения не удалось записать.";
-            case "versionsOpen": await OpenVersionHistoryAsync(); break;
             case "notify":
                 return await notificationDelivery.ShowAsync(new("test","Тестовое уведомление KNE"),
                     candidate.Editor with { Toasts = true },lifetime.Token);

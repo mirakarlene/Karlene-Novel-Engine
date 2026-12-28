@@ -115,8 +115,8 @@ internal sealed partial class SettingsSheet
                 s.Box("dot/"+i,new(8,y+9,8,8),row.Color);
                 s.Label("name/"+i,new(22,y+3,w-207,22),row.Name);
                 s.Label("status/"+i,new(w-183,y+4,140,21),row.Status,11,Colors.Muted);
-                s.Label("path/"+i,new(22,y+27,w-68,20),row.Path,11,Colors.Muted);
-                s.Label("info/"+i,new(22,y+49,w-68,20),row.Summary,11,Colors.Muted);
+                s.Label("path/"+i,new(22,y+27,w-68,20),s.Fit(row.Path,w-68,11),11,Colors.Muted);
+                s.Label("info/"+i,new(22,y+49,w-68,20),s.Fit(row.Summary,w-68,11),11,Colors.Muted);
             }
         },new(firstPlugin,pluginPage,data.Rows.Length),"Плагины");
         s.Box("detailsBox",new(right,top,span+36,height),Colors.Surface,Colors.Border);

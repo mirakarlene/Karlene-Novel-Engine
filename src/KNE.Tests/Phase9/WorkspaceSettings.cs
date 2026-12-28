@@ -57,6 +57,7 @@ internal sealed partial class WorkspaceHost
                 return;
             }
             if (action == "keysOpen") await ShortcutsAsync(draft);
+            else if (action == "versionsOpen") await HistoryAsync(draft.Sheet);
             else if (action == "createPlugin")
             {
                 if (draft.Sheet.Plugins!.Rows.Length >= ApplicationPluginFiles.MaximumCount)
@@ -128,9 +129,11 @@ internal sealed partial class WorkspaceHost
 
     private async Task RunModalAsync(BrowserHost child,FormSheet parent,string opener,Func<Task<bool>> complete)
     {
+        var previous = Modal;
         try
         {
             Modal = child;
+            child.Enabled = ()=>ReferenceEquals(Modal,child);
             child.Draw();
             if (interactive) child.Visible(true);
             while (!disposed && !child.Closed && !workspace.ShellClosed)
@@ -144,7 +147,9 @@ internal sealed partial class WorkspaceHost
         }
         finally
         {
-            Modal = null;
+            // The confirmation belongs to history, not to the underlying
+            // settings form. Restore the immediate owner after each close.
+            Modal = previous;
             parent.NextFocus = opener;
         }
     }
