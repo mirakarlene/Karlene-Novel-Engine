@@ -18,8 +18,12 @@ try {
         $old[$key]=[Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key,$settings[$key])
     }
-    dotnet test "$PSScriptRoot/../../KNE.Tests" -c Release --no-build --results-directory $dir --logger 'trx;LogFileName=extensions.trx' --filter 'FullyQualifiedName~PreviewEmbeddingTests.ExtensionRoute|FullyQualifiedName~Phase9.ExtensionLifetimeTests|FullyQualifiedName~Phase4.ShellPluginTests.E_SourceAndBinary'
+    dotnet test "$PSScriptRoot/../../KNE.Tests" -c Release --no-build --results-directory $dir --logger 'trx;LogFileName=extensions.trx' --filter 'FullyQualifiedName~PreviewEmbeddingTests.ExtensionRoute|FullyQualifiedName~Compatibility.PluginTests.XamlLookupDoesNotRootRetiredPlugin|FullyQualifiedName~Phase9.ExtensionLifetimeTests|FullyQualifiedName~Phase4.ShellPluginTests.E_SourceAndBinary'
     if ($LASTEXITCODE) { throw 'Extension route failed' }
+    # Require all three XAML lifetime cases and both window sizes even on a standalone run.
+    $trx=[xml](Get-Content (Join-Path $dir 'extensions.trx') -Raw)
+    $counts=$trx.TestRun.ResultSummary.Counters
+    if ([int]$counts.total -ne 10 -or [int]$counts.passed -ne 10) { throw 'Expected 10 extension tests' }
     # A missing experimental build can leave dotnet test with no matching
     # tests and a zero exit code. Check every API, size and capture by name.
     foreach ($name in 'stock.tsv','derived.tsv','plugin-roots.tsv') {

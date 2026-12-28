@@ -118,7 +118,7 @@ if (!$RunRoutes) { return }
 
 # The video thread and the workspace lease are exclusive. Never start the
 # next route until its predecessor has produced both screenshots and a TRX.
-$runs=[ordered]@{Settings=2;Parameters=2;Creation=2;Transfer=2;Service=2;Workspace=2;Operations=2;Extensions=7}
+$runs=[ordered]@{Settings=2;Parameters=2;Creation=2;Transfer=2;Service=2;Workspace=2;Operations=2;Extensions=10}
 foreach ($case in $runs.Keys) {
     $folder=Join-Path $dir $case
     # Keep the evidence of completed form routes even if an adjacent

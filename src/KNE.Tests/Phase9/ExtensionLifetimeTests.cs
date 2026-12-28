@@ -169,6 +169,9 @@ public sealed class ExtensionLifetimeTests
                 OpenView(window,derived,owners,views,contexts,types);
                 await Invoke(window,"OpenProjectAsync",clean.ProjectPath,false);
                 Assert.Empty(window.Session.Tabs);
+                // A later template can enumerate all previous assemblies again
+                // before the next checkpoint, even across project generations.
+                Compatibility.PluginTests.ResolveFrameworkType();
                 if (cycle is not (1 or 5 or 10)) continue;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 for (int i=0;i<10;i++)

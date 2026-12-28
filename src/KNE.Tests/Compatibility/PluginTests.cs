@@ -323,6 +323,95 @@ public sealed class PluginTests
         return assembly;
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void XamlLookupDoesNotRootRetiredPlugin(bool failConstruction, bool promote)
+    {
+        using var copy = new CompatibilityProject("E");
+        var references = ResolveDuringLoad(copy.Root, failConstruction, promote);
+        // A short collection can run before WPF resumes rendering. It does
+        // not collect a long-lived plugin promoted during the editing session.
+        if (promote)
+        {
+            GC.Collect(0);
+            GC.WaitForPendingFinalizers();
+        }
+        ResolveFrameworkType();
+        for (int attempt = 0; attempt < 10 && references.Any(r => r.IsAlive); attempt++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        Assert.All(references, reference => Assert.False(reference.IsAlive, reference.Target?.ToString()));
+    }
+
+    internal static void ResolveFrameworkType()
+    {
+        // WPF can finish resolving a template after the old editor bindings
+        // have been detached, before the next collection.
+        var schema = new System.Xaml.XamlSchemaContext();
+        var name = new System.Xaml.Schema.XamlTypeName("clr-namespace:System;assembly=System.Private.CoreLib", "String");
+        Assert.Equal(typeof(string), schema.GetXamlType(name)?.UnderlyingType);
+    }
+
+    // Force the same public CLR namespace lookup as a late WPF template.
+    // The target is a framework type, never a type defined by the plugin.
+    // Both the loaded assembly and its context must be collectible.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference[] ResolveDuringLoad(string root, bool failConstruction, bool promote)
+    {
+        const string source = """
+            using System;
+            using System.Xaml;
+            using System.Xaml.Schema;
+            using KNE;
+            public sealed class LookupPlugin : IKnePlugin
+            {
+                public LookupPlugin()
+                {
+                    var schema = new XamlSchemaContext();
+                    var name = new XamlTypeName("clr-namespace:System;assembly=System.Private.CoreLib", "String");
+                    if (schema.GetXamlType(name)?.UnderlyingType != typeof(string)) throw new Exception("lookup");
+                    // failure
+                }
+                public void Execute(IPluginContext context) => context.Set("executed", true);
+            }
+            """;
+        using var api = new PluginApi(root, isEditor: true);
+        using var compiler = new CSharpPluginCompiler();
+        var context = new ContractContext(api, root);
+        WeakReference[]? references = null;
+        int thread = Environment.CurrentManagedThreadId;
+        void Observe(object? sender, AssemblyLoadEventArgs args)
+        {
+            if (Environment.CurrentManagedThreadId != thread) return;
+            var assembly = args.LoadedAssembly;
+            if (assembly.IsCollectible && assembly.GetName().Name!.StartsWith("KnePlugin_", StringComparison.Ordinal))
+                references = [new(assembly), new(AssemblyLoadContext.GetLoadContext(assembly))];
+        }
+
+        AppDomain.CurrentDomain.AssemblyLoad += Observe;
+        try
+        {
+            if (failConstruction)
+            {
+                var error = Assert.Throws<PluginSourceException>(() => compiler.Execute("lookup.cs",
+                    source.Replace("// failure", "throw new Exception(\"constructor failed\");"), context));
+                Assert.Contains("constructor failed", error.Message);
+            }
+            else
+            {
+                compiler.Execute("lookup.cs", source, context);
+                Assert.Equal(true, context.Get("executed"));
+                if (promote) GC.Collect();
+            }
+            return Assert.IsType<WeakReference[]>(references);
+        }
+        finally { AppDomain.CurrentDomain.AssemblyLoad -= Observe; }
+    }
+
     [Fact]
     public void E_OldBinaryLoadsAgainstCurrentHostAndUnloads()
     {
