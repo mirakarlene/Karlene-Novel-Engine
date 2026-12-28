@@ -129,6 +129,8 @@ internal sealed partial class GameHost
     {
         try
         {
+            if (message == 0x3D && Embedded && consoleBridge != null && consoleBridge.Handle((int)message,w,l,out var consoleResult))
+                return consoleResult;
             if (message == 0x3D && bridge != null && bridge.Handle((int)message, w, l, out var result)) return result;
             if (message == 3 && ready && bridge != null && Window.Presented is { } frame)
             {

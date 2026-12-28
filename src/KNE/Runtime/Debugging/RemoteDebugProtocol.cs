@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace KNE;
 
-internal sealed record DebugCommand(int Version, string Command, DebugBreakpoint[]? Breakpoints = null);
+internal sealed record DebugCommand(int Version, string Command, DebugBreakpoint[]? Breakpoints = null, bool AutoRun = false);
 
 /// <summary>Editor endpoint. The random pipe accepts only the current Windows user; protocol v1 is newline-delimited JSON.</summary>
 internal sealed class RemoteDebugConnection : IAsyncDisposable
@@ -25,8 +25,10 @@ internal sealed class RemoteDebugConnection : IAsyncDisposable
     private int disposed;
     internal event Action<DebugSnapshot>? Changed;
     internal bool Connected { get; private set; }
-    internal RemoteDebugConnection()
+    private readonly bool runOnConnect;
+    internal RemoteDebugConnection(bool runOnConnect = false)
     {
+        this.runOnConnect = runOnConnect;
         pipe = new(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         readerTask = ReadAsync();
     }
@@ -39,7 +41,7 @@ internal sealed class RemoteDebugConnection : IAsyncDisposable
                 await pipe.WaitForConnectionAsync(lifetime.Token).ConfigureAwait(false);
                 writer = new(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true); var lines = new BoundedLineReader(reader);
-                Connected = true; await SendAsync("breakpoints").ConfigureAwait(false);
+                Connected = true; await SendAsync("breakpoints", runOnConnect).ConfigureAwait(false);
                 while (await lines.ReadLineAsync(lifetime.Token).ConfigureAwait(false) is { } line)
                 {
                     var value = JsonSerializer.Deserialize<DebugSnapshot>(line) ?? throw new InvalidDataException("Пустой снимок отладки.");
@@ -63,11 +65,11 @@ internal sealed class RemoteDebugConnection : IAsyncDisposable
         foreach (var value in values) value.Validate();
         breakpoints = values.ToArray(); if (Connected) await SendAsync("breakpoints").ConfigureAwait(false);
     }
-    internal async Task SendAsync(string command)
+    internal async Task SendAsync(string command, bool autoRun = false)
     {
         if (command is not ("pause" or "continue" or "step" or "detach" or "breakpoints")) throw new InvalidDataException("Неизвестная команда отладки.");
         await writing.WaitAsync(lifetime.Token).ConfigureAwait(false);
-        try { if (writer != null) await writer.WriteLineAsync(JsonSerializer.Serialize(new DebugCommand(1, command, command == "breakpoints" ? breakpoints : null)).AsMemory(), lifetime.Token).ConfigureAwait(false); }
+        try { if (writer != null) await writer.WriteLineAsync(JsonSerializer.Serialize(new DebugCommand(1, command, command == "breakpoints" ? breakpoints : null, autoRun)).AsMemory(), lifetime.Token).ConfigureAwait(false); }
         finally { writing.Release(); }
     }
     public async ValueTask DisposeAsync()
@@ -115,7 +117,14 @@ internal sealed class WorkerDebugConnection : IAsyncDisposable
     {
         var command = JsonSerializer.Deserialize<DebugCommand>(line) ?? throw new InvalidDataException("Пустая команда отладки.");
         if (command.Version != 1) throw new InvalidDataException("Неподдерживаемая версия протокола отладки.");
-        if (command.Command == "breakpoints") Debugger.Configure(command.Breakpoints ?? []); else Debugger.Control(command.Command);
+        if (command.Command == "breakpoints")
+        {
+            Debugger.Configure(command.Breakpoints ?? []);
+            // The local player console attaches before the first turn but
+            // only stops on request. The editor keeps its stop-on-entry mode.
+            if (command.AutoRun) Debugger.Control("continue");
+        }
+        else Debugger.Control(command.Command);
     }
     internal void Publish(DebugSnapshot snapshot)
     {

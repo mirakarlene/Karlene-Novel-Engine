@@ -12,6 +12,9 @@ namespace KNE.Player.Native;
 
 internal sealed partial class GameProject
 {
+    internal bool ScriptConsole { get; private set; }
+    internal string ConsoleMode { get; private set; } = "embedded";
+    internal string ConsoleHotkey { get; private set; } = "F3";
     internal string RevisionId { get; }
     internal HashSet<string> Media { get; } = new(StringComparer.Ordinal);
     internal ImmutableDictionary<string,string> Shaders { get; private set; } = ImmutableDictionary<string,string>.Empty;
@@ -73,6 +76,10 @@ internal sealed partial class GameProject
         if (files.TryGetValue("engine/performance.json", out var performance))
         {
             var options = JsonSerializer.Deserialize<JsonElement>(performance);
+            if (options.TryGetProperty("console_mode", out var mode)) ConsoleMode = mode.GetString() ?? "";
+            if (options.TryGetProperty("console_hotkey", out var key)) ConsoleHotkey = key.GetString() ?? "";
+            if (ConsoleMode is not ("window" or "embedded" or "terminal") || ConsoleHotkey.Length is 0 or > 60 ||
+                ConsoleHotkey.Any(char.IsControl)) throw Unsupported();
             if (options.TryGetProperty("saves_path", out var path) && path.GetString() != "saves" ||
                 options.TryGetProperty("persistent_location", out var location) && location.GetString() != "local")
                 throw Unsupported();

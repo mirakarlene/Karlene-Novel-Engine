@@ -165,8 +165,7 @@ internal sealed partial class GameHost
     {
         string name = page ?? "main_menu";
         IEnumerable<PageItem> controls = scriptError != null
-            ? GamePages.Error("Ошибка сценария", scriptError, false).Select(item =>
-                item.Action is "console" or "report" ? item with { Enabled = false } : item)
+            ? GamePages.Error("Ошибка сценария", scriptError, false)
             : name == "delete"
             ? GamePages.Confirmation("Сохранения", $"Удалить слот «{selected}»?", "Да", "Нет")
             : project.Layouts.Screens.First(s => s.Id == name || s.Kind == name).Elements.Select(Bind);
@@ -214,6 +213,8 @@ internal sealed partial class GameHost
         switch (action)
         {
             case "exit": lifetime.Cancel(); break;
+            case "console" when scriptError != null: OpenConsole(); break;
+            case "report" when scriptError != null: Report(); break;
             case "restart" when scriptError != null: Queue("restart"); break;
             case "start": Send(new SessionCommand.Start()); break;
             case "resume": case "back" when page == "history": OpenPage(null); break;

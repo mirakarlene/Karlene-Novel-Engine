@@ -11,6 +11,7 @@
     <Compile Include="../KNE/Runtime/State/SystemFiles.cs" Link="SystemFiles.cs" />
     <Compile Include="../KNE/Runtime/Debugging/*.cs" Link="Debugging/%(Filename)%(Extension)" />
     <Compile Include="../KNE/Runtime/LuaInlineText.cs" Link="LuaInlineText.cs" />
+    <Compile Include="../KNE/Player/GameTerminal.cs" Link="GameTerminal.cs" />
     <Compile Include="../KNE/Player/GamePreferences.cs" Link="GamePreferences.cs" />
     <Compile Include="../KNE/Projects/ScreenLayouts.Shared.cs" Link="ScreenLayouts.Shared.cs" />
     <Compile Include="../KNE/Runtime/State/GameSystemConsent.cs" Link="GameSystemConsent.cs" />

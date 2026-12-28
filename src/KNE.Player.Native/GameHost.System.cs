@@ -102,6 +102,11 @@ internal sealed partial class GameHost
                 });
             case "device_info": return SystemReply.From(OperatingSystem.IsWindows() ? "Windows" : System.Runtime.InteropServices.RuntimeInformation.OSDescription);
             case "launch_count": return SystemReply.From(persistent.LaunchCount);
+            case "enable_console":
+            case "disable_console":
+                consoleEnabled = call.Operation == "enable_console";
+                if (consoleEnabled.Value) OpenConsole(); else CloseConsole();
+                return SystemReply.From(true);
             case "minimize_game":
                 if (verification == null) ShowWindow(hwnd, 6);
                 return SystemReply.From(true);

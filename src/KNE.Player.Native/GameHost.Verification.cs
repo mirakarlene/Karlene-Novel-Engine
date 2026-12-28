@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
+using KNE.Graphics.Abstractions;
 using KNE.Graphics.Sdl;
 
 namespace KNE.Player.Native;
@@ -23,11 +24,74 @@ internal sealed partial class GameHost
         ControlRoute.RestoreFocus();
     }
 
+    private int consoleStops;
+    private async Task PauseThenStart()
+    {
+        try
+        {
+            await localDebug!.SendAsync("pause");
+            // Wait for input through the ordinary SDL loop after the resize.
+            await Task.Delay(100,lifetime.Token);
+            ControlRoute.Enter();
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) { failure = ex; lifetime.Cancel(); }
+    }
+
+    private void VerifyConsoleSize()
+    {
+        var frame = console!.Root.LastPresented!.Value;
+        foreach (var node in frame.Nodes.Where(n => n.Key is "close" or "stop" or "command" or "vars" or "log"))
+            if (node.Visible.Width < node.Local.Width - 1 || node.Visible.Height < node.Local.Height - 1)
+                throw new InvalidDataException("Clipped console " + node.Key);
+        var area = (detached ?? Window).Metrics();
+        Console.WriteLine($"console-size {area.Width} {area.Height}");
+    }
+
     private const int SceneTurns = 41;
 
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
     {
-        if (verification == "--verify-services")
+        if (verification == "--verify-console")
+        {
+            if (version == 1)
+            {
+                Input(new(WindowAction.Key) { ScanCode = (int)SDL.SDL_Scancode.SDL_SCANCODE_F3 });
+                if (terminal != null) return;
+                if (console?.Editing != true || localDebug?.Connected != true) throw new InvalidDataException("Console disabled");
+                VerifyConsoleSize();
+                if (detached != null) detached.Resize(Projection.Physical(460,detached.View.DpiX), Projection.Physical(240,detached.View.DpiY));
+                else
+                {
+                    if (console.Height != 260) throw new InvalidDataException("Initial height");
+                    var v = Window.Metrics();
+                    void Drag(WindowAction action, int y) => ConsoleInput(new(action,Y:(y+v.Top)*v.DpiY));
+                    Drag(WindowAction.Press,257);
+                    Drag(WindowAction.Move,297);
+                    Drag(WindowAction.Release,297);
+                    if (console.Height != 300) throw new InvalidDataException("Console resize");
+                    Window.Resize(minimum.Width, minimum.Height);
+                }
+                RedrawConsole();
+                VerifyConsoleSize();
+                ConsoleInput(new(WindowAction.Text, Text:"state.test = 1"));
+                ConsoleInput(new(WindowAction.Key,WindowKey.Enter));
+                if (!lines.Last().StartsWith("Неизвестная")) throw new InvalidDataException("Lua command accepted");
+                ConsoleInput(new(WindowAction.Text, Text:"vars"));
+                ConsoleInput(new(WindowAction.Key,WindowKey.Enter));
+                if (!lines.Last().Contains('{')) throw new InvalidDataException("Variables");
+                ConsoleInput(new(WindowAction.Key,WindowKey.Escape));
+                if (ConsoleOpen) throw new InvalidDataException("Console close");
+                _ = PauseThenStart();
+            }
+            else if (version == 2 && consoleStops == 2 && ConsoleOpen)
+            {
+                CloseConsole();
+                ControlRoute.Close();
+            }
+            else throw new InvalidDataException($"Console {version} {consoleStops} {scriptError}");
+        }
+        else if (verification == "--verify-services")
         {
             if (page == "error") throw new InvalidDataException(scriptError);
             switch (version)
@@ -77,6 +141,9 @@ internal sealed partial class GameHost
             if (version == 1) ControlRoute.Enter();
             else if (page == "error" && menu.FocusedAction == "restart")
             {
+                Navigate("report");
+                if (!Directory.EnumerateFiles(profile,"error-*.md").Any(f => File.ReadAllText(f).Contains(scriptError!)))
+                    throw new InvalidDataException("Нет отчёта.");
                 Console.WriteLine("scenario-error");
                 ControlRoute.Enter();
             }

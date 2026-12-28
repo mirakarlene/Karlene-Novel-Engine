@@ -47,6 +47,8 @@ internal sealed class WindowPump : IDisposable
         _ => (UiKey?)null
     };
 
+    internal bool PointerMotion { set => events.EditorInput = value; }
+
     private ulong inputSince;
 
     internal void BeginInputScope() => inputSince = WindowEvents.NowNs;

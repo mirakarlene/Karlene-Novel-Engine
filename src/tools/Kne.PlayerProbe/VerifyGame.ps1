@@ -70,6 +70,12 @@ end
     Copy-Item -LiteralPath $media -Destination $corrupt -Recurse
     [IO.File]::WriteAllText("$corrupt/game/probe.avi","invalid",$utf)
     [IO.File]::WriteAllText("$corrupt/game/scenes/main.krl", "function main()`n    show_video('game/probe.avi')`nend",$utf)
+    foreach ($kind in 'embedded','window','terminal') {
+        $case=Join-Path $dir "console-$kind"
+        Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $case -Recurse
+        [IO.File]::WriteAllText("$case/engine/game.json",'{"main_menu":true,"debug_enabled":true,"auto_save":false}',$utf)
+        [IO.File]::WriteAllText("$case/engine/performance.json",(@{console_mode=$kind;console_hotkey='F3'} | ConvertTo-Json),$utf)
+    }
     $services=Join-Path $dir 'Службы'
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $services -Recurse
     [IO.File]::WriteAllText("$services/engine/game.json",'{"main_menu":true,"auto_save":true,"rollback_depth":4}')
@@ -242,6 +248,15 @@ foreach ($mode in 'false','true') {
         if ($result.Text -notmatch 'transition-skip' -or [regex]::Matches($result.Text,'transition-complete').Count -ne 9 -or
             $result.Text -notmatch 'closed 41') { throw 'Failed KRL scene' }
         "Passed restart and KRL scene $mode $api"
+        foreach ($kind in 'embedded','window','terminal') {
+            $result=Invoke-Player "$api-console-$kind" @("$dir/console-$kind",$api,'--verify-console')
+            if ([regex]::Matches($result.Text,'console-pause ').Count -ne 2 -or
+                ($kind -eq 'terminal' -and $result.Text -notmatch 'terminal-reply') -or
+                ($kind -ne 'terminal' -and [regex]::Matches($result.Text,'console-size ').Count -ne 2)) {
+                throw "Console $kind"
+            }
+        }
+        "Passed debug consoles $mode $api"
         foreach ($negative in $invalidData,$corrupt) {
             $result=Invoke-Player "$api-negative" @($negative,$api,'--verify-error')
             if ($result.Text -notmatch 'scenario-error' -or $result.Text -match 'focused-no') { throw "Invalid service accepted $negative" }

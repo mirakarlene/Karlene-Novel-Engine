@@ -24,7 +24,7 @@ internal sealed class WorkerSession : IRuntimeSession
     internal Func<SystemCall, CancellationToken, Task<SystemReply>> SystemRequest { get; init; } =
         (_, _) => Task.FromResult(SystemReply.Failure("System services unavailable"));
 
-    internal WorkerSession(GameProject project)
+    internal WorkerSession(GameProject project, string? consolePipe = null)
     {
         revision = project.RevisionId;
         var info = new ProcessStartInfo(Environment.ProcessPath!)
@@ -36,6 +36,7 @@ internal sealed class WorkerSession : IRuntimeSession
         };
         if (Path.GetFileNameWithoutExtension(info.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             info.ArgumentList.Add(typeof(WorkerSession).Assembly.Location);
+        if (consolePipe != null) info.Environment[RemoteDebugConnection.EnvironmentName] = consolePipe;
         info.ArgumentList.Add("--worker");
         info.ArgumentList.Add(project.Root);
         child = Process.Start(info) ?? throw new IOException("Lua-worker was not started.");

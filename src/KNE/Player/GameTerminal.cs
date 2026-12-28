@@ -17,7 +17,7 @@ namespace KNE;
 /// <summary>Hosts the same game debug commands in a dedicated Windows console process.</summary>
 internal sealed class GameTerminal : IDisposable
 {
-    private const string ReadyMessage = "KNE game console ready";
+    internal const string ReadyMessage = "KNE game console ready";
     private readonly NamedPipeServerStream pipe;
     private readonly Process process;
     private readonly CancellationTokenSource lifetime = new();
@@ -28,15 +28,15 @@ internal sealed class GameTerminal : IDisposable
     });
     internal Task Completion { get; }
 
-    internal GameTerminal(string shortcut, Func<string, Task> readCommand)
+    internal GameTerminal(string shortcut, Func<string, Task> readCommand, Func<string, ProcessStartInfo>? probe = null)
     {
         string name = "kne-game-console-" + Guid.NewGuid().ToString("N");
         pipe = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         try
         {
-            var options = EngineLaunch.CreateStartInfo("--game-console", name, shortcut);
-            options.CreateNoWindow = false;
-            options.WindowStyle = ProcessWindowStyle.Normal;
+            var options = probe?.Invoke(name) ?? EngineLaunch.CreateStartInfo("--game-console", name, shortcut);
+            options.CreateNoWindow = probe != null;
+            options.WindowStyle = probe == null ? ProcessWindowStyle.Normal : ProcessWindowStyle.Hidden;
             process = Process.Start(options) ?? throw new IOException("Не удалось открыть системную консоль.");
         }
         catch

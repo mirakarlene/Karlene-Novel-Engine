@@ -43,7 +43,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         using var session = lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var token = lifetime.Token;
         if (verification != null) lifetime.CancelAfter(TimeSpan.FromSeconds(verification == "--verify-endurance" ? 180 : 30));
-        using var display = new SceneDisplay();
+        using var display = graphics = new SceneDisplay();
+        // Leave an editor-owned pipe untouched. A local debugger starts in
+        // run mode, including on each reconnect after an in-place restart.
+        await using var local = localDebug = project.Full &&
+            string.IsNullOrEmpty(Environment.GetEnvironmentVariable(RemoteDebugConnection.EnvironmentName)) &&
+            (diagnostics || project.ScriptConsole) ? new RemoteDebugConnection(runOnConnect:true) : null;
+        if (local != null) local.Changed += DebugChanged;
         var size = project.Window;
         using var output = surface = new(stream, api, (mode, ct) =>
             display.Open(mode, size.Title, size.Width, size.Height, ct, hidden: true));
@@ -56,7 +62,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         long generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
         var area = new PresentationArea(project.Language, size.Width, size.Height);
         long version = 0;
-        WorkerSession StartWorker() => new(project) { SystemRequest = RequestAsync };
+        WorkerSession StartWorker() => new(project,local?.PipeName) { SystemRequest = RequestAsync };
         var worker = StartWorker();
         if (project.Full) dialogue.FooterInvoked += index => footer = index;
         using var events = pump = new WindowPump(Window, Input, error => { failure = error; lifetime.Cancel(); }, playerInput: true);
@@ -202,12 +208,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             ready = false;
             lifetime.Cancel();
             prompt?.TrySetCanceled();
+            CloseConsole();
             Detach();
             try { await worker.DisposeAsync(); }
             finally { CloseProfile(); }
         }
         if (failure != null) throw failure;
-        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-services" => 6, "--verify-endurance" => 402, "--verify-churn" => 82, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
+        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-console" => 2, "--verify-services" => 6, "--verify-endurance" => 402, "--verify-churn" => 82, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
         if (verification != null && (!closeReceived || version != expected))
             throw new InvalidOperationException("Unexpected termination of the control route");
         Console.WriteLine($"closed {version}");
@@ -215,7 +222,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
 
     private void Paint()
     {
-        if (!ready || lifetime.IsCancellationRequested) return;
+        if ((!ready && !Embedded) || lifetime.IsCancellationRequested || stream.Current == null) return;
         surface.Elapsed = elapsed.Elapsed;
         var scene = resources;
         if (prompt != null)
@@ -239,9 +246,18 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             surface.Resize(++resize, default, theme, scene);
             return;
         }
-        if (HasPage) elapsed.Stop();
+        if (Embedded)
+            scene = scene with { Modal = scene.Modal.AddRange(console!.Build(metrics,true,Status,string.Join("\n",lines),Variables)) };
+        if (HasPage || Embedded) elapsed.Stop();
         else elapsed.Start();
         if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
+        if (Embedded)
+        {
+            PublishConsole(Window,metrics);
+            pump.Arm(null);
+            return;
+        }
+        if (detached != null) RedrawConsole();
         if (HasPage && !surface.InTransition) menu.Accept(Window.Presented!, scene.Modal);
         PublishDocument();
         if (awaitTransition && !surface.InTransition && surface.CanInteract)
@@ -314,6 +330,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             blurred = true;
             pressed = advance = false;
             pressedButton = null;
+            if (Embedded) console!.Input(input,Window.Metrics(),true,null);
             if (typing && surface.Dialogue is { } currentInput) dialogue.ComposeInput(currentInput, null);
             if (typing) Window.TextInput(typing = false);
             document?.Input.Activate(false);
@@ -329,6 +346,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             automationFocus?.TrySetResult();
             automationFocus = null;
         }
+        if (prompt == null && ((consoleEnabled ?? diagnostics) || ConsoleOpen) &&
+            GameConsoleShortcut.Matches(input,project.ConsoleHotkey))
+        {
+            if (ConsoleOpen) CloseConsole(); else OpenConsole();
+            return;
+        }
+        if (Embedded) { ConsoleInput(input); return; }
         if (!ready || lifetime.IsCancellationRequested || Expire()) return;
         if (input.Action == WindowAction.Focus) { Paint(); return; }
         if (input.Action == WindowAction.Key && (input.ScanCode == (int)SDL_Scancode.SDL_SCANCODE_F11 ||
