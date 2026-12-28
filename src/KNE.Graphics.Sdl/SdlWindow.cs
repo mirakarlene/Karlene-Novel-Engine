@@ -184,6 +184,7 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         SdlVideo.Require(SDL_SetWindowPosition(Handle, x, y), "position");
         Resize(w, h);
     }
+    internal void Hide() => SdlVideo.Require(SDL_HideWindow(Handle), "hide");
     internal void Reveal()
     {
         SdlVideo.Require(SDL_ShowWindow(Handle), "show");

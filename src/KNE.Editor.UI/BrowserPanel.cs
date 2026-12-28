@@ -136,13 +136,20 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         Icons.Clear();
         tracks.Clear();
         var (w,h) = View.LogicalSize;
-        parts.Add(Node("search",new(0,0,220,36),role:"edit",fill:Background,stroke:0xff686079,
+        if (shell is { Home:true })
+        {
+            Welcome(w,h);
+            return;
+        }
+        double top = shell == null ? 0 : 52;
+        if (shell != null) ProjectChrome(w,h);
+        parts.Add(Node("search",new(0,top,220,36),role:"edit",fill:Background,stroke:0xff686079,
             name:"Поиск файлов",padding:8));
         if (search.Value.Length == 0 && !Typing)
-            parts.Add(Node("hint",new(9,8,194,22),"Поиск...",color:Muted));
-        if (Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
-        var area = new UiRect(228,46,w-228,h-80);
-        Tree(h-80,reveal);
+            parts.Add(Node("hint",new(9,top+8,194,22),"Поиск...",color:Muted));
+        if (shell == null && Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
+        var area = new UiRect(228,top+46,w-228,h-80-top-(shell == null ? 0 : 92));
+        Tree(area.Height,reveal,area.Y);
         if (Scenes != null) Navigation(area);
         else Browser(area,reveal);
         if (tooltip is {} tip)
@@ -169,7 +176,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     }
 
     private double horizontal;
-    private void Tree(double height,bool reveal)
+    private void Tree(double height,bool reveal,double top)
     {
         const int pitch = 26;
         var tree = Model.Tree;
@@ -195,11 +202,11 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
                 Layout();
             },name:(open ? "Свернуть " : "Развернуть ")+item.Name,skip:true,padding:3));
         }
-        AddList("tree","Файлы проекта",new(0,46,220,height),rows,firstTree,treePage,tree.Length);
+        AddList("tree","Файлы проекта",new(0,top,220,height),rows,firstTree,treePage,tree.Length);
         if (LongNames)
         {
-            Button("prev",new(0,46+height-22,36,22),"←",() => ShiftTree(-40));
-            Button("next",new(184,46+height-22,36,22),"→",() => ShiftTree(40));
+            Button("prev",new(0,top+height-22,36,22),"←",() => ShiftTree(-40));
+            Button("next",new(184,top+height-22,36,22),"→",() => ShiftTree(40));
         }
     }
 

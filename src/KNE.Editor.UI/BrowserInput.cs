@@ -43,6 +43,7 @@ internal sealed partial class BrowserPanel
         HideTip();
         if (menu != null) return;
         var (px,py) = View.Projection.ToLocal(x,y);
+        if (shell is { Home:true }) { PageRecent(-steps); return; }
         if (Scenes != null && Map.Contains(px,py))
         {
             if (control) Scale(Zoom+steps*.1,px,py);
@@ -134,7 +135,9 @@ internal sealed partial class BrowserPanel
     {
         HideTip();
         var active = Focused;
-        if (menu != null)
+        if (shell is { Home:true } && key is UiKey.PageUp or UiKey.PageDown)
+            PageRecent(key == UiKey.PageUp ? -recentPage : recentPage);
+        else if (menu != null)
         {
             if (key == UiKey.Escape) Dismiss();
             else if (key is UiKey.Tab or UiKey.Down or UiKey.Up)

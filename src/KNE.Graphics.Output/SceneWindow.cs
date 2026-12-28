@@ -30,6 +30,7 @@ public class SceneWindow : IFrameOutput
     public nint NativeHandle => window.Hwnd;
     public WindowEvents Observe(Action wake) => new(window, wake);
     public void Show() => window.Reveal();
+    public void Hide() => window.Hide();
     public void Fullscreen(bool enabled) => window.Fullscreen(enabled);
     public void TextInput(bool enabled) => window.TextInput(enabled);
     public OutputMode Api { get; }

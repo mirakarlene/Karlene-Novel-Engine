@@ -20,6 +20,7 @@ public readonly record struct WindowInput(WindowAction Action, WindowKey Key = d
     public bool Control { get; init; }
     public bool Alt { get; init; }
     public bool DoubleClick { get; init; }
+    public int ScanCode { get; init; }
     public char Shortcut { get; init; }
 }
 
@@ -129,6 +130,7 @@ public sealed unsafe class WindowEvents : IDisposable
                 var key=code==SDL_Scancode.SDL_SCANCODE_PAGEDOWN ? WindowKey.PageDown : Key(code);
                 return new WindowInput(WindowAction.Key,key,(e.key.mod & SDL_Keymod.SDL_KMOD_SHIFT)!=0,e.key.repeat)
                 {
+                    ScanCode=(int)code,
                     Control=control,
                     Alt=(e.key.mod & SDL_Keymod.SDL_KMOD_ALT)!=0,
                     Shortcut=control && code is >=SDL_Scancode.SDL_SCANCODE_A and <=SDL_Scancode.SDL_SCANCODE_Z

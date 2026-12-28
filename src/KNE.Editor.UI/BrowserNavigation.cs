@@ -36,8 +36,8 @@ internal sealed partial class BrowserPanel
     private void Navigation(UiRect r)
     {
         var index = Scenes!;
-        Button("tab",new(228,0,158,36),"Навигатор сцен",() => Focus("map"),true);
-        Button("close",new(386,0,36,36),"×",CloseTab,name:"Закрыть навигатор сцен");
+        Button("tab",new(228,r.Y-46,158,36),"Навигатор сцен",() => Focus("map"),true);
+        Button("close",new(386,r.Y-46,36,36),"×",CloseTab,name:"Закрыть навигатор сцен");
         string title = "Только просмотр · двойной клик открывает сцену · серый: не используется · красный: ошибка";
         if (index.Dynamic > 0) title += "\nВычисляемых переходов без статической цели: "+index.Dynamic;
         if (index.Nodes.Length == 0) title += "\nВ проекте пока нет сценариев .krl или .knegraph.";
