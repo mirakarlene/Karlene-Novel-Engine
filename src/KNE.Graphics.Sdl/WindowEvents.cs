@@ -128,7 +128,7 @@ public sealed unsafe class WindowEvents : IDisposable
             {
                 var code=e.key.scancode;
                 bool control=(e.key.mod & SDL_Keymod.SDL_KMOD_CTRL)!=0;
-                var key=code==SDL_Scancode.SDL_SCANCODE_PAGEDOWN ? WindowKey.PageDown : Key(code);
+                var key=Key(code);
                 return new WindowInput(WindowAction.Key,key,(e.key.mod & SDL_Keymod.SDL_KMOD_SHIFT)!=0,e.key.repeat)
                 {
                     ScanCode=(int)code,
@@ -189,6 +189,7 @@ public sealed unsafe class WindowEvents : IDisposable
         SDL_Scancode.SDL_SCANCODE_HOME => WindowKey.Home,
         SDL_Scancode.SDL_SCANCODE_END => WindowKey.End,
         SDL_Scancode.SDL_SCANCODE_PAGEUP => WindowKey.PageUp,
+        SDL_Scancode.SDL_SCANCODE_PAGEDOWN => WindowKey.PageDown,
         _ => WindowKey.Other
     };
 

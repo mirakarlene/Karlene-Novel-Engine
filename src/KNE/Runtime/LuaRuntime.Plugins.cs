@@ -20,11 +20,24 @@ public sealed partial class LuaRuntime
     internal Func<ProjectInfo, LuaRuntime, Action<string, string>, PluginHost> CreatePlugins { get; init; } =
         CreateWorkerPlugins;
     private PluginHost? pluginHost;
+    private ExtensionSession? gameExtensions;
+    private string? requestedScreen;
     private StartupTrace? initScriptTrace;
 
     private void InitializePlugins()
     {
         pluginHost = CreatePlugins(project, this, LoadLuaPluginManifest);
+#if KNE_LIDARA_HOST
+        if (GameExtensionProfile.Matches(project, executionToken))
+        {
+            GameExtensionProfile.Demand(project,pluginsEnabled,executionToken);
+            // The Lua bridge is synchronous on the worker's serialized lane.
+            // A v2 session owns separate VMs. Do not bind v1 include_cs here.
+            gameExtensions = GameExtensionProfile.OpenAsync(pluginHost,project,executionToken).GetAwaiter().GetResult();
+            Register(nameof(ShowExtensionForLua),"kne_show_extension");
+            return;
+        }
+#endif
         lua!["kne_plugins_enabled"] = pluginsEnabled;
         lua!.BindPlugins(new(ReadPluginForLua, ExecuteCSharpPlugin, MarkPluginFailure), project.Engine.Security.Restricted);
         lua!.InstallPlugins();
@@ -35,6 +48,8 @@ public sealed partial class LuaRuntime
 
     private void DisposePlugins()
     {
+        gameExtensions = null;
+        requestedScreen = null;
         var previous = pluginHost;
         pluginHost = null;
         previous?.Dispose();

@@ -19,7 +19,8 @@ internal sealed partial class LidaraHost
     private PageItem[] items = [];
     private SceneResources resources = SceneResources.Empty;
     private PresentationArea Area => new(language, launch.Project.Engine.Window.Width, launch.Project.Engine.Window.Height);
-    private bool Full => admission.Version == "A-full";
+    private GameScreenSession? screens;
+    private bool Full => admission.Version is "A-full" or GameExtensionProfile.Version;
     private TimeSpan? expires;
     private bool autoAdvance;
     private int? footer;
@@ -73,12 +74,13 @@ internal sealed partial class LidaraHost
         if (page != null || resources.Modal.Length != 0 || resources.Project != launch.Project.Path ||
             resources.Revision != imageVersion)
             resources = SceneResources.Empty with { Project = launch.Project.Path, Revision = imageVersion,
-                HideDialogue = page != null && page != "permission" };
+                Screens = screens?.Screens ?? SceneResources.Empty.Screens,
+                HideDialogue = page is not (null or "permission" or "extension") };
         // Both the GPU image key and the scene resource table must name
         // the same revision. The slot list is the sole texture owner here.
         if (page == "saves") resources = resources with { Images = thumbnails };
         if (page != null)
-            resources = resources with { Modal = menu.Build(page, items, theme, focused) };
+            resources = resources with { Modal = page=="extension" ? menu.BuildExtension(screens!.View!,theme) : menu.Build(page, items, theme, focused) };
         if (force) surface.Invalidate();
         bool painted;
         int first = surface.Attempts.Count;
@@ -144,7 +146,7 @@ internal sealed partial class LidaraHost
         if (painted)
         {
             if (page != null) menu.Accept(Window.Presented!, resources.Modal);
-            bool text = page == "saves" || page == null && stream.Current.ShowInput;
+            bool text = page is "saves" or "extension" || page == null && stream.Current.ShowInput;
             if (typing != text) Window.TextInput(typing = text);
             if (visible) PublishAutomation();
         }
@@ -193,7 +195,7 @@ internal sealed partial class LidaraHost
         }
         if (!visible || page == "loading" || busy && prompt == null || !surface.CanInteract ||
             Window.Presented is not { } frame || Expire()) return;
-        var key = WindowPump.Key(input.Key);
+        var key = page == "extension" ? WindowPump.ExtensionKey(input.Key) : WindowPump.Key(input.Key);
         bool shift = input.Shift || input.Key == WindowKey.Up;
         bool keyboard = input.Action == WindowAction.Key && !input.Repeat;
         if (page != null)
@@ -302,7 +304,10 @@ internal sealed partial class LidaraHost
         }
         GameCheckpoint? before = null;
         if (Full && command is not SessionCommand.Start && stream.Current!.Snapshot.Story.Kind is "dialogue" or "choice")
+        {
             before = await owner!.Session.CaptureCheckpointAsync(token);
+            if (screens!=null) before=await screens.CaptureAsync(before,token);
+        }
         var update = await stream.ExecuteAsync(generation, ++version, Area, runtime!, command, token);
         token.ThrowIfCancellationRequested();
         if (update is not { } confirmed) return;
@@ -322,6 +327,11 @@ internal sealed partial class LidaraHost
             return;
         }
         if (before != null) rollback.Push(before);
+        if (confirmed.State.Snapshot.PluginScreens is [var screen] && screens!=null)
+        {
+            await screens.ShowAsync(screen, token);
+            token.ThrowIfCancellationRequested();
+        }
         PresentStory(confirmed.State);
     }
 
@@ -344,6 +354,7 @@ internal sealed partial class LidaraHost
         dialogue.Dispose();
         menu = new(display.Metrics, theme.Font, language, () => Window.Presented);
         dialogue = surface.CreateDialogue();
+        if (Full) dialogue.FooterInvoked += index => footer = index;
         slots = [];
         selected = null;
         footer = null;
@@ -355,9 +366,18 @@ internal sealed partial class LidaraHost
         Trace("restarted");
     }
 
+    private async Task StopScreensAsync()
+    {
+        if (screens is not {} current) return;
+        screens=null;
+        try { current.Close(menu); }
+        finally { await current.DisposeAsync(); }
+    }
+
     private async Task RetireAsync()
     {
         StopAudio();
+        await StopScreensAsync();
         if (owner != null) await owner.DisposeAsync();
         owner = null;
         runtime = null;
@@ -379,7 +399,10 @@ internal sealed partial class LidaraHost
         expires = seconds.HasValue ? playback.Elapsed + TimeSpan.FromSeconds(seconds.Value) : null;
         SyncAudio(state.Snapshot.Visuals);
         RefreshFooter();
-        Paint(force: true, metrics: true);
+        // Suspend the clock before arming the timer for the first time.
+        // No story input may slip through beneath an opening modal.
+        if (screens?.View!=null) OpenPage("extension","");
+        else Paint(force: true, metrics: true);
         Trace(story.Kind);
     }
 }

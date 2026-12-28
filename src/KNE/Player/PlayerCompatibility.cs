@@ -31,7 +31,7 @@ internal sealed record ReviewedGame(string Version, GameFeature Features)
 
     // An audit applies to this exact inventory, including all init scripts.
     // Unknown Lua cannot be certified by looking for a few command names.
-    internal static ReviewedGame? Identify(ProjectInfo project, CancellationToken token)
+    internal static string? Inventory(ProjectInfo project, CancellationToken token)
     {
         var (files, _, warnings) = ProjectLoader.EnumerateFiles(project.Path, token, project.Engine.Performance);
         if (warnings.Count != 0 || files.Count > 32) return null;
@@ -52,11 +52,23 @@ internal sealed record ReviewedGame(string Version, GameFeature Features)
             entries.Add($"{name} {Convert.ToHexString(SHA256.HashData(input))}\n");
         }
         entries.Sort(StringComparer.Ordinal);
-        string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(entries))));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(entries))));
+    }
+
+    internal static ReviewedGame? Identify(ProjectInfo project, CancellationToken token)
+    {
+        string? digest = Inventory(project, token);
         const GameFeature menu = GameFeature.Menu | GameFeature.Dialogue;
         const GameFeature graphics = menu | GameFeature.Images | GameFeature.Shader | GameFeature.Transition;
         return digest switch
         {
+#if KNE_LIDARA_HOST || KNE_LIDARA_EXPORT
+#if KNE_LIDARA_EXPORT
+            "51B0CC5445D059F32378441CBC2949F53852432D62A7F963B173908D8C82E122" or
+#endif
+            "EB04127FB63C546D39B4D85CA20CDCCAED1BFB4663EC9D2CBF264D093B3D356F" =>
+                new("E-v2", menu | GameFeature.PluginUi | GameFeature.Restart | GameFeature.Choice | GameFeature.Timer),
+#endif
 #if KNE_PLAYER && KNE_LIDARA_EXPORT
             // The exporter adds a sanitized engine/performance.json. Pin the
             // entire resulting inventory for each route, including that file.
@@ -109,6 +121,13 @@ internal sealed record PlayerCompatibility(ReviewedGame? Game, ImmutableArray<Pl
         var policy = new PluginPreflight(PluginRole.Player, enabled && security.AllowPlugins, security.Restricted,
             PluginSandbox.IsRestricted(project.PluginSandboxMode),
             ApplicationPluginFiles.Normalize(project.DisabledApplicationPlugins).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase));
+#if KNE_LIDARA_HOST
+        if (game?.Version == GameExtensionProfile.Version)
+        {
+            GameExtensionProfile.Demand(project, enabled, token);
+            return new(game, []);
+        }
+#endif
         if (!policy.Enabled) return new(game, []);
         var descriptors = ImmutableArray.CreateBuilder<PluginDescriptor>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

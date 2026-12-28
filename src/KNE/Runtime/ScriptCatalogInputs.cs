@@ -22,6 +22,13 @@ internal sealed class ScriptCatalogInputs
         // ResolveEntry checks the disk and legacy aliases. Resolve once so every
         // declaration in this scan uses the same initializer as the path list.
         InitPath = project.InitScriptPath;
+#if KNE_LIDARA_HOST || KNE_LIDARA_EXPORT
+        // Keep v2 sources out of the story VM, including during export
+        // preflight. The v1 manifest reader intentionally rejects apiVersion 2.
+        if (GameExtensionProfile.Matches(project, default))
+            extensionSources = GameExtensionProfile.Sources(project);
+        else
+#endif
         extensionSources = pluginsEnabled ? PluginHost.ManifestSourcePaths(project.Path) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var applicationSources = ApplicationPluginFiles.Normalize(project.ApplicationPlugins).ToHashSet(StringComparer.OrdinalIgnoreCase);
         extensionSources.UnionWith(applicationSources);

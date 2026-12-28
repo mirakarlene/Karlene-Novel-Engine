@@ -34,6 +34,7 @@ internal sealed partial class LidaraHost
         pressedButton = null;
         items = name switch
         {
+            "extension" => [],
             "loading" => GamePages.Loading("Загрузка проекта"),
             "permission" => GamePages.Confirmation(Local("Разрешение игрока"),
                 Local("Эта сцена будет запрашивать доступ к внешним функциям. Разрешить?\n\nБраузер, буфер обмена и снимок окна игры."),
@@ -115,6 +116,25 @@ internal sealed partial class LidaraHost
 
     private void PageAction(string? action)
     {
+        if (page=="extension")
+        {
+            if (action=="back")
+            {
+                screens!.Close(menu);
+                Resume();
+            }
+            else if (action!=null)
+                RunExclusive(async token =>
+                {
+                    await screens!.InvokeAsync(action,token);
+                    token.ThrowIfCancellationRequested();
+                    pageRevision++;
+                    Paint(force:true,metrics:true);
+                    Trace("extension-invoke");
+                });
+            else Paint(force:true);
+            return;
+        }
         if (prompt != null && action is "yes" or "no")
         {
             prompt.TrySetResult(action == "yes");

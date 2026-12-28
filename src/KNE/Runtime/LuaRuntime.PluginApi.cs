@@ -13,7 +13,16 @@ namespace KNE;
 public sealed partial class LuaRuntime
 {
     public bool IsReplaying => replaying;
-    public IReadOnlyList<string> PluginScreens => pluginHost?.Api.ActiveScreens ?? [];
+    public IReadOnlyList<string> PluginScreens => gameExtensions != null
+        ? requestedScreen is { } id ? [id] : [] : pluginHost?.Api.ActiveScreens ?? [];
+
+    /// <summary>Request a modal for the next yielded story frame. The player resolves its registration.</summary>
+    public void ShowExtensionForLua(string id)
+    {
+        if (gameExtensions == null || string.IsNullOrWhiteSpace(id) || requestedScreen != null)
+            throw new InvalidOperationException("Недоступный или повторный экран расширения.");
+        requestedScreen = id;
+    }
     public Task NotifyPluginInputAsync(PluginInput input, CancellationToken cancellationToken = default) => RunAsync(() =>
     {
         if (!initialized || !pluginsEnabled) return;
@@ -32,11 +41,18 @@ public sealed partial class LuaRuntime
     }
     private void InitializePluginApi(StartupPhases phases)
     {
-        if (pluginsEnabled) new LuaPluginModule(pluginHost!.Api, lua!, project.Engine.Security.Restricted).Install();
+        if (pluginsEnabled && gameExtensions == null) new LuaPluginModule(pluginHost!.Api, lua!, project.Engine.Security.Restricted).Install();
         Register(nameof(PluginBlockForLua), "kne_plugin_block_bridge");
         Register(nameof(PluginDialogueForLua), "kne_plugin_dialogue");
         Register(nameof(PluginNodeForLua), "kne_plugin_node_bridge");
         lua!.InstallPluginApi();
+        if (gameExtensions != null)
+        {
+            ApplyExecutionPolicy();
+            InstallHook();
+            Register(nameof(PluginSceneForLua), "kne_plugin_scene");
+            return;
+        }
         pluginHost!.Api.BindingsChanged = () =>
         {
             lua["kne_sdk_node_hooks"] = pluginHost.Api.HasNodeHooks;
@@ -59,6 +75,13 @@ public sealed partial class LuaRuntime
         try
         {
             if (!pluginsEnabled) throw new InvalidOperationException("Плагины отключены: " + id);
+            if (gameExtensions != null)
+            {
+                // E-v2 contains exactly one audited block with one output.
+                int port = gameExtensions.ExecuteBlockAsync(id, JsonElement.Parse(json), 1, executionToken)
+                    .GetAwaiter().GetResult();
+                return [port.ToString(System.Globalization.CultureInfo.InvariantCulture), ""];
+            }
             using var context = new PluginContext(this);
             int output = pluginHost!.Api.Execute(id, context, json);
             var definition = pluginHost.Api.Blocks.Single(b => b.Id == id);
@@ -106,7 +129,13 @@ public sealed partial class LuaRuntime
     {
         if (!pluginsEnabled || pluginHost == null || replaying && name is "on_save" or "on_load") return;
         using var context = new PluginContext(this);
-        try { pluginHost.Api.Publish(name, JsonSerializer.SerializeToElement(data), context); }
+        try
+        {
+            var payload = JsonSerializer.SerializeToElement(data);
+            if (gameExtensions != null)
+                gameExtensions.PublishAsync(name,payload,executionToken).GetAwaiter().GetResult();
+            else pluginHost.Api.Publish(name,payload,context);
+        }
         catch (Exception error) { CapturePluginError(error); throw; }
     }
     private void CapturePluginError(Exception error)

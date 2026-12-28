@@ -14,6 +14,10 @@ internal sealed class PlayerRoles(Func<PlayerLaunch, CancellationToken, ValueTas
     {
         try
         {
+#if KNE_LIDARA_HOST
+            if (GameExtensionProfile.Matches(project, default))
+                GameExtensionProfile.Demand(project, EngineLaunch.PluginsEnabled, default);
+#endif
             var host = await factory.CreateHostAsync(new(project, Saves: StandalonePlayer.Saves(project), DeferBackground: false));
             await CloseAndReleaseAsync(host);
 

@@ -29,6 +29,13 @@ internal sealed class WindowPump : IDisposable
     private bool blurred;
     private bool draining, deferred;
 
+    internal static UiKey? ExtensionKey(WindowKey key) => key switch
+    {
+        WindowKey.PageUp => UiKey.PageUp,
+        WindowKey.PageDown => UiKey.PageDown,
+        _ => Key(key)
+    };
+
     internal static UiKey? Key(WindowKey key) => key switch
     {
         WindowKey.Enter => UiKey.Enter, WindowKey.Space => UiKey.Space,

@@ -308,6 +308,9 @@ public sealed partial class LuaRuntime : IGameSession
 
     private void ResumeStory(object? answer, double seconds = 0, bool tick = false, string? signal = null)
     {
+        // CPU ticks do not consume a modal. Only resuming the script can
+        // change its request. The client suspends ticks until dismissal.
+        requestedScreen = null;
         var frame = lua!.Resume(DecodeFrame, answer, seconds, tick, signal);
 
         StoryFrame DecodeFrame(LuaStoryEvent item, LuaTable? value)
@@ -367,7 +370,7 @@ public sealed partial class LuaRuntime : IGameSession
         if (saving) PublishPluginEvent("on_save");
         JsonElement state = JsonSerializer.SerializeToElement(ReadState(table, 0));
         var journal = DialogueJournal;
-        return new(1, StandalonePlayer.SaveIdentity(project.Path), program!.Fingerprint, seed, history.Snapshot(), Story, state)
+        var point = new GameCheckpoint(1, StandalonePlayer.SaveIdentity(project.Path), program!.Fingerprint, seed, history.Snapshot(), Story, state)
         {
             Lists = CaptureLists(),
             SystemResults = history.SystemResults(),
@@ -376,6 +379,8 @@ public sealed partial class LuaRuntime : IGameSession
             DialoguePosition = journal.Position,
             DialogueJournal = journal
         };
+        return gameExtensions == null ? point :
+            gameExtensions.CaptureCheckpointAsync(point,executionToken).GetAwaiter().GetResult();
     }
 
     public Task RestoreAsync(GameCheckpoint checkpoint, CancellationToken cancellationToken = default) => RunAsync(() =>
@@ -399,7 +404,17 @@ public sealed partial class LuaRuntime : IGameSession
         int? replayedPlayerSpeed = history.Replay(checkpoint.History, checkpoint.SystemResults,
             FrameSignature(checkpoint.Frame), initialDialogueSpeed, () =>
         {
-            lua!.DoString("for k in pairs(state) do state[k] = nil end; local restored = " + StateLiteral(checkpoint.State) + "; for k,v in pairs(restored) do state[k] = v end", "KNE restore state");
+            var restored = checkpoint.State;
+            if (gameExtensions != null)
+            {
+                // The worker retains disabled IDs. Keep this reserved section
+                // out of Lua state so Lua table conversion cannot alter JSON.
+                gameExtensions.RestoreSnapshotsAsync(checkpoint,true,executionToken).GetAwaiter().GetResult();
+                restored = JsonSerializer.SerializeToElement(restored.EnumerateObject()
+                    .Where(p => p.Name != ExtensionSnapshot.Key).ToDictionary(p => p.Name, p => p.Value));
+                requestedScreen = null;
+            }
+            lua!.DoString("for k in pairs(state) do state[k] = nil end; local restored = " + StateLiteral(restored) + "; for k,v in pairs(restored) do state[k] = v end", "KNE restore state");
             if (checkpoint.Lists is { } lists) lua.DoString("kne_list_restore(" + StateLiteral(lists) + ")", "KNE restore lists");
             if (checkpoint.DialogueJournal is { } journal)
                 lock (stateLock)
@@ -415,7 +430,7 @@ public sealed partial class LuaRuntime : IGameSession
             };
         }, executionToken);
         if (playerDialogueSpeed is int preferred && preferred != replayedPlayerSpeed) ApplyPlayerDialogueSpeed(preferred);
-        if (pluginHost != null) { using var context = new PluginContext(this); pluginHost.Api.RestoreScreens(context); }
+        if (pluginHost != null && gameExtensions == null) { using var context = new PluginContext(this); pluginHost.Api.RestoreScreens(context); }
         PublishPluginEvent("on_load");
         DrainNamedSaves(write: false);
     }, cancellationToken, "Загрузка сохранения");

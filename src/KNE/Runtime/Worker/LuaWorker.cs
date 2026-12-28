@@ -40,6 +40,10 @@ internal sealed class LuaWorker(ProjectInfo project, WorkerServer server, bool p
             project.ApplicationPlugins = ApplicationPluginFiles.Normalize(request.ApplicationPlugins);
             project.PluginSandboxMode = request.PluginSandboxMode == null ? null : PluginSandbox.Normalize(request.PluginSandboxMode);
             project.DisabledApplicationPlugins = ApplicationPluginFiles.Normalize(request.DisabledApplicationPlugins);
+#if KNE_LIDARA_HOST
+            if (GameExtensionProfile.Matches(project,default))
+                GameExtensionProfile.Demand(project,EngineLaunch.PluginsEnabled,default);
+#endif
         }
         activeStartup = request.TraceStartup ? new StartupTrace(server.RecordTiming) : null;
         runtime ??= new LuaRuntime(project, line => server.Send(new("log", Text: line)),

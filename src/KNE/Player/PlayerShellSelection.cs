@@ -37,6 +37,11 @@ internal readonly record struct ShellPlan(bool TryLidara, bool AllowWpf, string 
         var supported = GameFeature.Menu | GameFeature.Dialogue | GameFeature.Choice;
         // Only the audited route exercises this combination. A partial match on
         // commands alone never admits a different Lua program or a debug console.
+        if (compatibility.Game?.Version == "E-v2")
+        {
+            supported |= GameFeature.Timer | GameFeature.Restart | GameFeature.PluginUi;
+            automatic = false; // Never run a v2 manifest through the v1 WPF host.
+        }
         if (compatibility.Game?.Version == "A-restart") supported |= GameFeature.Restart;
         if (compatibility.Game?.Version == "A-full")
             supported |= GameFeature.Input | GameFeature.Timer | GameFeature.Graph |
@@ -80,6 +85,10 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
         }
         Func<PlayerApi, IPlayerSurfaceProbe>? factory = null;
 #if KNE_LIDARA_HOST
+        // WPF normally bypasses the portable inventory. Do not send an
+        // audited E-v2 project to a host that only understands v1.
+        if (request.Shell == PlayerShell.Wpf && GameExtensionProfile.Matches(project, token))
+            throw new PlayerShellException("Для E-v2 нужна оболочка Lidara.UI.");
         // The player has its own manifest. An editor playtest receives the
         // work area from KNE. Neither route touches SDL until preflight passes.
 #if KNE_PLAYER
@@ -118,7 +127,7 @@ internal sealed class PlayerShellSelection(Func<IPlayerHostFactory>? wpf,
                     token.ThrowIfCancellationRequested();
                     start = Stopwatch.GetTimestamp();
                     route = "Lidara/" + api;
-                    if (probe == null || playtest && compatibility.Game?.Version is not ("A-min" or "A-full" or "A-restart"))
+                    if (probe == null || playtest && compatibility.Game?.Version is not ("A-min" or "A-full" or "A-restart" or "E-v2"))
                     {
                         reason = "missing-implementation";
                         Report("unavailable");

@@ -45,7 +45,7 @@ internal sealed class LidaraSurface(PlayerLaunch launch, PlayerApi api, bool aut
     public ValueTask<IPlayerHost> CommitAsync(PlayerLaunch current, ReviewedGame admission, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (current != launch || candidate == null || admission.Version is not ("A-min" or "A-full" or "A-restart"))
+        if (current != launch || candidate == null || admission.Version is not ("A-min" or "A-full" or "A-restart" or "E-v2"))
             throw new InvalidOperationException("Unexpected Lidara.UI project");
         var owner = candidate;
         owner.Commit(admission);
@@ -207,9 +207,11 @@ internal sealed partial class LidaraHost : IPlayerHost
     private async Task PrepareWorkerAsync(bool first, CancellationToken token)
     {
         var project = launch.Project;
+        if (admission.Version==GameExtensionProfile.Version)
+            screens=await GameScreenSession.StartAsync(project,token);
         owner = sessions.Create(new(project, line => System.Diagnostics.Trace.WriteLine(line),
             SystemHost: Full ? SystemRequest : null, DialogueSpeed: Full ? preferences.TextSpeed : null,
-            Language: language, Log: first ? log : null, PluginsEnabled: false), token);
+            Language: language, Log: first ? log : null, PluginsEnabled: screens!=null), token);
         await owner.RunAsync(async ct =>
         {
             var opening = (ISessionOpening)owner.Session;
@@ -259,7 +261,11 @@ internal sealed partial class LidaraHost : IPlayerHost
             // scope. A late reply cannot reach a disposed window.
             try { await pending; }
             catch (Exception) when (lifetime.IsCancellationRequested) { /* ShowAsync reports its own failure. */ }
-            try { if (sessions != null) await sessions.DisposeAsync(); }
+            try
+            {
+                try { await StopScreensAsync(); }
+                finally { if (sessions != null) await sessions.DisposeAsync(); }
+            }
             finally
             {
                 previews.Dispose();

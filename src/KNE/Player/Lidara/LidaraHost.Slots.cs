@@ -90,7 +90,8 @@ internal sealed partial class LidaraHost
         if (!writable || inMenu || frame == null) return;
         RunExclusive(async ct =>
         {
-            var point = rollback.Attach(await owner!.Session.GetCheckpointAsync(ct));
+            var saved = await owner!.Session.GetCheckpointAsync(ct);
+            var point = rollback.Attach(screens==null ? saved : await screens.CaptureAsync(saved,ct));
             ct.ThrowIfCancellationRequested();
             await CreateStore().SaveWithPreviewAsync(slot, point, Window.DialogueThumbnail(frame), ct);
             ct.ThrowIfCancellationRequested();
@@ -120,6 +121,7 @@ internal sealed partial class LidaraHost
     private async Task RestoreAsync(GameCheckpoint point, bool rewind, CancellationToken token)
     {
         await owner!.Session.RestoreAsync(point, token);
+        if (screens!=null) await screens.RestoreAsync(point,token);
         token.ThrowIfCancellationRequested();
         // Revoke input, editor drafts and outstanding thumbnails, even if
         // restoring the same source frame in the same worker.

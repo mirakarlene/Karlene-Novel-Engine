@@ -258,6 +258,7 @@ public sealed partial class LidaraPage : IDisposable
 
     public bool Edit(DrawingFrame frame, string value)
     {
+        if (extension!=null) return Current(frame) && root.Input.Text(value);
         if (!Current(frame) || editor == null || !verbs.TryGetValue(Focus, out var action) ||
             action != "edit_slot" || editor.Value.Length + value.Length > 80) return false;
         return root.Input.Text(value);
@@ -280,10 +281,12 @@ public sealed partial class LidaraPage : IDisposable
         invoked = null;
         if (key == UiKey.Escape && !repeat)
         {
+            if (extension!=null) { accepted=null; return "back"; }
             string? dismiss = verbs.Values.FirstOrDefault(v => v is "no" or "back" or "resume");
             if (dismiss != null) accepted = null;
             return dismiss;
         }
+        if (NavigateExtension(key,shift)) return null;
         var focused = Frame.Nodes.FirstOrDefault(node => node.Id == Focus);
         if (key is UiKey.Left or UiKey.Right && focused.Key != null && sliders.TryGetValue(focused.Key,out var item))
         {
