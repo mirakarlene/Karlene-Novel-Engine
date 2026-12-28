@@ -55,9 +55,17 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
     public void Receive(UiFrame frame)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (frame.Viewport is not { IsEmpty: false } viewport) return;
+        if (frame.Viewport is not { IsEmpty: false }) return;
         var surface = acquire() ?? throw new InvalidOperationException("UI surface unavailable.");
-        var canvas = surface.Canvas;
+        Draw(surface.Canvas, frame);
+    }
+
+    /// <summary>Replay on a borrowed canvas inside the host's render pass. No surface or readback is needed.</summary>
+    public void Draw(SKCanvas canvas, UiFrame frame)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (frame.Viewport is not { IsEmpty: false } viewport) return;
         // A stale or partially clipped target would leave active hit regions
         // over pixels that cannot be drawn. Reject it before the first command.
         var bounds = canvas.DeviceClipBounds;

@@ -14,6 +14,9 @@ public readonly record struct WindowInput(WindowAction Action, WindowKey Key = d
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null)
 {
     public bool RightButton { get; init; }
+    // Missing button-up (e.g. another window took capture). Only editor
+    // motion reports button state. Synthetic input may leave it unknown.
+    public bool? LeftPressed { get; init; }
     public bool Control { get; init; }
     public char Shortcut { get; init; }
 }
@@ -114,6 +117,9 @@ public sealed unsafe class WindowEvents : IDisposable
     {
         if (EditorInput)
         {
+            if (e.Type==SDL_EVENT_MOUSE_MOTION)
+                return new WindowInput(WindowAction.Move,X:e.motion.x,Y:e.motion.y)
+                    { LeftPressed=((uint)e.motion.state & 1)!=0 };
             if (e.Type==SDL_EVENT_KEY_DOWN)
             {
                 var code=e.key.scancode;
