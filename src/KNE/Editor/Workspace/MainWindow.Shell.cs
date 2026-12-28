@@ -1,0 +1,69 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#if KNE_LIDARA_HOST
+using System.IO;
+using System.Windows;
+using System.Windows.Input;
+
+namespace KNE;
+
+public partial class MainWindow
+{
+    internal event Action? FilesRequested;
+    internal bool ShellClosed => closed;
+    internal bool ShellBusy => busy || checkingClose || SessionClock.IsOnBreak ||
+        OwnedWindows.Cast<Window>().Any(w => w.IsVisible);
+    // The toolbar also hosts the two built-in translation and navigation commands.
+    internal bool ShellNeedsPluginUi => editorPlugins?.Api.commands.Count > 0 ||
+        editorPlugins?.Api.tabs.Count > 0 || applicationPluginLoadError != null;
+    internal bool ShellHome => WelcomePanel.Visibility == Visibility.Visible;
+    internal bool ShellFiles => ProjectPanel.Visibility == Visibility.Visible && Session.ActiveTab == null;
+    internal ProjectSnapshots ShellHistory => HistoryStore;
+    internal string? ShellShortcut(Key key, ModifierKeys modifiers) => EditorHotkeys.Match(key,modifiers,settings.Hotkeys);
+
+    internal IEnumerable<(ScriptDocument Document,string Title)> ShellDocuments =>
+        OpenEditors.Where(e => e.Document != null).Select(e => (e.Document!,
+            Path.GetFileName(e.Document!.FilePath)+(e.HasUnsavedChanges ? " *" : "")));
+
+    // Always resolve the actual document again. A close/reopen at the same
+    // path invalidates the old tab, including queued automation requests.
+    internal async Task ShellDocumentAsync(ScriptDocument document,bool close)
+    {
+        if (ShellBusy || closed || Session.FindDocument(document.FilePath) is not {} model ||
+            model.Document != document || !tabViews.TryGetValue(model,out var tab) ||
+            tab.Tag is not ScriptEditor editor) return;
+        if (close)
+        {
+            // WPF can select a neighbour when an item disappears. Closing a
+            // background tab from the SDL file list must keep that list active.
+            bool files = ShellFiles;
+            await CloseEditorTabAsync(editor);
+            if (files && !closed && !ShellFiles) ShowFileBrowser();
+        }
+        else { DocumentTabs.SelectedItem = tab; ShowActiveEditor(); }
+    }
+
+    internal async Task ShellCommandAsync(string action,string? path=null)
+    {
+        if (ShellBusy || closed) return;
+        switch (action)
+        {
+            case "new": await CreateProjectAsync(); break;
+            case "file.open": await SelectProjectAsync(); break;
+            case "recent" when path != null: await OpenStoredProjectAsync(path); break;
+            case "forget" when path != null: await ForgetStoredProjectAsync(path); break;
+            case "home": await ReturnHomeAsync(); break;
+            case "general.help": await OpenWorkspaceHelpAsync(); break;
+            case "navigation.refresh" when currentProject != null:
+                await RunOperationAsync(() => OpenProjectAsync(currentProject.Path),"Обновление списка…"); break;
+            case "translations": ShowProjectTranslations(); break;
+            case "appearance": BtnAppearance_Click(this,new RoutedEventArgs()); break;
+            case "project": ProjectParameters_Click(this,new RoutedEventArgs()); break;
+            case "scene": SceneParameters_Click(this,new RoutedEventArgs()); break;
+            case "import": BtnImportFile_Click(this,new RoutedEventArgs()); break;
+            default: await ExecuteWorkspaceActionAsync(action); break;
+        }
+    }
+}
+#endif

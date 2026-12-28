@@ -12,8 +12,15 @@ internal sealed class EditorRole(EditorWindowFactory? factory = null) : IDisposa
     private bool disposed;
 
     internal async Task<bool> OpenAsync(Action<MainWindow> adopt, Action<string> duplicate)
+        => await OpenShellAsync(adopt,duplicate,editor => { editor.Show(); return Task.CompletedTask; });
+
+    // Reserve the profile before constructing a workspace. Both launch paths
+    // use exactly the same settings task, even when the profile is damaged.
+    internal async Task<bool> OpenShellAsync(Action<MainWindow> adopt, Action<string> duplicate,
+        Func<MainWindow,Task> present)
     {
-        var store = new UserSettingsStore();
+        var windows = factory ?? new EditorWindowFactory();
+        var store = windows.Settings;
         var preferences = store.LoadAsync();
         UserSettings? profile = null;
         try { profile = await preferences; }
@@ -21,16 +28,22 @@ internal sealed class EditorRole(EditorWindowFactory? factory = null) : IDisposa
         { /* The editor reports settings errors through its normal loading screen. */ }
         if (disposed) return false;
 
+        MainWindow? prepared = null;
         bool opened = TryOpen(store.SettingsPath, profile?.Editor.AllowMultipleInstances == true, () =>
         {
-            var editor = (factory ?? new EditorWindowFactory()).Create();
+            var editor = prepared = windows.Create();
             adopt(editor);
             editor.PrepareStartup(preferences);
             if (!EngineLaunch.PluginsEnabled) editor.Title += " · Без плагинов";
-            editor.Show();
         });
-        if (!opened) duplicate(profile?.Theme ?? "kne");
-        return opened;
+        if (!opened) { duplicate(profile?.Theme ?? "kne"); return false; }
+        try { await present(prepared!); return true; }
+        catch
+        {
+            prepared!.Close();
+            Dispose();
+            throw;
+        }
     }
 
     internal bool TryOpen(string path, bool allowMultiple, Action open)

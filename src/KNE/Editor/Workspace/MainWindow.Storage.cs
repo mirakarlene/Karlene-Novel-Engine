@@ -63,7 +63,11 @@ public partial class MainWindow
     private async void ForgetRecentProject_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is not System.Windows.Controls.Button { Tag: string path }) return;
+        if (sender is System.Windows.Controls.Button { Tag: string path }) await ForgetStoredProjectAsync(path);
+    }
+
+    private async Task ForgetStoredProjectAsync(string path)
+    {
         await RunOperationAsync(async () =>
         {
             settings.ForgetProject(path);

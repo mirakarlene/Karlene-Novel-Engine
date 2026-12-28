@@ -16,7 +16,7 @@ namespace KNE;
 
 public partial class MainWindow : Window
 {
-    private readonly UserSettingsStore settingsStore = new();
+    private readonly UserSettingsStore settingsStore;
     private readonly CancellationTokenSource lifetime = new();
     private UserSettings settings = new();
     private Task<UserSettings>? openingSettings;
@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         EditorWindowFactory? factory = null)
     {
         windows = factory ?? new();
+        settingsStore = windows.Settings;
         composition = windows.CreateWorkspace();
         try { InitializeComponent(); }
         catch { composition.Dispose(); throw; }
@@ -100,7 +101,31 @@ public partial class MainWindow : Window
         StartupLoading.Visibility = Visibility.Visible;
     }
 
-    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    private async void Window_Loaded(object sender, RoutedEventArgs e) => await StartWorkspaceAsync();
+
+    private TaskCompletionSource? initializing;
+    internal Task StartWorkspaceAsync()
+    {
+        // Publish the gate before entering any operation that can pump a
+        // nested dispatcher. Showing this WPF window later must not load a
+        // second project or register application plugins a second time.
+        if (initializing != null) return initializing.Task;
+        initializing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = StartOnceAsync(initializing);
+        return initializing.Task;
+    }
+
+    private async Task StartOnceAsync(TaskCompletionSource ready)
+    {
+        try
+        {
+            await LoadWorkspaceAsync();
+            ready.SetResult();
+        }
+        catch (Exception error) { ready.SetException(error); }
+    }
+
+    private async Task LoadWorkspaceAsync()
     {
         bool prepared = StartupLoading.Visibility == Visibility.Visible;
         if (prepared)
@@ -109,6 +134,7 @@ public partial class MainWindow : Window
             // Allow the themed loading surface to render before the workspace is initialized.
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
+        if (closed) return;
         try { await RunOperationAsync(InitializeWorkspaceAsync, "Загрузка настроек…"); }
         finally { StartupLoading.Visibility = Visibility.Collapsed; }
     }
@@ -212,6 +238,9 @@ public partial class MainWindow : Window
         ProjectPanel.Visibility = panel == ProjectPanel ? Visibility.Visible : Visibility.Collapsed;
         TutorialsPanel.Visibility = panel == TutorialsPanel ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = panel == SettingsPanel ? Visibility.Visible : Visibility.Collapsed;
+#if KNE_LIDARA_HOST
+        if (panel == WelcomePanel) FilesRequested?.Invoke();
+#endif
     }
 
     private async Task<bool> OpenProjectAsync(string path, bool remember = false)
@@ -278,25 +307,32 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private async void BtnSelectProject_Click(object sender, RoutedEventArgs e)
+    private async void BtnSelectProject_Click(object sender, RoutedEventArgs e) => await SelectProjectAsync();
+
+    private async Task SelectProjectAsync()
     {
         var dialog = new OpenFolderDialog { Title = "Выберите папку с project.json" };
         if (dialog.ShowDialog(this) == true)
             await RunOperationAsync(() => OpenProjectAsync(dialog.FolderName, remember: true), "Открытие проекта…");
     }
 
-    private async void BtnCreateProject_Click(object sender, RoutedEventArgs e)
+    private async void BtnCreateProject_Click(object sender, RoutedEventArgs e) => await CreateProjectAsync();
+
+    private async Task CreateProjectAsync()
     {
         if (PromptName("Создание проекта", "Введите имя нового проекта:", "") is not { } name) return;
         if (ChooseProjectSetup(this, settings.Theme) is not { } setup) return;
-        await RunOperationAsync(async () =>
+        await CreateWorkspaceProjectAsync(name, setup.Mode, setup.Options);
+    }
+
+    internal Task CreateWorkspaceProjectAsync(string name, ProjectAuthoringMode mode, ProjectCreationOptions options) =>
+        RunOperationAsync(async () =>
         {
             if (!await EnsureProjectStorageAsync()) return;
-            string path = await ProjectCreator.CreateEmptyProjectAsync(name, settings.ProjectsStoragePath, setup.Mode, setup.Options, lifetime.Token);
+            string path = await ProjectCreator.CreateEmptyProjectAsync(name, settings.ProjectsStoragePath, mode, options, lifetime.Token);
             if (!await OpenProjectAsync(path, remember: true)) return;
             if (currentProject != null) await OpenScriptAsync(currentProject.MainScenePath);
         }, "Создание проекта…");
-    }
 
     internal static (ProjectAuthoringMode Mode, ProjectCreationOptions Options)? ChooseProjectSetup(Window owner, string theme)
     {
@@ -332,7 +368,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void BtnBack_Click(object sender, RoutedEventArgs e)
+    private async void BtnBack_Click(object sender, RoutedEventArgs e) => await ReturnHomeAsync();
+
+    private async Task ReturnHomeAsync()
     {
         ShowPanel(WelcomePanel);
         ReloadApplicationPlugins();
@@ -428,7 +466,11 @@ public partial class MainWindow : Window
 
     private async void OpenRecentProject_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string path }) return;
+        if (sender is Button { Tag: string path }) await OpenStoredProjectAsync(path);
+    }
+
+    private async Task OpenStoredProjectAsync(string path)
+    {
         if (!ProjectStorage.IsAvailable(settings, path))
         {
             await RefreshStoredProjectsAsync();
@@ -547,9 +589,12 @@ public partial class MainWindow : Window
         monitor = new ProjectChangeMonitor(path);
         monitoredPath = path;
         monitor.StartupLogChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => _ = RefreshStartupLogAsync(path)));
+        var source = monitor;
         monitor.Changed += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (!closed && currentProject?.Path == path)
+            // A delayed notification from the old snapshot must not reload
+            // the restored project after the new watcher has taken over.
+            if (!closed && monitor == source && currentProject?.Path == path)
             {
                 if (busy) pendingRefresh = true;
                 else _ = RefreshChangedProjectAsync();

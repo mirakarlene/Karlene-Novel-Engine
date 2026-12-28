@@ -5,6 +5,7 @@ namespace KNE;
 
 internal sealed class EditorWindowFactory
 {
+    internal UserSettingsStore Settings { get; init; } = new();
     internal EditorPreviewFactory Previews { get; init; } = new();
     internal Func<EditorComposition> CreateWorkspace { get; init; } = () => new();
     internal Func<ScriptEditor> CreateEditor { get; init; } = () => new();

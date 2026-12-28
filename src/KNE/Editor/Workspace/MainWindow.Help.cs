@@ -13,7 +13,9 @@ public partial class MainWindow
     internal string? HelpDocumentDirectory { get; set; }
     private string HelpCacheDirectory => HelpDocumentDirectory ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "help");
-    private async void BtnHelp_Click(object sender, RoutedEventArgs e)
+    private async void BtnHelp_Click(object sender, RoutedEventArgs e) => await OpenWorkspaceHelpAsync();
+
+    private async Task OpenWorkspaceHelpAsync()
     {
         if (WelcomePanel.Visibility == Visibility.Visible)
         {

@@ -36,6 +36,9 @@ public partial class MainWindow
     {
         DocumentTabs.SelectedIndex = -1;
         ShowActiveEditor();
+#if KNE_LIDARA_HOST
+        FilesRequested?.Invoke();
+#endif
     }
 
     private void RefreshBrowserEntries(string? selectedPath = null)

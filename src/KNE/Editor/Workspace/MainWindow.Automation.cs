@@ -158,24 +158,49 @@ public partial class MainWindow
     private async Task OpenVersionHistoryAsync()
     {
         if (await ChooseSnapshotProjectAsync() is not { } path) return;
-        var project = await ProjectLoader.LoadProjectAsync(path, lifetime.Token); var store = HistoryStore;
+        var project = currentProject?.Path == path ? currentProject : await ProjectLoader.LoadProjectAsync(path, lifetime.Token);
+        var store = HistoryStore;
         var versions = await Task.Run(() => store.List(path, "history"), lifetime.Token);
         var window = new VersionHistoryWindow(project.Title, versions, async snapshot =>
         {
             if (KneMessageBox.Show(this, "Заменить файлы проекта выбранной версией? Текущие файлы останутся в истории перед откатом.", "Откат автосохранения", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
-            if (currentProject?.Path == path && !await CanLeaveAllAsync()) return false;
-            string[] opened = currentProject?.Path == path ? OpenEditors.Select(editor => editor.Document!.FilePath).ToArray() : [];
-            string? selected = currentProject?.Path == path ? ActiveEditor.Document?.FilePath : null;
+            return await RestoreWorkspaceAsync(path,snapshot);
+        }) { Owner = this };
+        EditorTheme.Apply(window, settings.Theme); window.ShowDialog();
+    }
+
+    internal async Task<bool> RestoreWorkspaceAsync(string path,ProjectSnapshot snapshot)
+    {
+        var store = HistoryStore;
+        if (currentProject?.Path == path && !await CanLeaveAllAsync()) return false;
+        string[] opened = currentProject?.Path == path ? OpenEditors.Select(editor => editor.Document!.FilePath).ToArray() : [];
+        string? selected = currentProject?.Path == path ? ActiveEditor.Document?.FilePath : null;
+        // Restoring replaces many files. The explicit reopen below owns
+        // that refresh, including the tab selection. Restart watching even
+        // when the archive cannot be restored.
+        if (currentProject?.Path == path)
+        {
+            monitor?.Dispose();
+            monitor = null;
+            monitoredPath = null;
+            pendingRefresh = false;
+        }
+        try
+        {
             await store.RestoreAsync(path, snapshot, lifetime.Token, settings.Editor.AutosaveVersions);
-            if (currentProject?.Path == path)
+            if (currentProject?.Path == path && !closed)
             {
-                ClearEditorTabs(); await OpenProjectAsync(path);
+                ClearEditorTabs();
+                if (!await OpenProjectAsync(path)) return false;
                 foreach (string file in opened.Where(File.Exists)) await OpenScriptAsync(file);
                 if (selected != null && File.Exists(selected)) await OpenScriptAsync(selected);
             }
             return true;
-        }) { Owner = this };
-        EditorTheme.Apply(window, settings.Theme); window.ShowDialog();
+        }
+        finally
+        {
+            if (!closed && currentProject?.Path == path && monitor == null) WatchProject(path);
+        }
     }
 
     private async Task DeliverNotificationsAsync()
