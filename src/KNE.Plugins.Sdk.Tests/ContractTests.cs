@@ -16,7 +16,7 @@ namespace KNE.Plugins.Sdk.Tests;
 public sealed class ContractTests : IFrameReceiver
 {
     private const string Data = """
-        {"apiVersion":2,"id":"demo","source":"demo.lua",
+        {"apiVersion":2,"id":"demo","source":"demo.lua","roles":["Editor"],"permissions":["UserInterface"],
          "contributions":[{"id":"info","kind":"EditorTab","view":"Declarative"}]}
         """;
 
@@ -59,7 +59,11 @@ public sealed class ContractTests : IFrameReceiver
     private static ExtensionManifest Sample => new(2, "sample", "Sample.cs",
         [new("tab", ExtensionKind.EditorTab, ViewMode.Lidara),
          new("screen", ExtensionKind.GameScreen, ViewMode.Declarative)],
-        LidaraViews.CoreVersion.ToString());
+        LidaraViews.CoreVersion.ToString())
+    {
+        Roles = [ExtensionRole.Editor, ExtensionRole.Player],
+        Permissions = [ExtensionPermission.UserInterface, ExtensionPermission.ExecuteCode]
+    };
 
     [Fact]
     public void ComponentVersionAndSurfaceAreCheckedBeforeCallingPlugin()
