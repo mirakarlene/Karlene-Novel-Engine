@@ -18,7 +18,7 @@ namespace KNE.Tests.Phase9;
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
 internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
-    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None) : IDisposable
+    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None,bool useHelp=false) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -126,13 +126,21 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 "import"=>transfers.HasFlag(TransferScreens.Import),
                 _=>false
             };
-            if (transfer)
+            if (transfer || useHelp && action=="general.help")
             {
                 if(action=="debug.build") workspace.ShellRelease=ReviewReleaseAsync;
                 workspace.ShellOperationError=OperationErrorAsync;
             }
             switch (action)
             {
+                case "general.help" when useHelp:
+                    await Task.Yield();
+                    if(!disposed) await HelpAsync();
+                    break;
+                case "tutorial" when useHelp && tutorials!=null:
+                    await Task.Yield();
+                    if(!disposed) await TutorialActionAsync(path);
+                    break;
                 case "import" when transfer:
                     await workspace.ShellImportAsync(ImportAsync);
                     break;
@@ -149,7 +157,10 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                     if (!disposed) await workspace.EditParametersAsync(action=="scene",project=>ParametersAsync(project,action));
                     break;
                 case "general.settings" when useSettings && workspace.ShellHome:
-                    settings = new(workspace,id=>Dispatch("form",id),Host.Api.ToString());
+                    settings = new(workspace,id=>Dispatch("form",id),Host.Api.ToString())
+                    {
+                        PickPlugins=PickPlugins,NewPluginPath=NewPluginPath ?? ChoosePluginPath,ConfirmReload=ConfirmPluginsAsync
+                    };
                     Host.Panel.PresentForm(settings.Sheet);
                     break;
                 case "form" when settings != null && path != null:
@@ -182,7 +193,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         }
         finally
         {
-            if(transfers!=TransferScreens.None)
+            if(transfers!=TransferScreens.None || useHelp)
             {
                 workspace.ShellRelease=null;
                 workspace.ShellOperationError=null;

@@ -16,6 +16,15 @@ internal sealed class FormIcons : IDisposable
     {
         if (icons.TryGetValue(key,out var icon)) return icon;
         var parts = key.Split('/');
+        if(parts[1]=="kneLogo")
+        {
+            // Read the original PNG from the assembly's resource table. The
+            // SDL scene never instantiates a WPF Image or renders a visual.
+            var assembly=typeof(AboutKne).Assembly;
+            var resources=new System.Resources.ResourceManager(assembly.GetName().Name+".g",assembly);
+            using var png=resources.GetStream("resources/knelogo.png",System.Globalization.CultureInfo.InvariantCulture);
+            return icons[key]=SKImage.FromEncodedData(png!) ?? throw new System.IO.InvalidDataException("KneLogo.png");
+        }
         using var bitmap = parts[1]=="links" ? new SKBitmap(960,570) : new SKBitmap(48,48);
         using var c = new SKCanvas(bitmap);
         c.Clear(SKColors.Transparent);
@@ -108,6 +117,23 @@ internal sealed class FormIcons : IDisposable
                     c.DrawPath(glyph,pen);
                     if(parts[1]=="music") { pen.Style=SKPaintStyle.Fill; c.DrawOval(14,24,3.5f,2.5f,pen); }
                 }
+                break;
+            case "guide" or "tutorials" or "about":
+                c.Scale(16f/28);
+                using (var iconPath=SKPath.ParseSvgPathData(parts[1] switch
+                {
+                    "guide"=>"M14,5 C10,2 6,2 2,3 L2,20 C7,19 11,20 14,22 C17,20 21,19 26,20 L26,3 C22,2 18,2 14,5 V22",
+                    "tutorials"=>"M2,3 H26 V21 H2 Z M11,7 L19,12 L11,17 Z",
+                    _=>"M24,12 A10,10 0 1 1 4,12 A10,10 0 1 1 24,12 M14,10 V18 M14,6 V8"
+                })) c.DrawPath(iconPath,pen);
+                break;
+            case "switch":
+                pen.Style=SKPaintStyle.Fill;
+                c.DrawRoundRect(0,0,16,16,4,8,pen);
+                break;
+            case "knob":
+                pen.Style=SKPaintStyle.Fill;
+                c.DrawCircle(8,8,8,pen);
                 break;
             case "arrow":
                 c.DrawLine(3,6,8,11,pen);

@@ -67,6 +67,7 @@ internal sealed partial class BrowserPanel
         var (px,py) = View.Projection.ToLocal(x,y);
         HideTip();
         var key = Frame.Hit(x,y)?.Key;
+        if(form!=null && Sheet is TutorialsSheet) form.PointerGuide=key=="mira";
         if (form != null && !right && key != null && form.BeginSlide(key,px))
         { Focus(key); return; }
         if (right)
@@ -150,6 +151,11 @@ internal sealed partial class BrowserPanel
         var active = Focused;
         if (form != null)
         {
+            if(form.PointerGuide)
+            {
+                form.PointerGuide=false;
+                Layout();
+            }
             if (!form.Key(active,key,shift))
             {
                 if (active!=null && form.Multiline(active) && key==UiKey.Enter) Root.Input.Text("\n");

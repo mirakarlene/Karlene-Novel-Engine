@@ -28,6 +28,7 @@ internal sealed partial class WorkspaceHost
         if(!interactive) child.SimulationDpi=96*scale;
         if(sheet is NoticeSheet notice) child.FitHeight((int)Math.Ceiling(notice.DesiredHeight*scale));
         if(interactive) DialogArea.Place(owner.Handle,child.Handle); // Use the fitted notice size.
+        int currentHeight=height;
         string? command=null;
         sheet.Send=key=>command??=key;
         child.ShellInput=_=>command!=null;
@@ -35,6 +36,15 @@ internal sealed partial class WorkspaceHost
         {
             await RunModalAsync(child,parent?.Panel.Sheet,opener,async ()=>
             {
+                if(sheet is HelpSheet help && currentHeight!=help.DesiredHeight)
+                {
+                    // Back is outside the tile-sized viewport until SDL has
+                    // applied the new height. Assign focus in the resized tree.
+                    help.NextFocus=help.About?"back":"about";
+                    currentHeight=help.DesiredHeight;
+                    child.FitHeight((int)Math.Ceiling(currentHeight*scale));
+                    if(interactive) DialogArea.Place(owner.Handle,child.Handle);
+                }
                 if(command==null) return false;
                 if(command=="cancel" || apply==null) return true;
                 child.Enabled=()=>false;

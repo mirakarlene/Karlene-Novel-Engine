@@ -110,11 +110,11 @@ internal sealed partial class FormSurface(IUiTextMetrics metrics)
 
     private UiElement Make(string key,UiRect rect,UiSemantics semantics,string text="",int size=14,
         uint? ink=null,uint? fill=null,uint? outline=null,UiEditor? editor=null,UiElement[]? children=null,
-        double padding=0,bool wrap=false,double scale=1,string? image=null)
+        double padding=0,bool wrap=false,double scale=1,string? image=null,bool focusOutline=true)
     {
         var visual = new UiVisual(new(Width:rect.Width,Height:rect.Height,Padding:padding),
             new(rect.X,rect.Y,Scale:scale),semantics,HitTest:!semantics.Disabled && semantics.Action != null,
-            Fill:fill,Outline:outline,FocusColor:Colors.Accent,Editor:editor,Image:image,
+            Fill:fill,Outline:outline,FocusColor:focusOutline?Colors.Accent:null,Editor:editor,Image:image,
             Text:text.Length == 0 && editor == null ? null : new(text,size,ink ?? Colors.Text,wrap));
         return UiElement.Create<Element,Part>(key,new(visual,this,key),children ?? []);
     }
@@ -125,17 +125,17 @@ internal sealed partial class FormSurface(IUiTextMetrics metrics)
     internal void Label(string key,UiRect rect,string text,int size=14,uint? ink=null,bool wrap=false,bool status=false) =>
         parts.Add(Make(key,rect,new(status ? "status" : "text",text),text,size,ink,wrap:wrap));
 
-    internal void Icon(string key,UiRect rect,string symbol,uint color) =>
-        parts.Add(Make(key,rect,default,image:$"form/{symbol}/{color:X8}"));
+    internal void Icon(string key,UiRect rect,string symbol,uint color,string? name=null) =>
+        parts.Add(Make(key,rect,name==null ? default : new("image",name),image:$"form/{symbol}/{color:X8}"));
 
-    internal void Group(string key,UiRect box,Action content,UiScroll? scroll=null,string? name=null,double scale=1)
+    internal void Group(string key,UiRect box,Action content,UiScroll? scroll=null,string? name=null,double scale=1,string? role=null)
     {
         var previous = parts;
         parts = [];
         content();
         var children = parts.ToArray();
         parts = previous;
-        parts.Add(Make(key,box,new(scroll == null ? "group" : "scroll",name,Scroll:scroll),children:children,scale:scale));
+        parts.Add(Make(key,box,new(role ?? (scroll == null ? "group" : "scroll"),name,Scroll:scroll),children:children,scale:scale));
     }
 
     internal void Button(string key,UiRect box,string title,bool enabled=true,bool? selected=null,
@@ -145,7 +145,7 @@ internal sealed partial class FormSurface(IUiTextMetrics metrics)
         if (enabled && !skip) order.Add(key);
         if (available) actions.Add(key,command ?? (() => sheet.Invoke(key)));
         var semantics = new UiSemantics(role,name ?? title,Disabled:!available,Selected:selected,
-            Action:"invoke",SkipTab:skip);
+            Action:role=="radio"?"select":"invoke",SkipTab:skip);
         parts.Add(Make(key,box,semantics,title,ink:enabled ? Colors.Text : Colors.Muted,
             fill:selected == true ? Colors.Selection : Colors.Surface,outline:selected == true ? Colors.Accent : Colors.Border,
             padding:Math.Max(2,Math.Min(7,(box.Height-20)/2)),wrap:true));

@@ -151,7 +151,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
         if (patternId == SelectionPatternIdentifiers.Pattern.Id && semantics.Role == "list") return this;
         if (patternId == SelectionItemPatternIdentifiers.Pattern.Id && semantics.Action == "select") return this;
         if (patternId == RangeValuePatternIdentifiers.Pattern.Id && semantics.Progress != null) return this;
-        if (patternId == InvokePatternIdentifiers.Pattern.Id && semantics.Role == "button") return this;
+        if (patternId == InvokePatternIdentifiers.Pattern.Id && semantics.Role is "button" or "link") return this;
         if (patternId == ValuePatternIdentifiers.Pattern.Id && semantics.Role == "edit" && !semantics.Password) return this;
         return null;
     }
@@ -173,6 +173,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
         if (propertyId == AutomationElementIdentifiers.ControlTypeProperty.Id)
             return (s.Role switch { "button" => ControlType.Button, "edit" => ControlType.Edit,
                 "status" => ControlType.StatusBar, "image" => ControlType.Image,
+                "link" => ControlType.Hyperlink, "radio" => ControlType.RadioButton,
                 "row" => ControlType.ListItem, "checkbox" => ControlType.CheckBox,
                 "list" => ControlType.List, "progress" => ControlType.ProgressBar,
                 "dialog" => ControlType.Group, "scroll" => ControlType.Pane, _ => ControlType.Text }).Id;
@@ -198,7 +199,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
     public void SetFocus() => tree.Request(id, "focus");
     public void Invoke()
     {
-        if (Item.Node.Semantics.Role != "button") throw new InvalidOperationException();
+        if (Item.Node.Semantics.Role is not ("button" or "link")) throw new InvalidOperationException();
         tree.Request(id, "invoke");
     }
     public bool IsReadOnly => !Item.Enabled || Item.Node.Semantics.Password;
