@@ -221,7 +221,8 @@ public partial class MainWindow
         finally { deliveringNotification = false; }
     }
     private void MinimizeBreak_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void EndBreak_Click(object sender, RoutedEventArgs e)
+    private void EndBreak_Click(object sender, RoutedEventArgs e) => EndSessionBreak();
+    internal void EndSessionBreak()
     {
         SessionClock.EndBreak(); lastClockTick = sessionTime.Elapsed; UpdateBreakUi();
     }
@@ -232,7 +233,7 @@ public partial class MainWindow
         WorkTimeStatus.Text = $"Время работы: {(int)SessionClock.WorkTime.TotalHours:00}:{SessionClock.WorkTime.Minutes:00}:{SessionClock.WorkTime.Seconds:00}";
         BreakOverlay.Visibility = SessionClock.IsOnBreak ? Visibility.Visible : Visibility.Collapsed;
         EditorMainSurface.IsEnabled = !SessionClock.IsOnBreak;
-        BreakCountdown.Text = $"Перерыв · {(int)SessionClock.BreakRemaining.TotalMinutes:00}:{SessionClock.BreakRemaining.Seconds:00}";
+        BreakCountdown.Text = SessionClock.Countdown;
         if (SessionClock.IsOnBreak)
         {
             if (enteringBreak) MinimizeBreakButton.Focus();

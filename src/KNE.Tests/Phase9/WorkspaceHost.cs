@@ -18,7 +18,7 @@ namespace KNE.Tests.Phase9;
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
 internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
-    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None,bool useHelp=false) : IDisposable
+    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None,bool useHelp=false,bool useBreaks=false) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -82,7 +82,8 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
     {
         if (host != null) return host;
         host = createSurface!();
-        host.Enabled = () => Enabled || AcceptCancellation;
+        if(useBreaks) host.BeforePump=SyncBreak;
+        host.Enabled = () => breakSheet!=null || Enabled || AcceptCancellation;
         host.ShellInput = Input;
         host.ShellImage = key => artwork.GetValueOrDefault(key);
         host.Panel.Command = Dispatch;
@@ -93,6 +94,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
 
     private bool Input(WindowInput input)
     {
+        if(breakSheet!=null) return input.Action==WindowAction.Close;
         if (Host.Panel.Running) return OperationInput(input);
         if (input.Action == WindowAction.Close) { Dispatch("exit",null); return true; }
         if (Host.Panel.Sheet != null) return false;
@@ -209,6 +211,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         try
         {
             await PumpOperationAsync();
+            if(useBreaks && Active) SyncBreak();
             // The incompatible project's open operation owns the busy gate.
             // Start the replacement only once that operation has returned.
             if (replacement && Active && !disposed && !workspace.ShellClosed)

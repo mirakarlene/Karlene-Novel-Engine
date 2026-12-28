@@ -164,7 +164,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         var (w,h) = View.LogicalSize;
         if (Sheet is {} sheet && form != null)
         {
-            Root.SetContent(form.Build(sheet,w,h,() => Layout(),Running));
+            Root.SetContent(form.Build(sheet,w,h,() => Layout(),Running && sheet is not BreakSheet));
             Root.TryPresent();
             if (sheet.NextFocus is {} target)
             {

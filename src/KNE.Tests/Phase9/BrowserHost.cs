@@ -133,8 +133,13 @@ internal sealed class BrowserHost : IDisposable
         Refresh();
     }
 
+    internal Action? BeforePump { get; set; }
+    internal void Minimize() => window.Resize(0,0);
+    internal void Restore() => window.Restore();
+
     internal void Pump()
     {
+        BeforePump?.Invoke();
         bool resized = false;
         events.Drain(e => { if (e.Action == WindowAction.Resize) resized = true; else Input(e); });
         if (Closed) return;

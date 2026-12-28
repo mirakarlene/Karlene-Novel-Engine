@@ -9,6 +9,7 @@ internal sealed class EditorSessionClock
     internal TimeSpan WorkTime { get; private set; }
     internal TimeSpan SinceBreak { get; private set; }
     internal TimeSpan BreakRemaining { get; private set; }
+    internal string Countdown => $"Перерыв · {(int)BreakRemaining.TotalMinutes:00}:{BreakRemaining.Seconds:00}";
     internal bool IsOnBreak => BreakRemaining > TimeSpan.Zero;
     internal bool Advance(TimeSpan elapsed, EditorPreferences preferences)
     {
