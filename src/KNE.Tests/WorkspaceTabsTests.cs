@@ -230,7 +230,7 @@ public sealed class WorkspaceTabsTests
         using var file = File.Create(Path.Combine(output, name)); encoder.Save(file);
     }
     internal static Task Invoke(object target, string method, params object[] args) => (Task)target.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(target, args)!;
-    private static async Task Cleanup(MainWindow window)
+    internal static async Task Cleanup(MainWindow window)
     {
         var tabs = Find<TabControl>(window, "DocumentTabs");
         foreach (var tab in tabs.Items.Cast<TabItem>().ToArray())
