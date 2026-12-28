@@ -25,6 +25,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="KNE.Tests/KNE.Tests.csproj" />
+    <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sdk.Tests.csproj" />
+    <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sample/KNE.Plugins.Sample.csproj" />
     <Project Path="tools/Kne.EditorProbe/Kne.EditorProbe.csproj" />
     <Project Path="tools/Kne.GraphicsPrototype/Tests/Kne.GraphicsPrototype.Tests.csproj" />
   </Folder>
@@ -37,6 +39,8 @@
   <Project Path="KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
   <Project Path="KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
   <Project Path="KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
+  <Project Path="KNE.Plugins.Sdk/KNE.Plugins.Sdk.csproj" />
+  <Project Path="KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
   <Project Path="KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
   <Project Path="KNE.Editor.Core/KNE.Editor.Core.csproj" />

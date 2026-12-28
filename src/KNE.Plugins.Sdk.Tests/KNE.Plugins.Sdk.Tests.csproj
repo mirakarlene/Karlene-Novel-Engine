@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="KNE.Plugins.Sample/**/*.cs" />
+    <ProjectReference Include="../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
+    <ProjectReference Include="KNE.Plugins.Sample/KNE.Plugins.Sample.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
