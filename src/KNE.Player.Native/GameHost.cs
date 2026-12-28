@@ -99,7 +99,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 ready = true;
                 Paint();
                 if (newTurn && version == 1 && verification == null) Window.Show();
-                if (verification != null) CheckTurn(worker, version, newTurn);
+                if (verification != null)
+                {
+                    while (automationFocus is { } pending) await pending.Task.WaitAsync(token);
+                    CheckTurn(worker, version, newTurn);
+                }
 
                 // Losing the worker in an idle scene must not leave the
                 // player waiting forever for input to discover the failure.
@@ -309,12 +313,15 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             document?.Input.Activate(false);
             dialogue.AutomationRoot?.Input.CancelPress();
             menu.AutomationRoot?.Input.CancelPress();
+            RestoreAutomationFocus();
             return;
         }
         if (input.Action == WindowAction.Focus)
         {
             blurred = false;
             document?.Input.Activate(true);
+            automationFocus?.TrySetResult();
+            automationFocus = null;
         }
         if (!ready || lifetime.IsCancellationRequested || Expire()) return;
         if (input.Action == WindowAction.Focus) { Paint(); return; }

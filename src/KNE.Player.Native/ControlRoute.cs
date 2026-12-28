@@ -133,6 +133,8 @@ internal static unsafe class ControlRoute
         finally { SDL_free(windows); }
     }
 
+    internal static void LoseFocus() => Push(SDL_EVENT_WINDOW_FOCUS_LOST);
+    internal static void RestoreFocus() => Push(SDL_EVENT_WINDOW_FOCUS_GAINED);
     internal static void Enter() => Push(SDL_EVENT_KEY_DOWN, SDL_Scancode.SDL_SCANCODE_RETURN);
     internal static void Close() => Push(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
 

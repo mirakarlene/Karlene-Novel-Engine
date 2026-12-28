@@ -10,7 +10,19 @@ namespace KNE.Player.Native;
 // active worker as the interactive host, with an isolated storage location.
 internal sealed partial class GameHost
 {
+    private TaskCompletionSource? automationFocus;
     private bool awaitTransition;
+
+    // A hidden HWND cannot reclaim the foreground on its own. Exercise
+    // deactivation through SDL and wait for the real focus handler before
+    // publishing the next step to the external UI Automation client.
+    private void RestoreAutomationFocus()
+    {
+        if (verification != "--verify-uia" || automationFocus != null) return;
+        automationFocus = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ControlRoute.RestoreFocus();
+    }
+
     private const int SceneTurns = 41;
 
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
@@ -49,7 +61,7 @@ internal sealed partial class GameHost
                 Paint();
             }
             if (worker.Snapshot.Story.Input != null && document?.Input.Caret == null)
-                throw new InvalidDataException("Missing IME caret");
+                throw new InvalidDataException($"Missing IME caret v{version}, blurred={blurred}, ready={ready}, typing={typing}, editing={dialogue.Editing}, focus={dialogue.Focused}, document={document != null}, live={surface.CanInteract}, page={page}, input={stream.Current!.Snapshot.Story.Kind}");
             if (Window.Presented == null || (InMenu ? menu.FocusedAction != "start" : surface.Dialogue == null))
                 throw new InvalidOperationException("The frame is not interactive");
             if (verification == "--verify-disconnect") worker.CompleteRequests();
@@ -57,6 +69,7 @@ internal sealed partial class GameHost
             {
                 Console.WriteLine($"uia {version} {hwnd}");
                 if (version is 2 or 6 or 7) ControlRoute.Enter();
+                if (version == 4) ControlRoute.LoseFocus();
                 if (version == 8) ControlRoute.Close();
             }
             else if (verification is "--verify-media" or "--verify-media-close")
