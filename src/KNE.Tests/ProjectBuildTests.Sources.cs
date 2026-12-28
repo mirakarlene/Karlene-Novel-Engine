@@ -117,22 +117,36 @@ public sealed partial class ProjectBuildTests
         typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip")
         ?? throw new InvalidDataException("Missing KNE.BuildSource.zip");
 
+    // Pin the residual editor dependencies independently of MSBuild. Check
+    // both the resulting archive and the checkout so omissions also fail.
+    private static readonly HashSet<string> SharedEditorFiles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Editor/Accessibility/BlockAccessibility.cs",
+        "Editor/Accessibility/CategoryIcon.cs",
+        "Editor/Blocks/BlockLibrary.cs",
+        "Editor/Blocks/LuaPalette.cs",
+        "Editor/Dialogs/KneMessageBox.cs",
+        "Editor/Script/ScriptDocument.LuaConversion.cs",
+        "Editor/Script/ScriptDocument.cs",
+        "Editor/Testing/EditorPreviewSource.cs",
+        "Editor/Themes/CategoryHover.cs",
+        "Editor/Themes/EditorStyles.xaml",
+        "Editor/Themes/EditorTheme.cs",
+        "Editor/Themes/ScrollChrome.xaml",
+        "Editor/Themes/ScrollNavigation.cs",
+        "Editor/Themes/ShaderRainbow.cs",
+        "Editor/Themes/Theme.xaml",
+        "Editor/Welcome/WelcomeAnimation.cs",
+        "Editor/Welcome/WelcomeArtCache.cs",
+        "Editor/Welcome/WelcomeBubbles.cs",
+        "Editor/Workspace/EditorHotkeys.cs",
+        "Editor/Workspace/PerformanceWindows.cs",
+        "Editor/Workspace/WindowsFileIcons.cs",
+    };
+
     private static bool IsEditorShell(string path) =>
         path.Equals("Language/KrlCodeEditor.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Script/EditorMinimap.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Dialogs/ImportReviewWindow.", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Testing/EditorPreview.Lidara", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Testing/EditorPreviewFactory.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Testing/EditorPreviewRun.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Testing/PreviewAdapter.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Testing/ScenePreview.", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Testing/SceneTestingWindow.", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Appearance/AppearanceEditor.xaml", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Appearance/AppearanceSession.cs", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Script/ScriptEditor", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Workspace/MainWindow", StringComparison.OrdinalIgnoreCase) ||
-        path.StartsWith("Editor/Workspace/EditorWindowFactory", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("Editor/Workspace/EditorPluginBindings.cs", StringComparison.OrdinalIgnoreCase);
+        path.StartsWith("Editor/", StringComparison.OrdinalIgnoreCase) && !SharedEditorFiles.Contains(path);
 
     private static void AssertCleanSource(ZipArchive zip)
     {

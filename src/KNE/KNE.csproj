@@ -25,18 +25,18 @@
   <!-- The source probe and real player must both omit the editor shell.
        Removing only its project reference still compiles the WPF partials. -->
   <ItemGroup Condition="'$(KnePlayerBuild)' == 'true'">
-    <!-- The import review and minimaps are the last consumers of AvalonEdit
-         outside ScriptEditor. Keep the source probe and publish identical. -->
-    <Compile Remove="Language/KrlCodeEditor.cs;Editor/Script/EditorMinimap.cs;Editor/Dialogs/ImportReviewWindow.xaml.cs" />
-    <Page Remove="Editor/Dialogs/ImportReviewWindow.xaml" />
-    <Compile Remove="Editor/Workspace/MainWindow*.cs;Editor/Workspace/EditorWindowFactory*.cs;Editor/Workspace/EditorPluginBindings.cs" />
-    <Compile Remove="Editor/Script/ScriptEditor*.cs;Editor/Appearance/AppearanceEditor.xaml.cs;Editor/Appearance/AppearanceSession.cs" />
-    <!-- Preview windows own an editor draft. Their receiver and launcher
-         must stay out of both the source archive and the published game. -->
-    <Compile Remove="Editor/Testing/EditorPreviewFactory.cs;Editor/Testing/EditorPreviewRun.cs;Editor/Testing/EditorPreview.Lidara*.cs;Editor/Testing/PreviewAdapter.cs" />
-    <Compile Remove="Editor/Testing/ScenePreview.*.cs;Editor/Testing/SceneTestingWindow.*.cs" />
-    <Page Remove="Editor/Testing/ScenePreview.xaml;Editor/Testing/SceneTestingWindow.xaml" />
-    <Page Remove="Editor/Workspace/MainWindow.xaml;Editor/Script/ScriptEditor.xaml;Editor/Appearance/AppearanceEditor.xaml" />
+    <!-- Only these shared sources remain necessary for v1, game settings,
+         script conversion, preview IPC and the current player theme.
+         A new editor window must never enter the archive by default. -->
+    <Compile Remove="Language/KrlCodeEditor.cs;Editor/**/*.cs" />
+    <Page Remove="Editor/**/*.xaml" />
+    <Page Include="Editor/Themes/Theme.xaml;Editor/Themes/EditorStyles.xaml;Editor/Themes/ScrollChrome.xaml" />
+    <Compile Include="Editor/Accessibility/BlockAccessibility.cs;Editor/Accessibility/CategoryIcon.cs;Editor/Blocks/BlockLibrary.cs" />
+    <Compile Include="Editor/Blocks/LuaPalette.cs;Editor/Dialogs/KneMessageBox.cs;Editor/Script/ScriptDocument.cs" />
+    <Compile Include="Editor/Script/ScriptDocument.LuaConversion.cs;Editor/Testing/EditorPreviewSource.cs;Editor/Themes/CategoryHover.cs" />
+    <Compile Include="Editor/Themes/EditorTheme.cs;Editor/Themes/ScrollNavigation.cs;Editor/Themes/ShaderRainbow.cs" />
+    <Compile Include="Editor/Welcome/WelcomeAnimation.cs;Editor/Welcome/WelcomeArtCache.cs;Editor/Welcome/WelcomeBubbles.cs" />
+    <Compile Include="Editor/Workspace/EditorHotkeys.cs;Editor/Workspace/PerformanceWindows.cs;Editor/Workspace/WindowsFileIcons.cs" />
   </ItemGroup>
   <!-- Player identity belongs to this project only. The source probe sees
        the same conditions as publish before per-game properties exist. -->
