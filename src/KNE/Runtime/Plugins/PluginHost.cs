@@ -40,7 +40,7 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
     internal PluginApi Api { get; }
     internal PluginHost(string directory, bool editor, object engine, string? sandboxMode = null,
         IEnumerable<string>? disabledApplicationPlugins = null, ProjectSecuritySettings? loadedPolicy = null,
-        Action<string, string>? loadWorkerModule = null)
+        Action<string, string>? loadWorkerModule = null, bool playerSurface = false)
     {
         this.sandboxMode = sandboxMode;
         this.loadWorkerModule = loadWorkerModule;
@@ -49,7 +49,9 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
         Api = new(directory, editor, policy) { Engine = engine };
         disabledSources = ApplicationPluginFiles.Normalize(disabledApplicationPlugins, includeV2: true)
             .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
-        role = editor ? PluginRole.Editor : Api.IsPlayer ? PluginRole.Player : PluginRole.Worker;
+        // A portable player has no GameWindow. Keep worker admission separate
+        // even when both processes load the same assembly.
+        role = editor ? PluginRole.Editor : playerSurface || Api.IsPlayer ? PluginRole.Player : PluginRole.Worker;
     }
     internal bool Manages(string source) => managedSources.Contains(source);
     internal bool IsDisabled(string source) => disabledSources.Contains(source);
@@ -241,11 +243,12 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
     // partial registry, even when cancellation races with the last module.
     internal async Task<ExtensionSession> OpenV2Async(IEnumerable<string>? manifests = null,
         ExtensionGrants? grants = null, GameCheckpoint? checkpoint = null, CancellationToken token = default,
-        IReadOnlyDictionary<string, string>? selected = null)
+        IReadOnlyDictionary<string, string>? selected = null,
+        IReadOnlyDictionary<string, string>? reviewedSources = null)
     {
         Version? core = null;
-#if KNE_LIDARA_HOST && !KNE_PLAYER
-        if (role == PluginRole.Editor) core = Plugins.Sdk.Lidara.LidaraViews.CoreVersion;
+#if KNE_LIDARA_HOST
+        if (role is PluginRole.Editor or PluginRole.Player) core = Plugins.Sdk.Lidara.LidaraViews.CoreVersion;
 #endif
         var catalog = InspectV2(manifests, grants, core, token: token, selected: selected);
         ExtensionSession candidate;
@@ -253,7 +256,7 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (session != null) throw new InvalidOperationException("Сеанс SDK v2 уже создан.");
-            session = candidate = new(catalog, Api.ProjectDirectory, policy, checkpoint);
+            session = candidate = new(catalog, Api.ProjectDirectory, policy, checkpoint, reviewedSources);
         }
         try
         {

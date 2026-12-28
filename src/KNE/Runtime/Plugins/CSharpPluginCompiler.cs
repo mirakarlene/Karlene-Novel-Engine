@@ -67,7 +67,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
         MetadataReference[] references;
         using (trace?.Stage("Roslyn · подготовка ссылок на .NET"))
             references = typeof(T) == typeof(IExtension) ? ExtensionReferences.Value : References.Value;
-#if KNE_LIDARA_HOST && !KNE_PLAYER
+#if KNE_LIDARA_HOST
         if (component) references = ComponentReferences.Value;
 #else
         if (component) throw new NotSupportedException("Компоненты Lidara.UI недоступны в этом хосте.");
@@ -98,7 +98,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             symbolsStream.Position = 0;
             using (trace?.Stage(".NET · загрузка DLL плагина"))
                 assembly = loadContext.LoadFromStream(assemblyStream, symbolsStream);
-#if KNE_LIDARA_HOST && !KNE_PLAYER
+#if KNE_LIDARA_HOST
             if (component) Plugins.Sdk.Lidara.LidaraViews.CheckReferences(assembly.GetReferencedAssemblies());
 #endif
             using var initialization = trace?.Stage("Создание экземпляра " + typeof(T).Name);
@@ -106,7 +106,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
                 typeof(T).IsAssignableFrom(t)).ToArray();
             if (implementations.Length != 1)
                 throw new PluginSourceException(path, null, $"C#-файл должен объявлять ровно один public класс {typeof(T).Name}.");
-#if KNE_LIDARA_HOST && !KNE_PLAYER
+#if KNE_LIDARA_HOST
             if (component && !typeof(Plugins.Sdk.Lidara.ILidaraViewProvider).IsAssignableFrom(implementations[0]))
                 throw new PluginSourceException(path, null, "Для компонента требуется ILidaraViewProvider.");
 #endif
@@ -142,7 +142,7 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(ReadReference).ToArray();
     });
 
-#if KNE_LIDARA_HOST && !KNE_PLAYER
+#if KNE_LIDARA_HOST
     private static readonly Lazy<MetadataReference[]> ComponentReferences = new(() =>
         [.. ExtensionReferences.Value, ReadReference(typeof(Plugins.Sdk.Lidara.ILidaraViewProvider).Assembly.Location),
             ReadReference(typeof(global::Lidara.UI.Core.UiElement).Assembly.Location)]);

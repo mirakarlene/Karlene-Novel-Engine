@@ -6,8 +6,6 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
 using KNE.Plugins.Sdk;
-using KNE.Plugins.Sdk.Lidara;
-using Lidara.UI.Core;
 
 namespace KNE;
 
@@ -147,58 +145,5 @@ public partial class MainWindow
         if (changed.Serialize() != before) editor.ReplacePluginGraph(changed);
         return [];
     }
-}
-
-internal sealed partial class ExtensionSession
-{
-    private static readonly JsonSerializerOptions ViewJson = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter<ViewItemKind>(allowIntegerValues: false) }
-    };
-
-    internal IEnumerable<Contribution> EditorRegistrations => Catalog.Entries.SelectMany(e => e.Contributions)
-        .Where(c => c.Kind != ExtensionKind.Block);
-
-    internal Task<UiElement> ComponentAsync(string id, CancellationToken token) =>
-        ReadViewAsync(id, ViewMode.Lidara, (instance, message) =>
-            LidaraViews.Create(instance.Entry.Manifest, ExtensionKind.EditorTab,
-                (ILidaraViewProvider)instance.Provider, message), token);
-
-    internal async Task<ImmutableArray<ViewItem>> DescribeAsync(string id, CancellationToken token)
-    {
-        var items = await ReadViewAsync(id, ViewMode.Declarative, (instance, message) =>
-            instance.Provider is IDeclarativeViewProvider provider ? provider.Describe(message) : default, token);
-        if (items.IsDefault)
-        {
-            var data = await InvokeAsync(ExtensionKind.EditorTab, id, "describe", JsonElement.Parse("{}"), token);
-            items = data.Deserialize<ImmutableArray<ViewItem>>(ViewJson);
-        }
-        if (items.IsDefault || items.Length > 512 || items.Any(i => i == null || !Enum.IsDefined(i.Kind) ||
-            string.IsNullOrWhiteSpace(i.Id) || i.Text == null || i.Text.Length > 65536) ||
-            items.Select(i => i.Id).Distinct(StringComparer.Ordinal).Count() != items.Length)
-            throw new InvalidDataException("Некорректные элементы вкладки расширения.");
-        return items;
-    }
-
-    private Task<T> ReadViewAsync<T>(string id, ViewMode view,
-        Func<ExtensionInstance,ExtensionEvent,T> create, CancellationToken token) => RunAsync(ct =>
-    {
-        var module = Require(routes[(ExtensionKind.EditorTab, id)], ct);
-        if (!module.Entry.Contributions.Any(c => c.Id == id && c.Kind == ExtensionKind.EditorTab && c.View == view))
-            throw new InvalidOperationException("Вид вкладки не соответствует манифесту.");
-        Catalog.Demand(module.Entry.Manifest.Id);
-        using var turn = BeginTurn(module.Entry, ct);
-        try
-        {
-            var result = create(module, new(id, "describe", JsonElement.Parse("{}")) { Context = turn });
-            Commit(turn, ct);
-            return ValueTask.FromResult(result);
-        }
-        catch (Exception error)
-        {
-            ct.ThrowIfCancellationRequested();
-            throw Failure(module.Entry, error);
-        }
-    }, token);
 }
 #endif

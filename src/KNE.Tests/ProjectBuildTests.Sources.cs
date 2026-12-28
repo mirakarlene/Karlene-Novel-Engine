@@ -188,19 +188,18 @@ public sealed partial class ProjectBuildTests
             Assert.Contains(required, paths);
         // A playtest-only editor must never leak its UI dependencies into Game.
 #if KNE_LIDARA_EXPORT
-        foreach (var required in new[] { "src/Lidara.UI/LICENSE", "src/Lidara.UI/Directory.Build.props",
+        foreach (var required in new[] { "src/KNE.Plugins.Sdk.Lidara/LidaraViews.cs", "src/Lidara.UI/LICENSE", "src/Lidara.UI/Directory.Build.props",
             "src/Lidara.UI/Directory.Packages.props", "src/KNE.Graphics.Typography/Directory.Packages.props",
             "src/KNE.Graphics.Vulkan/Directory.Packages.props", "src/KNE.Graphics.Output/Shaders/Scene.frag.spv",
             "src/KNE.Graphics.Output/Shaders/Scene.vert.spv", "src/KNE/Player/Lidara/LidaraSurface.cs" })
             Assert.Contains(required, paths);
 #else
-        Assert.DoesNotContain(paths, path => path.StartsWith("src/Lidara.UI/") || path.StartsWith("src/KNE.Graphics.")
+        Assert.DoesNotContain(paths, path => path.StartsWith("src/KNE.Plugins.Sdk.Lidara/") || path.StartsWith("src/Lidara.UI/") || path.StartsWith("src/KNE.Graphics.")
             || path.StartsWith("src/KNE/Player/Lidara/") || path.StartsWith("src/KNE.Player.UI/")
             || path.StartsWith("src/KNE.UI.Adapter/") || path.StartsWith("src/KNE.Rendering/"));
 #endif
         Assert.DoesNotContain(paths, path => path.StartsWith("src/tools/"));
-        Assert.DoesNotContain(paths, path => path.StartsWith("src/KNE.Plugins.Sdk.Lidara/") ||
-            path.StartsWith("src/KNE.Plugins.Sdk.Tests/"));
+        Assert.DoesNotContain(paths, path => path.StartsWith("src/KNE.Plugins.Sdk.Tests/"));
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
         Assert.DoesNotContain("src/KNE/Projects/ProjectConfiguration.cs", paths);
         Assert.DoesNotContain("src/KNE/Runtime/Worker/StartupTiming.cs", paths);

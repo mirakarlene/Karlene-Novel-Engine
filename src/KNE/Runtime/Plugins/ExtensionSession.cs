@@ -4,6 +4,8 @@
 
 using System.Collections.Immutable;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using KNE.Plugins.Sdk;
 
@@ -14,6 +16,7 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
 {
     private readonly string root;
     private readonly PluginAssets assets;
+    private readonly IReadOnlyDictionary<string,string>? reviewedSources;
     private ExtensionCatalog? sourceCatalog;
     private ExtensionCatalog Catalog => sourceCatalog ?? throw new ObjectDisposedException(nameof(ExtensionSession));
     private readonly Dictionary<string, ExtensionInstance> active = new(StringComparer.Ordinal);
@@ -25,8 +28,12 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
     private int closing;
 
     internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy,
-        GameCheckpoint? checkpoint)
+        GameCheckpoint? checkpoint, IReadOnlyDictionary<string,string>? reviewedSources = null)
     {
+        if (reviewedSources != null && !reviewedSources.Keys.ToHashSet(StringComparer.Ordinal)
+                .SetEquals(catalog.Entries.Select(e => e.Manifest.Id)))
+            throw new InvalidDataException("Состав расширений не совпадает с профилем роли.");
+        this.reviewedSources = reviewedSources;
         // Restore the complete map before startup. Filtering by today's catalog
         // would erase data for disabled, missing and not-yet-loaded modules.
         snapshots = ExtensionSnapshot.Read(checkpoint?.State ?? default);
@@ -52,6 +59,20 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
         }, token);
     }
 
+    // Replay reconstructs the script position from its initial state. Apply
+    // saved module snapshots afterwards, without replaying save callbacks.
+    internal Task RestoreSnapshotsAsync(GameCheckpoint checkpoint, bool preserveUnknown, CancellationToken token)
+        => RunAsync(ct =>
+        {
+            var saved = ExtensionSnapshot.Read(checkpoint.State);
+            ct.ThrowIfCancellationRequested();
+            snapshots.Clear();
+            foreach (var (id,value) in saved)
+                if (preserveUnknown || Catalog.Entries.Any(e => e.Manifest.Id == id))
+                    snapshots.Add(id,value);
+            return ValueTask.FromResult(true);
+        },token);
+
     private ExtensionTurn BeginTurn(AdmittedExtension entry, CancellationToken token,
         List<ExtensionSubscription>? subscriptions = null) =>
         new(Catalog, entry, root, assets, token, subscriptions, snapshots.GetValueOrDefault(entry.Manifest.Id));
@@ -64,8 +85,13 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
         if (turn.PendingState is { } value) snapshots[turn.ExtensionId] = value;
     }
 
-    private static (int Priority, string Code) Prepare(AdmittedExtension item)
+    private (int Priority, string Code) Prepare(AdmittedExtension item)
     {
+        // A lazy source can change between inventory and first use. Check
+        // the exact string about to be compiled, without a second file read.
+        if (reviewedSources != null && reviewedSources[item.Manifest.Id] !=
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(item.Code!))))
+            throw new InvalidDataException($"Изменён исходник расширения {item.Manifest.Id}.");
         if (!ScriptPaths.IsLuaPath(item.Source)) return (0, item.Code!);
         var source = VisualLua.PrepareProjectSource(item.Source, item.Code!);
         var (priority, body) = StartupScripts.Declaration(source);
