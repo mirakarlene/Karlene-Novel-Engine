@@ -153,6 +153,11 @@ internal sealed partial class WorkspaceHost
             if (interactive) child.Visible(true);
             while (!disposed && !child.Closed && !workspace.ShellClosed)
             {
+                if (useBreaks && workspace.SessionClock.IsOnBreak)
+                {
+                    await PauseModalAsync(child);
+                    continue;
+                }
                 Host.Pump();
                 child.Pump();
                 if (child.Closed || await complete()) break;
