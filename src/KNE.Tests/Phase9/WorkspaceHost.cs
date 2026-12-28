@@ -227,58 +227,70 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
             }
             if (host != null) await host.Binding.Pending;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            // The import or report may have caused a deferred watcher reload.
-            // Wait for that snapshot before deciding which shell owns the tab.
-            while (!workspace.ShellClosed && !workspace.ProjectRefresh.IsCompleted)
-                await workspace.ProjectRefresh;
-            if (workspace.ShellClosed || workspace.ShellBusy) return;
-            // The v1 SDK always receives the prepared WPF owner. Negotiate
-            // before creating any SDL surface, including on later project
-            // changes. Never replay plugin registration on a fallback.
-            bool browser = workspace.ShellFiles || workspace.ShellHome;
-            var choice = RoleShell<BrowserHost?>.Select(PluginRole.Editor,workspace.ShellRequirements,
-                () => null,browser && (Active || returnRequested) ? Surface : null);
-            PluginReason = choice.Reason;
-            if (choice.Shell == PluginShell.LegacyWpf)
+            // A watcher reload may also start during tree sorting or icon
+            // decoding. Re-evaluate the owner for the new snapshot without
+            // replaying the form command that triggered the write.
+            while (!disposed && !workspace.ShellClosed)
             {
+                // The import or report may have caused a deferred watcher reload.
+                // Wait for that snapshot before deciding which shell owns the tab.
+                while (!workspace.ShellClosed && !workspace.ProjectRefresh.IsCompleted)
+                    await workspace.ProjectRefresh;
+                if (disposed || workspace.ShellClosed || workspace.ShellBusy) return;
+                var refresh = workspace.ProjectRefresh;
+                // The v1 SDK always receives the prepared WPF owner. Negotiate
+                // before creating any SDL surface, including on later project
+                // changes. Never replay plugin registration on a fallback.
+                bool browser = workspace.ShellFiles || workspace.ShellHome;
+                var choice = RoleShell<BrowserHost?>.Select(PluginRole.Editor,workspace.ShellRequirements,
+                    () => null,browser && (Active || returnRequested) ? Surface : null);
+                PluginReason = choice.Reason;
+                if (choice.Shell == PluginShell.LegacyWpf)
+                {
+                    returnRequested = refreshRequested = false;
+                    if (!workspace.IsVisible)
+                    {
+                        workspace.Show();
+                        await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    }
+                    if (PluginReason != null) documents.Clear();
+                    if (Active)
+                    {
+                        if (useCreation) workspace.ShellCompatibility=null;
+                        Active = false;
+                        Host.Panel.Cancel();
+                        Host.Visible(false);
+                    }
+                    return;
+                }
+                if (workspace.Session.Project != null && !Host.Binding.Alive)
+                    await Host.Binding.BindAsync();
+                if (disposed || workspace.ShellClosed) return;
+                if (refresh != workspace.ProjectRefresh) continue;
+                if (!Host.Binding.Alive) return;
+                var panel = Host.Panel;
+                if (workspace.ShellHome) UpdateRecent();
+                if (returnRequested) panel.ShowFiles();
+                panel.Status = workspace.OperationStatus.Text;
+                panel.Mount(new(workspace.ShellHome,workspace.ShellHome ? workspace.WelcomeGreeting.Text :
+                    workspace.ProjectTitleTextBlock.Text,recent,Tabs()));
+                await Host.Icons.UpdateAsync(Host.Binding);
+                if (disposed || workspace.ShellClosed) return;
+                if (refresh != workspace.ProjectRefresh) continue;
+                if (!Active)
+                {
+                    // Drain stale SDL events while input is gated. Don't hide the
+                    // previous editor until the destination has presented a frame.
+                    Host.Pump();
+                    Host.Draw();
+                    if (interactive) Host.Visible(true);
+                    if (workspace.IsVisible) workspace.Hide();
+                    Active = true;
+                    if (useCreation) workspace.ShellCompatibility=CompatibilityAsync;
+                }
                 returnRequested = refreshRequested = false;
-                if (!workspace.IsVisible)
-                {
-                    workspace.Show();
-                    await Dispatcher.Yield(DispatcherPriority.Loaded);
-                }
-                if (PluginReason != null) documents.Clear();
-                if (Active)
-                {
-                    if (useCreation) workspace.ShellCompatibility=null;
-                    Active = false;
-                    Host.Panel.Cancel();
-                    Host.Visible(false);
-                }
-                return;
+                break;
             }
-            if (workspace.Session.Project != null && !Host.Binding.Alive)
-                await Host.Binding.BindAsync();
-            if (!Host.Binding.Alive || workspace.ShellClosed) return;
-            var panel = Host.Panel;
-            if (workspace.ShellHome) UpdateRecent();
-            if (returnRequested) panel.ShowFiles();
-            panel.Status = workspace.OperationStatus.Text;
-            panel.Mount(new(workspace.ShellHome,workspace.ShellHome ? workspace.WelcomeGreeting.Text :
-                workspace.ProjectTitleTextBlock.Text,recent,Tabs()));
-            await Host.Icons.UpdateAsync(Host.Binding);
-            if (!Active)
-            {
-                // Drain stale SDL events while input is gated. Don't hide the
-                // previous editor until the destination has presented a frame.
-                Host.Pump();
-                Host.Draw();
-                if (interactive) Host.Visible(true);
-                if (workspace.IsVisible) workspace.Hide();
-                Active = true;
-                if (useCreation) workspace.ShellCompatibility=CompatibilityAsync;
-            }
-            returnRequested = refreshRequested = false;
         }
         catch (Exception error) when (error is OutputFault or DllNotFoundException or SdlFailure)
         {

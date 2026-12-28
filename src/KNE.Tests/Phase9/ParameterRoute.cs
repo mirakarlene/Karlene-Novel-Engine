@@ -103,8 +103,9 @@ public sealed partial class PreviewEmbeddingTests
                         var child=Assert.IsType<BrowserHost>(shell.Modal);
                         Assert.False(shell.Enabled);
                         await edit(child,Assert.IsType<T>(child.Panel.Sheet));
-                        await Until(()=>pending.IsCompleted,"Закрытие "+id+" / "+((T)child.Panel.Sheet!).Status);
-                        await pending;
+                        // Resume at the end of the command. Polling its result
+                        // allowed an unrelated later watcher tick to run first.
+                        await pending.WaitAsync(TimeSpan.FromSeconds(4));
                     }
                     finally
                     {
@@ -115,7 +116,8 @@ public sealed partial class PreviewEmbeddingTests
                         }
                         await pending.WaitAsync(TimeSpan.FromSeconds(5));
                     }
-                    Assert.True(shell.Enabled,shell.Fallback);
+                    Assert.True(shell.Enabled,$"{id}: active={shell.Active} busy={workspace.ShellBusy} "+
+                        $"refresh={workspace.ProjectRefresh.Status} ready={host.Binding.Ready} {shell.Fallback}");
                     Assert.Equal(id,host.Panel.Focused);
                 }
                 void Replace(BrowserHost child,string key,string text)
