@@ -67,8 +67,8 @@ internal static class ProjectFileFormats
     internal static IReadOnlyList<ProjectFileFormat[]> ImportGroups { get; } =
         [[Directory, Text, Json, Markdown], [Word, Krl, Lua, RenPy], [Video, Graph, Shader, VisualLua], [Image, Audio, Other, Placeholder]];
 
-    private const string Page = "M5,1 H19 L27,9 V31 H5 Z M19,1 V9 H27";
-    private const string FolderShape = "M2,7 H13 L16,11 H30 V27 H2 Z";
+    internal const string Page = "M5,1 H19 L27,9 V31 H5 Z M19,1 V9 H27";
+    internal const string FolderShape = "M2,7 H13 L16,11 H30 V27 H2 Z";
     internal const string LuaMark = "M11,20 A5,5 0 1 0 21,20 A5,5 0 1 0 11,20 M21,14 A2,2 0 1 0 25,14 A2,2 0 1 0 21,14";
     // Each realized tree row has its own visual, but the icon outlines are immutable.
     private static readonly Geometry PageGeometry = FrozenGeometry(Page);

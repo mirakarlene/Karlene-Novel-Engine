@@ -160,6 +160,7 @@ public class SceneWindow : IFrameOutput
 
     internal void SetModalParent(SceneWindow parent) => window.SetModalParent(parent.window);
     public void MinimumSize(int width, int height) => window.MinimumSize(width, height);
+    public void FixedSize() => window.FixedSize();
 
     public GameViewport Resize(int width, int height)
     {

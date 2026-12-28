@@ -18,7 +18,7 @@ namespace KNE.Tests.Phase9;
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
 internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
-    bool useProjectParameters=false,bool useSceneParameters=false) : IDisposable
+    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -33,7 +33,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
     private BrowserHost? host;
     internal BrowserHost Host => host!;
     internal bool Active { get; private set; }
-    internal bool Enabled => Active && !disposed && !switching && !executing &&
+    internal bool Enabled => Active && Modal==null && !disposed && !switching && !executing &&
         !workspace.ShellClosed && !workspace.ShellBusy && Host.Binding.Ready;
     internal string? PluginReason { get; private set; }
     internal string? Fallback { get; private set; }
@@ -49,13 +49,24 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         // Native WPF dialogs need an owner even if the user hasn't opened a document yet.
         new WindowInteropHelper(workspace).EnsureHandle();
         workspace.DeferSettingsStartup = useSettings;
+        workspace.DeferProjectStartup = useCreation;
         try { await workspace.StartWorkspaceAsync(); }
-        finally { workspace.DeferSettingsStartup = false; }
+        finally { workspace.DeferSettingsStartup = workspace.DeferProjectStartup = false; }
         if (workspace.ShellClosed) return;
         createSurface = create;
         workspace.FilesRequested += Return;
         returnRequested = true;
         await SyncAsync();
+        // Startup compatibility questions need the same negotiated SDL
+        // owner as a recent project. Plugin fallback keeps the WPF owner.
+        if (useCreation && workspace.ShellHome && workspace.ShellProfile.Editor.Startup is not ("home" or "settings"))
+        {
+            executing=true;
+            try { await workspace.ApplyStartupBehaviorAsync(); }
+            finally { executing=false; }
+            refreshRequested=true;
+            await SyncAsync();
+        }
         if (useSettings && workspace.ShellHome && workspace.ShellProfile.Editor.Startup == "settings")
         {
             if (Enabled)
@@ -110,6 +121,10 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         {
             switch (action)
             {
+                case "new" when useCreation:
+                    await Task.Yield();
+                    if (!disposed) await CreateAsync();
+                    break;
                 case "project" when useProjectParameters:
                 case "scene" when useSceneParameters:
                     await Task.Yield();
@@ -157,6 +172,14 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         try
         {
             await PumpOperationAsync();
+            // The incompatible project's open operation owns the busy gate.
+            // Start the replacement only once that operation has returned.
+            if (replacement && Active && !disposed && !workspace.ShellClosed)
+            {
+                replacement=false;
+                await CreateAsync();
+                refreshRequested=true;
+            }
             if (analysis?.Project.IsCancellationRequested == true)
             {
                 analysis = null;
@@ -187,6 +210,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 if (PluginReason != null) documents.Clear();
                 if (Active)
                 {
+                    if (useCreation) workspace.ShellCompatibility=null;
                     Active = false;
                     Host.Panel.Cancel();
                     Host.Visible(false);
@@ -212,6 +236,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 if (interactive) Host.Visible(true);
                 if (workspace.IsVisible) workspace.Hide();
                 Active = true;
+                if (useCreation) workspace.ShellCompatibility=CompatibilityAsync;
             }
             returnRequested = refreshRequested = false;
         }
@@ -229,7 +254,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
             if (Active && !disposed && !workspace.ShellClosed)
             {
                 Host.Refresh();
-                if (opener!=null && workspace.ShellFiles) Host.Panel.Focus(opener);
+                if (opener!=null && (workspace.ShellFiles || workspace.ShellHome)) Host.Panel.Focus(opener);
             }
         }
     }
@@ -315,6 +340,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         if (disposed) return;
         disposed = true;
         Active = false;
+        if (useCreation) workspace.ShellCompatibility=null;
         workspace.FilesRequested -= Return;
         createSurface = null;
         host?.Dispose();

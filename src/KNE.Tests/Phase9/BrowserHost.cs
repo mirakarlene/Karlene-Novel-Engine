@@ -31,6 +31,18 @@ internal sealed class BrowserHost : IDisposable
     internal Func<string,SKImage?>? ShellImage { get; set; }
     internal Func<bool>? Enabled { get; set; }
     internal Func<WindowInput,bool>? ShellInput { get; set; }
+    // Hidden test windows simulate the selected display DPI. A queued SDL
+    // resize event otherwise replaces it with the physical desktop's DPI.
+    internal double? SimulationDpi { get; set; }
+    internal void FitHeight(int pixels)
+    {
+        if (Panel.View.PixelHeight==pixels) return;
+        var metrics=window.Resize(Panel.View.PixelWidth,pixels);
+        window.Rebuild(metrics,OutputLoss.Outdated);
+        var (w,h)=SceneWindow.Size(metrics);
+        Panel.Resize(new(w,h,Panel.View.Projection.Scale*96));
+    }
+
     internal void Visible(bool value)
     {
         if (value) window.Show();
@@ -54,6 +66,7 @@ internal sealed class BrowserHost : IDisposable
         try
         {
             if (parent != null) window.SetModalParent(parent.window);
+            if (initial is CreationForm and not CompatibilitySheet) window.FixedSize();
             events = window.Observe(() => {});
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");
@@ -131,7 +144,7 @@ internal sealed class BrowserHost : IDisposable
             var (width,height) = SceneWindow.Size(metrics);
             if (width <= 0 || height <= 0) return;
             window.Rebuild(metrics,OutputLoss.Outdated);
-            Panel.Resize(new(width,height,metrics.DpiX*96));
+            Panel.Resize(new(width,height,SimulationDpi ?? metrics.DpiX*96));
         }
         Refresh();
     }

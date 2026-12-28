@@ -231,6 +231,9 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
         SdlVideo.Require(SDL_SetWindowModal(Handle,true),"modal window");
     }
 
+    internal void FixedSize() =>
+        SdlVideo.Require(SDL_SetWindowResizable(Handle,false), "fixed dialog size");
+
     internal void MinimumSize(int width, int height) =>
         SdlVideo.Require(SDL_SetWindowMinimumSize(Handle, width, height), "minimum size");
 

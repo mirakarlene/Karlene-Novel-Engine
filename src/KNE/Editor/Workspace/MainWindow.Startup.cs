@@ -8,12 +8,16 @@ namespace KNE;
 
 public partial class MainWindow
 {
+#if KNE_LIDARA_HOST
+    internal bool DeferProjectStartup { get; set; }
+#endif
     internal async Task ApplyStartupBehaviorAsync()
     {
         string action = settings.Editor.Startup;
         if (action == "home") return;
 #if KNE_LIDARA_HOST
         if (action == "settings" && DeferSettingsStartup) return;
+        if (action != "settings" && DeferProjectStartup) return;
 #endif
         if (action == "settings") { BtnSettings_Click(this, new RoutedEventArgs()); return; }
         string? path = action == "last" ? settings.RecentProjects.FirstOrDefault() : settings.Editor.StartupProject;

@@ -656,6 +656,12 @@ public partial class MainWindow : Window
     private async Task RefreshChangedProjectAsync()
     {
         if (busy || closed || currentProject is not { } project) return;
+#if KNE_LIDARA_HOST
+        // A delayed watcher notification from the last project must not
+        // replace the welcome page behind the creation wizard. Reopening
+        // that project explicitly will read a fresh snapshot from disk.
+        if (ShellCompatibility!=null && ShellHome) return;
+#endif
         busy = true;
         WelcomePanel.IsEnabled = ProjectPanel.IsEnabled = SettingsPanel.IsEnabled = false;
         // Reports and saves trigger the watcher too. Do not erase the result
