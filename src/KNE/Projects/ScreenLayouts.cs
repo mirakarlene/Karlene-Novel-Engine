@@ -124,11 +124,12 @@ public sealed class ScreenLayouts
         void Button(GameScreen s, string action, string text, double y, int order) =>
             s.Elements.Add(new() { Id = action, Text = text, Action = action, X = 450, Y = y, Width = 380, Height = 46, MotionX = 12, MotionOrder = order, Duration = 0.35 });
         var main = Screen("main_menu", "Главное меню");
-        Panel(main, 404, 76, 472, 560);
-        Text(main, "title", "{{title}}", 450, 112, 380, 116, theme.Menu.TitleFontSize);
-        Text(main, "subtitle", "{{subtitle}}", 450, 232, 380, 44, theme.Menu.SubtitleFontSize);
-        Button(main, "start", "{{start_label}}", 300, 0); Button(main, "continue", "{{continue_label}}", 358, 1);
-        Button(main, "settings", "Настройки", 416, 2); Button(main, "saves", "Сохранения", 474, 3); Button(main, "exit", "{{exit_label}}", 532, 4);
+        foreach (var item in DefaultMenu.Items(theme.Menu.TitleFontSize, theme.Menu.SubtitleFontSize))
+        {
+            if (item.Type == "button") Button(main, item.Action, item.Text, item.Y, item.Order);
+            else main.Elements.Add(new() { Id = item.Id, Type = item.Type, Text = item.Text, X = item.X, Y = item.Y,
+                Width = item.Width, Height = item.Height, FontSize = item.FontSize, Opacity = item.Opacity });
+        }
         Screen("gameplay", "Сцена · новелла");
         var pause = Screen("pause", "Экран паузы"); Panel(pause, 404, 76, 472, 568);
         Text(pause, "title", "Пауза", 450, 114, 380, 66, 40);
