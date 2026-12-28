@@ -125,6 +125,7 @@ public sealed partial class ProjectBuildTests
         path.StartsWith("Editor/Testing/ScenePreview.", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("Editor/Testing/SceneTestingWindow.", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("Editor/Appearance/AppearanceEditor.xaml", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("Editor/Appearance/AppearanceSession.cs", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("Editor/Script/ScriptEditor", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("Editor/Workspace/MainWindow", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("Editor/Workspace/EditorWindowFactory", StringComparison.OrdinalIgnoreCase) ||

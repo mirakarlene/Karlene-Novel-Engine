@@ -47,6 +47,9 @@ public sealed class StudioConfigurationTests
             Find<TextBox>(editor, "ScreenName").Text = " новый экран "; Click(editor, "ApplyElementButton");
             Assert.Equal("Новый экран 2", editor.Document.Layout.Screens.Single(item => item.Id == id).Name);
             Assert.Contains("уникальными", Find<TextBlock>(editor, "EditorStatus").Text);
+            Assert.Equal(" новый экран ", Find<TextBox>(editor, "ScreenName").Text);
+            await Assert.ThrowsAsync<InvalidOperationException>(editor.SaveAsync);
+            Find<TextBox>(editor, "ScreenName").Text = "Новый экран 2";
             await editor.SaveAsync();
             var reloaded = await fixture.LoadAsync();
             Assert.Equal(existingScreenIds.Concat(newScreenIds), reloaded.Engine.Screens.Screens.Select(screen => screen.Id));
