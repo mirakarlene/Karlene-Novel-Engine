@@ -8,7 +8,7 @@ using static SDL.SDL_EventType;
 
 namespace KNE.Graphics.Sdl;
 
-public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel }
+public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel, Composition }
 public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp, PageDown }
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null)
@@ -41,6 +41,10 @@ public sealed unsafe class WindowEvents : IDisposable
     // Per-window opt-in. Runtime clients still receive only left clicks
     // and their original key set even when an editor window is polling.
     public bool EditorInput { get; set; }
+
+    // SDL commits and preedit must reach the same editor. Keep optional
+    // events out of legacy clients that only consume committed text.
+    public bool PlayerInput { get; set; }
 
     internal WindowEvents(SdlWindow window, Action wake)
     {
@@ -119,9 +123,11 @@ public sealed unsafe class WindowEvents : IDisposable
 
     private WindowInput? Translate(SDL_Event e)
     {
-        if (EditorInput)
+        if (PlayerInput && e.Type == SDL_EVENT_TEXT_EDITING)
+            return new(WindowAction.Composition, Text: Marshal.PtrToStringUTF8((nint)e.edit.text));
+        if (EditorInput || PlayerInput)
         {
-            if (e.Type==SDL_EVENT_MOUSE_MOTION)
+            if (EditorInput && e.Type==SDL_EVENT_MOUSE_MOTION)
                 return new WindowInput(WindowAction.Move,X:e.motion.x,Y:e.motion.y)
                     { LeftPressed=((uint)e.motion.state & 1)!=0 };
             if (e.Type==SDL_EVENT_KEY_DOWN)
@@ -139,7 +145,7 @@ public sealed unsafe class WindowEvents : IDisposable
                         ? (char)('A'+(int)code-(int)SDL_Scancode.SDL_SCANCODE_A) : default
                 };
             }
-            if (e.Type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && e.button.button is 1 or 3)
+            if (EditorInput && e.Type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && e.button.button is 1 or 3)
             {
                 var mods=SDL_GetModState();
                 return new WindowInput(e.Type==SDL_EVENT_MOUSE_BUTTON_DOWN ? WindowAction.Press : WindowAction.Release,

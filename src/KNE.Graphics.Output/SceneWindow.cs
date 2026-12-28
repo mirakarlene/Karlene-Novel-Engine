@@ -32,6 +32,10 @@ public class SceneWindow : IFrameOutput
     public void Show() => window.Reveal();
     public void Hide() => window.Hide();
     public void Fullscreen(bool enabled) => window.Fullscreen(enabled);
+    public (int Width, int Height) AvailableClientSize => window.AvailableClientSize();
+    public void CenterInWorkArea(int width, int height) => window.Center(window.WorkArea(), width, height);
+    public void InputArea(int x, int y, int width, int height) => window.InputArea(x, y, width, height);
+    public void Sync() => window.Sync();
     public void TextInput(bool enabled) => window.TextInput(enabled);
     public OutputMode Api { get; }
     public GameViewport View { get; private set; }

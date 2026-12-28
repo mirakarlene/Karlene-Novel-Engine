@@ -127,6 +127,8 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
     private bool sent, disposed;
     private PresentedDialogue? press;
     public (int Anchor,int Caret)? Selection => editor == null ? null : (editor.Anchor,editor.Caret);
+    public bool EditorLayout { get; set; }
+    public bool Editing => editor != null && fieldId != 0 && Focused == fieldId;
     public long Focused => root?.Input.Focused ?? 0;
     public UiFrame? Frame => drawing?.Current;
     // Sample at publication boundaries only. Reading these counters does
@@ -150,6 +152,7 @@ public sealed class LidaraDialogue(Func<PresentedDialogue?> accepted, bool focus
             root.Input.Invoked += Choose;
         }
 
+        drawing!.EditorLayout = EditorLayout && state.ShowInput;
         var tree = root!;
         var panel = spec.Panel;
         var settingsList = state.Snapshot.Visuals.UiConfigurations;

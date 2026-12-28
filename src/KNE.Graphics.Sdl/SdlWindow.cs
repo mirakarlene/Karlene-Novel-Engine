@@ -195,6 +195,31 @@ internal unsafe sealed class SdlWindow : IExplicitWindow, IContextWindow, IDispo
     internal void Fullscreen(bool enabled) =>
         SdlVideo.Require(SDL_SetWindowFullscreen(Handle, enabled), "fullscreen");
 
+    internal void InputArea(int x, int y, int width, int height)
+    {
+        SDL_Rect rect = new() { x = x, y = y, w = Math.Max(1, width), h = Math.Max(1, height) };
+        SdlVideo.Require(SDL_SetTextInputArea(Handle, &rect, 0), "IME input area");
+    }
+
+    internal DisplayArea WorkArea()
+    {
+        SDL_Rect bounds;
+        SdlVideo.Require(SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(Handle), &bounds), "display work area");
+        double s = Scale;
+        return new(bounds.x / s, bounds.y / s, bounds.w / s, bounds.h / s);
+    }
+
+    internal (int Width, int Height) AvailableClientSize()
+    {
+        SDL_Rect bounds;
+        SdlVideo.Require(SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(Handle), &bounds), "display work area");
+        int top = 0, left = 0, bottom = 0, right = 0;
+        SDL_GetWindowBordersSize(Handle, &top, &left, &bottom, &right);
+        return (Math.Max(1, bounds.w - left - right), Math.Max(1, bounds.h - top - bottom));
+    }
+
+    internal void Sync() => SdlVideo.Require(SDL_SyncWindow(Handle), "sync window");
+
     internal void TextInput(bool enabled) =>
         SdlVideo.Require(enabled ? SDL_StartTextInput(Handle) : SDL_StopTextInput(Handle), "text input");
     internal nint Hwnd => SDL_GetPointerProperty(SDL_GetWindowProperties(Handle), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);

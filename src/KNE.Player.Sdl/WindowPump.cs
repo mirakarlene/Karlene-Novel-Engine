@@ -52,7 +52,7 @@ internal sealed class WindowPump : IDisposable
     internal void BeginInputScope() => inputSince = WindowEvents.NowNs;
 
     internal WindowPump(SceneWindow window, Action<WindowInput> receive, Action<Exception> fail,
-        SynchronizationContext? owner = null)
+        SynchronizationContext? owner = null, bool playerInput = false)
     {
         this.owner = owner ?? SynchronizationContext.Current ?? throw new InvalidOperationException("Missing video thread context");
         this.receive = receive;
@@ -60,6 +60,7 @@ internal sealed class WindowPump : IDisposable
         this.fail = fail;
         timer = new Timer(_ => this.owner.Post(static state => ((WindowPump)state!).TimeoutTick(), this));
         events = window.Observe(Wake);
+        events.PlayerInput = playerInput;
         Wake();
     }
 
@@ -88,11 +89,11 @@ internal sealed class WindowPump : IDisposable
                 if (closed) return;
                 // A previous callback in this same batch may have opened or
                 // dismissed a modal. Never replay its remaining keys on the game.
-                if (time < inputSince && input.Action is WindowAction.Key or WindowAction.Text or
+                if (time < inputSince && input.Action is WindowAction.Key or WindowAction.Text or WindowAction.Composition or
                     WindowAction.Move or WindowAction.Press or WindowAction.Release or WindowAction.Wheel) continue;
                 if (input.Action == WindowAction.Blur) blurred = true;
                 if (input.Action == WindowAction.Focus) blurred = false;
-                if (blurred && input.Action is WindowAction.Key or WindowAction.Text) continue;
+                if (blurred && input.Action is WindowAction.Key or WindowAction.Text or WindowAction.Composition) continue;
                 receive(input);
             }
         }

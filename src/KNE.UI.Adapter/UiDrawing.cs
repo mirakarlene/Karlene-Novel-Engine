@@ -15,6 +15,28 @@ public sealed class UiDrawing(ITextMetrics fonts, string family, string language
 {
     public UiFrame? Current { get; private set; }
 
+    // Opt in for editable views only. A text layout carries hit cells for
+    // caret placement, selection and preedit, unnecessary for static labels.
+    public bool EditorLayout { get; set; }
+
+    public UiTextLayout? Shape(string text, double size, double maxWidth)
+    {
+        if (!EditorLayout || double.IsFinite(maxWidth)) return null;
+        var measured = fonts.Measure(new(0, 0, 1_000_000, size), Label(text, size, 0));
+        if (measured.Lines.Length != 1) return null;
+        var line = measured.Lines[0];
+        var cells = measured.Clusters;
+        var clusters = new UiCluster[cells.Length];
+        for (int i = 0; i < cells.Length; i++)
+        {
+            var c = cells[i];
+            bool rtl = (i > 0 && cells[i - 1].Start > c.Start) ||
+                (i + 1 < cells.Length && cells[i + 1].Start < c.Start);
+            clusters[i] = new(c.Start, c.Length, 0, new(c.Bounds.X, c.Bounds.Y, c.Bounds.Width, c.Bounds.Height), rtl);
+        }
+        return new([new(0, text.Length, 0, line.Height, line.Baseline, line.Advance)], clusters);
+    }
+
     public void Receive(UiFrame frame) => Current = frame;
 
     private Text Label(string value, double size, uint color) => new(value, family, language, size, 400, color, []);
