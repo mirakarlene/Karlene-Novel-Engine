@@ -10,7 +10,7 @@ namespace KNE;
 
 internal static class PluginAssemblyLifetime
 {
-    // One collectible context owns one in-memory SDK v1 assembly. Keep its
+    // One collectible context owns one in-memory plugin assembly. Keep its
     // identity across Unload, including when the constructor never returned.
     internal static void Unload(AssemblyLoadContext context, Assembly? assembly)
     {
