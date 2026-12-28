@@ -11,7 +11,7 @@ using NLua;
 namespace KNE;
 
 /// <summary>A private interpreter per module. Only data passes through guarded callbacks.</summary>
-internal sealed class LuaExtension(string code, AdmittedExtension entry, Func<string, string, string>? resolve) : IExtensionStartup
+internal sealed class LuaExtension(string code, AdmittedExtension entry) : IExtensionStartup
 {
     private readonly Lua vm = new();
     private LuaFunction? startBudget, endBudget;
@@ -44,30 +44,25 @@ internal sealed class LuaExtension(string code, AdmittedExtension entry, Func<st
                 table=table, utf8=utf8, kne_on=host_Subscribe, kne_read_text=host_ReadText,
                 kne_http_get=host_HttpGet
             }
-            function initialize(source, path, role, id)
+            -- Bind only once, after the module has defined its functions.
+            -- Modules with no contributions for this role may be init-only.
+            local callback
+            function initialize(source, path, role, id, needsCallback)
                 env.kne_role, env.kne_id = role, id
                 assert(load(source, "@" .. path, "t", env))()
-            end
-            local routes = {}
-            function bind(id, name)
-                assert(type(env[name]) == "function", "Не найдена функция " .. name)
-                routes[id] = env[name]
+                if needsCallback then
+                    assert(type(env.kne_invoke) == "function", "Не найдена функция kne_invoke")
+                    callback = env.kne_invoke
+                end
             end
             function invoke(id, action, payload)
-                return routes[id](id, action, payload)
+                return callback(id, action, payload)
             end
             """, "KNE SDK v2");
         startBudget = vm.GetFunction("begin_turn");
         endBudget = vm.GetFunction("end_turn");
-        Run(turn, token, "initialize", code, entry.Source, turn.Role.ToString(), turn.ExtensionId);
-        // Only the host can select entry points. Never resolve a function
-        // from the incoming action or a script-supplied path.
-        foreach (var registration in entry.Contributions)
-        {
-            string name = resolve?.Invoke(turn.ExtensionId, registration.Id)
-                ?? throw new InvalidOperationException("Хост не задал точку входа Lua.");
-            Run(turn, token, "bind", registration.Id, name);
-        }
+        Run(turn, token, "initialize", code, entry.Source, turn.Role.ToString(), turn.ExtensionId,
+            !entry.Contributions.IsEmpty);
     }
 
     private object[] Run(IExtensionContext turn, CancellationToken token, string function, params object[] args)

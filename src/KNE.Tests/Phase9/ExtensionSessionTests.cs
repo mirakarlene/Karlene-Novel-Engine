@@ -130,14 +130,14 @@ public sealed class ExtensionSessionTests
         Write(project, Module("managed"), Code.Replace("return JsonSerializer.SerializeToElement(++count);",
             "return e.Payload;"));
         Write(project, Module("script", "lua") with { LoadOnDemand = true },
-            "function transfer(id, action, payload) return payload end");
+            "function kne_invoke(id, action, payload) return payload end");
         var store = new GameSaveStore(project.ProjectPath, Path.Combine(project.Root, "saves"));
         var payloads = new Dictionary<string, int> { ["managed"] = 17, ["script"] = 23 };
         // The probe owns the routing for this test. No production game
         // variables or implicit save/load callbacks are introduced here.
         await using (var first = Worker(project))
         {
-            var session = await first.OpenV2Async(grants: Grant, luaEntryPoint: (_, _) => "transfer");
+            var session = await first.OpenV2Async(grants: Grant);
             var snapshots = ExtensionSnapshot.Read(Empty);
             foreach (var (id, value) in payloads)
                 snapshots[id] = ExtensionSnapshot.Copy(await session.InvokeAsync(ExtensionKind.Block,
@@ -147,7 +147,7 @@ public sealed class ExtensionSessionTests
         }
         var restored = ExtensionSnapshot.Read((await store.LoadAsync("quick")).State);
         await using var second = Worker(project);
-        var next = await second.OpenV2Async(grants: Grant, luaEntryPoint: (_, _) => "transfer");
+        var next = await second.OpenV2Async(grants: Grant);
         foreach (var (id, value) in payloads)
             Assert.Equal(value, (await next.InvokeAsync(ExtensionKind.Block, id, "probe", restored[id])).GetInt32());
     }
@@ -199,7 +199,7 @@ public sealed class ExtensionSessionTests
             assert(kne_role == 'Worker' and counter == nil)
             counter = 0
             kne_on(kne_id, 'ready')
-            function receive(id, action, payload)
+            function kne_invoke(id, action, payload)
                 assert(kne_id == id)
                 if action == 'echo' then return payload end
                 if action == 'invalid' then return 'not-json' end
@@ -211,7 +211,7 @@ public sealed class ExtensionSessionTests
         Write(project, Module("eager", "lua"), source);
         Write(project, Module("late", "vlua") with { LoadOnDemand = true }, "invalid graph");
         await using var host = Worker(project);
-        var session = await host.OpenV2Async(grants: Grant, luaEntryPoint: (_, _) => "receive");
+        var session = await host.OpenV2Async(grants: Grant);
         Assert.Equal(1, Assert.Single(await session.PublishAsync("ready", Empty)).GetInt32());
         project.Write("game/late.vlua", VisualLua.ParseSource(source).Serialize());
         Assert.Equal(2, await session.ExecuteBlockAsync("late", Empty, 3));
@@ -225,16 +225,42 @@ public sealed class ExtensionSessionTests
     }
 
     [Fact]
+    public async Task SingleLuaEntryReceivesRegistrationAndActionRegardlessOfOtherFunctionNames()
+    {
+        using var project = new TempProject();
+        var module = Module("script", "lua") with
+        {
+            Contributions = [new("left", ExtensionKind.Block), new("right", ExtensionKind.Block)]
+        };
+        Write(project, module, """
+            kne_on("right", "ready")
+            function ready() error("wrong callback") end
+            function kne_invoke(id, action, payloadJson)
+                assert(kne_id == "script")
+                if id == "left" then return payloadJson end
+                assert(id == "right" and action == "ready")
+                return '42'
+            end
+            """);
+        Write(project, Module("startup", "lua") with { Contributions = [] }, "assert(kne_id == 'startup')");
+        await using var host = Worker(project);
+        var session = await host.OpenV2Async(grants: Grant);
+        Assert.Equal(42, Assert.Single(await session.PublishAsync("ready", Empty)).GetInt32());
+        Assert.Equal(2, await session.ExecuteBlockAsync("left", JsonSerializer.SerializeToElement(2), 3));
+    }
+
+    [Fact]
     public async Task MissingDeferredEntryDoesNotLeaveSubscriptionAndCanRetry()
     {
         using var project = new TempProject();
         var module = Module("late", "lua") with { LoadOnDemand = true };
         Write(project, module, "kne_on('late', 'ready')");
         await using var host = Worker(project);
-        var session = await host.OpenV2Async(grants: Grant, luaEntryPoint: (_, _) => "handler");
-        await Assert.ThrowsAsync<PluginSourceException>(() => session.IncludeAsync("late"));
+        var session = await host.OpenV2Async(grants: Grant);
+        var error = await Assert.ThrowsAsync<PluginSourceException>(() => session.IncludeAsync("late"));
+        Assert.Contains("kne_invoke", error.Message);
         Assert.Empty(await session.PublishAsync("ready", Empty));
-        project.Write(module.Source, "kne_on('late', 'ready')\nfunction handler() return '42' end");
+        project.Write(module.Source, "kne_on('late', 'ready')\nfunction kne_invoke() return '42' end");
         await session.IncludeAsync("late");
         Assert.Equal(42, Assert.Single(await session.PublishAsync("ready", Empty)).GetInt32());
     }

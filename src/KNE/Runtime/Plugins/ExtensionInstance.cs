@@ -17,13 +17,12 @@ internal sealed class ExtensionInstance : IDisposable
     private AssemblyLoadContext? loader;
     internal ExtensionSubscription[] Subscriptions { get; private set; } = [];
 
-    internal ExtensionInstance(AdmittedExtension entry, string code, CancellationToken token,
-        Func<string, string, string>? resolve)
+    internal ExtensionInstance(AdmittedExtension entry, string code, CancellationToken token)
     {
         Entry = entry;
         if (ScriptPaths.IsLuaPath(entry.Source))
         {
-            instance = new LuaExtension(code, entry, resolve);
+            instance = new LuaExtension(code, entry);
             return;
         }
         var result = CSharpPluginCompiler.CompileExtension(entry.Source, code, token);

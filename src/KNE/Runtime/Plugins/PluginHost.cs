@@ -240,8 +240,7 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
     // The host and the session retire together. Startup never exposes a
     // partial registry, even when cancellation races with the last module.
     internal async Task<ExtensionSession> OpenV2Async(IEnumerable<string>? manifests = null,
-        ExtensionGrants? grants = null, Func<string, string, string>? luaEntryPoint = null,
-        CancellationToken token = default)
+        ExtensionGrants? grants = null, CancellationToken token = default)
     {
         var catalog = InspectV2(manifests, grants, token: token);
         ExtensionSession candidate;
@@ -249,7 +248,7 @@ internal sealed partial class PluginHost : IDisposable, IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (session != null) throw new InvalidOperationException("Сеанс SDK v2 уже создан.");
-            session = candidate = new(catalog, Api.ProjectDirectory, policy, luaEntryPoint);
+            session = candidate = new(catalog, Api.ProjectDirectory, policy);
         }
         try
         {

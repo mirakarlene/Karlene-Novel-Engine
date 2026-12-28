@@ -15,7 +15,6 @@ internal sealed class ExtensionSession : IAsyncDisposable
     private readonly string root;
     private readonly PluginAssets assets;
     private ExtensionCatalog? sourceCatalog;
-    private Func<string, string, string>? luaEntryPoint;
     private ExtensionCatalog Catalog => sourceCatalog ?? throw new ObjectDisposedException(nameof(ExtensionSession));
     private readonly Dictionary<string, ExtensionInstance> active = new(StringComparer.Ordinal);
     private readonly Dictionary<(ExtensionKind Kind, string Id), string> routes = [];
@@ -24,8 +23,7 @@ internal sealed class ExtensionSession : IAsyncDisposable
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int closing;
 
-    internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy,
-        Func<string, string, string>? luaEntryPoint)
+    internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy)
     {
         sourceCatalog = catalog;
         // Index only the contributions admitted for this role, including
@@ -33,7 +31,6 @@ internal sealed class ExtensionSession : IAsyncDisposable
         foreach (var item in catalog.Entries)
             foreach (var registration in item.Contributions)
                 routes.Add((registration.Kind, registration.Id), item.Manifest.Id);
-        this.luaEntryPoint = luaEntryPoint;
         this.root = root;
         assets = new PluginAssets(root, policy);
     }
@@ -68,7 +65,7 @@ internal sealed class ExtensionSession : IAsyncDisposable
         ExtensionInstance? candidate = null;
         try
         {
-            candidate = new(entry, code, token, luaEntryPoint);
+            candidate = new(entry, code, token);
             var subscriptions = new List<ExtensionSubscription>();
             using var turn = new ExtensionTurn(Catalog, entry, root, assets, token, subscriptions);
             candidate.Initialize(turn, subscriptions, token);
@@ -204,7 +201,6 @@ internal sealed class ExtensionSession : IAsyncDisposable
                 // A stale caller can retain the session handle. Drop source
                 // snapshots and the grant provider as soon as the lane drains.
                 sourceCatalog = null;
-                luaEntryPoint = null;
                 assets.Dispose();
                 lifetime.Dispose();
             }
