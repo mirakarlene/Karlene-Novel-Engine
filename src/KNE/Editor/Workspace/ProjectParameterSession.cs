@@ -33,7 +33,7 @@ internal sealed class ProjectParameterSession
     {
         value.Validate(project.Path);
         game.Validate(project.Path);
-        if (game.MenuMusic != "") _ = ResourcePaths.Resolve(project.Path, game.MenuMusic, audio: true);
+        if (!string.IsNullOrEmpty(game.MenuMusic)) _ = ResourcePaths.Resolve(project.Path, game.MenuMusic, audio: true);
         var window = Copy(project.Engine.Window);
         var size = ProjectCreationOptions.Resolutions.FirstOrDefault(r => r.Id == resolution);
         if (size != null) { window.Width = size.Width; window.Height = size.Height; }

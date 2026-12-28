@@ -31,7 +31,7 @@ internal sealed class SceneParameterSession
     internal async Task SaveAsync(Action<IReadOnlyList<string>>? validateWrites)
     {
         foreach (var draft in Drafts.Values) draft.Validate(project.Path);
-        foreach (string shader in Drafts.Values.SelectMany(d => new[] { d.EntryTransition, d.ExitTransition }).Where(t => t.Kind == "custom").Select(t => t.Shader!).Distinct()) _ = SceneShaderPresenter.LoadPrograms(project, [shader]);
+        foreach (string shader in Drafts.Values.SelectMany(d => new[] { d.EntryTransition, d.ExitTransition }).Where(t => t.Kind == "custom").Select(t => t.Shader!).Distinct()) _ = ShaderProgramFile.LoadPrograms(project, [shader]);
         var renames = Names.Where(pair => pair.Value != pair.Key.Function).ToDictionary(pair => pair.Key, pair => pair.Value);
         if (renames.Count > 0)
         {
