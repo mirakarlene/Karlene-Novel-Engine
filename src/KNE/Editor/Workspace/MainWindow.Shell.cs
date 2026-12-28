@@ -11,6 +11,25 @@ namespace KNE;
 public partial class MainWindow
 {
     internal event Action? FilesRequested;
+    internal Func<ProjectAnalysisResult,Task<bool>>? ShellRelease { get; set; }
+    internal Func<string,Task>? ShellOperationError { get; set; }
+
+    // The form publishes once and returns the committed path. Only the
+    // workspace knows how to refresh the project and reopen a code document.
+    internal Task ShellImportAsync(Func<ProjectInfo,CancellationToken,Task<(string Path,bool Script)?>> import) =>
+        RunProjectOperationAsync("Импорт файла…",async (project,token) =>
+        {
+            if (await import(project,token) is not {} result)
+            {
+                OperationStatus.Text = "Импорт отменён.";
+                return;
+            }
+            await FinishImportAsync(project);
+            if (result.Script) await OpenScriptAsync(result.Path);
+        });
+
+    internal Task EditTranslationsAsync(Func<ProjectInfo,IReadOnlyDictionary<string,string>,CancellationToken,Task> edit) =>
+        RunProjectOperationAsync("Чтение диалогов…", (project,token) => edit(project,TranslationSources(),token));
     internal bool ShellClosed => closed;
     internal bool ShellBusy => busy || checkingClose || SessionClock.IsOnBreak ||
         OwnedWindows.Cast<Window>().Any(w => w.IsVisible);

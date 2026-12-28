@@ -16,10 +16,22 @@ public partial class MainWindow
         {
             await SaveAllEditorsAsync();
             var analysis = await ProjectAnalyzer.AnalyzeAsync(project.Path, token);
-            if (analysis.RequiresBuildConfirmation && new ReleaseAnalysisWindow(this, settings.Theme, analysis).ShowDialog() != true)
+            token.ThrowIfCancellationRequested();
+            if (analysis.RequiresBuildConfirmation)
             {
-                OperationStatus.Text = analysis.ErrorCount > 0 ? "Сборка остановлена из-за ошибок проекта." : "Сборка отменена.";
-                return;
+#if KNE_LIDARA_HOST
+                bool accepted = ShellRelease != null ? await ShellRelease(analysis) :
+                    new ReleaseAnalysisWindow(this, settings.Theme, analysis).ShowDialog() == true;
+#else
+                bool accepted = new ReleaseAnalysisWindow(this, settings.Theme, analysis).ShowDialog() == true;
+#endif
+                token.ThrowIfCancellationRequested();
+                // Only warnings can be waived, even by a custom dialog.
+                if (!accepted || analysis.ErrorCount > 0)
+                {
+                    OperationStatus.Text = analysis.ErrorCount > 0 ? "Сборка остановлена из-за ошибок проекта." : "Сборка отменена.";
+                    return;
+                }
             }
             var options = ProjectBuildSettingsStore.Load(project.Path);
             var loaded = await ProjectLoader.LoadProjectAsync(project.Path, token);

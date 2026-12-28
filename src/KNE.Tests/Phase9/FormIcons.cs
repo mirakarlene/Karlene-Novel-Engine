@@ -79,6 +79,36 @@ internal sealed class FormIcons : IDisposable
                 c.DrawLine(4,8,7,11,pen);
                 c.DrawLine(7,11,12,5,pen);
                 break;
+            case "paper" or "folder" or "lua" or "vlua":
+                c.Scale(.5f);
+                using (var path=SKPath.ParseSvgPathData(parts[1]=="folder" ? ProjectFileFormats.FolderShape : ProjectFileFormats.Page))
+                    c.DrawPath(path,pen);
+                if(parts[1] is "lua" or "vlua")
+                {
+                    if(parts[1]=="vlua") c.RotateDegrees(180,16,19);
+                    using var mark=SKPath.ParseSvgPathData(ProjectFileFormats.LuaMark);
+                    pen.Style=SKPaintStyle.Fill;
+                    c.DrawPath(mark,pen);
+                }
+                break;
+            case "video" or "graph" or "shader" or "picture" or "music":
+                // Segoe UI does not contain all five catalogue glyphs. Keep
+                // their silhouettes at both DPIs without font fallback.
+                c.Scale(.5f);
+                using (var glyph=SKPath.ParseSvgPathData(parts[1] switch
+                {
+                    "video"=>"M11,13 L23,20 L11,27 Z",
+                    "graph"=>"M16,13 L23,20 L16,27 L9,20 Z",
+                    "shader"=>"M16,13 L23,20 L16,27 L9,20 Z M16,17 L19,20 L16,23 L13,20 Z",
+                    "picture"=>"M10,14 H22 V26 H10 Z M10,19 L15,14 M10,24 L20,14 M13,26 L22,17 M18,26 L22,22",
+                    _=>"M17,24 V12 Q24,15 21,19"
+                }))
+                {
+                    if(parts[1]=="video") pen.Style=SKPaintStyle.Fill;
+                    c.DrawPath(glyph,pen);
+                    if(parts[1]=="music") { pen.Style=SKPaintStyle.Fill; c.DrawOval(14,24,3.5f,2.5f,pen); }
+                }
+                break;
             case "arrow":
                 c.DrawLine(3,6,8,11,pen);
                 c.DrawLine(8,11,13,6,pen);

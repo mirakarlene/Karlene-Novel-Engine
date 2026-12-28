@@ -18,7 +18,7 @@ namespace KNE.Tests.Phase9;
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
 internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
-    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false) : IDisposable
+    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -119,8 +119,26 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         executing = true;
         try
         {
+            bool transfer=action switch
+            {
+                "translations"=>transfers.HasFlag(TransferScreens.Translation),
+                "debug.build"=>transfers.HasFlag(TransferScreens.Release),
+                "import"=>transfers.HasFlag(TransferScreens.Import),
+                _=>false
+            };
+            if (transfer)
+            {
+                if(action=="debug.build") workspace.ShellRelease=ReviewReleaseAsync;
+                workspace.ShellOperationError=OperationErrorAsync;
+            }
             switch (action)
             {
+                case "import" when transfer:
+                    await workspace.ShellImportAsync(ImportAsync);
+                    break;
+                case "translations" when transfer:
+                    await workspace.EditTranslationsAsync(TranslateAsync);
+                    break;
                 case "new" when useCreation:
                     await Task.Yield();
                     if (!disposed) await CreateAsync();
@@ -162,7 +180,15 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 default: await workspace.ShellCommandAsync(action,path); break;
             }
         }
-        finally { executing = false; }
+        finally
+        {
+            if(transfers!=TransferScreens.None)
+            {
+                workspace.ShellRelease=null;
+                workspace.ShellOperationError=null;
+            }
+            executing = false;
+        }
     }
 
     internal async Task SyncAsync()

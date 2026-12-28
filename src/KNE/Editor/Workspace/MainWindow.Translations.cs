@@ -15,11 +15,14 @@ public partial class MainWindow
         button.SetBinding(HeightProperty, new Binding(nameof(ActualHeight)) { Source = AppearanceButton });
     }
 
+    private IReadOnlyDictionary<string,string> TranslationSources() =>
+        OpenEditors.Where(editor => editor.Document != null).ToDictionary(editor => editor.Document!.FilePath,
+            editor => editor.CaptureNavigationSource(), StringComparer.OrdinalIgnoreCase);
+
     private void ShowProjectTranslations()
     {
         if (currentProject is not { } project) return;
-        var drafts = OpenEditors.Where(editor => editor.Document != null).ToDictionary(editor => editor.Document!.FilePath,
-            editor => editor.CaptureNavigationSource(), StringComparer.OrdinalIgnoreCase);
+        var drafts = TranslationSources();
         new ProjectTranslationsWindow(this, settings.Theme, project, drafts, lifetime.Token).ShowDialog();
     }
 }

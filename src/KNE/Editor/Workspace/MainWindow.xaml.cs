@@ -212,6 +212,10 @@ public partial class MainWindow : Window
             {
                 OperationStatus.Text = "Операция не завершена. " + ex.Message;
                 notifications.Add(new("error", ex.Message, Critical: true));
+#if KNE_LIDARA_HOST
+                if (ShellOperationError != null) await ShellOperationError(ex.Message);
+                else
+#endif
                 if (IsVisible) KneMessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

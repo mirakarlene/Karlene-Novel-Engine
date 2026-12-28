@@ -66,7 +66,7 @@ internal sealed class BrowserHost : IDisposable
         try
         {
             if (parent != null) window.SetModalParent(parent.window);
-            if (initial is CreationForm and not CompatibilitySheet) window.FixedSize();
+            if (initial is CreationForm and not CompatibilitySheet or TransferForm { Resizable:false }) window.FixedSize();
             events = window.Observe(() => {});
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");

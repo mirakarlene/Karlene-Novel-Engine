@@ -10,7 +10,7 @@ namespace KNE.Tests.Phase9;
 internal sealed partial class WorkspaceHost
 {
     private ShellAnalysis? analysis;
-    private bool AcceptCancellation => Active && !disposed && Host.Panel.Running &&
+    private bool AcceptCancellation => Modal==null && Active && !disposed && Host.Panel.Running &&
         workspace.CanCancelOperation && !workspace.ShellClosed;
 
     private async Task AnalyzeAsync()
@@ -64,6 +64,8 @@ internal sealed partial class WorkspaceHost
         {
             while (Active && !disposed && !pending.IsCompleted && workspace.CanCancelOperation)
             {
+                // The modal loop already pumps the parent while a review is open.
+                if (Modal!=null) { await Task.WhenAny(pending,Task.Delay(16)); continue; }
                 Host.Panel.Progress(true,workspace.OperationStatus.Text,true);
                 Host.Pump();
                 Host.Draw();
