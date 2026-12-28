@@ -17,12 +17,24 @@ foreach ($name in 'engine/game.json','game/scenes/main.krl') {
     $text=[IO.File]::ReadAllText($source).Replace("`r`n","`n").TrimEnd([char]10)
     [IO.File]::WriteAllText("$project/$name",$text,$utf)
 }
-function Get-ProjectFiles {
-    Get-ChildItem -LiteralPath $project -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
+function Get-ProjectFiles([string]$root = $project) {
+    Get-ChildItem -LiteralPath $root -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
         $_.FullName + ' ' + (Get-FileHash -LiteralPath $_.FullName).Hash
     }
 }
 $before=Get-ProjectFiles
+if ($Gpu) {
+    # The existing fixture writer also verifies the reviewed A-full digest.
+    # A new empty directory ensures no real profile or source project is used.
+    $full=Join-Path $dir 'Контроль A-full'
+    $previous=$env:KNE_FULL_ROUTE_COPY
+    try {
+        $env:KNE_FULL_ROUTE_COPY=$full
+        dotnet test "$src/KNE.Tests" -c Release --filter 'FullyQualifiedName~FullRouteTests.ReviewedRoute'
+        if ($LASTEXITCODE -or !(Test-Path "$full/project.json")) { throw 'Cannot prepare A-full' }
+    } finally { $env:KNE_FULL_ROUTE_COPY=$previous }
+    $original=Get-ProjectFiles $full
+}
 $changed=Join-Path $dir 'Changed'
 Copy-Item -LiteralPath $project -Destination $changed -Recurse
 [IO.File]::AppendAllText("$changed/game/scripts/a.lua"," -- changed",$utf)
@@ -69,7 +81,7 @@ foreach ($mode in 'false','true') {
     })
     $deps=Get-Content "$publish/KNE.Player.Native.deps.json" -Raw
     if ($frameworks.Count -ne 1 -or $frameworks[0] -cne 'Microsoft.NETCore.App' -or
-        $deps -match 'WindowsDesktop|PresentationFramework|PresentationCore|AvalonEdit|KNE\.Editor\.|System\.Windows\.Forms|Lidara\.UI\.Platform\.Windows') {
+        $deps -match 'WindowsDesktop|PresentationFramework|PresentationCore|AvalonEdit|KNE\.Editor\.|System\.Windows\.Forms|UIAutomationProvider|UIAutomationTypes') {
         throw 'Unexpected desktop dependency'
     }
 
@@ -99,6 +111,24 @@ foreach ($mode in 'false','true') {
     if ($lost.Text -notmatch "worker $workerId no-desktop" -or $lost.Text -notmatch "worker-exit $workerId 0" -or
         (Get-Process -Id $workerId -ErrorAction SilentlyContinue)) { throw "Leaked worker $workerId" }
     "Passed self-contained=$mode idle disconnect"
+    foreach ($api in 'Vulkan','OpenGL') {
+        foreach ($run in '--verify-full','--verify-prompt-close') {
+            $result=Invoke-Player "$api$run" @($full,$api,$run)
+            $log=$result.Text
+            if ($log -notmatch 'worker-start (\d+)') { throw 'No Lua worker' }
+            $child=[int]$Matches[1]
+            if ($child -eq $result.Id -or $log -notmatch "api $api" -or $log -notmatch "worker-exit $child 0" -or
+                $log -notmatch "player $($result.Id) no-desktop" -or $log -notmatch 'permission 1 focused-no' -or
+                [regex]::Matches($log,'window \d+x\d+').Count -ne 2 -or
+                (Get-Process -Id $child -ErrorAction SilentlyContinue)) { throw "Incomplete Windows check $log" }
+            if ($run -eq '--verify-full') {
+                if ($log -notmatch 'closed 22' -or $log -notmatch 'permission 2 focused-no' -or
+                    [regex]::Matches($log,'preedit').Count -ne 9 -or
+                    [regex]::Matches($log,"worker $child no-desktop").Count -ne 22) { throw "Incomplete A-full route $log" }
+            } elseif ($log -notmatch 'closed 7' -or $log -match 'turn 7 ') { throw "Late prompt response $log" }
+            "Passed self-contained=$mode $api $run player=$($result.Id) worker=$child"
+        }
+    }
     foreach ($api in 'Vulkan','OpenGL','Auto') {
         foreach ($run in '--verify','--verify-close') {
             $result=Invoke-Player "$api$run" @($project,$api,$run)
@@ -117,4 +147,5 @@ foreach ($mode in 'false','true') {
         }
     }
 }
+if ($Gpu -and (Compare-Object $original (Get-ProjectFiles $full) -CaseSensitive)) { throw 'A-full modified during playback' }
 if (Compare-Object $before (Get-ProjectFiles) -CaseSensitive) { throw 'A-min modified during playback' }

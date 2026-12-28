@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
     <ProjectReference Include="../../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <ProjectReference Include="../../KNE.Player.UI/KNE.Player.UI.csproj" />
   </ItemGroup>

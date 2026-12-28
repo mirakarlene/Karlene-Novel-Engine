@@ -19,6 +19,16 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--clipboard"])
+        {
+            try { ClipboardProbe.Verify(); }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 5)
+            {
+                Console.Error.WriteLine("Private window station unavailable (access denied). Clipboard not accessed.");
+                Environment.ExitCode = 77;
+            }
+            return;
+        }
         if (args is not ([] or ["Vulkan"] or ["OpenGL"]))
             throw new ArgumentException("Kne.PlayerProbe [Vulkan|OpenGL]");
         int owner = Environment.CurrentManagedThreadId;
