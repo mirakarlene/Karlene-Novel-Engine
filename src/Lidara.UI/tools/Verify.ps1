@@ -226,7 +226,7 @@ try {
     dotnet publish $probeProject -c Release --no-restore -o $winApp
     Copy-Item "$skiaApp/LICENSE","$skiaApp/*.txt" $winApp
     if ((Get-FileHash "$winApp/Lidara.UI.Platform.Windows.dll").Hash -ne
-        (Get-FileHash "$tree/src/Lidara.UI.Platform.Windows/bin/Release/net11.0-windows/Lidara.UI.Platform.Windows.dll").Hash) {
+        (Get-FileHash "$tree/src/Lidara.UI.Platform.Windows/bin/Release/net11.0/Lidara.UI.Platform.Windows.dll").Hash) {
         throw 'Unexpected Windows output'
     }
 

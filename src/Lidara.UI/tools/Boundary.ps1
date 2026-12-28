@@ -16,9 +16,8 @@ function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia,[switch]$Wind
     $p=$state.Properties
     $items=$state.Items
     $assets=Get-Content $p.ProjectAssetsFile -Raw | ConvertFrom-Json -AsHashtable
-    $tfm=if ($Windows) { 'net11.0-windows' } else { 'net11.0' }
+    $tfm='net11.0'
     $frameworks=@('Microsoft.NETCore.App')
-    if ($Windows) { $frameworks+='Microsoft.WindowsDesktop.App.WPF' }
     if ($p.TargetFramework -ne $tfm -or $p.UseWPF -eq 'true' -or $p.UseWindowsForms -eq 'true' -or
         $items.EmbeddedResource.Count -or (Compare-Object $frameworks @($items.FrameworkReference.Identity))) {
         throw "Unexpected framework or resource in $id"
@@ -42,7 +41,6 @@ function Get-UiGraph([string]$tree, [string]$scratch,[switch]$Skia,[switch]$Wind
     $manifests=Join-Path (Split-Path $p.NetCoreTargetingPackRoot) sdk-manifests
     $pack=Join-Path $p.NetCoreTargetingPackRoot Microsoft.NETCore.App.Ref
     foreach ($item in $items.ReferencePath) {
-        if ($Windows -and (Test-Within (Join-Path $p.NetCoreTargetingPackRoot Microsoft.WindowsDesktop.App.Ref) $item.FullPath)) { continue }
         if ($Skia -and $item.Filename -eq 'HarfBuzzSharp' -and
             (Test-Within "$($assets.project.restore.packagesPath)/harfbuzzsharp/8.3.1.3" $item.FullPath)) { continue }
         if (($Skia -or $Windows -or $Controls) -and $item.Filename -eq 'Lidara.UI.Core' -and (Test-Within "$tree/src/Lidara.UI.Core" $item.FullPath)) { continue }
@@ -89,7 +87,7 @@ function Test-Within([string]$directory,[string]$file) {
 }
 
 function Assert-UiPackage([string]$file,[string]$tree,[switch]$Skia,[switch]$Windows,[switch]$Controls) {
-    $tfm=if ($Windows) { 'net11.0-windows7.0' } else { 'net11.0' }
+    $tfm='net11.0'
     $id=if ($Windows) { 'Lidara.UI.Platform.Windows' } elseif ($Skia) { 'Lidara.UI.Skia' } elseif ($Controls) { 'Lidara.UI.Controls' } else { 'Lidara.UI.Core' }
     $zip=[IO.Compression.ZipFile]::OpenRead($file)
     try {
@@ -113,7 +111,7 @@ function Assert-UiPackage([string]$file,[string]$tree,[switch]$Skia,[switch]$Win
         $deps=@($metadata.SelectNodes(".//*[local-name()='dependency']") | ForEach-Object { "$($_.id)/$($_.version)" })
         if ($Windows) {
             if (($deps -join ',') -ne 'Lidara.UI.Core/0.5.0-local' -or
-                ($metadata.frameworkReferences.group.frameworkReference.name -join ',') -ne 'Microsoft.WindowsDesktop.App.WPF') {
+                $metadata.frameworkReferences) {
                 throw 'Invalid Windows package graph'
             }
         } elseif ($Skia) {

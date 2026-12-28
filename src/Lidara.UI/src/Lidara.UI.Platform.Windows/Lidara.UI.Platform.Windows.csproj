@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0-windows</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>true</IsPackable>
     <Version>0.5.0-local</Version>
@@ -11,8 +11,6 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Provides the managed UI Automation interfaces and clipboard, without a WPF window. -->
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <ProjectReference Include="../Lidara.UI.Core/Lidara.UI.Core.csproj" />
     <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>

@@ -181,8 +181,9 @@ sealed class Field : UiComponent<string>
   messages through `Handle` before default processing. Use its result for
   handled messages. Call `Publish` after submitting a frame, moving the
   window or invalidating the target. Dispose before destroying the HWND.
-  The Windows adapter references WindowsDesktop for the managed UIA contracts
-  and clipboard. No WPF window or Windows types are required by Core.
+  The net11.0 Windows adapter uses UIAutomationCore and the native Unicode
+  clipboard. It requires Windows at run time. Only the test client and the
+  sample host use WindowsDesktop.
 - The [Windows probe](tests/Lidara.UI.WindowsProbe/Probe.cs) is a host
   example. It uses the system ICU resolver for mixed direction runs. Without
   a resolver Skia handles basic LTR, RTL and numeric runs. Only one host

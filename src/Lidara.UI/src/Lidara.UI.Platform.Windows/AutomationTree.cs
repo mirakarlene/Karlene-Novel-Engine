@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Provider;
 using Lidara.UI.Core;
 
 namespace Lidara.UI.Platform.Windows;
@@ -12,14 +9,14 @@ namespace Lidara.UI.Platform.Windows;
 // UIA can call providers on arbitrary threads. No provider reads the mutable
 // component tree or waits for the UI thread to process a request.
 [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> send) : IRawElementProviderFragmentRoot
+internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> send) : IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot
 {
     internal sealed record Entry(UiNode Node, Rect Bounds, bool Enabled, bool Focused, long ParentId);
     internal sealed record Snapshot(Entry[] Entries, Rect Bounds, long Focus);
     private Snapshot? state = new([], Rect.Empty, 0);
     private (long? Revision, long Focus, double X, double Y, double ScaleX, double ScaleY)? published;
     private Action<long, string, string?>? dispatch = send;
-    internal Snapshot Current => Volatile.Read(ref state) ?? throw new ElementNotAvailableException();
+    internal Snapshot Current => Volatile.Read(ref state) ?? throw new COMException("Element unavailable", unchecked((int)0x80040201));
 
     internal void Close()
     {
@@ -51,7 +48,7 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
         }
         var next = new Snapshot(entries.ToArray(), bounds, input.Focused);
         Volatile.Write(ref state, next);
-        if (!AutomationInteropProvider.ClientsAreListening) return;
+        if (Uia.UiaClientsAreListening() == 0) return;
         // Notification callbacks may cross process boundaries. Never block
         // frame submission on a client that is itself querying the provider.
         ThreadPool.QueueUserWorkItem(_ => Notify(old, next));
@@ -63,38 +60,31 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
         try
         {
             if (!old.Entries.Select(e => e.Node.Id).SequenceEqual(next.Entries.Select(e => e.Node.Id)))
-                AutomationInteropProvider.RaiseStructureChangedEvent(this,
-                    new StructureChangedEventArgs(StructureChangeType.ChildrenInvalidated, [42, (int)hwnd]));
+                Uia.UiaRaiseStructureChangedEvent(this, 2, [42, (int)hwnd], 2); // ChildrenInvalidated
             var previous = old.Entries.ToDictionary(e => e.Node.Id);
             foreach (var item in next.Entries)
             {
                 long id = item.Node.Id;
                 var provider = new Child(this, id);
                 if (item.Focused && old.Focus != next.Focus)
-                    AutomationInteropProvider.RaiseAutomationEvent(AutomationElementIdentifiers.AutomationFocusChangedEvent,
-                        provider, new AutomationEventArgs(AutomationElementIdentifiers.AutomationFocusChangedEvent));
+                    Uia.UiaRaiseAutomationEvent(provider, Uia.FocusChanged);
                 previous.TryGetValue(id, out var before);
                 var value = item.Node.Semantics;
                 if (value.Role == "status" && before?.Node.Semantics.Name != value.Name)
-                    AutomationInteropProvider.RaiseAutomationEvent(AutomationElementIdentifiers.LiveRegionChangedEvent,
-                        provider, new AutomationEventArgs(AutomationElementIdentifiers.LiveRegionChangedEvent));
+                    Uia.UiaRaiseAutomationEvent(provider, Uia.LiveRegionChanged);
                 if (before == null || value.Password || before.Node.Semantics.Password) continue;
                 var prior = before.Node.Semantics;
                 if (value.Role == "checkbox" && value.Selected != prior.Selected)
-                    AutomationInteropProvider.RaiseAutomationPropertyChangedEvent(provider,
-                        new AutomationPropertyChangedEventArgs(TogglePatternIdentifiers.ToggleStateProperty,
-                            prior.Selected == true ? ToggleState.On : ToggleState.Off,
-                            value.Selected == true ? ToggleState.On : ToggleState.Off));
+                    Uia.UiaRaiseAutomationPropertyChangedEvent(provider, Uia.ToggleState,
+                        prior.Selected == true ? 1 : 0, value.Selected == true ? 1 : 0);
                 if (value.Role == "row" && value.Selected == true && prior.Selected != true)
-                    AutomationInteropProvider.RaiseAutomationEvent(SelectionItemPatternIdentifiers.ElementSelectedEvent,
-                        provider, new AutomationEventArgs(SelectionItemPatternIdentifiers.ElementSelectedEvent));
+                    Uia.UiaRaiseAutomationEvent(provider, Uia.ElementSelected);
                 if (value.Role == "edit" && value.Value != before.Node.Semantics.Value)
-                    AutomationInteropProvider.RaiseAutomationPropertyChangedEvent(provider,
-                        new AutomationPropertyChangedEventArgs(ValuePatternIdentifiers.ValueProperty,
-                            before.Node.Semantics.Value, value.Value));
+                    Uia.UiaRaiseAutomationPropertyChangedEvent(provider, Uia.Value,
+                        prior.Value ?? "", value.Value ?? "");
             }
         }
-        catch (Exception ex) when (ex is ElementNotAvailableException or COMException)
+        catch (COMException)
         {
             // The client or the window may have disappeared while the event was queued.
         }
@@ -103,19 +93,19 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
     internal void Request(long id, string kind, string? value = null)
     {
         var entry = Find(id);
-        if (!entry.Enabled) throw new ElementNotEnabledException();
-        (Volatile.Read(ref dispatch) ?? throw new ElementNotAvailableException())(id, kind, value);
+        if (!entry.Enabled) throw new COMException("Element disabled", unchecked((int)0x80040200));
+        (Volatile.Read(ref dispatch) ?? throw new COMException("Element unavailable", unchecked((int)0x80040201)))(id, kind, value);
     }
 
     internal Entry Find(long id) => Current.Entries.FirstOrDefault(e => e.Node.Id == id)
-        ?? throw new ElementNotAvailableException();
+        ?? throw new COMException("Element unavailable", unchecked((int)0x80040201));
 
     private Child? Provider(Entry? entry) => entry == null ? null : new(this, entry.Node.Id);
-    public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider;
-    public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(hwnd);
+    public int ProviderOptions => Uia.ServerSideProvider;
+    public IRawElementProviderSimple HostRawElementProvider => Uia.UiaHostProviderFromHwnd(hwnd);
     public object? GetPatternProvider(int patternId) => null;
     public object? GetPropertyValue(int propertyId) =>
-        propertyId == AutomationElementIdentifiers.ControlTypeProperty.Id ? ControlType.Pane.Id : null;
+        propertyId == Uia.ControlType ? Uia.Pane : null;
     public IRawElementProviderFragmentRoot FragmentRoot => this;
     public Rect BoundingRectangle => Current.Bounds;
     public int[]? GetRuntimeId() => null;
@@ -134,25 +124,25 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
 }
 
 [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-internal sealed partial class Child(AutomationTree tree, long id) : IRawElementProviderFragment, IInvokeProvider, IValueProvider
+internal sealed partial class Child(AutomationTree tree, long id) : IRawElementProviderSimple, IRawElementProviderFragment, IInvokeProvider, IValueProvider
 {
     private AutomationTree.Entry Item => tree.Find(id);
-    public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider;
+    public int ProviderOptions => Uia.ServerSideProvider;
     public IRawElementProviderSimple? HostRawElementProvider => null;
     public IRawElementProviderFragmentRoot FragmentRoot => tree;
     public Rect BoundingRectangle => Item.Bounds;
-    public int[] GetRuntimeId() => [AutomationInteropProvider.AppendRuntimeId, (int)(id >> 32), (int)id];
+    public int[] GetRuntimeId() => [Uia.AppendRuntimeId, (int)(id >> 32), (int)id];
     public IRawElementProviderSimple[]? GetEmbeddedFragmentRoots() => null;
     public object? GetPatternProvider(int patternId)
     {
         var semantics = Item.Node.Semantics;
-        if (patternId == TogglePatternIdentifiers.Pattern.Id && semantics.Role == "checkbox") return this;
-        if (patternId == ScrollPatternIdentifiers.Pattern.Id && semantics.Scroll != null) return this;
-        if (patternId == SelectionPatternIdentifiers.Pattern.Id && semantics.Role == "list") return this;
-        if (patternId == SelectionItemPatternIdentifiers.Pattern.Id && semantics.Action == "select") return this;
-        if (patternId == RangeValuePatternIdentifiers.Pattern.Id && semantics.Progress != null) return this;
-        if (patternId == InvokePatternIdentifiers.Pattern.Id && semantics.Role is "button" or "link") return this;
-        if (patternId == ValuePatternIdentifiers.Pattern.Id && semantics.Role == "edit" && !semantics.Password) return this;
+        if (patternId == Uia.TogglePattern && semantics.Role == "checkbox") return this;
+        if (patternId == Uia.ScrollPattern && semantics.Scroll != null) return this;
+        if (patternId == Uia.SelectionPattern && semantics.Role == "list") return this;
+        if (patternId == Uia.SelectionItemPattern && semantics.Action == "select") return this;
+        if (patternId == Uia.RangeValuePattern && semantics.Progress != null) return this;
+        if (patternId == Uia.InvokePattern && semantics.Role is "button" or "link") return this;
+        if (patternId == Uia.ValuePattern && semantics.Role == "edit" && !semantics.Password) return this;
         return null;
     }
 
@@ -160,25 +150,25 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
     {
         var item = Item;
         var s = item.Node.Semantics;
-        if (propertyId == AutomationElementIdentifiers.AutomationIdProperty.Id) return item.Node.Key;
-        if (propertyId == AutomationElementIdentifiers.NameProperty.Id) return s.Name ?? "";
-        if (propertyId == AutomationElementIdentifiers.HasKeyboardFocusProperty.Id) return item.Focused;
-        if (propertyId == AutomationElementIdentifiers.IsEnabledProperty.Id) return item.Enabled;
-        if (propertyId == AutomationElementIdentifiers.IsOffscreenProperty.Id) return item.Bounds.IsEmpty;
-        if (propertyId == AutomationElementIdentifiers.IsPasswordProperty.Id) return s.Password;
-        if (propertyId == AutomationElementIdentifiers.IsControlElementProperty.Id ||
-            propertyId == AutomationElementIdentifiers.IsContentElementProperty.Id) return true;
-        if (propertyId == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id)
+        if (propertyId == Uia.AutomationId) return item.Node.Key;
+        if (propertyId == Uia.Name) return s.Name ?? "";
+        if (propertyId == Uia.HasKeyboardFocus) return item.Focused;
+        if (propertyId == Uia.IsEnabled) return item.Enabled;
+        if (propertyId == Uia.IsOffscreen) return item.Bounds.IsEmpty;
+        if (propertyId == Uia.IsPassword) return s.Password;
+        if (propertyId == Uia.IsControlElement ||
+            propertyId == Uia.IsContentElement) return true;
+        if (propertyId == Uia.IsKeyboardFocusable)
             return item.Enabled && (s.Action != null || s.Role is "button" or "edit");
-        if (propertyId == AutomationElementIdentifiers.ControlTypeProperty.Id)
-            return (s.Role switch { "button" => ControlType.Button, "edit" => ControlType.Edit,
-                "status" => ControlType.StatusBar, "image" => ControlType.Image,
-                "link" => ControlType.Hyperlink, "radio" => ControlType.RadioButton,
-                "row" => ControlType.ListItem, "checkbox" => ControlType.CheckBox,
-                "list" => ControlType.List, "progress" => ControlType.ProgressBar,
-                "dialog" => ControlType.Group, "scroll" => ControlType.Pane, _ => ControlType.Text }).Id;
-        if (propertyId == AutomationElementIdentifiers.LiveSettingProperty.Id && s.Role == "status")
-            return AutomationLiveSetting.Polite;
+        if (propertyId == Uia.ControlType)
+            return (s.Role switch { "button" => Uia.Button, "edit" => Uia.Edit,
+                "status" => Uia.StatusBar, "image" => Uia.Image,
+                "link" => Uia.Hyperlink, "radio" => Uia.RadioButton,
+                "row" => Uia.ListItem, "checkbox" => Uia.CheckBox,
+                "list" => Uia.List, "progress" => Uia.ProgressBar,
+                "dialog" => Uia.Group, "scroll" => Uia.Pane, _ => Uia.Text });
+        if (propertyId == Uia.LiveSetting && s.Role == "status")
+            return Uia.Polite;
         return null;
     }
 
@@ -186,7 +176,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
     {
         var entries = tree.Current.Entries;
         int i = Array.FindIndex(entries, e => e.Node.Id == id);
-        if (i < 0) throw new ElementNotAvailableException();
+        if (i < 0) throw new COMException("Element unavailable", unchecked((int)0x80040201));
         return direction switch
         {
             NavigateDirection.Parent => tree,

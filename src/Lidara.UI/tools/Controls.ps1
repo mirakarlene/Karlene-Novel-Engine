@@ -48,7 +48,7 @@ function Publish-ControlsSample($tree,$work,$feed,$skiaApp,$expected) {
     Copy-Item "$skiaApp/LICENSE","$skiaApp/*.txt" $app
     foreach ($module in 'Core','Controls','Skia','Platform.Windows') {
         $id="Lidara.UI.$module"
-        $tfm=if ($module -eq 'Platform.Windows') { 'net11.0-windows' } else { 'net11.0' }
+        $tfm='net11.0'
         if ((Get-FileHash "$app/$id.dll").Hash -ne
             (Get-FileHash "$tree/src/$id/bin/Release/$tfm/$id.dll").Hash) {
             throw "Wrong published $id"

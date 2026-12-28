@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
-using System.Windows.Automation;
-using System.Windows.Automation.Provider;
 using Lidara.UI.Core;
 
 namespace Lidara.UI.Platform.Windows;
@@ -46,10 +44,10 @@ internal sealed partial class Child : IToggleProvider, ISelectionProvider, ISele
     private UiScroll Range => Item.Node.Semantics.Scroll ?? throw new InvalidOperationException();
     public bool HorizontallyScrollable => false;
     public bool VerticallyScrollable => Range.Maximum > 0;
-    public double HorizontalScrollPercent => ScrollPatternIdentifiers.NoScroll;
+    public double HorizontalScrollPercent => -1d;
     public double HorizontalViewSize => 100;
     public double VerticalScrollPercent => Range is { Maximum: > 0 } r
-        ? 100d * r.First / r.Maximum : ScrollPatternIdentifiers.NoScroll;
+        ? 100d * r.First / r.Maximum : -1d;
     public double VerticalViewSize => Range is { Maximum: > 0 } r ? 100d * r.Page / r.Count : 100;
 
     public void Scroll(ScrollAmount horizontalAmount, ScrollAmount verticalAmount)
@@ -70,8 +68,8 @@ internal sealed partial class Child : IToggleProvider, ISelectionProvider, ISele
 
     public void SetScrollPercent(double horizontalPercent, double verticalPercent)
     {
-        if (horizontalPercent != ScrollPatternIdentifiers.NoScroll) throw new InvalidOperationException();
-        if (verticalPercent == ScrollPatternIdentifiers.NoScroll) return;
+        if (horizontalPercent != -1d) throw new InvalidOperationException();
+        if (verticalPercent == -1d) return;
         if (!double.IsFinite(verticalPercent) || verticalPercent is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(verticalPercent));
         RequestScroll((int)Math.Round(Range.Maximum * verticalPercent / 100));

@@ -80,8 +80,7 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
         {
             case 0x003D: // WM_GETOBJECT: let the system handle legacy objects.
                 if (unchecked((int)lParam) != -25) return false;
-                result = System.Windows.Automation.Provider.AutomationInteropProvider
-                    .ReturnRawElementProvider(hwnd, wParam, lParam, tree);
+                result = Uia.UiaReturnRawElementProvider(hwnd, wParam, lParam, tree);
                 return true;
             case 0x0007: Input.Activate(true); handled = false; break;
             case 0x0008:
@@ -211,17 +210,8 @@ public sealed partial class WindowsBridge : IUiClipboard, IDisposable
         finally { Native.ImmReleaseContext(hwnd, context); }
     }
 
-    string? IUiClipboard.Read()
-    {
-        try { return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null; }
-        catch (ExternalException) { return null; }
-    }
-
-    bool IUiClipboard.Write(string text)
-    {
-        try { System.Windows.Clipboard.SetText(text); return true; }
-        catch (ExternalException) { return false; }
-    }
+    string? IUiClipboard.Read() => WindowsClipboard.Read(hwnd);
+    bool IUiClipboard.Write(string text) => WindowsClipboard.Write(hwnd, text);
 
     /// <summary>Disconnect providers and pending composition before the host destroys the HWND.</summary>
     public void Dispose()
