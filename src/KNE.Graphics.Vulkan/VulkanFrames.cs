@@ -449,7 +449,14 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
 
     private void RecordCapture(CommandBuffer cmd, Image scene)
     {
-        if (readback.Buffer.Handle == 0) throw new InvalidOperationException("Diagnostic capture disabled");
+        // The Skia target already permits transfer. Allocate host memory on
+        // the first player screenshot only and retire it with this extent.
+        if (readback.Buffer.Handle == 0)
+        {
+            if (Layer == null || plan != null || Timing != null)
+                throw new InvalidOperationException("Diagnostic capture disabled");
+            readback = Host(4UL * extent.Width * extent.Height, BufferUsageFlags.TransferDstBit, releases);
+        }
         Barrier(cmd, scene, ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
             AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferReadBit, PipelineStageFlags.ColorAttachmentOutputBit,
             PipelineStageFlags.TransferBit);

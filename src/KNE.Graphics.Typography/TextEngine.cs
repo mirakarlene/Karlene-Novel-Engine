@@ -126,7 +126,20 @@ public sealed partial class TextEngine(string fontDirectory) : ITextMetrics, IDi
         return shapes[key] = new(key, buffer.Direction.ToString(), glyphs, top);
     }
 
-    private static string FileName(string family, int weight, bool italic) => family switch
+    private Dictionary<string,string> aliases = new(StringComparer.Ordinal);
+
+    // Per-display aliases, never OS-wide font installation. A change in the
+    // file behind a family invalidates cached shaping as well as glyph masks.
+    public void SetProjectFonts(Dictionary<string,string> files)
+    {
+        if (aliases.Count == files.Count && files.All(p => aliases.GetValueOrDefault(p.Key) == p.Value)) return;
+        ClearCache();
+        foreach (var old in aliases.Values.Except(files.Values))
+            if (faces.Remove(old, out var face)) face.Dispose();
+        aliases = new(files, StringComparer.Ordinal);
+    }
+
+    private string FileName(string family, int weight, bool italic) => aliases.TryGetValue(family, out var file) ? file : family switch
     {
         "Consolas" => (weight >= 600, italic) switch
         {

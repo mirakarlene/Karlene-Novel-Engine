@@ -37,6 +37,7 @@ public static class WindowsClipboard
         finally { CloseClipboard(); }
     }
 
+    /// <summary>Copies Unicode text using the supplied owner HWND. Returns false if the clipboard is unavailable.</summary>
     public static unsafe bool Write(nint owner, string text)
     {
         if (owner == 0 || text.Contains('\0')) return false;

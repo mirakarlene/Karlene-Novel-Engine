@@ -12,6 +12,8 @@ namespace KNE.Player.Native;
 
 internal sealed partial class GameProject
 {
+    internal bool AllowNetwork { get; private set; } = true;
+    internal HashSet<string> FontFiles { get; } = new(StringComparer.Ordinal);
     internal bool ScriptConsole { get; private set; }
     internal string ConsoleMode { get; private set; } = "embedded";
     internal string ConsoleHotkey { get; private set; } = "F3";
@@ -52,6 +54,7 @@ internal sealed partial class GameProject
             if (name.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase) ||
                 Path.GetExtension(name).ToLowerInvariant() is ".cs" or ".vlua" or ".dll" ||
                 name.StartsWith("plugins/", StringComparison.OrdinalIgnoreCase)) throw Unsupported();
+            if (Path.GetExtension(name).ToLowerInvariant() is ".ttf" or ".otf") FontFiles.Add(name);
             if (Path.GetExtension(name).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp")
                 Images.Add(name, data);
             if (name.StartsWith("translations/") && name.EndsWith(".json"))
@@ -59,6 +62,9 @@ internal sealed partial class GameProject
         }
         Shaders = files.Where(p => p.Key.EndsWith(".kneshader", StringComparison.Ordinal))
             .ToImmutableDictionary(p => p.Key, p => Encoding.UTF8.GetString(p.Value));
+        if (files.TryGetValue("engine/security.json", out var security) &&
+            JsonSerializer.Deserialize<JsonElement>(security).TryGetProperty("allow_network", out var network))
+            AllowNetwork = network.GetBoolean();
         if (files.TryGetValue("engine/theme.json", out var appearance))
         {
             var theme = JsonSerializer.Deserialize<JsonElement>(appearance);
@@ -136,13 +142,20 @@ internal sealed partial class GameProject
 
     // Admission and worker registration must agree. Keep functions needing
     // a broader filesystem or presentation contract out of this profile.
-    internal static readonly HashSet<string> Services = LuaSystemFunctions.Names.Except(new[]
+    internal static readonly HashSet<string> Services = new(StringComparer.Ordinal)
     {
-        "project_path", "freeze_and_scan", "take_screenshot", "connect_font",
-        "global_timer", "watermark", "show_fps", "show_input", "open_browser"
-    }).ToHashSet(StringComparer.Ordinal);
+        "persistent_set", "persistent_get", "persistent_has", "persistent_clear", "persistent_delete",
+        "save_named", "save_exists", "save_read", "save_delete", "save_list",
+        "real_time", "real_date", "play_time", "build_version", "launch_count",
+        "restart_game", "exit_game", "return_to_menu", "minimize_game", "fullscreen_game",
+        "windowed_game", "open_browser", "clipboard_write", "clipboard_read", "take_screenshot",
+        "read_text_file", "write_text_file", "path_exists", "file_size", "list_files",
+        "create_folder", "device_info", "show_fps", "watermark", "show_input",
+        "global_timer", "build_info", "connect_font", "show_video", "enable_console",
+        "disable_console", "global_pause"
+    };
 
-    private static void CheckSource(string name, string source)
+    private void CheckSource(string name, string source)
     {
         if (name.EndsWith(".lua"))
         {
@@ -168,6 +181,7 @@ internal sealed partial class GameProject
             if (!inside) throw Unsupported();
             if (line == "end") { inside = false; continue; }
             var match = Statement.Match(line);
+            ScriptConsole |= match.Groups["call"].Value == "enable_console";
             if (!match.Success || !Services.Contains(match.Groups["call"].Value) && match.Groups["call"].Value is not ("set_text_speed" or "d" or "kne_end" or
                 "kne_choice" or "text_input" or "restart_game" or "background" or "hide_background" or
                 "show_character" or "hide_character" or "play_music" or "play_sound" or "stop_music" or
@@ -178,12 +192,13 @@ internal sealed partial class GameProject
         if (inside) throw Unsupported();
     }
 
-    private static void CheckGraph(GraphDocument graph)
+    private void CheckGraph(GraphDocument graph)
     {
         if (graph.IsShader || graph.IsVisualLua || graph.LuaTrailingSource != null) throw Unsupported();
         graph.ValidateStructure();
         foreach (var node in graph.Nodes)
         {
+            ScriptConsole |= node.Kind == ScriptNodeKind.EnableConsole;
             bool supported = LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
             if (!supported && node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.Comment or ScriptNodeKind.Dialogue or
                 ScriptNodeKind.EffectDialogue or ScriptNodeKind.End or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or

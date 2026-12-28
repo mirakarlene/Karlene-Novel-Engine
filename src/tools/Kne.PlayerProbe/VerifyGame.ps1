@@ -66,6 +66,9 @@ end
     $invalidData=Join-Path $dir 'Путь вне data'
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $invalidData -Recurse
     [IO.File]::WriteAllText("$invalidData/game/scenes/main.krl", "function main()`n    write_text_file('../saves/test', 'bad')`nend",$utf)
+    $invalidSound=Join-Path $dir 'Повреждённый звук'
+    Copy-Item -LiteralPath $media -Destination $invalidSound -Recurse
+    [IO.File]::WriteAllText("$invalidSound/game/probe.wav","invalid",$utf)
     $corrupt=Join-Path $dir 'Повреждённое видео'
     Copy-Item -LiteralPath $media -Destination $corrupt -Recurse
     [IO.File]::WriteAllText("$corrupt/game/probe.avi","invalid",$utf)
@@ -79,6 +82,7 @@ end
     $services=Join-Path $dir 'Службы'
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $services -Recurse
     [IO.File]::WriteAllText("$services/engine/game.json",'{"main_menu":true,"auto_save":true,"rollback_depth":4}')
+    Copy-Item "$env:WINDIR/Fonts/arial.ttf" "$services/game/probe.ttf"
     $serviceScript=@'
 function main()
     set_text_speed(0)
@@ -99,9 +103,21 @@ function main()
     persistent_set('test',true)
     persistent_get('test')
     persistent_has('test')
+    enable_console()
+    disable_console()
     global_pause(0.01)
+    show_input(true)
+    show_fps(true)
+    watermark('KNE', 'top_right', 75)
+    global_timer('show','HH:mm:ss')
+    background('game/bg.png')
+    connect_font('game/probe.ttf','Probe')
     save_named('manual')
-    d(nil, 'One')
+    d(nil, '{font=Probe}One{/font}')
+    take_screenshot('test.png')
+    open_browser('https://example.org/')
+    global_timer('hide')
+    show_fps(false)
     save_list()
     save_exists('manual')
     d(nil, 'Two')
@@ -257,7 +273,7 @@ foreach ($mode in 'false','true') {
             }
         }
         "Passed debug consoles $mode $api"
-        foreach ($negative in $invalidData,$corrupt) {
+        foreach ($negative in $invalidData,$corrupt,$invalidSound) {
             $result=Invoke-Player "$api-negative" @($negative,$api,'--verify-error')
             if ($result.Text -notmatch 'scenario-error' -or $result.Text -match 'focused-no') { throw "Invalid service accepted $negative" }
         }

@@ -97,7 +97,8 @@ internal sealed partial class GameHost
             switch (version)
             {
                 case 1 when InMenu:
-                case 2 when questions == 1 && saves.Exists("manual") && persistent.Contains("test"):
+                case 2 when questions == 1 && saves.Exists("manual") && persistent.Contains("test") &&
+                    worker.Snapshot.Visuals is { Watermark.Opacity: .75, FpsVisible: true, InputVisible: true, GlobalTimer.Visible: true, Fonts.Count: 1 }:
                     ControlRoute.Enter();
                     break;
                 case 3 when saves.Exists("auto"):
@@ -107,10 +108,16 @@ internal sealed partial class GameHost
                     selected = "manual";
                     Send(new SessionCommand.Process("load_slot"));
                     break;
-                case 5 when worker.Snapshot.Story.Text == "One":
+                case 5 when InlineText.Parse(worker.Snapshot.Story.Text).Text == "One":
                     ControlRoute.Enter();
                     break;
-                case 6 when questions == 1 && File.ReadAllText(Path.Combine(profile, "data", "nested", "text.txt")) == "ab":
+                case 6 when questions == 2 && File.ReadAllText(Path.Combine(profile, "data", "nested", "text.txt")) == "ab":
+                    using (var picture = SkiaSharp.SKBitmap.Decode(Path.Combine(profile,"data","test.png")))
+                    {
+                        if (picture == null || picture.Width != Window.Presented!.Width || picture.Height != Window.Presented.Height ||
+                            picture.GetPixel(10,10) == picture.GetPixel(picture.Width/2,picture.Height-80))
+                            throw new InvalidDataException("Пустой снимок.");
+                    }
                     Console.WriteLine("services named auto replay");
                     ControlRoute.Close();
                     break;

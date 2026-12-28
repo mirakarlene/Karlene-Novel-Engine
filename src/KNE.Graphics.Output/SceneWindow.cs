@@ -102,6 +102,19 @@ public class SceneWindow : IFrameOutput
         ], ResourceTable.Empty)) { Width = w, Height = h });
     }
 
+    // Re-submit the last confirmed picture on the owning video thread.
+    // Readback is scoped to this request, never to the ordinary frame loop.
+    public byte[] CaptureBgra(DrawingFrame frame)
+    {
+        if (Device.Capture != null || Size(Metrics()) != (frame.Width, frame.Height))
+            throw new InvalidOperationException("Снимок недоступен во время изменения поверхности.");
+        byte[]? pixels = null;
+        Device.Capture = value => pixels = value;
+        try { Present(frame); }
+        finally { Device.Capture = null; }
+        return pixels ?? throw new InvalidOperationException("Не удалось получить снимок.");
+    }
+
     public byte[] DialogueThumbnail(DrawingFrame frame) => Layer.Thumbnail(frame);
 
     public void ReplaceImages(IReadOnlyList<SceneImage> images)

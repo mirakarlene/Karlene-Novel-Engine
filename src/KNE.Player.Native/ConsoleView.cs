@@ -32,7 +32,7 @@ internal sealed class ConsoleView : IDisposable
 
     internal ConsoleView(ITextMetrics metrics, string language)
     {
-        drawing = new(metrics, "Consolas", language);
+        drawing = new(metrics, "Consolas", language) { EditorLayout = true };
         Root = new(drawing, drawing);
         Root.Input.Invoked += id => invoked = drawing.Current!.Value.Nodes.First(n => n.Id == id).Key;
     }
@@ -62,7 +62,7 @@ internal sealed class ConsoleView : IDisposable
         void Button(string id, double left, double w, string text)
         {
             controls.Add(Node(id, new(new(Width:w, Height:28, Padding:5),new(left,top),
-                new("button",text,Action:id), HitTest:true, Fill:0xff563972, Text:new(text,13,0xffffffff))));
+                new("button",text,Action:id), HitTest:true, Fill:0xff563972, FocusColor:0xffd3acff, Text:new(text,13,0xffffffff))));
         }
         void Pane(string id, string text, double left, ref int offset, bool tail)
         {
@@ -74,7 +74,14 @@ internal sealed class ConsoleView : IDisposable
                 for (int i = 0; i < line.Length;)
                 {
                     int end = Math.Min(line.Length, i + columns);
-                    if (end < line.Length && char.IsHighSurrogate(line[end-1])) end++;
+                    if (end < line.Length)
+                    {
+                        // Wrap command names as a unit where possible. Long
+                        // values still have to fit in the narrow variables pane.
+                        int space = line.LastIndexOf(' ', end - 1, end - i);
+                        if (space > i) end = space + 1;
+                        else if (char.IsHighSurrogate(line[end-1])) end++;
+                    }
                     lines.Add(line[i..end]);
                     i = end;
                 }
@@ -86,7 +93,15 @@ internal sealed class ConsoleView : IDisposable
                 Label(id+i, left, y+20+i*16, half, 16, lines[start+i]);
         }
         controls.Add(Node("panel",new(new(Width:width-2*m,Height:bottom-m),new(m,m),Fill:0xf0181024)));
-        Label("status", x, m+18, small ? right-x : right-x-252, 22, status, 0xffffffff);
+        double statusWidth = small ? right-x : right-x-252;
+        int capacity = Math.Max(1, (int)(statusWidth/7.5)-1);
+        // Keep the node or line number at the end of long scene paths.
+        if (status.Length > capacity+1)
+        {
+            if (char.IsLowSurrogate(status[^capacity])) capacity++;
+            status = "…" + status[^capacity..];
+        }
+        Label("status", x, m+18, statusWidth, 22, status, 0xffffffff);
         Button("stop", right-244, 98, "Остановить");
         Button("close", right-138, 138, "Закрыть консоль");
         Label("log", x, y, half, 18, "Вывод", 0xffd3acff);

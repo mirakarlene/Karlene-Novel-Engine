@@ -38,7 +38,8 @@ public sealed class NativeSlotTests
                 File.WriteAllText(Path.Combine(copy.Root, file), """
                     {"Version":1,"FunctionName":"main","Nodes":[
                      {"Id":"s","Kind":"Start","Next":"speed"},
-                     {"Id":"speed","Kind":"SetDialogueSpeed","Amount":0,"Next":"text"},
+                     {"Id":"speed","Kind":"SetDialogueSpeed","Amount":0,"Next":"slots"},
+                     {"Id":"slots","Kind":"SaveList","Variable":"available","Next":"text"},
                      {"Id":"text","Kind":"Dialogue","Text":"ok","Next":"end"},
                      {"Id":"end","Kind":"End","EndAction":"menu"}]}
                     """);
@@ -61,7 +62,9 @@ public sealed class NativeSlotTests
             var errors = child.StandardError.ReadToEndAsync();
             var client = new Protocol.WorkerClient(child.StandardOutput, child.StandardInput);
             Task<Protocol.WorkerMessage> Call(int id, string command) => client.ExchangeAsync(new(id, command), _ => { },
-                (_, _) => throw new InvalidOperationException(), token);
+                (request, _) => request.Operation == "save_list"
+                    ? Task.FromResult(SystemReply.From(new[] { "Первый", "Второй" }))
+                    : throw new InvalidOperationException(request.Operation), token);
             try
             {
                 var run = Task.Run(async () => { await Call(1, "prepare_opening"); return await Call(2, "start"); }, token);
@@ -81,6 +84,17 @@ public sealed class NativeSlotTests
                     await remote.SendAsync(i == 0 ? "step" : "continue");
                 }
                 Assert.Equal("ok", (await run).Snapshot!.Story.Text);
+                if (graph)
+                {
+                    var point = (await Call(3,"checkpoint")).Checkpoint!;
+                    var slots = point.Lists!.Value.GetProperty("available");
+                    Assert.Equal("Первый", slots[0].GetString());
+                    Assert.Equal("Второй", slots[1].GetString());
+                    // The recorded result is consumed on restore, without a second live host call.
+                    var restored = await client.ExchangeAsync(new(4,"restore",Checkpoint:point), _ => { },
+                        (_, _) => throw new InvalidOperationException("Repeated list query"), token);
+                    Assert.Equal("ok", restored.Snapshot!.Story.Text);
+                }
                 child.StandardInput.Close();
                 await child.WaitForExitAsync(token);
                 Assert.True(child.ExitCode == 0, await errors);

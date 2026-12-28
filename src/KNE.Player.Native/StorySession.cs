@@ -37,11 +37,25 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
 
     private RuntimeSnapshot Snapshot() => new(project.Window, story, story.Completed ? SceneSnapshot.Empty : visuals, journal.Snapshot, State());
 
+    private JsonElement CaptureLists()
+    {
+        var result = new Dictionary<string, object>();
+        using var all = (NLua.LuaTable)machine!.DoString("return kne_list_export()", "KNE list capture")[0];
+        foreach (KeyValuePair<object, object> pair in all)
+        {
+            using var list = (NLua.LuaTable)pair.Value;
+            object value = LuaValues.ReadState(list, 0, allowArray: true);
+            result.Add((string)pair.Key, value is Dictionary<string, object?> empty && empty.Count == 0 ? Array.Empty<object>() : value);
+        }
+        return JsonSerializer.SerializeToElement(result);
+    }
+
     internal SessionCheckpoint Capture()
     {
         if (story.Kind == "idle" || story.Completed) throw new InvalidOperationException("Нет активной сцены.");
         return new(1, project.Root, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, State())
         {
+            Lists = project.Full ? CaptureLists() : null,
             InitialDialogueSpeed = initialSpeed,
             SystemResults = history.SystemResults() is { } results ? [.. results] : null,
             DialogueJournal = journal.Snapshot, DialoguePosition = journal.Snapshot.Position
@@ -53,9 +67,10 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         if (point.Version != 1 || point.Fingerprint != project.Program.Fingerprint ||
             !string.Equals(project.Root, point.ProjectPath, StringComparison.OrdinalIgnoreCase) ||
             point.State.ValueKind != JsonValueKind.Object || point.History.IsDefault ||
-            point.Lists is { } lists && (lists.ValueKind != JsonValueKind.Object || lists.EnumerateObject().Any()))
+            point.Lists is { } lists && (lists.ValueKind != JsonValueKind.Object || !project.Full && lists.EnumerateObject().Any()))
             throw new InvalidDataException("Слот несовместим с этой версией проекта.");
         SessionStateRules.ValidateValue(point.State);
+        if (point.Lists is { } saved) SessionStateRules.ValidateLists(saved);
         initialSpeed = point.InitialDialogueSpeed;
         if (initialSpeed is < 0 or > CommandDefaults.MaximumDialogueSpeed) throw new InvalidDataException("Скорость текста.");
         seed = point.Seed;
@@ -68,6 +83,8 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             {
                 machine!.DoString("for k in pairs(state) do state[k]=nil end; local saved=" +
                     LuaValues.StateLiteral(point.State) + "; for k,v in pairs(saved) do state[k]=v end", "KNE restore");
+                if (project.Full && point.Lists is { } entries)
+                    machine.DoString("kne_list_restore(" + LuaValues.StateLiteral(entries) + ")", "KNE restore lists");
                 if (point.DialogueJournal != null) journal.Restore(point.DialogueJournal);
             });
         FinishSaves(false);
@@ -205,7 +222,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 return {[0]=speaker,[2]=effect,[3]=""}
             end
             """, "KNE reviewed game services");
-        if (project.Full) InitializeSystem(lua);
+        if (project.Full) { lua.InstallLogic(); InitializeSystem(lua); }
         if (debugger != null)
         {
             lua["kne_debug_enabled"] = true;
@@ -264,9 +281,9 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     }
 
     public string[] Fragments(string text, int flags) =>
-        LuaInlineText.Fragments(LuaInlineText.Resolve(machine!, text, _ => false), flags);
+        LuaInlineText.Fragments(LuaInlineText.Resolve(machine!, text, visuals.Fonts.ContainsKey), flags);
 
-    public string Inline(string text) => InlineText.ToMarkup(LuaInlineText.Resolve(machine!, text, _ => false));
+    public string Inline(string text) => InlineText.ToMarkup(LuaInlineText.Resolve(machine!, text, visuals.Fonts.ContainsKey));
 
     private void Resume(object? answer, double seconds = 0)
     {

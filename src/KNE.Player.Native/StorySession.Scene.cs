@@ -62,6 +62,13 @@ internal sealed partial class StorySession
             ++revision;
             visuals = command switch
             {
+                "show_input" when args[1] is bool input => visuals with { InputVisible = input },
+                "show_fps" when args[1] is bool fps => visuals with { FpsVisible = fps },
+                "watermark" => Mark(path, Text(2), args[3] == null ? 100 : Number(3)),
+                "global_timer" => Timer(path, Text(2), Number(3)),
+                "connect_font" when project.FontFiles.Contains(path) && Text(2).Length <= 80 &&
+                    LuaSource.IsIdentifier(Text(2)) && (visuals.Fonts.Count < 128 || visuals.Fonts.ContainsKey(Text(2))) =>
+                    visuals with { Fonts = visuals.Fonts.SetItem(Text(2),path) },
                 "background" => visuals with { Background = path.Length == 0 ? null : path, BackgroundsCleared = false },
                 "hide_background" => visuals with { Background = null, BackgroundsCleared = true },
                 "show_character" => visuals with { Character = path, Position = Text(2) is "" ? "center" : Text(2) },
@@ -82,6 +89,32 @@ internal sealed partial class StorySession
             };
             return "";
         }
+    }
+
+    private SceneSnapshot Mark(string text, string position, double opacity)
+    {
+        if (position == "") position = "top_right";
+        if (text.Length > 16000 || opacity is < 0 or > 100 || position is not
+            ("top_left" or "top_center" or "top_right" or "center_left" or "center" or "center_right" or
+             "bottom_left" or "bottom_center" or "bottom_right")) throw new InvalidDataException("Параметры водяного знака.");
+        return visuals with { Watermark = text == "" ? null : new(Inline(text),position,opacity/100) };
+    }
+
+    private SceneSnapshot Timer(string action, string format, double now)
+    {
+        if (format == "") format = "HH:mm:ss";
+        if (format is not ("HH:mm:ss" or "mm:ss:fff")) throw new InvalidDataException("Формат таймера.");
+        var previous = visuals.GlobalTimer;
+        return visuals with
+        {
+            GlobalTimer = action switch
+            {
+                "show" => new(true,format,previous?.StartSeconds ?? now),
+                "hide" => previous is null ? null : previous with { Visible = false },
+                "reset" => new(previous?.Visible ?? true,format,now),
+                _ => throw new InvalidDataException("Действие таймера.")
+            }
+        };
     }
 
     private SceneSnapshot Audio(string channel, string? path, bool loop)

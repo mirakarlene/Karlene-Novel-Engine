@@ -125,9 +125,6 @@ internal sealed partial class GameProject : IStoryProgramSource
         }
         if (!sceneFunctions.Any(f => f.Path == entry && f.Name == "main") ||
             sceneFunctions.DistinctBy(f => f.Name).Count() != sceneFunctions.Count) throw Unsupported();
-        ScriptConsole = files.Any(p => (p.Key.EndsWith(".krl") || p.Key.EndsWith(".knegraph")) &&
-            (Encoding.UTF8.GetString(p.Value).Contains("enable_console", StringComparison.Ordinal) ||
-             Encoding.UTF8.GetString(p.Value).Contains("EnableConsole", StringComparison.Ordinal)));
         Program = new(sceneFunctions, order, entry, null, "", false, false, Fingerprint(), this);
 
         // Match ProjectProgramSource for projects without extensions or scene overrides.

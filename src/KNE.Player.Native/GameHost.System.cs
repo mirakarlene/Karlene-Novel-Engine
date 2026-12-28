@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Text.Json;
+using SkiaSharp;
 using KNE.Player.UI;
 using Lidara.UI.Platform.Windows;
 using static KNE.SystemFiles;
@@ -19,12 +20,34 @@ internal sealed partial class GameHost
     private async Task<SystemReply> InvokeService(SystemCall call, CancellationToken token)
     {
         var consent = new GameSystemConsent(profile, rememberDenial: false);
-        if (LuaSystemFunctions.FileOperations.Contains(call.Operation))
+        if (call.Operation == "open_browser")
+        {
+            if (!project.AllowNetwork) return SystemReply.Failure("Внешние ссылки запрещены параметрами проекта.");
+            if (!Uri.TryCreate(String(call,0),UriKind.Absolute,out var uri) || uri.Scheme is not ("http" or "https") ||
+                string.IsNullOrEmpty(uri.Host)) return SystemReply.Failure("Нужна ссылка HTTP или HTTPS.");
+            if (!await consent.AllowAsync("external", () => AskOnOwner(token), token))
+                return SystemReply.Failure("Игрок запретил доступ к внешним функциям.");
+            token.ThrowIfCancellationRequested();
+            if (verification == null)
+            {
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri)
+                    { UseShellExecute = true });
+            }
+            return SystemReply.From(true);
+        }
+        if (LuaSystemFunctions.FileOperations.Contains(call.Operation) || call.Operation == "take_screenshot")
         {
             // Validate before asking. Never reuse consent granted to WPF's
             // wider file APIs, and never let a test write into the project.
             string root = PathSafety.ResolveRelative(verification == null ? project.Root : profile, "data");
             string relative = String(call, 0);
+            var picture = call.Operation == "take_screenshot" ? Window.Presented : null;
+            if (call.Operation == "take_screenshot")
+            {
+                if (picture == null) throw new InvalidOperationException("Нет кадра игры.");
+                if (relative is "" or ".") relative = $"screenshots/game-{Guid.NewGuid():N}.png";
+                if (!relative.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Ожидается PNG.");
+            }
             bool listRoot = relative == "." && call.Operation is "path_exists" or "list_files";
             if (!listRoot)
                 foreach (string part in relative.Split('/', '\\')) PathSafety.ValidateFileName(part);
@@ -32,6 +55,32 @@ internal sealed partial class GameHost
             if (!await consent.AllowAsync("project-data", () => AskOnOwner(token, GamePages.Confirmation(
                     "Разрешение игрока", "Разрешить чтение и запись файлов в папке data этого проекта?", "Да", "Нет")), token))
                 return SystemReply.Failure("Игрок запретил доступ к папке data.");
+            if (picture != null)
+            {
+                if (!await consent.AllowAsync("external", () => AskOnOwner(token), token))
+                    return SystemReply.Failure("Игрок запретил снимок.");
+                // The consent overlay must not replace the game in the PNG.
+                token.ThrowIfCancellationRequested();
+                var pixels = Window.CaptureBgra(picture);
+                return await Task.Run(() =>
+                {
+                    using var bitmap = new SKBitmap(picture.Width,picture.Height,SKColorType.Bgra8888,SKAlphaType.Opaque);
+                    System.Runtime.InteropServices.Marshal.Copy(pixels,0,bitmap.GetPixels(),pixels.Length);
+                    using var png = bitmap.Encode(SKEncodedImageFormat.Png,100);
+                    token.ThrowIfCancellationRequested();
+                    PathSafety.RejectLinks(path);
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    var temporary = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
+                    var output = File.Open(temporary,FileMode.CreateNew);
+                    try
+                    {
+                        using (output) png.SaveTo(output);
+                        File.Move(temporary,path,true);
+                    }
+                    finally { File.Delete(temporary); }
+                    return SystemReply.From(path);
+                },token);
+            }
             return await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();

@@ -14,7 +14,8 @@ internal sealed partial class StorySession
     {
         lua.Register(this, nameof(InvokeSystemForLua), "kne_system_call", true);
         string globalFunctions = string.Join(",", GameProject.Services
-            .Where(name => name is not ("save_named" or "restart_game" or "exit_game" or "return_to_menu"))
+            .Where(name => name is not ("save_named" or "restart_game" or "exit_game" or "return_to_menu" or
+                "show_input" or "show_fps" or "watermark" or "connect_font" or "global_timer"))
             .Select(LuaQuote));
         lua.DoString("local functions = {" + globalFunctions + "}\n" + """
             local host, compile = kne_system_call, load
@@ -36,6 +37,10 @@ internal sealed partial class StorySession
             function restart_game() kne_end('restart') end
             function exit_game() kne_end('exit') end
             function return_to_menu() kne_end('menu_reset') end
+            function global_timer(action, format)
+                local now = action == 'show' or action == 'reset'
+                kne_script_api('global_timer', {action, format, now and request('play_time') * 60 or 0})
+            end
             function save_named(slot)
                 if type(slot) ~= 'string' then error('Нужно имя слота сохранения', 2) end
                 if not kne_interactive or not kne_scene_owned(coroutine.running()) then

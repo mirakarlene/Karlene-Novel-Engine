@@ -18,6 +18,12 @@ internal sealed partial class GameHost
 
     private async Task PrepareSceneAsync(SceneSnapshot scene, CancellationToken token)
     {
+        if (graphics.Metrics is KNE.Graphics.Typography.TextEngine typography)
+            typography.SetProjectFonts(scene.Fonts.ToDictionary(p => p.Key, p =>
+            {
+                if (!project.FontFiles.Contains(p.Value)) throw new InvalidDataException("Неизвестный шрифт.");
+                return PathSafety.ResolveRelative(project.Root,p.Value);
+            }));
         // Keep both sides of a transition resident until the renderer has
         // sampled its outgoing scene. Only decode files actually requested.
         var required = project.Layouts.Screens.SelectMany(s => s.Elements)

@@ -34,6 +34,9 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     private readonly Stopwatch elapsed = new();
     private TimeSpan turnStart;
     private SceneResources resources = SceneResources.Empty with { Project = project.Root };
+    private long fpsStart;
+    private int frames, fps;
+    private string lastInput = "";
     private bool ready, pressed, advance, closeReceived;
     private string? pressedButton;
     private bool InMenu => stream.Current!.Snapshot.Story is { Kind: "idle" } or { EndAction: "menu" };
@@ -96,7 +99,21 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     gameFrame = null;
                     turnStart = elapsed.Elapsed;
                 }
-                if (project.Full && scriptError == null) SyncAudio(worker.Snapshot.Visuals);
+                if (project.Full && scriptError == null)
+                {
+                    // Decoding starts in the player after the worker confirms a
+                    // turn. Bad media must leave restart/report controls usable.
+                    try { SyncAudio(worker.Snapshot.Visuals); }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or
+                        FormatException or NotSupportedException or System.Runtime.InteropServices.COMException)
+                    {
+                        StopSound();
+                        automatic = false;
+                        scriptError = "Ошибка звуковой дорожки. " + ex.Message;
+                        page = "error";
+                        focus = "restart";
+                    }
+                }
                 RefreshFooter();
                 // Playback time is monotonic across turns, the choice deadline
                 // starts when this particular turn becomes interactive.
@@ -229,11 +246,15 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             scene = scene with { Modal = menu.Build("permission", question, theme,
                 document != null && menu.FocusedAction == "yes" ? "yes" : "no") };
         else if (HasPage) scene = WithPage(scene);
-        if (overlay != null && prompt == null && (diagnostics || !HasPage && notice != null))
+        var hud = stream.Current!.Snapshot.Visuals;
+        if (overlay != null && prompt == null && (diagnostics || hud.FpsVisible == true || hud.InputVisible || !HasPage && notice != null))
         {
             var visit = stream.Current!.Snapshot.Visuals.Scene;
+            string status = diagnostics ? $"Lidara.UI · {Window.Api}\n{visit?.File} · {visit?.Function}\n{stream.Current.Snapshot.Story.Kind}" : "";
+            if (hud.FpsVisible == true) status += $"\nFPS · {fps}";
+            if (hud.InputVisible) status += $"\nВвод · {lastInput}";
             var items = !HasPage && notice != null ? GamePages.Notice(notice)
-                : GamePages.Diagnostics($"Lidara.UI · {Window.Api}\n{visit?.File} · {visit?.Function}\n{stream.Current.Snapshot.Story.Kind}");
+                : GamePages.Diagnostics(status.Trim());
             scene = scene with { Overlay = overlay.Build("diagnostics", items, theme, modal: false) };
         }
         surface.Invalidate();
@@ -251,6 +272,16 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (HasPage || Embedded) elapsed.Stop();
         else elapsed.Start();
         if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
+        // Count completed submissions only, excluding idle time spent in menus.
+        if (hud.FpsVisible == true && !HasPage && !Embedded)
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (fpsStart == 0) fpsStart = now;
+            frames++;
+            double delta = Stopwatch.GetElapsedTime(fpsStart,now).TotalSeconds;
+            if (delta >= 1) { fps = (int)Math.Round(frames/delta); frames = 0; fpsStart = now; }
+        }
+        else { fpsStart = 0; frames = fps = 0; }
         if (Embedded)
         {
             PublishConsole(Window,metrics);
@@ -267,7 +298,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             ControlRoute.Enter();
         }
         var story = stream.Current!.Snapshot.Story;
-        pump.Arm(!HasPage && (story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
+        pump.Arm(!HasPage && (hud.FpsVisible == true || story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
     }
 
     private bool Expire()
@@ -362,6 +393,9 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             return;
         }
         if (input.Repeat && !typing) return;
+        // Never echo text, password characters or a clipboard payload.
+        if (!typing && input.Action is WindowAction.Key or WindowAction.Press)
+            lastInput = input.Action == WindowAction.Press ? "ЛКМ" : input.Key.ToString();
         if (surface.InTransition && input.Action is WindowAction.Key or WindowAction.Press or WindowAction.Release)
         {
             if (input.Action != WindowAction.Press && surface.SkipTransition()) Paint();
