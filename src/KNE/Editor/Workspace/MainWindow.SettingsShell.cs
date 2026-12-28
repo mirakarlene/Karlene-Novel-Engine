@@ -21,7 +21,8 @@ public partial class MainWindow
 
     // The form sends a fresh snapshot. Recent projects and their timestamps
     // belong to the workspace and may have changed since the form was opened.
-    internal async Task<string> SettingsActionAsync(string action,UserSettings candidate,string? path,Action<string> add)
+    internal async Task<string> SettingsActionAsync(string action,UserSettings candidate,string? path,Action<string> add,
+        Func<string,string?>? newPluginPath,Func<Task<bool>>? confirmReload)
     {
         if (closed || busy) return "";
         switch (action)
@@ -31,7 +32,7 @@ public partial class MainWindow
                 candidate.ProjectLastOpened = settings.ProjectLastOpened;
                 candidate.HiddenProjects = settings.HiddenProjects;
                 candidate.Hotkeys = EditorHotkeys.Validate(candidate.Hotkeys);
-                await RunOperationAsync(()=>CommitProfileAsync(candidate,ChangedPlugins(candidate)),"Сохранение настроек…");
+                await RunOperationAsync(()=>CommitProfileAsync(candidate,ChangedPlugins(candidate),confirmReload),"Сохранение настроек…");
                 if (ReferenceEquals(candidate,settings))
                 {
                     RefreshThemeChoices();
@@ -54,7 +55,8 @@ public partial class MainWindow
             case ".cs" or ".lua":
                 if (candidate.ApplicationPlugins.Count >= ApplicationPluginFiles.MaximumCount)
                     return "Можно подключить не более 64 плагинов KNE.";
-                await SavePluginTemplateAsync(action,add);
+                if(newPluginPath?.Invoke(action) is not {} destination) return "";
+                await PublishPluginTemplateAsync(action,destination,add);
                 break;
             case "source" when path != null:
                 await RunOperationAsync(()=>{ OpenPluginSource(path); return Task.CompletedTask; },"Открытие плагина…");
@@ -66,7 +68,7 @@ public partial class MainWindow
                     OperationStatus.Text = "Тестовая сессия плагина завершилась успешно.";
                 },"Тестирование плагина…");
                 break;
-            case "reload" or "reloadAll": return ReloadFromProfile(action == "reload" ? path : null,ChangedPlugins(candidate));
+            case "reload" or "reloadAll": return await ReloadFromProfileAsync(action == "reload" ? path : null,ChangedPlugins(candidate),confirmReload);
         }
         return OperationStatus.Text;
     }

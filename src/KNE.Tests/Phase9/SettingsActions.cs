@@ -10,19 +10,22 @@ namespace KNE.Tests.Phase9;
 
 internal sealed partial class SettingsBinding
 {
-    private readonly List<string> paths;
-    private readonly HashSet<string> disabled;
-    private int selected = -1;
+    private readonly PluginDraft plugins;
+    internal Func<string[]?>? PickPlugins { get; init; }
+    internal Func<string,string?>? NewPluginPath { get; init; }
+    internal Func<Task<bool>>? ConfirmReload { get; init; }
 
     private void ReadPlugins()
     {
-        var entries = paths.Select(path=>owner.DescribePlugin(path,disabled.Contains(path))).ToArray();
+        var paths=plugins.Paths;
+        var selected=plugins.Index;
+        var entries = paths.Select(path=>owner.DescribePlugin(path,plugins.IsDisabled(path))).ToArray();
         var rows = entries.Select(p=>new PluginRow(p.Name,p.Path,p.Status,p.Summary,0xff000000|(uint)p.Rgb)).ToArray();
         var item = (uint)selected < entries.Length ? entries[selected] : null;
         var meta = item?.Metadata;
         var d = meta?.Declarations;
         var exists = File.Exists(item?.Path);
-        var off = item != null && disabled.Contains(item.Path);
+        var off = item != null && plugins.IsDisabled(item.Path);
         var permissions = d?.Permissions switch
         {
             null => "Не указаны",
@@ -41,16 +44,6 @@ internal sealed partial class SettingsBinding
              ("Инструкция по использованию",meta?.Readme ?? ""),("Лицензия",meta?.License ?? ""),
              ("Запрашиваемые права",permissions),("",item?.Detail == item?.Path ? "" : item?.Detail ?? "")],
             exists,exists && !off,exists,off ? "Включить" : "Отключить");
-    }
-
-    private void Add(IEnumerable<string> files)
-    {
-        // Validate the entire selection before editing even one row.
-        var next = paths.Concat(files.Select(ApplicationPluginFiles.Validate)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (next.Length > ApplicationPluginFiles.MaximumCount) throw new ArgumentException("Можно подключить не более 64 плагинов KNE.");
-        paths.Clear();
-        paths.AddRange(next);
-        selected = paths.Count-1;
     }
 
     internal async Task ExecuteAsync(string action)
@@ -72,25 +65,21 @@ internal sealed partial class SettingsBinding
             }
             return;
         }
-        string? path = paths.ElementAtOrDefault(selected);
+        string? path = plugins.Selected;
         Sheet.Status = "";
-        if (action.StartsWith("plugin/")) selected = int.Parse(action.AsSpan(7));
+        if (action.StartsWith("plugin/")) plugins.Select(int.Parse(action.AsSpan(7)));
         else if (action == "addPlugin")
         {
-            var file = new OpenFileDialog { Multiselect = true,Filter = "Плагины KNE (*.lua;*.cs)|*.lua;*.cs|Lua (*.lua)|*.lua|C# (*.cs)|*.cs" };
-            if (file.ShowDialog(owner)==true) Add(file.FileNames);
+            if(PickPlugins!=null) plugins.Add(PickPlugins()??[]);
+            else
+            {
+                var file = new OpenFileDialog { Multiselect = true,Filter = "Плагины KNE (*.lua;*.cs)|*.lua;*.cs|Lua (*.lua)|*.lua|C# (*.cs)|*.cs" };
+                if(file.ShowDialog()==true) plugins.Add(file.FileNames);
+            }
         }
-        else if (action == "toggle" && path != null)
-        {
-            if (!disabled.Remove(path)) disabled.Add(path);
-        }
-        else if (action is "removeCard" or "removePlugin" && path != null)
-        {
-            disabled.Remove(path);
-            paths.RemoveAt(selected);
-            selected = paths.Count > 0 ? 0 : -1;
-        }
-        else Sheet.Status = await owner.SettingsActionAsync(action,Snapshot(),path,p=>Add([p]));
+        else if(action=="toggle") plugins.Toggle();
+        else if(action is "removeCard" or "removePlugin") plugins.Remove();
+        else Sheet.Status = await owner.SettingsActionAsync(action,Snapshot(),path,p=>plugins.Add([p]),NewPluginPath,ConfirmReload);
         ReadPlugins();
     }
 }

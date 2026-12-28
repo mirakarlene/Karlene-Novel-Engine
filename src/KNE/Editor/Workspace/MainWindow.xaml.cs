@@ -435,7 +435,7 @@ public partial class MainWindow : Window
 
     // Both owners submit an independent candidate. Save first so a failed
     // write never promotes the draft to the running editor's profile.
-    private async Task CommitProfileAsync(UserSettings next,bool pluginsChanged)
+    private async Task CommitProfileAsync(UserSettings next,bool pluginsChanged,Func<Task<bool>>? confirmReload=null)
     {
         string editorPath = next.EditorPath.Trim().Trim('"');
         if (editorPath.Length > 0 && (!Path.IsPathFullyQualified(editorPath) ||
@@ -455,7 +455,8 @@ public partial class MainWindow : Window
         next.UserName = userName;
         next.Editor.Validate();
         ValidateBackupStorage(next.Editor,storage);
-        if (pluginsChanged && !ConfirmApplicationPluginReload()) return;
+        if (pluginsChanged && !await ConfirmApplicationPluginReloadAsync(confirmReload)) return;
+        if (closed) return;
         await settingsStore.SaveAsync(next);
         settings = next; GraphicsEnvironment.SetSettings(this, settings.Graphics);
         ApplyEditorPreferences();

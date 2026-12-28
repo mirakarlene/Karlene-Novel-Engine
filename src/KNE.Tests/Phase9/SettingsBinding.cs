@@ -26,9 +26,7 @@ internal sealed partial class SettingsBinding
         var m = GraphMinimapSettings.Normalize(p.GraphMinimap);
         var g = graphics = p.Graphics with {};
         Keys = new(p.Hotkeys);
-        paths = [..p.ApplicationPlugins];
-        if (paths.Count > 0) selected = 0;
-        disabled = new(p.DisabledApplicationPlugins,StringComparer.OrdinalIgnoreCase);
+        plugins=new(p);
         Text("backupPath","Путь хранения",e.BackupPath.Length == 0 ? owner.DefaultBackup : e.BackupPath);
         Choice("frequency","Частота создания",e.BackupMinutes,
             [new(-1, "При каждом сохранении проекта"), new(120, "Раз в два часа"), new(60, "Раз в час"), new(30, "Раз в 30 минут"), new(10, "Раз в 10 минут"), new(0, "Вручную (только по кнопке)")]);
@@ -153,8 +151,8 @@ internal sealed partial class SettingsBinding
         ProjectBrowserView = Selected<string>("files"),
         ScrollLongProjectTreeNames = Selected<bool>("long"),
         ShowGraphGrid = On("grid"),
-        ApplicationPlugins = [..paths],
-        DisabledApplicationPlugins = paths.Where(disabled.Contains).ToList(),
+        ApplicationPlugins = [..plugins.Paths],
+        DisabledApplicationPlugins = plugins.Disabled.ToList(),
         PluginSandboxMode = Selected<string>("sandbox"),
         GraphMinimap = new(On("colors"),Selected<double>("size"),Selected<string>("corner")),
         AccessibilityMode = Selected<string>("mode"),

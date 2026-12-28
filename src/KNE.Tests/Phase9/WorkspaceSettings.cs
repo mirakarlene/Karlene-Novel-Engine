@@ -41,6 +41,19 @@ internal sealed partial class WorkspaceHost
         return (key,modifiers);
     }
 
+    internal Func<string[]?>? PickPlugins { get; init; }
+    internal Func<string,string?>? NewPluginPath { get; init; }
+    private static string? ChoosePluginPath(string extension)
+    {
+        var save = new SaveFileDialog { Title="Создать плагин", Filter=$"Плагин KNE (*{extension})|*{extension}",
+            DefaultExt=extension,AddExtension=true,OverwritePrompt=false };
+        return save.ShowDialog()==true ? save.FileName : null;
+    }
+
+    private async Task<bool> ConfirmPluginsAsync() =>
+        await NoticeAsync(new("Перезагрузка плагинов",MainWindow.ReloadNotice,NoticeIcon.Warning,NoticeButtons.OkCancel),
+            Host.Panel.Focused ?? "save")=="ok";
+
     private async Task SettingsAsync(string action,SettingsBinding draft)
     {
         // Finish dispatch of the initiating pointer-up before opening another
@@ -83,7 +96,7 @@ internal sealed partial class WorkspaceHost
     private async Task<string?> LanguageAsync(SettingsBinding parent)
     {
         string? selected = null;
-        var sheet = new PluginLanguageSheet(parent.Sheet.Colors,id=>selected=id);
+        var sheet = new PluginLanguageSheet(parent.Sheet.Colors,id=>selected=id){NextFocus=".cs"};
         var scale = Host.Panel.View.Projection.Scale;
         using var child = Host.OpenModal(sheet,new((int)(220*scale),(int)(82*scale),96*scale),220,82);
         await RunModalAsync(child,parent.Sheet,"createPlugin",()=>Task.FromResult(selected != null));

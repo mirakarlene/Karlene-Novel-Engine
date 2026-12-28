@@ -19,5 +19,6 @@ internal sealed class EditorWindowFactory
     internal Func<string, MainWindow, UserSettings, PluginHost> Plugins { get; init; } =
         (directory, window, settings) => new(directory, true, window, settings.PluginSandboxMode, settings.DisabledApplicationPlugins);
 
-    internal MainWindow Create() => new(null, null, null, null, this);
+    internal Action<System.Diagnostics.ProcessStartInfo>? OpenScript { get; init; }
+    internal MainWindow Create() => new(null, null, null, OpenScript, this);
 }

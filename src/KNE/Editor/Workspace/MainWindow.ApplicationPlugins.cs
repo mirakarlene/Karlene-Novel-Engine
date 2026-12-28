@@ -14,14 +14,10 @@ public partial class MainWindow
     private readonly List<string> applicationPluginDraft = [];
     private readonly HashSet<string> disabledApplicationPluginDraft = new(StringComparer.OrdinalIgnoreCase);
     private string? applicationPluginLoadError;
-    private const int pluginGreen = 0x4EBB78;
-    private const int pluginYellow = 0xDFAE43;
-    private const int pluginRed = 0xE15E68;
-    private const int pluginGray = 0x91919B;
     private readonly Dictionary<string, ApplicationPluginLoad> lastApplicationPluginLoads = new(StringComparer.OrdinalIgnoreCase);
-    internal sealed record ApplicationPluginEntry(string Name, string Path, string Status, int Rgb,
-        string Summary, string Detail, PluginMetadata? Metadata)
+    internal sealed record ApplicationPluginEntry : PluginDescription
     {
+        internal ApplicationPluginEntry(PluginDescription description) : base(description) { }
         public Brush StatusBrush => PluginStatusBrush(Rgb);
     }
     private string SelectedPluginSandbox => PluginSandboxStrict.IsChecked == true ? PluginSandbox.Strict :
@@ -83,41 +79,11 @@ public partial class MainWindow
         return brush;
     }
     private ApplicationPluginEntry DescribeApplicationPlugin(string path) =>
-        DescribePlugin(path,disabledApplicationPluginDraft.Contains(path));
+        new(DescribePlugin(path,disabledApplicationPluginDraft.Contains(path)));
 
-    internal ApplicationPluginEntry DescribePlugin(string path,bool disabled)
-    {
-        string name = Path.GetFileName(path);
-        if (!File.Exists(path))
-            return new(name, path, disabled ? "Отключён" : "Ошибка загрузки", disabled ? pluginGray : pluginRed,
-                "Добавляет: не указано", "Файл не найден: " + path, null);
-        PluginMetadata? metadata = null;
-        string? metadataError = null;
-        try
-        {
-            metadata = PluginMetadata.Read(path);
-        }
-        catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        { metadataError = "Не удалось прочитать сведения о плагине: " + error.Message; }
-        ApplicationPluginEntry Entry(string status, int brush, string? detail = null) =>
-            new(metadata?.Name ?? name, path, status, brush, metadata?.Declarations.Summary ?? "Добавляет: не указано",
-                detail ?? path, metadata);
-        if (disabled) return Entry("Отключён", pluginGray, metadataError);
-        if (!EngineLaunch.PluginsEnabled) return Entry("Безопасный режим", pluginYellow, "Перезапустите KNE с разрешёнными плагинами.");
-        if (!settings.ActiveApplicationPlugins.Contains(path, StringComparer.OrdinalIgnoreCase))
-            return Entry("Ожидает сохранения", pluginYellow, metadataError);
-        if (lastApplicationPluginLoads.TryGetValue(path, out var loaded))
-        {
-            if (loaded.Error != null) return Entry("Ошибка загрузки", pluginRed, loaded.Error);
-            if (loaded.Blocked) return Entry("Загрузка запрещена", pluginYellow, loaded.Warning);
-            if (editorPlugins != null && loaded.Loaded)
-            {
-                string? warning = loaded.Warning ?? metadataError;
-                return warning == null ? Entry("Активен", pluginGreen) : Entry("С предупреждением", pluginYellow, warning);
-            }
-        }
-        return Entry("Не загружен", pluginYellow, metadataError ?? applicationPluginLoadError);
-    }
+    internal PluginDescription DescribePlugin(string path,bool disabled) =>
+        PluginDescription.Read(path,disabled,settings,lastApplicationPluginLoads,editorPlugins!=null,applicationPluginLoadError);
+
     private void ResetApplicationPluginDraft()
     {
         applicationPluginDraft.Clear(); applicationPluginDraft.AddRange(settings.ApplicationPlugins);
@@ -188,16 +154,20 @@ public partial class MainWindow
         var save = new SaveFileDialog { Title = "Создать плагин", Filter = $"Плагин KNE (*{extension})|*{extension}",
             DefaultExt = extension, AddExtension = true, OverwritePrompt = false };
         if (save.ShowDialog(this) != true) return;
-        await RunOperationAsync(() =>
+        await PublishPluginTemplateAsync(extension,save.FileName,add);
+    }
+
+    private Task PublishPluginTemplateAsync(string extension,string path,Action<string> add) =>
+        RunOperationAsync(() =>
         {
-            if (!Path.GetExtension(save.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase))
+            if (!Path.GetExtension(path).Equals(extension, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Используйте расширение " + extension + ".");
-            PluginTemplates.Create(save.FileName, settings.UserName);
-            add(save.FileName);
-            OpenPluginSource(save.FileName);
+            PluginTemplates.Create(path, settings.UserName);
+            add(path);
+            OpenPluginSource(path);
             return Task.CompletedTask;
         }, "Создание плагина…");
-    }
+
     private void OpenPluginSource(string source) =>
         launchProjectScript(EditorLauncher.CreateStartInfo(settings.EditorPath, ApplicationPluginFiles.Validate(source)));
 
@@ -228,13 +198,13 @@ public partial class MainWindow
             RequestApplicationPluginReload(entry.Path);
     }
     private void ReloadAllPlugins_Click(object sender, RoutedEventArgs e) => RequestApplicationPluginReload(null);
-    private void RequestApplicationPluginReload(string? source)
+    private async void RequestApplicationPluginReload(string? source)
     {
-        var error = ReloadFromProfile(source,HasPluginDraftChanges);
+        var error = await ReloadFromProfileAsync(source,HasPluginDraftChanges);
         if (error != "") ApplicationPluginsStatus.Text = error;
     }
 
-    private string ReloadFromProfile(string? source,bool changed)
+    private async Task<string> ReloadFromProfileAsync(string? source,bool changed,Func<Task<bool>>? confirm=null)
     {
         if (!EngineLaunch.PluginsEnabled)
         {
@@ -248,17 +218,19 @@ public partial class MainWindow
         {
             return result.Warning ?? "";
         }
-        if (ConfirmApplicationPluginReload()) ReloadApplicationPlugins();
+        if (await ConfirmApplicationPluginReloadAsync(confirm) && !closed) ReloadApplicationPlugins();
         return applicationPluginLoadError ?? "";
     }
-    private bool ConfirmApplicationPluginReload()
+    internal const string ReloadNotice = "KNE пересоберёт общий реестр плагинов. Открытые вкладки плагинов закроются. Уже запущенная игра получит изменения после перезапуска.";
+    private Task<bool> ConfirmApplicationPluginReloadAsync(Func<Task<bool>>? confirm)
     {
         bool pluginTabsOpen = Session.Tabs.Any(tab => tab.Kind == Workspaces.TabKind.Plugin);
         RemoveExitedPlaytests();
         bool gameRunning = projectPlaytests.Count != 0 || Application.Current?.Windows.OfType<IPlayerWindow>().Any(window => window.IsVisible) == true;
-        return (!pluginTabsOpen && !gameRunning) || KneMessageBox.Show(this,
-            "KNE пересоберёт общий реестр плагинов. Открытые вкладки плагинов закроются. Уже запущенная игра получит изменения после перезапуска.",
-            "Перезагрузка плагинов", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+        if(!pluginTabsOpen && !gameRunning) return Task.FromResult(true);
+        if(confirm!=null) return confirm();
+        return Task.FromResult(KneMessageBox.Show(this,ReloadNotice,
+            "Перезагрузка плагинов",MessageBoxButton.OKCancel,MessageBoxImage.Warning)==MessageBoxResult.OK);
     }
     private void RemoveApplicationPlugin_Click(object sender, RoutedEventArgs e)
     {
