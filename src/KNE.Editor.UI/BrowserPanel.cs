@@ -37,7 +37,22 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     internal UiFrame Frame { get; private set; }
     internal UiViewport View { get; private set; }
     internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
-    internal bool Typing => Focused == "search";
+    private FormSurface? form;
+    internal FormSheet? Sheet { get; private set; }
+    internal bool Typing => form?.Typing(Focused) ?? (Focused == "search");
+
+    internal void PresentForm(FormSheet? model)
+    {
+        if (Sheet != model)
+        {
+            Cancel();
+            menu = null;
+            Sheet = model;
+            form = model == null ? null : new(metrics);
+            epoch++;
+        }
+        Layout();
+    }
     internal bool LongNames { get; set; }
     internal string Status { get; set; } = "";
     internal int Columns => columns;
@@ -57,16 +72,26 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     void IFrameReceiver.Receive(UiFrame frame) => Frame = frame;
     private void Invoke(long id)
     {
-        string key = Frame.Nodes.First(n => n.Id == id).Key;
+        var node = Frame.Nodes.First(n => n.Id == id);
+        string key = node.Key;
+        if (form != null)
+        {
+            var box = node.Bounds;
+            var (x,y) = View.Projection.ToLocal(box.X,box.Y);
+            form.Execute(key,new(x,y,box.Width/View.Projection.Scale,box.Height/View.Projection.Scale));
+            return;
+        }
         if (actions.TryGetValue(key,out var execute)) execute();
     }
 
-    internal void Resize(UiViewport view)
+    internal void Resize(UiViewport view,FormSheet? initial=null)
     {
         Cancel();
         View = view;
         Root.SetViewport(view);
-        Layout(reveal:true);
+        // A compact modal cannot fit the workspace, even for one intermediate layout.
+        if (initial != null) PresentForm(initial);
+        else Layout(reveal:true);
     }
 
     internal void Rebind()
@@ -137,6 +162,17 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         Icons.Clear();
         tracks.Clear();
         var (w,h) = View.LogicalSize;
+        if (Sheet is {} sheet && form != null)
+        {
+            Root.SetContent(form.Build(sheet,w,h,() => Layout(),Running));
+            Root.TryPresent();
+            if (sheet.NextFocus is {} target)
+            {
+                sheet.NextFocus = null;
+                Focus(target);
+            }
+            return;
+        }
         if (shell is { Home:true })
         {
             Welcome(w,h);

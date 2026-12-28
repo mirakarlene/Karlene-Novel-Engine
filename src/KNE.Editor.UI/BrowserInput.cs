@@ -27,6 +27,7 @@ internal sealed partial class BrowserPanel
 
     private void Scroll(string key,int first)
     {
+        if (form != null) { form.Scroll(key,first); return; }
         if (key == "tree") firstTree = first;
         else if (key == "findings")
         {
@@ -48,6 +49,7 @@ internal sealed partial class BrowserPanel
         HideTip();
         if (menu != null) return;
         var (px,py) = View.Projection.ToLocal(x,y);
+        if (form != null) { form.Wheel(px,py,steps); return; }
         if (shell is { Home:true }) { PageRecent(-steps); return; }
         if (Scenes != null && Map.Contains(px,py))
         {
@@ -108,7 +110,7 @@ internal sealed partial class BrowserPanel
             Layout();
         }
         else if (Root.Input.Captured != 0) { Root.Input.Drag(x,y); Root.TryPresent(); }
-        else if (menu == null)
+        else if (menu == null && form == null)
         {
             var hit = Frame.Hit(x,y);
             string? hint = hit?.Semantics.Role == "row" ? hit.Value.Semantics.Name : null;
@@ -141,6 +143,12 @@ internal sealed partial class BrowserPanel
     {
         HideTip();
         var active = Focused;
+        if (form != null)
+        {
+            if (!form.Key(active,key,shift)) Root.Input.Key(key,shift,clipboard:clipboard);
+            Root.TryPresent();
+            return;
+        }
         if (shell is { Home:true } && key is UiKey.PageUp or UiKey.PageDown)
             PageRecent(key == UiKey.PageUp ? -recentPage : recentPage);
         else if (menu != null)
