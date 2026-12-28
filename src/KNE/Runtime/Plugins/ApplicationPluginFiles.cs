@@ -11,7 +11,7 @@ internal static class ApplicationPluginFiles
 {
     internal const int MaximumCount = 64;
     internal const long MaximumBytes = 8 * 1024 * 1024;
-    internal static string[] Normalize(IEnumerable<string>? paths)
+    internal static string[] Normalize(IEnumerable<string>? paths, bool includeV2 = false)
     {
         var result = new List<string>();
         foreach (string? path in paths ?? [])
@@ -20,7 +20,9 @@ internal static class ApplicationPluginFiles
             try
             {
                 string full = Path.GetFullPath(path);
-                if (!Supported(full) || result.Contains(full, StringComparer.OrdinalIgnoreCase)) continue;
+                bool v2 = includeV2 && (full.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase) ||
+                    ScriptPaths.IsVisualLuaPath(full));
+                if ((!Supported(full) && !v2) || result.Contains(full, StringComparer.OrdinalIgnoreCase)) continue;
                 result.Add(full);
                 if (result.Count == MaximumCount) break;
             }

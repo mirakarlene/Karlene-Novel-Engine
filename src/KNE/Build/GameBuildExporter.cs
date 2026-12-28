@@ -181,6 +181,8 @@ public sealed class GameBuildExporter
         if (settings.ReleaseMode == "single_file")
         { group.Add(new XElement("PublishSingleFile", "true"), new XElement("IncludeNativeLibrariesForSelfExtract", "true"), new XElement("IncludeAllContentForSelfExtract", "true"), new XElement("EnableCompressionInSingleFile", "true")); }
         var items = new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-player.json"), new XAttribute("LogicalName", "KNE.Player.json")));
+        items.Add(new XElement("AssemblyMetadata", new XAttribute("Include", ExtensionAdmission.EngineVersionKey),
+            new XAttribute("Value", ExtensionAdmission.EngineVersion.ToString())));
         items.Add(new XElement("Compile", new XAttribute("Remove", "PlayerContent/**/*.cs")), new XElement("Page", new XAttribute("Remove", "PlayerContent/**/*.xaml")));
         if (settings.ReleaseMode == "single_file") items.Add(new XElement("EmbeddedResource", new XAttribute("Include", "kne-game.zip"), new XAttribute("LogicalName", "KNE.Game.zip")));
         else items.Add(new XElement("Content", new XAttribute("Include", "PlayerContent/**/*"), new XElement("Link", "project/%(RecursiveDir)%(Filename)%(Extension)"), new XElement("CopyToPublishDirectory", "PreserveNewest")));

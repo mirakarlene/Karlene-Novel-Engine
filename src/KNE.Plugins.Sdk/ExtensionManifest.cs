@@ -55,8 +55,7 @@ public sealed record ExtensionManifest(int ApiVersion, string Id, string Source,
         Converters =
         {
             new NameConverter<ExtensionKind>(), new NameConverter<ViewMode>(),
-            new NameConverter<ExtensionRole>(), new NameConverter<ExtensionPermission>(),
-            new JsonStringEnumConverter<ViewMode>(allowIntegerValues: false)
+            new NameConverter<ExtensionRole>(), new NameConverter<ExtensionPermission>()
         }
     };
 
@@ -146,6 +145,7 @@ public sealed record ExtensionManifest(int ApiVersion, string Id, string Source,
             version.ToString() != LidaraCoreVersion || !Source.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Invalid Lidara.UI.Core dependency.");
     }
+
     private void Require(ExtensionPermission permission)
     {
         if (!Permissions.Contains(permission)) throw new InvalidDataException($"Missing permission {permission}.");

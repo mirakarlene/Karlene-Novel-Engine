@@ -11,7 +11,7 @@ namespace KNE;
 internal sealed record ApplicationPluginLoad(bool Loaded, bool Blocked = false, string? Warning = null, string? Error = null);
 
 /// <summary>Owns source assemblies and their registrations for exactly one project session.</summary>
-internal sealed class PluginHost : IDisposable
+internal sealed partial class PluginHost : IDisposable
 {
     private CSharpPluginCompiler? compiler;
     private Action<string, string>? loadWorkerModule;
@@ -45,7 +45,8 @@ internal sealed class PluginHost : IDisposable
         // Use the same validated policy for plugin loading and all Lua callbacks of this session.
         policy = loadedPolicy ?? ProjectSecuritySettings.Load(directory);
         Api = new(directory, editor, policy) { Engine = engine };
-        disabledSources = ApplicationPluginFiles.Normalize(disabledApplicationPlugins).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        disabledSources = ApplicationPluginFiles.Normalize(disabledApplicationPlugins, includeV2: true)
+            .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         role = editor ? PluginRole.Editor : Api.IsPlayer ? PluginRole.Player : PluginRole.Worker;
     }
     internal bool Manages(string source) => managedSources.Contains(source);
