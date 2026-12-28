@@ -22,7 +22,7 @@ internal sealed class ProjectLifecycleEditor
     internal StackPanel StartupFields { get; } = new();
     internal StackPanel EventFields { get; } = new();
     internal StackPanel TimingFields { get; } = new();
-    private static readonly string[] Keys = ["pre_menu_scene", "splash_image", "idle_script", "save_script", "exit_script", "menu_script", "error_script", "splash_seconds", "idle_seconds"];
+    private static string[] Keys => ParameterMetadata.LifecycleKeys;
     internal IEnumerable<TextBox> Inputs => fields.Values.Append(splashSeconds).Append(idleSeconds);
 
     internal ProjectLifecycleEditor(string projectRoot, JsonObject entries)
@@ -46,34 +46,11 @@ internal sealed class ProjectLifecycleEditor
         if (entries != null) foreach (string key in Keys) entries.Remove(key);
     }
 
-    internal void Write(JsonObject entries)
+    internal void Collect(Dictionary<string,string> values)
     {
-        foreach (var field in fields)
-        {
-            string path = field.Value.Text.Trim();
-            if (path.Length == 0) { entries.Remove(field.Key); continue; }
-            string full = PathSafety.ResolveRelative(root, path);
-            if (!File.Exists(full)) throw new InvalidDataException("Файл не найден: " + path);
-            bool valid = field.Key switch
-            {
-                "splash_image" => ProjectLifecycle.SupportsImage(full),
-                "pre_menu_scene" => ScriptDocument.IsExecutablePath(full),
-                _ => ScriptDocument.IsCodePath(full) || ScriptDocument.IsVisualLuaPath(full)
-            };
-            if (!valid) throw new InvalidDataException("Недопустимый формат файла: " + path);
-            entries[field.Key] = path.Replace('\\', '/');
-        }
-        WriteDuration("splash_seconds", "splash_image", splashSeconds, ProjectLifecycle.DefaultSplashSeconds, 60);
-        WriteDuration("idle_seconds", "idle_script", idleSeconds, ProjectLifecycle.DefaultIdleSeconds, 86400);
-
-        void WriteDuration(string key, string required, TextBox input, double fallback, double maximum)
-        {
-            if (entries[required] == null) { entries.Remove(key); return; }
-            string text = input.Text.Trim().Replace(',', '.');
-            double? value = text.Length == 0 ? null : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-                ? parsed : throw new InvalidDataException("Укажите время в секундах.");
-            entries[key] = ProjectLifecycle.Duration(value, fallback, maximum);
-        }
+        foreach (var (key,field) in fields) values[key] = field.Text;
+        values["splash_seconds"] = splashSeconds.Text;
+        values["idle_seconds"] = idleSeconds.Text;
     }
 
     private void AddScript(Panel panel, JsonObject entries, string key, string title) =>

@@ -30,11 +30,9 @@ public sealed partial class ProjectParametersWindow
         [new GraphicsOption<string>("embedded", "Встроенная панель"), new("window", "Отдельное окно KNE"), new("terminal", "Системная консоль Windows")]);
     internal TextBox ConsoleHotkeyInput { get; } = new() { MaxLength = 60, ToolTip = "F3 или сочетание, например Ctrl+Shift+D" };
     internal ComboBox FileSystemInput { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("project", "Только папка проекта"), new("full", "Полный доступ")]);
-    private readonly Dictionary<string, byte[]?> originalEngine = [];
-    private static readonly string[] EditableFiles = ["performance.json", "window.json", "game.json", "theme.json", "screens.json", "security.json"];
+    private readonly ProjectParameterSession session;
     private void InitializeOptions(ProjectInfo project)
     {
-        foreach (string name in EditableFiles) { string path = PathSafety.ResolveRelative(project.Path, "engine/" + name); originalEngine[path] = ProjectSettingsTransaction.Read(path); }
         var resolution = ProjectCreationOptions.Resolutions.FirstOrDefault(r => r.Width == project.Engine.Window.Width && r.Height == project.Engine.Window.Height);
         ResolutionInput.SelectedValue = resolution?.Id ?? "custom"; CustomWidthInput.Text = project.Engine.Window.Width.ToString(); CustomHeightInput.Text = project.Engine.Window.Height.ToString(); PaletteInput.SelectedValue = project.Engine.Theme.Palette;
         PreloadInput.SelectedValue = project.Engine.Performance.PreloadScenes; RollbackInput.Text = project.Engine.Game.RollbackDepth.ToString();
@@ -87,7 +85,6 @@ public sealed partial class ProjectParametersWindow
         return Card(panel);
     }
     private bool Flag(string key) => switches[key].IsChecked == true;
-    private static T Copy<T>(T value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, EngineSettings.JsonOptions), EngineSettings.JsonOptions)!;
     private async Task SaveAllOptionsAsync()
     {
         JsonObject draft = MetadataInput.Draft();
@@ -105,55 +102,18 @@ public sealed partial class ProjectParametersWindow
         value.RenderProxy = (string?)RenderProxyInput.SelectedValue ?? "veldrid";
         value.SkiaBackend = (string?)SkiaBackendInput.SelectedValue ?? "cpu";
         value.AudioBackend = (string?)AudioBackendInput.SelectedValue ?? "naudio";
-        value.Validate(project.Path);
-        var game = Copy(project.Engine.Game); game.AutoSave = Flag("autosave"); game.AutoSaveInterval = (string?)AutosaveInput.SelectedValue ?? "dialogue";
+        var game = session.GameDraft(); game.AutoSave = Flag("autosave"); game.AutoSaveInterval = (string?)AutosaveInput.SelectedValue ?? "dialogue";
         if (!int.TryParse(RollbackInput.Text, out int rollback) || !int.TryParse(AutosaveActionsInput.Text, out int actions)) throw new InvalidDataException("Глубина отката и число действий должны быть целыми числами.");
         game.RollbackDepth = rollback; game.AutoSaveActions = actions; game.MenuMusic = MenuMusicInput.Text.Trim();
         game.StoryStartTransition = storyStartInput.Value; game.MainMenuReturnTransition = mainMenuReturnInput.Value;
         game.RightMousePriority = (string?)RightMousePriorityInput.SelectedValue ?? "pause_menu";
         game.ShowProjectLoadingNotice = Flag("project_loading_notice");
-        game.Validate(project.Path);
-        if (game.MenuMusic != "") _ = ResourcePaths.Resolve(project.Path, game.MenuMusic, audio: true);
-        var window = Copy(project.Engine.Window); var size = ProjectCreationOptions.Resolutions.FirstOrDefault(r => r.Id == (string?)ResolutionInput.SelectedValue); if (size != null) { window.Width = size.Width; window.Height = size.Height; }
-        if ((string?)ResolutionInput.SelectedValue == "custom")
-        {
-            if (!int.TryParse(CustomWidthInput.Text, out int width) || !int.TryParse(CustomHeightInput.Text, out int height) || width is < 640 or > 7680 || height is < 480 or > 4320) throw new InvalidDataException("Разрешение: ширина 640…7680, высота 480…4320.");
-            window.Width = width; window.Height = height;
-        }
-        var theme = Copy(project.Engine.Theme); var screens = project.Engine.Screens.Clone();
-        string palette = (string?)PaletteInput.SelectedValue ?? theme.Palette;
-        if (palette != theme.Palette && palette != "custom") GamePalette.Apply(theme, screens, palette);
-        EngineSettings.ValidateAppearance(project.Path, theme); screens.Validate();
-        var security = new ProjectSecuritySettings { EncryptScripts = Flag("encrypt"), ReleaseDebugConsole = Flag("release_debug"), CrashReports = Flag("reports"), AllowPlugins = Flag("plugins"), AllowNetwork = Flag("network"), FileSystem = (string?)FileSystemInput.SelectedValue ?? "full" }; security.Validate();
-        var build = BuildInput.Value; build.Validate();
-        var updates = new Dictionary<string, byte[]>();
-        foreach (var (name, data) in new (string, object)[] { ("performance.json", value), ("window.json", window), ("game.json", game), ("theme.json", theme), ("screens.json", screens), ("security.json", security) }) updates[PathSafety.ResolveRelative(project.Path, "engine/" + name)] = JsonSerializer.SerializeToUtf8Bytes(data, EngineSettings.JsonOptions);
-        foreach (var file in originalEngine) ProjectBuildMetadata.CheckCurrent(file.Key, file.Value);
-        string configPath = PathSafety.ResolveRelative(project.Path, "project.json"), buildPath = PathSafety.ResolveRelative(project.Path, "engine/build.json");
-        ProjectBuildWrite? written = null;
-        try
-        {
-            var previous = PerformanceSettingsStore.LoadProject(project.Path);
-            var locations = GameSystemServices.PersistentDirectories(project.Path, previous.ResolveSavesPath(project.Path));
-            await PersistentGameStore.CopyIfMissingAsync(locations.For(previous.PersistentLocation), locations.For(value.PersistentLocation));
-            written = await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, build, BuildInput.InitialMetadata, update: current => MetadataInput.Merge(current, draft));
-            await ProjectSettingsTransaction.CommitAsync(updates, originalEngine);
-        }
-        catch (Exception error)
-        {
-            if (written != null)
-            {
-                var failures = new List<Exception>();
-                try { ProjectBuildMetadata.CheckCurrent(configPath, written.ProjectJson); await ProjectBuildMetadata.ReplaceAsync(configPath, written.OriginalProject); } catch (Exception rollbackError) { failures.Add(rollbackError); }
-                try { ProjectBuildMetadata.CheckCurrent(buildPath, written.BuildJson); await ProjectBuildMetadata.ReplaceAsync(buildPath, written.OriginalBuild); } catch (Exception rollbackError) { failures.Add(rollbackError); }
-                if (failures.Count > 0) throw new AggregateException("Не удалось отменить сохранение параметров.", new[] { error }.Concat(failures));
-            }
-            throw;
-        }
-        var configuration = JsonSerializer.Deserialize<ProjectConfiguration>(written.ProjectJson, ProjectConfiguration.JsonOptions)!;
-        project.Configuration.Metadata = configuration.Metadata; project.Configuration.GameInfo = configuration.GameInfo; project.Configuration.EntryPoints = configuration.EntryPoints; project.Configuration.AuthoringMode = configuration.AuthoringMode; project.Configuration.LegacyName = configuration.LegacyName; project.Configuration.AdditionalData = configuration.AdditionalData;
-        BuildInput.Saved(written.Settings); MetadataInput.Saved(JsonNode.Parse(written.ProjectJson)!.AsObject());
-        foreach (var item in updates) originalEngine[item.Key] = item.Value;
+        var security = new ProjectSecuritySettings { EncryptScripts = Flag("encrypt"), ReleaseDebugConsole = Flag("release_debug"), CrashReports = Flag("reports"), AllowPlugins = Flag("plugins"), AllowNetwork = Flag("network"), FileSystem = (string?)FileSystemInput.SelectedValue ?? "full" };
+        var written = await session.SaveAsync(value,game,ResolutionInput.SelectedValue as string,CustomWidthInput.Text,
+            CustomHeightInput.Text,PaletteInput.SelectedValue as string ?? project.Engine.Theme.Palette,
+            security,BuildInput.Value,BuildInput.InitialMetadata,draft,MetadataInput.Merge);
+        BuildInput.Saved(written.Settings);
+        MetadataInput.Saved(JsonNode.Parse(written.ProjectJson)!.AsObject());
     }
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {

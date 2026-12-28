@@ -13,11 +13,7 @@ namespace KNE;
 public sealed class SceneParametersWindow : Window
 {
     private readonly ProjectInfo project;
-    private ScenePerformanceDocument document;
-    private IReadOnlyList<SceneDefinition> definitions;
-    private readonly Dictionary<SceneDefinition, ScenePerformanceSettings> drafts = [];
-    private readonly Dictionary<SceneDefinition, string> names = [];
-    private readonly Dictionary<string, byte[]?> originals = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SceneParameterSession session;
     private readonly Grid options = new() { IsEnabled = false };
     private readonly TextBlock metrics = new() { TextWrapping = TextWrapping.Wrap, Opacity = .65, Margin = new(0, 12, 0, 12) };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 8) };
@@ -56,7 +52,7 @@ public sealed class SceneParametersWindow : Window
     internal CheckBox TriggersInput { get; } = Check("Разрешить клавиатурные и мышиные триггеры");
     public SceneParametersWindow(ProjectInfo project)
     {
-        this.project = project; document = PerformanceSettingsStore.LoadScenes(project.Path); definitions = SceneDefinition.Read(project); CaptureOriginals();
+        this.project = project; session = new(project);
         Title = "Параметры сцены"; Width = 780; Height = 640; MinWidth = 740; MinHeight = 600; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         EntryTransitionInput = new(project); ExitTransitionInput = new(project);
@@ -97,21 +93,21 @@ public sealed class SceneParametersWindow : Window
         foreach (var item in pages) item.IsEnabled = selected != null;
         pageLabel.Text = $"{Page + 1} / {pages.Count}";
     }
-    private GraphicsOption<string>[] Choices() => definitions.Select(scene => new GraphicsOption<string>(scene.Key, scene.Label)).ToArray();
+    private GraphicsOption<string>[] Choices() => session.Definitions.Select(scene => new GraphicsOption<string>(scene.Key, scene.Label)).ToArray();
     private void SelectScene()
     {
         if (loading) return;
         try { StoreSelection(); }
         catch (Exception error) { status.Text = error.Message; loading = true; SceneInput.SelectedValue = selected?.Key; loading = false; return; }
-        selected = definitions.FirstOrDefault(scene => scene.Key == (string?)SceneInput.SelectedValue); save.IsEnabled = options.IsEnabled = selected != null;
+        selected = session.Definitions.FirstOrDefault(scene => scene.Key == (string?)SceneInput.SelectedValue); save.IsEnabled = options.IsEnabled = selected != null;
         foreach (var item in pages) item.IsEnabled = selected != null;
         if (selected == null) return;
-        LoadSelection(drafts.GetValueOrDefault(selected) ?? document.For(selected.Path, selected.Function)); status.Text = "";
+        LoadSelection(session.Read(selected)); status.Text = "";
     }
     private void LoadSelection(ScenePerformanceSettings value)
     {
         loading = true;
-        NameInput.Text = value.Name; FunctionInput.Text = names.GetValueOrDefault(selected!, selected!.Function); FunctionInput.IsReadOnly = selected.Function == "main";
+        NameInput.Text = value.Name; FunctionInput.Text = session.Names.GetValueOrDefault(selected!, selected!.Function); FunctionInput.IsReadOnly = selected.Function == "main";
         InheritResolutionInput.IsChecked = value.WindowWidth == null; WidthInput.Text = (value.WindowWidth ?? project.Engine.Window.Width).ToString(); HeightInput.Text = (value.WindowHeight ?? project.Engine.Window.Height).ToString();
         QualityInput.SelectedValue = value.EffectsQuality; PostProcessingInput.IsChecked = !value.PostProcessing; HideShadersInput.IsChecked = value.HideShaders;
         MusicInput.Text = value.Music ?? ""; LoopMusicInput.IsChecked = value.LoopMusic; InheritVolumeInput.IsChecked = value.MusicVolume == null; VolumeInput.Value = value.MusicVolume ?? 100; StopMusicInput.IsChecked = value.StopMusicOnExit;
@@ -131,7 +127,7 @@ public sealed class SceneParametersWindow : Window
         if (selected == null) return;
         JsonElement initial;
         try { initial = JsonSerializer.Deserialize<JsonElement>(StateInput.Text); } catch (JsonException error) { throw new InvalidDataException("Начальное состояние: " + error.Message, error); }
-        drafts[selected] = new()
+        session.Drafts[selected] = new()
         {
             Name = NameInput.Text.Trim(), WindowWidth = InheritResolutionInput.IsChecked == true ? null : Number(WidthInput, "Ширина"), WindowHeight = InheritResolutionInput.IsChecked == true ? null : Number(HeightInput, "Высота"),
             EffectsQuality = (string?)QualityInput.SelectedValue ?? "high", PostProcessing = PostProcessingInput.IsChecked != true, HideShaders = HideShadersInput.IsChecked == true,
@@ -139,40 +135,14 @@ public sealed class SceneParametersWindow : Window
             EntryTransition = EntryTransitionInput.Value, ExitTransition = ExitTransitionInput.Value, AllowSaves = AllowSavesInput.IsChecked == true, AllowAutosave = AutosaveInput.IsChecked == true, CheckpointOnEntry = CheckpointInput.IsChecked == true,
             InitialState = initial, MaxCallDepth = LimitDepthInput.IsChecked == true ? Number(DepthInput, "Глубина call") : null, AllowTriggers = TriggersInput.IsChecked == true
         };
-        names[selected] = FunctionInput.Text.Trim();
+        session.Names[selected] = FunctionInput.Text.Trim();
     }
     internal async Task SaveAsync()
     {
         StoreSelection(); if (selected == null) throw new InvalidOperationException("Сначала выберите сцену.");
-        foreach (var draft in drafts.Values) draft.Validate(project.Path);
-        foreach (string shader in drafts.Values.SelectMany(d => new[] { d.EntryTransition, d.ExitTransition }).Where(t => t.Kind == "custom").Select(t => t.Shader!).Distinct()) _ = SceneShaderPresenter.LoadPrograms(project, [shader]);
-        var renames = names.Where(pair => pair.Value != pair.Key.Function).ToDictionary(pair => pair.Key, pair => pair.Value);
-        if (renames.Count > 0)
-        {
-            var current = ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files.Where(Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (!current.SetEquals(originals.Keys.Where(Source))) throw new IOException("Список сценариев изменён вне окна. Откройте параметры сцены заново.");
-        }
-        var updates = SceneRenaming.Plan(project, renames); ValidateWrites?.Invoke(updates.Keys.ToArray());
-        var next = JsonSerializer.Deserialize<ScenePerformanceDocument>(JsonSerializer.Serialize(document, EngineSettings.JsonOptions), EngineSettings.JsonOptions)!;
-        var moved = renames.Where(pair => next.Functions.TryGetValue(pair.Key.Path, out var file) && file.ContainsKey(pair.Key.Function)).ToDictionary(pair => pair.Key, pair => next.Functions[pair.Key.Path][pair.Key.Function]);
-        foreach (var pair in renames) if (next.Functions.TryGetValue(pair.Key.Path, out var file)) file.Remove(pair.Key.Function);
-        foreach (var pair in moved) next.Functions[pair.Key.Path][renames[pair.Key]] = pair.Value;
-        foreach (var pair in drafts)
-        {
-            if (!next.Functions.TryGetValue(pair.Key.Path, out var functions)) next.Functions[pair.Key.Path] = functions = new(StringComparer.Ordinal);
-            functions[names.GetValueOrDefault(pair.Key, pair.Key.Function)] = pair.Value;
-        }
-        next.Validate(project.Path); string filePath = PathSafety.ResolveRelative(project.Path, "engine/scene-performance.json"); byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(next, EngineSettings.JsonOptions); if (bytes.Length > 1024 * 1024) throw new InvalidDataException("Параметры сцен больше 1 МБ."); updates[filePath] = bytes;
-        await ProjectSettingsTransaction.CommitAsync(updates, originals);
-        string key = selected.Path + "::" + names.GetValueOrDefault(selected, selected.Function); document = next; drafts.Clear(); names.Clear(); definitions = SceneDefinition.Read(project); CaptureOriginals();
-        project.Engine.ScenePerformance.Scenes = next.Scenes; project.Engine.ScenePerformance.Functions = next.Functions;
+        string key = selected.Path + "::" + session.Names.GetValueOrDefault(selected, selected.Function);
+        await session.SaveAsync(ValidateWrites);
         loading = true; SceneInput.ItemsSource = Choices(); SceneInput.SelectedValue = key; loading = false; selected = null; SelectScene();
-    }
-    private static bool Source(string path) => ScriptDocument.IsCodePath(path) || ScriptDocument.IsVisualPath(path);
-    private void CaptureOriginals()
-    {
-        originals.Clear(); foreach (var file in project.Files.Where(f => Source(f.FilePath))) originals[file.FilePath] = ProjectSettingsTransaction.Read(file.FilePath);
-        string sceneFile = PathSafety.ResolveRelative(project.Path, "engine/scene-performance.json"); originals[sceneFile] = ProjectSettingsTransaction.Read(sceneFile);
     }
     private StackPanel Card(string title)
     {

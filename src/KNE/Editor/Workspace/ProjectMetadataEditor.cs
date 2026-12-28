@@ -18,7 +18,7 @@ internal sealed class ProjectMetadataEditor : DockPanel
     private readonly string root;
     private readonly Dictionary<string, TextBox> fields = [];
     internal TextBox Additional { get; } = new() { AcceptsReturn = true, AcceptsTab = true, MinHeight = 36, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-    private static readonly string[] Paths = ["metadata.name", "metadata.author", "metadata.team", "metadata.version", "game_info.description", "metadata.icon", "metadata.default_language", "metadata.created_date", "metadata.kne_version", "entry_points.main_scene", "entry_points.init_script"];
+    private static string[] Paths => ParameterMetadata.Paths;
     internal TextBox this[string path] => fields[path];
     internal Button OpenExternalEditor { get; } = new() { Content = "Открыть во внешнем редакторе", Padding = new(6, 2, 6, 2) };
     internal ProjectLifecycleEditor Lifecycle { get; }
@@ -120,45 +120,10 @@ internal sealed class ProjectMetadataEditor : DockPanel
     }
     internal JsonObject Draft()
     {
-        JsonObject draft;
-        try { draft = JsonNode.Parse(Additional.Text) as JsonObject ?? throw new InvalidDataException("Дополнительные параметры должны быть JSON-объектом."); }
-        catch (JsonException error) { throw new InvalidDataException("Ошибка JSON дополнительных параметров: " + error.Message, error); }
-        foreach (string path in Paths)
-        {
-            var parts = path.Split('.'); if (draft[parts[0]] is not JsonObject) draft[parts[0]] = new JsonObject();
-            ((JsonObject)draft[parts[0]]!)[parts[1]] = fields[path].Text.Trim();
-        }
-        draft["metadata"]!["name"] = ProjectMaintenance.ValidateName(fields["metadata.name"].Text);
-        Lifecycle.Write((JsonObject)draft["entry_points"]!);
-        if (draft["game_info"] is not JsonObject) draft["game_info"] = new JsonObject();
-        draft["game_info"]!["title"] = fields["metadata.name"].Text.Trim();
-        if (draft["name"] != null) draft["name"] = fields["metadata.name"].Text.Trim();
-        string icon = fields["metadata.icon"].Text.Trim();
-        if (icon != "" && (!File.Exists(PathSafety.ResolveRelative(root, icon)) || Path.GetExtension(icon).ToLowerInvariant() is not (".ico" or ".png"))) throw new InvalidDataException("Иконка — существующий .ico или .png внутри проекта.");
-        string language = fields["metadata.default_language"].Text.Trim();
-        try { if (language == "") throw new ArgumentException(); _ = System.Globalization.CultureInfo.GetCultureInfo(language); } catch (ArgumentException) { throw new InvalidDataException("Укажите код языка, например ru или en-US."); }
-        foreach (string path in new[] { "entry_points.main_scene", "entry_points.init_script" })
-            if (fields[path].Text.Trim() is { Length: > 0 } entry && !File.Exists(PathSafety.ResolveRelative(root, entry))) throw new InvalidDataException("Файл точки входа не найден: " + entry);
-        _ = JsonSerializer.Deserialize<ProjectConfiguration>(draft, ProjectConfiguration.JsonOptions) ?? throw new InvalidDataException("Пустая конфигурация проекта.");
-        return draft;
+        var values = fields.ToDictionary(pair => pair.Key,pair => pair.Value.Text);
+        Lifecycle.Collect(values);
+        return ParameterMetadata.Draft(root,Additional.Text,values);
     }
-    internal JsonObject Merge(JsonObject current, JsonObject draft) => (JsonObject)MergeNode(original, draft, current, "project.json")!;
-    private static JsonNode? MergeNode(JsonNode? before, JsonNode? draft, JsonNode? current, string path)
-    {
-        if (JsonNode.DeepEquals(before, draft)) return current?.DeepClone();
-        if (before is JsonObject a && draft is JsonObject b && current is JsonObject c)
-        {
-            var result = (JsonObject)c.DeepClone();
-            foreach (string key in a.Select(p => p.Key).Union(b.Select(p => p.Key)))
-            {
-                if (a.ContainsKey(key) == b.ContainsKey(key) && JsonNode.DeepEquals(a[key], b[key])) continue;
-                if (!b.ContainsKey(key)) { if (!JsonNode.DeepEquals(a[key], c[key])) throw new IOException("Поле изменено вне окна: " + path + "." + key); result.Remove(key); }
-                else result[key] = MergeNode(a[key], b[key], c[key], path + "." + key);
-            }
-            return result;
-        }
-        if (!JsonNode.DeepEquals(before, current)) throw new IOException("Поле изменено вне окна параметров: " + path);
-        return draft?.DeepClone();
-    }
+    internal JsonObject Merge(JsonObject current,JsonObject draft) => ParameterMetadata.Merge(original,current,draft);
     internal void Saved(JsonObject value) => original = (JsonObject)value.DeepClone();
 }

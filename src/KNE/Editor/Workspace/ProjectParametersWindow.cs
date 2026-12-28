@@ -92,6 +92,7 @@ public sealed partial class ProjectParametersWindow : Window
         AsyncTasksInput.ToolTip = "Максимум одновременно активных веток, включая основную. Применяется при следующем запуске сценария.";
         TitleInput.Text = project.Title;
         MetadataInput = new(project, BuildInput, TitleInput);
+        session = new(project);
         InitializeOptions(project);
         var graphics = new StackPanel(); graphics.Children.Add(Heading("Графика"));
         var graphicsFields = new StackPanel();
