@@ -31,6 +31,8 @@ internal sealed partial class GameHost
         if (!project.Full) return;
         string directory = verification == null ? PathSafety.ResolveRelative(project.Root, "saves") : profile;
         saves = new(project.Root, directory, SlotCodec.Portable);
+        persistent = new(directory);
+        persistent.RecordLaunch();
         if (File.Exists(PreferenceFile))
         {
             PathSafety.RejectLinks(PreferenceFile);

@@ -53,6 +53,12 @@ internal sealed partial class GameHost
         if (verification == null || profile.Length == 0) return;
         // Only this run's private, flat directory is eligible for cleanup.
         foreach (var path in Directory.EnumerateFiles(profile)) File.Delete(path);
+        var data = Path.Combine(profile, "data");
+        if (Directory.Exists(data))
+        {
+            PathSafety.RejectLinks(data);
+            Directory.Delete(data, recursive: true);
+        }
         Directory.Delete(profile);
     }
 
@@ -98,28 +104,12 @@ internal sealed partial class GameHost
         }
         if (!project.Full || call.Arguments.ValueKind != JsonValueKind.Array)
             return SystemReply.Failure("Системная команда недоступна.");
-        switch (call.Operation)
-        {
-            case "persistent_set" when call.Arguments.GetArrayLength() == 2 && call.Arguments[0].GetString() == "last":
-                if (verification == "--verify-uia" && call.Arguments[1].GetString() != "UIA")
-                    throw new InvalidDataException("Incorrect UIA value");
-                // Match WPF local persistent storage. Consent stays outside the
-                // project so a downloaded project cannot grant itself access.
-                new PersistentGameStore(saves.DirectoryPath).Set("last", call.Arguments[1]);
-                return SystemReply.From<object?>(null);
-            case "clipboard_read":
-                var consent = new GameSystemConsent(profile, rememberDenial: false);
-                if (!await consent.AllowAsync("external", () => AskOnOwner(token), token))
-                    return SystemReply.Failure("Игрок запретил доступ к внешним функциям.");
-                token.ThrowIfCancellationRequested();
-                reads++;
-                return SystemReply.From(verification != null ? "KNE test" : WindowsClipboard.Read(hwnd, 262144) ?? "");
-            default:
-                return SystemReply.Failure("Системная команда недоступна.");
-        }
+        if (verification == "--verify-uia" && call.Operation == "persistent_set" && call.Arguments[1].GetString() != "UIA")
+            throw new InvalidDataException("Incorrect UIA value");
+        return await InvokeService(call, token);
     }
 
-    private Task<bool> AskOnOwner(CancellationToken token)
+    private Task<bool> AskOnOwner(CancellationToken token, PageItem[]? items = null)
     {
         // Consent storage is asynchronous and may resume on a pool thread.
         var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -133,6 +123,7 @@ internal sealed partial class GameHost
             try
             {
                 questions++;
+                question = items ?? Permission;
                 prompt = pending;
                 pump.BeginInputScope();
                 ready = true;

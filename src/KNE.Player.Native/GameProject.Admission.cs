@@ -127,6 +127,14 @@ internal sealed partial class GameProject
         @"\A(?<call>[a-z_]+)\(\s*(?:" + Literal + @"(?:\s*,\s*" + Literal + @")*)?\s*\)\z",
         RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
 
+    // Admission and worker registration must agree. Keep functions needing
+    // a broader filesystem or presentation contract out of this profile.
+    internal static readonly HashSet<string> Services = LuaSystemFunctions.Names.Except(new[]
+    {
+        "project_path", "freeze_and_scan", "take_screenshot", "connect_font",
+        "global_timer", "watermark", "show_fps", "show_input", "open_browser"
+    }).ToHashSet(StringComparer.Ordinal);
+
     private static void CheckSource(string name, string source)
     {
         if (name.EndsWith(".lua"))
@@ -153,7 +161,7 @@ internal sealed partial class GameProject
             if (!inside) throw Unsupported();
             if (line == "end") { inside = false; continue; }
             var match = Statement.Match(line);
-            if (!match.Success || match.Groups["call"].Value is not ("set_text_speed" or "d" or "kne_end" or
+            if (!match.Success || !Services.Contains(match.Groups["call"].Value) && match.Groups["call"].Value is not ("set_text_speed" or "d" or "kne_end" or
                 "kne_choice" or "text_input" or "restart_game" or "background" or "hide_background" or
                 "show_character" or "hide_character" or "play_music" or "play_sound" or "stop_music" or
                 "play_audio" or "stop_audio" or "show_video" or "show_title" or "move_visual" or "camera" or
@@ -169,7 +177,8 @@ internal sealed partial class GameProject
         graph.ValidateStructure();
         foreach (var node in graph.Nodes)
         {
-            if (node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.Comment or ScriptNodeKind.Dialogue or
+            bool supported = LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
+            if (!supported && node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.Comment or ScriptNodeKind.Dialogue or
                 ScriptNodeKind.EffectDialogue or ScriptNodeKind.End or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or
                 ScriptNodeKind.TextInput or ScriptNodeKind.SetDialogueSpeed or ScriptNodeKind.SetVariable or
                 ScriptNodeKind.Background or ScriptNodeKind.Character or ScriptNodeKind.HideBackground or

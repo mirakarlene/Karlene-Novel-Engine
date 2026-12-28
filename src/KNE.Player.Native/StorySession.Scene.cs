@@ -34,13 +34,11 @@ internal sealed partial class StorySession
     {
         lua.Register(this, nameof(Enter), "kne_scene_enter", true);
         lua.Register(this, nameof(Visual), "kne_script_api", true);
-        lua.Register(this, nameof(Video), "kne_video", true);
         lua.DoString("""
             function apply_shader(path, enabled)
                 kne_script_api("apply_shader", table.pack(path, enabled ~= false))
             end
             function clear_shaders() kne_script_api("clear_shaders", {}) end
-            function show_video(...) kne_video(table.pack(...)) end
             """, "KNE native scene");
     }
 
@@ -48,18 +46,6 @@ internal sealed partial class StorySession
     {
         visuals = visuals with { Scene = new(file, name, visit, project.Scene(file, name)) };
         return "";
-    }
-
-    public void Video(LuaTable args)
-    {
-        using (args)
-        {
-            int count = Convert.ToInt32(args["n"]);
-            if (count is not (1 or 2 or 5 or 6)) throw new InvalidDataException("Параметры видео.");
-            var values = Enumerable.Range(1, count).Select(i => args[i]).ToArray();
-            var entry = history.CallSystem("show_video", JsonSerializer.SerializeToElement(values));
-            if (entry.Error != null) throw new IOException(entry.Error);
-        }
     }
 
     public string Visual(string command, LuaTable args)

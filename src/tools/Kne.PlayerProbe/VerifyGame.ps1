@@ -3,7 +3,7 @@
 
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[switch]$Gpu)
+param([Parameter(Mandatory)][string]$Output,[switch]$Gpu,[switch]$Endurance)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if (!$IsWindows) { throw 'Windows x64 is required' }
@@ -56,12 +56,53 @@ end
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $churn -Recurse
     dotnet run --project "$src/tools/Kne.PlayerProbe" -c Release --no-build -- --images "$churn/game"
     if ($LASTEXITCODE) { throw 'Cannot prepare images' }
-    $lines=foreach ($i in 0..79) {
+    $last=if ($Endurance) {399} else {79}
+    $lines=foreach ($i in 0..$last) {
         "    background('game/change$($i%20).png')"
         "    d(nil, 'Кадр $i')"
     }
     $churnScript="function main()`n    set_text_speed(0)`n    show_character('game/actor.png', 'right')`n$($lines -join "`n")`n    kne_end('menu', '')`nend"
     [IO.File]::WriteAllText("$churn/game/scenes/main.krl",$churnScript,$utf)
+    $invalidData=Join-Path $dir 'Путь вне data'
+    Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $invalidData -Recurse
+    [IO.File]::WriteAllText("$invalidData/game/scenes/main.krl", "function main()`n    write_text_file('../saves/test', 'bad')`nend",$utf)
+    $corrupt=Join-Path $dir 'Повреждённое видео'
+    Copy-Item -LiteralPath $media -Destination $corrupt -Recurse
+    [IO.File]::WriteAllText("$corrupt/game/probe.avi","invalid",$utf)
+    [IO.File]::WriteAllText("$corrupt/game/scenes/main.krl", "function main()`n    show_video('game/probe.avi')`nend",$utf)
+    $services=Join-Path $dir 'Службы'
+    Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $services -Recurse
+    [IO.File]::WriteAllText("$services/engine/game.json",'{"main_menu":true,"auto_save":true,"rollback_depth":4}')
+    $serviceScript=@'
+function main()
+    set_text_speed(0)
+    create_folder('nested')
+    write_text_file('nested/text.txt','a')
+    write_text_file('nested/text.txt','b','append')
+    read_text_file('nested/text.txt')
+    path_exists('nested')
+    list_files('nested')
+    file_size('nested/text.txt')
+    real_time()
+    real_date()
+    build_version()
+    build_info()
+    device_info()
+    launch_count()
+    play_time()
+    persistent_set('test',true)
+    persistent_get('test')
+    persistent_has('test')
+    global_pause(0.01)
+    save_named('manual')
+    d(nil, 'One')
+    save_list()
+    save_exists('manual')
+    d(nil, 'Two')
+    kne_end('menu','')
+end
+'@
+    [IO.File]::WriteAllText("$services/game/scenes/main.krl",$serviceScript,$utf)
     $restart=Join-Path $dir 'Контроль A-restart'
     Copy-Item -LiteralPath $full -Destination $restart -Recurse
     [IO.File]::WriteAllText("$restart/game/scenes/main.krl", "function main()`n    set_text_speed(0)`n    d(nil, state.order)`n    restart_game()`nend", $utf)
@@ -125,7 +166,7 @@ function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(
         foreach ($command in $commands) { $process.StandardInput.WriteLine($command) }
         # The worker must exit on EOF, including when a turn is still pending.
         $process.StandardInput.Close()
-        if (!$process.WaitForExit(45000)) {
+        if (!$process.WaitForExit($(if ($Endurance) {190000} else {45000}))) {
             $process.Kill($true)
             $process.WaitForExit()
             throw "Timeout $name"
@@ -201,8 +242,16 @@ foreach ($mode in 'false','true') {
         if ($result.Text -notmatch 'transition-skip' -or [regex]::Matches($result.Text,'transition-complete').Count -ne 9 -or
             $result.Text -notmatch 'closed 41') { throw 'Failed KRL scene' }
         "Passed restart and KRL scene $mode $api"
-        $result=Invoke-Player "$api-churn" @($churn,$api,'--verify-churn')
-        if ([regex]::Matches($result.Text,'churn ').Count -ne 4 -or $result.Text -notmatch 'closed 82') { throw 'Resource churn' }
+        foreach ($negative in $invalidData,$corrupt) {
+            $result=Invoke-Player "$api-negative" @($negative,$api,'--verify-error')
+            if ($result.Text -notmatch 'scenario-error' -or $result.Text -match 'focused-no') { throw "Invalid service accepted $negative" }
+        }
+        $result=Invoke-Player "$api-services" @($services,$api,'--verify-services')
+        if ($result.Text -notmatch 'services named auto replay') { throw 'Failed system services' }
+        $stressFlag=if ($Endurance) {'--verify-endurance'} else {'--verify-churn'}
+        $result=Invoke-Player "$api-churn" @($churn,$api,$stressFlag)
+        if ([regex]::Matches($result.Text,'churn ').Count -ne ($last+1)/20 -or
+            $result.Text -notmatch "closed $($last+3)") { throw 'Resource churn' }
         $result.Text -split "`n" | Where-Object { $_ -match '^churn ' }
         $result=Invoke-Player "$api-media" @($media,$api,'--verify-media')
         if ([regex]::Matches($result.Text,'pcm \w+ 8000 440').Count -ne 2 -or $result.Text -notmatch 'video-ended' -or $result.Text -notmatch 'closed 4') { throw 'Failed media' }

@@ -37,7 +37,7 @@ public static class WindowsClipboard
         finally { CloseClipboard(); }
     }
 
-    internal static unsafe bool Write(nint owner, string text)
+    public static unsafe bool Write(nint owner, string text)
     {
         if (owner == 0 || text.Contains('\0')) return false;
         nint block = GlobalAlloc(2, checked((nuint)(text.Length + 1) * 2));

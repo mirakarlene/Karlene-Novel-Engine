@@ -42,7 +42,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     {
         using var session = lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var token = lifetime.Token;
-        if (verification != null) lifetime.CancelAfter(TimeSpan.FromSeconds(30));
+        if (verification != null) lifetime.CancelAfter(TimeSpan.FromSeconds(verification == "--verify-endurance" ? 180 : 30));
         using var display = new SceneDisplay();
         var size = project.Window;
         using var output = surface = new(stream, api, (mode, ct) =>
@@ -165,7 +165,8 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     continue;
                 }
                 if (worker.Previous is { } before) rollback.Push(before);
-                if (worker.Snapshot.Story.EndAction == "restart")
+                if (worker.Snapshot.Story.EndAction == "exit") break;
+                if (worker.Snapshot.Story.EndAction is "restart" or "menu_reset")
                 {
                     await RestartAsync();
                     await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
@@ -206,7 +207,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             finally { CloseProfile(); }
         }
         if (failure != null) throw failure;
-        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-churn" => 82, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
+        long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-services" => 6, "--verify-endurance" => 402, "--verify-churn" => 82, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
         if (verification != null && (!closeReceived || version != expected))
             throw new InvalidOperationException("Unexpected termination of the control route");
         Console.WriteLine($"closed {version}");
@@ -218,7 +219,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         surface.Elapsed = elapsed.Elapsed;
         var scene = resources;
         if (prompt != null)
-            scene = scene with { Modal = menu.Build("permission", Permission, theme,
+            scene = scene with { Modal = menu.Build("permission", question, theme,
                 document != null && menu.FocusedAction == "yes" ? "yes" : "no") };
         else if (HasPage) scene = WithPage(scene);
         if (overlay != null && prompt == null && (diagnostics || !HasPage && notice != null))
@@ -293,6 +294,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     private void Input(WindowInput input)
     {
         if (input.Action == WindowAction.Close) { closeReceived = true; lifetime.Cancel(); return; }
+        if (resumePause != null && !input.Repeat && input.Action is WindowAction.Key or WindowAction.Release)
+        {
+            resumePause.TrySetResult();
+            return;
+        }
         if (movie != null)
         {
             if (input.Action == WindowAction.Resize)

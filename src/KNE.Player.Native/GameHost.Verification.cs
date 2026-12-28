@@ -27,9 +27,35 @@ internal sealed partial class GameHost
 
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
     {
-        if (verification == "--verify-churn")
+        if (verification == "--verify-services")
         {
-            if (version is 1 or 82 && InMenu)
+            if (page == "error") throw new InvalidDataException(scriptError);
+            switch (version)
+            {
+                case 1 when InMenu:
+                case 2 when questions == 1 && saves.Exists("manual") && persistent.Contains("test"):
+                    ControlRoute.Enter();
+                    break;
+                case 3 when saves.Exists("auto"):
+                    Send(new SessionCommand.Process("continue"));
+                    break;
+                case 4 when worker.Snapshot.Story.Text == "Two":
+                    selected = "manual";
+                    Send(new SessionCommand.Process("load_slot"));
+                    break;
+                case 5 when worker.Snapshot.Story.Text == "One":
+                    ControlRoute.Enter();
+                    break;
+                case 6 when questions == 1 && File.ReadAllText(Path.Combine(profile, "data", "nested", "text.txt")) == "ab":
+                    Console.WriteLine("services named auto replay");
+                    ControlRoute.Close();
+                    break;
+                default: throw new InvalidDataException($"Services {version} {notice} {worker.Snapshot.Story.Text}");
+            }
+        }
+        else if (verification is "--verify-churn" or "--verify-endurance")
+        {
+            if ((version == 1 || version == (verification == "--verify-churn" ? 82 : 402)) && InMenu)
             {
                 if (version == 1) ControlRoute.Enter();
                 else ControlRoute.Close();

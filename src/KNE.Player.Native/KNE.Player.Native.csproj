@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />
+    <Compile Include="../KNE/Runtime/State/SystemFiles.cs" Link="SystemFiles.cs" />
     <Compile Include="../KNE/Runtime/Debugging/*.cs" Link="Debugging/%(Filename)%(Extension)" />
     <Compile Include="../KNE/Runtime/LuaInlineText.cs" Link="LuaInlineText.cs" />
     <Compile Include="../KNE/Player/GamePreferences.cs" Link="GamePreferences.cs" />

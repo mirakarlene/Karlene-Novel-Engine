@@ -17,6 +17,7 @@ internal sealed partial class GameProject : IStoryProgramSource
     internal int Depth { get; }
     internal JsonElement Game { get; }
     internal ScreenLayouts Layouts { get; } = ScreenLayouts.Defaults();
+    internal ProjectConfiguration Configuration { get; }
     internal bool Full { get; }
     private const string Revision = "F1C614C811E33651680B098AE1DE54A15A97703E4A6281473121B4FBF7AFF631";
     private readonly Dictionary<string, string> chunks = new(StringComparer.Ordinal);
@@ -43,7 +44,8 @@ internal sealed partial class GameProject : IStoryProgramSource
                 if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) throw Unsupported();
                 // Do not traverse saved data or count slots against the source limit.
                 if (directory.FullName == Root && entry is DirectoryInfo &&
-                    entry.Name.Equals("saves", StringComparison.OrdinalIgnoreCase)) continue;
+                    (entry.Name.Equals("saves", StringComparison.OrdinalIgnoreCase) ||
+                     entry.Name.Equals("data", StringComparison.OrdinalIgnoreCase))) continue;
                 yield return entry;
                 if (entry is DirectoryInfo child)
                     foreach (var nested in Enumerate(child)) yield return nested;
@@ -74,6 +76,7 @@ internal sealed partial class GameProject : IStoryProgramSource
 
         var config = JsonSerializer.Deserialize<ProjectConfiguration>(files["project.json"], ProjectConfiguration.JsonOptions);
         if (config?.EntryPoints?.MainScene is not { } entry || config.EngineFormatVersion != 2) throw Unsupported();
+        Configuration = config;
         Language = config.Metadata?.DefaultLanguage ?? "ru";
         var hooks = config.EntryPoints;
         if (new[] { hooks.PreMenuScene, hooks.SplashImage, hooks.IdleScript, hooks.SaveScript,

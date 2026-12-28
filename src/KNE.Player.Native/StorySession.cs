@@ -70,6 +70,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                     LuaValues.StateLiteral(point.State) + "; for k,v in pairs(saved) do state[k]=v end", "KNE restore");
                 if (point.DialogueJournal != null) journal.Restore(point.DialogueJournal);
             });
+        FinishSaves(false);
         // Effects heard before the checkpoint must not play a second time.
         visuals = visuals with { AudioChannels = [.. visuals.AudioChannels.Where(c => c.Loop || c.Channel == "music")] };
         return Snapshot();
@@ -109,6 +110,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         else if (machine != null)
             history.Execute(command, option, command == "tick" ? seconds.ToString("R", CultureInfo.InvariantCulture) : text, cancel);
         else throw new InvalidDataException("Session not prepared");
+        FinishSaves(true);
         return Snapshot();
     }
 
@@ -116,6 +118,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     {
         switch (action.Kind)
         {
+            case "system_continue" when story.Kind == "system_save":
             case "advance" when story.CanAdvance:
                 Resume(null);
                 break;
@@ -162,7 +165,6 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         lua.Register(this, nameof(SetSpeed), "kne_set_dialogue_speed", true);
         lua.Register(this, nameof(GetSpeed), "kne_dialogue_speed", true);
         lua.Register(this, nameof(PrepareInput), "kne_prepare_input", true);
-        lua.Register(this, nameof(Request), "kne_host_request", true);
         lua.Register(this, nameof(RecordChoice), "kne_record_history_choice", true);
         lua.InstallBase();
         lua.DoString("state = " + LuaValues.StateLiteral(project.InitialState), "KNE initial state");
@@ -190,7 +192,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             function kne_transition_pending() end
             function restart_game() return kne_end("restart") end
             function kne_validate_end(action)
-                return (action == "menu" or action == "restart") and "" or "Unsupported end action"
+                return (action == "menu" or action == "restart" or action == "exit" or action == "menu_reset") and "" or "Unsupported end action"
             end
             function kne_clear_remembered_text() end
             kne_inline_known = {}
@@ -202,18 +204,8 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 assert(not character)
                 return {[0]=speaker,[2]=effect,[3]=""}
             end
-            local function request(operation, argument)
-                local result = kne_host_request(operation, argument)
-                if result[1] ~= "" then error(result[1], 2) end
-                return result[0]
-            end
-            persistent = setmetatable({}, {__newindex = function(_, k, v)
-                assert(k == "last")
-                request("persistent_set", v)
-            end})
-            function clipboard_read() return request("clipboard_read", "") end
-
             """, "KNE reviewed game services");
+        if (project.Full) InitializeSystem(lua);
         if (debugger != null)
         {
             lua["kne_debug_enabled"] = true;
@@ -242,18 +234,6 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         // Only the VM thread reads Lua state. A disconnect releases Wait.
         if (debugger != null && !history.IsReplaying)
             budget.ExcludeWait(debugger.Wait(new(file, line, node.Length == 0 ? null : node), variables, default));
-    }
-
-    public string[] Request(string operation, string argument)
-    {
-        if (!project.Full) throw new InvalidOperationException("No services in A-min");
-        var result = history.CallSystem(operation, operation switch
-        {
-            "persistent_set" => JsonSerializer.SerializeToElement(new[] { "last", argument }),
-            "clipboard_read" => JsonSerializer.SerializeToElement(Array.Empty<string>()),
-            _ => throw new InvalidDataException(operation)
-        });
-        return [result.Value.ValueKind == JsonValueKind.String ? result.Value.GetString()! : "", result.Error ?? ""];
     }
 
     public void RecordChoice(int option)
@@ -307,7 +287,8 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                         Convert.ToDouble(table["remaining"] ?? value), (string)table["timer_display"]) : null
                 },
                 "input" => InputFrame(next, (string)table!["input"]),
-                "completed" when e.EndAction is null or "menu" or "restart" => next with { EndAction = e.EndAction ?? "menu" },
+                "system_save" => next,
+                "completed" when e.EndAction is null or "menu" or "restart" or "menu_reset" or "exit" => next with { EndAction = e.EndAction ?? "menu" },
                 _ => throw new InvalidDataException($"Unsupported Lua event {e.Kind}")
             };
         }, answer, seconds, tick: seconds > 0);

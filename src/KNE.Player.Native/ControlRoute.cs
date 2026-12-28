@@ -30,7 +30,7 @@ internal static unsafe class ControlRoute
         if (action != "no" || questions > 2) throw new InvalidDataException("Incorrect permission state");
         Console.WriteLine($"permission {questions} focused-no");
         if (mode == "--verify-prompt-close") { Close(); return; }
-        if (questions == 2) Push(SDL_EVENT_KEY_DOWN, SDL_Scancode.SDL_SCANCODE_TAB);
+        if (questions == 2 || mode == "--verify-services") Push(SDL_EVENT_KEY_DOWN, SDL_Scancode.SDL_SCANCODE_TAB);
         Enter();
     }
 
