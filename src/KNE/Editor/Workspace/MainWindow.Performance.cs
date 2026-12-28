@@ -24,15 +24,39 @@ public partial class MainWindow
         await RunOperationAsync(async () =>
         {
             var window = new SceneParametersWindow(project) { Owner = this }; EditorTheme.Apply(window, settings.Theme);
-            window.ValidateWrites = paths =>
-            {
-                var affected = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
-                if (OpenEditors.Any(editor => editor.HasUnsavedChanges && editor.Document != null && affected.Contains(editor.Document.FilePath)))
-                    throw new InvalidOperationException("Сохраните открытые сценарии перед переименованием функции сцены.");
-            };
+            window.ValidateWrites = ValidateSceneWrites;
             if (window.ShowDialog() == true) { RefreshOpenGamePerformance(project.Path); await OpenProjectAsync(project.Path); QueueProjectBackup(); }
         }, "Параметры сцены…");
     }
+    internal void ValidateSceneWrites(IReadOnlyList<string> paths)
+    {
+        var affected = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (OpenEditors.Any(editor => editor.HasUnsavedChanges && editor.Document != null && affected.Contains(editor.Document.FilePath)))
+            throw new InvalidOperationException("Сохраните открытые сценарии перед переименованием функции сцены.");
+    }
+
+#if KNE_LIDARA_HOST
+    // Keep watchers, command exclusion, backup and live performance reload
+    // under the workspace lifetime, including while the SDL owner is hidden.
+    internal Task EditParametersAsync(bool scene,Func<ProjectInfo,Task<ParameterResult>> edit)
+    {
+        if (currentProject is not {} project || ShellBusy) return Task.CompletedTask;
+        return RunOperationAsync(async () =>
+        {
+            var result=await edit(project);
+            if (closed || currentProject!=project) return;
+            if (result==ParameterResult.Delete && !scene) await DeleteCurrentProjectAsync(project);
+            if (result==ParameterResult.Saved)
+            {
+                RefreshOpenGamePerformance(project.Path);
+                await OpenProjectAsync(project.Path);
+                QueueProjectBackup();
+            }
+        },scene ? "Параметры сцены…" : "Параметры проекта…");
+    }
+    internal enum ParameterResult { Cancel,Saved,Delete }
+#endif
+
     private void RefreshOpenGamePerformance(string path)
     {
         RemoveExitedPlaytests();

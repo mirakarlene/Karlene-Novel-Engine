@@ -127,7 +127,9 @@ internal sealed partial class WorkspaceHost
         });
     }
 
-    private async Task RunModalAsync(BrowserHost child,FormSheet parent,string opener,Func<Task<bool>> complete)
+    private string? restoreAfterModal;
+
+    private async Task RunModalAsync(BrowserHost child,FormSheet? parent,string opener,Func<Task<bool>> complete)
     {
         var previous = Modal;
         try
@@ -147,10 +149,11 @@ internal sealed partial class WorkspaceHost
         }
         finally
         {
-            // The confirmation belongs to history, not to the underlying
-            // settings form. Restore the immediate owner after each close.
+            // Restore nested dialogs in their owner. The workspace recreates
+            // its toolbar after saving, so its focus must wait for SyncAsync.
             Modal = previous;
-            parent.NextFocus = opener;
+            if (parent!=null) parent.NextFocus = opener;
+            else if (!disposed) restoreAfterModal = opener;
         }
     }
 

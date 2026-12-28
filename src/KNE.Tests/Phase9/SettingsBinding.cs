@@ -205,9 +205,10 @@ internal sealed partial class SettingsBinding
 
     private static uint Rgba(System.Windows.Media.Color c) => (uint)(c.A<<24 | c.R<<16 | c.G<<8 | c.B);
 
-    private FormColors Palette()
+    private FormColors Palette() => PaletteFor(Selected<string>("theme"));
+
+    internal static FormColors PaletteFor(string theme)
     {
-        string theme = Selected<string>("theme");
         if (PluginCatalog.Current?.Palettes.FirstOrDefault(p=>p.Id==theme) is {} p)
         {
             static uint Parse(string css) => Rgba((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(css));
@@ -234,7 +235,7 @@ internal sealed partial class SettingsBinding
             "graphite" => new(0xff202227,0xff2E3138,0xffF2F2F5,0xff676E7B,0xffBCC0CA,0xff535A68,0xff7c5cff),
             "mint" => new(0xffECF7F1,0xffF7FFFA,0xff243F35,0xff97BAA9,0xff527264,0xffBCDACB,0xff7c5cff),
             "plum" => new(0xff261B32,0xff392846,0xffF9EFFC,0xff806191,0xffCEB5DB,0xff694A79,0xff7c5cff),
-            _ => throw new InvalidDataException(theme)
+            _ => PaletteFor("kne")
         };
     }
 }

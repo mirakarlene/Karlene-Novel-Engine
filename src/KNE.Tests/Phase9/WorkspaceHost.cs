@@ -17,7 +17,8 @@ namespace KNE.Tests.Phase9;
 
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
-internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false) : IDisposable
+internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
+    bool useProjectParameters=false,bool useSceneParameters=false) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -109,6 +110,11 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         {
             switch (action)
             {
+                case "project" when useProjectParameters:
+                case "scene" when useSceneParameters:
+                    await Task.Yield();
+                    if (!disposed) await workspace.EditParametersAsync(action=="scene",project=>ParametersAsync(project,action));
+                    break;
                 case "general.settings" when useSettings && workspace.ShellHome:
                     settings = new(workspace,id=>Dispatch("form",id),Host.Api.ToString());
                     Host.Panel.PresentForm(settings.Sheet);
@@ -218,7 +224,13 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         finally
         {
             switching = false;
-            if (Active && !disposed && !workspace.ShellClosed) Host.Refresh();
+            var opener = restoreAfterModal;
+            restoreAfterModal = null;
+            if (Active && !disposed && !workspace.ShellClosed)
+            {
+                Host.Refresh();
+                if (opener!=null && workspace.ShellFiles) Host.Panel.Focus(opener);
+            }
         }
     }
 
