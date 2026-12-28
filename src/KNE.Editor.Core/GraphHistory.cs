@@ -27,17 +27,19 @@ public abstract class SnapshotHistory<T>
     }
     public IReadOnlyCollection<T> UndoSnapshots => undo.Items;
     public IReadOnlyCollection<T> RedoSnapshots => redo.Items;
+    public long Revision { get; private set; }
 
     public void Remember(T before)
     {
         undo.Push(before);
         redo.Clear();
+        Revision++;
     }
 
     public bool Undo(Func<T> capture, Action<T> restore) => Transfer(undo, redo, capture, restore);
     public bool Redo(Func<T> capture, Action<T> restore) => Transfer(redo, undo, capture, restore);
 
-    private static bool Transfer(Buffer from, Buffer to, Func<T> capture, Action<T> restore)
+    private bool Transfer(Buffer from, Buffer to, Func<T> capture, Action<T> restore)
     {
         if (from.Items.First is not { } entry) return false;
         // A failed serialization or parse must leave both stacks intact.
@@ -45,6 +47,7 @@ public abstract class SnapshotHistory<T>
         restore(entry.Value);
         from.Pop();
         to.Push(current);
+        Revision++;
         return true;
     }
 

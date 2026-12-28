@@ -19,6 +19,19 @@ public partial class MainWindow
         if (closed || pluginProject == (projectDirectory ?? "")) return;
         UnloadEditorPlugins();
         lastApplicationPluginLoads.Clear();
+#if KNE_LIDARA_HOST
+        // The experimental workspace owns its v2 session. Never send these
+        // sources through v1 or retry them there after a failed admission.
+        if (projectDirectory != null && ExtensionProfile?.Matches(projectDirectory) == true)
+        {
+            RefreshThemeChoices();
+            AddTranslationsButton();
+            AddSceneNavigatorButton();
+            applicationPluginLoadError = null;
+            pluginProject = projectDirectory;
+            return;
+        }
+#endif
         if (!EngineLaunch.PluginsEnabled)
         {
             RefreshThemeChoices();

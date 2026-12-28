@@ -54,7 +54,8 @@ public partial class MainWindow
     {
         if (currentProject is not { } project) return;
         var sources = BrowserSources();
-        var tab = Session.Tabs.FirstOrDefault(item => ReferenceEquals(tabViews[item].Tag, view.Tag));
+        var tab = Session.Tabs.FirstOrDefault(item => tabViews.TryGetValue(item, out var panel) &&
+            ReferenceEquals(panel.Tag, view.Tag));
         if (tab == null) return;
         var index = await SceneNavigationIndex.BuildAsync(project, sources, tab.Cancellation);
         if (!tab.Cancellation.IsCancellationRequested) view.Present(index);

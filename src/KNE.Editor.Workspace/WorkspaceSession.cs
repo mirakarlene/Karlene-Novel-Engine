@@ -37,6 +37,9 @@ public sealed class WorkspaceSession<TProject, TDocument>(
     public CancellationToken ProjectCancellation => projectScope?.Token ?? new CancellationToken(true);
     public IReadOnlyList<WorkspaceTab<TDocument>> Tabs => view ??= tabs.AsReadOnly();
     public WorkspaceTab<TDocument>? ActiveTab { get; private set; }
+    // A round trip through another tab must invalidate pending editor work,
+    // even if the same tab is active again when the answer arrives.
+    public long SelectionRevision { get; private set; }
     public TDocument? ActiveDocument => ActiveTab?.Document;
 
     public bool IsCurrentProject(TProject project) => Project != null &&
@@ -137,13 +140,14 @@ public sealed class WorkspaceSession<TProject, TDocument>(
     public void Select(WorkspaceTab<TDocument>? tab)
     {
         if (tab != null && !tabs.Contains(tab)) throw new InvalidOperationException("Stale tab.");
+        if (ActiveTab != tab) SelectionRevision++;
         ActiveTab = tab;
     }
 
     public bool Close(WorkspaceTab<TDocument> tab)
     {
         if (!tabs.Remove(tab)) return false;
-        if (ActiveTab == tab) ActiveTab = null;
+        if (ActiveTab == tab) Select(null);
         tab.Scope.Dispose();
         return true;
     }

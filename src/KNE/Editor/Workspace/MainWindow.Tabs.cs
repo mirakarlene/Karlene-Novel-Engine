@@ -134,6 +134,10 @@ public partial class MainWindow
         if (EditorWorkspace == null) return;
         Session.Select(ModelOf(DocumentTabs.SelectedItem as TabItem));
         var active = ActiveView?.Tag;
+#if KNE_LIDARA_HOST
+        if (active is ScriptEditor { Document: { Graph: not null } graphDocument })
+            lastExtensionGraph = new(graphDocument);
+#endif
         bool editing = active != null;
         DocumentTabs.Visibility = DocumentTabs.HasItems ? Visibility.Visible : Visibility.Collapsed;
         foreach (var editor in EditorWorkspace.Children.OfType<ScriptEditor>())
