@@ -239,7 +239,7 @@ public partial class MainWindow : Window
         TutorialsPanel.Visibility = panel == TutorialsPanel ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = panel == SettingsPanel ? Visibility.Visible : Visibility.Collapsed;
 #if KNE_LIDARA_HOST
-        if (panel == WelcomePanel) FilesRequested?.Invoke();
+        if (panel == WelcomePanel || panel == ProjectPanel && ShellFiles) FilesRequested?.Invoke();
 #endif
     }
 

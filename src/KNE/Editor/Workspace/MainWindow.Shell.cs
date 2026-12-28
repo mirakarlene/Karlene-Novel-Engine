@@ -14,9 +14,10 @@ public partial class MainWindow
     internal bool ShellClosed => closed;
     internal bool ShellBusy => busy || checkingClose || SessionClock.IsOnBreak ||
         OwnedWindows.Cast<Window>().Any(w => w.IsVisible);
-    // The toolbar also hosts the two built-in translation and navigation commands.
-    internal bool ShellNeedsPluginUi => editorPlugins?.Api.commands.Count > 0 ||
-        editorPlugins?.Api.tabs.Count > 0 || applicationPluginLoadError != null;
+    // v1 can register a command or a tab dynamically. An empty toolbar does
+    // not prove portability. A failed load is not an empty inventory either.
+    internal IReadOnlyList<PluginDescriptor>? ShellRequirements =>
+        applicationPluginLoadError != null ? null : editorPlugins?.EditorRequirements ?? [];
     internal bool ShellHome => WelcomePanel.Visibility == Visibility.Visible;
     internal bool ShellFiles => ProjectPanel.Visibility == Visibility.Visible && Session.ActiveTab == null;
     internal ProjectSnapshots ShellHistory => HistoryStore;

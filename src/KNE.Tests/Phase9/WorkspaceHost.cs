@@ -28,11 +28,13 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
     private (Color Start,Color End)? logoColors;
     private bool refreshRequested;
     private Task pending = Task.CompletedTask;
+    private Func<BrowserHost>? createSurface;
     private BrowserHost? host;
     internal BrowserHost Host => host!;
     internal bool Active { get; private set; }
     internal bool Enabled => Active && !disposed && !switching && !executing &&
         !workspace.ShellClosed && !workspace.ShellBusy && Host.Binding.Ready;
+    internal string? PluginReason { get; private set; }
     internal string? Fallback { get; private set; }
 
     internal async Task StartAsync(Func<BrowserHost> create)
@@ -47,23 +49,21 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         new WindowInteropHelper(workspace).EnsureHandle();
         await workspace.StartWorkspaceAsync();
         if (workspace.ShellClosed) return;
-        try
-        {
-            host = create();
-            host.Enabled = () => Enabled;
-            host.ShellInput = Input;
-            host.ShellImage = key => artwork.GetValueOrDefault(key);
-            host.Panel.Command = Dispatch;
-            workspace.FilesRequested += Return;
-            returnRequested = true;
-            await SyncAsync();
-        }
-        catch (Exception error) when (error is OutputFault or DllNotFoundException or NotSupportedException or SdlFailure)
-        {
-            Fallback = error.Message;
-            Dispose();
-            workspace.Show();
-        }
+        createSurface = create;
+        workspace.FilesRequested += Return;
+        returnRequested = true;
+        await SyncAsync();
+    }
+
+    private BrowserHost Surface()
+    {
+        if (host != null) return host;
+        host = createSurface!();
+        host.Enabled = () => Enabled;
+        host.ShellInput = Input;
+        host.ShellImage = key => artwork.GetValueOrDefault(key);
+        host.Panel.Command = Dispatch;
+        return host;
     }
 
     private void Return() => returnRequested = true;
@@ -128,11 +128,17 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         try
         {
             await pending;
-            await Host.Binding.Pending;
+            if (host != null) await host.Binding.Pending;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             if (workspace.ShellClosed || workspace.ShellBusy) return;
-            if (workspace.ShellNeedsPluginUi ||
-                !workspace.ShellFiles && !workspace.ShellHome)
+            // The v1 SDK always receives the prepared WPF owner. Negotiate
+            // before creating any SDL surface, including on later project
+            // changes. Never replay plugin registration on a fallback.
+            bool browser = workspace.ShellFiles || workspace.ShellHome;
+            var choice = RoleShell<BrowserHost?>.Select(PluginRole.Editor,workspace.ShellRequirements,
+                () => null,browser && (Active || returnRequested) ? Surface : null);
+            PluginReason = choice.Reason;
+            if (choice.Shell == PluginShell.LegacyWpf)
             {
                 returnRequested = refreshRequested = false;
                 if (!workspace.IsVisible)
@@ -140,6 +146,7 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
                     workspace.Show();
                     await Dispatcher.Yield(DispatcherPriority.Loaded);
                 }
+                if (PluginReason != null) documents.Clear();
                 if (Active)
                 {
                     Active = false;
@@ -148,7 +155,6 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
                 }
                 return;
             }
-            if (!Active && !returnRequested) return;
             if (workspace.Session.Project != null && !Host.Binding.Alive)
                 await Host.Binding.BindAsync();
             if (!Host.Binding.Alive || workspace.ShellClosed) return;
@@ -170,6 +176,12 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
                 Active = true;
             }
             returnRequested = refreshRequested = false;
+        }
+        catch (Exception error) when (error is OutputFault or DllNotFoundException or SdlFailure)
+        {
+            Fallback = error.Message;
+            Dispose();
+            if (!workspace.ShellClosed && !workspace.IsVisible) workspace.Show();
         }
         finally
         {
@@ -238,11 +250,11 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while (!disposed && !workspace.ShellClosed && clock.Elapsed.TotalSeconds < seconds)
         {
-            Host.Pump();
+            host?.Pump();
             // The browser updates its own retained tree. Synchronize the
             // surrounding shell only when the owner or its state changes.
-            if (returnRequested || !pending.IsCompletedSuccessfully || !Host.Binding.Pending.IsCompletedSuccessfully ||
-                !Host.Binding.Alive || Active && (workspace.ShellHome
+            if (returnRequested || !pending.IsCompletedSuccessfully || host?.Binding.Pending.IsCompletedSuccessfully == false ||
+                Active && !Host.Binding.Alive || Active && (workspace.ShellHome
                     ? recentSource != workspace.RecentProjectsList.ItemsSource
                     : !workspace.ShellFiles) || refreshRequested)
                 await SyncAsync();
@@ -258,6 +270,7 @@ internal sealed class WorkspaceHost(MainWindow workspace,bool interactive) : IDi
         disposed = true;
         Active = false;
         workspace.FilesRequested -= Return;
+        createSurface = null;
         host?.Dispose();
         foreach (var image in artwork.Values) image.Dispose();
         artwork.Clear();

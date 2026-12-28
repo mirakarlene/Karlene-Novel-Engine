@@ -22,6 +22,11 @@ internal sealed class PluginHost : IDisposable
     private readonly HashSet<string> managedSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DeferredPlugin> deferred = new(StringComparer.OrdinalIgnoreCase);
     internal Dictionary<string, ApplicationPluginLoad> ApplicationLoads { get; } = new(StringComparer.OrdinalIgnoreCase);
+    // Only the editor needs to negotiate a second presentation after loading
+    // v1. Keep data from the exact policy-approved source snapshot, never
+    // delegates, plugin Types or source text. Player and worker allocate no list.
+    private List<PluginDescriptor>? editorRequirements;
+    internal IReadOnlyList<PluginDescriptor> EditorRequirements => editorRequirements ?? [];
     internal bool InitializedPlugin { get; private set; }
     private readonly ProjectSecuritySettings policy;
     private readonly string? sandboxMode;
@@ -180,6 +185,8 @@ internal sealed class PluginHost : IDisposable
             if (inspection.Access != PluginAccess.Allowed)
                 throw new InvalidOperationException("Плагин недоступен: " + inspection.Access);
 
+            if (role == PluginRole.Editor)
+                (editorRequirements ??= []).Add(inspection.Descriptor!);
             Api.RegisterSource(diagnosticPath, steps,
                 () => LoadSourceCore(source, diagnosticPath, context, inspection, steps));
             InitializedPlugin = true;
@@ -238,6 +245,7 @@ internal sealed class PluginHost : IDisposable
         loadWorkerModule = null;
         // A failed deferred include may hold a plugin exception and its stack.
         deferred.Clear();
+        editorRequirements = null;
         try { Api.Dispose(); }
         finally
         {
