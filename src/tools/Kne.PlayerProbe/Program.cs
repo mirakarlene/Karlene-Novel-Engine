@@ -19,6 +19,7 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--movie", var file]) { WriteMovie(file); return; }
         if (args is ["--clipboard"])
         {
             try { ClipboardProbe.Verify(); }

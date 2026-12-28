@@ -34,10 +34,66 @@ if ($Gpu) {
         if ($LASTEXITCODE -or !(Test-Path "$full/project.json")) { throw 'Cannot prepare A-full' }
     } finally { $env:KNE_FULL_ROUTE_COPY=$previous }
     $original=Get-ProjectFiles $full
+    $media=Join-Path $dir 'Мультимедиа'
+    Copy-Item -LiteralPath $full -Destination $media -Recurse
+    dotnet run --project "$src/tools/Kne.PlayerProbe" -c Release -- --movie "$media/game/probe.avi"
+    if ($LASTEXITCODE) { throw 'Cannot prepare media' }
+    $script=@'
+function main()
+    set_text_speed(0)
+    play_music('game/tone.wav')
+    play_sound('game/tone.wav')
+    d(nil, 'Звук')
+    stop_music()
+    stop_audio('sfx')
+    show_video('game/probe.avi')
+    d(nil, 'После видео')
+    kne_end('menu', '')
+end
+'@
+    [IO.File]::WriteAllText("$media/game/scenes/main.krl", $script, $utf)
+    $restart=Join-Path $dir 'Контроль A-restart'
+    Copy-Item -LiteralPath $full -Destination $restart -Recurse
+    [IO.File]::WriteAllText("$restart/game/scenes/main.krl", "function main()`n    set_text_speed(0)`n    d(nil, state.order)`n    restart_game()`nend", $utf)
+    $scene=Join-Path $dir 'Сцена без специального допуска'
+    Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $scene -Recurse
+    $gameSettings=[IO.File]::ReadAllText("$scene/engine/game.json") | ConvertFrom-Json -AsHashtable
+    $gameSettings['debug_enabled']=$true
+    [IO.File]::WriteAllText("$scene/engine/game.json",($gameSettings | ConvertTo-Json),$utf)
+    New-Item "$scene/translations" -ItemType Directory | Out-Null
+    $key=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($utf.GetBytes("Dialogue`nИнверсия")))
+    [IO.File]::WriteAllText("$scene/translations/en.json",(@{$key='Inversion'} | ConvertTo-Json),$utf)
+    $reference="$src/../docs/architecture/phase-6/references/1280"
+    Copy-Item "$reference/scene-performance.json" "$scene/engine/"
+    Copy-Item "$reference/night.png" "$scene/game/"
+    $source=[IO.File]::ReadAllText("$scene/game/scenes/main.krl")
+    $tail=@'
+    goto_scene('lighthouse')
+end
+function lighthouse()
+    hide_character()
+    background('game/night.png')
+    d('Мира', 'После перехода')
+    kne_end('menu', '')
+end
+'@
+    [IO.File]::WriteAllText("$scene/game/scenes/main.krl", $source.Substring(0,$source.IndexOf('    kne_end'))+$tail,$utf)
 }
 $changed=Join-Path $dir 'Changed'
 Copy-Item -LiteralPath $project -Destination $changed -Recurse
 [IO.File]::AppendAllText("$changed/game/scripts/a.lua"," -- changed",$utf)
+
+$graph=Join-Path $dir 'Граф'
+New-Item "$graph/game/scenes" -ItemType Directory | Out-Null
+Copy-Item "$project/engine" $graph -Recurse
+[IO.File]::WriteAllText("$graph/project.json",[IO.File]::ReadAllText("$project/project.json").Replace('main.krl','main.knegraph'),$utf)
+[IO.File]::WriteAllText("$graph/game/scenes/main.knegraph",'{"Version":1,"FunctionName":"main","Nodes":[{"Id":"start","Kind":"Start","Next":"line"},{"Id":"line","Kind":"Dialogue","Text":"Граф","Next":"end"},{"Id":"end","Kind":"End","EndAction":"menu"}]}',$utf)
+$broken=Join-Path $dir 'Ошибка сценария'
+Copy-Item $project $broken -Recurse
+[IO.File]::WriteAllText("$broken/game/scenes/main.krl", "function main()`n    goto_scene('missing')`nend", $utf)
+$unsafe=Join-Path $dir 'Вне подмножества KRL'
+Copy-Item $project $unsafe -Recurse
+[IO.File]::WriteAllText("$unsafe/game/scenes/main.krl", "function main()`n    d(nil, tostring(42))`nend", $utf)
 
 function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(),[switch]$Reject) {
     $info=[Diagnostics.ProcessStartInfo]::new("$publish/KNE.Player.Native.exe")
@@ -100,6 +156,13 @@ foreach ($mode in 'false','true') {
     if ($reject.Errors -notmatch 'A-min') { throw 'Worker did not validate the project' }
     $prepare='{"Id":1,"Command":"prepare_opening"}'
     $start='{"Id":2,"Command":"start"}'
+    $reject=Invoke-Player expression @($unsafe) -Reject
+    if ($reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'A-min') { throw 'Unexpected KRL admission' }
+    $reject=Invoke-Player revision @('--worker',$project) @('{"Id":1,"Command":"prepare_opening","Text":"stale"}') -Reject
+    if ($reject.Errors -notmatch 'изменился') { throw 'Stale project revision accepted' }
+    $check=Invoke-Player graph @('--worker',$graph) @($prepare,$start)
+    $events=@($check.Text.Trim().Split([char]10) | ConvertFrom-Json)
+    if ($events[-1].Snapshot.Story.Text -cne 'Граф') { throw 'Unexpected graph result' }
     $worker=Invoke-Player eof @('--worker',$project) @($prepare,$start)
     $rows=@($worker.Text.Trim().Split([char]10) | ConvertFrom-Json)
     if ($rows.Count -ne 4 -or $rows[3].Id -ne 2 -or $rows[3].Snapshot.Story.Text -cne 'first|second' -or
@@ -121,6 +184,22 @@ foreach ($mode in 'false','true') {
         (Get-Process -Id $workerId -ErrorAction SilentlyContinue)) { throw "Leaked worker $workerId" }
     "Passed self-contained=$mode idle disconnect"
     foreach ($api in 'Vulkan','OpenGL') {
+        $result=Invoke-Player "$api-restart" @($restart,$api,'--verify-restart')
+        if ([regex]::Matches($result.Text,'worker-exit \d+ 0').Count -ne 2 -or $result.Text -notmatch 'closed 4') { throw 'Failed A-restart' }
+        $result=Invoke-Player "$api-scene" @($scene,$api,'--verify-scene')
+        if ($result.Text -notmatch 'transition' -or $result.Text -notmatch 'closed 5') { throw 'Failed KRL scene' }
+        "Passed restart and KRL scene $mode $api"
+        $result=Invoke-Player "$api-media" @($media,$api,'--verify-media')
+        if ($result.Text -notmatch 'video-ended' -or $result.Text -notmatch 'closed 4') { throw 'Failed media' }
+        $result=Invoke-Player "$api-media-close" @($media,$api,'--verify-media-close')
+        if ($result.Text -notmatch 'video-close' -or $result.Text -match 'video-ended' -or $result.Text -notmatch 'closed 3') {
+            throw 'Movie survived host cancellation'
+        }
+        $result=Invoke-Player "$api-pages" @($full,$api,'--verify-pages')
+        if ($result.Text -notmatch 'page 10 ' -or $result.Text -notmatch 'closed 5') { throw 'Failed game pages' }
+        $result=Invoke-Player "$api-error" @($broken,$api,'--verify-error')
+        if ($result.Text -notmatch 'scenario-error' -or $result.Text -notmatch 'closed 3') { throw 'Failed error recovery' }
+        "Passed media, pages and error recovery $mode $api"
         foreach ($run in '--verify-full','--verify-prompt-close') {
             $result=Invoke-Player "$api$run" @($full,$api,$run)
             $log=$result.Text

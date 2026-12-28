@@ -42,7 +42,7 @@ foreach ($mode in 'false','true') {
             }
             $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
         }
-        if ((Find-Control 'settings').Current.IsEnabled) { throw 'Settings unexpectedly enabled' }
+        if (!(Find-Control 'settings').Current.IsEnabled -or (Find-Control 'continue').Current.IsEnabled) { throw 'Unexpected menu state' }
         Invoke-Button 'start'
         $null=Wait-Stage 3
         Invoke-Button 'answer-1'
