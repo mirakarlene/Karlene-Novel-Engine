@@ -89,6 +89,7 @@ public sealed partial class ProjectBuildTests
     {
         var settings = new ProjectBuildSettings { ReleaseMode = mode, Author = "Nick & <author>", Team = "Команда", Version = "2.3.4" };
         var args = GameBuildExporter.PublishArguments("C:\\src", "C:\\publish", settings); int self = Array.IndexOf(args, "--self-contained"); Assert.Equal(runtime, args[self + 1]); Assert.Contains("win-x64", args); Assert.Contains("-p:KnePlayerBuild=true", args);
+        Assert.Contains("-p:DebugType=embedded", args);
         Assert.Contains("-nr:false", args);
         var props = GameBuildExporter.CreatePlayerProperties("Игра & <title>", settings); var group = props.Root!.Element("PropertyGroup")!;
         Assert.Equal("false", group.Element("PublishTrimmed")!.Value); Assert.Equal("2.3.4.0", group.Element("FileVersion")!.Value); Assert.Equal(settings.Team, group.Element("Company")!.Value); Assert.Equal(settings.Author, group.Element("Copyright")!.Value); Assert.Equal("Игра & <title>", group.Element("Product")!.Value);
@@ -225,9 +226,16 @@ public sealed partial class ProjectBuildTests
         Assert.Contains("include_cs", File.ReadAllText(Path.Combine(fixture.ProjectPath, "game/scenes/main.krl")));
         Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(built.Executable)!, "project", "saves", "private.json")));
         Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(built.Executable)!, "project", "engine", "build.json")));
-        if (mode == "single_file") Assert.Single(Directory.GetFiles(Path.GetDirectoryName(built.Executable)!));
+        if (mode == "single_file")
+        {
+            var publishedNames = Directory.GetFiles(Path.GetDirectoryName(built.Executable)!).Select(Path.GetFileName);
+            Assert.Equal(new[] { Path.GetFileName(built.Executable) }, publishedNames);
+        }
         else
         {
+            var folder = Path.GetDirectoryName(built.Executable)!;
+            Assert.Empty(Directory.GetFiles(folder, "*AvalonEdit*.dll", SearchOption.AllDirectories));
+            Assert.DoesNotContain("AvalonEdit", File.ReadAllText(Path.Combine(folder, "Game.deps.json")), StringComparison.OrdinalIgnoreCase);
             using var playerAssembly = File.OpenRead(Path.Combine(Path.GetDirectoryName(built.Executable)!, "Game.dll"));
             using var playerMetadata = new PEReader(playerAssembly);
             var manifest = playerMetadata.GetMetadataReader();

@@ -161,9 +161,11 @@ public sealed class GameBuildExporter
     internal static string[] PublishArguments(string source, string publish, ProjectBuildSettings settings) =>
         ["publish", Path.Combine(source, "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained",
             settings.ReleaseMode == "framework_dependent" ? "false" : "true", "-p:KnePlayerBuild=true",
+            // KnePlayer.props applies only to Game. Pass the symbol policy to
+            // every project, otherwise the SDK can leave a PDB beside a single EXE.
+            "-p:DebugType=embedded",
 #if KNE_LIDARA_EXPORT
-            // Apply to every referenced module, including the independent UI tree.
-            "-p:KneLidaraExport=true", "-p:DebugType=embedded",
+            "-p:KneLidaraExport=true",
 #endif
             "-nr:false", "-o", publish, "--verbosity", "minimal"];
 
