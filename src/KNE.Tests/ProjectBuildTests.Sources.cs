@@ -142,6 +142,8 @@ public sealed partial class ProjectBuildTests
         foreach (string required in new[] { "LICENSE", "LICENSE-EXCEPTION", "src/global.json", "src/Directory.Build.props",
             "src/Directory.Packages.props", "src/KNE/BuildSource.targets", "src/KNE/KNE.csproj", "src/KNE/App.xaml",
             "src/KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj", "src/KNE.Plugins.Contracts/PluginDescriptor.cs",
+            "src/KNE.Plugins.Sdk/KNE.Plugins.Sdk.csproj", "src/KNE.Plugins.Sdk/ExtensionManifest.cs",
+            "src/KNE/Runtime/Plugins/ExtensionAdmission.cs", "src/KNE/Runtime/Plugins/ExtensionCatalog.cs",
             "src/KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj", "src/KNE.Runtime.Presentation/RuntimePresenter.cs",
             "src/KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj", "src/KNE.Runtime.Ipc/BoundedLineReader.cs",
             "src/KNE.Runtime.Ipc/WorkerClient.cs", "src/KNE.Runtime.Ipc/WorkerServer.cs",
@@ -197,6 +199,8 @@ public sealed partial class ProjectBuildTests
             || path.StartsWith("src/KNE.UI.Adapter/") || path.StartsWith("src/KNE.Rendering/"));
 #endif
         Assert.DoesNotContain(paths, path => path.StartsWith("src/tools/"));
+        Assert.DoesNotContain(paths, path => path.StartsWith("src/KNE.Plugins.Sdk.Lidara/") ||
+            path.StartsWith("src/KNE.Plugins.Sdk.Tests/"));
         Assert.DoesNotContain("src/KNE/Infrastructure/PathSafety.cs", paths);
         Assert.DoesNotContain("src/KNE/Projects/ProjectConfiguration.cs", paths);
         Assert.DoesNotContain("src/KNE/Runtime/Worker/StartupTiming.cs", paths);

@@ -3,6 +3,8 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using System.Runtime.Loader;
 using System.Text.Json;
 using Xunit;
 
@@ -42,10 +44,33 @@ public sealed class ExportTests
             var settings = new ProjectBuildSettings
             {
                 GameId = "8acdb2197ebd4056b7dff9d55faec041", ReleaseMode = mode,
-                ReleasePath = output.FullName, SaveLocation = "local"
+                ReleasePath = output.FullName, SaveLocation = "local", Version = "37.42.9"
             };
+            // project.json overrides the build profile, so set the canonical
+            // version in the isolated copy of E before invoking the exporter.
+            var metadata = ProjectBuildMetadata.Read(copy.Root);
+            await File.WriteAllBytesAsync(metadata.Path, metadata.Updated(settings, null));
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var built = await new GameBuildExporter().BuildAsync(await copy.LoadAsync(), settings, output.FullName, token: timeout.Token);
+            // The same admission code must compile in the standalone player
+            // without shipping SDK tests or the optional UI provider.
+            string game = Path.GetDirectoryName(built.Executable)!;
+            Assert.True(File.Exists(Path.Combine(game, "KNE.Plugins.Sdk.dll")));
+            Assert.False(File.Exists(Path.Combine(game, "KNE.Plugins.Sdk.Lidara.dll")));
+            Assert.False(File.Exists(Path.Combine(game, "KNE.Plugins.Sample.dll")));
+            var loader = new AssemblyLoadContext("verify-sdk-version", isCollectible: true);
+            try
+            {
+                using var input = File.OpenRead(Path.Combine(game, "Game.dll"));
+                var assembly = loader.LoadFromStream(input);
+                Assert.Equal(new Version(37, 42, 9, 0), assembly.GetName().Version);
+                // Call the KNE_PLAYER implementation rather than reading the
+                // equivalent property on the test process's editor assembly.
+                var property = assembly.GetType(typeof(ExtensionAdmission).FullName!, true)!
+                    .GetProperty(nameof(ExtensionAdmission.EngineVersion), BindingFlags.Static | BindingFlags.NonPublic);
+                Assert.Equal(typeof(PluginHost).Assembly.GetName().Version, property!.GetValue(null));
+            }
+            finally { loader.Unload(); }
             var info = new ProcessStartInfo(built.Executable)
             {
                 UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(built.Executable)!,
