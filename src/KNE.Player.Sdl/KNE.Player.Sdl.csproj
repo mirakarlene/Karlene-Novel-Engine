@@ -12,5 +12,6 @@
     <InternalsVisibleTo Include="Game" />
     <InternalsVisibleTo Include="KNE.Tests" />
     <InternalsVisibleTo Include="Kne.PlayerProbe" />
+    <InternalsVisibleTo Include="KNE.Player.Native" />
   </ItemGroup>
 </Project>

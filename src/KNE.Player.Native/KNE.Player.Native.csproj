@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
+    <ProjectReference Include="../KNE.Player.UI/KNE.Player.UI.csproj" />
+    <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
+    <ProjectReference Include="../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
+  </ItemGroup>
+</Project>
