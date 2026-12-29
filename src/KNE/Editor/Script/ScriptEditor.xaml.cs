@@ -51,6 +51,14 @@ public partial class ScriptEditor : UserControl
     internal void NavigateToSceneLine(int line)
     {
         if (Document?.IsVisual != false) return;
+#if KNE_LIDARA_HOST
+        if (Draft!=null)
+        {
+            RequestedLine=Math.Clamp(line,1,Draft.Count);
+            Draft.Move(Draft.Begin(RequestedLine.Value-1));
+            return;
+        }
+#endif
         int target = Math.Clamp(line, 1, CodeEditor.Document.LineCount);
         CodeEditor.CaretIndex = CodeEditor.Document.GetLineByNumber(target).Offset;
         CodeEditor.ScrollToLine(target); CodeEditor.Focus();
@@ -99,6 +107,9 @@ public partial class ScriptEditor : UserControl
         }
         string code = Document.Code;
         int caret = Math.Min(CodeEditor.CaretIndex, code.Length);
+#if KNE_LIDARA_HOST
+        if (Draft!=null) caret=Draft.Caret;
+#endif
         return () =>
         {
             int line = 1;
@@ -315,7 +326,12 @@ public partial class ScriptEditor : UserControl
         updating = true;
         // A tab can reuse the same XAML control after close or conversion.
         // AvalonEdit stores undo in TextDocument, never share it across drafts.
-        CodeEditor.Document = new ICSharpCode.AvalonEdit.Document.TextDocument(document.IsVisual ? "" : document.Code);
+        string initialText=document.IsVisual ? "" : document.Code;
+#if KNE_LIDARA_HOST
+        SetDraft(NativeText && !document.IsVisual ? new(document.Code) : null);
+        if (Draft!=null) initialText="";
+#endif
+        CodeEditor.Document = new ICSharpCode.AvalonEdit.Document.TextDocument(initialText);
         CodeEditor.IsReadOnly = document.IsVisual;
         bool luaFile = ScriptDocument.IsLuaPath(document.FilePath);
         ApplyLuaModeAppearance(true);
@@ -363,6 +379,10 @@ public partial class ScriptEditor : UserControl
         FinishMarquee();
         ClearCanvasInteraction();
         updating = true;
+#if KNE_LIDARA_HOST
+        SetDraft(null);
+        NativeText=false;
+#endif
         Document = null;
         frameCatalog = null;
         selectedId = null;

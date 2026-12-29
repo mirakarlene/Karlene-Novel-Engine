@@ -41,6 +41,9 @@ public partial class MainWindow
                 model = await Session.OpenDocumentAsync(path, async (project, token) =>
                 {
                     editor = OpenEditors.Any() ? CreateTabEditor() : SceneEditor;
+#if KNE_LIDARA_HOST
+                    editor.NativeText=ShellNativeCode;
+#endif
                     await editor.OpenWorkspaceDocumentAsync(project.Path, path, token);
                     return editor.Document!;
                 });

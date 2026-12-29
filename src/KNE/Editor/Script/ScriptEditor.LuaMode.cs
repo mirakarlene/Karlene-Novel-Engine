@@ -16,29 +16,31 @@ public partial class ScriptEditor
     private async Task ConvertLuaModeAsync()
     {
         if (saving || Document is not { } document) return;
-        await GuardAsync(async () =>
+        await GuardAsync(() => ConvertDocumentAsync(document));
+    }
+
+    private async Task ConvertDocumentAsync(ScriptDocument document)
+    {
+        saving = true; IsEnabled = false;
+        try
         {
-            saving = true; IsEnabled = false;
-            try
-            {
-                ApplyProperties();
-                var lifetime = documentLifetime;
-                string target = await document.ConvertLuaAsync();
-                lifetime.ThrowIfCancellationRequested();
-                await OpenWorkspaceDocumentAsync(projectRoot, target, lifetime);
-                LuaFileConverted?.Invoke(this, EventArgs.Empty);
-                EditorStatus.Text = "Файл преобразован в " + Path.GetExtension(target) + ".";
-            }
-            finally
-            {
-                updating = true;
-                GraphMode.IsChecked = Document?.IsVisual == true;
-                CodeMode.IsChecked = Document?.IsVisual == false;
-                updating = false;
-                IsEnabled = true; saving = false;
-                ShowMode();
-            }
-        });
+            ApplyProperties();
+            var lifetime = documentLifetime;
+            string target = await document.ConvertLuaAsync();
+            lifetime.ThrowIfCancellationRequested();
+            await OpenWorkspaceDocumentAsync(projectRoot, target, lifetime);
+            LuaFileConverted?.Invoke(this, EventArgs.Empty);
+            EditorStatus.Text = "Файл преобразован в " + Path.GetExtension(target) + ".";
+        }
+        finally
+        {
+            updating = true;
+            GraphMode.IsChecked = Document?.IsVisual == true;
+            CodeMode.IsChecked = Document?.IsVisual == false;
+            updating = false;
+            IsEnabled = true; saving = false;
+            ShowMode();
+        }
     }
 
     private void AddLuaBlockFields(ScriptNode node)

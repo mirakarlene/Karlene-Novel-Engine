@@ -18,7 +18,7 @@ namespace KNE.Tests.Phase9;
 // One dispatcher owns both windows. The role keeps the profile lease and
 // MainWindow owns the session, commands, monitors, plugins and draft editors.
 internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactive,bool useSettings=false,
-    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None,bool useHelp=false,bool useBreaks=false) : IDisposable
+    bool useProjectParameters=false,bool useSceneParameters=false,bool useCreation=false,TransferScreens transfers=TransferScreens.None,bool useHelp=false,bool useBreaks=false,bool? useCode=null) : IDisposable
 {
     private readonly Dictionary<string,ScriptDocument> documents = [];
     private readonly Dictionary<string,SKImage> artwork = [];
@@ -81,6 +81,12 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
 
     private BrowserHost Surface()
     {
+        if (CodeEnabled)
+        {
+            workspace.ShellNativeCode=true;
+            workspace.ShellDebug=OpenDebugAsync;
+            workspace.ShellDebugFailed=CloseDebugAsync;
+        }
         if (host != null) return host;
         host = createSurface!();
         if(useBreaks) host.BeforePump=SyncBreak;
@@ -100,6 +106,11 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         if (input.Action == WindowAction.Close) { Dispatch("exit",null); return true; }
         if (Host.Panel.Sheet != null) return false;
         if (input.Action != WindowAction.Key || Host.Panel.MenuPath != null) return false;
+        if (Host.Panel.Code is {} code && input.Control && input.Shortcut=='S' && !input.Shift)
+        {
+            if (!input.Repeat && !Host.Panel.Root.Input.Composing) Dispatch("code.save",code.Id);
+            return true;
+        }
         var (key,modifiers) = Translate(input);
         if (key == Key.None || workspace.ShellShortcut(key,modifiers) is not {} action) return false;
         if (action is not ("general.help" or "general.settings" or "file.open") &&
@@ -122,6 +133,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         executing = true;
         try
         {
+            if (CodeEnabled && await CodeActionAsync(action,path)) return;
             bool transfer=action switch
             {
                 "translations"=>transfers.HasFlag(TransferScreens.Translation),
@@ -250,13 +262,20 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 // The v1 SDK always receives the prepared WPF owner. Negotiate
                 // before creating any SDL surface, including on later project
                 // changes. Never replay plugin registration on a fallback.
-                bool browser = workspace.ShellFiles || workspace.ShellHome;
+                if (CodeEnabled && debugProject!=null && !ValidDebug)
+                    await ResetDebugAsync();
+                bool browser = workspace.ShellFiles || workspace.ShellHome || CurrentCode;
                 var choice = RoleShell<BrowserHost?>.Select(PluginRole.Editor,workspace.ShellRequirements,
-                    () => null,browser && (Active || returnRequested) ? Surface : null);
+                    () => null,browser && (Active || returnRequested || CurrentCode) ? Surface : null);
                 PluginReason = choice.Reason;
                 if (choice.Shell == PluginShell.LegacyWpf)
                 {
                     returnRequested = refreshRequested = false;
+                    if (PluginReason!=null && workspace.ShellNativeCode)
+                    {
+                        workspace.ShellLegacy();
+                        await ResetDebugAsync();
+                    }
                     if (!workspace.IsVisible)
                     {
                         workspace.Show();
@@ -286,6 +305,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
                 panel.Status = workspace.OperationStatus.Text;
                 panel.Mount(new(workspace.ShellHome,workspace.ShellHome ? workspace.WelcomeGreeting.Text :
                     workspace.ProjectTitleTextBlock.Text,recent,Tabs()));
+                if (CodeEnabled) SyncCode(panel);
                 await Host.Icons.UpdateAsync(Host.Binding);
                 if (disposed || workspace.ShellClosed) return;
                 if (refresh != workspace.ProjectRefresh) continue;
@@ -334,6 +354,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
             documents[id] = d.Document;
             return new WorkspaceTab(id,d.Title);
         }).ToList();
+        if (debugPage!=null) tabs.Insert(0,new(debugPage.Id,debugPage.Title));
         if (Host.Panel.Analysis is {} page) tabs.Insert(0,new(page.Id,"Анализ проекта"));
         tabs.InsertRange(0,extensionTabs.Select(pair => new WorkspaceTab(pair.Key,pair.Value.Page.Title)));
         return tabs.ToArray();
@@ -392,7 +413,7 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
             if (returnRequested || !pending.IsCompletedSuccessfully || host?.Binding.Pending.IsCompletedSuccessfully == false ||
                 Active && !Host.Binding.Alive || Active && (workspace.ShellHome
                     ? recentSource != workspace.RecentProjectsList.ItemsSource
-                    : !workspace.ShellFiles) || refreshRequested)
+                    : !workspace.ShellFiles && !CurrentCode) || !Active && CurrentCode && PluginReason==null || refreshRequested)
                 await SyncAsync();
             else if (Active) await Host.Icons.UpdateAsync(Host.Binding);
             if (Active && !workspace.ShellClosed) Host.Draw();
@@ -407,6 +428,13 @@ internal sealed partial class WorkspaceHost(MainWindow workspace,bool interactiv
         Active = false;
         if (useCreation) workspace.ShellCompatibility=null;
         workspace.FilesRequested -= Return;
+        if (CodeEnabled)
+        {
+            workspace.ShellDebug=null;
+            workspace.ShellDebugFailed=null;
+            if (!workspace.ShellClosed) workspace.ShellLegacy();
+            _=ResetDebugAsync();
+        }
         createSurface = null;
         StopExtensions();
         workspace.ExtensionProfile=null;

@@ -11,6 +11,25 @@ namespace KNE;
 public partial class MainWindow
 {
     internal event Action? FilesRequested;
+    internal bool ShellNativeCode { get; set; }
+    internal Func<ProjectInfo,Task<RemoteDebugConnection>>? ShellDebug { get; set; }
+    internal Func<RemoteDebugConnection,Task>? ShellDebugFailed { get; set; }
+    internal void ShellLegacy()
+    {
+        ShellNativeCode=false;
+        foreach(var editor in OpenEditors) editor.ReturnToLegacy();
+    }
+
+    internal void ShellFilesView() => ShowFileBrowser();
+
+    internal async Task ShellLocationAsync(ProjectInfo project,PreviewLocation location)
+    {
+        if (!Session.IsCurrentProject(project)) return;
+        await OpenScriptAsync(PathSafety.ResolveRelative(project.Path,location.File));
+        if (!Session.IsCurrentProject(project)) return;
+        if (location.NodeId!=null) ActiveEditor.NavigateToBlock(location.NodeId);
+        else ActiveEditor.NavigateToSceneLine(location.Line);
+    }
     internal Func<ProjectAnalysisResult,Task<bool>>? ShellRelease { get; set; }
     internal Func<string,Task>? ShellOperationError { get; set; }
 

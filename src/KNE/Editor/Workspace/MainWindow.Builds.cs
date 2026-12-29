@@ -63,7 +63,18 @@ public partial class MainWindow
         }
         OperationStatus.Text = "Сборка тестового проекта…";
         RemoteDebugView? debug = null;
-        if (options.TestMode == "remote_debug") debug = OpenRemoteDebug(project);
+        RemoteDebugConnection? endpoint=null;
+        if (options.TestMode == "remote_debug")
+        {
+#if KNE_LIDARA_HOST
+            if (ShellNativeCode && ShellDebug!=null) endpoint=await ShellDebug(project);
+            else
+#endif
+            {
+                debug=OpenRemoteDebug(project);
+                endpoint=debug.Connection;
+            }
+        }
         try
         {
             var build = await new GameBuildExporter().BuildAsync(project, options, options.TestPath, test: true,
@@ -73,10 +84,17 @@ public partial class MainWindow
             var start = new ProcessStartInfo(build.Executable) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(build.Executable)!, WindowStyle = ProcessWindowStyle.Normal };
             // A release executable exposes no listening port; only this explicit editor launch enables the worker's JSON client.
             start.Environment.Remove(RemoteDebugConnection.EnvironmentName);
-            if (debug != null) start.Environment[RemoteDebugConnection.EnvironmentName] = debug.Connection.PipeName;
+            if (endpoint != null) start.Environment[RemoteDebugConnection.EnvironmentName] = endpoint.PipeName;
             windows.StartTestBuild(start);
         }
-        catch { if (debug != null) await CloseRemoteDebugAsync(debug); throw; }
+        catch
+        {
+            if (debug != null) await CloseRemoteDebugAsync(debug);
+#if KNE_LIDARA_HOST
+            else if (endpoint!=null && ShellDebugFailed!=null) await ShellDebugFailed(endpoint);
+#endif
+            throw;
+        }
     }
 
     private RemoteDebugView OpenRemoteDebug(ProjectInfo project)
