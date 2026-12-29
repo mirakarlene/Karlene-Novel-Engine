@@ -15,10 +15,15 @@ internal sealed partial class Workspace
         var scenes=scene?new SceneParameterBinding(project,Colors):null;
         var options=scene?null:new ProjectParameterBinding(project,Storage,Colors);
         ParameterSheet sheet=(ParameterSheet?)scenes?.Sheet??options!.Sheet;
-        if (options!=null) options.Sheet.MaintenanceAvailable=false;
+        bool changed=false;
         var result=Dialog(sheet,780,scene?640:840,740,scene?600:680,(action,child)=>
         {
             sheet.Status="";
+            if (action=="danger") { sheet.Changed(action); return false; }
+            if (options!=null && action is "delete" or "reset" or "clear" or "reportsDelete")
+            {
+                return Maintain(project,options,action,child,ref changed);
+            }
             if (action=="save")
             {
                 if (scenes!=null) scenes.SaveAsync(RequireClosed).GetAwaiter().GetResult();
@@ -76,6 +81,18 @@ internal sealed partial class Workspace
             catch(InvalidDataException ex) { sheet.Status=ex.Message; }
             return true;
         });
-        if (result=="save") RefreshFiles();
+        if (result=="delete")
+        {
+            // The folder is already gone. Never ask to save or recreate it.
+            ResetTools();
+            Panel.ShowFiles();
+            DisposeDocuments();
+            session.CloseProject();
+            recent.RemoveAll(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Path,project.Path));
+            Panel.Status="Проект удалён.";
+            Mount();
+            WriteHistory();
+        }
+        else if (result=="save" || changed) RefreshFiles();
     }
 }

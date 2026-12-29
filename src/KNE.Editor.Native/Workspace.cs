@@ -294,6 +294,7 @@ internal sealed partial class Workspace : IEditorBinding
         };
         var game=Process.Start(start)??throw new IOException("Не удалось запустить плеер.");
         games.Add(game);
+        TrackGame(game,standalone:false);
         _=Observe(game,session.ProjectCancellation);
         if (preview!=null) game.StandardInput.WriteLine(preview);
     }

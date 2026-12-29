@@ -13,11 +13,18 @@ internal static partial class GameCrashReports
     [GeneratedRegex(@"^crash-\d{8}-\d{6}-[0-9a-f]{32}\.json$", RegexOptions.CultureInvariant)]
     private static partial Regex ReportName();
 
+#if !KNE_NATIVE_EDITOR
     internal static string DirectoryPath(GameSaveStore saves) => PathSafety.ResolveRelative(saves.DirectoryPath, "diagnostics");
 
-    internal static async Task<int> DeleteAsync(ProjectInfo project)
+    internal static Task<int> DeleteAsync(ProjectInfo project) =>
+        DeleteFromAsync(project, DirectoryPath(StandalonePlayer.RuntimeSaves(project)));
+#endif
+
+    // The editor resolves the project directory before confirmation. Do not
+    // look it up again from a potentially changed draft or a player manifest.
+    internal static async Task<int> DeleteFromAsync(ProjectInfo project, string directory)
     {
-        string directory = DirectoryPath(StandalonePlayer.RuntimeSaves(project));
+        PathSafety.RejectLinks(directory);
         if (!Directory.Exists(directory)) return 0;
         int count = 0;
         foreach (string candidate in Directory.EnumerateFiles(directory, "crash-*.json", SearchOption.TopDirectoryOnly))

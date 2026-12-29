@@ -44,7 +44,8 @@ internal sealed partial class Workspace
         if (settings.TestMode=="remote_debug") Attach(project,start);
         try
         {
-            using var process=Process.Start(start)??throw new IOException("Не удалось запустить тестовый EXE.");
+            var process=Process.Start(start)??throw new IOException("Не удалось запустить тестовый EXE.");
+            TrackGame(process,standalone:true);
         }
         catch
         {

@@ -19,6 +19,7 @@ public sealed record GameErrorReport(string ProjectName, string ProjectTitle, st
     /// <summary>Whether a plugin failure requires engine recovery, including after worker transport.</summary>
     public bool PluginFailure { get; init; }
     public FrameIdentity? Frame { get; init; }
+#if !KNE_NATIVE_EDITOR
     private const string DataKey = "KNE.GameErrorReport";
 
     /// <summary>Reads a previously captured report without changing its occurrence time or source information.</summary>
@@ -84,4 +85,5 @@ public sealed record GameErrorReport(string ProjectName, string ProjectTitle, st
             .AppendLine("Устройство: " + DeviceName).AppendLine("Архитектура ОС: " + Architecture)
             .AppendLine().AppendLine("Подробности:").Append(Details).ToString();
     }
+#endif
 }
