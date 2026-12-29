@@ -70,6 +70,14 @@ internal static class AutomationHost
                 var parts=line.Split(' ');
                 // Function keys use consecutive SDL scancodes. Tab instead
                 // has the Unicode keycode 9 and its own physical location.
+                if (parts[1]=="down" || parts[1]=="up" || parts[1]=="blur" || parts[1]=="focus")
+                {
+                    uint kind=parts[1] switch { "down"=>0x300u,"up"=>0x301u,"blur"=>0x20fu,_=>0x20eu };
+                    var input=new KeyEvent { Type=kind,Window=Window(int.Parse(parts[0])),
+                        Scan=parts.Length>2?int.Parse(parts[2]):0,Down=(byte)(kind==0x300?1:0) };
+                    if (SDL_PushEvent(ref input)==0) throw new InvalidOperationException("SDL input failed");
+                    continue;
+                }
                 bool tab=parts[1]=="Tab";
                 int scan=tab?43:57+int.Parse(parts[1]);
                 var e=new KeyEvent { Type=0x300, Window=Window(int.Parse(parts[0])), Scan=scan, Key=tab?9u:0x40000000u+(uint)scan, Down=1 };
