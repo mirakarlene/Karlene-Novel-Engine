@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>KNE</AssemblyName>
+    <RootNamespace>KNE</RootNamespace>
+    <PackageId>KNE.Editor.Native</PackageId>
+    <ApplicationIcon>../KNE/KNE.ico</ApplicationIcon>
+    <IsPackable>false</IsPackable>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix>indev</VersionSuffix>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">Alpha-1.0.0 InDev</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Editor.Sdl/KNE.Editor.Sdl.csproj" />
+    <ProjectReference Include="../KNE.Editor.UI/KNE.Editor.UI.csproj" />
+    <ProjectReference Include="../KNE.Editor.Workspace/KNE.Editor.Workspace.csproj" />
+    <ProjectReference Include="../KNE.Editor.Core/KNE.Editor.Core.csproj" />
+    <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+    <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
+    <ProjectReference Include="../KNE.Analysis/KNE.Analysis.csproj" />
+    <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
+    <Compile Include="../KNE/Projects/ProjectDocumentFile.cs" Link="ProjectDocumentFile.cs" />
+    <Using Include="KNE.GraphNode" Alias="ScriptNode" />
+    <Compile Include="../KNE/Language/Visual/VisualLuaCatalog.cs" Link="VisualLuaCatalog.cs" />
+    <Compile Include="../KNE/Projects/ProjectFile.cs;../KNE/Projects/ProjectTree.cs" />
+    <Content Include="../../docs/user-guide.md" Link="docs/user-guide.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <Content Include="../Lidara.UI/LICENSE" Link="Lidara.UI.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ExcludeGraphicsNativeDebugSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+        Condition="'%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libSkiaSharp.pdb' or
+                   '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libHarfBuzzSharp.pdb'" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
+        Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libSkiaSharp.pdb' or
+                   '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libHarfBuzzSharp.pdb'" />
+    </ItemGroup>
+  </Target>
+  <!-- Ship the two-process player as content. The editor must never load its
+       assemblies or resolve native graphics libraries from its subdirectory. -->
+  <ItemGroup Condition="'$(KnePlayerBuild)' != 'true' and '$(KneSourceProbe)' == ''">
+    <ProjectReference Include="../KNE.Player.Native/KNE.Player.Native.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CollectNativePlayer" BeforeTargets="GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems"
+          Condition="'$(KnePlayerBuild)' != 'true' and '$(KneSourceProbe)' == '' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="../KNE.Player.Native/KNE.Player.Native.csproj" Targets="GetNativePlayerFiles"
+             RemoveProperties="TargetFramework;PublishSingleFile;OutputPath;OutDir;PublishDir">
+      <Output TaskParameter="TargetOutputs" ItemName="ContentWithTargetPath" />
+    </MSBuild>
+  </Target>
+</Project>
