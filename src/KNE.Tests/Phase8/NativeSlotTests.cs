@@ -103,6 +103,139 @@ public sealed class NativeSlotTests
         }
     }
 
+    private static async Task Replay(CompatibilityProject copy, Func<Func<Protocol.WorkerRequest, Task<Protocol.WorkerMessage>>, Task> route)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        using var child = Process.Start(new ProcessStartInfo(Environment.GetEnvironmentVariable("KNE_NATIVE_SLOT_PROBE")!)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
+            ArgumentList = { "--worker", copy.Root }
+        })!;
+        var errors = child.StandardError.ReadToEndAsync();
+        var client = new Protocol.WorkerClient(child.StandardOutput, child.StandardInput);
+        try
+        {
+            await route(async request =>
+            {
+                var response = await client.ExchangeAsync(request, _ => { },
+                    (call, _) => throw new InvalidOperationException(call.Operation), limit.Token);
+                Assert.True(response.Type == "result", response.Error);
+                return response;
+            });
+        }
+        finally
+        {
+            child.StandardInput.Close();
+            try { await child.WaitForExitAsync(limit.Token); }
+            finally { if (!child.HasExited) child.Kill(); }
+        }
+        Assert.True(child.ExitCode == 0, await errors);
+    }
+
+    [NativeFact]
+    public async Task CmotionReplaysFrozenWpfCommandsAndState()
+    {
+        using var copy = new CompatibilityProject("C");
+        string shader = Path.Combine(copy.Root, "game/negative.kneshader");
+        File.WriteAllText(shader, File.ReadAllText(shader).Replace("ShaderInvert", "ShaderScanlines"));
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "KNE.slnx"))) dir = dir.Parent;
+        string reference = Path.Combine(dir!.Parent!.FullName, "docs/architecture/phase-5/references/Cmotion-1280/session.json");
+        var turns = JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText(reference))!;
+        Assert.Equal(3, turns.Length);
+        await Replay(copy, async call =>
+        {
+            await call(new(1, "prepare_opening"));
+            int id = 1;
+            foreach (var turn in turns)
+            {
+                var actual = (await call(new(++id, turn.GetProperty("command").GetString()!))).Snapshot!;
+                var snapshot = turn.GetProperty("snapshot");
+                var story = snapshot.GetProperty("Story");
+                Assert.Equal(story.GetProperty("Kind").GetString(), actual.Story.Kind);
+                Assert.Equal(story.GetProperty("Text").GetString(), actual.Story.Text);
+                Assert.Equal(story.GetProperty("Speaker").GetString(), actual.Story.Speaker);
+                Assert.Equal(story.GetProperty("PresentationId").GetInt64(), actual.Story.PresentationId);
+                Assert.Equal(story.GetProperty("EndAction").GetString(), actual.Story.EndAction);
+                Assert.True(JsonElement.DeepEquals(snapshot.GetProperty("Variables").GetProperty("Globals").GetProperty("state"), actual.Variables));
+                // WPF retains the hidden scene behind the menu. The native
+                // player releases it as soon as the last frame completes.
+                if (actual.Story.Completed)
+                {
+                    Assert.Empty(actual.Visuals.Shaders);
+                    Assert.Null(actual.Visuals.Background);
+                    Assert.Null(actual.Visuals.Character);
+                    continue;
+                }
+                var visuals = snapshot.GetProperty("Visuals");
+                string Asset(string key) => visuals.GetProperty(key).GetString()!.Replace('\\','/').Replace("$PROJECT/", "");
+                Assert.Equal(Asset("Background"), actual.Visuals.Background);
+                Assert.Equal(Asset("Character"), actual.Visuals.Character);
+                Assert.Equal(visuals.GetProperty("Position").GetString(), actual.Visuals.Position);
+                Assert.Equal(visuals.GetProperty("Shaders").Deserialize<string[]>(), actual.Visuals.Shaders.ToArray());
+            }
+        });
+    }
+
+    [NativeFact]
+    public async Task TranslatedTurnUsesLiveStateButReplaysAuthoredCheckpoint()
+    {
+        using var copy = new CompatibilityProject("C");
+        File.WriteAllText(Path.Combine(copy.Root, "game/scenes/main.krl"), """
+            function main()
+                set_text_speed(0)
+                text_input('{"variable":"friend","prompt":"Имя","auto_focus":true}')
+                d('Мира', 'Привет, {friend}!')
+                kne_choice('{"prompt":"Куда?","options":[{"text":"Домой"},{"text":"На улицу"}]}')
+                d(nil, 'Страница')
+                kne_end('menu','')
+            end
+            """);
+        var translations = new Dictionary<string, string>
+        {
+            [ProjectTranslations.Key(GameTextCategory.Dialogue, "Привет, {friend}!")] = "Hello, {friend}!",
+            [ProjectTranslations.Key(GameTextCategory.Interface, "Куда?")] = "Where, {friend}?",
+            [ProjectTranslations.Key(GameTextCategory.Interface, "Домой")] = "Home",
+            [ProjectTranslations.Key(GameTextCategory.Interface, "Имя")] = "Name",
+            [ProjectTranslations.Key(GameTextCategory.Other, "Мира")] = "Mira",
+            [ProjectTranslations.Key(GameTextCategory.Dialogue, "Страница")] = "Unsafe{clr}page"
+        };
+        var directory = Directory.CreateDirectory(Path.Combine(copy.Root, "translations"));
+        File.WriteAllText(Path.Combine(directory.FullName, "en.json"), JsonSerializer.Serialize(translations));
+        SessionCheckpoint? saved = null;
+        static StorySnapshot Display(Protocol.WorkerMessage message) =>
+            Assert.IsType<JsonElement>(message.Report).Deserialize<StorySnapshot>()!;
+        await Replay(copy, async call =>
+        {
+            await call(new(1, "prepare_opening", Language: "en"));
+            Assert.Equal("Name", Display(await call(new(2,"start"))).Input!.Prompt);
+            var line = await call(new(3, "input", Text: "Лира"));
+            Assert.Equal("Mira", Display(line).Speaker);
+            Assert.Equal("Hello, Лира!", Display(line).Text);
+            Assert.Equal("Hello, Лира!", Assert.Single(line.DialogueJournal!.Entries).Text);
+            saved = (await call(new(4,"checkpoint"))).Checkpoint!;
+            Assert.Equal("Привет, Лира!", saved.Frame.Text);
+            Assert.Equal("Привет, Лира!", Assert.Single(saved.DialogueJournal!.Entries).Text);
+            var choice = Display(await call(new(5,"advance")));
+            Assert.Equal("Where, Лира?", choice.Text);
+            Assert.Equal("Home", choice.Options[0]);
+            Assert.Equal("Home", choice.ChoiceOptions!.Value[0].Text);
+            var next = await call(new(6,"choose",Option: 1));
+            Assert.Equal("Страница", Display(next).Text);
+            Assert.Contains(next.DialogueJournal!.Entries, entry => entry.Choice && entry.Text == "Home");
+        });
+        await Replay(copy, async call =>
+        {
+            await call(new(1,"prepare_opening"));
+            var restored = await call(new(2,"restore", Checkpoint: saved));
+            Assert.Null(restored.Report);
+            Assert.Equal("Привет, Лира!", restored.Snapshot!.Story.Text);
+            Assert.Equal("Лира", restored.Snapshot.Variables.GetProperty("friend").GetString());
+        });
+    }
+
     [NativeFact]
     public async Task ExchangeWithPublishedWorker()
     {
