@@ -7,6 +7,7 @@ namespace KNE.Editor.UI;
 
 internal sealed partial class SettingsSheet
 {
+    internal bool NativeGraphics { get; set; }
     internal string Backend { get; set; } = "";
 
     private void Design(FormSurface s)
@@ -24,7 +25,7 @@ internal sealed partial class SettingsSheet
         a.Field("msaa");
         a.Field("limit");
         a.Field("cache",false);
-        a.Hint("Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.");
+        a.Hint(NativeGraphics?"Кэш хранит подготовленные ресурсы Skia. Лимит не включает активные изображения и память драйвера. MSAA недоступно.":"Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.");
         a.Hint(Backend);
         s.Button("clearCache",new(18,740,156,38),"Удалить весь кэш",Available("clearCache"));
         s.Field(fields["motion"],new(185,735,260,55));

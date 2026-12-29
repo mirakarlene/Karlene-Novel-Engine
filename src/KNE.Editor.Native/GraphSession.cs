@@ -44,6 +44,9 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     internal void Configure(EditorPreferences settings)
     {
         preferences=settings;
+        Overlay?.Dispose();
+        Overlay=null;
+        librarySize=default;
         Rebuild(true);
     }
 
@@ -55,8 +58,10 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
             (n.Kind is ScriptNodeKind.Start or ScriptNodeKind.Initialization or ScriptNodeKind.Comment ? [] : ["Вход"]);
         var box=new UiRect(n.X,n.Y,n.Width,n.Height??Math.Max(136,88+Math.Max(inputs.Length,outputs.Length)*28));
         return new CanvasBlock(n.Id,box,Title(n),n.Text.Length>0?n.Text:n.Path,Color(n),
-            n.Kind==ScriptNodeKind.Start || data || CommandCatalog.IsCalculation(n.Kind),inputs,outputs)
+            panel.Style.Vision!="normal" ? Presentation(n).Foreground.R==0 :
+                n.Kind==ScriptNodeKind.Start || data || CommandCatalog.IsCalculation(n.Kind),inputs,outputs)
         {
+            Badge=panel.Style.Vision=="normal"?null:CategorySymbols.Paths[CategorySymbols.SymbolFor(Group(n))],
             Values=data,ShaderHeader=data,
             Sources=data?n.Shader!.Inputs.Select(p=>(Array.IndexOf(inputs,p.Key),p.Value.Node,p.Value.Output)).ToArray():[]
         };

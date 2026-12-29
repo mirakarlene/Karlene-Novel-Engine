@@ -110,7 +110,7 @@ internal sealed partial class SettingsBinding
         Text("name","Имя пользователя",p.UserName);
 #if KNE_NATIVE_EDITOR
         Choice("theme","Тема оформления",p.Theme,EditorTheme.BuiltInThemes.Select(t=>new GraphicsOption<string>(t.Id,t.Label)).ToArray());
-        Choice("welcome","Летающие объекты главного экрана",p.WelcomeObjects,[new("bubbles","Мыльные пузыри")]);
+        Choice("welcome","Летающие объекты главного экрана",p.WelcomeObjects,[new("bubbles","Мыльные пузыри"),new("stars","Звёзды"),new("petals","Лепестки"),new("crystals","Кристаллы"),new("fireflies","Светлячки")]);
 #else
         Choice("theme","Тема оформления",p.Theme,
             EditorTheme.Themes.Select(t=>new GraphicsOption<string>(t.Id,t.Label)).ToArray());
@@ -127,14 +127,6 @@ internal sealed partial class SettingsBinding
             GraphMinimapSettings.Sizes);
         Choice("corner","Угол миникарты",m.Corner,
             GraphMinimapSettings.Corners);
-#if KNE_NATIVE_EDITOR
-        VisionMode[] modes=[new("normal", "Обычное зрение", "Исходные цвета категорий",[]),
-        new("protanopia", "Протанопия", "Слабая чувствительность к красному",[]),
-        new("deuteranopia", "Дейтеранопия", "Слабая чувствительность к зелёному",[]),
-        new("tritanopia", "Тританопия", "Различение синего и жёлтого",[]),
-        new("achromatopsia", "Ахроматопсия", "Различение по яркости и значкам",[]),
-        new("high_contrast", "Высокий контраст", "Усиленные границы и значки",[])];
-#else
         var modes = BlockAccessibility.Modes.Select(o=>new VisionMode(o.Id,o.Title,o.Description,
             new[] { "narrative","logic","visual" }.Select(group =>
             {
@@ -142,15 +134,15 @@ internal sealed partial class SettingsBinding
                 return new BlockSample(Rgba(ColorVisionFilter.Transform(item.Color,o.Id)),
                     Rgba(ColorVisionFilter.Transform(item.Foreground,o.Id)),item.Badges);
             }).ToArray())).ToArray();
-#endif
         Choice("mode","Доступность блоков",p.AccessibilityMode,modes.Select(m=>new GraphicsOption<string>(m.Id,m.Title)).ToArray());
         Choice("sandbox","Режим песочницы плагинов",p.PluginSandboxMode,
             [new("strict","Строгий"),new("limited","Ограниченный"),new("trusted","Доверенный")]);
         Sheet = new(fields,modes,Palette,dispatch,Update) { Backend = "Действующий API этого окна: "+backend };
         Update("");
 #if KNE_NATIVE_EDITOR
+        Sheet.NativeGraphics=true;
         Sheet.Backend=backend+" · API и VSync после перезапуска KNE";
-        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen" or "keysOpen" or "reset" or "notify";
+        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen" or "keysOpen" or "reset" or "notify" or "clearCache";
         Sheet.Plugins=new([],-1,"Расширения будут доступны после подключения SDK v2.","",[],false,false,false,"Включить");
 #else
         ReadPlugins();
@@ -185,7 +177,8 @@ internal sealed partial class SettingsBinding
         foreach (var (id,value) in fields)
             if (id is not ("startup" or "startupProject" or "extended" or "badge" or "expand" or "api" or
                 "backupPath" or "frequency" or "copies" or "autosave" or "versions" or "history" or
-                "graphicsApi" or "vsync" or "multiple" or "break" or "interval" or "breakType" or "duration" or "work" or
+                "theme" or "colors" or "size" or "corner" or "grid" or "mode" or "glow" or "smooth" or "gradient" or
+                "motion" or "welcome" or "fps" or "limit" or "cache" or "graphicsApi" or "vsync" or "multiple" or "break" or "interval" or "breakType" or "duration" or "work" or
                 "soundEnabled" or "sound" or "soundFile" or "toasts" or "aggregate" or "minimized" or "tips" or
                 "name" or "long" or "files" or "storage" or "editor")) value.Enabled=false;
 #else
@@ -255,7 +248,9 @@ internal sealed partial class SettingsBinding
         }
     };
 
-#if !KNE_NATIVE_EDITOR
+#if KNE_NATIVE_EDITOR
+    private static uint Rgba(CategoryColor c)=>c.Argb;
+#else
     private static uint Rgba(System.Windows.Media.Color c) => (uint)(c.A<<24 | c.R<<16 | c.G<<8 | c.B);
 
 #endif

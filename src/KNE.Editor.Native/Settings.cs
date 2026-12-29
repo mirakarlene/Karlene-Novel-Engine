@@ -41,6 +41,14 @@ internal sealed partial class Workspace
     {
         preferences=next;
         shortcuts=EditorHotkeys.Lookup(next.Hotkeys);
+        Panel.Decoration=next.WelcomeObjects;
+        Panel.Palette=next.Theme=="kne"?null:SettingsBinding.PaletteFor(next.Theme);
+        var map=GraphMinimapSettings.Normalize(next.GraphMinimap);
+        Panel.Style=new(next.ShowGraphGrid,map.ColorCategories,map.Width,map.Corner,next.Editor.GlowMode.ToString(),
+            next.Editor.SmoothBlockGlow,next.Editor.DynamicShaderGradient,next.AccessibilityMode,next.Editor.LuaLibraryMotion);
+        window.FrameRate=next.Graphics.MaxFps;
+        window.Cache(next.Graphics.CacheBudgetBytes);
+        SkiaSharp.SKGraphics.SetResourceCacheTotalByteLimit(next.Graphics.CacheBudgetBytes);
         Panel.Model.Table=next.ProjectBrowserView=="table";
         Panel.LongNames=next.ScrollLongProjectTreeNames;
         foreach (var tab in session.Tabs) tab.Document?.Graph?.Configure(next.Editor);
@@ -75,6 +83,13 @@ internal sealed partial class Workspace
                     LeaveSettings();
                 }
                 else if (action is "backupNow" or "versionsOpen") SnapshotAction(binding,action);
+                else if (action=="clearCache")
+                {
+                    display.ClearTextCache();
+                    window.Cache(preferences.Graphics.CacheBudgetBytes,true);
+                    SkiaSharp.SKGraphics.PurgeAllCaches();
+                    binding.Sheet.Status="Кэш очищен.";
+                }
                 else if (action=="reset")
                 {
                     work.Reset();

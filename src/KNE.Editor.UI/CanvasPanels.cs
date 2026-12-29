@@ -27,6 +27,7 @@ internal sealed class CanvasPanels : IFrameReceiver, IDisposable
     private UiEditor searchField=new(singleLine:true);
     private string group;
     private readonly string initialGroup;
+    internal bool LuaLibrary=>Panel==CanvasPanel.Library && initialGroup=="lua";
     private readonly Action? preview;
     private int groupStart,page,current,capacity,columns,groupRows;
     private CanvasEntry[] results=[];

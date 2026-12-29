@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#if KNE_NATIVE_EDITOR
+using Color = KNE.CategoryColor;
+#else
 using System.Windows;
 using System.Windows.Media;
+#endif
 
 namespace KNE;
 
@@ -32,6 +36,7 @@ public static class BlockAccessibility
     /// <summary>Returns a valid discriminator, falling back to the original palette.</summary>
     /// <param name="mode">Stored or user-selected mode.</param><returns>A supported mode ID.</returns>
     public static string Normalize(string? mode) => Modes.Any(option => option.Id == mode) ? mode! : "normal";
+#if !KNE_NATIVE_EDITOR
     /// <summary>Inherits the selected mode through the editor visual tree.</summary>
     public static readonly DependencyProperty ModeProperty = DependencyProperty.RegisterAttached("Mode", typeof(string), typeof(BlockAccessibility), new FrameworkPropertyMetadata("normal", FrameworkPropertyMetadataOptions.Inherits, Changed));
     /// <summary>Reads the effective inherited mode.</summary>
@@ -64,6 +69,7 @@ public static class BlockAccessibility
         if (view is System.Windows.Controls.Border border && (BlockLibrary.Groups.Any(group => group.Id == GetCategory(view)) || LuaPalette.Groups.Any(group => group.Id == GetCategory(view))))
             border.BorderBrush = GetCategory(view) == "shaders" && GetMode(view) == "normal" ? ShaderRainbow.Create(border) : new SolidColorBrush(Presentation(GetCategory(view), GetMode(view)).Color);
     }
+#endif
     /// <summary>Resolves a category tint, readable text and non-color cues.</summary>
     /// <param name="group">Catalog group ID.</param><param name="mode">Accessibility mode ID.</param>
     /// <returns>Presentation for the editor; the normal mode retains the catalog tint.</returns>
@@ -71,19 +77,36 @@ public static class BlockAccessibility
     {
         mode = Normalize(mode);
         bool lua = group.StartsWith("lua_", StringComparison.Ordinal);
+#if KNE_NATIVE_EDITOR
+        var groups = lua ? LuaPalette.Groups : BlockLibrary.BuiltInGroups;
+#else
         var groups = lua ? LuaPalette.Groups : BlockLibrary.Groups;
+#endif
         int index = groups.ToList().FindIndex(item => item.Id == group);
         if (index < 0) index = 0;
+#if KNE_NATIVE_EDITOR
+        string original=groups[index].Color;
+#else
         string original = lua ? groups[index].Color : PluginCatalog.Current?.ActivePalette?.Groups?.GetValueOrDefault(group) ?? groups[index].Color;
+#endif
         int metaIndex = groups.ToList().FindIndex(item => item.Id == "meta_system");
         bool meta = group == "meta_system";
         int paletteIndex = metaIndex >= 0 && index > metaIndex ? index - 1 : index;
         string[] safe = mode == "tritanopia" ? ["#666666", "#B83B63", "#007F83", "#903F80", "#4B667D", "#C44A65", "#9CCED6", "#8D4051", "#506A79", "#506060", "#777777"] : ["#64748B", "#E69F00", "#0072B2", "#CC79A7", "#009E73", "#56B4E9", "#F0E442", "#D55E00", "#775E91", "#007B83", "#777777"];
         string adapted = meta ? mode == "tritanopia" ? "#9F5D86" : "#D4AA35" : safe[paletteIndex % safe.Length];
+#if KNE_NATIVE_EDITOR
+        var color=Color.Parse(mode is "normal" or "high_contrast"?original:adapted);
+#else
         Color color = (Color)ColorConverter.ConvertFromString(mode == "normal" || mode == "high_contrast" ? original : adapted);
+#endif
         if (mode == "achromatopsia") { byte value = meta ? (byte)233 : (byte)(45 + paletteIndex * 16); color = Color.FromRgb(value, value, value); }
         double luminance = .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
-        return new(color, luminance > .179 ? Colors.Black : Colors.White, mode != "normal", mode == "high_contrast" ? 3 : 1.5);
+#if KNE_NATIVE_EDITOR
+        var ink=luminance>.179?Color.FromRgb(0,0,0):Color.FromRgb(255,255,255);
+#else
+        var ink=luminance>.179?Colors.Black:Colors.White;
+#endif
+        return new(color, ink, mode != "normal", mode == "high_contrast" ? 3 : 1.5);
     }
     internal static double Linear(byte value) { double channel = value / 255d; return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4); }
 }

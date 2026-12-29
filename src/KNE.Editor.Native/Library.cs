@@ -35,6 +35,8 @@ internal sealed partial class GraphSession
             librarySize=Canvas.View.Viewport;
             var groups=graph.IsVisualLua ? new CanvasEntry[]{new("lua","Visual Lua")} :
                 graph.IsShader ? Groups.Where(g=>g.Id=="shaders").ToArray() : Groups;
+            if (panel.Style.Vision!="normal")
+                groups=groups.Select(g=>g with {Color=BlockAccessibility.Presentation(g.Id,panel.Style.Vision).Color.Argb}).ToArray();
             Overlay=new(librarySize,panel.Metrics,groups,Query,Pick,Script?"narrative":groups[0].Id);
         }
         panel.Root.Input.ClearFocus();

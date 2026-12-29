@@ -324,7 +324,7 @@ internal sealed partial class Workspace : IEditorBinding
         games.Clear();
     }
 
-    private static readonly FormColors Colors=new(0xff171322,0xff241e32,0xffffffff,0xff686079,0xffc7bed7,0xff453658,0xfff49a47);
+    private FormColors Colors=>Panel.Palette??new FormColors(0xff171322,0xff241e32,0xffffffff,0xff686079,0xffc7bed7,0xff453658,0xfff49a47);
 
     private void Notify(string message)=>Dialog(new NoticeSheet(new("Karlene Novel Engine",message,NoticeIcon.Error),Colors),520,300);
 
@@ -360,6 +360,8 @@ internal sealed partial class Workspace : IEditorBinding
         {
             using var child=new Host(display,window.Api,m=>new Workspace(m,callbacks.Enqueue),callbacks.Enqueue,
                 new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:minWidth==0?width:minWidth,minHeight:minHeight==0?height:minHeight,parent:parent,initial:form);
+            child.FrameRate=preferences.Graphics.MaxFps;
+            child.Cache(preferences.Graphics.CacheBudgetBytes);
             child.ShellInput=input;
             DialogArea.Place(parent.Handle,child.Handle);
             child.Draw();

@@ -12,15 +12,18 @@ internal partial class EditorSurface<TBinding,TIcons>
 {
     private CanvasInk? canvasInk;
     private FlowCanvas? painted;
+    private FormColors? canvasColors;
     private bool inspectorPressed,sliding;
 
     private void DrawGraph(SKCanvas c)
     {
-        if (Panel.Graph?.Canvas!=painted)
+        if (Panel.Graph?.Canvas!=painted || canvasColors!=Panel.Palette)
         {
             canvasInk?.Dispose();
             painted=Panel.Graph?.Canvas;
-            canvasInk=painted==null ? null : new(painted,new(0xff302940),SKColors.White,new(0xffc7bed7));
+            canvasColors=Panel.Palette;
+            canvasInk=painted==null ? null : new(painted,new(canvasColors?.Surface??0xff302940),
+                new(canvasColors?.Text??0xffffffff),new(canvasColors?.Muted??0xffc7bed7));
         }
         if (Panel.Graph is not {} graph) return;
         var rect=Panel.CanvasArea;
@@ -30,7 +33,8 @@ internal partial class EditorSurface<TBinding,TIcons>
             c.Translate((float)rect.X*scale,(float)rect.Y*scale);
             c.ClipRect(SKRect.Create((float)rect.Width*scale,(float)rect.Height*scale));
             var overlay=graph.Overlay is {Panel:not CanvasPanel.None} active ? active : null;
-            canvasInk!.DrawEditing(c,graph.Gestures,overlay,overlay!=null);
+            canvasInk!.Style=Panel.Style;
+            canvasInk.DrawEditing(c,graph.Gestures,overlay,overlay!=null);
         }
         InspectorInk.Paint(c,graph.Inspector,face);
     }

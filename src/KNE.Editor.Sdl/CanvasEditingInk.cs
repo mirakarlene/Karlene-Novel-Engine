@@ -48,7 +48,7 @@ internal sealed partial class CanvasInk
             for (int i=0;i<graph.Index.Blocks.Length;i++)
             {
                 var b=graph.Block(i);
-                Fill(b.DarkTitle && b.Inputs.Length==0 ? SKColors.White : new(151,164,189,177));
+                Fill(Style.Colored ? new SKColor(b.Color) : b.DarkTitle && b.Inputs.Length==0 ? SKColors.White : new(151,164,189,177));
                 c.DrawRect(Box(map.Projection.Map(b.Box)),ink);
             }
             var view=Box(map.Projection.Map(graph.View.World));
@@ -64,6 +64,23 @@ internal sealed partial class CanvasInk
         }
         Fill(surface);
         c.DrawRoundRect(Box(panels.Bounds),modal ? 12 : 0,modal ? 12 : 0,ink);
+        if (Style.LuaMotion && panels.LuaLibrary)
+        {
+            using var clipped=new SKAutoCanvasRestore(c);
+            var area=Box(panels.Bounds);
+            c.ClipRect(area);
+            double seconds=Environment.TickCount64/1000d;
+            for (int i=0;i<4;i++)
+            {
+                double phase=i*.271+seconds*(i<2?1:-1)/(68+8*i);
+                float x=area.Left-55+(float)(phase-Math.Floor(phase))*(area.Width+110);
+                float y=area.Top+area.Height*(i+.5f)/4+18*MathF.Sin((float)(seconds*.17+i*3));
+                float direction=i%2==0?1:-1;
+                Fill(direction>0?new(64,113,208,14):new(46,166,102,14));
+                c.DrawCircle(x,y,15,ink);
+                c.DrawCircle(x+direction*15,y-direction*15,5,ink);
+            }
+        }
         foreach (var n in panels.Frame.Nodes.Skip(1))
         {
             var item=panels.Entry(n.Key);

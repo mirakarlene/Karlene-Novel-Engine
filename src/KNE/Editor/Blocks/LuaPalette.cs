@@ -18,6 +18,7 @@ internal static class LuaPalette
         new("lua_meta", "Метаметоды", "#8B5A35"),
     ];
 
+#if !KNE_NATIVE_EDITOR
     internal static IEnumerable<BlockDefinition> Definitions => LuaCommands.Blocks.Values.Select(Entry)
         .Append(new(ScriptNodeKind.Comment, "lua_raw", "Комментарий", "-- Комментарий", "#000000"))
         .Prepend(new(ScriptNodeKind.Start, "lua_flow", "Начало", "-- Начало Lua-файла", "#FFFFFF"));
@@ -30,4 +31,5 @@ internal static class LuaPalette
             _ when block.HasBody => block.Code + "\n    -- тело\nend",
             _ => block.Code
         }, Groups.Single(group => group.Id == block.Category).Color, LuaOperation: block.Id);
+#endif
 }

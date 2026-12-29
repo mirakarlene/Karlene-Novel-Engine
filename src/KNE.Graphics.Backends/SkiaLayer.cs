@@ -24,6 +24,8 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
     internal Action<SKCanvas, long>? DiagnosticOverlay { get; set; }
     // The graph probe supplies vector content even on a frame containing
     // only a clear colour. Borrow the existing Skia pass on both APIs.
+    internal long? CanvasCacheLimit { get; set; }
+    internal bool PurgeCanvasCache { get; set; }
     internal Action<SKCanvas>? CanvasContent { get; set; }
     internal Action<bool>? TraceFilter { get; set; }
     internal OutputDiagnostics? Faults { get; init; }
@@ -62,6 +64,15 @@ internal sealed partial class SkiaLayer(ITextPainter typography, Action<Draw, Pr
             else PaintRange(canvas, frame, start, end, image, p);
             if (CanvasContent != null)
             {
+                // The GL context is current only inside the borrowed GPU pass.
+                // Purge unlocked entries here, never from the settings callback.
+                if (CanvasCacheLimit is {} budget && context.GetResourceCacheLimit()!=budget)
+                    context.SetResourceCacheLimit(budget);
+                if (PurgeCanvasCache)
+                {
+                    context.PurgeUnlockedResources(false);
+                    PurgeCanvasCache=false;
+                }
                 canvas.ResetMatrix();
                 CanvasContent(canvas);
             }

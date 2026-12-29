@@ -17,8 +17,13 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         protected override void OnScroll(int first) => Parameters.Owner.Scroll(Parameters.Key,first);
     }
 
-    private const uint Accent = 0xfff49a47, Surface = 0xff302940, Background = 0xff191527,
-        Foreground = 0xfff3f1fa, Selected = 0xff59436d, Muted = 0xffc7bed7;
+    internal FormColors? Palette { get; set; }
+    private uint Accent=>Palette?.Accent??0xfff49a47;
+    private uint Surface=>Palette?.Surface??0xff302940;
+    private uint Background=>Palette?.Background??0xff191527;
+    private uint Foreground=>Palette?.Text??0xfff3f1fa;
+    private uint Selected=>Palette?.Selection??0xff59436d;
+    private uint Muted=>Palette?.Muted??0xffc7bed7;
     private const string Intro = "В этом окне можно выбрать папку и файл, который вы хотите отредактировать. Чтоб перемещаться по папкам вы можете использовать либо файловый инспектор в панели слева, либо проводник в этом окне";
     private readonly Dictionary<string,Action> actions = [];
     private readonly List<UiElement> parts = [];
@@ -149,7 +154,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private UiElement Node(string key,UiRect box,string label="",string role="text",Action? click=null,
         uint? fill=null,uint? stroke=null,bool? selected=null,string? name=null,bool wrap=false,
         bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
-        uint color=Foreground,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false)
+        uint? color=null,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false)
     {
         if (click != null && Available?.Invoke(key)==false)
         {
@@ -164,7 +169,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:padding),
             new(box.X,box.Y,Scale:scale),new(role,name ?? label,Disabled:blocked && (command != null || scroll != null),Selected:selected,Action:blocked ? null : command,SkipTab:skip,Scroll:blocked ? null : scroll),
             HitTest:!blocked && command != null,Fill:fill,Outline:stroke,FocusColor:Accent,Editor:editor,Image:image,
-            Text:label == "" && editor == null ? null : new(label,size,color,wrap));
+            Text:label == "" && editor == null ? null : new(label,size,color??Foreground,wrap));
         return UiElement.Create<Element,Part>(key,new(visual,this,key),children ?? []);
     }
 

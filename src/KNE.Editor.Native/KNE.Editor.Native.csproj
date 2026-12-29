@@ -29,7 +29,7 @@
     <Compile Include="../KNE/Language/Visual/VisualLuaCatalog.cs" Link="VisualLuaCatalog.cs" />
     <Using Include="KNE.ScriptPaths" Alias="ScriptDocument" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />
-    <Compile Include="../KNE/Editor/Blocks/BlockGroups.cs;../KNE/Language/Visual/VisualLua.cs;../KNE/Runtime/ScriptProtection.cs;../KNE/Runtime/ScriptProtection.Project.cs" />
+    <Compile Include="../KNE/Editor/Accessibility/CategorySymbols.cs;../KNE/Editor/Accessibility/ColorVisionFilter.cs;../KNE/Editor/Accessibility/BlockAccessibility.cs;../KNE/Editor/Blocks/LuaPalette.cs;../KNE/Editor/Blocks/BlockGroups.cs;../KNE/Language/Visual/VisualLua.cs;../KNE/Runtime/ScriptProtection.cs;../KNE/Runtime/ScriptProtection.Project.cs" />
     <Using Include="KNE.GraphDocument" Alias="VisualScript" />
     <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <Compile Include="../KNE/Projects/*.cs" Exclude="../KNE/Projects/ProjectDocumentFile.cs;../KNE/Projects/ProjectBrowserEntry.cs;../KNE/Projects/ProjectIcon.cs;../KNE/Projects/ProjectStorage.cs;../KNE/Projects/ProjectGraphSource.cs;../KNE/Projects/SubsystemFiles.cs;../KNE/Projects/ProjectChangeMonitor.cs" />

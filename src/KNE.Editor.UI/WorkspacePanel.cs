@@ -12,6 +12,8 @@ internal sealed record WorkspaceState(bool Home,string Title,RecentItem[] Recent
 internal sealed partial class BrowserPanel
 {
     private WorkspaceState? shell;
+    internal string? Decoration { get; set; }
+    internal bool WelcomeVisible=>shell?.Home==true && Sheet==null && Decoration!=null;
     private int firstRecent,recentPage,firstTab;
     internal Action<string,string?>? Command { get; set; }
 
@@ -76,7 +78,7 @@ internal sealed partial class BrowserPanel
         }
         if (WorkTime.Length+Status.Length != 0) parts.Add(Node("status",new(8,h-24,w-16,24),Fit(WorkTime+Status,w-16),"status"));
         Root.SetContent(Node("welcome/"+epoch,new(0,0,w,h),role:"group",name:"Karlene Novel Engine",
-            fill:0xff241e32,children:parts.ToArray()));
+            fill:WelcomeVisible?null:Palette?.Background??0xff241e32,children:parts.ToArray()));
         Root.TryPresent();
     }
 

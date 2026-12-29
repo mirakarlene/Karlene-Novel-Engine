@@ -13,10 +13,43 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
 {
     private readonly SKPaint ink=new() {IsAntialias=true};
     private readonly SKPath path=new();
+    private readonly Dictionary<string,SKPath> badges=[];
     private readonly SKTypeface regular=SKTypeface.FromFamilyName("Segoe UI");
     private readonly SKTypeface bold=SKTypeface.FromFamilyName("Segoe UI",SKFontStyle.Bold);
     private readonly SKFont font=new();
     private static readonly SKColor[] Palette=new[]{"#F06AA6", "#F6AD55", "#F4E285", "#58CFA0", "#55BEF0", "#7C5CFF", "#D275E5"}.Select(v=>SKColor.Parse(v)).ToArray();
+
+    internal GraphStyle Style { get; set; }=new();
+
+    private void Halo(SKCanvas canvas,SKRect box,SKColor color)
+    {
+        if (Style.Glow=="Off") return;
+        ink.IsAntialias=Style.Smooth;
+        if (Style.Glow=="Squares")
+        {
+            Fill(color.WithAlpha(180));
+            for (float x=box.Left;x<box.Right;x+=12)
+            {
+                canvas.DrawRect(x,box.Top-6,4,4,ink);
+                canvas.DrawRect(x,box.Bottom+2,4,4,ink);
+            }
+            for (float y=box.Top;y<box.Bottom;y+=12)
+            {
+                canvas.DrawRect(box.Left-6,y,4,4,ink);
+                canvas.DrawRect(box.Right+2,y,4,4,ink);
+            }
+        }
+        else
+        {
+            // Fixed passes avoid per-card offscreen blur targets.
+            for (int i=Style.Glow=="Weak"?2:4;i>0;i--)
+            {
+                Stroke(color.WithAlpha((byte)(50/i)),i*3);
+                canvas.DrawRoundRect(box,11,11,ink);
+            }
+        }
+        ink.IsAntialias=true;
+    }
 
     public void Draw(SKCanvas c)
     {
@@ -24,6 +57,15 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
         var p=graph.View.Pixels;
         c.Translate((float)p.X,(float)p.Y);
         c.Scale((float)p.Scale);
+        if (Style.Grid)
+        {
+            var r=graph.View.World;
+            Stroke(muted.WithAlpha(46),1f/(float)p.Scale);
+            for (double x=Math.Ceiling(r.X/24)*24;x<r.X+r.Width;x+=24)
+                c.DrawLine((float)x,(float)r.Y,(float)x,(float)(r.Y+r.Height),ink);
+            for (double y=Math.Ceiling(r.Y/24)*24;y<r.Y+r.Height;y+=24)
+                c.DrawLine((float)r.X,(float)y,(float)(r.X+r.Width),(float)y,ink);
+        }
         foreach (var command in graph.Frame.Commands)
         {
             var n=graph.Frame.Nodes[command.Node];
@@ -54,12 +96,14 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
             switch (kind)
             {
                 case PartKind.Card:
+                    Halo(c,box,color);
                     Fill(surface);
                     c.DrawRoundRect(box,11,11,ink);
                     Fill(color);
                     var head=box;
                     head.Bottom=head.Top+33.5f;
-                    using (var gradient=b.ShaderHeader ? SKShader.CreateLinearGradient(head.Location,
+                    float wave=Style.Gradient && b.ShaderHeader ? .3f*head.Width*MathF.Sin((Environment.TickCount64%8000)*MathF.PI/4000) : 0;
+                    using (var gradient=b.ShaderHeader && Style.Vision=="normal" ? SKShader.CreateLinearGradient(new(head.Left+wave,head.Top),
                         new(head.Right,head.Bottom),Palette,null,SKShaderTileMode.Clamp) : null)
                     {
                         ink.Shader=gradient;
@@ -67,7 +111,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
                         c.DrawRect(head.Left,head.Top+12,head.Width,head.Height-12,ink);
                         ink.Shader=null;
                     }
-                    Stroke(n.Semantics.Selected==true ? SKColors.DarkOrange : color,n.Semantics.Selected==true ? 2.5f : 1.5f);
+                    Stroke(n.Semantics.Selected==true ? SKColors.DarkOrange : color,n.Semantics.Selected==true ? 2.5f : Style.Vision=="high_contrast"?3:1.5f);
                     box.Inflate(-.75f,-.75f);
                     c.DrawRoundRect(box,11,11,ink);
                     if (n.Id==graph.Root.Input.Focused)
@@ -88,6 +132,21 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
                     c.DrawLine(box.MidX+3,box.MidY,box.MidX-2,box.MidY+5,ink);
                     break;
                 case PartKind.Title:
+                    if (b.Badge is {} svg)
+                    {
+                        if (!badges.TryGetValue(svg,out var sign))
+                        {
+                            sign=SKPath.ParseSvgPathData(svg.StartsWith("F0 ")?svg[3..]:svg);
+                            sign.FillType=SKPathFillType.EvenOdd;
+                            badges.Add(svg,sign);
+                        }
+                        using var mark=new SKAutoCanvasRestore(c);
+                        c.Translate(box.Left,box.Top+7);
+                        c.Scale(.75f);
+                        Fill(b.DarkTitle?SKColors.Black:SKColors.White);
+                        c.DrawPath(sign,ink);
+                        box.Left+=22;
+                    }
                     Label(c,box,b.Title,b.DarkTitle ? SKColors.Black : SKColors.White,12,true);
                     break;
                 case PartKind.Summary:
@@ -148,6 +207,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
     }
     public void Dispose()
     {
+        foreach (var sign in badges.Values) sign.Dispose();
         font.Dispose(); bold.Dispose(); regular.Dispose(); path.Dispose(); ink.Dispose();
     }
 }

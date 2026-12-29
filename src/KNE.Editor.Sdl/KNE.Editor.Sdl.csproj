@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);KNE_EDITOR_SDL</DefineConstants>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
@@ -10,6 +11,7 @@
     <ProjectReference Include="../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
+    <Compile Include="../KNE/Editor/Welcome/BubbleField.cs" />
     <EmbeddedResource Include="../KNE/Resources/KneLogo.png" LogicalName="KneLogo.png" />
     <InternalsVisibleTo Include="KNE" />
     <InternalsVisibleTo Include="KNE.Tests" />

@@ -13,6 +13,7 @@ internal sealed record CanvasBlock(string Id, UiRect Box, string Title, string S
     // Flow links live on outputs. Shader inputs own their sources, so a
     // single visible output can feed several independent destination rows.
     internal (int Row,string Source,int Output)[] Sources { get; init; }=[];
+    internal string? Badge { get; init; }
     internal bool Values { get; init; }
     internal bool ShaderHeader { get; init; }
     internal uint PortColor => Inputs.Length==0 || Color==0xffffffff ? 0xff708090 : Color;

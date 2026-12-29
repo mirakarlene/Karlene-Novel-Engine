@@ -5,6 +5,9 @@ using Lidara.UI.Core;
 
 namespace KNE.Editor.UI;
 
+internal sealed record GraphStyle(bool Grid=false,bool Colored=false,double Width=158,string Corner="bottom_right",
+    string Glow="Off",bool Smooth=true,bool Gradient=false,string Vision="normal",bool LuaMotion=false);
+
 internal interface IGraphTab
 {
     FlowCanvas Canvas { get; }
@@ -24,6 +27,7 @@ internal interface IGraphTab
 
 internal sealed partial class BrowserPanel
 {
+    internal GraphStyle Style { get; set; }=new();
     internal IUiTextMetrics Metrics => metrics;
     internal IGraphTab? Graph => Sheet==null ? Code?.Graph : null;
     internal UiRect CanvasArea { get; private set; }
@@ -60,7 +64,9 @@ internal sealed partial class BrowserPanel
             graph.Canvas.Update(new(viewport,graph.Canvas.View.Camera.Scale>0 ? graph.Canvas.View.Camera : new(0,0,1)));
         }
         var size=viewport.LogicalSize;
-        graph.Gestures.UpdateMap(new(size.Width-166,size.Height-104,158,96));
+        double mw=Style.Width,mh=Math.Round(mw*96/158);
+        graph.Gestures.UpdateMap(new(Style.Corner.EndsWith("left")?8:size.Width-mw-8,
+            Style.Corner.StartsWith("top")?8:size.Height-mh-8,mw,mh));
         parts.Add(Node("canvas",CanvasArea,role:"group",name:"Блок-схема",fill:Background));
         parts.Add(graph.Inspector.Embed(View,new(area.X+w+8,area.Y,210,area.Height)));
     }

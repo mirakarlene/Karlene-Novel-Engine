@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#if KNE_NATIVE_EDITOR
+using Color = KNE.CategoryColor;
+#else
 using System.Windows.Media;
+#endif
 
 namespace KNE;
 

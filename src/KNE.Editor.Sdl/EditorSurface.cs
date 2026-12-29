@@ -134,6 +134,12 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     {
         if (Closed || disposed) return;
         if (Enabled?.Invoke() == false || ShellInput?.Invoke(input) == true) return;
+        if (input.Action==WindowAction.Move && Panel.WelcomeVisible)
+        {
+            var (x,y)=Panel.View.Projection.ToLocal(input.X,input.Y);
+            pointer=new(x,y);
+        }
+        if (input.Action==WindowAction.Blur) pointer=null;
         if (input.Action == WindowAction.Repaint) Repaint=true;
         if (input.Action == WindowAction.Close) { Closed = true; return; }
         if (input.Action is WindowAction.Blur or WindowAction.Focus)
@@ -176,6 +182,16 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     }
 
     internal Action? BeforePump { get; set; }
+    private long nextDraw;
+    internal int FrameRate { get; set; }
+    internal void Cache(long budget,bool clear=false)
+    {
+        window.Layer.CanvasCacheLimit=budget;
+        if (!clear) return;
+        window.Layer.PurgeCanvasCache=true;
+        formIcons.Dispose();
+        Repaint=true;
+    }
     internal void FixedSize()=>window.FixedSize();
     internal void Minimize() => window.Resize(0,0);
     internal void Restore() => window.Restore();
@@ -203,6 +219,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
 
     private void Paint(SKCanvas c)
     {
+        if (Panel.WelcomeVisible) WelcomeArt(c);
         renderer.Draw(c,Panel.Frame);
         if (Panel.Sheet != null) return;
         DrawGraph(c);
@@ -261,6 +278,14 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
 
     internal byte[]? Draw(bool capture=false)
     {
+        // Keep pumping input between frame deadlines. Repaint retains the
+        // latest revision even when the caller already marked it as shown.
+        if (!capture && FrameRate>0)
+        {
+            long now=System.Diagnostics.Stopwatch.GetTimestamp();
+            if (nextDraw>now) { Repaint=true; Thread.Sleep(1); return null; }
+            nextDraw=now+System.Diagnostics.Stopwatch.Frequency/FrameRate;
+        }
         Refresh();
         var view = Panel.View;
         Rect r = new(0,0,view.PixelWidth,view.PixelHeight);
@@ -273,7 +298,8 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
         {
             if (capture) window.Present(frame);
             else if (!EditorCanvas.TryPresent(window,frame)) { Repaint=false; return null; }
-            Repaint=false;
+            Repaint=Panel.WelcomeVisible || Panel.Style.LuaMotion && Panel.Graph?.Overlay?.LuaLibrary==true ||
+                Panel.Style.Gradient && Panel.Style.Vision=="normal" && Panel.Graph?.Canvas.Index.Blocks.Any(b=>b.ShaderHeader)==true;
         }
         finally { window.Device.Capture = null; }
         return pixels;
@@ -283,6 +309,8 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        wash?.Dispose();
+        particle.Dispose();
         canvasInk?.Dispose();
         automation.Dispose();
         events.Dispose();

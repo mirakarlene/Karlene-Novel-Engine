@@ -146,7 +146,16 @@ internal sealed partial class GraphSession
         _=>node.Plugin?.Title ?? node.Lua?.Operation ?? node.Kind.ToString()
     };
 
-    private static uint Color(GraphNode node)=>node.Kind switch
+    private uint Color(GraphNode node)=>panel.Style.Vision=="normal"
+        ? Original(node) : Presentation(node).Color.Argb;
+
+    private static string Group(GraphNode node)=>string.IsNullOrEmpty(node.Category)
+        ?CommandCatalog.Category(node.Kind)??"terminals":node.Category;
+
+    private CategoryPresentation Presentation(GraphNode node)=>
+        BlockAccessibility.Presentation(Group(node),panel.Style.Vision);
+
+    private static uint Original(GraphNode node)=>node.Kind switch
     {
         ScriptNodeKind.Start=>0xffffffff,
         ScriptNodeKind.End=>0xff000000,
@@ -168,4 +177,16 @@ internal sealed partial class GraphSession
             _=>0xff6B7280
         }
     };
+}
+
+public readonly record struct CategoryColor(byte A,byte R,byte G,byte B)
+{
+    internal uint Argb=>(uint)(A<<24|R<<16|G<<8|B);
+    internal static CategoryColor FromArgb(byte a,byte r,byte g,byte b)=>new(a,r,g,b);
+    internal static CategoryColor FromRgb(byte r,byte g,byte b)=>new(255,r,g,b);
+    internal static CategoryColor Parse(string hex)
+    {
+        uint rgb=Convert.ToUInt32(hex[1..],16);
+        return new(255,(byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb);
+    }
 }
