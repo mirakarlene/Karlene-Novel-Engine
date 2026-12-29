@@ -197,7 +197,7 @@ function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(
         $errors=$stderr.GetAwaiter().GetResult()
         [IO.File]::WriteAllText("$dir/$mode-$name.log",$log+$errors,$utf)
         if (($process.ExitCode -ne 0) -ne $Reject.IsPresent) { throw "Unexpected exit $name $errors $log" }
-        return @{Id=$process.Id;Text=$log;Errors=$errors}
+        return @{Id=$process.Id;Text=$log;Errors=$errors;Code=$process.ExitCode}
     } finally { $process.Dispose() }
 }
 
@@ -225,13 +225,15 @@ foreach ($mode in 'false','true') {
     }
 
     $reject=Invoke-Player changed @($changed) -Reject
-    if ($reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'A-min') { throw 'Unexpected project admission' }
-    $reject=Invoke-Player changedWorker @('--worker',$changed) -Reject
-    if ($reject.Errors -notmatch 'A-min') { throw 'Worker did not validate the project' }
+    if ($reject.Code -ne 3 -or $reject.Text -match 'worker-start' -or $reject.Errors -notmatch '(game/scripts/a\.lua|game/scenes/main\.krl:3)') { throw 'Unexpected project admission' }
+    # The first request may contain an editor draft. EOF alone now exits
+    # before the worker opens the project, so it cannot prove rejection.
     $prepare='{"Id":1,"Command":"prepare_opening"}'
+    $reject=Invoke-Player changedWorker @('--worker',$changed) @($prepare) -Reject
+    if ($reject.Code -ne 3 -or $reject.Errors -notmatch '(game/scripts/a\.lua|game/scenes/main\.krl:3)') { throw 'Worker did not validate the project' }
     $start='{"Id":2,"Command":"start"}'
     $reject=Invoke-Player expression @($unsafe) -Reject
-    if ($reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'A-min') { throw 'Unexpected KRL admission' }
+    if ($reject.Code -ne 3 -or $reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'game/scenes/main\.krl:2') { throw 'Unexpected KRL admission' }
     $reject=Invoke-Player revision @('--worker',$project) @('{"Id":1,"Command":"prepare_opening","Text":"stale"}') -Reject
     if ($reject.Errors -notmatch 'изменился') { throw 'Stale project revision accepted' }
     $check=Invoke-Player graph @('--worker',$graph) @($prepare,$start)

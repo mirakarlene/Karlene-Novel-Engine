@@ -21,6 +21,7 @@ public sealed class NativeExportTests
         Assert.Contains("src/KNE.Player.Native/KNE.Player.Native.csproj", names);
         Assert.Contains("src/KNE/Player/UnsupportedProjectException.cs", names);
         Assert.Contains("src/Lidara.UI/LICENSE", names);
+        Assert.DoesNotContain(names, n => n.Contains("Kne.PlayerProbe") || n.EndsWith("Recovery.cs.txt"));
         Assert.DoesNotContain(names, n => n.EndsWith(".xaml") || n.EndsWith("/KNE.csproj") ||
             n.Contains("/Editor/") || n.Contains("/KNE.Editor.") || n.Contains("PlayerContent/"));
     }
@@ -106,7 +107,12 @@ public sealed class NativeExportTests
     public async Task NativeBuild(string mode)
     {
         using var copy = new CompatibilityProject("C");
-        var output = Directory.CreateTempSubdirectory("kne-export-native-");
+        // Directory.Move publishes the evidence atomically only on the same
+        // volume. A checkout can live on a different drive from %TEMP%.
+        string? evidence = Environment.GetEnvironmentVariable("KNE_NATIVE_EVIDENCE");
+        var output = string.IsNullOrEmpty(evidence)
+            ? Directory.CreateTempSubdirectory("kne-export-native-")
+            : Directory.CreateDirectory(Path.Combine(evidence, $"kne-export-native-{Guid.NewGuid():N}"));
         try
         {
             var profile = new ProjectBuildSettings
@@ -162,7 +168,7 @@ public sealed class NativeExportTests
                 using var package = ZipFile.OpenRead(build.Package!);
                 Assert.DoesNotContain(package.Entries, item => item.Name == "control.txt");
             }
-            if (Environment.GetEnvironmentVariable("KNE_NATIVE_EVIDENCE") is { Length: > 0 } evidence)
+            if (!string.IsNullOrEmpty(evidence))
             {
                 // Capture only a fresh synthetic game's output. Never overwrite an earlier run.
                 await File.WriteAllTextAsync(Path.Combine(build.Directory, "expected-saves.txt"),
