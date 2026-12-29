@@ -23,6 +23,7 @@ public sealed partial class ProjectBuildTests
         using var stream = typeof(GameBuildExporter).Assembly.GetManifestResourceStream("KNE.BuildSource.zip");
         Assert.NotNull(stream);
         using var archive = new ZipArchive(stream);
+        Assert.NotNull(archive.GetEntry("src/KNE/Player/UnsupportedProjectException.cs"));
         using var selector = archive.GetEntry("src/global.json")!.Open();
         using var sdk = JsonDocument.Parse(selector);
         var options = sdk.RootElement.GetProperty("sdk");

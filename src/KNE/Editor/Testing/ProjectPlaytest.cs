@@ -58,7 +58,16 @@ internal sealed class ProjectPlaytest : IDisposable
                 _ = child.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
                 return new(child, path);
             }
-            throw new InvalidDataException("Плеер Lidara.UI не открыл проект. " + (await errors.WaitAsync(timeout.Token)).Split('\n')[0]);
+            await child.WaitForExitAsync(timeout.Token);
+            var reason = (await errors.WaitAsync(timeout.Token)).Split('\n')[0].Trim();
+            if (child.ExitCode == UnsupportedProjectException.ExitCode)
+            {
+                string hint = ShellOptions.EnvironmentOptions().Shell != null
+                    ? "Для запуска с WPF задайте KNE_PLAYER_SHELL=wpf и перезапустите KNE."
+                    : "В настройках KNE откройте «Поведение при запуске» и выберите WPF в поле «Игровая оболочка».";
+                throw new InvalidDataException($"Проект несовместим с Lidara.UI. {reason} {hint}");
+            }
+            throw new InvalidDataException("Плеер Lidara.UI не открыл проект. " + reason);
         }
         catch
         {

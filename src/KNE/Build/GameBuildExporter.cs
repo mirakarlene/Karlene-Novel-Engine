@@ -26,8 +26,29 @@ public sealed class GameBuildExporter
     public Task<GameBuildResult> BuildAsync(ProjectInfo project, ProjectBuildSettings settings, string outputRoot,
         bool test = false, Action<string>? log = null, CancellationToken token = default) => Task.Run(() => BuildCoreAsync(project, settings, outputRoot, test, log, token), token);
 
+    internal async Task<GameBuildResult> BuildReleaseAsync(ProjectInfo project, ProjectBuildSettings options,
+        string storagePath, Action<string>? log, CancellationToken token)
+    {
+        if (options.GameId != "" && !string.IsNullOrWhiteSpace(options.ReleasePath))
+            return await BuildAsync(project, options, options.ReleasePath, log: log, token: token);
+
+        var defaults = options with
+        {
+            GameId = options.GameId == "" ? Guid.NewGuid().ToString("N") : options.GameId,
+            ReleasePath = string.IsNullOrWhiteSpace(options.ReleasePath)
+                ? ProjectBuildSettings.DefaultOutput(project.Path, storagePath) : options.ReleasePath
+        };
+        // Keep first-build defaults in memory until the staged project passes native
+        // inspection. A refusal must leave both build.json and project.json intact.
+        if (defaults.BuildShell == "lidara")
+            return await Task.Run(() => BuildCoreAsync(project, defaults, defaults.ReleasePath, false, log, token, options), token);
+
+        await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, defaults, ProjectExeMetadata.From(options), token: token);
+        return await BuildAsync(project, defaults, defaults.ReleasePath, log: log, token: token);
+    }
+
     private async Task<GameBuildResult> BuildCoreAsync(ProjectInfo project, ProjectBuildSettings settings, string outputRoot,
-        bool test, Action<string>? log, CancellationToken token)
+        bool test, Action<string>? log, CancellationToken token, ProjectBuildSettings? pendingDefaultsFor = null)
     {
         project = await ProjectLoader.LoadProjectAsync(project.Path, token).ConfigureAwait(false);
         settings = ProjectBuildMetadata.Read(project.Path).Apply(settings);
@@ -77,6 +98,13 @@ public sealed class GameBuildExporter
             // Validate exactly the staged sources with the same reader as the player,
             // before encryption, publishing or replacing any previous build.
             if (native) await RunToolAsync(NativePlayerPath, ["--inspect", game], source, log, token).ConfigureAwait(false);
+            if (pendingDefaultsFor != null)
+            {
+                if (ProjectBuildSettingsStore.Load(project.Path) != pendingDefaultsFor)
+                    throw new IOException("Параметры сборки изменились во время проверки проекта. Повторите сборку.");
+                await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, settings,
+                    ProjectExeMetadata.From(pendingDefaultsFor), token: token).ConfigureAwait(false);
+            }
             bool encrypt = !test && project.Engine.Security.EncryptScripts;
             byte[]? key = encrypt ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) : null;
             bool cache = !native && SceneCompilationCache.Write(game, Path.Combine(source, "kne-scenes.bin"), key, token);
@@ -320,6 +348,15 @@ public sealed class GameBuildExporter
         async Task Drain(StreamReader reader) { while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line) { if (line.Length > 2000) line = line[..2000]; lock (sync) { if (tail.Count == 12) tail.Dequeue(); tail.Enqueue(line); } log?.Invoke(line); } }
         try { await Task.WhenAll(Drain(process.StandardOutput), Drain(process.StandardError), process.WaitForExitAsync(token)).ConfigureAwait(false); }
         catch { if (!process.HasExited) process.Kill(true); await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false); throw; }
+        // Inspection uses the bundled player, before dotnet or MakeAppx runs.
+        // Switching the game shell is an explicit choice, never a build retry.
+        if (process.ExitCode != 0 && executable == NativePlayerPath)
+        {
+            var detail = tail.LastOrDefault() ?? "";
+            if (process.ExitCode == UnsupportedProjectException.ExitCode)
+                throw new IOException($"Проект несовместим с Lidara.UI. {detail} В параметрах проекта откройте «Релизный билд» и выберите WPF в поле «Оболочка сборки».");
+            throw new IOException("Не удалось проверить проект для Lidara.UI. " + tail.FirstOrDefault());
+        }
         if (process.ExitCode != 0) throw new IOException($"{Path.GetFileName(executable)} завершился с кодом {process.ExitCode}. Для экспорта нужен .NET 11 SDK, для MSIX — Windows SDK (MakeAppx.exe).\n" + string.Join("\n", tail));
     }
 }

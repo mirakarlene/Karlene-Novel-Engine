@@ -53,17 +53,54 @@ public sealed class NativeEditorTests
         }
     }
 
+    [Theory]
+    [InlineData("game/plugins/custom.kneplugin.json", "{}", "расширения")]
+    [InlineData("game/scripts/extra.lua", "return 42", "произвольный Lua")]
+    [InlineData("engine/game.json", "{\"main_menu\":false}", "главное меню")]
+    [InlineData("game/scenes/chapter.knegraph", "{\"Version\":1,\"FunctionName\":\"chapter\",\"Nodes\":[{\"Id\":\"start\",\"Kind\":\"Start\",\"Next\":\"clear\"},{\"Id\":\"clear\",\"Kind\":\"ClearText\",\"Next\":\"end\"},{\"Id\":\"end\",\"Kind\":\"End\"}]}", "блок «clear»")]
+    public async Task EditorRejectionIdentifiesTheUnsupportedFeature(string file, string source, string reason)
+    {
+        using var copy = new CompatibilityProject("C");
+        var target = Path.Combine(copy.Root, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        await File.WriteAllTextAsync(target, source);
+        var denial = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            ProjectPlaytest.OpenNativeAsync(copy.Root, PlayerApi.Auto, null, default));
+        Assert.Contains(file, denial.Message);
+        Assert.Contains(reason, denial.Message);
+        Assert.Contains("WPF", denial.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Оболочка сборки", denial.Message);
+        Assert.False(Directory.Exists(Path.Combine(copy.Root, "saves")));
+    }
+
     [Fact]
-    public async Task UnsupportedDraftCannotRunAsEditorLua()
+    public async Task BrokenConfigurationDoesNotSuggestSwitchingShells()
+    {
+        using var copy = new CompatibilityProject("C");
+        File.Delete(Path.Combine(copy.Root, "engine/window.json"));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            ProjectPlaytest.OpenNativeAsync(copy.Root, PlayerApi.Auto, null, default));
+        Assert.Contains("engine/window.json", error.Message);
+        Assert.DoesNotContain("WPF", error.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnsupportedDraftCannotRunAsEditorLua(bool scene)
     {
         using var copy = new CompatibilityProject("C");
         var project = await copy.LoadAsync();
-        var draft = new EditorSelection(project.MainScenePath, "function main() local x = 1 end", 1, null, false, "main");
-        var frame = new NativePreview(copy.Root, draft, false, PlayerApi.Auto);
+        var original = await File.ReadAllTextAsync(project.MainScenePath);
+        var draft = new EditorSelection(project.MainScenePath, "function main()\n local x = 1\nend", 1, null, false, "main");
+        var frame = new NativePreview(copy.Root, draft, scene, PlayerApi.Auto);
         int closed = 0;
         frame.Closed += () => closed++;
         var denial = await Assert.ThrowsAsync<InvalidDataException>(() => frame.OpenAsync());
-        Assert.Contains("вне поддерживаемого набора", denial.Message);
+        Assert.Contains("game/scenes/main.krl:2", denial.Message);
+        Assert.Contains("WPF", denial.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Оболочка сборки", denial.Message);
+        Assert.Equal(original, await File.ReadAllTextAsync(project.MainScenePath));
         await frame.CloseAsync();
         Assert.Equal(1, closed);
         Assert.False(Directory.Exists(Path.Combine(copy.Root, "saves")));

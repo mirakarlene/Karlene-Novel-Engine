@@ -38,7 +38,7 @@ internal sealed partial class GameProject : IStoryProgramSource
         Draft = draft;
         if (draft != null && (Installation.Manifest != null || draft.Source == null || draft.File == null ||
             Path.GetExtension(draft.File) is not (".knegraph" or ".krl") || draft.Line < 1))
-            throw Unsupported();
+            throw Unsupported("Для предпросмотра нужен сценарий KRL или блок-схема .knegraph.");
         Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var inventory = new List<string>();
@@ -52,7 +52,7 @@ internal sealed partial class GameProject : IStoryProgramSource
         {
             foreach (var entry in directory.EnumerateFileSystemInfos("*", options))
             {
-                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) throw Unsupported();
+                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException($"Ссылка в проекте «{entry.Name}» недопустима.");
                 // Do not traverse saved data or count slots against the source limit.
                 if (directory.FullName == Root && entry is DirectoryInfo &&
                     (entry.Name.Equals("saves", StringComparison.OrdinalIgnoreCase) ||
@@ -64,7 +64,7 @@ internal sealed partial class GameProject : IStoryProgramSource
         }
         foreach (var item in Enumerate(new DirectoryInfo(Root)))
         {
-            if (++visited > 2048) throw Unsupported();
+            if (++visited > 2048) throw Unsupported("В проекте больше 2048 файлов и папок.");
             if (item is not FileInfo file) continue;
             var name = Path.GetRelativePath(Root, item.FullName).Replace('\\', '/');
             if (name is "log.txt" or "engine/build.json") continue;
@@ -75,7 +75,7 @@ internal sealed partial class GameProject : IStoryProgramSource
             }
             using var input = file.OpenRead();
             bool packagedScript = Installation.Manifest != null && ScriptProtection.IsScript(name);
-            if (input.Length > 8 * 1024 * 1024 + (packagedScript ? 36 : 0)) throw Unsupported();
+            if (input.Length > 8 * 1024 * 1024 + (packagedScript ? 36 : 0)) throw Unsupported($"«{name}» превышает лимит 8 МиБ.");
             var data = new byte[input.Length];
             input.ReadExactly(data);
             if (packagedScript) data = ScriptProtection.Decode(data);
@@ -84,9 +84,9 @@ internal sealed partial class GameProject : IStoryProgramSource
             if (draft?.File == name)
             {
                 data = Encoding.UTF8.GetBytes(draft.Source);
-                if (data.Length > 8 * 1024 * 1024) throw Unsupported();
+                if (data.Length > 8 * 1024 * 1024) throw Unsupported($"Черновик «{name}» превышает лимит 8 МиБ.");
             }
-            if ((total += data.Length) > 64 * 1024 * 1024) throw Unsupported();
+            if ((total += data.Length) > 64 * 1024 * 1024) throw Unsupported("Превышен лимит 64 МиБ для загружаемых данных проекта.");
             files.Add(name, data);
             inventory.Add($"{name} {Convert.ToHexString(SHA256.HashData(data))}\n");
         }
@@ -95,28 +95,33 @@ internal sealed partial class GameProject : IStoryProgramSource
         RevisionId = revision;
         Full = revision != Revision;
 
-        var config = JsonSerializer.Deserialize<ProjectConfiguration>(files["project.json"], ProjectConfiguration.JsonOptions);
-        if (config?.EntryPoints?.MainScene is not { } entry || config.EngineFormatVersion != 2) throw Unsupported();
+        byte[] Required(string file) => files.TryGetValue(file, out var bytes)
+            ? bytes : throw new InvalidDataException($"Отсутствует обязательный файл «{file}».");
+        var config = JsonSerializer.Deserialize<ProjectConfiguration>(Required("project.json"), ProjectConfiguration.JsonOptions);
+        if (config?.EntryPoints?.MainScene is not { } entry) throw new InvalidDataException("В project.json не задана основная сцена.");
+        if (config.EngineFormatVersion != 2) throw Unsupported("В project.json требуется kne_format_version 2.");
         Configuration = config;
         Language = config.Metadata?.DefaultLanguage ?? "ru";
         var hooks = config.EntryPoints;
-        if (new[] { hooks.PreMenuScene, hooks.SplashImage, hooks.IdleScript, hooks.SaveScript,
-                hooks.ExitScript, hooks.MenuScript, hooks.ErrorScript }.Any(h => !string.IsNullOrWhiteSpace(h)) ||
-            !string.IsNullOrWhiteSpace(hooks.InitScript) && (hooks.InitScript != "game/scripts/gamelogic.lua" ||
-                !files.ContainsKey(hooks.InitScript))) throw Unsupported();
-        using var settings = JsonDocument.Parse(files["engine/window.json"]);
+        var hook = new[] { hooks.PreMenuScene, hooks.SplashImage, hooks.IdleScript, hooks.SaveScript,
+            hooks.ExitScript, hooks.MenuScript, hooks.ErrorScript }.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h));
+        if (hook != null) throw Unsupported($"project.json — дополнительная точка входа «{hook}» пока не поддерживается.");
+        if (!string.IsNullOrWhiteSpace(hooks.InitScript) && (hooks.InitScript != "game/scripts/gamelogic.lua" ||
+            !files.ContainsKey(hooks.InitScript))) throw Unsupported("project.json — для инициализации поддерживается только game/scripts/gamelogic.lua.");
+        using var settings = JsonDocument.Parse(Required("engine/window.json"));
         var size = settings.RootElement;
         Window = new(config.DisplayName(Path.GetFileName(Root)), size.GetProperty("width").GetInt32(),
             size.GetProperty("height").GetInt32(), "#FF201134");
-        using var game = JsonDocument.Parse(files["engine/game.json"]);
+        using var game = JsonDocument.Parse(Required("engine/game.json"));
         Game = game.RootElement.Clone();
-        if (!Game.GetProperty("main_menu").GetBoolean()) throw Unsupported();
+        if (!Game.GetProperty("main_menu").GetBoolean()) throw Unsupported("В engine/game.json отключено главное меню.");
         Depth = Game.TryGetProperty("rollback_depth", out var depth) ? depth.GetInt32() : 100;
-        if (Depth is < 0 or > 1000) throw Unsupported();
+        if (Depth is < 0 or > 1000) throw Unsupported("В engine/game.json глубина отката должна быть от 0 до 1000.");
 
-        if (Window.Width is < 320 or > 8192 || Window.Height is < 180 or > 8192 ||
-            Game.TryGetProperty("auto_save_actions", out var count) && count.GetInt32() is < 1 or > 1000)
-            throw Unsupported();
+        if (Window.Width is < 320 or > 8192 || Window.Height is < 180 or > 8192)
+            throw Unsupported("В engine/window.json требуется размер окна от 320×180 до 8192×8192.");
+        if (Game.TryGetProperty("auto_save_actions", out var count) && count.GetInt32() is < 1 or > 1000)
+            throw Unsupported("В engine/game.json задайте auto_save_actions от 1 до 1000.");
         ReadSettings(files);
         var startup = new List<(int Priority, string Name)>();
         foreach (var (name, bytes) in files)
@@ -124,7 +129,7 @@ internal sealed partial class GameProject : IStoryProgramSource
             var extension = Path.GetExtension(name);
             if (extension.ToLowerInvariant() is ".lua" or ".krl" or ".knegraph" &&
                 (!name.StartsWith("game/", StringComparison.Ordinal) || extension != extension.ToLowerInvariant()))
-                throw Unsupported();
+                throw Unsupported($"«{name}» — поместите сценарий в game и укажите расширение строчными буквами.");
             if (extension is not (".lua" or ".krl")) continue;
             if (revision is not (Revision or FullRevision or RestartRevision))
                 CheckSource(name, new UTF8Encoding(false, true).GetString(bytes));
@@ -140,17 +145,18 @@ internal sealed partial class GameProject : IStoryProgramSource
         foreach (var (name, bytes) in files.Where(p => p.Key.EndsWith(".knegraph", StringComparison.Ordinal)))
         {
             var graph = GraphDocument.Parse(Encoding.UTF8.GetString(bytes));
-            CheckGraph(graph);
+            CheckGraph(name, graph);
             chunks.Add(name, new ScriptCompiler().Compile(graph, editorPreview: draft is { Scene: false }).Source);
             sceneFunctions.Add(new(graph.FunctionName, name, 1));
         }
         if (!sceneFunctions.Any(f => f.Path == entry && f.Name == "main") ||
-            sceneFunctions.DistinctBy(f => f.Name).Count() != sceneFunctions.Count) throw Unsupported();
+            sceneFunctions.DistinctBy(f => f.Name).Count() != sceneFunctions.Count)
+            throw new InvalidDataException($"Проверьте функцию main в «{entry}» и уникальность имён функций.");
         if (draft != null)
         {
             entry = draft.File;
             entryFunction = draft.Function ?? "main";
-            if (!sceneFunctions.Any(f => f.Path == entry && f.Name == entryFunction)) throw Unsupported();
+            if (!sceneFunctions.Any(f => f.Path == entry && f.Name == entryFunction)) throw new InvalidDataException($"В «{entry}» не найдена функция «{entryFunction}».");
         }
         Program = new(sceneFunctions, order, entry, null, "", false, false, Fingerprint(), this);
 
@@ -176,12 +182,12 @@ internal sealed partial class GameProject : IStoryProgramSource
         }
     }
 
-    private static InvalidDataException Unsupported() => new("Проект вне поддерживаемого набора A-min, A-full, A-restart и проверяемых KRL и графов без расширений.");
+    private static UnsupportedProjectException Unsupported(string reason) => new(reason);
     public IEnumerable<string> OpeningScenes() => [Program.EntryPath];
-    public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? entryFunction : throw Unsupported();
+    public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? entryFunction : throw Unsupported($"Не поддерживается точка входа «{path}».");
     public string ChunkPath(string path) => path;
     public string SceneCode(string path) => chunks[path];
-    public string PreMenuPath() => throw Unsupported();
-    public string SubsystemCode(string path) => throw Unsupported();
+    public string PreMenuPath() => throw Unsupported("Сцена перед меню пока не поддерживается.");
+    public string SubsystemCode(string path) => throw Unsupported($"Подсистема «{path}» пока не поддерживается.");
     public FrameIdentity? ResolveFrame(string? file, int? line, string? node = null, int? functionLine = null, string? key = null) => null;
 }

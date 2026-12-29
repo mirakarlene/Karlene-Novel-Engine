@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../KNE/Player/PlayerManifest.cs" Link="PlayerManifest.cs" />
+    <Compile Include="../KNE/Player/UnsupportedProjectException.cs" Link="UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/ScriptProtection.cs" Link="ScriptProtection.cs" />
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />

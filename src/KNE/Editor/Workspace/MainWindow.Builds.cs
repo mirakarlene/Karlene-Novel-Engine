@@ -35,14 +35,7 @@ public partial class MainWindow
             }
             var options = ProjectBuildSettingsStore.Load(project.Path);
             var loaded = await ProjectLoader.LoadProjectAsync(project.Path, token);
-            if (options.GameId == "" || string.IsNullOrWhiteSpace(options.ReleasePath))
-            {
-                if (string.IsNullOrWhiteSpace(options.ReleasePath))
-                    options.ReleasePath = ProjectBuildSettings.DefaultOutput(project.Path, settings.ProjectsStoragePath);
-                await ProjectBuildSettingsStore.SaveCheckedAsync(project.Path, options, ProjectExeMetadata.From(options), token: token);
-                options = ProjectBuildSettingsStore.Load(project.Path);
-            }
-            var built = await new GameBuildExporter().BuildAsync(loaded, options, options.ReleasePath,
+            var built = await new GameBuildExporter().BuildReleaseAsync(loaded, options, settings.ProjectsStoragePath,
                 log: BuildProgress(token), token: token);
             OperationStatus.Text = "Готово: " + (built.Package ?? built.Executable);
             notifications.Add(new("build", "Релизная сборка завершена: " + project.Title, Critical: true));

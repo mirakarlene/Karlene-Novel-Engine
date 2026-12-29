@@ -19,6 +19,7 @@ public sealed class NativeExportTests
         using var archive = new ZipArchive(source);
         var names = archive.Entries.Select(e => e.FullName.Replace('\\', '/')).ToArray();
         Assert.Contains("src/KNE.Player.Native/KNE.Player.Native.csproj", names);
+        Assert.Contains("src/KNE/Player/UnsupportedProjectException.cs", names);
         Assert.Contains("src/Lidara.UI/LICENSE", names);
         Assert.DoesNotContain(names, n => n.EndsWith(".xaml") || n.EndsWith("/KNE.csproj") ||
             n.Contains("/Editor/") || n.Contains("/KNE.Editor.") || n.Contains("PlayerContent/"));
@@ -35,8 +36,10 @@ public sealed class NativeExportTests
         Assert.Throws<InvalidDataException>(() => (build with { BuildShell = "auto" }).Validate());
     }
 
-    [Fact]
-    public async Task RefuseUnsupportedScriptsBeforePublishing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RefuseUnsupportedScriptsBeforePublishing(bool test)
     {
         using var copy = new CompatibilityProject("C");
         var output = Directory.CreateTempSubdirectory("kne-export-deny-");
@@ -45,11 +48,51 @@ public sealed class NativeExportTests
             await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/scenes/main.krl"),
                 "function main()\n    local value = 42\nend");
             var profile = new ProjectBuildSettings { GameId = Guid.NewGuid().ToString("N"), BuildShell = "lidara" };
+            await ProjectBuildSettingsStore.SaveAsync(copy.Root, profile);
             var project = await copy.LoadAsync();
+            var config = Path.Combine(copy.Root, "engine/build.json");
+            var before = File.ReadAllBytes(config);
+            var names = GameBuildExporter.OutputNames(project.CreationName, profile, test);
+            var previous = Directory.CreateDirectory(Path.Combine(output.FullName, names.Directory)).FullName;
+            await File.WriteAllTextAsync(Path.Combine(previous, ".kne-build.json"), System.Text.Json.JsonSerializer.Serialize(new { profile.GameId }));
+            var exe = Path.Combine(previous, names.Executable);
+            await File.WriteAllTextAsync(exe, "previous build");
             var denial = await Assert.ThrowsAsync<IOException>(() =>
-                new GameBuildExporter().BuildAsync(project, profile, output.FullName));
-            Assert.Contains("вне поддерживаемого набора", denial.Message);
-            Assert.Empty(output.GetFileSystemInfos());
+                new GameBuildExporter().BuildAsync(project, profile, output.FullName, test));
+            Assert.Contains("game/scenes/main.krl:2", denial.Message);
+            Assert.Contains("Оболочка сборки", denial.Message);
+            Assert.Contains("WPF", denial.Message);
+            Assert.DoesNotContain("MakeAppx", denial.Message);
+            Assert.Equal(before, File.ReadAllBytes(config));
+            Assert.Equal("previous build", await File.ReadAllTextAsync(exe));
+            Assert.Single(output.GetFileSystemInfos());
+        }
+        finally { output.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RejectedFirstReleaseDoesNotPersistAutomaticDefaults()
+    {
+        using var copy = new CompatibilityProject("C");
+        var output = Directory.CreateTempSubdirectory("kne-export-defaults-");
+        try
+        {
+            var config = Path.Combine(copy.Root, "engine/build.json");
+            var metadata = Path.Combine(copy.Root, "project.json");
+            await File.WriteAllTextAsync(config, """{"build_shell":"lidara"}""");
+            await File.WriteAllTextAsync(Path.Combine(copy.Root, "game/scenes/main.krl"),
+                "function main()\n    local value = 42\nend");
+            var before = File.ReadAllBytes(config);
+            var projectBefore = File.ReadAllBytes(metadata);
+            var project = await copy.LoadAsync();
+            var options = ProjectBuildSettingsStore.Load(copy.Root);
+            var denial = await Assert.ThrowsAsync<IOException>(() => new GameBuildExporter().BuildReleaseAsync(
+                project, options, Path.Combine(output.FullName, "projects"), null, CancellationToken.None));
+            Assert.Contains("Оболочка сборки", denial.Message);
+            Assert.Equal(before, File.ReadAllBytes(config));
+            Assert.Equal(projectBefore, File.ReadAllBytes(metadata));
+            Assert.Empty(options.GameId);
+            Assert.Empty(options.ReleasePath);
         }
         finally { output.Delete(true); }
     }
@@ -81,7 +124,16 @@ public sealed class NativeExportTests
             var exporter = new GameBuildExporter();
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(6));
             var project = await copy.LoadAsync();
-            var build = await exporter.BuildAsync(project, profile, output.FullName, token: timeout.Token);
+            GameBuildResult build;
+            if (mode == "framework_dependent")
+            {
+                await ProjectBuildSettingsStore.SaveAsync(copy.Root, profile);
+                build = await exporter.BuildReleaseAsync(project, ProjectBuildSettingsStore.Load(copy.Root),
+                    Path.Combine(output.FullName, "projects"), null, timeout.Token);
+                Assert.Equal(ProjectBuildSettings.DefaultOutput(copy.Root, Path.Combine(output.FullName, "projects")),
+                    ProjectBuildSettingsStore.Load(copy.Root).ReleasePath);
+            }
+            else build = await exporter.BuildAsync(project, profile, output.FullName, token: timeout.Token);
             Assert.True(File.Exists(build.Executable));
             var folder = Path.GetDirectoryName(build.Executable)!;
             foreach (var license in new[] { "LICENSE", "LICENSE-EXCEPTION", "LICENSE-Lidara.UI", "KNE-Runtime-Source.zip" })

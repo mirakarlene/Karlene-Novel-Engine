@@ -40,7 +40,7 @@ internal sealed partial class GameProject
 
     internal string MediaPath(string name)
     {
-        if (!Media.Contains(name)) throw Unsupported();
+        if (!Media.Contains(name)) throw new InvalidDataException($"Файл мультимедиа «{name}» не найден.");
         string file = PathSafety.ResolveRelative(Root, name);
         PathSafety.RejectLinks(file);
         return file;
@@ -53,12 +53,13 @@ internal sealed partial class GameProject
         {
             if (name.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase) ||
                 Path.GetExtension(name).ToLowerInvariant() is ".cs" or ".vlua" or ".dll" ||
-                name.StartsWith("plugins/", StringComparison.OrdinalIgnoreCase)) throw Unsupported();
+                name.StartsWith("plugins/", StringComparison.OrdinalIgnoreCase))
+                throw Unsupported($"«{name}» — расширения, сторонние сборки и Visual Lua пока не поддерживаются.");
             if (Path.GetExtension(name).ToLowerInvariant() is ".ttf" or ".otf") FontFiles.Add(name);
             if (Path.GetExtension(name).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp")
                 Images.Add(name, data);
             if (name.StartsWith("translations/") && name.EndsWith(".json"))
-                translations.Add(Path.GetFileNameWithoutExtension(name), JsonSerializer.Deserialize<Dictionary<string,string>>(data) ?? throw Unsupported());
+                translations.Add(Path.GetFileNameWithoutExtension(name), JsonSerializer.Deserialize<Dictionary<string,string>>(data) ?? throw new InvalidDataException($"Пустой перевод «{name}»."));
         }
         Shaders = files.Where(p => p.Key.EndsWith(".kneshader", StringComparison.Ordinal))
             .ToImmutableDictionary(p => p.Key, p => Encoding.UTF8.GetString(p.Value));
@@ -85,14 +86,14 @@ internal sealed partial class GameProject
             if (options.TryGetProperty("console_mode", out var mode)) ConsoleMode = mode.GetString() ?? "";
             if (options.TryGetProperty("console_hotkey", out var key)) ConsoleHotkey = key.GetString() ?? "";
             if (ConsoleMode is not ("window" or "embedded" or "terminal") || ConsoleHotkey.Length is 0 or > 60 ||
-                ConsoleHotkey.Any(char.IsControl)) throw Unsupported();
+                ConsoleHotkey.Any(char.IsControl)) throw Unsupported("engine/performance.json — проверьте режим консоли и сочетание клавиш.");
             if (options.TryGetProperty("saves_path", out var path) && path.GetString() != "saves" ||
                 options.TryGetProperty("persistent_location", out var location) && location.GetString() != "local")
-                throw Unsupported();
+                throw Unsupported("engine/performance.json — требуются папка saves и локальные persistent-данные.");
         }
         if (files.TryGetValue("engine/screens.json", out var screens))
         {
-            var template = JsonSerializer.Deserialize<ScreenLayouts>(screens, json) ?? throw Unsupported();
+            var template = JsonSerializer.Deserialize<ScreenLayouts>(screens, json) ?? throw new InvalidDataException("Пустой файл engine/screens.json.");
             template.Validate();
             foreach (var layout in template.Screens)
             {
@@ -104,7 +105,7 @@ internal sealed partial class GameProject
         if (files.TryGetValue("engine/state.json", out var state))
         {
             InitialState = JsonSerializer.Deserialize<JsonElement>(state);
-            if (InitialState.ValueKind != JsonValueKind.Object) throw Unsupported();
+            if (InitialState.ValueKind != JsonValueKind.Object) throw new InvalidDataException("В engine/state.json ожидается объект.");
             SessionStateRules.ValidateValue(InitialState);
         }
         if (files.TryGetValue("engine/scene-performance.json", out var rules))
@@ -119,13 +120,14 @@ internal sealed partial class GameProject
 
         void Add(string path, string name, JsonElement value)
         {
-            var settings = value.Deserialize<SceneSettingsSnapshot>(json) ?? throw Unsupported();
+            var settings = value.Deserialize<SceneSettingsSnapshot>(json) ?? throw new InvalidDataException($"Пустые настройки сцены «{path}».");
             if (settings.InitialState.EnumerateObject().Any() || settings.MaxCallDepth != null ||
-                !settings.AllowTriggers || !settings.AllowSaves || !settings.AllowAutosave) throw Unsupported();
+                !settings.AllowTriggers || !settings.AllowSaves || !settings.AllowAutosave)
+                throw Unsupported($"engine/scene-performance.json — у сцены «{path}» заданы особые ограничения или начальное состояние.");
             foreach (var t in new[] { settings.EntryTransition, settings.ExitTransition })
             {
-                if (t == null || t.Duration is < 0 or > 3600) throw Unsupported();
-                if (t.Kind == "custom") { if (t.Shader == null || !Shaders.ContainsKey(t.Shader)) throw Unsupported(); }
+                if (t == null || t.Duration is < 0 or > 3600) throw new InvalidDataException($"Некорректный переход сцены «{path}».");
+                if (t.Kind == "custom") { if (t.Shader == null || !Shaders.ContainsKey(t.Shader)) throw new InvalidDataException($"У сцены «{path}» не найден шейдер перехода."); }
                 else if (t.Kind != "none") SceneTransitions.Resolve(t.Kind);
             }
             scenes.Add((path, name), settings);
@@ -164,11 +166,13 @@ internal sealed partial class GameProject
             if (name == "game/scripts/gamelogic.lua" && source.Trim() is "init(0) -- A" or "init(0) -- C" or "init(0)" or "" ||
                 name == "game/scripts/a.lua" && source.Trim() == "init(10) state.order = state.order .. '|second'" ||
                 name == "game/scripts/z.lua" && source.Trim() == "init(-10) state.order = 'first'") return;
-            throw Unsupported();
+            throw Unsupported($"«{name}» — произвольный Lua пока не поддерживается.");
         }
+        int number = 0;
         bool inside = false;
         foreach (var raw in source.ReplaceLineEndings("\n").Split('\n'))
         {
+            number++;
             string line = raw.Trim();
             if (line.Length == 0) continue;
             if (!inside && line.StartsWith("function ", StringComparison.Ordinal) &&
@@ -178,7 +182,7 @@ internal sealed partial class GameProject
                 inside = true;
                 continue;
             }
-            if (!inside) throw Unsupported();
+            if (!inside) throw Unsupported($"{name}:{number} — ожидается объявление функции без параметров.");
             if (line == "end") { inside = false; continue; }
             var match = Statement.Match(line);
             ScriptConsole |= match.Groups["call"].Value == "enable_console";
@@ -187,14 +191,17 @@ internal sealed partial class GameProject
                 "show_character" or "hide_character" or "play_music" or "play_sound" or "stop_music" or
                 "play_audio" or "stop_audio" or "show_video" or "show_title" or "move_visual" or "camera" or
                 "apply_shader" or "clear_shaders" or "goto_scene" or "call_scene"))
-                throw Unsupported();
+                throw Unsupported(match.Success
+                    ? $"{name}:{number} — команда «{match.Groups["call"].Value}» пока не поддерживается."
+                    : $"{name}:{number} — поддерживаются только отдельные вызовы команд KRL с постоянными аргументами.");
         }
-        if (inside) throw Unsupported();
+        if (inside) throw new InvalidDataException($"«{name}» — функция не закрыта словом end.");
     }
 
-    private void CheckGraph(GraphDocument graph)
+    private void CheckGraph(string file, GraphDocument graph)
     {
-        if (graph.IsShader || graph.IsVisualLua || graph.LuaTrailingSource != null) throw Unsupported();
+        if (graph.IsShader || graph.IsVisualLua || graph.LuaTrailingSource != null)
+            throw Unsupported($"«{file}» — ожидается граф сцены без дополнительного Lua-кода.");
         graph.ValidateStructure();
         foreach (var node in graph.Nodes)
         {
@@ -210,7 +217,13 @@ internal sealed partial class GameProject
                 ScriptNodeKind.StopSound or ScriptNodeKind.Voice or ScriptNodeKind.ShowVideo or ScriptNodeKind.RestartGame or
                 ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene) ||
                 node.Kind == ScriptNodeKind.End && node.EndAction is not (ScriptEndAction.Menu or ScriptEndAction.Return) ||
-                node.Input?.StateArray != null || node.Options.Any(o => o.Lock != null)) throw Unsupported();
+                node.Input?.StateArray != null || node.Options.Any(o => o.Lock != null))
+            {
+                string reason = node.Input?.StateArray != null ? "запись в массив" :
+                    node.Options.Any(o => o.Lock != null) ? "блокировка вариантов ответа" :
+                    node.Kind == ScriptNodeKind.End ? $"действие {node.EndAction}" : $"тип {node.Kind}";
+                throw Unsupported($"«{file}», блок «{node.Id}» — не поддерживается {reason}.");
+            }
         }
     }
 }

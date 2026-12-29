@@ -58,6 +58,12 @@ internal static class Program
             Console.WriteLine(CheckHost("player"));
             return 0;
         }
+        catch (UnsupportedProjectException ex)
+        {
+            // Keep the rejection on a single line even for project-provided names.
+            Console.Error.WriteLine(ex.Message.ReplaceLineEndings(" "));
+            return UnsupportedProjectException.ExitCode;
+        }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
