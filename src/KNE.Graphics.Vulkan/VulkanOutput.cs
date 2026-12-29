@@ -86,6 +86,9 @@ internal unsafe sealed partial class VulkanOutput : IOutput
     private void Check(Result result, string operation)
     {
         if (result == Result.ErrorDeviceLost) deviceLost = true;
+        // The size can change after SDL dispatch but before acquire/present.
+        // Never reuse a rejected swapchain, even if its old capacity still fits.
+        if (result == Result.ErrorOutOfDateKhr) RefreshPending = true;
         CheckResult(result, operation);
     }
 
