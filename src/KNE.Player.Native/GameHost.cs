@@ -77,11 +77,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             if (verification == "--verify-scene") preferences.Language = "en";
             area = new PresentationArea(preferences.Language ?? project.Language, size.Width, size.Height);
             worker.PlayerSpeed = preferences.TextSpeed;
+            worker.Language = preferences.Language;
             var preparing = worker.PrepareAsync(token);
             if (verification == "--verify-close") ControlRoute.Close();
             await preparing;
             token.ThrowIfCancellationRequested();
-            await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+            await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Display), token);
             bool newTurn = true;
             while (!token.IsCancellationRequested)
             {
@@ -148,7 +149,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     if (newTurn)
                     {
                         generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
-                        await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+                        await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Display), token);
                     }
                     continue;
                 }
@@ -172,7 +173,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     await stream.ConfirmAsync(generation, ++version, area, async ct =>
                     {
                         await worker.ExecuteAsync(command, ct);
-                        return Localize(worker.Snapshot);
+                        return worker.Display;
                     }, token);
                 }
                 catch (ScenarioFailure ex)
@@ -192,7 +193,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 if (worker.Snapshot.Story.EndAction is "restart" or "menu_reset")
                 {
                     await RestartAsync();
-                    await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(Localize(worker.Snapshot)), token);
+                    await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Display), token);
                 }
                 else if (project.Full && !InMenu && command is not SessionCommand.Start &&
                     autosave.Completed(!project.Game.TryGetProperty("auto_save", out var enabled) || enabled.GetBoolean(),
@@ -213,6 +214,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     rollback.Clear();
                     autosave.Reset();
                     worker = StartWorker();
+                    worker.Language = preferences.Language;
                     worker.PlayerSpeed = preferences.TextSpeed;
                     await worker.PrepareAsync(token);
                     generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);

@@ -43,38 +43,6 @@ internal sealed partial class GameHost
         if (preferences.Fullscreen == true) ToggleScreen();
     }
 
-    // Translation is a display transform. The history, checkpoint signature
-    // and Lua branching must always use the author's original values.
-    private RuntimeSnapshot Localize(RuntimeSnapshot source)
-    {
-        if (preferences.Language is not { } language || language == project.Language) return source;
-        string T(string value, string category = "Interface") => project.Translate(language, category, value);
-        var story = source.Story;
-        return source with
-        {
-            Story = story with
-            {
-                Speaker = T(story.Speaker, "Other"),
-                Text = T(story.Text, story.Kind == "dialogue" ? "Dialogue" : "Interface"),
-                Options = [.. story.Options.Select(value => T(value))],
-                ChoiceOptions = story.ChoiceOptions is { } choices
-                    ? [.. choices.Select(c => c with { Text = T(c.Text), Hint = T(c.Hint) })] : null,
-                Input = story.Input is { } input ? input with
-                {
-                    Prompt = T(input.Prompt), Placeholder = T(input.Placeholder), FailureMessage = T(input.FailureMessage)
-                } : null,
-                InputFeedback = T(story.InputFeedback)
-            },
-            DialogueJournal = source.DialogueJournal is { } journal ? journal with
-            {
-                Entries = journal.Entries.Select(line => line with
-                {
-                    Speaker = T(line.Speaker, "Other"), Text = T(line.Text, line.Choice ? "Interface" : "Dialogue")
-                }).ToArray()
-            } : null
-        };
-    }
-
     private void ChangeSetting(string action)
     {
         switch (action)

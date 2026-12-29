@@ -15,6 +15,40 @@ namespace KNE;
 // substitutions. Replay checks the resulting frame across process boundaries.
 internal static class LuaInlineText
 {
+    // Translate before discarding the Lua event. Both players must use the
+    // authored page boundaries and count graphemes rather than UTF-16 units.
+    internal static (string Text, int? Prefix, int? Suffix, DialogueReveal? Reveal)? TranslatePage(
+        LuaTable value, string source, string text, Func<string, InlineTextDocument> resolve,
+        string frameText, int? prefix, int? suffix, DialogueReveal? reveal)
+    {
+        int flags = Convert.ToInt32(value["source_flags"]);
+        int page = Convert.ToInt32(value["source_page"] ?? 1);
+        var authored = InlineText.Reverse(resolve(source), (flags & 2) != 0, (flags & 4) != 0);
+        var translation = InlineText.Reverse(resolve(text), (flags & 2) != 0, (flags & 4) != 0);
+        // Clearing is part of the authored flow. A translation with missing
+        // page separators cannot safely substitute text into the current page.
+        if (authored.Pauses.Count(pause => pause.GetMarker() == "clear") != translation.Pauses.Count(pause => pause.GetMarker() == "clear"))
+            return null;
+        var localized = InlineText.Page(translation, page);
+        if (localized == null) return null;
+        string markup = InlineText.ToMarkup(localized);
+        int length = StringInfo.ParseCombiningCharacters(localized.Text).Length;
+        int originalLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Parse(frameText).Text).Length);
+        if (reveal == null && prefix == null && suffix == null)
+        {
+            int fullLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Page(authored, page)?.Text ?? "").Length);
+            if (originalLength < fullLength)
+            {
+                int[] elements = [.. StringInfo.ParseCombiningCharacters(localized.Text), localized.Text.Length];
+                markup = InlineText.ToMarkup(localized, elements[Scale(originalLength, length, fullLength)]);
+            }
+        }
+        static int Scale(int count, int size, int original) => (int)Math.Round(Math.Clamp((double)count / original, 0, 1) * size);
+        int Map(int count) => Scale(count, length, originalLength);
+        return (markup, prefix is int p ? Map(p) : null, suffix is int s ? Map(s) : null,
+            reveal == null ? null : reveal with { First = Map(reveal.First), Last = Map(reveal.Last) });
+    }
+
     internal static string[] Fragments(InlineTextDocument source, int flags)
     {
         var document = InlineText.Reverse(source, (flags & 2) != 0, (flags & 4) != 0);

@@ -4,7 +4,7 @@
 
 using System.Diagnostics;
 using System.Text;
-using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, object, KNE.RuntimeSnapshot, object, object>;
+using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, object, KNE.RuntimeSnapshot, KNE.StorySnapshot, object>;
 
 namespace KNE.Player.Native;
 
@@ -49,6 +49,8 @@ internal sealed class WorkerSession : IRuntimeSession
     public RuntimeSnapshot Snapshot { get; private set; } = null!;
     internal SessionCheckpoint? Previous { get; private set; }
     internal Task Exit { get; }
+    internal string? Language { get; set; }
+    internal RuntimeSnapshot Display { get; private set; } = null!;
     internal int? PlayerSpeed { get; set; }
     internal Task ChangeSpeedAsync(int speed, CancellationToken token) => Exchange("text_speed", speed, token);
 
@@ -69,7 +71,7 @@ internal sealed class WorkerSession : IRuntimeSession
         ObjectDisposedException.ThrowIf(disposed, this);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
-        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed),
+        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed, Language: command == "prepare_opening" ? Language : null),
             message =>
             {
                 // A breakpoint can outlast the watchdog. User cancellation
@@ -99,6 +101,9 @@ internal sealed class WorkerSession : IRuntimeSession
             throw new ScenarioFailure(reply.Error ?? "Ошибка сценария");
         }
         Snapshot = reply.Snapshot ?? throw new InvalidDataException(reply.Error ?? "Missing Lua snapshot");
+        Display = reply.Report is { } localized
+            ? Snapshot with { Story = localized, DialogueJournal = reply.DialogueJournal ?? Snapshot.DialogueJournal }
+            : Snapshot;
         Previous = reply.Checkpoint;
         return reply;
     }
@@ -157,7 +162,7 @@ internal sealed class WorkerSession : IRuntimeSession
                 abandoned = true;
                 throw;
             }
-        }, debug?.Debugger);
+        }, debug?.Debugger, first.Language);
         var story = Create();
         RuntimeSnapshot? current = null;
         long expected = 0;
@@ -192,7 +197,8 @@ internal sealed class WorkerSession : IRuntimeSession
                     current = story.Execute(request.Command, request.Option, request.Text, request.Seconds, request.Cancel, request.DialogueSpeed);
                 }
                 server.Send(new("log", Text: Program.CheckHost("worker")));
-                return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: current, Checkpoint: point));
+                return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: current, Checkpoint: point,
+                    Report: story.Display, DialogueJournal: story.DisplayJournal()));
             }, (request, ex) =>
             {
                 if (!abandoned) failure ??= ex;

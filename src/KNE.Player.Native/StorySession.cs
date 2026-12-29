@@ -11,7 +11,7 @@ namespace KNE.Player.Native;
 
 // Only the worker creates Lua objects. System requests go back to the
 // player, which owns consent, storage and the native window.
-internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system, RuntimeDebugger? debugger) : IDisposable, IStoryExecutor
+internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system, RuntimeDebugger? debugger, string? language) : IDisposable, IStoryExecutor
 {
     private readonly LuaExecutionBudget budget = new();
     private LuaMachine? machine;
@@ -155,7 +155,11 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                     Resume("success");
                 }
                 else if (input.BranchOnResult && input.HasErrorOutput) Resume("error");
-                else story = story with { InputFeedback = input.FailureMessage };
+                else
+                {
+                    story = story with { InputFeedback = input.FailureMessage };
+                    if (Display?.Input is { } visible) Display = Display with { InputFeedback = visible.FailureMessage };
+                }
                 break;
             case "text_speed" when action.Option is >= 0 and <= CommandDefaults.MaximumDialogueSpeed:
                 speed = action.Option;
@@ -171,6 +175,8 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         machine?.Dispose();
         speed = initialSpeed ?? -1;
         journalFrame = 0;
+        translated.Clear();
+        Display = null;
         visuals = SceneSnapshot.Empty;
         machine = LuaMachine.Create();
         var lua = machine;
@@ -256,7 +262,10 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     public void RecordChoice(int option)
     {
         if (option > 0 && option <= story.Options.Length)
+        {
             journal.Record("", InlineText.Parse(story.Options[option - 1]).Text, true);
+            if (Display != null) Remember("", Display.Options[option - 1]);
+        }
     }
 
     SystemReplayEntry IStoryExecutor.CallSystem(string operation, JsonElement arguments)
@@ -287,10 +296,13 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
 
     private void Resume(object? answer, double seconds = 0)
     {
+        // Lua records the chosen option during resume. Retain the previous
+        // display until that callback has read the localized option label.
         story = machine!.Resume((e, table) =>
         {
+            Display = null;
             var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options]) { PresentationId = Convert.ToInt64(table?["presentation_id"] ?? 0) };
-            return e.Kind switch
+            var frame = e.Kind switch
             {
                 "dialogue" => Dialogue(next, table!),
                 "choice" => next with
@@ -308,12 +320,16 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 "completed" when e.EndAction is null or "menu" or "restart" or "menu_reset" or "exit" => next with { EndAction = e.EndAction ?? "menu" },
                 _ => throw new InvalidDataException($"Unsupported Lua event {e.Kind}")
             };
+            if (language != null && language != project.Language && table != null)
+                Display = Translate(frame, table);
+            return frame;
         }, answer, seconds, tick: seconds > 0);
         // Reveal and final display are two events for the same authored line.
         if (story.Kind == "dialogue" && (story.PresentationId == 0 || story.PresentationId != journalFrame))
         {
             journalFrame = story.PresentationId;
             journal.Record(InlineText.Parse(story.Speaker).Text, InlineText.Parse(story.Text).Text, false);
+            if (Display != null) Remember(Display.Speaker, Display.Text);
         }
     }
 

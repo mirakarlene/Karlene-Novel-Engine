@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using NLua;
@@ -77,37 +76,9 @@ public sealed partial class LuaRuntime
                 string text = translations.Translate(GameTextCategory.Dialogue, source);
                 if (text != source)
                 {
-                    int flags = Convert.ToInt32(value["source_flags"]);
-                    int page = Convert.ToInt32(value["source_page"] ?? 1);
-                    var authored = InlineText.Reverse(ResolveInline(source), (flags & 2) != 0, (flags & 4) != 0);
-                    var translation = InlineText.Reverse(ResolveInline(text), (flags & 2) != 0, (flags & 4) != 0);
-                    // Clearing is part of the authored flow. A translation with missing
-                    // page separators cannot safely substitute text into the current page.
-                    if (authored.Pauses.Count(pause => pause.GetMarker() == "clear") != translation.Pauses.Count(pause => pause.GetMarker() == "clear"))
-                        return frame;
-                    var localized = InlineText.Page(translation, page);
-                    if (localized == null) return frame;
-                    string markup = InlineText.ToMarkup(localized);
-                    int length = StringInfo.ParseCombiningCharacters(localized.Text).Length;
-                    int originalLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Parse(frame.Text).Text).Length);
-                    if (frame.Reveal == null && frame.VisiblePrefix == null && frame.VisibleSuffix == null)
-                    {
-                        int fullLength = Math.Max(1, StringInfo.ParseCombiningCharacters(InlineText.Page(authored, page)?.Text ?? "").Length);
-                        if (originalLength < fullLength)
-                        {
-                            int[] elements = [.. StringInfo.ParseCombiningCharacters(localized.Text), localized.Text.Length];
-                            markup = InlineText.ToMarkup(localized, elements[Scale(originalLength, length, fullLength)]);
-                        }
-                    }
-                    display = display with
-                    {
-                        Text = markup,
-                        VisiblePrefix = frame.VisiblePrefix is int prefix ? Scale(prefix, length, originalLength) : null,
-                        VisibleSuffix = frame.VisibleSuffix is int suffix ? Scale(suffix, length, originalLength) : null,
-                        Reveal = frame.Reveal is { } reveal
-                            ? reveal with { First = Scale(reveal.First, length, originalLength), Last = Scale(reveal.Last, length, originalLength) }
-                            : null
-                    };
+                    if (LuaInlineText.TranslatePage(value, source, text, ResolveInline, frame.Text,
+                        frame.VisiblePrefix, frame.VisibleSuffix, frame.Reveal) is not { } page) return frame;
+                    display = display with { Text = page.Text, VisiblePrefix = page.Prefix, VisibleSuffix = page.Suffix, Reveal = page.Reveal };
                 }
             }
             else if (frame.Kind == "choice")
@@ -153,7 +124,4 @@ public sealed partial class LuaRuntime
         }
         return ReferenceEquals(frame, display) ? frame : frame with { Localized = display };
     }
-
-    private static int Scale(int count, int length, int original) =>
-        (int)Math.Round(Math.Clamp((double)count / original, 0, 1) * length);
 }
