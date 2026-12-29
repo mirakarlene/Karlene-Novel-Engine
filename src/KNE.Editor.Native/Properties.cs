@@ -44,6 +44,8 @@ internal sealed partial class GraphSession
         EventFields(n,properties);
         if (Recipe(n)) RecipeFields(recipeDraft??n,properties);
         else if (n.Kind==ScriptNodeKind.Random) LogicFields(n,properties);
+        if (n.Kind is ScriptNodeKind.RemoveLayerShaders or ScriptNodeKind.RemoveAllShaders) ShaderRemoval(n,properties);
+        if (n.Kind==ScriptNodeKind.LuaBlock) LuaFields(n,properties);
         MediaFields(n,properties);
         if (n.Kind==ScriptNodeKind.TextInput) InputFields(n,properties);
         if (n.Kind==ScriptNodeKind.TimedChoice) TimerFields(n,properties);
@@ -145,7 +147,10 @@ internal sealed partial class GraphSession
         if (key is "undo" or "redo") { History(key=="redo"); return; }
         if (properties.Commands.TryGetValue(key,out var run))
         {
-            if (Selected is {} node && Recipe(node)) EditRecipe(run,key);
+            // Modal commands commit through their own bindings after acceptance.
+            // Wrapping them in Change would record a second undo entry.
+            if (key is "browseResource" or "browseTexture" or "script" or "externalLua") run();
+            else if (Selected is {} node && Recipe(node)) EditRecipe(run,key);
             else Change(run);
             return;
         }

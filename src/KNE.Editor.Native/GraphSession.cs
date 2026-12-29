@@ -59,7 +59,7 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
         string[] inputs=data ? ShaderCommands.Inputs(n.Kind) : n.Plugin?.Inputs ??
             (n.Kind is ScriptNodeKind.Start or ScriptNodeKind.Initialization or ScriptNodeKind.Comment ? [] : ["Вход"]);
         var box=new UiRect(n.X,n.Y,n.Width,n.Height??Math.Max(136,88+Math.Max(inputs.Length,outputs.Length)*28));
-        return new CanvasBlock(n.Id,box,Title(n),n.Text.Length>0?n.Text:n.Path,Color(n),
+        return new CanvasBlock(n.Id,box,Title(n),n.Lua?.Code.Trim()??(n.Text.Length>0?n.Text:n.Path),Color(n),
             panel.Style.Vision!="normal" ? Presentation(n).Foreground.R==0 :
                 n.Kind==ScriptNodeKind.Start || data || CommandCatalog.IsCalculation(n.Kind),inputs,outputs)
         {

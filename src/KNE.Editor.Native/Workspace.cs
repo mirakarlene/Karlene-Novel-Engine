@@ -200,7 +200,8 @@ internal sealed partial class Workspace : IEditorBinding
         if (verb.StartsWith("formula.") && id!=null) { FormulaCommand(verb,id); return; }
         if (verb=="graph.capture" && id!=null) { StartCapture(id); return; }
         if (verb=="graph.cancelCapture") { StopCapture(); return; }
-        if (verb=="graph.resource" && id!=null) { BrowseResource(id); return; }
+        if (verb is "graph.resource" or "graph.nested" or "graph.script" && id!=null) { BrowseResource(id,verb); return; }
+        if (verb=="graph.raw" && id!=null) { ExternalLua(id); return; }
         if (verb=="graph.characters" && id!=null) { Characters(id); return; }
         if (HandleTool(verb,id)) return;
         var tab=id==null ? null : session.FindDocument(id);
@@ -272,6 +273,7 @@ internal sealed partial class Workspace : IEditorBinding
                 Mount();
                 break;
             case "code.shader" when tab?.Document?.Graph!=null && ScriptPaths.IsShaderPath(tab.Document.Path): PreviewShader(tab.Document); break;
+            case "code.check" when tab?.Document?.Graph!=null && ScriptPaths.IsVisualLuaPath(tab.Document.Path): CheckLua(tab.Document); break;
             case "debug.build": Export(); break;
             case "debug.run": RunProject(); break;
             case "code.preview" or "code.test" when tab!=null: Launch(tab.Document,verb=="code.test"); break;

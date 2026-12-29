@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
+using System.Diagnostics;
 using KNE.Editor.UI;
 using SkiaSharp;
 
@@ -11,8 +12,9 @@ internal sealed partial class GraphSession
 {
     public bool OpenNested(string id)
     {
-        if (Selected is not {Kind:ScriptNodeKind.Subsystem} node || node.Id!=id) return false;
-        panel.Command?.Invoke("graph.resource",id);
+        if (Selected is not {} node || node.Id!=id ||
+            node.Kind is not (ScriptNodeKind.Subsystem or ScriptNodeKind.ShaderContainer or ScriptNodeKind.CallVisualLua)) return false;
+        panel.Command?.Invoke("graph.nested",id);
         return true;
     }
 
@@ -30,24 +32,40 @@ internal sealed partial class GraphSession
 
 internal sealed partial class Workspace
 {
-    private void BrowseResource(string id)
+    private void BrowseResource(string id,string command)
     {
         if (session.ActiveDocument is not {Graph:{} graph} document || graph.ResourceTarget(id) is not {} node) return;
         bool texture=node.Kind is ScriptNodeKind.ConfigureButton or ScriptNodeKind.ConfigureDialogue;
         string root=Root;
-        bool nested=node.Kind==ScriptNodeKind.Subsystem;
-        if (nested && !string.IsNullOrWhiteSpace(node.Path))
+        bool script=command=="graph.script" && node.Kind==ScriptNodeKind.Script;
+        bool shader=node.Kind==ScriptNodeKind.ShaderContainer;
+        bool nested=node.Kind==ScriptNodeKind.Subsystem || shader;
+        bool module=node.Kind==ScriptNodeKind.CallVisualLua;
+        if ((command=="graph.nested" || script) && !string.IsNullOrWhiteSpace(node.Path))
         {
-            OpenSubsystem(document,graph,node,PathSafety.ResolveRelative(root,node.Path));
+            string path=PathSafety.ResolveRelative(root,node.Path);
+            if (module) Open(ResourceSelection.ModulePath(node.Path));
+            else if (script) OpenScript(document,graph,node,path);
+            else if (nested) OpenContainer(document,graph,node,path);
             return;
         }
-        var title=nested?"Создать или открыть подсистему":texture?"Загрузить текстуру":node.Kind==ScriptNodeKind.CallVisualLua?
+        var title=script?"Создать или открыть скрипт проекта":shader?"Создать или открыть контейнер шейдера":
+            nested?"Создать или открыть подсистему":texture?"Загрузить текстуру":module?
             "Выберите модуль Visual Lua":"Выберите ресурс внутри проекта";
+        string initial=shader?ProjectShaderPaths.Directory(root):root;
+        if (script)
+        {
+            initial=PathSafety.ResolveRelative(root,"game/scripts");
+            Directory.CreateDirectory(initial);
+        }
         var sheet=new ResourceSheet(title,root,texture?Directory.GetLogicalDrives():[],Colors)
-            {Loading=true,SuggestedName=nested?"subsystem.knegraph":""};
+        {
+            Loading=true,SuggestedName=script?"script-"+node.Id[..Math.Min(8,node.Id.Length)]+".lua":
+                shader?"subsystem.kneshader":nested?"subsystem.knegraph":""
+        };
         using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(session.ProjectCancellation);
         var token=lifetime.Token;
-        Task<ResourceSelection>? reading=Read(root,root,false);
+        Task<ResourceSelection>? reading=Read(root,initial,false);
         string retryFocus="location";
         string? selected=null;
 
@@ -81,7 +99,8 @@ internal sealed partial class Workspace
         finally { lifetime.Cancel(); }
 
         if (selected==null || session.ActiveDocument!=document || graph.ResourceTarget(id)!=node) return;
-        if (nested) { OpenSubsystem(document,graph,node,selected); return; }
+        if (script) { OpenScript(document,graph,node,selected); return; }
+        if (nested) { OpenContainer(document,graph,node,selected); return; }
         string relative;
         if (texture)
         {
@@ -89,25 +108,42 @@ internal sealed partial class Workspace
             if (session.ActiveDocument!=document || graph.ResourceTarget(id)!=node) return;
         }
         else relative=Path.GetRelativePath(root,PathSafety.EnsureInside(root,selected)).Replace('\\','/');
+        if (module && command=="graph.nested") Open(relative);
         graph.ApplyResource(node,relative);
         if (texture && !string.Equals(selected,Path.GetFullPath(relative,root),StringComparison.OrdinalIgnoreCase))
             RefreshFiles();
 
         Task<ResourceSelection> Read(string current,string request,bool allowFile)=>
-            Task.Run(()=>ResourceSelection.Read(root,current,request,texture,allowFile,token,nested),token);
+            Task.Run(()=>ResourceSelection.Read(root,current,request,texture,allowFile,token,script||nested||module?node.Kind:null),token);
     }
 
-    private void OpenSubsystem(Document document,GraphSession graph,GraphNode node,string path)
+    private void OpenScript(Document document,GraphSession graph,GraphNode node,string path)
+    {
+        string root=Root;
+        var relative=Run("Открытие скрипта…",token=>ProjectScriptFiles.EnsureAsync(root,path,token));
+        if (session.ActiveDocument!=document || graph.ResourceTarget(node.Id)!=node) return;
+        graph.ApplyResource(node,relative);
+        if (graph.PropertyError is {} error) throw new InvalidDataException(error);
+        SaveDocuments([document]);
+        RefreshFiles();
+        Process.Start(EditorLauncher.CreateStartInfo(preferences.EditorPath,PathSafety.ResolveRelative(root,relative)))?.Dispose();
+        Panel.Status="Скрипт открыт во внешнем редакторе: "+relative;
+    }
+
+    private void OpenContainer(Document document,GraphSession graph,GraphNode node,string path)
     {
         var root=Root;
-        path=ResourceSelection.SubsystemPath(root,path);
+        bool shader=node.Kind==ScriptNodeKind.ShaderContainer;
+        path=ResourceSelection.ContainerPath(root,path,shader);
         var relative=Path.GetRelativePath(root,path).Replace('\\','/');
         if (!File.Exists(path))
         {
             var project=Current();
-            var content=Run("Создание подсистемы…",async token=>
+            var content=Run(shader?"Создание шейдера…":"Создание подсистемы…",async token=>
             {
-                var scene=GraphDocument.Parse(await ProjectCreator.NewGraphAsync(root,path,token));
+                var source=await ProjectCreator.NewGraphAsync(root,path,token);
+                if (shader) return source;
+                var scene=GraphDocument.Parse(source);
                 foreach (var end in scene.Nodes.Where(n=>n.Kind==ScriptNodeKind.End))
                     end.EndAction=ScriptEndAction.Return;
                 return scene.Serialize();
@@ -128,15 +164,26 @@ internal sealed partial class Workspace
 
 internal sealed record ResourceSelection(string FullPath,ResourceListing? Listing)
 {
-    internal static string SubsystemPath(string root,string path)
+    internal static string ModulePath(string path)=>ScriptPaths.IsVisualLuaPath(path)?path:
+        throw new InvalidDataException("Для модуля Visual Lua нужен файл .vlua.");
+
+    internal static string ContainerPath(string root,string path,bool shader)
     {
+        if (shader)
+        {
+            if (Path.HasExtension(path) && !ScriptPaths.IsShaderPath(path))
+                throw new InvalidDataException("Для шейдера нужен файл .kneshader.");
+            PathSafety.ValidateFileName(Path.GetFileName(path));
+            return File.Exists(path) && ScriptPaths.IsShaderPath(path)?PathSafety.EnsureInside(root,path):
+                PathSafety.EnsureInside(root,ProjectShaderPaths.NewFile(root,path,true));
+        }
         if (!Path.HasExtension(path)) path+=".knegraph";
         if (!ScriptPaths.IsVisualPath(path)) throw new InvalidDataException("Для подсистемы нужен файл .knegraph.");
         PathSafety.ValidateFileName(Path.GetFileName(path));
         return PathSafety.EnsureInside(root,path);
     }
 
-    internal static ResourceSelection Read(string root,string current,string request,bool texture,bool allowFile,CancellationToken token,bool nested=false)
+    internal static ResourceSelection Read(string root,string current,string request,bool texture,bool allowFile,CancellationToken token,ScriptNodeKind? kind)
     {
         token.ThrowIfCancellationRequested();
         // Validate even manually entered paths before reading the destination.
@@ -148,7 +195,17 @@ internal sealed record ResourceSelection(string FullPath,ResourceListing? Listin
         else PathSafety.RejectLinks(path);
         if (!Directory.Exists(path))
         {
-            if (nested && allowFile) return new(SubsystemPath(root,path),null);
+            if (allowFile && kind is ScriptNodeKind.Subsystem or ScriptNodeKind.ShaderContainer)
+                return new(ContainerPath(root,path,kind==ScriptNodeKind.ShaderContainer),null);
+            if (allowFile && kind==ScriptNodeKind.Script)
+            {
+                if (!Path.HasExtension(path)) path+=".lua";
+                if (Path.GetExtension(path).ToLowerInvariant() is not (".lua" or ".krl" or ".cs"))
+                    throw new InvalidDataException("Скрипт должен иметь расширение .lua, .krl или .cs.");
+                PathSafety.ValidateFileName(Path.GetFileName(path));
+                return new(PathSafety.EnsureInside(PathSafety.ResolveRelative(root,"game"),path),null);
+            }
+            if (kind==ScriptNodeKind.CallVisualLua) ModulePath(path);
             if (!allowFile || !File.Exists(path)) throw new IOException("Файл или папка не найдены.");
             if (texture) CheckTexture(path);
             return new(path,null);

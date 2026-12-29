@@ -58,6 +58,12 @@ internal abstract class TransferForm(string title,FormColors colors) : CommandFo
         Content.Navigate(key) || base.Key(focused,key,shift);
 }
 
+internal sealed class LuaReport(string file,string message,FormColors colors) : TransferForm("Проверка Lua · "+file,colors)
+{
+    internal override void Draw(FormSurface s,double w,double h) =>
+        Content.Text(s,new(12,12,w-24,h-24),message,"Результат компиляции");
+}
+
 internal enum NoticeButtons { Ok, OkCancel, YesNo, YesNoCancel }
 internal enum NoticeIcon { None, Error, Warning, Information, Question }
 internal sealed record Notice(string Title,string Text,NoticeIcon Icon,NoticeButtons Buttons=NoticeButtons.Ok,string? Preferred=null)

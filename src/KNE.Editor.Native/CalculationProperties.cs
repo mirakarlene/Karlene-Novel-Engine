@@ -14,10 +14,12 @@ internal sealed partial class GraphSession
     private readonly List<int> groupPath=[];
     private string? nextField;
     private FormulaTemplate[] templates=[];
-    private static bool Recipe(GraphNode n)=>CommandCatalog.IsCalculation(n.Kind) || CommandCatalog.IsLogic(n.Kind);
+    private static bool Recipe(GraphNode n)=>CommandCatalog.IsCalculation(n.Kind) || CommandCatalog.IsLogic(n.Kind)
+        || SystemCommands.All.ContainsKey(n.Kind) || ShaderCommands.IsShader(n.Kind);
 
     private void ResetRecipe()
     {
+        luaSlice=null;
         recipeDraft=null;
         groupPath.Clear();
         templates=[];
@@ -38,6 +40,16 @@ internal sealed partial class GraphSession
             target.Logic=candidate.Logic;
             target.Calculation=candidate.Calculation;
             target.Variable=candidate.Variable;
+            target.SystemArguments=candidate.SystemArguments;
+            // Keep connections made while a Float range was being edited.
+            if (candidate.Shader is {} settings && target.Shader is {} live && candidate!=target)
+            {
+                settings.Inputs=live.Inputs;
+                target.Shader=settings;
+                target.Path=candidate.Path;
+            }
+            if (target.Kind==ShowVideo && SystemCommands.CanSkipVideo(target.SystemArguments))
+                _=VideoSkipShortcut.Parse(SystemCommands.VideoKey(target.SystemArguments));
             string source=graph.Serialize();
             if (source!=Source)
             {
@@ -52,9 +64,9 @@ internal sealed partial class GraphSession
             recipeDraft=candidate;
             graph=GraphDocument.Parse(Source);
             panel.Status=ex.Message;
-            // A nonnumeric weight has no representation in the typed object.
-            // Its raw text must still block saving after another field changes.
-            properties.Reject(ex is FormatWeightException?key:"recipe",ex.Message);
+            // Unparsed shader values and weights have no typed representation.
+            // Their raw text must still block saving after another field changes.
+            properties.Reject(ex is FormatWeightException or FormatShaderException?key:"recipe",ex.Message);
         }
         var focus=nextField;
         nextField=null;
@@ -65,6 +77,8 @@ internal sealed partial class GraphSession
 
     private void RecipeFields(GraphNode n,PropertyFields p)
     {
+        if (SystemCommands.All.ContainsKey(n.Kind)) { SystemFields(n,p); return; }
+        if (ShaderCommands.IsShader(n.Kind)) { ShaderFields(n,p); return; }
         if (CommandCatalog.IsLogic(n.Kind)) { LogicFields(n,p); return; }
         var s=n.Calculation??new();
         p.Text("result","Записать результат в state",n.Variable,v=>n.Variable=v.Trim());

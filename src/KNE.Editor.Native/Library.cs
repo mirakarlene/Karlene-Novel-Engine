@@ -48,8 +48,8 @@ internal sealed partial class GraphSession
     {
         bool Match(string title)=>title.Contains(query,StringComparison.OrdinalIgnoreCase);
         if (group==null)
-            return graph.Nodes.Where(n=>Match(Title(n)) || Match(n.Text)).Select(n=>
-                new CanvasEntry(n.Id,Title(n),n.Text,Color:Color(n))).ToArray();
+            return graph.Nodes.Where(n=>Match(Title(n)) || Match(n.Lua?.Code??n.Text)).Select(n=>
+                new CanvasEntry(n.Id,Title(n),n.Lua?.Code??n.Text,Color:Color(n))).ToArray();
         if (graph.IsVisualLua)
             return LuaCommands.Blocks.Values.Select(spec=>new CanvasEntry(spec.Id,
                 LuaCaptions.Titles.GetValueOrDefault(spec.Id,spec.Id),spec.Code)).Where(e=>Match(e.Title)).ToArray();
@@ -74,7 +74,9 @@ internal sealed partial class GraphSession
             var node=graph.IsVisualLua ? VisualLuaCatalog.Create(id) : Create(Enum.Parse<ScriptNodeKind>(id));
             Change(()=>GraphEdits.Portable.Insert(graph,node,new(world.X+world.Width/2,world.Y+world.Height/2),
                 Capacity,()=>{}));
-            if (graph.Nodes.Contains(node)) Select([node.Id]);
+            if (!graph.Nodes.Contains(node)) return;
+            Select([node.Id]);
+            if (node.Kind==ScriptNodeKind.Script) panel.Command?.Invoke("graph.script",node.Id);
         }
         else if (graph.Nodes.Find(n=>n.Id==id) is {} target)
         {

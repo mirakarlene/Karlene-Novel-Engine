@@ -15,6 +15,8 @@ internal sealed partial class GraphSession
             p.Text("path",n.Kind==CallVisualLua?"Путь к модулю .vlua от корня проекта":"Путь от корня проекта",
                 n.Path,v=>n.Path=v.Trim());
             p.Button("browseResource","Выбрать ресурс…",()=>panel.Command?.Invoke("graph.resource",n.Id));
+            if (n.Kind==ScriptNodeKind.Script)
+                p.Button("script","Создать / редактировать скрипт…",()=>panel.Command?.Invoke("graph.script",n.Id));
         }
         if (n.Kind==Character)
             p.Options("position","Позиция",n.Position,["left","center","right"],v=>n.Position=v);

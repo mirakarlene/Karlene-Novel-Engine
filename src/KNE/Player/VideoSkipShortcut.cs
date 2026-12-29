@@ -3,7 +3,12 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.IO;
+#if KNE_NATIVE_EDITOR
+using Key = KNE.EditorHotkeys.Key;
+using ModifierKeys = KNE.EditorHotkeys.ModifierKeys;
+#else
 using System.Windows.Input;
+#endif
 
 namespace KNE;
 

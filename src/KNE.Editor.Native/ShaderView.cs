@@ -96,7 +96,7 @@ internal sealed partial class Workspace
 
         private void Go()
         {
-            if (errorNode==null || source!=Document.Source || owner.session.ActiveDocument!=Document) return;
+            if (errorNode==null || source!=Document.Graph!.Source || owner.session.ActiveDocument!=Document) return;
             Document.Graph!.RevealNode(errorNode);
             owner.Panel.Layout();
             // The callback can be running inside a Lidara.UI input dispatch.
@@ -145,6 +145,9 @@ internal sealed partial class Workspace
         {
             Pump();
             if(disposed) return;
+            // Use each graph's last valid revision. Document.Source also
+            // validates unfinished inspector fields for saving and would
+            // close the preview while a slider range is being typed.
             // Keep at most one compilation in flight. If a gesture changed the
             // graph in the meantime, discard its result before touching the GPU.
             if (compiling is {IsCompleted:true} task)
@@ -153,11 +156,11 @@ internal sealed partial class Workspace
                 try
                 {
                     var pair=task.GetAwaiter().GetResult();
-                    if (source==Document.Source) Publish(pair.Program,pair.Description);
+                    if (source==Document.Graph!.Source) Publish(pair.Program,pair.Description);
                 }
                 catch(Exception error) when(error is not OutOfMemoryException)
                 {
-                    if (source==Document.Source)
+                    if (source==Document.Graph!.Source)
                     {
                         program=null;
                         plan=null;
@@ -166,13 +169,13 @@ internal sealed partial class Workspace
                     }
                 }
             }
-            if (compiling==null && source!=Document.Source)
+            if (compiling==null && source!=Document.Graph!.Source)
             {
-                source=Document.Source;
+                source=Document.Graph!.Source;
                 errorNode=null;
                 var root=owner.Root;
                 var drafts=owner.session.Tabs.Select(t=>t.Document!).Where(d=>ScriptPaths.IsShaderPath(d.Path))
-                    .ToDictionary(d=>d.Path,d=>d.Source,StringComparer.OrdinalIgnoreCase);
+                    .ToDictionary(d=>d.Path,d=>d.Graph!.Source,StringComparer.OrdinalIgnoreCase);
                 var token=lifetime.Token;
                 compiling=Task.Run(()=>Compile(root,Document.Path,drafts,token),token);
                 Panel.Set([],"Подготовка шейдера…",false);

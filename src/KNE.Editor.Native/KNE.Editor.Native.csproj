@@ -27,6 +27,7 @@
     <Compile Include="../KNE/Projects/ProjectDocumentFile.cs" Link="ProjectDocumentFile.cs" />
     <Using Include="KNE.GraphNode" Alias="ScriptNode" />
     <Compile Include="../KNE/Language/Visual/VisualLuaCatalog.cs" Link="VisualLuaCatalog.cs" />
+    <Compile Include="../KNE/Player/VideoSkipShortcut.cs" Link="VideoSkipShortcut.cs" />
     <Compile Include="../KNE/Language/Calculations/FormulaLibrary.cs" />
     <Using Include="KNE.ScriptPaths" Alias="ScriptDocument" />
     <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />

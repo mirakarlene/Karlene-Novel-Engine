@@ -123,6 +123,7 @@ internal sealed partial class BrowserPanel
         }
         Tool("save","Сохранить");
         if (tab.Graph!=null && tab.Id.EndsWith(".kneshader",StringComparison.OrdinalIgnoreCase)) Tool("shader","Предпросмотр шейдера");
+        if (tab.Graph!=null && tab.Id.EndsWith(".vlua",StringComparison.OrdinalIgnoreCase)) Tool("check","Проверить Lua");
         if (!tab.Lua)
         {
             Tool("preview","Предпросмотр фрейма");
