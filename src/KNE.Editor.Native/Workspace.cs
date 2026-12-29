@@ -45,12 +45,17 @@ internal sealed partial class Workspace : IEditorBinding
         {
             if (!Panel!.Model.Current(request)) return;
             if (request.Verb==BrowserVerb.Open) Open(request.Path);
+            else if (request.Verb==BrowserVerb.Refresh) Navigate();
+            else if (request.Verb==BrowserVerb.Navigate && Panel.Scenes?.Nodes.FirstOrDefault(n=>n.Id==request.Path) is {} target)
+                Jump(target.File,target.Line,null,null);
+            else FileAction(request);
         }));
-        Panel.Command=(verb,id)=>Queue(()=>Command(verb,id));
-        Panel.Available=key=>key is not ("new" or "general.settings" or "project" or "scene" or
-            "appearance" or "translations" or "file.new" or "import" or "navigator" or
-            "debug.analyze" or "debug.build" or "mode-graph" or "code-main" or
-            "menu/1" or "menu/2" or "menu/3" or "menu/4");
+        Panel.Command=(verb,id)=>
+        {
+            if (verb=="cancel") operation?.Cancel();
+            else Queue(()=>Command(verb,id));
+        };
+        Panel.Available=key=>key is not ("general.settings" or "appearance" or "file.new");
     }
 
     internal void Start(Host owner,SceneDisplay graphics,string? initial)
@@ -78,6 +83,7 @@ internal sealed partial class Workspace : IEditorBinding
         post(()=>
         {
             try { task(); }
+            catch(OperationCanceledException) { Panel.Status="Отменено"; Panel.Layout(); }
             catch(Exception ex) { Notify(ex.Message); }
             finally { pending=false; }
         });
@@ -85,6 +91,16 @@ internal sealed partial class Workspace : IEditorBinding
 
     internal bool Input(WindowInput input)
     {
+        if (operation!=null)
+        {
+            if (input.Action==WindowAction.Key && !input.Repeat)
+            {
+                if (input.Key==WindowKey.Escape) operation.Cancel();
+                if (input.Key==WindowKey.Tab) Panel.Focus("cancel");
+                if (input.Key is WindowKey.Enter or WindowKey.Space && Panel.Focused=="cancel") operation.Cancel();
+            }
+            return input.Action is not (WindowAction.Blur or WindowAction.Focus or WindowAction.Press or WindowAction.Release);
+        }
         if (input.Action==WindowAction.Close)
         {
             Queue(()=>Done=Confirm(session.Tabs.Select(t=>t.Document!)));
@@ -100,10 +116,15 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void Load(string root)
     {
+        if (session.Project==null || !PathSafety.NormalizeDirectory(root).Equals(Root,StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Compatible(root)) return;
+        }
         var next=Project.Read(root);
         if (session.Project!=null && !session.IsCurrentProject(next))
         {
             if (!Confirm(session.Tabs.Select(t=>t.Document!))) return;
+            ResetTools();
             StopGames();
             Panel.ShowFiles();
             DisposeDocuments();
@@ -126,7 +147,8 @@ internal sealed partial class Workspace : IEditorBinding
     private void Mount()
     {
         Panel.Mount(new(session.Project==null,session.Project?.Name??"Добро пожаловать в Karlene Novel Engine!",
-            recent.ToArray(),session.Tabs.Select(t=>new Editor.UI.WorkspaceTab(t.Document!.Path,t.Document.Title)).ToArray()));
+            recent.ToArray(),session.Tabs.Select(t=>new Editor.UI.WorkspaceTab(t.Document!.Path,t.Document.Title))
+                .Concat(ToolTabs()).ToArray()));
     }
 
     private void Open(string path)
@@ -137,14 +159,21 @@ internal sealed partial class Workspace : IEditorBinding
         var tab=session.OpenDocumentAsync(path,(project,token)=>Document.Read(Panel,project,path,token)).GetAwaiter().GetResult();
         session.Select(tab);
         Mount();
+        BindDebugger(tab.Document!);
         Panel.PresentCode(tab.Document!.Tab);
     }
 
     private void Command(string verb,string? id)
     {
+        if (HandleTool(verb,id)) return;
         var tab=id==null ? null : session.FindDocument(id);
         switch(verb)
         {
+            case "new": Create(); break;
+            case "debug.analyze": Analyze(); break;
+            case "project" or "scene": Parameters(verb=="scene"); break;
+            case "translations": Translate(); break;
+            case "import": Import(); break;
             case "file.open":
                 if (Choose(window.Handle) is {} folder) Load(folder);
                 break;
@@ -153,6 +182,7 @@ internal sealed partial class Workspace : IEditorBinding
             case "general.help": Help(); break;
             case "home":
                 if (!Confirm(session.Tabs.Select(t=>t.Document!))) return;
+                ResetTools();
                 StopGames();
                 Panel.ShowFiles();
                 DisposeDocuments();
@@ -164,6 +194,31 @@ internal sealed partial class Workspace : IEditorBinding
             case "navigation.files": session.Select(null); Panel.ShowFiles(); break;
             case "navigation.refresh": Load(session.Project!.Root); break;
             case "file.save_all": SaveAll(); break;
+            case "code.main" when tab!=null: MakeMain(tab.Document!); break;
+            case "code.convert" when tab!=null:
+                var document=tab.Document!;
+                RequireClosed(["project.json",Path.ChangeExtension(document.Path,document.Graph==null?".vlua":".lua")]);
+                var target=LuaFileConversion.ConvertAsync(Root,PathSafety.ResolveRelative(Root,document.Path),
+                    document.File,document.Graph==null?null:GraphDocument.Parse(document.Source),document.View.Buffer.Text,
+                    (title,message)=>Trace.WriteLine(title+" "+message),tab.Cancellation).GetAwaiter().GetResult();
+                Panel.ShowFiles();
+                session.Close(tab);
+                document.Dispose();
+                RefreshFiles(target);
+                Open(Path.GetRelativePath(Root,target).Replace('\\','/'));
+                break;
+            case "code.external" when tab!=null:
+                tab.Document!.Save(tab.Cancellation).GetAwaiter().GetResult();
+                Process.Start(EditorLauncher.CreateStartInfo(null,PathSafety.ResolveRelative(Root,id!)))?.Dispose();
+                break;
+            case "code.export" when tab!=null:
+                if (PickFile(window.Handle,"Копия как KRL","Сценарий KRL|*.krl",Path.ChangeExtension(tab.Document!.Title,".krl")) is {} destination)
+                {
+                    RequireClosed([destination]);
+                    var text=tab.Document.Graph==null?tab.Document.Source:GraphDocument.Parse(tab.Document.Source).Compile();
+                    File.WriteAllText(destination,text);
+                }
+                break;
             case "code.save" when tab!=null:
                 tab.Document!.Save(tab.Cancellation).GetAwaiter().GetResult();
                 tab.Document.View.Status="Сохранено";
@@ -176,7 +231,8 @@ internal sealed partial class Workspace : IEditorBinding
                 tab.Document!.Dispose();
                 Mount();
                 break;
-            case "debug.run": SaveAll(); Launch(null,false); break;
+            case "debug.build": Export(); break;
+            case "debug.run": RunProject(); break;
             case "code.preview" or "code.test" when tab!=null: Launch(tab.Document,verb=="code.test"); break;
         }
     }
@@ -260,24 +316,33 @@ internal sealed partial class Workspace : IEditorBinding
         const string url="https://github.com/mirakarlene/Karlene-Novel-Engine";
         string version=FileVersionInfo.GetVersionInfo(typeof(Workspace).Assembly.Location).ProductVersion??"Alpha-1.0.0 InDev";
         var guide=Path.Combine(AppContext.BaseDirectory,"docs","user-guide.md");
-        var sheet=new HelpSheet(version,url,Colors){TutorialsAvailable=false,GuideAvailable=File.Exists(guide)};
+        var sheet=new HelpSheet(version,url,Colors){GuideAvailable=File.Exists(guide)};
         var action=Dialog(sheet,520,118);
+        if (action=="tutorials") Tutorials();
         if (action=="guide") Process.Start(new ProcessStartInfo(guide){UseShellExecute=true});
         if (action=="repository") Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
     }
 
-    private string Dialog(CommandForm form,int width,int height)
+    private string Dialog(FormSheet form,int width,int height,int minWidth=0,int minHeight=0,
+        Func<string,Host,bool>? apply=null,Func<WindowInput,bool>? input=null)
     {
         var callbacks=new ConcurrentQueue<Action>();
         var scale=Panel.View.Projection.Scale;
         int Pixels(int dips)=>(int)Math.Round(dips*scale);
         string? result=null;
-        form.Send=action=>result=action;
+        void Receive(string action)=>result??=action;
+        if (form is CommandForm command) command.Send=Receive;
+        if (form is ParameterSheet parameters) parameters.Command=Receive;
+        var opener=Panel.Focused;
+        var limit=DialogArea.AvailableHeight(window.Handle,scale);
+        if (minHeight>0) height=Math.Min(height,Math.Max(limit,minHeight));
         window.Enabled=()=>false;
         try
         {
             using var child=new Host(display,window.Api,m=>new Workspace(m,callbacks.Enqueue),callbacks.Enqueue,
-                new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:width,minHeight:height,parent:window,initial:form);
+                new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:minWidth==0?width:minWidth,minHeight:minHeight==0?height:minHeight,parent:window,initial:form);
+            child.ShellInput=input;
+            DialogArea.Place(window.Handle,child.Handle);
             child.Draw();
             child.Visible(true);
             long shown=-1;
@@ -289,9 +354,36 @@ internal sealed partial class Workspace : IEditorBinding
                 window.Pump();
                 child.Pump();
                 while(callbacks.TryDequeue(out var callback)) callback();
-                if (child.Closed || result!=null) break;
-                if (form is HelpSheet help && height!=help.DesiredHeight)
-                    child.FitHeight(Pixels(height=help.DesiredHeight));
+                if (child.Closed) break;
+                if (result!=null)
+                {
+                    if (result=="cancel" || apply==null) break;
+                    child.Enabled=()=>false;
+                    try
+                    {
+                        if (apply(result,child)) break;
+                    }
+                    catch(Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+                    {
+                        if (form is ParameterSheet parameter) parameter.Status=ex.Message;
+                        else if (form is CommandForm transfer) transfer.Error=ex.Message;
+                        else throw;
+                    }
+                    finally { child.Enabled=null; }
+                    result=null;
+                    child.Panel.Layout();
+                }
+                int desired=form switch
+                {
+                    HelpSheet help=>help.DesiredHeight,
+                    TemplateSheet template=>Math.Clamp(template.DesiredHeight,478,Math.Max(478,limit)),
+                    _=>height
+                };
+                if (desired!=height)
+                {
+                    child.FitHeight(Pixels(height=desired));
+                    DialogArea.Place(window.Handle,child.Handle);
+                }
                 if (child.Repaint || shown!=child.Panel.Frame.Revision)
                 {
                     child.Draw();
@@ -301,7 +393,11 @@ internal sealed partial class Workspace : IEditorBinding
             }
             return result??"cancel";
         }
-        finally { window.Enabled=null; }
+        finally
+        {
+            window.Enabled=null;
+            if (opener!=null) Panel.Focus(opener);
+        }
     }
 
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
@@ -317,9 +413,9 @@ internal sealed partial class Workspace : IEditorBinding
     private static extern nint SHBrowseForFolderW(ref BrowseInfo info);
     [DllImport("shell32",CharSet=CharSet.Unicode)]
     private static extern bool SHGetPathFromIDListW(nint item,StringBuilder path);
-    private static string? Choose(nint owner)
+    private static string? Choose(nint owner,string title="Открыть проект")
     {
-        var info=new BrowseInfo{Owner=owner,Title="Открыть проект",Flags=0x41};
+        var info=new BrowseInfo{Owner=owner,Title=title,Flags=0x41};
         var item=SHBrowseForFolderW(ref info);
         if (item==0) return null;
         try
@@ -335,5 +431,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
 }

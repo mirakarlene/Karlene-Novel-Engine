@@ -3,7 +3,9 @@
 
 using System.IO;
 using System.Text.Json;
+#if !KNE_NATIVE_EDITOR
 using System.Windows.Media.Imaging;
+#endif
 using KNE.Analysis;
 
 namespace KNE;
@@ -107,10 +109,15 @@ internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
     {
         try
         {
+#if KNE_NATIVE_EDITOR
+            using var codec = SkiaSharp.SKCodec.Create(path);
+            return codec == null ? default : (codec.Info.Width, codec.Info.Height);
+#else
             // Inspect dimensions through WIC without creating a decoded copy of the image.
             using var stream = File.OpenRead(path);
             var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames.FirstOrDefault();
             return frame == null ? default : (frame.PixelWidth, frame.PixelHeight);
+#endif
         }
         catch (Exception error) when (error is IOException or NotSupportedException or FormatException or UnauthorizedAccessException or InvalidOperationException)
         { return default; }
@@ -118,6 +125,10 @@ internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
 
     public override (string Target, string Screen) CheckShader(string path, GraphDocumentData graph)
     {
+#if KNE_NATIVE_EDITOR
+        var result = NativeGraph.CompileShader((GraphDocument)graph, root, path);
+        return (result.Target, result.Screen);
+#else
         try
         {
             var compiled = ShaderGraphCompiler.Compile((VisualScript)graph, root, PathSafety.ResolveRelative(root, path));
@@ -125,11 +136,16 @@ internal sealed class SavedAnalysisInput : HostAnalysisInput, IAsyncDisposable
             return (compiled.Target, compiled.Screen);
         }
         catch (Veldrid.SPIRV.SpirvCompilationException error) { throw new InvalidDataException(error.Message, error); }
+#endif
     }
 
     public override IEnumerable<ValidationIssue> Validate(GraphDocumentData graph) =>
+#if KNE_NATIVE_EDITOR
+        []; // No SDK is loaded in the native editor until the v2 switch.
+#else
         PluginCatalog.Current is { } api && api.ProjectDirectory.Equals(root, StringComparison.OrdinalIgnoreCase)
             ? api.Validate((VisualScript)graph).Select(item => new ValidationIssue(item.Message, item.NodeId, item.IsError)) : [];
+#endif
 
     public override async Task<SyntaxResult> CheckSyntaxAsync(string path, string prepared, CancellationToken token)
     {

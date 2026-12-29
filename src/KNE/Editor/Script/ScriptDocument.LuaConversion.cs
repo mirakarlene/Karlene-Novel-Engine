@@ -9,11 +9,22 @@ using System.Text.Json.Nodes;
 
 namespace KNE;
 
+#if !KNE_NATIVE_EDITOR
 public sealed partial class ScriptDocument
 {
-    internal async Task<string> ConvertLuaAsync(CancellationToken token = default)
+    internal Task<string> ConvertLuaAsync(CancellationToken token = default) =>
+        LuaFileConversion.ConvertAsync(root,FilePath,file,Graph,Code,(title,message)=>EngineDiagnostics.Trace(title,message),token);
+}
+#endif
+
+// Both editors share the same disk transaction, original encoding and layout cache.
+internal static class LuaFileConversion
+{
+    internal static async Task<string> ConvertAsync(string root,string FilePath,ProjectDocumentFile file,
+        VisualScript? Graph,string Code,Action<string,string> trace,CancellationToken token)
     {
-        if (!IsLuaPath(FilePath)) throw new InvalidOperationException("Конвертация доступна для .lua и .vlua.");
+        bool IsVisual=Graph!=null;
+        if (!ScriptPaths.IsLuaPath(FilePath)) throw new InvalidOperationException("Конвертация доступна для .lua и .vlua.");
         string source = PathSafety.EnsureInside(root, FilePath);
         string target = PathSafety.EnsureInside(root, Path.ChangeExtension(source, IsVisual ? ".lua" : ".vlua"));
         if (File.Exists(target) || Directory.Exists(target)) throw new IOException("Файл назначения уже существует: " + Path.GetFileName(target));
@@ -25,7 +36,7 @@ public sealed partial class ScriptDocument
         if (IsVisual)
         {
             content = Graph!.Compile();
-            encoding = Graph.LuaEncoding switch
+            encoding = Graph!.LuaEncoding switch
             {
                 "utf8-bom" => new UTF8Encoding(true), "utf16-le" => Encoding.Unicode, "utf16-be" => Encoding.BigEndianUnicode,
                 "utf32-le" => Encoding.UTF32, "utf32-be" => new UTF32Encoding(true, true), _ => encoding
@@ -33,7 +44,7 @@ public sealed partial class ScriptDocument
         }
         else
         {
-            var graph = await RecoverLuaLayoutAsync(layoutPath, Code, token);
+            var graph = await RecoverLuaLayoutAsync(layoutPath, Code, trace, token);
             graph.LuaEncoding = DetectLuaEncoding(source);
             content = graph.Serialize();
         }
@@ -76,12 +87,12 @@ public sealed partial class ScriptDocument
         }
         finally { if (File.Exists(staging)) File.Delete(staging); }
         try { File.Delete(backup); }
-        catch (IOException error) { EngineDiagnostics.Trace("Осталась временная копия Lua", error.Message); }
-        catch (UnauthorizedAccessException error) { EngineDiagnostics.Trace("Осталась временная копия Lua", error.Message); }
+        catch (IOException error) { trace("Осталась временная копия Lua", error.Message); }
+        catch (UnauthorizedAccessException error) { trace("Осталась временная копия Lua", error.Message); }
         return target;
     }
 
-    private static async Task<VisualScript> RecoverLuaLayoutAsync(string path, string code, CancellationToken token)
+    private static async Task<VisualScript> RecoverLuaLayoutAsync(string path, string code, Action<string,string> trace, CancellationToken token)
     {
         VisualScript? cached = null;
         if (File.Exists(path) && new FileInfo(path).Length <= 8 * 1024 * 1024)
@@ -93,7 +104,7 @@ public sealed partial class ScriptDocument
                 if (cached?.Compile() == code) return cached;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
-            { EngineDiagnostics.Trace("Не прочитана разметка Visual Lua", error.Message); }
+            { trace("Не прочитана разметка Visual Lua", error.Message); }
         }
 
         var graph = VisualLua.ParseSource(code);

@@ -4,7 +4,9 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+#if !KNE_NATIVE_EDITOR
 using System.Windows.Media;
+#endif
 
 namespace KNE;
 
@@ -34,7 +36,11 @@ internal static class NarrativeValidation
     internal static void Color(string value)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > 40) throw new ArgumentException("Нужен цвет текста.");
+#if KNE_NATIVE_EDITOR
+        try { EngineSettings.ValidateColor(value); }
+#else
         try { _ = (Color)ColorConverter.ConvertFromString(value); }
+#endif
         catch (Exception error) when (error is FormatException or NotSupportedException or ArgumentException)
         { throw new ArgumentException("Некорректный цвет текста: " + value, error); }
     }

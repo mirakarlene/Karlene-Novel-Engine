@@ -20,6 +20,7 @@ internal static class Program
     {
         try
         {
+            if (args is ["--analyze-syntax"]) return SyntaxCheckWorker.RunAsync().GetAwaiter().GetResult();
             // SDL accepts physical pixels. Derive the initial size before
             // opening the window, then follow the scale of its own monitor.
             SetThreadDpiAwarenessContext(-4);

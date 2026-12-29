@@ -5,7 +5,7 @@ namespace KNE;
 
 internal sealed partial class GraphSession
 {
-    private static string Title(GraphNode node)=>node.Kind switch
+    internal static string Title(GraphNode node)=>node.Kind switch
     {
         ScriptNodeKind.RemoveLayerShaders => "Удалить шейдер с слоя",
         ScriptNodeKind.RemoveAllShaders => "Удалить все шейдеры",

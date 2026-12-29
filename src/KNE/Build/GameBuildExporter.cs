@@ -56,7 +56,12 @@ public sealed class GameBuildExporter
         if (settings.GameId == "") throw new InvalidDataException("Сначала сохраните параметры сборки проекта.");
         outputRoot = ValidateOutput(project.Path, outputRoot);
         // Compilation and project enumeration do not execute scripts/plugins.
+#if KNE_NATIVE_EDITOR
+        // The native player inspects the exact staged copy before publication.
+        if (settings.BuildShell != "lidara") throw new InvalidDataException("Выберите оболочку сборки Lidara.UI.");
+#else
         _ = GameScripts.Load(project);
+#endif
         var (leaf, executable) = OutputNames(project.CreationName, settings, test);
         string destination = PathSafety.ResolveRelative(outputRoot, leaf);
         if (Directory.Exists(destination) && !OwnedBy(destination, settings.GameId)) throw new IOException("Папка билда содержит посторонние файлы: " + destination);
@@ -107,14 +112,20 @@ public sealed class GameBuildExporter
             }
             bool encrypt = !test && project.Engine.Security.EncryptScripts;
             byte[]? key = encrypt ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) : null;
+#if !KNE_NATIVE_EDITOR
             bool cache = !native && SceneCompilationCache.Write(game, Path.Combine(source, "kne-scenes.bin"), key, token);
+#endif
             if (key != null)
             {
                 await ScriptProtection.EncryptProjectAsync(game, key, token).ConfigureAwait(false);
                 await File.WriteAllBytesAsync(Path.Combine(source, "kne-script-key.bin"), key, token).ConfigureAwait(false);
             }
             bool icon = !string.IsNullOrWhiteSpace(project.Configuration.Metadata?.Icon);
+#if KNE_NATIVE_EDITOR
+            if (icon) NativeImages.WriteIcon(project.Path,project.Configuration.Metadata!.Icon!,Path.Combine(source,"game.ico"));
+#else
             if (icon) await StaTask.Run(() => ProjectIcon.WriteExeIcon(project.Path, project.Configuration.Metadata!.Icon!, Path.Combine(source, "game.ico"))).ConfigureAwait(false);
+#endif
             var manifest = new PlayerManifest(settings.GameId, project.Title, settings.EffectiveSaveLocation, settings.ReleaseMode, settings.Author, settings.Team, settings.Version, Guid.NewGuid().ToString("N"), test);
             await File.WriteAllTextAsync(Path.Combine(source, "kne-player.json"), JsonSerializer.Serialize(manifest), token).ConfigureAwait(false);
             if (!native && settings.ReleaseMode == "single_file")
@@ -124,7 +135,9 @@ public sealed class GameBuildExporter
             }
             var properties = CreatePlayerProperties(project.Title, settings);
             if (encrypt) properties.Root!.Add(new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-script-key.bin"), new XAttribute("LogicalName", "KNE.ScriptKey"))));
+#if !KNE_NATIVE_EDITOR
             if (cache) properties.Root!.Add(new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-scenes.bin"), new XAttribute("LogicalName", SceneCompilationCache.ResourceName))));
+#endif
             if (icon) properties.Root!.Add(new XElement("PropertyGroup", new XElement("ApplicationIcon", "game.ico")));
             if (!string.IsNullOrWhiteSpace(project.Configuration.GameInfo?.Description))
             {
@@ -248,8 +261,8 @@ public sealed class GameBuildExporter
         if (settings.ReleaseMode == "single_file")
         { group.Add(new XElement("PublishSingleFile", "true"), new XElement("IncludeNativeLibrariesForSelfExtract", "true"), new XElement("IncludeAllContentForSelfExtract", "true"), new XElement("EnableCompressionInSingleFile", "true")); }
         var items = new XElement("ItemGroup", new XElement("EmbeddedResource", new XAttribute("Include", "kne-player.json"), new XAttribute("LogicalName", "KNE.Player.json")));
-        items.Add(new XElement("AssemblyMetadata", new XAttribute("Include", ExtensionAdmission.EngineVersionKey),
-            new XAttribute("Value", ExtensionAdmission.EngineVersion.ToString())));
+        items.Add(new XElement("AssemblyMetadata", new XAttribute("Include", "KNE.EngineVersion"),
+            new XAttribute("Value", HostBinary.Assembly.GetName().Version!.ToString())));
         items.Add(new XElement("Compile", new XAttribute("Remove", "PlayerContent/**/*.cs")), new XElement("Page", new XAttribute("Remove", "PlayerContent/**/*.xaml")));
         if (settings.BuildShell != "lidara" && settings.ReleaseMode == "single_file") items.Add(new XElement("EmbeddedResource", new XAttribute("Include", "kne-game.zip"), new XAttribute("LogicalName", "KNE.Game.zip")));
         else items.Add(new XElement("Content", new XAttribute("Include", "PlayerContent/**/*"), new XElement("Link", "project/%(RecursiveDir)%(Filename)%(Extension)"), new XElement("CopyToPublishDirectory", "PreserveNewest")));
@@ -268,7 +281,7 @@ public sealed class GameBuildExporter
             bool privateFolder = relative.Split('/').Any(part => new[] { ".git", ".hg", ".svn", ".vs", ".idea", ".agents", ".codex" }.Contains(part, StringComparer.OrdinalIgnoreCase));
             bool localCache = relative.StartsWith(".kne/", StringComparison.OrdinalIgnoreCase) && !relative.StartsWith(".kne/plugin-assets/", StringComparison.OrdinalIgnoreCase);
             if (native && relative.StartsWith("data/", StringComparison.OrdinalIgnoreCase) || privateFolder || localCache || relative.Equals("engine/build.json", StringComparison.OrdinalIgnoreCase) ||
-                relative.Equals(RuntimeStartupLog.FileName, StringComparison.OrdinalIgnoreCase) || relative.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)) continue;
+                relative.Equals("log.txt", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)) continue;
             string destination = PathSafety.ResolveRelative(target, relative); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             using var input = File.OpenRead(file); using var output = File.Create(destination); await input.CopyToAsync(output, token).ConfigureAwait(false);
         }

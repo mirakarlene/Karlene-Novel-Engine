@@ -62,6 +62,8 @@ internal sealed partial class GraphSession
             }).Where(e=>Match(e.Title)).ToArray();
     }
 
+    internal void RevealNode(string id) => Pick(CanvasPanel.Search,id);
+
     private void Pick(CanvasPanel action,string id)
     {
         var world=Canvas.View.World;

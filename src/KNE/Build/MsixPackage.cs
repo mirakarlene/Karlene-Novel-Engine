@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO;
+#if !KNE_NATIVE_EDITOR
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+#endif
 using System.Xml.Linq;
 
 namespace KNE;
@@ -39,9 +41,16 @@ internal static class MsixPackage
 
     private static void WriteLogo(string file, int size)
     {
+#if KNE_NATIVE_EDITOR
+        using var bitmap=new SkiaSharp.SKBitmap(size,size);
+        bitmap.Erase(new SkiaSharp.SKColor(86,65,128));
+        using var stream=File.Create(file);
+        if (!bitmap.Encode(stream,SkiaSharp.SKEncodedImageFormat.Png,100)) throw new IOException("Не удалось записать логотип MSIX.");
+#else
         var pixels = new byte[size * size * 4];
         for (int i = 0; i < pixels.Length; i += 4) { pixels[i] = 128; pixels[i + 1] = 65; pixels[i + 2] = 86; pixels[i + 3] = 255; }
         var bitmap = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using var stream = File.Create(file); encoder.Save(stream);
+#endif
     }
 }

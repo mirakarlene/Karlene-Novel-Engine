@@ -5,7 +5,7 @@ using Lidara.UI.Core;
 
 namespace KNE.Editor.UI;
 
-internal sealed record CodeTab(string Id,string Title,CodeView View,bool Lua,bool External,IGraphTab? Graph=null);
+internal sealed record CodeTab(string Id,string Title,CodeView View,bool Lua,bool External,IGraphTab? Graph=null,bool? Convertible=null,bool CanExport=false);
 
 internal sealed partial class BrowserPanel
 {
@@ -129,7 +129,7 @@ internal sealed partial class BrowserPanel
         if (!tab.Lua)
         {
             Tool("main","Сделать главной");
-            Tool("export","Копия как KRL…",false);
+            Tool("export","Копия как KRL…",tab.CanExport);
         }
         Tool("undo","Отменить",tab.Graph?.CanUndo ?? doc.CanUndo);
         Tool("redo","Повторить",tab.Graph?.CanRedo ?? doc.CanRedo);
@@ -148,8 +148,8 @@ internal sealed partial class BrowserPanel
         y=rect.Y+rect.Height+8;
         string status=view.Status.Length>0 ? view.Status : tab.Graph!=null ? "Блок-схема · Tab — поиск · Ctrl+S — сохранить." : "Lua/KRL · Tab — 4 пробела · Shift+Tab — убрать отступ · Ctrl+S — сохранить.";
         parts.Add(Node("code-status",new(x,y,area.Width-196,34),Fit(status,area.Width-198),"status",name:status));
-        parts.Add(Node("mode-code",new(x+area.Width-188,y,62,32),"Код","radio",selected:tab.Graph==null,padding:6));
+        parts.Add(Node("mode-code",new(x+area.Width-188,y,62,32),"Код","radio",tab.Convertible==true && tab.Graph!=null?()=>Command!("code.convert",tab.Id):null,selected:tab.Graph==null,padding:6));
         parts.Add(Node("mode-graph",new(x+area.Width-119,y,119,32),"Блок-схема","radio",
-            ()=>Command!("code.convert",tab.Id),selected:tab.Graph!=null,disabled:!tab.Lua || tab.Graph!=null,padding:6));
+            ()=>Command!("code.convert",tab.Id),selected:tab.Graph!=null,disabled:!(tab.Convertible??tab.Lua) || tab.Graph!=null,padding:6));
     }
 }

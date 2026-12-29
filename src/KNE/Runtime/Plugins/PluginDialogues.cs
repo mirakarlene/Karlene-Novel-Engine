@@ -8,13 +8,15 @@ using System.Text;
 using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
+#if !KNE_NATIVE_EDITOR
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.Rendering;
+#endif
 
 namespace KNE;
 
 /// <summary>Stable-ID dialogue interchange for translation tools and plugin-defined formats.</summary>
-public static class PluginDialogues
+public static partial class PluginDialogues
 {
     private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private const int Limit = 16 * 1024 * 1024;
@@ -89,6 +91,7 @@ public static class PluginDialogues
         }
         return rows.ToArray();
     }
+#if !KNE_NATIVE_EDITOR
     private static byte[] ExportPdf(IReadOnlyList<PluginDialogue> rows)
     {
         var document = new Document(); document.Info.Title = "KNE · Диалоги для перевода"; document.Styles[StyleNames.Normal]!.Font.Name = "Segoe UI";
@@ -101,4 +104,5 @@ public static class PluginDialogues
         var renderer = new PdfDocumentRenderer { Document = document }; renderer.RenderDocument();
         using var memory = new MemoryStream(); using (renderer.PdfDocument) renderer.PdfDocument.Save(memory, false); return memory.ToArray();
     }
+#endif
 }

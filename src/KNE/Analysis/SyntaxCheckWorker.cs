@@ -60,7 +60,11 @@ internal sealed class SyntaxCheckSession : IAsyncDisposable
             if (worker == null || worker.HasExited)
             {
                 await StopAsync().ConfigureAwait(false);
+#if KNE_NATIVE_EDITOR
+                var start = HostBinary.PlayerStartInfo(Environment.ProcessPath,AppContext.BaseDirectory,["--analyze-syntax"]);
+#else
                 var start = EngineLaunch.CreateStartInfo("--analyze-syntax");
+#endif
                 start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
                 start.StandardInputEncoding = new UTF8Encoding(false);
                 start.StandardOutputEncoding = start.StandardErrorEncoding = Encoding.UTF8;

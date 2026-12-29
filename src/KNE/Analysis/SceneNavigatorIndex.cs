@@ -43,7 +43,11 @@ public sealed record SceneNavigationIndex(IReadOnlyList<SceneNavigationNode> Nod
                     var graph = VisualScript.Parse(source); var entry = Add(graph.FunctionName, 1);
                     foreach (var block in graph.Nodes)
                         if (block.Kind is ScriptNodeKind.GotoScene or ScriptNodeKind.CallScene or ScriptNodeKind.ConditionalGoto)
+#if KNE_NATIVE_EDITOR
+                            references.Add(new(entry.Id, block.Path, GraphSession.Title(block)));
+#else
                             references.Add(new(entry.Id, block.Path, block.Title));
+#endif
                         else if (block.Kind == ScriptNodeKind.Subsystem)
                             references.Add(new(entry.Id, block.Path, "Подсистема", Path: true));
                     try { graph.Compile(); }

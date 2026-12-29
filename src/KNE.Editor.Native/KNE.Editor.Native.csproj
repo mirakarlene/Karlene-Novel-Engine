@@ -3,6 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>KNE</AssemblyName>
+    <DefineConstants>$(DefineConstants);KNE_NATIVE_EDITOR</DefineConstants>
     <RootNamespace>KNE</RootNamespace>
     <PackageId>KNE.Editor.Native</PackageId>
     <ApplicationIcon>../KNE/KNE.ico</ApplicationIcon>
@@ -25,7 +26,24 @@
     <Compile Include="../KNE/Projects/ProjectDocumentFile.cs" Link="ProjectDocumentFile.cs" />
     <Using Include="KNE.GraphNode" Alias="ScriptNode" />
     <Compile Include="../KNE/Language/Visual/VisualLuaCatalog.cs" Link="VisualLuaCatalog.cs" />
-    <Compile Include="../KNE/Projects/ProjectFile.cs;../KNE/Projects/ProjectTree.cs" />
+    <Using Include="KNE.ScriptPaths" Alias="ScriptDocument" />
+    <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />
+    <Compile Include="../KNE/Editor/Blocks/BlockGroups.cs;../KNE/Language/Visual/VisualLua.cs;../KNE/Runtime/ScriptProtection.cs;../KNE/Runtime/ScriptProtection.Project.cs" />
+    <Using Include="KNE.GraphDocument" Alias="VisualScript" />
+    <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
+    <Compile Include="../KNE/Projects/*.cs" Exclude="../KNE/Projects/ProjectDocumentFile.cs;../KNE/Projects/ProjectBrowserEntry.cs;../KNE/Projects/ProjectIcon.cs;../KNE/Projects/ProjectStorage.cs;../KNE/Projects/ProjectGraphSource.cs;../KNE/Projects/SubsystemFiles.cs;../KNE/Projects/ProjectChangeMonitor.cs" />
+    <Compile Include="../KNE/Graphics/GraphicsSettings.cs;../KNE/Build/ProjectBuild*.cs" />
+    <Compile Include="../KNE/Editor/Workspace/ProjectFormatCatalog.cs;../KNE/Editor/Workspace/TutorialCatalog.cs;../KNE/Editor/Workspace/*ParameterSession.cs;../KNE/Editor/Workspace/ParameterMetadata.cs" />
+    <Compile Include="../KNE/Editor/Dialogs/TranslationSession.cs;../KNE/Editor/Dialogs/ScriptImportConverter.cs" />
+    <Compile Include="../KNE/Analysis/*.cs" />
+    <Compile Include="../KNE/Runtime/Debugging/*.cs;../KNE/Runtime/Diagnostics/FrameCatalog.cs;../KNE/Runtime/StartupScripts.cs;../KNE/Infrastructure/HostBinary.cs;../KNE/Infrastructure/EditorLauncher.cs;../KNE/Editor/Script/ScriptDocument.LuaConversion.cs;../KNE/Editor/Workspace/PerformanceWindows.cs;../KNE/Build/GameBuildExporter.cs;../KNE/Build/MsixPackage.cs;../KNE/Player/PlayerManifest.cs;../KNE/Player/UnsupportedProjectException.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/PluginDialogues.cs;../KNE/Runtime/Narrative/NarrativeModels.cs" />
+    <Compile Include="../KNE/Editor/Themes/EditorThemeCatalog.cs" />
+    <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
+    <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
+    <ProjectReference Include="../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
+    <PackageReference Include="NLua" />
+    <EmbeddedResource Include="../KNE/Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
     <Content Include="../../docs/user-guide.md" Link="docs/user-guide.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <Content Include="../Lidara.UI/LICENSE" Link="Lidara.UI.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -50,5 +68,15 @@
              RemoveProperties="TargetFramework;PublishSingleFile;OutputPath;OutDir;PublishDir">
       <Output TaskParameter="TargetOutputs" ItemName="ContentWithTargetPath" />
     </MSBuild>
+  </Target>
+  <!-- Collect sources through the same allowlist as the control exporter.
+       Keep the probe's global properties out of editor and player builds. -->
+  <Import Project="../KNE/BuildSource.targets" Condition="'$(KneNativeProbe)' == 'true'" />
+  <ItemGroup Condition="'$(KneNativeProbe)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <EmbeddedResource Include="$(IntermediateOutputPath)kne-native-source.zip" LogicalName="KNE.NativeSource.zip" />
+  </ItemGroup>
+  <Target Name="EmbedNativeSources" BeforeTargets="AssignTargetPaths"
+          Condition="'$(KneNativeProbe)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="CreateKneBuildSource" Properties="KneNativeProbe=true" />
   </Target>
 </Project>

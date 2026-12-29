@@ -60,7 +60,7 @@ internal static class ProjectSystemScan
                             CheckAsset(block.Path, audio: true);
                         if (block.Kind == ScriptNodeKind.ShaderContainer)
                             CheckAsset(block.Path);
-                        if (block.Kind == ScriptNodeKind.ShowVideo && SystemBlocks.LiteralVideoPath(block) is { } video)
+                        if (block.Kind == ScriptNodeKind.ShowVideo && (block.SystemArguments?.GetValueOrDefault("video_path") ?? SystemCommands.DefaultOperand("video_path")) is { Kind:"string", Value: {} video })
                             CheckAsset(video);
                     }
                 }

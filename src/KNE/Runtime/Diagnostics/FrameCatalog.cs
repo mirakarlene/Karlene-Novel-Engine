@@ -33,6 +33,7 @@ public sealed class FrameCatalog
     private readonly string projectPath;
     private FrameCatalog(string projectPath, IReadOnlyList<FrameEntry> entries) { this.projectPath = projectPath; Entries = entries; }
 
+#if !KNE_NATIVE_EDITOR
     /// <summary>Builds an in-memory catalog. Previewing never creates or updates project files.</summary>
     public static FrameCatalog Load(ProjectInfo project, GameScripts? scripts = null, EditorPreviewSource? editorSource = null)
     {
@@ -64,6 +65,9 @@ public sealed class FrameCatalog
         return index;
     }
 
+#else
+    private readonly Dictionary<string, Lazy<IReadOnlyDictionary<string, int>?>>? deferredLines = null;
+#endif
     private static int SourceLine(FrameEntry entry, IReadOnlyDictionary<string, int>? lines) =>
         lines != null && entry.NodeId != null ? lines.GetValueOrDefault(entry.NodeId, entry.Line) : entry.Line;
 
@@ -123,6 +127,7 @@ public sealed class FrameCatalog
         return new(root, entries.AsReadOnly());
     }
 
+#if !KNE_NATIVE_EDITOR
     /// <summary>Persists a compact registry after an explicit project/document save; deleted IDs become available.</summary>
     public static async Task<FrameCatalog> SynchronizeAsync(ProjectInfo project, CancellationToken cancellationToken = default)
     {
@@ -155,6 +160,7 @@ public sealed class FrameCatalog
         finally { gate.Release(); }
     }
 
+#endif
     /// <summary>Resolves the executing command. A graph marker is accepted only at that block's generated source span.</summary>
     public FrameIdentity? Resolve(string? file, int? line, string? nodeId = null, int? functionLine = null)
     {
@@ -263,6 +269,7 @@ public sealed class FrameCatalog
         }
     }
 
+#if !KNE_NATIVE_EDITOR
     private static IEnumerable<Candidate> Discover(ProjectInfo project, GameScripts? scripts, EditorPreviewSource? editorSource)
     {
         var files = scripts?.Files ?? ProjectLoader.EnumerateFiles(project.Path, CancellationToken.None).Files
@@ -318,6 +325,7 @@ public sealed class FrameCatalog
         }
     }
 
+#endif
     private static IEnumerable<Candidate> GraphEntries(string path, VisualScript graph, IReadOnlyDictionary<string, int>? lines)
     {
         foreach (var node in graph.Nodes.Where(node => node.Kind != ScriptNodeKind.Initialization))

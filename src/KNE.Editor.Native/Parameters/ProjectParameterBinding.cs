@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
+#if KNE_LIDARA_PLAYTEST || KNE_NATIVE_EDITOR
 using System.Globalization;
 using System.IO;
 using System.Text.Json.Nodes;
 using KNE.Editor.UI;
 
+#if KNE_NATIVE_EDITOR
+namespace KNE;
+#else
 namespace KNE.Tests.Phase9;
+#endif
 
 internal sealed partial class ProjectParameterBinding
 {

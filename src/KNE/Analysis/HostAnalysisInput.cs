@@ -17,7 +17,12 @@ internal abstract class HostAnalysisInput : AnalysisInput
         return new(command.Options, command.Character, command.Ui?.Texture);
     }
 
-    public override string SystemTitle(ScriptNodeKind kind) => SystemBlocks.All[kind].Title;
+    public override string SystemTitle(ScriptNodeKind kind) =>
+#if KNE_NATIVE_EDITOR
+        GraphSession.Title(new(){Kind=kind});
+#else
+        SystemBlocks.All[kind].Title;
+#endif
     public override string StripDeclaration(string text) => StartupScripts.Declaration(text).Source;
 
     public override string CompileCalculation(GraphNodeData node) =>

@@ -6,14 +6,10 @@ using System.Windows.Media;
 
 namespace KNE;
 
-/// <summary>A persisted editor palette option; the actual colors live in Theme.xaml.</summary>
-public sealed record EditorThemeOption(string Id, string Label);
-
 /// <summary>Applies editor-only dynamic colors without changing the authored game palette.</summary>
-public static class EditorTheme
+public static partial class EditorTheme
 {
     private const string Marker = "KNE.ThemeLoaded";
-    internal static IReadOnlyList<EditorThemeOption> BuiltInThemes { get; } = [new("kne", "KNE · акварель"), new("light", "Светлая"), new("dark", "Тёмная"), new("rose", "Розовый кварц"), new("ocean", "Ночной океан"), new("forest", "Лесной туман"), new("amber", "Тёплый янтарь"), new("lavender", "Лавандовый рассвет"), new("midnight", "Полночь"), new("cherry", "Вишнёвый бархат"), new("sand", "Песчаный берег"), new("aurora", "Северное сияние"), new("sapphire", "Сапфировая ночь"), new("peach", "Персиковый рассвет"), new("graphite", "Графит"), new("mint", "Мятный сад"), new("plum", "Сливовый бархат")];
     public static IReadOnlyList<EditorThemeOption> Themes => BuiltInThemes.Concat(PluginCatalog.Current?.Palettes.Select(p => new EditorThemeOption(p.Id, p.Title)) ?? []).ToArray();
     public static string Normalize(string? theme) => Themes.Any(option => option.Id == theme) ? theme! : "kne";
     /// <summary>Installs a window-scoped palette and updates existing editor descendants.</summary>

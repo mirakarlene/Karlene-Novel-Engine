@@ -5,7 +5,9 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+#if !KNE_NATIVE_EDITOR
 using System.Windows.Media;
+#endif
 
 namespace KNE;
 
@@ -157,7 +159,7 @@ public sealed class EngineSettings
             Theme.Dialogue.TextColor, Theme.Dialogue.SpeakerColor, Theme.Menu.OverlayColor })
         {
             if (IsHexColor(color.AsSpan().Trim())) continue;
-            try { ValidateWpfColor(color); }
+            try { ValidateColor(color); }
             catch (Exception ex) when (ex is FormatException or ArgumentException or NotSupportedException)
             { throw new InvalidDataException("engine/theme.json: некорректный цвет «" + color + "».", ex); }
         }
@@ -182,9 +184,17 @@ public sealed class EngineSettings
     // The usual hex palette does not need WPF's color converter in the Lua-worker.
     // Named and scRGB colors still use the full WPF parser for compatibility.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void ValidateWpfColor(string? color)
+    internal static void ValidateColor(string? color)
     {
+#if KNE_NATIVE_EDITOR
+        if (IsHexColor(color.AsSpan().Trim())) return;
+        if (!Enum.TryParse<System.Drawing.KnownColor>(color, true, out var named) ||
+            !string.Equals(named.ToString(), color?.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            System.Drawing.Color.FromKnownColor(named).IsSystemColor)
+            throw new FormatException("Неизвестный цвет.");
+#else
         if (ColorConverter.ConvertFromString(color ?? "") is not Color) throw new FormatException("Пустой цвет.");
+#endif
     }
 
     internal static void ValidateState(JsonElement value, int depth, bool allowNull = false) =>

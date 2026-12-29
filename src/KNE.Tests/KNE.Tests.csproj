@@ -58,4 +58,7 @@
     <EmbeddedResource Include="Phase4/Baseline/*" WithCulture="false" LogicalName="Phase4.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Phase3/DeterministicSession.cs" LogicalName="DeterministicSession.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../KNE.Editor.Native/Parameters/*.cs" Link="Phase9/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

@@ -8,6 +8,7 @@ namespace KNE.Editor.UI;
 internal sealed partial class ProjectSheet(FormColors colors) : ParameterSheet(colors)
 {
     internal override string Title => "Параметры проекта";
+    internal bool MaintenanceAvailable { get; set; }=true;
     internal bool Recording { get; set; }
     internal bool Danger { get; set; }
     internal int Remaining { get; set; }
@@ -110,9 +111,9 @@ internal sealed partial class ProjectSheet(FormColors colors) : ParameterSheet(c
             "render_diagnostics","scene_diagnostics","disable_release_startup_log"];
         for (int i=0;i<ids.Length;i++)
             Field(s,ids[i],i%2==0?left:right,305+i/2*20,span,19);
-        s.CompactButton("reportsDelete",new(left,406,196,22),"Удалить отчёты об ошибках");
-        s.CompactButton("clear",new(right,406,246,22),"Очистить глобальные переменные");
-        s.CompactButton("danger",new(left,430,131,21),Danger?"  ↑  Danger Zone":"  ↓  Danger Zone",ink:0xffe26e6e);
+        s.CompactButton("reportsDelete",new(left,406,196,22),"Удалить отчёты об ошибках",enabled:MaintenanceAvailable);
+        s.CompactButton("clear",new(right,406,246,22),"Очистить глобальные переменные",enabled:MaintenanceAvailable);
+        s.CompactButton("danger",new(left,430,131,21),Danger?"  ↑  Danger Zone":"  ↓  Danger Zone",enabled:MaintenanceAvailable,ink:0xffe26e6e);
         if (!Danger) return;
         s.Label("warning",new(left,456,w-24,32),"Удаление проекта удаляет все файлы его папки и несохранённые изменения. Отмена или сворачивание этого раздела сбрасывает счётчик.",11,0xffe26e6e,true);
         s.CompactButton("reset",new(left,489,173,24),"Удалить все сохранения",fill:0xff8b0000,ink:0xffffffff);

@@ -34,6 +34,20 @@ public static class ProjectCreator
         ProjectCreationOptions options, CancellationToken cancellationToken = default)
         => Task.Run(() => CreateProjectCore(projectName, basePath, authoringMode, options, empty: true, cancellationToken), cancellationToken);
 
+    private static VisualScript CreateIntro() => new()
+    {
+        Nodes =
+        [
+            new() { Id = "start", Kind = ScriptNodeKind.Start, X = 40, Y = 60, Next = "dialogue" },
+            new()
+            {
+                Id = "dialogue", Kind = ScriptNodeKind.Dialogue, X = 330, Y = 60, Text = "Добро пожаловать!",
+                Next = "end"
+            },
+            new() { Id = "end", Kind = ScriptNodeKind.End, X = 620, Y = 60 }
+        ]
+    };
+
     private static string CreateProjectCore(string projectName, string basePath, ProjectAuthoringMode authoringMode,
         ProjectCreationOptions options, bool empty, CancellationToken cancellationToken)
     {
@@ -76,7 +90,7 @@ public static class ProjectCreator
                 File.WriteAllText(Path.Combine(staging, "game", "scenes", "main.krl"), "function main()\nend\n");
             else if (authoringMode == ProjectAuthoringMode.Visual)
             {
-                var graph = VisualScript.Create();
+                var graph = CreateIntro();
                 graph.Nodes.Single(node => node.Kind == ScriptNodeKind.End).EndAction = ScriptEndAction.Menu;
                 var introduction = graph.Nodes.Single(n => n.Kind == ScriptNodeKind.Dialogue);
                 introduction.Text = "Добро пожаловать! Это базовая сцена.";
@@ -89,14 +103,26 @@ public static class ProjectCreator
                 });
                 File.WriteAllText(Path.Combine(staging, "game", "scenes", "main.knegraph"), graph.Serialize());
             }
-            else File.WriteAllText(Path.Combine(staging, "game", "scenes", "main.krl"), """
-                -- Главная сцена. KRL использует синтаксис Lua.
+            else File.WriteAllText(Path.Combine(staging, "game", "scenes", "main.krl"),
+#if !KNE_NATIVE_EDITOR
+                "-- Главная сцена. KRL использует синтаксис Lua.\n" +
+#endif
+                """
                 function main()
                     d(nil, "Добро пожаловать! Это базовая сцена.")
                     d("Игрок", "Нажмите ЛКМ, пробел или Enter, чтобы продолжить.")
                 end
                 """);
+#if KNE_NATIVE_EDITOR
+            // The native player accepts a declarative initializer only. Do not
+            // grant an exception for arbitrary Lua by trusting its filename.
+            File.WriteAllText(PathSafety.ResolveRelative(staging, "engine/build.json"),
+                JsonSerializer.Serialize(new ProjectBuildSettings { BuildShell = "lidara" }, EngineSettings.JsonOptions));
+            const string initScript = "game/scripts/gamelogic.lua";
+            File.WriteAllText(PathSafety.ResolveRelative(staging,initScript),"init(0)\n");
+#else
             string initScript = ProjectDiagnosticsTemplate.Create(empty ? ProjectAuthoringMode.Code : authoringMode, staging);
+#endif
             DateTime created = DateTime.UtcNow;
             string projectLicense = options.License == ProjectLicense.None ? """
                 Заполните этот раздел перед публикацией проекта.
