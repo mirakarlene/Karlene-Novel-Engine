@@ -62,9 +62,7 @@ internal sealed partial class SettingsBinding
         Flag("history","Сохранять историю изменений",e.KeepHistory);
         Choice("startup","При запуске KNE…",e.Startup,
             [new("home", "Открыть главный экран"), new("last", "Открыть последний проект"), new("project", "Открыть назначенный проект"),
-#if !KNE_NATIVE_EDITOR
              new("new_scene", "Создать новую пустую сцену в назначенном проекте"),
-#endif
              new("settings", "Открыть экран настроек")]);
         Text("startupProject","Назначенный проект",e.StartupProject,true);
         Flag("multiple","Разрешить открытие нескольких KNE одновременно",e.AllowMultipleInstances);
@@ -95,7 +93,11 @@ internal sealed partial class SettingsBinding
         Text("editor","Путь к текстовому редактору",p.EditorPath);
         Text("storage","Хранилище проектов",p.ProjectsStoragePath);
         Choice("graphicsApi","Графический API",g.Api,
+#if KNE_NATIVE_EDITOR
+            [new("auto","Автоматически (Vulkan / OpenGL)"),new("vulkan","Только Vulkan"),new("opengl","Только OpenGL")]);
+#else
             GraphicsSettings.Apis);
+#endif
         Flag("vsync","Вертикальная синхронизация (VSync)",g.VSync);
         Choice("fps","Ограничение FPS",g.MaxFps,
             GraphicsSettings.FrameRates);
@@ -147,7 +149,8 @@ internal sealed partial class SettingsBinding
         Sheet = new(fields,modes,Palette,dispatch,Update) { Backend = "Действующий API этого окна: "+backend };
         Update("");
 #if KNE_NATIVE_EDITOR
-        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen";
+        Sheet.Backend=backend+" · API и VSync после перезапуска KNE";
+        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen" or "keysOpen" or "reset" or "notify";
         Sheet.Plugins=new([],-1,"Расширения будут доступны после подключения SDK v2.","",[],false,false,false,"Включить");
 #else
         ReadPlugins();
@@ -182,6 +185,8 @@ internal sealed partial class SettingsBinding
         foreach (var (id,value) in fields)
             if (id is not ("startup" or "startupProject" or "extended" or "badge" or "expand" or "api" or
                 "backupPath" or "frequency" or "copies" or "autosave" or "versions" or "history" or
+                "graphicsApi" or "vsync" or "multiple" or "break" or "interval" or "breakType" or "duration" or "work" or
+                "soundEnabled" or "sound" or "soundFile" or "toasts" or "aggregate" or "minimized" or "tips" or
                 "name" or "long" or "files" or "storage" or "editor")) value.Enabled=false;
 #else
         if (key == "sandbox") ReadPlugins();

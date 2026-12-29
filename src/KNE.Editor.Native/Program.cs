@@ -25,13 +25,18 @@ internal static class Program
             // opening the window, then follow the scale of its own monitor.
             SetThreadDpiAwarenessContext(-4);
             var dpi=GetDpiForSystem();
-            using var display = new SceneDisplay();
+            var startup=Workspace.ReadPreferences(out var problem);
+            using var instance=EditorInstance.Enter(Workspace.PreferencesFile,startup.Editor.AllowMultipleInstances);
+            bool duplicate=instance==null;
+            using var display = new SceneDisplay { VSync=startup.Graphics.VSync };
             var queue = new ConcurrentQueue<Action>();
             EditorSurface<Workspace,Artwork> Open(OutputMode api) =>
                 new(display,api,metrics=>new Workspace(metrics,queue.Enqueue),queue.Enqueue,
-                    new((int)Math.Round(1500*dpi/96d),(int)Math.Round(950*dpi/96d),dpi),title:"Karlene Novel Engine");
+                    new((int)Math.Round((duplicate?480:1500)*dpi/96d),(int)Math.Round((duplicate?180:950)*dpi/96d),dpi),
+                    title:"Karlene Novel Engine",minWidth:duplicate?480:1100,minHeight:duplicate?180:700,
+                    initial:duplicate?new DuplicateSheet(SettingsBinding.PaletteFor(startup.Theme)):null);
             EditorSurface<Workspace,Artwork> window;
-            var preference=Environment.GetEnvironmentVariable("KNE_EDITOR_API")??"Auto";
+            var preference=Environment.GetEnvironmentVariable("KNE_EDITOR_API")??startup.Graphics.Api;
             if (!Enum.TryParse<OutputMode>(preference,true,out var mode) || !Enum.IsDefined(mode))
                 throw new ArgumentException("KNE_EDITOR_API допускает Auto, Vulkan или OpenGL.");
             if (mode!=OutputMode.Auto) window=Open(mode);
@@ -44,8 +49,12 @@ internal static class Program
             using (window)
             {
                 var app=window.Binding;
-                window.ShellInput=app.Input;
-                app.Start(window,display,args.FirstOrDefault());
+                if (!duplicate)
+                {
+                    window.ShellInput=app.Input;
+                    app.Start(window,display,args.FirstOrDefault(),startup,problem);
+                }
+                else window.FixedSize();
                 window.Draw();
                 window.Visible(true);
                 long shown=-1;
@@ -56,8 +65,11 @@ internal static class Program
                     // Never re-enter the gesture that requested a modal window.
                     while (!app.Done && queue.TryDequeue(out var callback)) callback();
                     if (app.Done) break;
-                    app.Automation();
-                    app.UpdateShader();
+                    if (!duplicate)
+                    {
+                        app.Automation();
+                        app.UpdateShader();
+                    }
                     window.Refresh();
                     if (window.Repaint || shown!=window.Panel.Frame.Revision)
                     {

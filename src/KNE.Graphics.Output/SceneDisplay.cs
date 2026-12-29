@@ -22,6 +22,8 @@ public sealed class SceneDisplay : IDisposable
     private bool closed;
     internal OutputDiagnostics? Probe { get; init; }
 
+    public bool VSync { get; init; }=true;
+
     public ITextMetrics Metrics => fonts?.Engine ?? throw new InvalidOperationException("Display not open");
 
     public void ClearTextCache()
@@ -54,7 +56,7 @@ public sealed class SceneDisplay : IDisposable
             video ??= new();
             fonts ??= new(new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)));
             var window = new SceneWindow(api, title, fonts, ScenePrograms.For(api), assets, width, height,
-                plan: Probe, slot: api == OutputMode.Vulkan ? slot ??= new() : null, hidden: hidden, area: area);
+                plan: Probe, slot: api == OutputMode.Vulkan ? slot ??= new() : null, hidden: hidden, area: area, vSync: VSync);
             windows.Add(window);
             window.Closed = released => windows.Remove(released);
             return window;

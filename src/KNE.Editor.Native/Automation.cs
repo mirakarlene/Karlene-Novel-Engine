@@ -15,6 +15,7 @@ internal sealed partial class Workspace
 
     internal void Automation()
     {
+        CheckBreak(window);
         if (Done || pending || operation!=null || session.Project==null || Panel.Sheet!=null) return;
         var now=clock.Elapsed;
         var policy=preferences.Editor;
@@ -36,7 +37,7 @@ internal sealed partial class Workspace
         });
     }
 
-    private void SaveDocuments(IEnumerable<Document> documents,bool automatic=false)
+    private void SaveDocuments(IEnumerable<Document> documents,bool automatic=false,bool manualBackup=false)
     {
         // Freeze both graph JSON and text on the SDL thread. The worker must
         // never visit UI controls, even after a partial failure in another tab.
@@ -72,7 +73,12 @@ internal sealed partial class Workspace
             if (automatic) Run("Автосохранение…",Write);
             else Write(session.ProjectCancellation).GetAwaiter().GetResult();
         }
-        finally { if (count>0) AfterSave(); }
+        finally
+        {
+            foreach (var item in changed.Take(count))
+                notifications.Add(new("saved","Сохранён файл: "+Path.GetFileName(item.Full)));
+            if (count>0 && !manualBackup) AfterSave();
+        }
     }
 
     private void AfterSave()
@@ -100,29 +106,42 @@ internal sealed partial class Workspace
         var lifetime=session.ProjectCancellation;
         var settings=preferences;
         var prior=backups;
-        var path=ValidateBackup(settings);
+        string path;
+        try { path=ValidateBackup(settings); }
+        catch(Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            Panel.Status="Ошибка резервного копирования. "+e.Message;
+            Panel.Layout();
+            return;
+        }
         // Keep retention serialized across project switches. Finish accepted
         // copies on exit but never send their messages to the next project.
         backups=Task.Run(async ()=>
         {
             await prior;
             string message;
+            bool failed=false;
             try
             {
                 await new ProjectSnapshots(path).CreateAsync(root,"backup",settings.Editor.BackupCopies);
                 message="Резервная копия проекта создана.";
             }
-            catch(Exception e) { message="Ошибка резервного копирования. "+e.Message; }
+            catch(Exception e) { failed=true; message="Ошибка резервного копирования. "+e.Message; }
             post(()=>
             {
-                if (!lifetime.IsCancellationRequested && !Done) { Panel.Status=message; Panel.Layout(); }
+                if (!lifetime.IsCancellationRequested && !Done) {
+                    notifications.Add(new("backup",message,Critical:failed));
+                    Panel.Status=message;
+                    Panel.Layout();
+                }
             });
         });
     }
 
     private void SnapshotAction(SettingsBinding parent,string action)
     {
-        if (Choose(window.Handle,"Выберите проект для резервной копии / истории") is not {} folder) return;
+        var active=session.Project;
+        if ((active?.Root??Choose(window.Handle,"Выберите проект для резервной копии / истории")) is not {} folder) return;
         var project=Project.Read(folder);
         backups.GetAwaiter().GetResult();
         if (action=="backupNow")
@@ -130,6 +149,8 @@ internal sealed partial class Workspace
             var draft=parent.Snapshot();
             draft.Editor.Validate();
             var store=new ProjectSnapshots(ValidateBackup(draft));
+            _=store.DirectoryFor(project.Root,"backup");
+            if (active!=null) SaveDocuments(session.Tabs.Select(t=>t.Document!),manualBackup:true);
             var copy=store.CreateAsync(project.Root,"backup",draft.Editor.BackupCopies).GetAwaiter().GetResult();
             parent.Sheet.Status="Резервная копия: "+copy?.Archive;
             return;
@@ -150,7 +171,30 @@ internal sealed partial class Workspace
             if (Dialog(question,470,148,response:()=>answer,owner:child)!="yes") return false;
             try
             {
+                var opened=session.Tabs.Select(t=>t.Document!).ToArray();
+                var current=Panel.Code?.Id;
+                if (!Confirm(opened.Where(d=>selected.Manifest.Files.Any(f=>f.Path.Equals(d.Path,StringComparison.OrdinalIgnoreCase))),child)) return false;
+                backups.GetAwaiter().GetResult();
                 historyStore.RestoreAsync(project.Root,selected,keep:preferences.Editor.AutosaveVersions).GetAwaiter().GetResult();
+                if (active!=null)
+                {
+                    // The disk fingerprint and undo history belong to the old
+                    // revision. Reopen replaced files instead of reusing them.
+                    var replaced=selected.Manifest.Files.Select(f=>f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    if (current!=null && replaced.Contains(current)) Panel.ShowFiles();
+                    foreach (var tab in session.Tabs.ToArray())
+                    {
+                        if (!replaced.Contains(tab.Document!.Path)) continue;
+                        session.Close(tab);
+                        tab.Document.Dispose();
+                    }
+                    RefreshFiles();
+                    foreach (var d in opened.Where(d=>replaced.Contains(d.Path)))
+                        session.OpenDocumentAsync(d.Path,(p,t)=>Document.Read(Panel,p,d.Path,t,preferences.Editor)).GetAwaiter().GetResult();
+                    if (current!=null) Open(current);
+                    else session.Select(null);
+                    Mount();
+                }
                 parent.Sheet.Status="Версия восстановлена.";
                 return true;
             }

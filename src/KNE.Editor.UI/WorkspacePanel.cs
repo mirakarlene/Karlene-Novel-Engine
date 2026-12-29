@@ -74,7 +74,7 @@ internal sealed partial class BrowserPanel
             Button("forget/"+row.Path,new(x+643,top,32,78),"×",() => Command!("forget",row.Path),
                 name:"Убрать из списка · "+row.Label);
         }
-        if (Status.Length != 0) parts.Add(Node("status",new(8,h-24,w-16,24),Fit(Status,w-16),"status"));
+        if (WorkTime.Length+Status.Length != 0) parts.Add(Node("status",new(8,h-24,w-16,24),Fit(WorkTime+Status,w-16),"status"));
         Root.SetContent(Node("welcome/"+epoch,new(0,0,w,h),role:"group",name:"Karlene Novel Engine",
             fill:0xff241e32,children:parts.ToArray()));
         Root.TryPresent();

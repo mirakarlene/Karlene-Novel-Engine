@@ -61,6 +61,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
 
     internal Func<string,SKImage?>? ShellImage { get; set; }
     internal Func<bool>? Enabled { get; set; }
+    internal IUiClipboard Clipboard=>automation.Clipboard;
     internal Func<WindowInput,bool>? ShellInput { get; set; }
     // Hidden test windows simulate the selected display DPI. A queued SDL
     // resize event otherwise replaces it with the physical desktop's DPI.
@@ -175,6 +176,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     }
 
     internal Action? BeforePump { get; set; }
+    internal void FixedSize()=>window.FixedSize();
     internal void Minimize() => window.Resize(0,0);
     internal void Restore() => window.Restore();
 

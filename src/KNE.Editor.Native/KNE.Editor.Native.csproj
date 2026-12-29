@@ -40,11 +40,13 @@
     <Compile Include="../KNE/Analysis/*.cs" />
     <Compile Include="../KNE/Runtime/Debugging/*.cs;../KNE/Runtime/Diagnostics/FrameCatalog.cs;../KNE/Runtime/StartupScripts.cs;../KNE/Infrastructure/HostBinary.cs;../KNE/Infrastructure/EditorLauncher.cs;../KNE/Editor/Script/ScriptDocument.LuaConversion.cs;../KNE/Editor/Workspace/PerformanceWindows.cs;../KNE/Build/GameBuildExporter.cs;../KNE/Build/MsixPackage.cs;../KNE/Player/PlayerManifest.cs;../KNE/Player/UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/Plugins/PluginDialogues.cs;../KNE/Runtime/Narrative/NarrativeModels.cs" />
-    <Compile Include="../KNE/Infrastructure/ProjectSnapshots.cs;../KNE/Infrastructure/EditorSaveSchedule.cs;../KNE/Infrastructure/EditorPreferences.cs;../KNE/Infrastructure/GraphMinimapSettings.cs;../KNE/Infrastructure/UserSettings.cs" />
+    <Compile Include="../KNE/Infrastructure/ProjectSnapshots.cs;../KNE/Infrastructure/EditorSaveSchedule.cs;../KNE/Editor/Workspace/EditorHotkeys.cs;../KNE/Infrastructure/EditorPreferences.cs;../KNE/Infrastructure/GraphMinimapSettings.cs;../KNE/Infrastructure/UserSettings.cs" />
     <Compile Include="../KNE/Editor/Themes/EditorThemeCatalog.cs" />
     <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
     <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />
     <ProjectReference Include="../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
+    <Compile Include="../KNE/Infrastructure/EditorSessionClock.cs;../KNE/Infrastructure/EditorNotifications.cs;../KNE/Infrastructure/EditorInstance.cs;../KNE/Infrastructure/WineCompatibility.cs" />
+    <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NLua" />
     <EmbeddedResource Include="../KNE/Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
     <Content Include="../../docs/user-guide.md" Link="docs/user-guide.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />

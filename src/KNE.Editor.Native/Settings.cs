@@ -10,36 +10,55 @@ namespace KNE;
 internal sealed partial class Workspace
 {
     private UserSettings preferences=new();
-    private string PreferencesFile=>Path.Combine(Profile,"settings.json");
+    internal static string ProfileRoot=>Environment.GetEnvironmentVariable("KNE_EDITOR_PROFILE") ??
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNE","Lidara");
+    internal static string PreferencesFile=>Path.Combine(ProfileRoot,"settings.json");
     private string Greeting=>string.IsNullOrWhiteSpace(preferences.UserName)
         ?"Добро пожаловать в Karlene Novel Engine!":"Добро пожаловать, "+preferences.UserName+"!";
 
-    private void RestorePreferences()
+    internal static UserSettings ReadPreferences(out string error)
     {
         try
         {
-            if (!File.Exists(PreferencesFile)) return;
+            error="";
+            if (!File.Exists(PreferencesFile)) return new();
             var p=JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(PreferencesFile));
             if (p?.Editor==null || p.Hotkeys==null || p.Graphics==null || p.Editor.PlayerApi is not (null or "auto" or "vulkan" or "opengl"))
                 throw new InvalidDataException("Проверьте настройки KNE.");
             p.Editor.Validate();
-            ApplyPreferences(p);
+            p.Hotkeys=EditorHotkeys.Validate(p.Hotkeys);
+            p.Graphics.Validate();
+            return p;
         }
         catch(Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            Panel.Status=ex.Message;
+            error=ex.Message;
+            return new();
         }
     }
 
     private void ApplyPreferences(UserSettings next)
     {
         preferences=next;
+        shortcuts=EditorHotkeys.Lookup(next.Hotkeys);
         Panel.Model.Table=next.ProjectBrowserView=="table";
         Panel.LongNames=next.ScrollLongProjectTreeNames;
+        foreach (var tab in session.Tabs) tab.Document?.Graph?.Configure(next.Editor);
+    }
+
+    private string? settingsFocus;
+
+    private void LeaveSettings()
+    {
+        Panel.PresentForm(null);
+        Mount();
+        if (settingsFocus!=null) Panel.Focus(settingsFocus);
+        settingsFocus=null;
     }
 
     private void Settings()
     {
+        settingsFocus=Panel.Focused;
         preferences.ProjectsStoragePath=Storage;
         SettingsBinding? active=null;
         active=new SettingsBinding(preferences,EditorPreferences.DefaultBackupPath(Storage,PreferencesFile),
@@ -53,10 +72,22 @@ internal sealed partial class Workspace
             {
                 if (action=="back")
                 {
-                    Panel.PresentForm(null);
-                    Mount();
+                    LeaveSettings();
                 }
                 else if (action is "backupNow" or "versionsOpen") SnapshotAction(binding,action);
+                else if (action=="reset")
+                {
+                    work.Reset();
+                    lastTick=clock.Elapsed;
+                    binding.Sheet.Status="Статистика текущего сеанса сброшена.";
+                }
+                else if (action=="notify")
+                {
+                    var p=binding.Snapshot().Editor;
+                    p.Validate();
+                    Send(new("test","Тестовое уведомление KNE"),p with {Toasts=true},binding.Sheet);
+                }
+                else if (action=="keysOpen") Shortcuts(binding);
                 else if (action=="clearRecent")
                 {
                     recent.Clear();
@@ -67,7 +98,7 @@ internal sealed partial class Workspace
                 {
                     var id=action[7..];
                     var field=binding.Sheet.Field<TextValue>(id);
-                    var path=id=="editor"?PickFile(window.Handle,field.Name,"Программа|*.exe"):Choose(window.Handle,field.Name);
+                    var path=id=="soundFile"?PickFile(window.Handle,field.Name,"Аудио WAV|*.wav"):id=="editor"?PickFile(window.Handle,field.Name,"Программа|*.exe"):Choose(window.Handle,field.Name);
                     if (path!=null) field.Replace(path);
                 }
                 else if (action=="save")
@@ -84,7 +115,7 @@ internal sealed partial class Workspace
                         throw new InvalidDataException("Укажите существующий EXE редактора.");
                     if (p.ProjectsStoragePath!="" && (!Path.IsPathFullyQualified(p.ProjectsStoragePath) || !Directory.Exists(p.ProjectsStoragePath)))
                         throw new InvalidDataException("Укажите существующую папку хранилища.");
-                    if (p.Editor.Startup=="project" && !File.Exists(Path.Combine(p.Editor.StartupProject,"project.json")))
+                    if (p.Editor.Startup is "project" or "new_scene" && !File.Exists(Path.Combine(p.Editor.StartupProject,"project.json")))
                         throw new InvalidDataException("Выберите папку с project.json.");
                     ValidateBackup(p);
                     Directory.CreateDirectory(Profile);
@@ -96,6 +127,7 @@ internal sealed partial class Workspace
                     }
                     finally { File.Delete(temp); }
                     ApplyPreferences(p);
+                    schedule.Reset(clock.Elapsed);
                     binding.Sheet.Status="Настройки сохранены.";
                 }
             }

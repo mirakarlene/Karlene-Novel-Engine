@@ -6,8 +6,10 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+#if !KNE_NATIVE_EDITOR
 using System.Windows.Media;
 using System.Windows.Threading;
+#endif
 using System.Xml.Linq;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -35,7 +37,12 @@ internal sealed class EditorNotificationQueue
 internal sealed class WindowsEditorNotifications : IDisposable
 {
     internal const string ApplicationId = "KarleneNovelEngine.Editor";
+#if KNE_NATIVE_EDITOR
+    private readonly Action<Action> post;
+    internal WindowsEditorNotifications(Action<Action> post)=>this.post=post;
+#else
     private MediaPlayer? sound;
+#endif
     private WaveOut? presetOutput;
     private WaveFileReader? presetReader;
     private bool disposed;
@@ -85,13 +92,18 @@ internal sealed class WindowsEditorNotifications : IDisposable
     private void PlaySound(EditorPreferences preferences)
     {
         string file = preferences.Sound == "custom" ? preferences.SoundFile : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Windows Notify System Generic.wav");
+#if !KNE_NATIVE_EDITOR
         if (WineCompatibility.Enabled && preferences.Sound != "custom" && !File.Exists(file))
         {
             System.Media.SystemSounds.Asterisk.Play();
             return;
         }
+#endif
         if (!File.Exists(file)) throw new FileNotFoundException("Звук уведомления не найден.", file);
         StopSound();
+#if KNE_NATIVE_EDITOR
+        PlayPreset(file,preferences.Sound);
+#else
         if (preferences.Sound != "custom" && new FileInfo(file).Length <= 2 * 1024 * 1024)
         {
             PlayPreset(file, preferences.Sound);
@@ -99,11 +111,14 @@ internal sealed class WindowsEditorNotifications : IDisposable
         }
         var player = new MediaPlayer { Volume = preferences.Sound switch { "quiet" => .2, "loud" => 1, _ => .5 } }; sound = player;
         player.MediaEnded += (_, _) => { player.Close(); if (ReferenceEquals(sound, player)) sound = null; }; player.Open(new Uri(file)); player.Play();
+#endif
     }
 
     private void PlayPreset(string file, string level)
     {
+#if !KNE_NATIVE_EDITOR
         var dispatcher = Dispatcher.CurrentDispatcher;
+#endif
         try
         {
             presetReader = new WaveFileReader(file);
@@ -113,16 +128,24 @@ internal sealed class WindowsEditorNotifications : IDisposable
             int count;
             // The Windows wave itself can be quiet at 100% in MediaPlayer.
             // Scale the preset to a target peak and keep headroom below clipping.
-            while ((count = samples.Read(buffer)) != 0)
+            while (level!="custom" && (count = samples.Read(buffer)) != 0)
                 for (int i = 0; i < count; i++) peak = Math.Max(peak, Math.Abs(buffer[i]));
             presetReader.Position = 0;
+#if KNE_NATIVE_EDITOR
+            // WinMM playback callbacks run outside SDL. Release the reader on
+            // the editor thread, only if a new sound hasn't replaced it.
+            var output=new WaveOut();
+            presetOutput=output;
+            output.PlaybackStopped+=(_,_)=>post(()=> { if (ReferenceEquals(presetOutput,output)) StopSound(); });
+#else
             var output = new WaveOut();
             presetOutput = output;
             output.PlaybackStopped += (_, _) => dispatcher.BeginInvoke(new Action(() =>
             {
                 if (ReferenceEquals(presetOutput, output)) StopSound();
             }));
-            output.Init(new VolumeSampleProvider(presetReader.ToSampleProvider()) { Volume = PresetGain(level, peak) }.ToWaveProvider());
+#endif
+            output.Init(new VolumeSampleProvider(presetReader.ToSampleProvider()) { Volume = level=="custom" ? .5f : PresetGain(level, peak) }.ToWaveProvider());
             output.Play();
         }
         catch { StopSound(); throw; }
@@ -133,7 +156,9 @@ internal sealed class WindowsEditorNotifications : IDisposable
 
     private void StopSound()
     {
+#if !KNE_NATIVE_EDITOR
         sound?.Close(); sound = null;
+#endif
         var output = presetOutput; presetOutput = null;
         output?.Dispose();
         presetReader?.Dispose(); presetReader = null;

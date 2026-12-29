@@ -28,8 +28,7 @@ internal sealed partial class Workspace : IEditorBinding
     private readonly WorkspaceSession<Project,Document> session=new(()=>new Scope(),p=>p.Root,d=>d.Path);
     private readonly Action<Action> post;
     private readonly List<RecentItem> recent=[];
-    private readonly string history=Path.Combine(Environment.GetEnvironmentVariable("KNE_EDITOR_PROFILE") ??
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNE","Lidara"),"recent.json");
+    private readonly string history=Path.Combine(ProfileRoot,"recent.json");
     private readonly List<Process> games=[];
     private Host window=null!;
     private SceneDisplay display=null!;
@@ -41,6 +40,7 @@ internal sealed partial class Workspace : IEditorBinding
     internal Workspace(IUiTextMetrics metrics,Action<Action> post)
     {
         this.post=post;
+        delivery=new(post);
         Panel=new(new BrowserModel(),metrics,request=>Queue(()=>
         {
             if (!Panel!.Model.Current(request)) return;
@@ -57,7 +57,7 @@ internal sealed partial class Workspace : IEditorBinding
         };
     }
 
-    internal void Start(Host owner,SceneDisplay graphics,string? initial)
+    internal void Start(Host owner,SceneDisplay graphics,string? initial,UserSettings startup,string problem)
     {
         window=owner;
         display=graphics;
@@ -71,12 +71,18 @@ internal sealed partial class Workspace : IEditorBinding
         {
             Panel.Status=ex.Message;
         }
-        RestorePreferences();
+        ApplyPreferences(startup);
+        if (problem!="") Panel.Status=problem;
         Mount();
         if (initial==null)
         {
             if (preferences.Editor.Startup=="settings") Queue(Settings);
             if (preferences.Editor.Startup=="last") initial=recent.FirstOrDefault()?.Path;
+            if (preferences.Editor.Startup=="new_scene")
+            {
+                Queue(()=> { Load(preferences.Editor.StartupProject); if (session.Project!=null) StartupScene(); });
+                return;
+            }
             if (preferences.Editor.Startup=="project") initial=preferences.Editor.StartupProject;
         }
         if (initial!=null) Queue(()=>Load(File.Exists(initial) ? Path.GetDirectoryName(Path.GetFullPath(initial))! : initial));
@@ -114,15 +120,10 @@ internal sealed partial class Workspace : IEditorBinding
         }
         if (Panel.Sheet is SettingsSheet && input.Action==WindowAction.Key && input.Key==WindowKey.Escape)
         {
-            Queue(()=>Panel.PresentForm(null));
+            Queue(LeaveSettings);
             return true;
         }
-        if (input.Action==WindowAction.Key && input.Control && input.Shortcut=='S')
-        {
-            if (!input.Repeat) Queue(()=>Command(input.Shift?"file.save_all":"code.save",session.ActiveDocument?.Path));
-            return true;
-        }
-        return false;
+        return input.Action==WindowAction.Key && Panel.Sheet==null && Shortcut(input);
     }
 
     private void Load(string root)
@@ -260,13 +261,13 @@ internal sealed partial class Workspace : IEditorBinding
         Panel.Layout();
     }
 
-    private bool Confirm(IEnumerable<Document> candidates)
+    private bool Confirm(IEnumerable<Document> candidates,Host? owner=null)
     {
         var dirty=candidates.Where(d=>d.Dirty).ToArray();
         if (dirty.Length==0) return true;
         var answer=Dialog(new NoticeSheet(new("Сохранить изменения?",
             "Сохранить изменения в файлах?\n"+string.Join("\n",dirty.Select(d=>d.Path)),
-            NoticeIcon.Question,NoticeButtons.YesNoCancel),Colors),500,300);
+            NoticeIcon.Question,NoticeButtons.YesNoCancel),Colors),500,300,owner:owner);
         if (answer=="yes")
             SaveDocuments(dirty);
         return answer is "yes" or "no";
@@ -369,7 +370,19 @@ internal sealed partial class Workspace : IEditorBinding
                 // The first window remains SDL's only queue reader. Keep
                 // draining it with editor input disabled so Windows messages
                 // and events addressed to the modal reach the child.
+                if (form is BreakSheet pause)
+                {
+                    AdvanceClock();
+                    if (!work.IsOnBreak) break;
+                    if (pause.Countdown!=work.Countdown)
+                    {
+                        pause.Countdown=work.Countdown;
+                        child.Panel.Layout();
+                    }
+                }
+                else CheckBreak(child);
                 window.Pump();
+                if (parent!=window) parent.Pump();
                 child.Pump();
                 while(callbacks.TryDequeue(out var callback)) callback();
                 if (child.Closed) break;
@@ -450,5 +463,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { StopNotifications(); backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
 }

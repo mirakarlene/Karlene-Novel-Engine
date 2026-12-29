@@ -10,7 +10,7 @@ namespace KNE;
 internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposable
 {
     private readonly BrowserPanel panel;
-    private readonly EditorPreferences preferences;
+    private EditorPreferences preferences;
     private int Capacity => Script && preferences.ExtendedSceneBlockLimit ? GraphDocument.ExtendedBlockLimit : GraphDocument.DefaultBlockLimit;
     private readonly GraphHistory<string> history=new(s=>s.Length*2L);
     private GraphDocument graph;
@@ -39,6 +39,12 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
         Gestures=new(Canvas,this);
         Inspector=new(panel.Metrics,Edit,Invoke,MoveAnswer,panel);
         Inspector.Set(revision,Fields());
+    }
+
+    internal void Configure(EditorPreferences settings)
+    {
+        preferences=settings;
+        Rebuild(true);
     }
 
     private CanvasIndex Index()=>new(graph.Nodes.Select(n=>

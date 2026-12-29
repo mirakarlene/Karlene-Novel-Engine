@@ -43,7 +43,7 @@ public class SceneWindow : IFrameOutput
 
     internal SceneWindow(OutputMode api, string title, ITextPainter typography, ShaderPair programs,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, OutputDiagnostics? plan = null,
-        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false, DisplayArea? area = null)
+        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false, DisplayArea? area = null, bool vSync = true)
     {
         Api = api;
         this.plan = plan;
@@ -60,7 +60,7 @@ public class SceneWindow : IFrameOutput
             layer = new(typography, (_, _) => Labels++) { Faults = plan };
             // Keep the normal FIFO headroom. The lower-memory two-image
             // experiment showed long stalls and belongs to the probe only.
-            var request = new SurfaceRequest(size.W, size.H, Validation: plan?.Validation == true, Readback: plan != null,
+            var request = new SurfaceRequest(size.W, size.H, VSync: vSync, Validation: plan?.Validation == true, Readback: plan != null,
                 PreferredImages: vk ? plan?.PreferredImages ?? 0u : 0u);
             gpu = vk ? new VulkanOutput(window, request, plan, layer, slot) { Timing = timing }
                 : new GlOutput(window, request, plan, layer) { Timing = timing };
