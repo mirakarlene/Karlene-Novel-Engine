@@ -337,6 +337,41 @@ public sealed class SurfaceHostTests
         Assert.Single(host.Attempts, a => a.Stage == "recovery-limit");
     }
 
+    [Fact]
+    public async Task ReplacementReleasesInputBeforeWindowAndRepeatedGlLossStops()
+    {
+        var stream = new SceneSession();
+        var targets = new List<Target>();
+        var retired = new List<Target>();
+        using var host = new SurfaceHost(stream, OutputMode.OpenGL, (api, _) =>
+        {
+            var target = new Target(api);
+            targets.Add(target);
+            return target;
+        });
+        host.Retiring += output =>
+        {
+            var current = Assert.IsType<Target>(output);
+            Assert.Same(host.Active, current);
+            Assert.Equal(0, current.Closed);
+            retired.Add(current);
+        };
+        host.Open([]);
+        var generation = host.BeginSession();
+        await stream.ConfirmAsync(generation, 1, Area, _ => Task.FromResult(Input));
+        host.Recover(new("resize", "lost", OutputLoss.Surface), Full, Theme, Empty);
+        Assert.Empty(retired);
+        host.Recover(new("upload", "lost"), Full, Theme, Empty);
+        Assert.Single(retired);
+        Assert.Equal(1, targets[0].Closed);
+        Assert.Throws<OutputUnavailable>(() => host.Recover(new("submit", "lost"), Full, Theme, Empty));
+        Assert.Equal(2, targets.Count);
+        Assert.Equal(targets, retired);
+        Assert.All(targets, target => Assert.Equal(1, target.Closed));
+        Assert.Null(host.Active);
+        Assert.Equal(1, stream.Current!.Version);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

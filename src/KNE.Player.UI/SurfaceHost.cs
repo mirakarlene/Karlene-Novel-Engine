@@ -61,10 +61,13 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     // Some native stacks retain process handles on every device creation.
     // Charge successful replacements too, even across project restarts.
     public const int VulkanRecoveryLimit = 3;
-    private int vulkanRecoveries;
+    private int vulkanRecoveries, glRecoveries;
     private long revision = -1;
     public IReadOnlyList<Attempt> Attempts => attempts;
     public IFrameOutput? Active { get; private set; }
+    // Native input hooks must be removed while the old window is still valid.
+    // A swapchain-only repair keeps that window and its event subscription.
+    public event Action<IFrameOutput>? Retiring;
     public SceneSurface? Surface => surface;
     public TimeSpan Elapsed { get; set; }
     public string Draft { get; set; } = "";
@@ -164,8 +167,8 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         surface?.Dispose();
         surface = null;
         var old = Active;
-        Active = null;
-        old?.Dispose();
+        try { if (old != null) Retiring?.Invoke(old); }
+        finally { Active = null; old?.Dispose(); }
     }
 
     // A surface repair keeps the device. Full Vulkan recovery is bounded
@@ -199,11 +202,14 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
         Detach();
         if (fault.Loss == OutputLoss.Device)
         {
-            int remaining = api == OutputMode.Vulkan ? VulkanRecoveryLimit - vulkanRecoveries : 1;
+            // Repeated successful recreations followed by device loss must
+            // eventually stop on the reserve API too.
+            int remaining = api == OutputMode.Vulkan ? VulkanRecoveryLimit - vulkanRecoveries : 1 - glRecoveries;
             while (remaining-- > 0)
             {
                 stop.Token.ThrowIfCancellationRequested();
                 if (api == OutputMode.Vulkan) vulkanRecoveries++;
+                else glRecoveries++;
                 if (!TryOpen(api, restore: view)) continue;
                 try { replay(); return; }
                 catch (OutputFault retry)
