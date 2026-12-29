@@ -1,0 +1,261 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using KNE.Editor.UI;
+using KNE.Graphics.Abstractions;
+using KNE.Graphics.Output;
+using KNE.Graphics.Sdl;
+using Lidara.UI.Core;
+using Lidara.UI.Skia;
+using SkiaSharp;
+
+namespace KNE.Editor.Sdl;
+
+internal interface IEditorBinding : IDisposable
+{
+    BrowserPanel Panel { get; }
+    bool Ready { get; }
+}
+
+internal interface IEditorIcons : IDisposable
+{
+    SKImage? Resolve(BrowserPanel panel,string key);
+}
+
+internal class EditorSurface<TBinding,TIcons> : IDisposable
+    where TBinding:class,IEditorBinding
+    where TIcons:class,IEditorIcons,new()
+{
+    private readonly SceneWindow window;
+    private readonly WindowEvents events;
+    private readonly SKTypeface face,mono;
+    private readonly SkiaReceiver renderer;
+    private readonly FormIcons formIcons = new();
+    private readonly EditorAutomation automation;
+    private bool typing,disposed;
+    private long revision;
+    internal TBinding Binding { get; }
+    internal BrowserPanel Panel => Binding.Panel;
+    internal TIcons Icons { get; } = new();
+    internal bool Closed { get; private set; }
+    internal nint Handle => window.NativeHandle;
+
+    internal Func<string,SKImage?>? ShellImage { get; set; }
+    internal Func<bool>? Enabled { get; set; }
+    internal Func<WindowInput,bool>? ShellInput { get; set; }
+    // Hidden test windows simulate the selected display DPI. A queued SDL
+    // resize event otherwise replaces it with the physical desktop's DPI.
+    internal double? SimulationDpi { get; set; }
+    internal void FitHeight(int pixels)
+    {
+        if (Panel.View.PixelHeight==pixels) return;
+        var metrics=window.Resize(Panel.View.PixelWidth,pixels);
+        window.Rebuild(metrics,OutputLoss.Outdated);
+        var (w,h)=SceneWindow.Size(metrics);
+        Panel.Resize(new(w,h,Panel.View.Projection.Scale*96));
+    }
+
+    internal void Visible(bool value)
+    {
+        if (value) window.Show();
+        else window.Hide();
+    }
+
+    internal OutputMode Api { get; }
+    internal EditorSurface(SceneDisplay display,OutputMode api,Func<IUiTextMetrics,TBinding> create,
+        Action<Action> post,UiViewport view,bool show=false,string title="Проект",int minWidth=1100,int minHeight=700,
+        EditorSurface<TBinding,TIcons>? parent=null,FormSheet? initial=null)
+    {
+        Api = api;
+        window = display.Open(api,title,view.PixelWidth,view.PixelHeight,default,hidden:true);
+        try
+        {
+            if (parent != null) window.SetModalParent(parent.window);
+            if (initial is BreakSheet or CreationForm and not CompatibilitySheet or TransferForm { Resizable:false }) window.FixedSize();
+            events = window.Observe(() => {});
+            events.EditorInput = true;
+            face = SKTypeface.FromFamilyName("Segoe UI");
+            mono = SKTypeface.FromFamilyName("Consolas");
+            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face,mono);
+            Binding = create(renderer);
+            Panel.Resize(view,initial);
+            window.Layer.CanvasContent = Paint;
+            window.MinimumSize((int)(minWidth*view.Projection.Scale),(int)(minHeight*view.Projection.Scale));
+            automation = new(Handle,Panel.Root,() => (Binding.Ready || Panel.Running || Panel.Sheet != null) && !Closed && Enabled?.Invoke() != false,Refresh,post);
+            if (show) window.Show();
+        }
+        catch
+        {
+            automation?.Dispose();
+            Binding?.Dispose();
+            renderer?.Dispose();
+            mono?.Dispose();
+            face?.Dispose();
+            events?.Dispose();
+            window.Dispose();
+            throw;
+        }
+    }
+
+    internal void Refresh()
+    {
+        if (Closed || disposed) return;
+        Panel.UpdateCode();
+        Panel.Root.TryPresent();
+        automation.Publish();
+        if (typing != Panel.Typing) window.TextInput(typing = Panel.Typing);
+        if (typing && Panel.InCode && Panel.Root.Input.Caret is {} cursor)
+            window.InputArea((int)cursor.X,(int)cursor.Y,1,Math.Max(1,(int)Math.Ceiling(cursor.Height)));
+    }
+
+    internal void Input(WindowInput input)
+    {
+        if (Closed || disposed) return;
+        if (Enabled?.Invoke() == false || ShellInput?.Invoke(input) == true) return;
+        if (input.Action == WindowAction.Close) { Closed = true; return; }
+        if (input.Action is WindowAction.Blur or WindowAction.Focus)
+        {
+            Panel.Cancel();
+            Panel.Root.Input.Activate(input.Action == WindowAction.Focus);
+        }
+        // Launch refreshes the project before publish. The old file snapshot
+        // is no longer actionable, but cancellation still belongs to this task.
+        if (!Binding.Ready && !Panel.Running && Panel.Sheet == null) return;
+        switch (input.Action)
+        {
+            case WindowAction.Press: Panel.Press(input.X,input.Y,input.RightButton,input.Shift); break;
+            case WindowAction.Release: Panel.Release(input.X,input.Y,input.DoubleClick); break;
+            case WindowAction.Move: Panel.Move(input.X,input.Y); break;
+            case WindowAction.Wheel: Panel.Wheel(input.X,input.Y,input.Steps,input.Control,input.Shift); break;
+            case WindowAction.Composition when Panel.InCode:
+                Panel.Root.Input.Compose(string.IsNullOrEmpty(input.Text) ? null : input.Text);
+                break;
+            case WindowAction.Text: Panel.Root.Input.Text(input.Text ?? ""); break;
+            case WindowAction.Key when Panel.InCode && input.Control && input.Key==WindowKey.Tab:
+                Panel.Root.Input.MoveFocus(input.Shift);
+                break;
+            case WindowAction.Key:
+                if ((input.Control && input.Shortcut=='F' || input.ScanCode==66) &&
+                    Panel.CodeShortcut(input.Shortcut,input.ScanCode==66 && !input.Repeat)) break;
+                if (input.Repeat && input.Key is WindowKey.Enter or WindowKey.Space) break;
+                if (input.Control && input.Shortcut is 'A' or 'V' or 'X' or 'C' or 'Z' or 'Y')
+                    Panel.Key(input.Shortcut switch
+                    {
+                        'A'=>UiKey.SelectAll, 'V'=>UiKey.Paste, 'X'=>UiKey.Cut, 'C'=>UiKey.Copy,
+                        'Z'=>UiKey.Undo, _=>UiKey.Redo
+                    },clipboard:automation.Clipboard);
+                else if (Enum.TryParse<UiKey>(input.Key.ToString(),out var key))
+                    Panel.Key(key,input.Shift,input.Alt);
+                break;
+        }
+        Refresh();
+    }
+
+    internal Action? BeforePump { get; set; }
+    internal void Minimize() => window.Resize(0,0);
+    internal void Restore() => window.Restore();
+
+    internal void Pump()
+    {
+        BeforePump?.Invoke();
+        bool resized = false;
+        events.Drain(e => { if (e.Action == WindowAction.Resize) resized = true; else Input(e); });
+        if (Closed) return;
+        if (resized || window.RefreshPending)
+        {
+            var metrics = window.Metrics();
+            var (width,height) = SceneWindow.Size(metrics);
+            if (width <= 0 || height <= 0) return;
+            window.Rebuild(metrics,OutputLoss.Outdated);
+            Panel.Resize(new(width,height,SimulationDpi ?? metrics.DpiX*96));
+        }
+        Refresh();
+    }
+
+    private void Paint(SKCanvas c)
+    {
+        renderer.Draw(c,Panel.Frame);
+        if (Panel.Sheet != null) return;
+        // Draw chevrons as strokes. Segoe UI does not contain every
+        // directional glyph and missing glyphs obscure the expansion state.
+        using (var arrow = new SKPaint { Color=SKColors.White,IsAntialias=true,StrokeWidth=1.5f })
+        {
+            foreach (var n in Panel.Frame.Nodes)
+            {
+                bool fold = n.Key.StartsWith("fold/");
+                if (n.Visible.IsEmpty || !fold && !n.Key.StartsWith("actions/")) continue;
+                using var state = new SKAutoCanvasRestore(c);
+                c.Translate((float)n.Bounds.X,(float)n.Bounds.Y);
+                c.Scale((float)n.Transform.Scale);
+                c.Translate(fold ? 10 : 164,fold ? 13 : 17);
+                if (fold && !Panel.Model.Expanded(n.Key[5..])) c.RotateDegrees(-90);
+                c.DrawLine(-4,-2,0,2,arrow);
+                c.DrawLine(0,2,4,-2,arrow);
+            }
+        }
+        if (Panel.Scenes is not {} scenes) return;
+        var map = Panel.Map;
+        using var restore = new SKAutoCanvasRestore(c);
+        c.Scale((float)Panel.View.Projection.Scale);
+        c.Translate((float)map.X,(float)map.Y);
+        c.ClipRect(SKRect.Create((float)map.Width,(float)map.Height));
+        c.Translate((float)Panel.PanX+20,(float)Panel.PanY+20);
+        c.Scale((float)Panel.Zoom);
+        var nodes = scenes.Nodes.ToDictionary(n => n.Id);
+        // Keep connectors behind the opaque cards despite drawing the Skia
+        // overlay after the retained UI pass.
+        foreach (var n in scenes.Nodes)
+            c.ClipRect(SKRect.Create((float)n.X,(float)n.Y,320,100),SKClipOperation.Difference);
+        using var paint = new SKPaint { Color=new SKColor(0xfff49a47),IsAntialias=true,StrokeWidth=1.5f };
+        foreach (var edge in scenes.Edges)
+        {
+            var from = nodes[edge.From];
+            var to = nodes[edge.To];
+            float x = (float)from.X+320, y = (float)from.Y+48, end = (float)to.X, top = (float)to.Y+48;
+            float bend = Math.Max(50,Math.Abs(end-x)/2);
+            using var path = new SKPath();
+            path.MoveTo(x,y);
+            if (edge.From == edge.To) path.CubicTo(x+50,y+90,end-50,top+90,end,top);
+            else path.CubicTo(x+bend,y,end-bend,top,end,top);
+            paint.Style = SKPaintStyle.Stroke;
+            c.DrawPath(path,paint);
+            path.Reset();
+            path.MoveTo(end,top);
+            path.LineTo(end-9,top-5);
+            path.LineTo(end-9,top+5);
+            path.Close();
+            paint.Style = SKPaintStyle.Fill;
+            c.DrawPath(path,paint);
+        }
+    }
+
+    internal byte[]? Draw(bool capture=false)
+    {
+        Refresh();
+        var view = Panel.View;
+        Rect r = new(0,0,view.PixelWidth,view.PixelHeight);
+        var plan = FramePlan.Compose([new(r,r,new Rectangle(0xff191527))],ResourceTable.Empty);
+        var frame = new DrawingFrame(new(1,1,1,++revision),new(0,0,1,1),default,plan)
+            { Width=view.PixelWidth,Height=view.PixelHeight };
+        byte[]? pixels = null;
+        if (capture) window.Device.Capture = data => pixels = data.ToArray();
+        try { window.Present(frame); }
+        finally { window.Device.Capture = null; }
+        return pixels;
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        automation.Dispose();
+        events.Dispose();
+        Binding.Dispose();
+        Icons.Dispose();
+        formIcons.Dispose();
+        renderer.Dispose();
+        mono.Dispose();
+        face.Dispose();
+        window.Dispose();
+    }
+}

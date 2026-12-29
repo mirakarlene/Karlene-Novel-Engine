@@ -16,6 +16,7 @@
     <PackageReference Include="SkiaSharp" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
     <InternalsVisibleTo Include="KNE.Tests" />
+    <InternalsVisibleTo Include="KNE.Editor.Sdl" />
     <EmbeddedResource Include="Shaders/Scene.vert;Shaders/Scene.frag;Shaders/*.spv" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="../KNE.Graphics.Abstractions/Output.Dependencies.targets" />

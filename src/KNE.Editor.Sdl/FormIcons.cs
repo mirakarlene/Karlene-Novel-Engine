@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
 using SkiaSharp;
 
-namespace KNE.Tests.Phase9;
+namespace KNE.Editor.Sdl;
 
 // Draw inside the retained frame so open menus cover the underlying icons.
 // The default typeface lacks the checkbox, search and chevron characters.
 internal sealed class FormIcons : IDisposable
 {
+    internal const string Page = "M5,1 H19 L27,9 V31 H5 Z M19,1 V9 H27";
+    internal const string FolderShape = "M2,7 H13 L16,11 H30 V27 H2 Z";
+    internal const string LuaMark = "M11,20 A5,5 0 1 0 21,20 A5,5 0 1 0 11,20 M21,14 A2,2 0 1 0 25,14 A2,2 0 1 0 21,14";
     private readonly Dictionary<string,SKImage> icons = [];
 
     internal SKImage Resolve(string key)
@@ -18,11 +20,7 @@ internal sealed class FormIcons : IDisposable
         var parts = key.Split('/');
         if(parts[1]=="kneLogo")
         {
-            // Read the original PNG from the assembly's resource table. The
-            // SDL scene never instantiates a WPF Image or renders a visual.
-            var assembly=typeof(AboutKne).Assembly;
-            var resources=new System.Resources.ResourceManager(assembly.GetName().Name+".g",assembly);
-            using var png=resources.GetStream("resources/knelogo.png",System.Globalization.CultureInfo.InvariantCulture);
+            using var png=typeof(FormIcons).Assembly.GetManifestResourceStream("KneLogo.png");
             return icons[key]=SKImage.FromEncodedData(png!) ?? throw new System.IO.InvalidDataException("KneLogo.png");
         }
         using var bitmap = parts[1]=="links" ? new SKBitmap(960,570) : new SKBitmap(48,48);
@@ -56,12 +54,12 @@ internal sealed class FormIcons : IDisposable
                 // These are the same vector paths as the project file catalog.
                 // Constants do not initialize its WPF geometry objects.
                 c.Scale(.5f);
-                using (var shape=SKPath.ParseSvgPathData(parts[1]=="folder"?ProjectFileFormats.FolderShape:ProjectFileFormats.Page))
+                using (var shape=SKPath.ParseSvgPathData(parts[1]=="folder"?FolderShape:Page))
                     c.DrawPath(shape,pen);
                 pen.Style=SKPaintStyle.Fill;
                 if(parts[1]=="lua")
                 {
-                    using var mark=SKPath.ParseSvgPathData(ProjectFileFormats.LuaMark);
+                    using var mark=SKPath.ParseSvgPathData(LuaMark);
                     c.DrawPath(mark,pen);
                 }
                 else if(parts[1]=="graph")
@@ -90,12 +88,12 @@ internal sealed class FormIcons : IDisposable
                 break;
             case "paper" or "folder" or "lua" or "vlua":
                 c.Scale(.5f);
-                using (var path=SKPath.ParseSvgPathData(parts[1]=="folder" ? ProjectFileFormats.FolderShape : ProjectFileFormats.Page))
+                using (var path=SKPath.ParseSvgPathData(parts[1]=="folder" ? FolderShape : Page))
                     c.DrawPath(path,pen);
                 if(parts[1] is "lua" or "vlua")
                 {
                     if(parts[1]=="vlua") c.RotateDegrees(180,16,19);
-                    using var mark=SKPath.ParseSvgPathData(ProjectFileFormats.LuaMark);
+                    using var mark=SKPath.ParseSvgPathData(LuaMark);
                     pen.Style=SKPaintStyle.Fill;
                     c.DrawPath(mark,pen);
                 }
@@ -164,4 +162,3 @@ internal sealed class FormIcons : IDisposable
         icons.Clear();
     }
 }
-#endif

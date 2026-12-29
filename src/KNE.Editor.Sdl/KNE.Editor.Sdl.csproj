@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KNE.Editor.UI/KNE.Editor.UI.csproj" />
+    <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
+    <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />
+    <ProjectReference Include="../KNE.Graphics.Sdl/KNE.Graphics.Sdl.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
+    <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />
+    <EmbeddedResource Include="../KNE/Resources/KneLogo.png" LogicalName="KneLogo.png" />
+    <InternalsVisibleTo Include="KNE" />
+    <InternalsVisibleTo Include="KNE.Tests" />
+  </ItemGroup>
+</Project>

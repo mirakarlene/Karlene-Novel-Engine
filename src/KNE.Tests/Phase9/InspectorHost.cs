@@ -28,7 +28,7 @@ internal sealed partial class InspectorHost : IDisposable
     private readonly CanvasInk ink;
     private UiViewport view;
     private CanvasBinding graph = null!;
-    private InspectorAutomation automation = null!;
+    private Editor.Sdl.EditorAutomation automation = null!;
     private WindowEvents? floatingEvents;
     private SceneWindow? floating;
     private bool changeWindow, inspectorFocus, disposed, mainText, separateText;
@@ -87,7 +87,8 @@ internal sealed partial class InspectorHost : IDisposable
         graph?.Dispose();
         graph = new(editor,canvas,GraphView,false);
         Binding.Resize(Detached ? separate : view,Detached);
-        automation = new(InspectorHandle,Binding,Refresh);
+        var dispatcher=System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        automation = new(InspectorHandle,Binding.Panel.Root,()=>Binding.Current,Refresh,a=>dispatcher.BeginInvoke(a));
         Refresh();
     }
 

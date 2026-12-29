@@ -8,7 +8,7 @@ using Lidara.UI.Core;
 
 namespace KNE.Tests.Phase9;
 
-internal sealed class BrowserBinding : IDisposable
+internal sealed class BrowserBinding : Editor.Sdl.IEditorBinding
 {
     private readonly MainWindow workspace;
     private readonly CancellationTokenSource lifetime = new();
@@ -17,11 +17,11 @@ internal sealed class BrowserBinding : IDisposable
     private long load;
     private bool running;
     internal BrowserModel Model { get; } = new();
-    internal BrowserPanel Panel { get; }
+    public BrowserPanel Panel { get; }
     internal Task Pending { get; private set; } = Task.CompletedTask;
     internal Func<BrowserDialogResult?>? Prompt { get; set; }
     internal bool Alive => !lifetime.IsCancellationRequested && ReferenceEquals(workspace.Session.Project,Model.Project);
-    internal bool Ready => Alive && !running;
+    public bool Ready => Alive && !running;
 
     internal BrowserBinding(MainWindow workspace,IUiTextMetrics metrics)
     {

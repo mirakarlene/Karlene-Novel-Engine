@@ -12,7 +12,7 @@ namespace KNE.Tests.Phase9;
 
 // WindowsFileIcons uses file type metadata. Never decode arbitrary project
 // files in the tree. Resolve once per visible type, not once per row.
-internal sealed class BrowserIcons : IDisposable
+internal sealed class BrowserIcons : Editor.Sdl.IEditorIcons
 {
     private readonly Dictionary<string,SKImage?> images = new(StringComparer.OrdinalIgnoreCase);
     private long revision;
@@ -20,7 +20,7 @@ internal sealed class BrowserIcons : IDisposable
     private string? last;
     internal int Count => images.Count;
     private static string Type(BrowserItem item) => item.Folder ? "<folder>" : Path.GetExtension(item.Name);
-    internal SKImage? Resolve(BrowserPanel panel,string key) =>
+    public SKImage? Resolve(BrowserPanel panel,string key) =>
         panel.Icons.TryGetValue(key,out var item) ? images.GetValueOrDefault(Type(item)) : null;
 
     internal async Task<bool> UpdateAsync(BrowserBinding binding,Task? delay=null)

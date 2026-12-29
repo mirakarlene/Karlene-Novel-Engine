@@ -1,15 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
 using System.Runtime.InteropServices;
 using Lidara.UI.Platform.Windows;
 
-namespace KNE.Tests.Phase9;
+namespace KNE.Editor.Sdl;
 
 // SDL owns text and pointer input. Forward only WM_GETOBJECT so the same
 // keystroke cannot be delivered again via the Win32 bridge.
-internal sealed class InspectorAutomation : IDisposable
+internal sealed class EditorAutomation : IDisposable
 {
     private readonly nint hwnd;
     private readonly Subclass hook;
@@ -17,20 +16,16 @@ internal sealed class InspectorAutomation : IDisposable
     private readonly WindowsBridge bridge;
     private bool disposed;
 
-    internal InspectorAutomation(nint hwnd,InspectorBinding binding,Action refresh)
-        : this(hwnd,binding.Panel.Root,() => binding.Current,refresh) { }
-
-    internal InspectorAutomation(nint hwnd,Lidara.UI.Core.UiRoot root,Func<bool> current,Action refresh)
+    internal EditorAutomation(nint hwnd,Lidara.UI.Core.UiRoot root,Func<bool> current,Action refresh,Action<Action> post)
     {
         this.hwnd = hwnd;
         this.current = current;
-        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-        bridge = new(hwnd,root,apply => dispatcher.BeginInvoke(new Action(() =>
+        bridge = new(hwnd,root,apply => post(() =>
         {
             // The provider validates its element ID. Also reject the gap
             // between replacing a document and presenting its first frame.
             if (!disposed && current()) apply();
-        })),refresh);
+        }),refresh);
         hook = Message;
         if (!SetWindowSubclass(hwnd,hook,1,0))
         {
@@ -72,4 +67,3 @@ internal sealed class InspectorAutomation : IDisposable
         bridge.Dispose();
     }
 }
-#endif

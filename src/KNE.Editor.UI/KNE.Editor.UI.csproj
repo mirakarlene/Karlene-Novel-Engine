@@ -8,5 +8,7 @@
     <ProjectReference Include="../KNE.Editor.Core/KNE.Editor.Core.csproj" />
     <InternalsVisibleTo Include="Kne.EditorProbe" />
     <InternalsVisibleTo Include="KNE.Tests" />
+    <InternalsVisibleTo Include="KNE.Editor.Sdl" />
+    <InternalsVisibleTo Include="KNE" />
   </ItemGroup>
 </Project>

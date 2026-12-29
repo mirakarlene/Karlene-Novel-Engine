@@ -13,6 +13,7 @@
     <Compile Remove="Phase8/Lidara*.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(KneLidaraPlaytest)' == 'true'">
+    <ProjectReference Include="../KNE.Editor.Sdl/KNE.Editor.Sdl.csproj" />
     <ProjectReference Include="../KNE.Editor.UI/KNE.Editor.UI.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Skia/Lidara.UI.Skia.csproj" />
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Platform.Windows/Lidara.UI.Platform.Windows.csproj" />

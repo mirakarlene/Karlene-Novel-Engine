@@ -10,6 +10,7 @@
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.Tests" />
     <InternalsVisibleTo Include="KNE.Tests" />
     <InternalsVisibleTo Include="KNE.Graphics.Output" />
+    <InternalsVisibleTo Include="KNE.Editor.Sdl" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
     <InternalsVisibleTo Include="KNE.Graphics.Vulkan" />
     <InternalsVisibleTo Include="KNE.Graphics.OpenGL" />
