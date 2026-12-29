@@ -94,7 +94,7 @@ public partial class ScriptEditor : UserControl
                 if (snapshot.InitPriority is int priority)
                     source = source.Insert(source.IndexOf('\n') + 1, FormattableString.Invariant($"init({priority})\n"));
                 return new(path, source, 1, initSelected || selected == null
-                    ? snapshot.Nodes.Single(node => node.Kind == ScriptNodeKind.Start).Id : selected, animate, snapshot.FunctionName);
+                    ? snapshot.Nodes.Single(node => node.Kind == ScriptNodeKind.Start).Id : selected, animate, snapshot.FunctionName) { GraphJson = draft.Serialize() };
             };
         }
         string code = Document.Code;

@@ -6,7 +6,12 @@ using System.Text.Json;
 
 namespace KNE;
 
-public sealed record EditorSelection(string FilePath, string Source, int Line, string? NodeId, bool Animate, string? Function, bool FromMain = true);
+public sealed record EditorSelection(string FilePath, string Source, int Line, string? NodeId, bool Animate, string? Function, bool FromMain = true)
+{
+    // Independent hosts recompile structured data after admission, never
+    // trusting generated Lua supplied by another process.
+    internal string? GraphJson { get; init; }
+}
 
 /// <summary>Replays only explicit user choices to reach the selected editor command without saving sources.</summary>
 public sealed class EditorPreview : IAsyncDisposable

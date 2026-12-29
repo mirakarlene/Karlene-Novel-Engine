@@ -65,7 +65,7 @@ public partial class MainWindow
         if (options.TestMode == "vm")
         {
             RemoveExitedPlaytests();
-            projectPlaytests.Add(previews.StartProject(project.Path, this));
+            projectPlaytests.Add(await previews.StartProjectAsync(project.Path, this, token));
             return;
         }
         OperationStatus.Text = "Сборка тестового проекта…";

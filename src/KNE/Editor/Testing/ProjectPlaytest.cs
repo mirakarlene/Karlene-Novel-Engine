@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Text;
 
 namespace KNE;
 
@@ -29,6 +30,43 @@ internal sealed class ProjectPlaytest : IDisposable
         start.WindowStyle = ProcessWindowStyle.Normal;
         start.Environment.Remove(RemoteDebugConnection.EnvironmentName);
         return start;
+    }
+
+    internal Task WaitAsync() => player.WaitForExitAsync();
+
+    internal static async Task<ProjectPlaytest> OpenNativeAsync(string path, PlayerApi api, string? draft, CancellationToken token)
+    {
+        var info = new ProcessStartInfo(GameBuildExporter.NativePlayerPath)
+        {
+            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
+            ArgumentList = { draft == null ? "--editor" : "--preview", path, api.ToString() }
+        };
+        info.Environment.Remove(RemoteDebugConnection.EnvironmentName);
+        var child = Process.Start(info) ?? throw new IOException("Не удалось запустить Lidara.UI.");
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(60));
+            // Drain both streams throughout the process lifetime. A full output
+            // pipe must not block the render loop on later worker messages.
+            var errors = child.StandardError.ReadToEndAsync();
+            if (draft != null) await child.StandardInput.WriteLineAsync(draft.AsMemory(), timeout.Token);
+            while (await child.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+            {
+                if (!line.StartsWith("ready ", StringComparison.Ordinal)) continue;
+                _ = child.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+                return new(child, path);
+            }
+            throw new InvalidDataException("Плеер Lidara.UI не открыл проект. " + (await errors.WaitAsync(timeout.Token)).Split('\n')[0]);
+        }
+        catch
+        {
+            if (!child.HasExited) child.Kill(entireProcessTree: true);
+            await child.WaitForExitAsync();
+            child.Dispose();
+            throw;
+        }
     }
 
     internal void Send(string command)

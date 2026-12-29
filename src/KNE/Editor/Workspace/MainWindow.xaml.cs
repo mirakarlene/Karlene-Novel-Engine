@@ -63,7 +63,9 @@ public partial class MainWindow : Window
         UpdateDesignPreferences();
         SceneEditor.ProjectScriptRequested += SceneEditor_ProjectScriptRequested;
         SceneEditor.SubsystemRequested += SceneEditor_SubsystemRequested;
-        previews = new(DocumentTabs, showTestingWindow ?? (window => { window.Owner = this; window.Show(); }), windows.Previews);
+        previews = new(DocumentTabs, showTestingWindow ?? (window => { window.Owner = this; window.Show(); }), windows.Previews,
+            () => PlayerShellRequest.Resolve(default, ShellOptions.EnvironmentOptions(),
+                new(settings.Editor.PlayerShell, settings.Editor.PlayerApi)));
         presentAnalysisReport = openAnalysisReport ?? (path => { using (Process.Start(EditorLauncher.CreateStartInfo(settings.EditorPath, path))) { } });
         chooseProjectScript = selectProjectScript ?? ShowProjectScriptDialog;
         launchProjectScript = openProjectScript ?? (info => { using (Process.Start(info)) { } });

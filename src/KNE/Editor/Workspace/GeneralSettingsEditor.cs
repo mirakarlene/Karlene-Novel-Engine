@@ -169,8 +169,8 @@ public sealed class GeneralSettingsEditor : ScrollViewer
         startup.Children.Add(Hint("Если выбран проект, но он был удалён или перемещён, KNE откроет главный экран и покажет предупреждение"));
         startup.Children.Add(AllowMultipleInstances);
         startup.Children.Add(PairedChoices(PlayerShell, "Игровая оболочка", PlayerApi, "Графический API Lidara.UI"));
-        PlayerShell.ToolTip = "В этой сборке доступен только WPF. Выбор Lidara.UI включает проверку совместимости проекта.";
-        PlayerApi.ToolTip = "Для Lidara.UI автоматический режим допускает возврат на WPF. Явный API требует его доступности.";
+        PlayerShell.ToolTip = "Lidara.UI запускает совместимые проекты и предпросмотры в отдельном процессе.";
+        PlayerApi.ToolTip = "Автоматический режим Lidara.UI сначала проверяет Vulkan, затем OpenGL.";
         var notifications = Section(behaviorRight, "Уведомления"); notifications.Children.Add(SoundEnabled); Field(notifications, "Звук уведомления", Sound);
         soundRow = PathRow(SoundFile, "Выбрать WAV…", () => { var dialog = new OpenFileDialog { Filter = "Звук WAV (*.wav)|*.wav" }; if (dialog.ShowDialog(Window.GetWindow(this)) == true) SoundFile.Text = dialog.FileName; }); notifications.Children.Add(soundRow);
         notifications.Children.Add(Toasts); notifications.Children.Add(Aggregate); notifications.Children.Add(new TextBlock { Text = "Когда показывать уведомления", FontWeight = FontWeights.SemiBold, Margin = new(0, 10, 0, 3) }); notifications.Children.Add(Minimized); notifications.Children.Add(Tips);

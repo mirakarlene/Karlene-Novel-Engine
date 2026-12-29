@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+#requires -Version 7.2
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Output,
+      [ValidateSet('OpenGL','Vulkan')][string]$Api='OpenGL',
+      [string]$Player="$PSScriptRoot/../../KNE/bin/Release/net11.0-windows/NativePlayer/KNE.Player.Native.exe",
+      [switch]$Interactive, [switch]$IsolatedChild)
+$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+if (!$IsWindows -or [IntPtr]::Size -ne 8) { throw 'Windows x64 is required' }
+Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/InputDesktop.cs.txt"))
+if ($Interactive) { throw "Use only an isolated desktop" }
+if (!$IsolatedChild) {
+    $Output=(New-Item $Output -ItemType Directory).FullName
+    $Player=(Resolve-Path -LiteralPath $Player).Path
+    if (!$Interactive) {
+        $code=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$Output,$Api,$Player)
+        if (Test-Path "$Output/steps.log") { Get-Content "$Output/steps.log" }
+        if ($code) { throw "Desktop probe failed ($code)" }
+        return
+    }
+} elseif ($Interactive) { throw 'Interactive mode cannot run on an isolated desktop' }
+function Step([string]$Message) {
+    [IO.File]::AppendAllText("$Output/steps.log","$Message`n")
+    if ($Interactive) { Write-Host $Message }
+}
+
+
+. "$PSScriptRoot/InputActions.ps1"
+function Click-Panel([int]$x,[int]$y) {
+    $b=[InputDesktop]::Bounds($window)
+    $k=[Math]::Min($b[2]/1280,$b[3]/784)
+    [InputDesktop]::Click($window,$playerProcess.Id,$false,[int]($b[0]+$b[2]/2+($x-640)*$k),[int]($b[1]+$b[3]/2+($y-392)*$k))
+}
+try {
+    $null=[InputDesktop]::SetThreadDpiAwarenessContext(-4)
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $env:KNE_PLAYER_API=$Api
+    $game="$Output/project"
+    Copy-Item -LiteralPath "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/C" -Destination $game -Recurse
+    $scriptFile="$game/game/scenes/main.krl"
+    $original=[IO.File]::ReadAllText($scriptFile)
+    $routes=if ([IO.Path]::GetFileName($Player) -eq 'KNE.Player.Native.exe') { 'frame','graph','scene','editor' } else { 'export' }
+    foreach ($route in $routes) {
+        Step "$route $Api"
+        $info=[Diagnostics.ProcessStartInfo]::new($Player)
+        $info.UseShellExecute=$false
+        $info.CreateNoWindow=$true
+        $info.RedirectStandardError=$true
+        $info.RedirectStandardInput=$true
+        $info.RedirectStandardOutput=$true
+        $info.StandardOutputEncoding=[Text.Encoding]::UTF8
+        $info.StandardErrorEncoding=[Text.Encoding]::UTF8
+        $info.StandardInputEncoding=[Text.UTF8Encoding]::new($false)
+        if ($route -ne 'export') {
+            $info.ArgumentList.Add($(if ($route -eq 'editor') { '--editor' } else { '--preview' }))
+            $info.ArgumentList.Add($game)
+            $info.ArgumentList.Add($Api)
+        }
+        $playerProcess=[Diagnostics.Process]::Start($info)
+        try {
+            $errors=$playerProcess.StandardError.ReadToEndAsync()
+            $log=$playerProcess.StandardOutput.ReadToEndAsync()
+            if ($route -in 'frame','scene','graph') {
+                $draft=@{File='game/scenes/main.krl';Source=$original.Replace('Инверсия','Черновик');Line=7;Function='main';Scene=$route -eq 'scene'}
+                if ($route -eq 'graph') {
+                    $graph=[IO.File]::ReadAllText("$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/B/game/scenes/chapter.knegraph")
+                    [IO.File]::WriteAllText("$game/game/scenes/chapter.knegraph",$graph)
+                    $draft=@{File='game/scenes/chapter.knegraph';Source=$graph.Replace('Граф','Черновик');Line=1;NodeId='line';Function='chapter';Scene=$false}
+                }
+                $playerProcess.StandardInput.WriteLine(($draft | ConvertTo-Json -Compress))
+            }
+            $window=Wait-Until 'window' {
+                $h=[InputDesktop]::Find($playerProcess.Id)
+                if ($h -ne 0) { $h }
+            }
+            if ($route -in 'editor','export') { Click-Control start }
+            if ($route -notin 'frame','graph') {
+                $null=Control speaker 'Мира'
+                if ($route -eq 'scene') { Click-Panel 1120 750 } else { Click-Control body }
+            }
+            $label=if ($route -in 'frame','scene','graph') { 'Черновик' } else { 'Инверсия' }
+            $null=Control body $label
+            $null=Wait-Until 'minimum' {
+                [InputDesktop]::Minimum($window)
+                $b=[InputDesktop]::Bounds($window)
+                $b[2] -eq [Math]::Round(640*[InputDesktop]::GetDpiForWindow($window)/96.0)
+            }
+            $null=Control body $label
+            if ($route -eq 'scene') {
+                Click-Panel 1120 750
+                Click-Control back
+                $null=Control body 'Черновик'
+                Click-Panel 1120 750
+                Click-Control restart
+                $null=Control speaker 'Мира'
+            }
+            if ($route -eq 'export') { Click-Control body; Click-Control exit }
+            else { $playerProcess.StandardInput.Close() }
+            if (!$playerProcess.WaitForExit(7000) -or $playerProcess.ExitCode) { throw "Exit $($errors.Result)" }
+            if ($log.Result -notmatch 'worker \d+ no-desktop' -or $log.Result -notmatch 'player \d+ no-desktop') { throw "Module check failed $($log.Result)" }
+            if ($route -in 'frame','scene','graph' -and ((Test-Path "$game/saves") -or $original -cne [IO.File]::ReadAllText($scriptFile))) { throw 'Preview changed project' }
+            Step "passed $route"
+        } finally {
+            if (!$playerProcess.HasExited) { $playerProcess.Kill($true); $playerProcess.WaitForExit() }
+            Step $log.Result
+            Step $errors.Result
+            $playerProcess.Dispose()
+        }
+    }
+} catch {
+    Step "$_ $($_.ScriptStackTrace)"
+    throw
+}

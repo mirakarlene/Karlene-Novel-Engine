@@ -41,7 +41,8 @@ internal sealed class EditorPreviewFactory
 }
 
 #if !KNE_PLAYER
-internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show, EditorPreviewFactory? factory = null)
+internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show, EditorPreviewFactory? factory = null,
+    Func<PlayerShellRequest>? selectPlayer = null)
 {
     private readonly EditorPreviewFactory previews = factory ?? new();
     private readonly HashSet<IStandalonePreview> windows = [];
@@ -49,7 +50,10 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
     internal Task CloseAsync(string? path = null) => Task.WhenAll(windows
         .Where(w => path == null || w.ProjectPath.Equals(path, StringComparison.OrdinalIgnoreCase))
         .ToArray().Select(w => w.CloseAsync()));
-    internal ProjectPlaytest StartProject(string path, Window owner) => previews.StartProject(path, owner);
+    internal Task<ProjectPlaytest> StartProjectAsync(string path, Window owner, CancellationToken token) =>
+        selectPlayer?.Invoke() is { Shell: PlayerShell.Lidara } request
+            ? ProjectPlaytest.OpenNativeAsync(path, request.Api, null, token)
+            : Task.FromResult(previews.StartProject(path, owner));
 
     internal async Task OpenAsync(ProjectInfo project, ScriptEditor editor, bool sceneTest, string theme,
         Func<bool> isCurrent, CancellationToken lifetime)
@@ -123,7 +127,9 @@ internal sealed class EditorPreviewLauncher(TabControl tabs, Action<Window> show
             if (request.IsCancellationRequested || selection == null || !isCurrent() ||
                 !ReferenceEquals(document, editor.Document)) return;
             selection = selection with { FromMain = false };
-            native = previews.Standalone?.Invoke(project, selection, sceneTest);
+            native = selectPlayer?.Invoke() is { Shell: PlayerShell.Lidara } shell
+                ? new NativePreview(project.Path, selection, sceneTest, shell.Api)
+                : previews.Standalone?.Invoke(project, selection, sceneTest);
             if (native != null)
             {
                 // Track independent SDL windows until their workers drain. Only
