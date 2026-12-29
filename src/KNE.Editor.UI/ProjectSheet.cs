@@ -12,6 +12,7 @@ internal sealed partial class ProjectSheet(FormColors colors) : ParameterSheet(c
     internal bool Danger { get; set; }
     internal int Remaining { get; set; }
     internal string TestHint { get; set; } = "";
+    internal string BuildHint { get; set; } = "";
     internal string ReleaseHint { get; set; } = "";
 
     protected override void Content(FormSurface s,double width,double bottom)

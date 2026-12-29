@@ -13,18 +13,19 @@ internal sealed partial class ProjectSheet
         Path("testPath",right,46,span);
         s.Label("testHint",new(left,74,span,44),TestHint,11,Colors.Muted,true);
 
-        Card(s,"release","Релизный билд · Windows x64",12,131,w,178);
-        Row(s,"releaseMode",left,165,full);
-        s.Label("releaseHint",new(left,193,full,38),ReleaseHint,11,Colors.Muted,true);
-        Path("releasePath",left,234,full);
-        Row(s,"saveLocation",left,266,full);
-        s.Label("sdk",new(12,320,w,41),"Для сборки нужен .NET 11 SDK и доступ к пакетам NuGet. Тестовый EXE использует выбранный релизный профиль; MSIX тестируется как EXE до упаковки. Сценарии и ресурсы входят в билд, сохранения разработчика — нет.",11,Colors.Muted,true);
+        Card(s,"release","Релизный билд · Windows x64",12,131,w,206);
+        Row(s,"buildShell",left,165,full);
+        Row(s,"releaseMode",left,193,full);
+        s.Label("releaseHint",new(left,221,full,38),ReleaseHint,11,Colors.Muted,true);
+        Path("releasePath",left,262,full);
+        Row(s,"saveLocation",left,294,full);
+        s.Label("sdk",new(12,345,w,30),BuildHint,11,Colors.Muted,true);
 
-        Card(s,"security","Безопасность",12,368,w,167);
-        Row(s,"filesystem",left,402,span);
-        s.Label("policy",new(right,402,span,59),"При ограничении сети или файловой системы C#-плагины запрещены. Lua использует ограниченный API KNE. Шифрование затрудняет извлечение; пароль игроку не требуется.",10,Colors.Muted,true);
+        Card(s,"security","Безопасность",12,381,w,167);
+        Row(s,"filesystem",left,415,span);
+        s.Label("policy",new(right,415,span,59),"При ограничении сети или файловой системы C#-плагины запрещены. Lua использует ограниченный API KNE. Шифрование затрудняет извлечение; пароль игроку не требуется.",10,Colors.Muted,true);
         string[] flags=["encrypt","release_debug","reports","plugins","network"];
-        for (int i=0;i<flags.Length;i++) Field(s,flags[i],i%2==0 ? left:right,463+i/2*21,span,20);
+        for (int i=0;i<flags.Length;i++) Field(s,flags[i],i%2==0 ? left:right,476+i/2*21,span,20);
 
         void Path(string id,double x,double y,double row)
         {

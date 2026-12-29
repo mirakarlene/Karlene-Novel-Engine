@@ -45,6 +45,8 @@ internal sealed partial class ProjectParameterBinding
         Options("corner","Угол счётчика FPS",value.FpsCorner,ProjectPerformanceSettings.Corners.Where(o=>o.Value!="bottom_left" || value.FpsCorner=="bottom_left")
             .OrderBy(o=>o.Value=="top_right"?0:o.Value=="top_left"?1:2));
         Options("testMode","Режим запуска",build.TestMode,ProjectBuildSettings.TestModes);
+        s.BuildHint=ProjectBuildSettings.BuildHint;
+        Options("buildShell",ProjectBuildSettings.ShellLabel,build.BuildShell,ProjectBuildSettings.BuildShells);
         Options("releaseMode","Формат",build.ReleaseMode,ProjectBuildSettings.ReleaseModes);
         var size=ProjectCreationOptions.Resolutions.FirstOrDefault(r=>r.Width==window.Width && r.Height==window.Height);
         s.List("resolution","Разрешение окна",size?.Id ?? "custom",
@@ -178,8 +180,8 @@ internal sealed partial class ProjectParameterBinding
         s.Fields["saveLocation"].Enabled=mode is not ("portable" or "msix");
         if (mode=="portable") s.Select("saveLocation","local");
         if (mode=="msix") s.Select("saveLocation","appdata");
-        s.TestHint = s.Value("testMode") switch { "standalone" => "Компиляция и запуск отдельного EXE тем же профилем, что и релиз.", "remote_debug" => "Standalone + JSON-соединение с вкладкой отладки: переменные, пауза, шаги и точки останова.", _ => "Быстрый запуск через Lua worker, обновление ресурсов и GPU через Veldrid-прокси. Режим по умолчанию." };
-        s.ReleaseHint = mode switch { "framework_dependent" => "ZIP с EXE и зависимостями; игроку нужен .NET Desktop Runtime 11 x64.", "single_file" => "Один сжатый EXE с .NET. WPF не поддерживает trimming: код рантайма не обрезается. При запуске ресурсы распаковываются в кэш.", "msix" => "Пакет без цифровой подписи для последующего подписания / Microsoft Store. Нужен Windows SDK (MakeAppx). Сохранения — AppData.", "portable" => "ZIP с полным рантаймом. Данные KNE остаются в папке игры, AppData и реестр не используются.", _ => "ZIP с EXE, зависимостями и .NET Desktop Runtime; игроку не нужна установка .NET." };
+        s.TestHint = s.Value("testMode") switch { "standalone" => "Компиляция и запуск отдельного EXE тем же профилем, что и релиз.", "remote_debug" => "Standalone + JSON-соединение с вкладкой отладки: переменные, пауза, шаги и точки останова.", _ => "Запуск без сборки и предпросмотры используют «Игровую оболочку» из настроек KNE." };
+        s.ReleaseHint = ProjectBuildSettings.ReleaseHint(mode,s.Value("buildShell"));
     }
 }
 #endif

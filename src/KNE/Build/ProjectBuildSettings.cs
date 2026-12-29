@@ -14,6 +14,20 @@ public sealed record ProjectBuildSettings
     public string TestPath { get; set; } = "";
     public string BuildShell { get; set; } = "wpf";
     public static IReadOnlyList<GraphicsOption<string>> BuildShells { get; } = [new("wpf", "WPF"), new("lidara", "Lidara.UI")];
+    internal const string ShellLabel = "Оболочка сборки";
+    internal const string BuildHint = "Для сборки нужны .NET 11 SDK и NuGet. Тестовый EXE и релиз используют одну оболочку. MSIX тестируется до упаковки. Сохранения разработчика не входят в сборку.";
+    internal static string ReleaseHint(string? mode, string? shell) => mode switch
+    {
+        "framework_dependent" when shell == "lidara" => "ZIP с EXE и зависимостями. Игроку нужен .NET Runtime 11 x64.",
+        "single_file" when shell == "lidara" => "Один сжатый EXE с .NET. При запуске ресурсы распаковываются в кэш.",
+        "self_contained" when shell == "lidara" => "ZIP с EXE, зависимостями и .NET Runtime. Игроку не нужна установка .NET.",
+        "framework_dependent" => "ZIP с EXE и зависимостями. Игроку нужен .NET Desktop Runtime 11 x64.",
+        "single_file" => "Один сжатый EXE с .NET. Код WPF не обрезается. При запуске ресурсы распаковываются в кэш.",
+        "msix" => "Пакет без цифровой подписи для последующего подписания / Microsoft Store. Нужен Windows SDK (MakeAppx). Сохранения — AppData.",
+        "portable" => "ZIP с полным рантаймом. Данные KNE остаются в папке игры, AppData и реестр не используются.",
+        _ => "ZIP с EXE, зависимостями и .NET Desktop Runtime. Игроку не нужна установка .NET."
+    };
+
     public string ReleaseMode { get; set; } = "self_contained";
     public string ReleasePath { get; set; } = "";
     public bool UseProjectNameForBuild { get; set; }

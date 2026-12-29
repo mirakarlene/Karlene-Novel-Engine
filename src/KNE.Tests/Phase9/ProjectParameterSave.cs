@@ -76,7 +76,7 @@ internal sealed partial class ProjectParameterBinding
         };
         var next=build with
         {
-            TestMode=s.Value("testMode"),TestPath=s.Input("testPath").Trim(),ReleaseMode=s.Value("releaseMode"),
+            TestMode=s.Value("testMode"),TestPath=s.Input("testPath").Trim(),BuildShell=s.Value("buildShell"),ReleaseMode=s.Value("releaseMode"),
             ReleasePath=s.Input("releasePath").Trim(),SaveLocation=s.Value("saveLocation"),UseProjectNameForBuild=s.On("original"),
             Author=s.Input("metadata.author").Trim(),Team=s.Input("metadata.team").Trim(),Version=s.Input("metadata.version").Trim()
         };

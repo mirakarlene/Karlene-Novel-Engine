@@ -79,7 +79,7 @@ internal sealed class AutomationTree(nint hwnd, Action<long, string, string?> se
                         prior.Selected == true ? 1 : 0, value.Selected == true ? 1 : 0);
                 if (value.Role == "row" && value.Selected == true && prior.Selected != true)
                     Uia.UiaRaiseAutomationEvent(provider, Uia.ElementSelected);
-                if (value.Role == "edit" && value.Value != before.Node.Semantics.Value)
+                if (value.Role is "edit" or "combobox" && value.Value != before.Node.Semantics.Value)
                     Uia.UiaRaiseAutomationPropertyChangedEvent(provider, Uia.Value,
                         prior.Value ?? "", value.Value ?? "");
             }
@@ -141,8 +141,8 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
         if (patternId == Uia.SelectionPattern && semantics.Role == "list") return this;
         if (patternId == Uia.SelectionItemPattern && semantics.Action == "select") return this;
         if (patternId == Uia.RangeValuePattern && semantics.Progress != null) return this;
-        if (patternId == Uia.InvokePattern && semantics.Role is "button" or "link") return this;
-        if (patternId == Uia.ValuePattern && semantics.Role == "edit" && !semantics.Password) return this;
+        if (patternId == Uia.InvokePattern && semantics.Role is "button" or "link" or "combobox") return this;
+        if (patternId == Uia.ValuePattern && semantics.Role is "edit" or "combobox" && !semantics.Password) return this;
         return null;
     }
 
@@ -164,7 +164,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
             return (s.Role switch { "button" => Uia.Button, "edit" => Uia.Edit,
                 "status" => Uia.StatusBar, "image" => Uia.Image,
                 "link" => Uia.Hyperlink, "radio" => Uia.RadioButton,
-                "row" => Uia.ListItem, "checkbox" => Uia.CheckBox,
+                "row" => Uia.ListItem, "checkbox" => Uia.CheckBox, "combobox" => Uia.ComboBox,
                 "list" => Uia.List, "progress" => Uia.ProgressBar,
                 "dialog" => Uia.Group, "scroll" => Uia.Pane, _ => Uia.Text });
         if (propertyId == Uia.LiveSetting && s.Role == "status")
@@ -189,11 +189,13 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
     public void SetFocus() => tree.Request(id, "focus");
     public void Invoke()
     {
-        if (Item.Node.Semantics.Role is not ("button" or "link")) throw new InvalidOperationException();
+        if (Item.Node.Semantics.Role is not ("button" or "link" or "combobox")) throw new InvalidOperationException();
         tree.Request(id, "invoke");
     }
-    public bool IsReadOnly => !Item.Enabled || Item.Node.Semantics.Password;
-    public string Value => Item.Node.Semantics is { Password: false, Role: "edit" } s
+    // A selector exposes its current label, but only the popup can choose an
+    // option. Arbitrary UIA text must not bypass the allowed values.
+    public bool IsReadOnly => !Item.Enabled || Item.Node.Semantics.Password || Item.Node.Semantics.Role == "combobox";
+    public string Value => Item.Node.Semantics is { Password: false, Role: "edit" or "combobox" } s
         ? s.Value ?? "" : throw new InvalidOperationException();
     public void SetValue(string value)
     {

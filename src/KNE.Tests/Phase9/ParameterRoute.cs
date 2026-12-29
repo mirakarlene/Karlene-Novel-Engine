@@ -204,6 +204,27 @@ public sealed partial class PreviewEmbeddingTests
                     Replace(child,"music","");
                     Capture("project2",child);
                     Click("next",child);
+                    Assert.Equal("wpf",s.Value("buildShell"));
+                    Assert.Equal("Оболочка сборки",s.Fields["buildShell"].Name);
+                    Select(child,"buildShell","Lidara.UI");
+                    Assert.Equal("lidara",s.Value("buildShell"));
+                    var projectHandle = child.Handle;
+                    await Task.Run(() =>
+                    {
+                        var window = AutomationElement.FromHandle(projectHandle);
+                        var selector = window.FindFirst(TreeScope.Descendants,
+                            new PropertyCondition(AutomationElement.AutomationIdProperty, "buildShell"));
+                        Assert.NotNull(selector);
+                        Assert.Equal("Оболочка сборки", selector.Current.Name);
+                        Assert.Equal(ControlType.ComboBox, selector.Current.ControlType);
+                        Assert.True(selector.Current.IsEnabled && selector.Current.IsKeyboardFocusable);
+                        var selectedOption = (ValuePattern)selector.GetCurrentPattern(ValuePattern.Pattern);
+                        Assert.Equal("Lidara.UI", selectedOption.Current.Value);
+                        Assert.True(selectedOption.Current.IsReadOnly);
+                    });
+                    Select(child,"releaseMode","Framework-Dependent");
+                    Assert.Contains(".NET Runtime 11 x64",s.ReleaseHint);
+                    Assert.DoesNotContain("Desktop",s.ReleaseHint);
                     Select(child,"releaseMode","Portable");
                     Assert.Equal("local",s.Value("saveLocation"));
                     Select(child,"releaseMode","MSIX");
@@ -249,6 +270,7 @@ public sealed partial class PreviewEmbeddingTests
                     Assert.Equal("F4",s.Input("shortcut"));
                     Assert.Equal("out",s.Value("startDir"));
                     Assert.Equal("7",s.Input("actions"));
+                    Assert.Equal("lidara",s.Value("buildShell"));
                     Assert.Equal("msix",s.Value("releaseMode"));
                     child.Input(new(WindowAction.Key,WindowKey.Escape));
                     return Task.CompletedTask;

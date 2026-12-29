@@ -4,6 +4,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Xunit;
@@ -12,6 +14,29 @@ namespace KNE.Tests;
 
 public sealed class CompactParameterWindowsTests
 {
+    [Fact]
+    public Task BuildShellSurvivesSavingAndCancellingOtherEdits() => WorkspaceTabsTests.Sta(async () =>
+    {
+        using var fixture = new TempProject();
+        var window = new ProjectParametersWindow(await fixture.LoadAsync());
+        try
+        {
+            window.ShowPage(2);
+            window.BuildInput.BuildShell.SelectedValue = "lidara";
+            await window.SaveAsync();
+        }
+        finally { window.Close(); }
+        var reopened = new ProjectParametersWindow(await fixture.LoadAsync());
+        try
+        {
+            reopened.ShowPage(2);
+            Assert.Equal("lidara", reopened.BuildInput.BuildShell.SelectedValue);
+            reopened.BuildInput.BuildShell.SelectedValue = "wpf";
+        }
+        finally { reopened.Close(); }
+        Assert.Equal("lidara", ProjectBuildSettingsStore.Load(fixture.ProjectPath).BuildShell);
+    });
+
     [Fact]
     public Task ProjectMenuTransitionsSaveIndependentEffectsDirectionsAndDurations() => WorkspaceTabsTests.Sta(async () =>
     {
@@ -128,7 +153,7 @@ public sealed class CompactParameterWindowsTests
             [
                 [window.GraphicsInput.ApiInput, window.GraphicsInput.VSyncInput, window.GraphicsInput.FpsInput, window.GraphicsInput.MsaaInput, window.TextureInput, window.ResolutionInput, window.CustomWidthInput, window.CustomHeightInput, window.PaletteInput, window.RenderProxyInput, window.SkiaBackendInput, window.GraphicsInput.LimitCacheInput, window.GraphicsInput.CacheLimitInput, window.AsyncTasksInput, window.AudioBufferInput, window.AudioBackendInput, window.PreloadInput, window.ConsoleModeInput, window.ConsoleHotkeyInput, window.RightMousePriorityInput],
                 [window.SavesInput, window.PersistentLocationInput, window.RollbackInput, window.AutosaveInput, window.AutosaveActionsInput, window.MenuMusicInput, window.CornerInput, window.DeleteCrashReportsButton, window.ResetPersistentButton, window.DangerZone],
-                [window.BuildInput.TestMode, window.BuildInput.TestPath, window.BuildInput.ReleaseMode, window.BuildInput.ReleasePath, window.BuildInput.Saves, window.FileSystemInput],
+                [window.BuildInput.TestMode, window.BuildInput.TestPath, window.BuildInput.BuildShell, window.BuildInput.ReleaseMode, window.BuildInput.ReleasePath, window.BuildInput.Saves, window.FileSystemInput],
                 [window.TitleInput, window.BuildInput.Author, window.BuildInput.Team, window.BuildInput.Version,
                     window.MetadataInput["game_info.description"], window.MetadataInput["metadata.icon"], window.MetadataInput["metadata.default_language"],
                     window.BuildInput.UseProjectNameForBuild, window.MetadataInput["metadata.created_date"], window.MetadataInput["metadata.kne_version"],
@@ -177,6 +202,31 @@ public sealed class CompactParameterWindowsTests
                     Assert.True(Bounds(window.RightMousePriorityInput, root).Top >= Bounds(leave, root).Bottom);
                     foreach (var input in Logical(root).OfType<FrameworkElement>().Where(item => item.Name.StartsWith("StoryStartTransition") || item.Name.StartsWith("MainMenuReturnTransition")))
                         FitsPage(input, root);
+                }
+                if (page == 2)
+                {
+                    var shell = window.BuildInput.BuildShell;
+                    Assert.Equal("wpf", shell.SelectedValue);
+                    var peer = new ComboBoxAutomationPeer(shell);
+                    Assert.Equal("Оболочка сборки", peer.GetName());
+                    Assert.Equal(AutomationControlType.ComboBox, peer.GetAutomationControlType());
+                    Assert.True(peer.IsEnabled());
+                    // Only the isolated desktop run may activate the off-screen test window.
+                    if (Environment.GetEnvironmentVariable("KNE_NATIVE_DESKTOP") == "1")
+                    {
+                        window.Activate();
+                        Assert.True(shell.Focus());
+                        Assert.True(shell.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+                        Assert.True(window.BuildInput.ReleaseMode.IsKeyboardFocusWithin);
+                        Assert.True(window.BuildInput.ReleaseMode.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
+                        Assert.True(shell.IsKeyboardFocusWithin);
+                    }
+                    Assert.True(Bounds(shell, root).Bottom <= Bounds(window.BuildInput.ReleaseMode, root).Top);
+                    Assert.True(shell.Focusable && shell.IsTabStop);
+                    shell.SelectedValue = "lidara";
+                    Layout(window);
+                    Assert.Equal("lidara", window.BuildInput.Value.BuildShell);
+                    Assert.Equal("single_file", window.BuildInput.Value.ReleaseMode);
                 }
                 if (page == 3) for (int field = 1; field <= 7; field++)
                     Assert.True(Bounds(pages[page][field - 1], root).Bottom <= Bounds(pages[page][field], root).Top, "Metadata fields must follow one another in a single vertical column.");

@@ -122,7 +122,7 @@ internal static class Uia
         IsKeyboardFocusable = 30009, IsEnabled = 30010, AutomationId = 30011,
         IsControlElement = 30016, IsContentElement = 30017, IsPassword = 30019,
         IsOffscreen = 30022, Value = 30045, ToggleState = 30086, LiveSetting = 30135;
-    internal const int Button = 50000, CheckBox = 50002, Edit = 50004, Hyperlink = 50005, Image = 50006,
+    internal const int Button = 50000, CheckBox = 50002, ComboBox = 50003, Edit = 50004, Hyperlink = 50005, Image = 50006,
         ListItem = 50007, List = 50008, ProgressBar = 50012, RadioButton = 50013, StatusBar = 50017,
         Text = 50020, Group = 50026, Pane = 50033;
     internal const int ServerSideProvider = 2, AppendRuntimeId = 3, Polite = 1;

@@ -25,13 +25,14 @@ internal sealed class ProjectBuildSettingsEditor : StackPanel
     internal ComboBox Saves { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("appdata", "AppData (для текущего пользователя)"), new("local", "Папка игры (saves)")]);
     private readonly TextBlock testHint = Hint(""), releaseHint = Hint("");
     private string gameId = "";
-    private readonly string buildShell;
+    internal ComboBox BuildShell { get; } = GraphicsSettingsEditor.Choice(ProjectBuildSettings.BuildShells);
     internal ProjectExeMetadata InitialMetadata { get; private set; }
-    internal ProjectBuildSettings Value => new() { GameId = gameId, BuildShell = buildShell, TestMode = (string?)TestMode.SelectedValue ?? "vm", TestPath = TestPath.Text.Trim(), ReleaseMode = (string?)ReleaseMode.SelectedValue ?? "self_contained", ReleasePath = ReleasePath.Text.Trim(), UseProjectNameForBuild = UseProjectNameForBuild.IsChecked == true, Author = Author.Text.Trim(), Team = Team.Text.Trim(), Version = Version.Text.Trim(), SaveLocation = (string?)Saves.SelectedValue ?? "appdata" };
+    internal ProjectBuildSettings Value => new() { GameId = gameId, BuildShell = (string?)BuildShell.SelectedValue ?? "wpf", TestMode = (string?)TestMode.SelectedValue ?? "vm", TestPath = TestPath.Text.Trim(), ReleaseMode = (string?)ReleaseMode.SelectedValue ?? "self_contained", ReleasePath = ReleasePath.Text.Trim(), UseProjectNameForBuild = UseProjectNameForBuild.IsChecked == true, Author = Author.Text.Trim(), Team = Team.Text.Trim(), Version = Version.Text.Trim(), SaveLocation = (string?)Saves.SelectedValue ?? "appdata" };
 
     internal ProjectBuildSettingsEditor(ProjectInfo project, string? storagePath)
     {
-        var value = ProjectBuildSettingsStore.Load(project.Path); gameId = value.GameId; buildShell = value.BuildShell; InitialMetadata = ProjectExeMetadata.From(value);
+        System.Windows.Automation.AutomationProperties.SetName(BuildShell, ProjectBuildSettings.ShellLabel);
+        var value = ProjectBuildSettingsStore.Load(project.Path); gameId = value.GameId; BuildShell.SelectedValue = value.BuildShell; InitialMetadata = ProjectExeMetadata.From(value);
         string defaultPath = ProjectBuildSettings.DefaultOutput(project.Path, storagePath);
         TestMode.SelectedValue = value.TestMode; ReleaseMode.SelectedValue = value.ReleaseMode;
         TestPath.Text = value.TestPath == "" ? System.IO.Path.Combine(defaultPath, "test") : value.TestPath;
@@ -39,17 +40,18 @@ internal sealed class ProjectBuildSettingsEditor : StackPanel
         Author.Text = value.Author; Team.Text = value.Team; Version.Text = value.Version; Saves.SelectedValue = value.SaveLocation;
         UseProjectNameForBuild.IsChecked = value.UseProjectNameForBuild;
         var test = Section("Тестовый билд"); Field(test, "Режим запуска", TestMode); test.Children.Add(testHint); Field(test, "Папка тестового билда", PathRow(TestPath)); Children.Add(Card(test));
-        var release = Section("Релизный билд · Windows x64"); Field(release, "Формат", ReleaseMode); release.Children.Add(releaseHint); Field(release, "Папка выходных файлов", PathRow(ReleasePath)); Field(release, "Сохранения и настройки игрока", Saves); Children.Add(Card(release));
-        Children.Add(Hint("Для сборки нужен .NET 11 SDK и доступ к пакетам NuGet. Тестовый EXE использует выбранный релизный профиль; MSIX тестируется как EXE до упаковки. Сценарии и ресурсы входят в билд, сохранения разработчика — нет."));
+        var release = Section("Релизный билд · Windows x64"); Field(release, ProjectBuildSettings.ShellLabel, BuildShell); Field(release, "Формат", ReleaseMode); release.Children.Add(releaseHint); Field(release, "Папка выходных файлов", PathRow(ReleasePath)); Field(release, "Сохранения и настройки игрока", Saves); Children.Add(Card(release));
+        Children.Add(Hint(ProjectBuildSettings.BuildHint));
+        BuildShell.SelectionChanged += (_, _) => Refresh();
         TestMode.SelectionChanged += (_, _) => Refresh(); ReleaseMode.SelectionChanged += (_, _) => Refresh(); Refresh();
     }
     internal void Saved(ProjectBuildSettings settings) { gameId = settings.GameId; InitialMetadata = ProjectExeMetadata.From(settings); }
     private void Refresh()
     {
         TestPath.IsEnabled = (string?)TestMode.SelectedValue != "vm";
-        testHint.Text = (string?)TestMode.SelectedValue switch { "standalone" => "Компиляция и запуск отдельного EXE тем же профилем, что и релиз.", "remote_debug" => "Standalone + JSON-соединение с вкладкой отладки: переменные, пауза, шаги и точки останова.", _ => "Быстрый запуск через Lua worker, обновление ресурсов и GPU через Veldrid-прокси. Режим по умолчанию." };
+        testHint.Text = (string?)TestMode.SelectedValue switch { "standalone" => "Компиляция и запуск отдельного EXE тем же профилем, что и релиз.", "remote_debug" => "Standalone + JSON-соединение с вкладкой отладки: переменные, пауза, шаги и точки останова.", _ => "Запуск без сборки и предпросмотры используют «Игровую оболочку» из настроек KNE." };
         string? mode = (string?)ReleaseMode.SelectedValue;
-        releaseHint.Text = mode switch { "framework_dependent" => "ZIP с EXE и зависимостями; игроку нужен .NET Desktop Runtime 11 x64.", "single_file" => "Один сжатый EXE с .NET. WPF не поддерживает trimming: код рантайма не обрезается. При запуске ресурсы распаковываются в кэш.", "msix" => "Пакет без цифровой подписи для последующего подписания / Microsoft Store. Нужен Windows SDK (MakeAppx). Сохранения — AppData.", "portable" => "ZIP с полным рантаймом. Данные KNE остаются в папке игры, AppData и реестр не используются.", _ => "ZIP с EXE, зависимостями и .NET Desktop Runtime; игроку не нужна установка .NET." };
+        releaseHint.Text = ProjectBuildSettings.ReleaseHint(mode, (string?)BuildShell.SelectedValue);
         Saves.IsEnabled = mode is not ("portable" or "msix");
         if (mode == "portable") Saves.SelectedValue = "local";
         if (mode == "msix") Saves.SelectedValue = "appdata";
