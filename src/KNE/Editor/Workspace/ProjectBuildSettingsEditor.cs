@@ -25,12 +25,13 @@ internal sealed class ProjectBuildSettingsEditor : StackPanel
     internal ComboBox Saves { get; } = GraphicsSettingsEditor.Choice([new GraphicsOption<string>("appdata", "AppData (для текущего пользователя)"), new("local", "Папка игры (saves)")]);
     private readonly TextBlock testHint = Hint(""), releaseHint = Hint("");
     private string gameId = "";
+    private readonly string buildShell;
     internal ProjectExeMetadata InitialMetadata { get; private set; }
-    internal ProjectBuildSettings Value => new() { GameId = gameId, TestMode = (string?)TestMode.SelectedValue ?? "vm", TestPath = TestPath.Text.Trim(), ReleaseMode = (string?)ReleaseMode.SelectedValue ?? "self_contained", ReleasePath = ReleasePath.Text.Trim(), UseProjectNameForBuild = UseProjectNameForBuild.IsChecked == true, Author = Author.Text.Trim(), Team = Team.Text.Trim(), Version = Version.Text.Trim(), SaveLocation = (string?)Saves.SelectedValue ?? "appdata" };
+    internal ProjectBuildSettings Value => new() { GameId = gameId, BuildShell = buildShell, TestMode = (string?)TestMode.SelectedValue ?? "vm", TestPath = TestPath.Text.Trim(), ReleaseMode = (string?)ReleaseMode.SelectedValue ?? "self_contained", ReleasePath = ReleasePath.Text.Trim(), UseProjectNameForBuild = UseProjectNameForBuild.IsChecked == true, Author = Author.Text.Trim(), Team = Team.Text.Trim(), Version = Version.Text.Trim(), SaveLocation = (string?)Saves.SelectedValue ?? "appdata" };
 
     internal ProjectBuildSettingsEditor(ProjectInfo project, string? storagePath)
     {
-        var value = ProjectBuildSettingsStore.Load(project.Path); gameId = value.GameId; InitialMetadata = ProjectExeMetadata.From(value);
+        var value = ProjectBuildSettingsStore.Load(project.Path); gameId = value.GameId; buildShell = value.BuildShell; InitialMetadata = ProjectExeMetadata.From(value);
         string defaultPath = ProjectBuildSettings.DefaultOutput(project.Path, storagePath);
         TestMode.SelectedValue = value.TestMode; ReleaseMode.SelectedValue = value.ReleaseMode;
         TestPath.Text = value.TestPath == "" ? System.IO.Path.Combine(defaultPath, "test") : value.TestPath;

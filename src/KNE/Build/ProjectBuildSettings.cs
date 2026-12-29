@@ -12,6 +12,8 @@ public sealed record ProjectBuildSettings
 {
     public string TestMode { get; set; } = "vm";
     public string TestPath { get; set; } = "";
+    public string BuildShell { get; set; } = "wpf";
+    public static IReadOnlyList<GraphicsOption<string>> BuildShells { get; } = [new("wpf", "WPF"), new("lidara", "Lidara.UI")];
     public string ReleaseMode { get; set; } = "self_contained";
     public string ReleasePath { get; set; } = "";
     public bool UseProjectNameForBuild { get; set; }
@@ -26,6 +28,7 @@ public sealed record ProjectBuildSettings
 
     public void Validate()
     {
+        if (!BuildShells.Any(item => item.Value == BuildShell)) throw new InvalidDataException("Неизвестная оболочка сборки.");
         if (!TestModes.Any(item => item.Value == TestMode) || !ReleaseModes.Any(item => item.Value == ReleaseMode)) throw new InvalidDataException("Неизвестный режим сборки.");
         if (SaveLocation is not ("local" or "appdata")) throw new InvalidDataException("Неизвестная папка сохранений билда.");
         if (Author == null || Team == null || Author.Length > 128 || Team.Length > 128 || Author.Any(char.IsControl) || Team.Any(char.IsControl)) throw new InvalidDataException("Автор и команда: до 128 символов без управляющих знаков.");

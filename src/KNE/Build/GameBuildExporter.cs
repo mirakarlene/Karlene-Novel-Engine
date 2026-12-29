@@ -47,7 +47,9 @@ public sealed class GameBuildExporter
             Directory.CreateDirectory(root);
             Directory.CreateDirectory(result);
             string source;
-            using (var archive = openSource())
+            bool native = settings.BuildShell == "lidara";
+            using (var archive = native ? HostBinary.Assembly.GetManifestResourceStream("KNE.NativeSource.zip")
+                ?? throw new InvalidDataException("Нет исходников Lidara.UI.") : openSource())
             {
                 using (var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true))
                     source = ExtractPlayerSource(zip, root, token);
@@ -58,6 +60,12 @@ public sealed class GameBuildExporter
                     archive.Position = 0;
                     string runtimeSourceDirectory = Path.Combine(result, "runtime-source");
                     Directory.CreateDirectory(runtimeSourceDirectory);
+                    if (native)
+                    {
+                        foreach (var file in new[] { "LICENSE", "LICENSE-EXCEPTION" })
+                            File.Copy(Path.Combine(root, file), Path.Combine(runtimeSourceDirectory, file));
+                        File.Copy(Path.Combine(root, "src", "Lidara.UI", "LICENSE"), Path.Combine(runtimeSourceDirectory, "LICENSE-Lidara.UI"));
+                    }
                     using var runtimeSource = File.Create(Path.Combine(runtimeSourceDirectory, "KNE-Runtime-Source.zip"));
                     await archive.CopyToAsync(runtimeSource, token).ConfigureAwait(false);
                 }
@@ -65,10 +73,13 @@ public sealed class GameBuildExporter
             // Only the entry project receives game data and EXE properties. Sibling
             // projects inherit the shared SDK and props from src, never KnePlayer.props.
             string game = Path.Combine(source, "PlayerContent"); Directory.CreateDirectory(game);
-            await CopyProjectAsync(project, game, token).ConfigureAwait(false);
+            await CopyProjectAsync(project, game, token, native).ConfigureAwait(false);
+            // Validate exactly the staged sources with the same reader as the player,
+            // before encryption, publishing or replacing any previous build.
+            if (native) await RunToolAsync(NativePlayerPath, ["--inspect", game], source, log, token).ConfigureAwait(false);
             bool encrypt = !test && project.Engine.Security.EncryptScripts;
             byte[]? key = encrypt ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) : null;
-            bool cache = SceneCompilationCache.Write(game, Path.Combine(source, "kne-scenes.bin"), key, token);
+            bool cache = !native && SceneCompilationCache.Write(game, Path.Combine(source, "kne-scenes.bin"), key, token);
             if (key != null)
             {
                 await ScriptProtection.EncryptProjectAsync(game, key, token).ConfigureAwait(false);
@@ -78,7 +89,7 @@ public sealed class GameBuildExporter
             if (icon) await StaTask.Run(() => ProjectIcon.WriteExeIcon(project.Path, project.Configuration.Metadata!.Icon!, Path.Combine(source, "game.ico"))).ConfigureAwait(false);
             var manifest = new PlayerManifest(settings.GameId, project.Title, settings.EffectiveSaveLocation, settings.ReleaseMode, settings.Author, settings.Team, settings.Version, Guid.NewGuid().ToString("N"), test);
             await File.WriteAllTextAsync(Path.Combine(source, "kne-player.json"), JsonSerializer.Serialize(manifest), token).ConfigureAwait(false);
-            if (settings.ReleaseMode == "single_file")
+            if (!native && settings.ReleaseMode == "single_file")
             {
                 ZipFile.CreateFromDirectory(game, Path.Combine(source, "kne-game.zip"), CompressionLevel.Optimal, false);
                 Directory.Delete(game, true);
@@ -125,6 +136,16 @@ public sealed class GameBuildExporter
             token.ThrowIfCancellationRequested();
             string backup = destination + ".old-" + Guid.NewGuid().ToString("N");
             bool previous = Directory.Exists(destination);
+            // The archive must stay pristine. Carry over local data only to the
+            // unpacked installation. A failed copy leaves the old build intact.
+            if (previous)
+            {
+                foreach (string folder in new[] { "saves", "data" })
+                {
+                    string from = Path.Combine(destination, "game", folder);
+                    if (Directory.Exists(from)) CopyLocalData(from, Path.Combine(result, "game", folder), token);
+                }
+            }
             if (previous) { if (!OwnedBy(destination, settings.GameId)) throw new IOException("Папка билда изменилась во время сборки."); Directory.Move(destination, backup); }
             try { Directory.Move(result, destination); }
             catch { if (previous) Directory.Move(backup, destination); throw; }
@@ -132,6 +153,20 @@ public sealed class GameBuildExporter
             return new(destination, Path.Combine(destination, "game", executable), packageName == null ? null : Path.Combine(destination, packageName));
         }
         finally { DeleteStage(outputRoot, stage); }
+    }
+
+    private static void CopyLocalData(string from, string to, CancellationToken token)
+    {
+        PathSafety.RejectLinks(from);
+        Directory.CreateDirectory(to);
+        foreach (var item in new DirectoryInfo(from).EnumerateFileSystemInfos())
+        {
+            token.ThrowIfCancellationRequested();
+            PathSafety.RejectLinks(item.FullName);
+            string target = Path.Combine(to, item.Name);
+            if (item is DirectoryInfo) CopyLocalData(item.FullName, target, token);
+            else File.Copy(item.FullName, target);
+        }
     }
 
     internal static (string Directory, string Executable) OutputNames(string title, ProjectBuildSettings settings, bool test)
@@ -158,8 +193,10 @@ public sealed class GameBuildExporter
 
     // A reused MSBuild node for a referenced library can keep the redirected
     // output pipe open after publish exits. Scope its lifetime to this export.
+    internal static string NativePlayerPath => Path.Combine(AppContext.BaseDirectory, "NativePlayer", "KNE.Player.Native.exe");
+
     internal static string[] PublishArguments(string source, string publish, ProjectBuildSettings settings) =>
-        ["publish", Path.Combine(source, "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained",
+        ["publish", Path.Combine(source, settings.BuildShell == "lidara" ? "KNE.Player.Native.csproj" : "KNE.csproj"), "-c", "Release", "-r", "win-x64", "--self-contained",
             settings.ReleaseMode == "framework_dependent" ? "false" : "true", "-p:KnePlayerBuild=true",
             // KnePlayer.props applies only to Game. Pass the symbol policy to
             // every project, otherwise the SDK can leave a PDB beside a single EXE.
@@ -186,13 +223,13 @@ public sealed class GameBuildExporter
         items.Add(new XElement("AssemblyMetadata", new XAttribute("Include", ExtensionAdmission.EngineVersionKey),
             new XAttribute("Value", ExtensionAdmission.EngineVersion.ToString())));
         items.Add(new XElement("Compile", new XAttribute("Remove", "PlayerContent/**/*.cs")), new XElement("Page", new XAttribute("Remove", "PlayerContent/**/*.xaml")));
-        if (settings.ReleaseMode == "single_file") items.Add(new XElement("EmbeddedResource", new XAttribute("Include", "kne-game.zip"), new XAttribute("LogicalName", "KNE.Game.zip")));
+        if (settings.BuildShell != "lidara" && settings.ReleaseMode == "single_file") items.Add(new XElement("EmbeddedResource", new XAttribute("Include", "kne-game.zip"), new XAttribute("LogicalName", "KNE.Game.zip")));
         else items.Add(new XElement("Content", new XAttribute("Include", "PlayerContent/**/*"), new XElement("Link", "project/%(RecursiveDir)%(Filename)%(Extension)"), new XElement("CopyToPublishDirectory", "PreserveNewest")));
         return new(new XElement("Project", group, items));
     }
     private static string EscapeProperty(string text) => text.Replace("%", "%25").Replace("$", "%24").Replace("@", "%40").Replace(";", "%3B").Replace("'", "%27").Replace("(", "%28").Replace(")", "%29").Replace("?", "%3F").Replace("*", "%2A");
 
-    internal static async Task CopyProjectAsync(ProjectInfo project, string target, CancellationToken token)
+    internal static async Task CopyProjectAsync(ProjectInfo project, string target, CancellationToken token, bool native = false)
     {
         string saves = project.Engine.Performance.ResolveSavesPath(project.Path);
         foreach (string file in ProjectLoader.EnumerateFiles(project.Path, token).Files)
@@ -202,12 +239,13 @@ public sealed class GameBuildExporter
             string relative = Path.GetRelativePath(project.Path, file).Replace('\\', '/');
             bool privateFolder = relative.Split('/').Any(part => new[] { ".git", ".hg", ".svn", ".vs", ".idea", ".agents", ".codex" }.Contains(part, StringComparer.OrdinalIgnoreCase));
             bool localCache = relative.StartsWith(".kne/", StringComparison.OrdinalIgnoreCase) && !relative.StartsWith(".kne/plugin-assets/", StringComparison.OrdinalIgnoreCase);
-            if (privateFolder || localCache || relative.Equals("engine/build.json", StringComparison.OrdinalIgnoreCase) ||
+            if (native && relative.StartsWith("data/", StringComparison.OrdinalIgnoreCase) || privateFolder || localCache || relative.Equals("engine/build.json", StringComparison.OrdinalIgnoreCase) ||
                 relative.Equals(RuntimeStartupLog.FileName, StringComparison.OrdinalIgnoreCase) || relative.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)) continue;
             string destination = PathSafety.ResolveRelative(target, relative); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             using var input = File.OpenRead(file); using var output = File.Create(destination); await input.CopyToAsync(output, token).ConfigureAwait(false);
         }
         // Do not distribute the developer's absolute save path.
+        if (native && !File.Exists(Path.Combine(target, "engine", "performance.json"))) return;
         var performance = PerformanceSettingsStore.LoadProject(target); performance.SavesPath = "saves";
         await PerformanceSettingsStore.SaveProjectAsync(target, performance, token).ConfigureAwait(false);
     }
@@ -228,8 +266,11 @@ public sealed class GameBuildExporter
 
         static InvalidDataException Missing(string path) =>
             new($"В архиве исходников KNE отсутствует {path}. Пересоберите редактор.");
-        foreach (string path in new[] { "src/KNE/KNE.csproj", "src/KNE/BuildSource.targets", "src/global.json",
-            "src/Directory.Build.props", "src/Directory.Packages.props", "LICENSE", "LICENSE-EXCEPTION" })
+        bool native = files.Contains("src/KNE.Player.Native/KNE.Player.Native.csproj");
+        string[] required = native ? ["src/KNE.Player.Native/Program.cs", "src/KNE/Runtime/ScriptProtection.cs", "src/Lidara.UI/LICENSE"]
+            : ["src/KNE/KNE.csproj", "src/KNE/BuildSource.targets"];
+        foreach (string path in required.Concat(new[] { "src/global.json",
+            "src/Directory.Build.props", "src/Directory.Packages.props", "LICENSE", "LICENSE-EXCEPTION" }))
             if (!files.Contains(path)) throw Missing(path);
 
         var inventory = zip.GetEntry(index) ?? throw Missing(index);
@@ -244,7 +285,7 @@ public sealed class GameBuildExporter
         }
         if (files.Count > 0) throw new InvalidDataException("Файл вне списка исходников KNE: " + files.First());
         ExtractZip(zip, root, token);
-        return Path.Combine(root, "src", "KNE");
+        return Path.Combine(root, "src", native ? "KNE.Player.Native" : "KNE");
     }
 
     internal static void ExtractZip(ZipArchive zip, string root, CancellationToken token)
