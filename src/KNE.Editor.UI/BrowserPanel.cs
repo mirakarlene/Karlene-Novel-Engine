@@ -87,6 +87,8 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
             var box = node.Bounds;
             var (x,y) = View.Projection.ToLocal(box.X,box.Y);
             form.Execute(key,new(x,y,box.Width/View.Projection.Scale,box.Height/View.Projection.Scale));
+            if (twice && Sheet is ResourceSheet picker && key.StartsWith("resource/"))
+                picker.Invoke("open");
             return;
         }
         if (Debug!=null && (key.StartsWith("debug-") || key.StartsWith("option/") || key=="dismiss-options"))
