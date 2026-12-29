@@ -8,6 +8,46 @@ namespace KNE.Tests.Phase9;
 
 public sealed class GraphEditingTests
 {
+    [Fact]
+    public void InputPorts_KeepCancelInputWhenAddingErrorAndDetachOnlyRemovedWires()
+    {
+        var input=new TextInputSettings { BranchOnResult=true, HasCancelOutput=true };
+        var n=new GraphNode { Kind=ScriptNodeKind.TextInput, Input=input };
+        n.SetOutput(0,"ok",1);
+        n.SetOutput(1,"same",3);
+        PropertyPorts.SetInput(n,input with { HasErrorOutput=true });
+        Assert.Equal(3,n.TargetInput(2));
+        Assert.Null(n.True);
+        n.SetOutput(1,"same",2);
+        PropertyPorts.SetInput(n,input);
+        Assert.Equal(3,n.TargetInput(1));
+        Assert.Equal("same",n.False);
+        Assert.Null(n.True);
+        Assert.Equal(0,n.TargetInput(2));
+        Assert.Throws<ArgumentException>(()=>PropertyPorts.SetInput(n,input with { MaximumLength=0 }));
+        Assert.Equal("same",n.False);
+        PropertyPorts.SetInput(n,new());
+        Assert.Null(n.False);
+        Assert.Equal("ok",n.Next);
+        Assert.Equal(1,n.TargetInput(0));
+    }
+
+    [Fact]
+    public void Switch_ChangingCaseCountMovesDefaultAndContinuationTogetherWithTheirInputs()
+    {
+        var n=new GraphNode { Kind=ScriptNodeKind.Switch,Options=[new(){ Text="one" }] };
+        n.SetOutput(0,"a",1);
+        n.SetOutput(1,"b",2);
+        n.SetOutput(2,"c",3);
+        PropertyPorts.SetBranches(n,["first","second"]);
+        Assert.Equal(["a",null,"b","c"],n.Outputs().Select(p=>p.Target));
+        Assert.Equal([1,0,2,3],Enumerable.Range(0,4).Select(n.TargetInput));
+        PropertyPorts.SetBranches(n,["first"]);
+        Assert.Equal(["a","b","c"],n.Outputs().Select(p=>p.Target));
+        Assert.Throws<ArgumentException>(()=>PropertyPorts.SetBranches(n,[]));
+        Assert.Equal([1,2,3],Enumerable.Range(0,3).Select(n.TargetInput));
+    }
+
     private static GraphDocument Scene(bool timed = true) => new()
     {
         Nodes = [
