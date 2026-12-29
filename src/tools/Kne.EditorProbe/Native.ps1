@@ -9,7 +9,7 @@ $ErrorActionPreference='Stop'
 Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/../Kne.PlayerProbe/InputDesktop.cs.txt"))
 if (!$IsolatedChild) {
     $root=(New-Item -ItemType Directory -Force -Path "$Output/$Api-$([guid]::NewGuid().ToString('N'))").FullName
-    $exit=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$root,$Api,(Resolve-Path $Editor).Path,300000)
+    $exit=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$root,$Api,(Resolve-Path $Editor).Path,600000)
     Get-Content -LiteralPath "$root/report.log"
     if($exit -ne 0){throw "Native editor probe failed ($exit)"}
     return
@@ -27,6 +27,8 @@ function Test-Workspace([bool]$small){
     '{"name":"KNE Test","kne_format_version":2}'|Set-Content "$folder/project.json"
     'local counter = 1'|Set-Content "$folder/code.lua"
     '{"FunctionName":"main","Nodes":[{"Id":"start","Kind":"Start","X":5,"Y":60,"Next":"pick"},{"Id":"pick","Kind":"Choice","X":260,"Y":60,"Text":"Вопрос","Options":[{"Text":"Да"},{"Text":"Нет"}]}]}' | Set-Content "$folder/main.knegraph"
+    $shader=if ($small){'loop.kneshader'}else{'identity.kneshader'}
+    Copy-Item -LiteralPath "$PSScriptRoot/../../KNE.Tests/Phase2/Inputs/$shader" -Destination $folder
     $info=[Diagnostics.ProcessStartInfo]::new($Editor)
     $info.ArgumentList.Add($folder)
     $info.Environment['KNE_EDITOR_PROFILE']="$Output/Profile"
@@ -54,7 +56,8 @@ function Test-Workspace([bool]$small){
          if($p.Modules.ModuleName -match '^(PresentationFramework|PresentationCore|wpfgfx|ICSharpCode\.AvalonEdit|KNE\.Tests)'){throw 'WPF module loaded'}
         function Find-Item([string]$id) {
            $cond=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,$id)
-           for($i=0;$i -lt 50;$i++){
+           for($i=0;$i -lt 100;$i++){
+            if ($i -gt 0 -and $i%10 -eq 0) { $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd) }
             $el=$ui.FindFirst([Windows.Automation.TreeScope]::Descendants,$cond)
             if($el){return $el}
             Start-Sleep -Milliseconds 80
@@ -76,6 +79,32 @@ function Test-Workspace([bool]$small){
            $null=[KNE.Win]::PostMessageW($hwnd,517,0,$xy)
            Invoke-Item 'menu/0'
         }
+        Open-Item $shader
+        Invoke-Item code-shader
+        for($i=0;$i -lt 100;$i++){
+            $view=[InputDesktop]::FindOwned($p.Id,$hwnd)
+            if ($view -ne [IntPtr]::Zero) {break}
+            Start-Sleep -Milliseconds 100
+        }
+        if ($view -eq [IntPtr]::Zero) {throw 'No shader preview'}
+        if ($small) {[InputDesktop]::Minimum($view)}
+        Start-Sleep -Milliseconds 700
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($view)
+        $null=Find-Item texture
+        $status=Find-Item status
+        "Shader $shader · $($status.Current.Name)"
+        if ($small) {
+            if ($status.Current.Name -notmatch 'negative') {throw 'Expected shader cycle at negative'}
+            $status.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        } else {
+            if ($status.Current.Name -ne $shader) {throw 'Identity shader compilation failed'}
+            $null=[KNE.Win]::PostMessageW($view,16,0,0)
+        }
+        Start-Sleep -Milliseconds 600
+        if ([InputDesktop]::FindOwned($p.Id,$hwnd) -ne [IntPtr]::Zero){throw 'Preview not closed'}
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Invoke-Item code-close
+        Invoke-Item navigation.files
         Open-Item main.knegraph
         Start-Sleep -Milliseconds 700
         $box=(Find-Item canvas).Current.BoundingRectangle
@@ -88,7 +117,7 @@ function Test-Workspace([bool]$small){
         }
         $inspector=(Find-Item 'inspector/1').Current.BoundingRectangle
         if ([Math]::Abs($inspector.Width/$dpi-210) -gt 1 -or [Math]::Abs(($inspector.Left-$box.Right)/$dpi-8) -gt 1) {throw 'Graph geometry'}
-        if ((Find-Item 'debug.build').Current.IsEnabled) {throw 'Missing command guard'}
+        if (!(Find-Item 'debug.build').Current.IsEnabled) {throw 'Missing release command'}
         Set-Text 'answer0' 'Ответ А'
         Invoke-Item 'answer-add'
         Set-Text 'answer2' 'Ответ В'
@@ -104,6 +133,17 @@ function Test-Workspace([bool]$small){
         Invoke-Item 'code-save'
         Get-Content "$folder/code.lua"
         if ((Get-Content "$folder/code.lua" -Raw).Trim() -ne 'local counter = 777'){throw 'code'}
+        function Select-Mode([string]$id) {
+            $box=(Find-Item $id).Current.BoundingRectangle
+            [InputDesktop]::Click($hwnd,$p.Id,$false,[int]($box.X+$box.Width/2),[int]($box.Y+$box.Height/2))
+            Start-Sleep -Milliseconds 400
+        }
+        Select-Mode mode-graph
+        $null=Find-Item canvas
+        if (!(Test-Path "$folder/code.vlua")) {throw 'No visual Lua file'}
+        Select-Mode mode-code
+        $null=Find-Item 'code/code.lua'
+        if ((Test-Path "$folder/code.vlua") -or (Get-Content "$folder/code.lua" -Raw) -notmatch '777') {throw 'Lua roundtrip'}
         Invoke-Item document/main.knegraph
         Invoke-Item document/code.lua
         Set-Text 'code/code.lua' 'local counter = 333'
@@ -132,6 +172,10 @@ function Test-Workspace([bool]$small){
            throw "Missing modal action $action"
         }
         Answer ok
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Invoke-Item debug.build
+        Answer ok
+        if (Test-Path "$folder/engine/build.json") {throw 'Changed WPF profile'}
         "Check file"
         $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
         if ((Get-Content "$folder/code.lua" -Raw).Trim() -ne 'local counter = 999'){throw 'disk conflict'}
@@ -144,7 +188,80 @@ function Test-Workspace([bool]$small){
         $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
         Invoke-Item home
         $null=Find-Item 'file.open'
-        if ((Find-Item 'new').Current.IsEnabled){throw 'New project is not connected'}
+        if (!(Find-Item 'new').Current.IsEnabled){throw 'New project is not connected'}
+        Invoke-Item general.settings
+        Invoke-Item next
+        Invoke-Item next
+        Set-Text name "Ирина"
+        Invoke-Item next
+        if ((Find-Item 'addPlugin').Current.IsEnabled) {throw 'Expected disabled SDK v1'}
+        Invoke-Item save
+        if ((Get-Content "$Output/Profile/settings.json" -Raw|ConvertFrom-Json).UserName -ne "Ирина"){throw 'Settings'}
+        Invoke-Item back
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Invoke-Item general.help
+        Answer tutorials
+        Invoke-Item home
+        Invoke-Item new
+        $modal=[InputDesktop]::FindOwned($p.Id,$hwnd)
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($modal)
+        Set-Text name "Новый-$small"
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Answer ok
+        if ($small) {Answer visual}
+        Answer continue
+        Answer empty
+        Answer confirm
+        New-Item "$Output/Storage" -ItemType Directory -Force | Out-Null
+        [IO.File]::WriteAllText("$Output/Profile/storage.txt","$Output/Storage")
+        Answer create
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        $null=Find-Item 'project'
+        if (!(Test-Path "$Output/Storage/Новый-$small/project.json")) {throw 'Creation failed'}
+        if ((Get-Content "$Output/Storage/Новый-$small/engine/build.json" -Raw|ConvertFrom-Json).build_shell -ne 'lidara'){throw 'Default shell'}
+        $entry="$Output/Storage/Новый-$small/game/scenes/main"
+        if ($small) {
+            if ((Get-Content "$entry.knegraph" -Raw | ConvertFrom-Json).Nodes.Count -ne 2) {throw 'Expected empty graph'}
+        } elseif ((Get-Content "$entry.krl" -Raw).Trim() -notmatch '^function main\(\)\s+end$') {throw 'Expected empty KRL'}
+        $check=[Diagnostics.ProcessStartInfo]::new((Join-Path (Split-Path $Editor) 'NativePlayer/KNE.Player.Native.exe'))
+        $check.ArgumentList.Add('--inspect')
+        $check.ArgumentList.Add("$Output/Storage/Новый-$small")
+        $check.RedirectStandardError=$true
+        $player=[Diagnostics.Process]::Start($check)
+        try {
+            $errors=$player.StandardError.ReadToEndAsync()
+            if (!$player.WaitForExit(15000)) { $player.Kill(); throw 'Player inspection timed out' }
+            if ($player.ExitCode) { throw "Player rejected created project · $($errors.Result)" }
+        } finally { $player.Dispose() }
+        foreach ($command in 'project','scene','translations','import') {
+            "Testing $command"
+            Invoke-Item $command
+            Answer cancel
+            $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        }
+        Invoke-Item file.new
+        Answer format/1
+        Answer cancel
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Invoke-Item appearance
+        $design=[InputDesktop]::FindOwned($p.Id,$hwnd)
+        if ($design -eq [IntPtr]::Zero) {throw 'No design window'}
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($design)
+        $null=Find-Item 'save'
+        $null=[KNE.Win]::PostMessageW($design,16,0,0)
+        Start-Sleep -Milliseconds 600
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        Invoke-Item navigator
+        $null=Find-Item map
+        Invoke-Item navigation.files
+        Invoke-Item debug.analyze
+        $null=Find-Item findings
+        if (!(Get-ChildItem "$Output/Storage/Новый-$small/reports/project-analysis-*.txt")){throw 'No report'}
+        if ($small -and $env:KNE_TEST_NATIVE_EXPORT -eq '1') {
+            . "$PSScriptRoot/NativeExport.ps1"
+            Test-EditorExport
+        }
+        if($p.Modules.ModuleName -match '^(PresentationFramework|PresentationCore|wpfgfx|ICSharpCode\.AvalonEdit|KNE\.Tests)'){throw 'WPF module loaded'}
         $null=[KNE.Win]::PostMessageW($hwnd,16,0,0)
         if(!$p.WaitForExit(6000) -or $p.ExitCode -ne 0){throw 'Exit'}
         'OK'
