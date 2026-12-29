@@ -56,6 +56,7 @@ internal static class Program
                     // Never re-enter the gesture that requested a modal window.
                     while (!app.Done && queue.TryDequeue(out var callback)) callback();
                     if (app.Done) break;
+                    app.Automation();
                     app.UpdateShader();
                     window.Refresh();
                     if (window.Repaint || shown!=window.Panel.Frame.Revision)

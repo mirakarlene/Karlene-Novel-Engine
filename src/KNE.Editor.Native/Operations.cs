@@ -149,7 +149,7 @@ internal sealed partial class Workspace
     private void MakeMain(Document doc)
     {
         RequireClosed(["project.json"]);
-        doc.Save(session.ProjectCancellation).GetAwaiter().GetResult();
+        SaveDocuments([doc]);
         var entries=SceneDefinition.Read(Current()).Where(s=>s.Function=="main").ToArray();
         if (entries.Length!=1 || !entries[0].Path.Equals(doc.Path.Replace('\\','/'),StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Игра всегда начинается с единственной main(). Назовите функцию выбранного сценария main, а прежнюю main переименуйте, затем повторите действие.");
@@ -161,6 +161,7 @@ internal sealed partial class Workspace
         var after=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(config,ProjectConfiguration.JsonOptions);
         ProjectSettingsTransaction.CommitAsync(new Dictionary<string,byte[]>{{path,after}},
             new Dictionary<string,byte[]?>{{path,before}}).GetAwaiter().GetResult();
+        AfterSave();
         doc.View.Status="Главная сцена: "+entries[0].Path;
         Panel.Layout();
     }

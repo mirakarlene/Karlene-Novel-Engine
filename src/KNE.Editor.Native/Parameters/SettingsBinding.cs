@@ -147,7 +147,7 @@ internal sealed partial class SettingsBinding
         Sheet = new(fields,modes,Palette,dispatch,Update) { Backend = "Действующий API этого окна: "+backend };
         Update("");
 #if KNE_NATIVE_EDITOR
-        Sheet.Available=key=>key=="clearRecent";
+        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen";
         Sheet.Plugins=new([],-1,"Расширения будут доступны после подключения SDK v2.","",[],false,false,false,"Включить");
 #else
         ReadPlugins();
@@ -181,6 +181,7 @@ internal sealed partial class SettingsBinding
         // Keep the four-page layout but never accept changes for missing services.
         foreach (var (id,value) in fields)
             if (id is not ("startup" or "startupProject" or "extended" or "badge" or "expand" or "api" or
+                "backupPath" or "frequency" or "copies" or "autosave" or "versions" or "history" or
                 "name" or "long" or "files" or "storage" or "editor")) value.Enabled=false;
 #else
         if (key == "sandbox") ReadPlugins();

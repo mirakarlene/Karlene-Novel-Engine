@@ -19,6 +19,15 @@ internal sealed record ProjectSnapshot(string Archive, SnapshotManifest Manifest
 /// <summary>Separate, project-scoped archives with bounded retention and verified file-only history restoration.</summary>
 internal sealed class ProjectSnapshots(string storage)
 {
+    private static void Trace(string message,string detail)
+    {
+#if KNE_NATIVE_EDITOR
+        System.Diagnostics.Trace.WriteLine(message+" "+detail);
+#else
+        EngineDiagnostics.Trace(message,detail);
+#endif
+    }
+
     private readonly SemaphoreSlim gate = new(1, 1);
     internal string DirectoryFor(string project, string kind)
     {
@@ -103,7 +112,7 @@ internal sealed class ProjectSnapshots(string storage)
         foreach (string path in Directory.EnumerateFiles(folder, "*.zip"))
         {
             try { result.Add(Read(path, project, kind)); }
-            catch (Exception error) when (error is IOException or InvalidDataException or JsonException) { EngineDiagnostics.Trace("Повреждённая копия пропущена", Path.GetFileName(path) + ": " + error.Message); }
+            catch (Exception error) when (error is IOException or InvalidDataException or JsonException) { Trace("Повреждённая копия пропущена", Path.GetFileName(path) + ": " + error.Message); }
         }
         return result.OrderByDescending(item => item.Manifest.Created).ThenByDescending(item => item.Archive, StringComparer.Ordinal).ToArray();
     }
@@ -170,7 +179,7 @@ internal sealed class ProjectSnapshots(string storage)
                 applied.Add((target, previous));
             }
             try { Prune(project, "history", keep, CancellationToken.None); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { EngineDiagnostics.Trace("Очистка истории после успешного отката", error.Message); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Trace("Очистка истории после успешного отката", error.Message); }
         }
         catch (Exception failure)
         {
@@ -180,7 +189,7 @@ internal sealed class ProjectSnapshots(string storage)
                 catch (Exception rollbackFailure) { failures.Add(rollbackFailure); }
             if (addedGuard != null && failures.Count == 0)
                 try { PathSafety.RejectLinks(addedGuard); File.Delete(addedGuard); }
-                catch (Exception cleanupFailure) when (cleanupFailure is IOException or UnauthorizedAccessException) { EngineDiagnostics.Trace("Очистка временной версии после ошибки отката", cleanupFailure.Message); }
+                catch (Exception cleanupFailure) when (cleanupFailure is IOException or UnauthorizedAccessException) { Trace("Очистка временной версии после ошибки отката", cleanupFailure.Message); }
             if (failures.Count > 0) throw new AggregateException("Не удалось полностью восстановить файлы после ошибки отката.", new[] { failure }.Concat(failures));
             throw;
         }

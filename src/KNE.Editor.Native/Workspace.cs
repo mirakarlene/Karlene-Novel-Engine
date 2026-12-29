@@ -140,6 +140,7 @@ internal sealed partial class Workspace : IEditorBinding
             Panel.ShowFiles();
             DisposeDocuments();
         }
+        if (session.Project==null || !session.IsCurrentProject(next)) schedule.Reset(clock.Elapsed);
         session.SetProject(next);
         Panel.Model.Bind(next,next.Root,next.Items);
         Panel.Rebind();
@@ -222,7 +223,7 @@ internal sealed partial class Workspace : IEditorBinding
                 Open(Path.GetRelativePath(Root,target).Replace('\\','/'));
                 break;
             case "code.external" when tab!=null:
-                tab.Document!.Save(tab.Cancellation).GetAwaiter().GetResult();
+                SaveDocuments([tab.Document!]);
                 Process.Start(EditorLauncher.CreateStartInfo(preferences.EditorPath,PathSafety.ResolveRelative(Root,id!)))?.Dispose();
                 break;
             case "code.export" when tab!=null:
@@ -234,8 +235,8 @@ internal sealed partial class Workspace : IEditorBinding
                 }
                 break;
             case "code.save" when tab!=null:
-                tab.Document!.Save(tab.Cancellation).GetAwaiter().GetResult();
-                tab.Document.View.Status="Сохранено";
+                SaveDocuments([tab.Document!]);
+                tab.Document!.View.Status="Сохранено";
                 Panel.Layout();
                 break;
             case "code.close" or "dismiss" when tab!=null:
@@ -254,7 +255,7 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void SaveAll()
     {
-        session.CaptureDocuments().SaveAsync((tab,d)=>d.Save(tab.Cancellation)).GetAwaiter().GetResult();
+        SaveDocuments(session.Tabs.Select(t=>t.Document!));
         Panel.Status="Сохранено";
         Panel.Layout();
     }
@@ -267,7 +268,7 @@ internal sealed partial class Workspace : IEditorBinding
             "Сохранить изменения в файлах?\n"+string.Join("\n",dirty.Select(d=>d.Path)),
             NoticeIcon.Question,NoticeButtons.YesNoCancel),Colors),500,300);
         if (answer=="yes")
-            foreach (var doc in dirty) doc.Save(session.ProjectCancellation).GetAwaiter().GetResult();
+            SaveDocuments(dirty);
         return answer is "yes" or "no";
     }
 
@@ -339,7 +340,7 @@ internal sealed partial class Workspace : IEditorBinding
     }
 
     private string Dialog(FormSheet form,int width,int height,int minWidth=0,int minHeight=0,
-        Func<string,Host,bool>? apply=null,Func<WindowInput,bool>? input=null)
+        Func<string,Host,bool>? apply=null,Func<WindowInput,bool>? input=null,Func<string?>? response=null,Host? owner=null)
     {
         var callbacks=new ConcurrentQueue<Action>();
         var scale=Panel.View.Projection.Scale;
@@ -348,16 +349,18 @@ internal sealed partial class Workspace : IEditorBinding
         void Receive(string action)=>result??=action;
         if (form is CommandForm command) command.Send=Receive;
         if (form is ParameterSheet parameters) parameters.Command=Receive;
-        var opener=Panel.Focused;
+        var parent=owner??window;
+        var opener=parent.Panel.Focused;
+        var enabled=parent.Enabled;
         var limit=DialogArea.AvailableHeight(window.Handle,scale);
         if (minHeight>0) height=Math.Min(height,Math.Max(limit,minHeight));
-        window.Enabled=()=>false;
+        parent.Enabled=()=>false;
         try
         {
             using var child=new Host(display,window.Api,m=>new Workspace(m,callbacks.Enqueue),callbacks.Enqueue,
-                new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:minWidth==0?width:minWidth,minHeight:minHeight==0?height:minHeight,parent:window,initial:form);
+                new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:minWidth==0?width:minWidth,minHeight:minHeight==0?height:minHeight,parent:parent,initial:form);
             child.ShellInput=input;
-            DialogArea.Place(window.Handle,child.Handle);
+            DialogArea.Place(parent.Handle,child.Handle);
             child.Draw();
             child.Visible(true);
             long shown=-1;
@@ -370,6 +373,7 @@ internal sealed partial class Workspace : IEditorBinding
                 child.Pump();
                 while(callbacks.TryDequeue(out var callback)) callback();
                 if (child.Closed) break;
+                result??=response?.Invoke();
                 if (result!=null)
                 {
                     if (result=="cancel" || apply==null) break;
@@ -410,8 +414,8 @@ internal sealed partial class Workspace : IEditorBinding
         }
         finally
         {
-            window.Enabled=null;
-            if (opener!=null) Panel.Focus(opener);
+            parent.Enabled=enabled;
+            if (opener!=null) parent.Panel.Focus(opener);
         }
     }
 
@@ -446,5 +450,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
 }

@@ -40,7 +40,7 @@
     <Compile Include="../KNE/Analysis/*.cs" />
     <Compile Include="../KNE/Runtime/Debugging/*.cs;../KNE/Runtime/Diagnostics/FrameCatalog.cs;../KNE/Runtime/StartupScripts.cs;../KNE/Infrastructure/HostBinary.cs;../KNE/Infrastructure/EditorLauncher.cs;../KNE/Editor/Script/ScriptDocument.LuaConversion.cs;../KNE/Editor/Workspace/PerformanceWindows.cs;../KNE/Build/GameBuildExporter.cs;../KNE/Build/MsixPackage.cs;../KNE/Player/PlayerManifest.cs;../KNE/Player/UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/Plugins/PluginDialogues.cs;../KNE/Runtime/Narrative/NarrativeModels.cs" />
-    <Compile Include="../KNE/Infrastructure/EditorPreferences.cs;../KNE/Infrastructure/GraphMinimapSettings.cs;../KNE/Infrastructure/UserSettings.cs" />
+    <Compile Include="../KNE/Infrastructure/ProjectSnapshots.cs;../KNE/Infrastructure/EditorSaveSchedule.cs;../KNE/Infrastructure/EditorPreferences.cs;../KNE/Infrastructure/GraphMinimapSettings.cs;../KNE/Infrastructure/UserSettings.cs" />
     <Compile Include="../KNE/Editor/Themes/EditorThemeCatalog.cs" />
     <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
     <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />

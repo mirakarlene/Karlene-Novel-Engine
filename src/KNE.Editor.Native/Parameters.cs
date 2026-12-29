@@ -28,6 +28,7 @@ internal sealed partial class Workspace
                         "engine/game.json","engine/theme.json","engine/performance.json","engine/build.json"]);
                     options!.SaveAsync().GetAwaiter().GetResult();
                 }
+                AfterSave();
                 return true;
             }
             if (action.StartsWith("browse/"))

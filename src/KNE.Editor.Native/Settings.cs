@@ -56,6 +56,7 @@ internal sealed partial class Workspace
                     Panel.PresentForm(null);
                     Mount();
                 }
+                else if (action is "backupNow" or "versionsOpen") SnapshotAction(binding,action);
                 else if (action=="clearRecent")
                 {
                     recent.Clear();
@@ -85,6 +86,7 @@ internal sealed partial class Workspace
                         throw new InvalidDataException("Укажите существующую папку хранилища.");
                     if (p.Editor.Startup=="project" && !File.Exists(Path.Combine(p.Editor.StartupProject,"project.json")))
                         throw new InvalidDataException("Выберите папку с project.json.");
+                    ValidateBackup(p);
                     Directory.CreateDirectory(Profile);
                     var temp=PreferencesFile+"."+Guid.NewGuid().ToString("N");
                     try
