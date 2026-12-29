@@ -5,7 +5,7 @@ using Lidara.UI.Core;
 
 namespace KNE.Editor.UI;
 
-internal sealed record CodeTab(string Id,string Title,CodeView View,bool Lua,bool External);
+internal sealed record CodeTab(string Id,string Title,CodeView View,bool Lua,bool External,IGraphTab? Graph=null);
 
 internal sealed partial class BrowserPanel
 {
@@ -13,7 +13,7 @@ internal sealed partial class BrowserPanel
     internal CodeView? Viewport => Sheet switch
     {
         ScriptReviewSheet review => review.View,
-        null => Code?.View ?? Debug?.Variables,
+        null => Graph==null ? Code?.View ?? Debug?.Variables : null,
         _ => null
     };
     private string FieldKey => Code!=null ? "code/"+Code.Id : Debug!=null ? "variables" : "code";
@@ -43,14 +43,14 @@ internal sealed partial class BrowserPanel
         if (refresh) Layout();
         if (changed)
         {
-            Focus(FieldKey);
+            if (Graph==null) Focus(FieldKey);
             UpdateCode();
         }
     }
 
     internal bool CodeShortcut(char shortcut,bool f9)
     {
-        if (Code is not {} tab || Running || Root.Input.Composing) return false;
+        if (Graph!=null || Code is not {} tab || Running || Root.Input.Composing) return false;
         if (shortcut=='F')
         {
             tab.View.Searching=true;
@@ -112,9 +112,8 @@ internal sealed partial class BrowserPanel
             {
                 if (id is "undo" or "redo")
                 {
-                    doc.History(id=="redo");
-                    Layout();
-                    Focus(FieldKey);
+                    if (tab.Graph!=null) tab.Graph.History(id=="redo");
+                    else { doc.History(id=="redo"); Layout(); Focus(FieldKey); }
                 }
                 else Command!("code."+id,tab.Id);
             },Surface,0xff686079,padding:7,disabled:!enabled));
@@ -132,13 +131,14 @@ internal sealed partial class BrowserPanel
             Tool("main","Сделать главной");
             Tool("export","Копия как KRL…",false);
         }
-        Tool("undo","Отменить",doc.CanUndo);
-        Tool("redo","Повторить",doc.CanRedo);
+        Tool("undo","Отменить",tab.Graph?.CanUndo ?? doc.CanUndo);
+        Tool("redo","Повторить",tab.Graph?.CanRedo ?? doc.CanRedo);
         Tool("close","Закрыть");
         y+=43;
         x=area.X;
         var rect=new UiRect(x,y,area.Width,area.Y+area.Height-y-42);
-        parts.Add(view.Build(metrics,FieldKey,"Редактор кода · "+tab.Title,rect,InCode,true,Running));
+        if (tab.Graph!=null) GraphBody(tab.Graph,rect);
+        else parts.Add(view.Build(metrics,FieldKey,"Редактор кода · "+tab.Title,rect,InCode,true,Running));
         if (view.Searching)
         {
             double w=Math.Min(320,rect.Width-94);
@@ -146,10 +146,10 @@ internal sealed partial class BrowserPanel
                 stroke:Muted,name:"Поиск по коду",padding:6,field:view.Query));
         }
         y=rect.Y+rect.Height+8;
-        string status=view.Status.Length>0 ? view.Status : "Lua/KRL · Tab — 4 пробела · Shift+Tab — убрать отступ · Ctrl+S — сохранить.";
+        string status=view.Status.Length>0 ? view.Status : tab.Graph!=null ? "Блок-схема · Tab — поиск · Ctrl+S — сохранить." : "Lua/KRL · Tab — 4 пробела · Shift+Tab — убрать отступ · Ctrl+S — сохранить.";
         parts.Add(Node("code-status",new(x,y,area.Width-196,34),Fit(status,area.Width-198),"status",name:status));
-        parts.Add(Node("mode-code",new(x+area.Width-188,y,62,32),"Код","radio",selected:true,padding:6));
+        parts.Add(Node("mode-code",new(x+area.Width-188,y,62,32),"Код","radio",selected:tab.Graph==null,padding:6));
         parts.Add(Node("mode-graph",new(x+area.Width-119,y,119,32),"Блок-схема","radio",
-            ()=>Command!("code.convert",tab.Id),selected:false,disabled:!tab.Lua,padding:6));
+            ()=>Command!("code.convert",tab.Id),selected:tab.Graph!=null,disabled:!tab.Lua || tab.Graph!=null,padding:6));
     }
 }

@@ -22,7 +22,7 @@ internal interface IEditorIcons : IDisposable
     SKImage? Resolve(BrowserPanel panel,string key);
 }
 
-internal class EditorSurface<TBinding,TIcons> : IDisposable
+internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     where TBinding:class,IEditorBinding
     where TIcons:class,IEditorIcons,new()
 {
@@ -34,9 +34,11 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
     private readonly EditorAutomation automation;
     private bool typing,disposed;
     private long revision;
+    private readonly int minimumWidth,minimumHeight;
     internal TBinding Binding { get; }
     internal BrowserPanel Panel => Binding.Panel;
     internal TIcons Icons { get; } = new();
+    internal bool Repaint { get; private set; }
     internal bool Closed { get; private set; }
     internal nint Handle => window.NativeHandle;
 
@@ -67,6 +69,8 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
         EditorSurface<TBinding,TIcons>? parent=null,FormSheet? initial=null)
     {
         Api = api;
+        minimumWidth=minWidth;
+        minimumHeight=minHeight;
         window = display.Open(api,title,view.PixelWidth,view.PixelHeight,default,hidden:true);
         try
         {
@@ -112,6 +116,7 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
     {
         if (Closed || disposed) return;
         if (Enabled?.Invoke() == false || ShellInput?.Invoke(input) == true) return;
+        if (input.Action == WindowAction.Repaint) Repaint=true;
         if (input.Action == WindowAction.Close) { Closed = true; return; }
         if (input.Action is WindowAction.Blur or WindowAction.Focus)
         {
@@ -121,6 +126,7 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
         // Launch refreshes the project before publish. The old file snapshot
         // is no longer actionable, but cancellation still belongs to this task.
         if (!Binding.Ready && !Panel.Running && Panel.Sheet == null) return;
+        if (GraphInput(input)) { Refresh(); return; }
         switch (input.Action)
         {
             case WindowAction.Press: Panel.Press(input.X,input.Y,input.RightButton,input.Shift); break;
@@ -167,7 +173,10 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
             var (width,height) = SceneWindow.Size(metrics);
             if (width <= 0 || height <= 0) return;
             window.Rebuild(metrics,OutputLoss.Outdated);
-            Panel.Resize(new(width,height,SimulationDpi ?? metrics.DpiX*96));
+            var dpi=SimulationDpi ?? metrics.DpiX*96;
+            if (Math.Abs(dpi-Panel.View.Dpi)>.01)
+                window.MinimumSize((int)Math.Round(minimumWidth*dpi/96),(int)Math.Round(minimumHeight*dpi/96));
+            Panel.Resize(new(width,height,dpi));
         }
         Refresh();
     }
@@ -176,6 +185,7 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
     {
         renderer.Draw(c,Panel.Frame);
         if (Panel.Sheet != null) return;
+        DrawGraph(c);
         // Draw chevrons as strokes. Segoe UI does not contain every
         // directional glyph and missing glyphs obscure the expansion state.
         using (var arrow = new SKPaint { Color=SKColors.White,IsAntialias=true,StrokeWidth=1.5f })
@@ -239,7 +249,7 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
             { Width=view.PixelWidth,Height=view.PixelHeight };
         byte[]? pixels = null;
         if (capture) window.Device.Capture = data => pixels = data.ToArray();
-        try { window.Present(frame); }
+        try { window.Present(frame); Repaint=false; }
         finally { window.Device.Capture = null; }
         return pixels;
     }
@@ -248,6 +258,7 @@ internal class EditorSurface<TBinding,TIcons> : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        canvasInk?.Dispose();
         automation.Dispose();
         events.Dispose();
         Binding.Dispose();

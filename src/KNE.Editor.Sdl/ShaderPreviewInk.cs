@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
 using KNE.Editor.UI;
 using Lidara.UI.Core;
 using SkiaSharp;
 
-namespace KNE.Tests.Phase9;
+namespace KNE.Editor.Sdl;
 
 internal sealed partial class CanvasInk
 {
@@ -60,4 +59,3 @@ internal sealed partial class CanvasInk
         }
     }
 }
-#endif

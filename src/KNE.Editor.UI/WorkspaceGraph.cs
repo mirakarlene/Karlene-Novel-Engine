@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Lidara.UI.Core;
+
+namespace KNE.Editor.UI;
+
+internal interface IGraphTab
+{
+    FlowCanvas Canvas { get; }
+    CanvasGestures Gestures { get; }
+    InspectorPanel Inspector { get; }
+    UiEditor Function { get; }
+    bool Script { get; }
+    bool CanUndo { get; }
+    bool CanRedo { get; }
+    CanvasPanels? Overlay { get; }
+    void ShowLibrary(bool search);
+    void Delete();
+    void Rename();
+    void Zoom(double change,double x,double y);
+    void History(bool redo);
+}
+
+internal sealed partial class BrowserPanel
+{
+    internal IUiTextMetrics Metrics => metrics;
+    internal IGraphTab? Graph => Sheet==null ? Code?.Graph : null;
+    internal UiRect CanvasArea { get; private set; }
+
+    private void GraphBody(IGraphTab graph,UiRect area)
+    {
+        double x=area.X,y=area.Y,w=area.Width-218;
+        if (graph.Script)
+        {
+            parts.Add(Node("function-label",new(x,y+5,73,25),"Функция"));
+            parts.Add(Node("function",new(x+73,y,130,30),role:"edit",fill:Background,
+                stroke:Muted,name:"Функция",padding:4,field:graph.Function));
+            x+=211;
+        }
+        parts.Add(Node("add-block",new(x,y,148,30),"+ Добавить блок","button",()=>graph.ShowLibrary(false),
+            Surface,Muted,padding:5));
+        x+=160;
+        if (x+218>area.X+w) { x=area.X; y+=34; }
+        parts.Add(Node("zoom-label",new(x,y+5,72,25),"Масштаб"));
+        void Zoom(double change)=>graph.Zoom(change,CanvasArea.Width/2,CanvasArea.Height/2);
+        Button("zoom-out",new(x+72,y,26,30),"−",()=>Zoom(-.1),name:"Уменьшить на один шаг");
+        Button("zoom-in",new(x+181,y,26,30),"+",()=>Zoom(.1),name:"Увеличить на один шаг");
+        double progress=(graph.Canvas.View.Camera.Scale-.4)/1.1;
+        parts.Add(Node("graph-zoom",new(x+102,y,75,30),role:"slider",click:()=>Zoom(.1),name:"Масштаб",children:[
+            Node("track",new(0,14,75,2),fill:Muted),
+            Node("thumb",new(Math.Clamp(progress,0,1)*65,6,10,18),fill:Accent)]));
+        y+=36;
+        CanvasArea=new(area.X,y,w,area.Y+area.Height-y);
+        var scale=View.Projection.Scale;
+        var viewport=new UiViewport((int)Math.Round(w*scale),(int)Math.Round(CanvasArea.Height*scale),96*scale);
+        if (graph.Canvas.View.Viewport!=viewport)
+        {
+            graph.Overlay?.Open(CanvasPanel.None);
+            graph.Canvas.Update(new(viewport,graph.Canvas.View.Camera.Scale>0 ? graph.Canvas.View.Camera : new(0,0,1)));
+        }
+        var size=viewport.LogicalSize;
+        graph.Gestures.UpdateMap(new(size.Width-166,size.Height-104,158,96));
+        parts.Add(Node("canvas",CanvasArea,role:"group",name:"Блок-схема",fill:Background));
+        parts.Add(graph.Inspector.Embed(View,new(area.X+w+8,area.Y,210,area.Height)));
+    }
+}

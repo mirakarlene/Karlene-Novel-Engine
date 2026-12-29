@@ -13,7 +13,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private sealed class Element : UiComponent<Part>
     {
         protected override UiVisual Describe() => Parameters.Visual;
-        protected override void OnEdited() { if (Parameters.Key == "search") Parameters.Owner.Filter(); }
+        protected override void OnEdited() { if (Parameters.Key == "search") Parameters.Owner.Filter(); else if (Parameters.Key=="function") Parameters.Owner.Graph?.Rename(); }
         protected override void OnScroll(int first) => Parameters.Owner.Scroll(Parameters.Key,first);
     }
 
@@ -39,7 +39,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
     private FormSurface? form;
     internal FormSheet? Sheet { get; private set; }
-    internal bool Typing => form?.Typing(Focused) ?? (InCode && !Viewport!.ReadOnly || Focused?.StartsWith("query/")==true || Focused=="debug-line" || Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
+    internal bool Typing => form?.Typing(Focused) ?? (Graph!=null && (Focused=="function" || Graph.Inspector.Typing || Graph.Overlay is {Panel:not CanvasPanel.None}) || InCode && !Viewport!.ReadOnly || Focused?.StartsWith("query/")==true || Focused=="debug-line" || Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
 
     internal void PresentForm(FormSheet? model)
     {
@@ -74,6 +74,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     {
         var node = Frame.Nodes.First(n => n.Id == id);
         if (InComponent(id)) return;
+        if (Graph?.Inspector is {} inspector && inspector.Owns(node.Key)) { inspector.Invoke(id); return; }
         string key = node.Key;
         if (form != null)
         {
@@ -142,11 +143,20 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         return label[..low]+"…";
     }
 
+    // A native host can expose only the commands it implements. Keep their
+    // positions, but remove keyboard, pointer and automation activation together.
+    internal Func<string,bool>? Available { get; set; }
     private UiElement Node(string key,UiRect box,string label="",string role="text",Action? click=null,
         uint? fill=null,uint? stroke=null,bool? selected=null,string? name=null,bool wrap=false,
         bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
         uint color=Foreground,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false)
     {
+        if (click != null && Available?.Invoke(key)==false)
+        {
+            disabled=true;
+            color=Muted;
+            fill=Background;
+        }
         bool blocked = disabled || Running && key != "cancel";
         if (!blocked && click != null) actions.Add(key,click);
         var editor = key == "search" ? search : field;

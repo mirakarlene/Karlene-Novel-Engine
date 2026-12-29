@@ -3,6 +3,7 @@
 
 #if KNE_LIDARA_PLAYTEST
 using KNE.Editor.UI;
+using KNE.Editor.Sdl;
 using KNE.Graphics.Output;
 using KNE.Graphics.Sdl;
 using Lidara.UI.Core;
@@ -61,7 +62,7 @@ public sealed partial class PreviewEmbeddingTests
             else Preview();
         }
         events.EditorInput=!embedded;
-        gpu.Layer.CanvasContent=c=>ink.DrawEditing(c,session);
+        gpu.Layer.CanvasContent=c=>ink.DrawEditing(c,session.Gestures,session.Panels,session.Modal);
         bool typing=false;
         void Render()
         {

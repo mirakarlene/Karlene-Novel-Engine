@@ -8,6 +8,8 @@ namespace KNE.Editor.UI;
 internal sealed class HelpSheet(string version,string repository,FormColors colors) : TransferForm("Помощь",colors)
 {
     internal override bool Resizable => false;
+    internal bool TutorialsAvailable { get; init; }=true;
+    internal bool GuideAvailable { get; init; }=true;
     internal bool About { get; private set; }
     internal int DesiredHeight { get; private set; }=118;
     internal override void Invoke(string action)
@@ -28,7 +30,7 @@ internal sealed class HelpSheet(string version,string repository,FormColors colo
             void Tile(int index,string key,string title)
             {
                 double x=(w-476)/2+index*164;
-                s.Button(key,new(x,20,148,78),"",name:title);
+                s.Button(key,new(x,20,148,78),"",enabled:key switch {"tutorials"=>TutorialsAvailable,"guide"=>GuideAvailable,_=>true},name:title);
                 s.Icon(key+"/icon",new(x+60,28,28,28),key,Colors.Text);
                 Center(s,key+"/title",new(x,63,148,25),title);
             }

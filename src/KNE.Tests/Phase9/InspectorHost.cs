@@ -3,6 +3,7 @@
 
 #if KNE_LIDARA_PLAYTEST
 using KNE.Editor.UI;
+using KNE.Editor.Sdl;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Output;
 using KNE.Graphics.Sdl;
@@ -241,7 +242,7 @@ internal sealed partial class InspectorHost : IDisposable
         using (new SKAutoCanvasRestore(c))
         {
             c.ClipRect(SKRect.Create(GraphView.PixelWidth,view.PixelHeight));
-            ink.DrawEditing(c,graph);
+            ink.DrawEditing(c,graph.Gestures,graph.Panels,graph.Modal);
         }
         if (!Detached) PaintInspector(c);
     }

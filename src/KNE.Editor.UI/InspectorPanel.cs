@@ -34,7 +34,26 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
     private double scroll, maximum;
     private const uint Foreground = 0xfff3f1fa, Accent = 0xffffa450;
     internal UiRoot Root { get; }
-    internal UiFrame Frame { get; private set; }
+    private readonly BrowserPanel? host;
+    private UiFrame local;
+    internal UiFrame Frame => host?.Frame ?? local;
+    private UiElement? content;
+
+    // The embedded inspector shares keyboard focus, IME and the automation
+    // tree with its document. A detached inspector still owns its own root.
+    internal UiElement Embed(UiViewport view,UiRect area)
+    {
+        if (View!=view || Area!=area || content==null)
+        {
+            View=view;
+            Area=area;
+            Layout(embedding:true);
+        }
+        return content!;
+    }
+
+    internal bool Owns(string? key) => key!=null && (model.ContainsKey(key) ||
+        key.Contains('/') && model.ContainsKey(key[(key.LastIndexOf('/')+1)..]));
     internal UiViewport View { get; private set; }
     internal UiRect Area { get; private set; }
     internal IReadOnlyCollection<InspectorField> Fields => model.Values;
@@ -47,17 +66,18 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
     internal bool ShowDelete(string key) => hover == key || Owner(Focused) == key;
 
     internal InspectorPanel(IUiTextMetrics metrics, Action<string,string> edit, Action<string> invoke,
-        Action<string,string> move)
+        Action<string,string> move,BrowserPanel? host=null)
     {
         this.metrics = metrics;
         this.edit = edit;
         this.invoke = invoke;
         this.move = move;
-        Root = new(this,metrics);
-        Root.Input.Invoked += Invoke;
+        this.host=host;
+        Root = host?.Root ?? new(this,metrics);
+        if (host==null) Root.Input.Invoked += Invoke;
     }
 
-    void IFrameReceiver.Receive(UiFrame frame) => Frame = frame;
+    void IFrameReceiver.Receive(UiFrame frame) => local = frame;
 
     internal void Resize(UiViewport view,bool detached)
     {
@@ -95,7 +115,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
         Layout(focus);
     }
 
-    private void Layout(string? focus = null)
+    private void Layout(string? focus = null,bool embedding=false)
     {
         if (View.IsEmpty) return;
         var children = new List<UiElement>();
@@ -202,10 +222,13 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             if (box.Y < offset || box.Height > Area.Height) offset = Math.Max(0,box.Y-inset);
             else if (box.Y+box.Height > offset+Area.Height) offset = Math.Min(maximum,box.Y+box.Height+inset-Area.Height);
         }
-        if (offset != scroll) { scroll = offset; Layout(focus); return; }
-        Root.SetContent(UiElement.Create<Item,Parameter>("inspector/"+revision,
+        if (offset != scroll) { scroll = offset; Layout(focus,embedding); return; }
+        content=UiElement.Create<Item,Parameter>("inspector/"+revision,
             new(new(new(Width:Area.Width,Height:Area.Height),new(Area.X,Area.Y),
-                new("group","Свойства блока"),Fill:0xff241e32),"",edit),children.ToArray()));
+                new("group","Свойства блока"),Fill:0xff241e32),"",edit),children.ToArray());
+        if (embedding) return;
+        if (host==null) Root.SetContent(content);
+        else host.Layout();
         Root.TryPresent();
         if (focus != null && Frame.Nodes.FirstOrDefault(n => n.Key == focus) is { Id: >0 } target)
         {
@@ -219,7 +242,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
     public void Dispose()
     {
         Root.Input.Invoked -= Invoke;
-        Root.Dispose();
+        if (host==null) Root.Dispose();
         fields.Clear();
         model.Clear();
     }

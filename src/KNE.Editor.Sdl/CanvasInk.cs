@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
 using KNE.Editor.UI;
 using Lidara.UI.Core;
 using SkiaSharp;
 
-namespace KNE.Tests.Phase9;
+namespace KNE.Editor.Sdl;
 
 // Both hosts draw the very same visible frame. Nothing in this pass visits
 // editor controls, scans the document, or rasterizes a bitmap on the CPU.
@@ -17,7 +16,7 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
     private readonly SKTypeface regular=SKTypeface.FromFamilyName("Segoe UI");
     private readonly SKTypeface bold=SKTypeface.FromFamilyName("Segoe UI",SKFontStyle.Bold);
     private readonly SKFont font=new();
-    private static readonly SKColor[] Palette=ShaderRainbow.Colors.ToArray().Select(v=>SKColor.Parse(v)).ToArray();
+    private static readonly SKColor[] Palette=new[]{"#F06AA6", "#F6AD55", "#F4E285", "#58CFA0", "#55BEF0", "#7C5CFF", "#D275E5"}.Select(v=>SKColor.Parse(v)).ToArray();
 
     public void Draw(SKCanvas c)
     {
@@ -152,4 +151,3 @@ internal sealed partial class CanvasInk(FlowCanvas graph, SKColor surface, SKCol
         font.Dispose(); bold.Dispose(); regular.Dispose(); path.Dispose(); ink.Dispose();
     }
 }
-#endif

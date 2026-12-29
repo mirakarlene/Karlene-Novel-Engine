@@ -41,7 +41,7 @@ internal sealed partial class BrowserPanel
         parts.Add(Node(action,new(x,y,width,height),role:"button",click:() => Command!(action,null),
             fill:action == "new" ? Accent : Surface,stroke:0xff686079,name:label,
             children:[Node("caption",new(left,(height-20)/2,width-left,20),label,
-                color:action == "new" ? Background : Foreground)]));
+                color:Available?.Invoke(action)==false ? Muted : action == "new" ? Background : Foreground)]));
     }
 
     private void Welcome(double w,double h)

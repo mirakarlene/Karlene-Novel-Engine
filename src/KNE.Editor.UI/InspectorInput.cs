@@ -15,7 +15,7 @@ internal sealed partial class InspectorPanel
         return model.GetValueOrDefault(owner)?.Kind == InspectorKind.Answer ? owner : null;
     }
 
-    private void Invoke(long id)
+    internal void Invoke(long id)
     {
         var key = Frame.Nodes.First(n => n.Id == id).Key;
         if (key.StartsWith("option/"))

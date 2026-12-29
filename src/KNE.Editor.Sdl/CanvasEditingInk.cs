@@ -1,20 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
 using KNE.Editor.UI;
 using Lidara.UI.Core;
 using SkiaSharp;
 
-namespace KNE.Tests.Phase9;
+namespace KNE.Editor.Sdl;
 
 internal sealed partial class CanvasInk
 {
-    internal void DrawEditing(SKCanvas c,CanvasBinding binding)
+    internal void DrawEditing(SKCanvas c,CanvasGestures g,CanvasPanels? overlay=null,bool modal=false)
     {
         Draw(c);
         using var state=new SKAutoCanvasRestore(c);
-        var g=binding.Gestures;
         var projection=graph.View.Viewport.Projection;
         c.Scale((float)projection.Scale);
         static SKRect Box(UiRect r) => SKRect.Create((float)r.X,(float)r.Y,(float)r.Width,(float)r.Height);
@@ -57,15 +55,15 @@ internal sealed partial class CanvasInk
             Fill(new(132,173,238,70)); c.DrawRect(view,ink);
             Stroke(new(132,173,238,200),1); c.DrawRect(view,ink);
         }
-        if (binding.Panels is not {} panels) return;
-        if (binding.Modal)
+        if (overlay is not {} panels) return;
+        if (modal)
         {
             Fill(new(16,24,39,144));
             var size=graph.View.Viewport.LogicalSize;
             c.DrawRect(0,0,(float)size.Width,(float)size.Height,ink);
         }
         Fill(surface);
-        c.DrawRoundRect(Box(panels.Bounds),binding.Modal ? 12 : 0,binding.Modal ? 12 : 0,ink);
+        c.DrawRoundRect(Box(panels.Bounds),modal ? 12 : 0,modal ? 12 : 0,ink);
         foreach (var n in panels.Frame.Nodes.Skip(1))
         {
             var item=panels.Entry(n.Key);
@@ -114,4 +112,3 @@ internal sealed partial class CanvasInk
         }
     }
 }
-#endif

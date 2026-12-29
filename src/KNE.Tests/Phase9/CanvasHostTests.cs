@@ -12,6 +12,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using KNE.Editor.UI;
+using KNE.Editor.Sdl;
 using Lidara.UI.Core;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Backends;

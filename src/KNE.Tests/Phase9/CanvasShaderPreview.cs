@@ -7,6 +7,7 @@ using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using KNE.Editor.UI;
+using KNE.Editor.Sdl;
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Output;
 using KNE.Graphics.Sdl;
