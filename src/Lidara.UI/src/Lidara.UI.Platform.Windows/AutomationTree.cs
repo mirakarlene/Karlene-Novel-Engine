@@ -194,7 +194,7 @@ internal sealed partial class Child(AutomationTree tree, long id) : IRawElementP
     }
     // A selector exposes its current label, but only the popup can choose an
     // option. Arbitrary UIA text must not bypass the allowed values.
-    public bool IsReadOnly => !Item.Enabled || Item.Node.Semantics.Password || Item.Node.Semantics.Role == "combobox";
+    public bool IsReadOnly => !Item.Enabled || Item.Node.Semantics.ReadOnly || Item.Node.Semantics.Password || Item.Node.Semantics.Role == "combobox";
     public string Value => Item.Node.Semantics is { Password: false, Role: "edit" or "combobox" } s
         ? s.Value ?? "" : throw new InvalidOperationException();
     public void SetValue(string value)

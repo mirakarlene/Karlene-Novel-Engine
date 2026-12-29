@@ -12,6 +12,46 @@ public sealed class InputTests
         protected override UiVisual Describe() => Parameters;
     }
 
+    private sealed class Document : IUiTextViewport
+    {
+        public string Value { get; private set; } = new('a',100000);
+        public int Anchor => Caret;
+        public int Caret { get; private set; }
+        public bool ReadOnly { get; set; }
+        public bool Composing { get; private set; }
+        public UiRect? Cursor => new(Caret,2,1,16);
+        public void Point(double x,double y,bool extend) => Caret = (int)x;
+        public void Compose(string? text) => Composing = text != null;
+        public void Replace(string text,bool all) { Value = all ? text : Value.Insert(Caret,text); Composing = false; }
+        public bool Key(UiKey key,bool extend,IUiClipboard? clipboard) => key == UiKey.Left && --Caret >= 0;
+    }
+
+    [Fact]
+    public void VirtualDocumentRetainsAutomationAndRoutesLocalInputWithoutMeasuringHiddenText()
+    {
+        var document = new Document();
+        using var root = View(Button("first"),Edit(UiEditor.Virtual(document)));
+        var input = root.Input;
+        Assert.True(input.Press(20,50));
+        long field = input.Focused;
+        Assert.Equal(20,document.Caret);
+        Assert.Equal(new UiRect(20,42,1,16),input.Caret);
+        Assert.DoesNotContain(root.LastPresented!.Value.Commands,c => c.Data?.Length > 100);
+        Assert.True(input.Compose("字"));
+        input.Activate(false);
+        Assert.False(document.Composing);
+        input.Activate(true);
+        Assert.True(input.Key(UiKey.Left));
+        Assert.True(input.Text("x"));
+        Assert.Equal('x',document.Value[19]);
+        Assert.True(input.SetValue(field,"next"));
+        document.ReadOnly = true;
+        Assert.False(input.SetValue(field,"changed"));
+        Assert.False(input.Text("changed"));
+        Assert.False(input.Compose("changed"));
+        Assert.Equal("next",document.Value);
+    }
+
     private sealed class Host : IFrameReceiver, IUiTextMetrics, IUiClipboard
     {
         public string? Clipboard;

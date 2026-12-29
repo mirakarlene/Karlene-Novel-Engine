@@ -44,7 +44,7 @@ public sealed class ContractTests
                 type == typeof(UiViewport) || type == typeof(UiVisual) || type == typeof(UiPlacement) ||
                 type == typeof(UiFlow) || type == typeof(UiLayout) || type == typeof(UiLayoutStatistics) ||
                 type == typeof(UiScroll) || type == typeof(UiSemantics) || type == typeof(UiNode) || type == typeof(UiDraw) ||
-                type == typeof(UiText) || type == typeof(IUiTextMetrics) || type == typeof(UiLine) ||
+                type == typeof(UiText) || type == typeof(IUiTextViewport) || type == typeof(IUiTextMetrics) || type == typeof(UiLine) ||
                 type == typeof(UiPrimitive) || type == typeof(UiTextLayout) || type == typeof(UiTextRow) ||
                 type == typeof(UiBidiRun) || type == typeof(UiCluster) || type == typeof(UiEditor) || type == typeof(UiInput) ||
                 type == typeof(IUiClipboard) || type == typeof(UiKey),

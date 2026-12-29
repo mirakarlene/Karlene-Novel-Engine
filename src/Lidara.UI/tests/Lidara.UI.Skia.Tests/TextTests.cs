@@ -11,6 +11,27 @@ namespace Lidara.UI.Skia.Tests;
 public sealed class TextTests
 {
     [Fact]
+    public void MonospaceUsesSeparateMetricsAndHandlesMissingGlyphsAcrossRepaints()
+    {
+        using var target=SKSurface.Create(new SKImageInfo(240,48));
+        using var face=SKTypeface.FromFamilyName("Segoe UI");
+        using var mono=SKTypeface.FromFamilyName("Consolas");
+        using var host=new SkiaReceiver(()=>target,null,face,mono);
+        using var root=new UiRoot(host,host);
+        root.SetViewport(new(240,48));
+        foreach (var color in new uint[]{0xffaabbcc,0xffccbbaa})
+        {
+            const string text="W.i 終 🎮";
+            root.SetContent(UiElement.Create<Box,UiVisual>("line",new(Text:new(text,14,color){Monospace=true})));
+            Assert.True(root.TryPresent());
+            var draw=Assert.Single(root.LastPresented!.Value.Commands);
+            Assert.True(draw.Monospace);
+            Assert.Equal(host.Monospace.Measure(text,14),draw.Layout!.Metrics);
+            Assert.NotSame(host,host.Monospace);
+        }
+    }
+
+    [Fact]
     public void FontTablesSurviveCompactingCollections()
     {
         using var font = SKTypeface.FromFamilyName("Segoe UI");

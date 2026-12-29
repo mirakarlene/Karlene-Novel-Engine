@@ -62,6 +62,12 @@ public interface IUiClipboard
 /// <summary>Per-control draft. The owner reads Value directly, never through password semantics.</summary>
 public sealed class UiEditor
 {
+    internal IUiTextViewport? Viewport { get; private init; }
+
+    /// <summary>Bind a virtual field without copying its document or shaping hidden rows.</summary>
+    public static UiEditor Virtual(IUiTextViewport viewport) =>
+        new() { Viewport = viewport ?? throw new ArgumentNullException(nameof(viewport)) };
+
     private readonly record struct State(string Text, int Anchor, int Caret);
     private State state;
     private readonly List<State> undo = [], redo = [];
@@ -86,13 +92,13 @@ public sealed class UiEditor
     /// <summary>Whether to expose only masked glyphs.</summary>
     public bool Password { get; }
     /// <summary>Committed draft, excluding the IME preview.</summary>
-    public string Value => state.Text;
+    public string Value => Viewport?.Value ?? state.Text;
     /// <summary>UTF-16 insertion point.</summary>
-    public int Caret => state.Caret;
+    public int Caret => Viewport?.Caret ?? state.Caret;
     /// <summary>UTF-16 selection anchor.</summary>
-    public int Anchor => state.Anchor;
+    public int Anchor => Viewport?.Anchor ?? state.Anchor;
     /// <summary>True while an IME preview is active.</summary>
-    public bool Composing => composition != null;
+    public bool Composing => Viewport?.Composing ?? (composition != null);
     private int Start => Math.Min(Anchor, Caret);
     private int End => Math.Max(Anchor, Caret);
     private static int[] Stops(string text) => StringInfo.ParseCombiningCharacters(text).Append(text.Length).ToArray();
@@ -123,10 +129,15 @@ public sealed class UiEditor
 
     private void Move(int index, bool extend) => state = new(Value, extend ? Anchor : index, index);
 
-    internal void Compose(string? text) => composition = text == null ? null : Normalize(text);
+    internal void Compose(string? text)
+    {
+        if (Viewport != null) Viewport.Compose(text);
+        else composition = text == null ? null : Normalize(text);
+    }
 
     internal void Replace(string text, bool all = false)
     {
+        if (Viewport != null) { Viewport.Replace(text, all); return; }
         composition = null;
         text = Normalize(text);
         if (!Password)
@@ -147,6 +158,7 @@ public sealed class UiEditor
     internal bool Key(UiKey key, bool extend, IUiClipboard? clipboard, UiTextLayout? layout)
     {
         if (Composing) return false;
+        if (Viewport != null) return Viewport.Key(key, extend, clipboard);
         int previous = stops[Math.Max(0, Ordinal(Caret) - 1)];
         int next = stops[Math.Min(stops.Length - 1, Ordinal(Caret) + 1)];
         switch (key)

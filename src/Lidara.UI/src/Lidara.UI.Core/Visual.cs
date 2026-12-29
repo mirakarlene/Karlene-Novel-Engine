@@ -35,11 +35,19 @@ public readonly record struct UiScroll(int First, int Page, int Count)
 /// <summary>Accessible identity, value and state. Actions are provided by the host.</summary>
 public readonly record struct UiSemantics(string? Role = null, string? Name = null, string? Value = null,
     bool Disabled = false, bool? Selected = null, string? Action = null, bool Password = false, bool Modal = false,
-    UiScroll? Scroll = null, double? Progress = null, bool SkipTab = false);
+    UiScroll? Scroll = null, double? Progress = null, bool SkipTab = false)
+{
+    /// <summary>Expose immutable values while retaining keyboard focus and selection.</summary>
+    public bool ReadOnly { get; init; }
+}
 
 /// <summary>Text measured by the host. Color is straight ARGB.</summary>
 public readonly record struct UiText(string Value, double Size, uint Color, bool Wrap = false,
-    int? Caret = null, int? Anchor = null, int? CompositionStart = null);
+    int? Caret = null, int? Anchor = null, int? CompositionStart = null)
+{
+    /// <summary>Use the receiver's optional fixed-pitch font.</summary>
+    public bool Monospace { get; init; }
+}
 
 /// <summary>Advance, line height and baseline relative to the line top.</summary>
 public readonly record struct UiLine(double Width, double Height, double Baseline);
@@ -47,6 +55,9 @@ public readonly record struct UiLine(double Width, double Height, double Baselin
 /// <summary>Host service used only when a text run needs measuring.</summary>
 public interface IUiTextMetrics
 {
+    /// <summary>Fixed-pitch metrics, falling back to the default face.</summary>
+    IUiTextMetrics Monospace => this;
+
     /// <summary>Measure a single line in logical units with the output font.</summary>
     UiLine Measure(string text, double size);
 
@@ -100,7 +111,11 @@ public enum UiPrimitive
 /// <summary>Immutable command. Data is an image key or text. Size is stroke width or font size.</summary>
 public readonly record struct UiDraw(int Node, UiPrimitive Kind, UiRect Rect, uint Color = 0,
     string? Data = null, double Size = 0, double Baseline = 0, UiTextLayout? Layout = null,
-    double TextOffset = 0);
+    double TextOffset = 0)
+{
+    /// <summary>Use the same fixed-pitch face as the layout.</summary>
+    public bool Monospace { get; init; }
+}
 
 /// <summary>Cumulative work performed by a root, including failed deliveries.</summary>
 public readonly record struct UiLayoutStatistics(long Measured, long Arranged, long Lines, long Commands);

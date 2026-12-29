@@ -18,6 +18,16 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKFont font;
     private bool disposed;
+    private readonly SkiaReceiver? fixedPitch;
+    private readonly Dictionary<int,SkiaReceiver?> substitutes=new();
+
+    /// <summary>Metrics of the borrowed monospace face, when configured.</summary>
+    public IUiTextMetrics Monospace => fixedPitch ?? this;
+
+    /// <summary>Use a separate shaper so cached glyphs retain their original font.</summary>
+    public SkiaReceiver(Func<SKSurface?> surface, Func<string, SKImage?>? images,
+        SKTypeface typeface, SKTypeface monospace) : this(surface, images, typeface) =>
+        fixedPitch = new(surface, images, monospace);
 
     /// <summary>Acquire the borrowed surface once per frame. Images are borrowed for the duration of a draw.</summary>
     public SkiaReceiver(Func<SKSurface?> surface, Func<string, SKImage?>? images = null, SKTypeface? typeface = null)
@@ -91,7 +101,7 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
                     canvas.Translate((float)node.Transform.X, (float)node.Transform.Y);
                     canvas.Scale((float)node.Transform.Scale);
                 }
-                Execute(canvas, draw);
+                (draw.Monospace ? fixedPitch ?? this : this).Execute(canvas, draw);
             }
         }
         finally { canvas.RestoreToCount(saved); }
@@ -129,13 +139,9 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
                 canvas.Translate(-(float)draw.TextOffset, 0);
                 if (draw.Layout is GlyphPlan plan)
                 {
-                    if (plan.Glyphs.Length > 0)
-                    {
-                        using var builder = new SKTextBlobBuilder();
-                        builder.AddPositionedRun(plan.Glyphs, font, plan.Positions);
-                        using var blob = builder.Build();
-                        canvas.DrawText(blob, rect.Left, rect.Top, paint);
-                    }
+                    if (draw.Monospace && plan.Rows.Count==1 && plan.Glyphs.Contains((ushort)0))
+                        DrawCells(canvas,draw,plan);
+                    else DrawPlan(canvas,plan,rect.Left,rect.Top,paint);
                 }
                 else canvas.DrawText(draw.Data!, rect.Left, rect.Top + (float)draw.Baseline,
                     SKTextAlign.Left, font, paint);
@@ -146,6 +152,57 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
         }
     }
 
+    private void DrawPlan(SKCanvas canvas,GlyphPlan plan,float x,float y,SKPaint ink)
+    {
+        if (plan.Glyphs.Length==0) return;
+        using var builder=new SKTextBlobBuilder();
+        builder.AddPositionedRun(plan.Glyphs,font,plan.Positions);
+        using var blob=builder.Build();
+        canvas.DrawText(blob,x,y,ink);
+    }
+
+    // Only runs with a missing glyph take this path. Fit a complete grapheme
+    // into the same cell as the caret, even for a wider system fallback font.
+    private void DrawCells(SKCanvas canvas,UiDraw draw,GlyphPlan plan)
+    {
+        double advance=Measure("M",draw.Size).Width;
+        if (advance<=0) return;
+        double x=draw.Rect.X;
+        foreach (var cluster in plan.Clusters)
+        {
+            string text=draw.Data!.Substring(cluster.Start,cluster.Length);
+            var receiver=this;
+            var cell=(GlyphPlan)Shape(text,draw.Size,double.PositiveInfinity);
+            if (cell.Glyphs.Contains((ushort)0) && System.Text.Rune.TryGetRuneAt(text,0,out var rune))
+            {
+                if (!substitutes.TryGetValue(rune.Value,out var fallback))
+                {
+                    if (substitutes.Count>=32) ClearSubstitutes();
+                    using var match=SKFontManager.Default.MatchCharacter(rune.Value);
+                    substitutes[rune.Value]=fallback=match==null ? null : new(()=>null,null,match);
+                }
+                if (fallback!=null)
+                {
+                    receiver=fallback;
+                    cell=(GlyphPlan)receiver.Shape(text,draw.Size,double.PositiveInfinity);
+                }
+            }
+            float scale=(float)Math.Min(1,Math.Min(advance/Math.Max(1,cell.Metrics.Width),
+                plan.Metrics.Height/Math.Max(1,cell.Metrics.Height)));
+            using var state=new SKAutoCanvasRestore(canvas);
+            canvas.Translate((float)x,(float)(draw.Rect.Y+(plan.Metrics.Height-cell.Metrics.Height*scale)/2));
+            canvas.Scale(scale);
+            receiver.DrawPlan(canvas,cell,0,0,paint);
+            x+=advance;
+        }
+    }
+
+    private void ClearSubstitutes()
+    {
+        foreach (var substitute in substitutes.Values) substitute?.Dispose();
+        substitutes.Clear();
+    }
+
     private static SKRect Rect(UiRect r) =>
         new((float)r.X, (float)r.Y, (float)(r.X + r.Width), (float)(r.Y + r.Height));
 
@@ -154,6 +211,8 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
     {
         if (disposed) return;
         disposed = true;
+        fixedPitch?.Dispose();
+        ClearSubstitutes();
         shaper.Dispose();
         face.Dispose();
         font.Dispose();

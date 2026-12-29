@@ -235,6 +235,15 @@ public sealed class UiInput
     {
         if (capture == 0 || root.Lookup(capture) is not { Visual.Editor: { } editor } field ||
             root.LastPresented is not { } frame) return;
+        if (editor.Viewport is {} viewport)
+        {
+            var node = frame.Nodes.First(n => n.Id == capture);
+            var (localX,localY) = node.Transform.ToLocal(x,y);
+            composing = null;
+            viewport.Point(localX,localY,extend);
+            root.Refresh(field);
+            return;
+        }
         var draw = TextCommand(frame);
         if (draw.Layout == null) return;
         var (px, py) = frame.Nodes[draw.Node].Transform.ToLocal(x, y);
@@ -266,8 +275,15 @@ public sealed class UiInput
     {
         get
         {
-            if (Focused == 0 || root.LastPresented is not { } frame ||
-                root.Lookup(focus)?.Visual.Text?.Caret is not { } index) return null;
+            if (Focused == 0 || root.LastPresented is not { } frame) return null;
+            if (root.Lookup(focus)?.Visual.Editor?.Viewport is {} viewport)
+            {
+                if (viewport.Cursor is not {} cursor) return null;
+                var target = frame.Nodes.First(n => n.Id == focus);
+                var visible = target.Transform.Map(cursor).Intersect(target.Visible);
+                return visible.IsEmpty ? null : visible;
+            }
+            if (root.Lookup(focus)?.Visual.Text?.Caret is not { } index) return null;
             var draw = TextCommand(frame);
             if (draw.Layout == null) return null;
             var node = frame.Nodes[draw.Node];
@@ -282,7 +298,7 @@ public sealed class UiInput
     public bool SetValue(long id, string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        if (!Allowed(id) || root.Lookup(id) is not { Visual.Editor: { } editor } field) return false;
+        if (!Allowed(id) || root.Lookup(id) is not { Visual.Editor: { } editor } field || editor.Viewport?.ReadOnly == true) return false;
         if (composing == editor) composing = null;
         var before = editor.Value;
         editor.Replace(value, true);
@@ -295,7 +311,7 @@ public sealed class UiInput
     public bool Text(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        if (!Allowed(Focused) || root.Lookup(focus) is not { Visual.Editor: { } editor } field) return false;
+        if (!Allowed(Focused) || root.Lookup(focus) is not { Visual.Editor: { } editor } field || editor.Viewport?.ReadOnly == true) return false;
         if (composing != null && composing != editor) return false;
         composing = null;
         var before = editor.Value;
@@ -315,11 +331,22 @@ public sealed class UiInput
             if (root.Lookup(focus) is { } current) root.Refresh(current);
             return true;
         }
-        if (!Allowed(Focused) || root.Lookup(focus) is not { Visual.Editor: { } editor } field) return false;
+        if (!Allowed(Focused) || root.Lookup(focus) is not { Visual.Editor: { } editor } field || editor.Viewport?.ReadOnly == true) return false;
         composing = editor;
         editor.Compose(preview);
         root.Refresh(field);
         return true;
+    }
+
+    /// <summary>Move through the active focus scope, even when Tab is used to indent a document.</summary>
+    public bool MoveFocus(bool backwards=false)
+    {
+        if (!active || Composing || root.LastPresented==null) return false;
+        var targets = Targets().Where(n => !n.Semantics.SkipTab).Select(n => n.Id).ToArray();
+        if (targets.Length == 0) return false;
+        int index = Array.IndexOf(targets, focus);
+        if (index < 0 && backwards) index = 0;
+        return Focus(targets[(index + (backwards ? -1 : 1) + targets.Length) % targets.Length]);
     }
 
     /// <summary>Physical key commands. Auto-repeat is allowed for navigation, never for a button action.</summary>
@@ -333,19 +360,13 @@ public sealed class UiInput
             if (!repeat && root.Lookup(modal)?.OnKey(key) != true) Dismissed?.Invoke(modal);
             return true;
         }
-        if (key == UiKey.Tab)
-        {
-            var targets = Targets().Where(n => !n.Semantics.SkipTab).Select(n => n.Id).ToArray();
-            if (targets.Length == 0) return false;
-            int index = Array.IndexOf(targets, focus);
-            if (index < 0 && shift) index = 0;
-            return Focus(targets[(index + (shift ? -1 : 1) + targets.Length) % targets.Length]);
-        }
+        if (key == UiKey.Tab && root.Lookup(focus)?.Visual.Editor?.Viewport is not { ReadOnly:false })
+            return MoveFocus(shift);
         if (!Allowed(focus)) return false;
         if (root.Lookup(focus) is { Visual.Editor: { } editor } field)
         {
             var before = editor.Value;
-            if (!editor.Key(key, shift, clipboard, TextCommand(root.LastPresented.Value).Layout)) return false;
+            if (!editor.Key(key, shift, clipboard, editor.Viewport==null ? TextCommand(root.LastPresented.Value).Layout : null)) return false;
             root.Refresh(field);
             if (editor.Value != before) field.OnEdited();
             return true;

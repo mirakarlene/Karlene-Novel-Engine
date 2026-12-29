@@ -33,10 +33,10 @@ public abstract partial class UiComponent
             var style = next.Text ?? throw new InvalidOperationException("An editor requires a text style.");
             next = next with
             {
-                Text = editor.Display(style, Focused),
+                Text = editor.Viewport == null ? editor.Display(style, Focused) : null,
                 Semantics = next.Semantics with
                 {
-                    Role = "edit", Password = editor.Password,
+                    Role = "edit", Password = editor.Password, ReadOnly = editor.Viewport?.ReadOnly == true,
                     Value = editor.Password ? null : editor.Value
                 }
             };
@@ -50,7 +50,7 @@ public abstract partial class UiComponent
         // Keep paint, accessibility and post-layout transforms out of the
         // measurement key. A tint change must not remeasure a text run.
         LineDirty |= next.Text?.Value != Visual.Text?.Value || next.Text?.Size != Visual.Text?.Size ||
-            next.Text?.Wrap != Visual.Text?.Wrap;
+            next.Text?.Wrap != Visual.Text?.Wrap || next.Text?.Monospace != Visual.Text?.Monospace;
         MeasureDirty |= LineDirty || next.Layout != Visual.Layout;
         Visual = next;
     }
@@ -95,8 +95,9 @@ public sealed partial class UiRoot
             if (visual.Text is { } text)
             {
                 if (textMetrics == null) throw new InvalidOperationException("Text requires IUiTextMetrics.");
-                node.TextLayout = textMetrics.Shape(text.Value, text.Size, lineWidth);
-                var line = node.TextLayout?.Metrics ?? textMetrics.Measure(text.Value, text.Size);
+                var metrics = text.Monospace ? textMetrics.Monospace : textMetrics;
+                node.TextLayout = metrics.Shape(text.Value, text.Size, lineWidth);
+                var line = node.TextLayout?.Metrics ?? metrics.Measure(text.Value, text.Size);
                 if (!double.IsFinite(line.Width + line.Height + line.Baseline) ||
                     line.Width < 0 || line.Height < 0 || line.Baseline < 0 || line.Baseline > line.Height)
                     throw new InvalidOperationException("Invalid host text metrics.");
@@ -189,7 +190,7 @@ public sealed partial class UiRoot
                 if (node.TextLayout is { } plan && text.Caret is { } focus && text.Anchor is { } anchor)
                     foreach (var selected in plan.Selection(focus, anchor)) Decorate(selected, 0x805689de);
                 draws.Add(new(index, UiPrimitive.Text, rect, text.Color, text.Value, text.Size,
-                    node.Line.Baseline, node.TextLayout, offset));
+                    node.Line.Baseline, node.TextLayout, offset) { Monospace = text.Monospace });
                 if (node.TextLayout is { } layout && text.Caret is { } caret)
                 {
                     if (text.CompositionStart is { } start)
