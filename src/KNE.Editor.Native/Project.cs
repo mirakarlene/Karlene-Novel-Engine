@@ -62,9 +62,10 @@ internal sealed class Document : IDisposable
     internal required CodeView View { get; init; }
     internal string Title=>System.IO.Path.GetFileName(Path);
     internal GraphSession? Graph { get; init; }
-    internal string Source=>Graph?.Source ?? View.Buffer.Text;
+    internal string Source=>Graph?.PropertyError is {} error
+        ? throw new InvalidDataException(Title+" · "+error) : Graph?.Source ?? View.Buffer.Text;
     public void Dispose()=>Graph?.Dispose();
-    internal bool Dirty=>Source!=File.Saved.Content;
+    internal bool Dirty=>Graph?.PropertyError!=null || Source!=File.Saved.Content;
     internal CodeTab Tab=>new(Path,Title,View,!Path.EndsWith(".krl",StringComparison.OrdinalIgnoreCase) && Graph?.Script!=true,Graph==null,Graph,ScriptPaths.IsLuaPath(Path),true);
 
     internal static async Task<Document> Read(BrowserPanel panel,Project project,string path,CancellationToken token,EditorPreferences preferences)

@@ -85,6 +85,7 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     {
         Canvas.SetSelection(ids);
         expanded=-1;
+        properties.Reset();
         Inspector.Set(++revision,Fields());
         Canvas.Update(Canvas.View);
     }
@@ -93,20 +94,20 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     {
         Canvas.Replace(Index());
         Canvas.Update(Canvas.View);
-        if (reset) revision++;
+        if (reset) { revision++; properties.Reset(); }
         Inspector.Set(revision,Fields(),focus);
     }
 
     // Only commit a whole graph revision after validation. On failure keep
     // both history stacks and the previous save fingerprint untouched.
-    private void Change(Action edit,bool reset=false,string? focus=null)
+    private void Change(Action edit,bool reset=false,string? focus=null,string? field=null)
     {
         string before=Source;
         try
         {
             edit();
             string after=graph.Serialize();
-            if (before==after) return;
+            if (before==after) { if (field!=null) Rebuild(); return; }
             history.Remember(before);
             Source=after;
         }
@@ -115,7 +116,8 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
             graph=GraphDocument.Parse(before);
             Function=new(graph.FunctionName,singleLine:true);
             panel.Status=ex.Message;
-            reset=true;
+            if (field!=null) properties.Reject(field,ex.Message);
+            else reset=true;
         }
         Rebuild(reset,focus);
     }

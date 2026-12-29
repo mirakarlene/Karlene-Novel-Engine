@@ -16,7 +16,7 @@ internal sealed partial class Workspace
     internal void Automation()
     {
         CheckBreak(window);
-        if (Done || pending || operation!=null || session.Project==null || Panel.Sheet!=null) return;
+        if (Done || Panel.Picking || pending || operation!=null || session.Project==null || Panel.Sheet!=null) return;
         // Leave the deadline pending until the current edit has been committed.
         if (Panel.Root.Input.Composing || Panel.Graph?.Gestures.Captured==true || Panel.Root.Input.Captured!=0) return;
         var now=clock.Elapsed;

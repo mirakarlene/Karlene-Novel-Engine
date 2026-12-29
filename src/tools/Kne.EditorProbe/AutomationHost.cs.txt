@@ -68,8 +68,11 @@ internal static class AutomationHost
             while (Console.ReadLine() is {} line)
             {
                 var parts=line.Split(' ');
-                int scan=57+int.Parse(parts[1]);
-                var e=new KeyEvent { Type=0x300, Window=Window(int.Parse(parts[0])), Scan=scan, Key=0x40000000u+(uint)scan, Down=1 };
+                // Function keys use consecutive SDL scancodes. Tab instead
+                // has the Unicode keycode 9 and its own physical location.
+                bool tab=parts[1]=="Tab";
+                int scan=tab?43:57+int.Parse(parts[1]);
+                var e=new KeyEvent { Type=0x300, Window=Window(int.Parse(parts[0])), Scan=scan, Key=tab?9u:0x40000000u+(uint)scan, Down=1 };
                 if (SDL_PushEvent(ref e)==0) throw new InvalidOperationException("SDL key down failed");
                 e.Type++; e.Down=0;
                 if (SDL_PushEvent(ref e)==0) throw new InvalidOperationException("SDL key up failed");

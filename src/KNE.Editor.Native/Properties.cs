@@ -12,6 +12,8 @@ internal sealed partial class GraphSession
     // Row identity follows the option object. Retaining its UiEditor across
     // reorder also retains the caret and selection when labels are identical.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<GraphOption,string> keys=new();
+    private readonly PropertyFields properties=new();
+    internal string? PropertyError=>properties.Error;
     private int next;
     private string Key(GraphOption answer)=>keys.GetValue(answer,_=>"answer"+next++);
     private int Row(GraphNode node,string key)=>node.Options.FindIndex(option=>Key(option)==key);
@@ -32,16 +34,20 @@ internal sealed partial class GraphSession
         void List(string key,string name,int index,string[] values)
         {
             Label(key,name);
-            fields.Add(new(key,InspectorKind.Select,name,values[Math.Clamp(index,0,values.Length-1)],Options:values));
+            fields.Add(new(key,InspectorKind.Select,name,values[Math.Clamp(index,0,values.Length-1)],Options:values,Index:index));
         }
+        properties.Begin(fields);
         if (Selected is not {} n) { Label("empty","Выберите блок"); return fields; }
         Label("title",Title(n));
-        if (n.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue)
-            Field("speaker","Персонаж",n.Speaker);
-        if (IsChoice(n) || n.Kind is ScriptNodeKind.Dialogue or ScriptNodeKind.AutoDialogue or
-            ScriptNodeKind.Title or ScriptNodeKind.Comment || n.Text.Length>0)
+        Narrative(n,properties);
+        FlowFields(n,properties);
+        if (n.Kind==ScriptNodeKind.TextInput) InputFields(n,properties);
+        if (n.Kind==ScriptNodeKind.TimedChoice) TimerFields(n,properties);
+        properties.Finish();
+        if (!IsDialogue(n.Kind) && (IsChoice(n) || n.Kind is ScriptNodeKind.Title or ScriptNodeKind.Comment
+            or ScriptNodeKind.ConsoleWrite || n.Text.Length>0))
             Field("body",IsChoice(n)?"Текст вопроса":"Текст",n.Text,true);
-        if (n.Path.Length>0) Field("path","Путь",n.Path);
+        if (n.Path.Length>0 && !properties.Edits.ContainsKey("path")) Field("path","Путь",n.Path);
         if (!IsChoice(n)) return fields;
         List("placement","Расположение ответов",n.ChoicePlacement==ChoicePlacement.AboveCenter?0:1,
             ["Чуть выше центра экрана","В диалоговом окне"]);
@@ -83,13 +89,23 @@ internal sealed partial class GraphSession
     private void Edit(string key,string value)
     {
         if (Selected is not {} n) return;
+        if (properties.Edits.TryGetValue(key,out var write))
+        {
+            bool typed=Inspector.Fields.Any(f=>f.Key==key && f.Kind==InspectorKind.Edit);
+            if (typed)
+            {
+                if (properties.Error==panel.Status) panel.Status="";
+                properties.SetDraft(key,value);
+            }
+            Change(()=>write(value),field:typed?key:null);
+            return;
+        }
         int.TryParse(value,out int index);
         Change(()=>
         {
             switch(key)
             {
                 case "body": n.Text=value; break;
-                case "speaker": n.Speaker=value; break;
                 case "path": n.Path=value; break;
                 case "placement": n.ChoicePlacement=index==0?ChoicePlacement.AboveCenter:ChoicePlacement.Dialogue; break;
                 case "alignment": n.ChoiceTextAlignment=(ChoiceTextAlignment)index; break;
@@ -117,6 +133,8 @@ internal sealed partial class GraphSession
 
     private void Invoke(string key)
     {
+        if (key is "undo" or "redo") { History(key=="redo"); return; }
+        if (properties.Commands.TryGetValue(key,out var run)) { Change(run); return; }
         if (Selected is not {} n || !IsChoice(n)) return;
         if (key.StartsWith("settings/answer") && Row(n,key[9..]) is int i && i>=0)
         {
@@ -147,6 +165,7 @@ internal sealed partial class GraphSession
         int a=Row(n,from),b=Row(n,to);
         if (a<0 || b<0) return;
         expanded=-1;
+        properties.Forget("timerDefault");
         Change(()=>ChoiceEdits.Reorder(n,n.Options,a,b,()=>{}),false,from);
     }
 }

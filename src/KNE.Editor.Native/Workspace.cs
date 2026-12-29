@@ -71,6 +71,18 @@ internal sealed partial class Workspace : IEditorBinding
         {
             Panel.Status=ex.Message;
         }
+        string preference=Path.Combine(ProfileRoot,"speaker-format");
+        try
+        {
+            if (File.Exists(preference) && new FileInfo(preference).Length==3)
+                Panel.RgbPreference=File.ReadAllText(preference) switch {"rgb"=>true,"hex"=>false,_=>null};
+        }
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException) { Panel.Status=ex.Message; }
+        Panel.RememberFormat=rgb=>
+        {
+            try { Directory.CreateDirectory(ProfileRoot); File.WriteAllText(preference,rgb?"rgb":"hex"); }
+            catch(Exception ex) when (ex is IOException or UnauthorizedAccessException) { Panel.Status=ex.Message; }
+        };
         ApplyPreferences(startup);
         if (problem!="") Panel.Status=problem;
         Mount();
@@ -112,6 +124,11 @@ internal sealed partial class Workspace : IEditorBinding
                 if (input.Key is WindowKey.Enter or WindowKey.Space && Panel.Focused=="cancel") operation.Cancel();
             }
             return input.Action is not (WindowAction.Blur or WindowAction.Focus or WindowAction.Press or WindowAction.Release);
+        }
+        if (Panel.Picking)
+        {
+            if (input.Action==WindowAction.Close) { Panel.ClosePicker(); return true; }
+            return false;
         }
         if (input.Action==WindowAction.Close)
         {
@@ -178,6 +195,7 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void Command(string verb,string? id)
     {
+        if (verb=="graph.characters" && id!=null) { Characters(id); return; }
         if (HandleTool(verb,id)) return;
         var tab=id==null ? null : session.FindDocument(id);
         switch(verb)

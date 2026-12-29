@@ -1,0 +1,103 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+
+using System.Globalization;
+using KNE.Editor.UI;
+
+namespace KNE;
+
+// Bind only the currently visible fields. Rebuilding this table on selection
+// and Undo prevents a callback from writing into a superseded graph object.
+internal sealed class PropertyFields
+{
+    internal readonly Dictionary<string,Action<string>> Edits=[];
+    internal readonly Dictionary<string,Action> Commands=[];
+    private List<InspectorField> fields=[];
+    private readonly Dictionary<string,string> raw=[];
+    private readonly Dictionary<string,string> errors=[];
+    internal string? Error=>errors.Values.FirstOrDefault();
+
+    internal void Begin(List<InspectorField> list)
+    {
+        fields=list;
+        Edits.Clear();
+        Commands.Clear();
+    }
+
+    internal void Reset()
+    {
+        raw.Clear();
+        errors.Clear();
+    }
+
+    internal void Forget(string key)
+    {
+        raw.Remove(key);
+        errors.Remove(key);
+    }
+
+    internal void Finish()
+    {
+        foreach (var key in raw.Keys.Where(key=>!Edits.ContainsKey(key)).ToArray())
+        {
+            raw.Remove(key);
+            errors.Remove(key);
+        }
+    }
+
+    internal void SetDraft(string key,string text)
+    {
+        raw[key]=text;
+        errors.Remove(key);
+    }
+
+    internal void Reject(string key,string message)=>errors[key]=message;
+
+    internal void Hint(string key,string text)=>fields.Add(new("caption-"+key,InspectorKind.Caption,text));
+    internal void Divide(string key)=>fields.Add(new(key,InspectorKind.Divider,""));
+
+    internal void Text(string key,string name,string text,Action<string> write,bool multi=false)
+    {
+        Hint(key,name);
+        // Keep partial numbers, RGB strings, masks and regular expressions
+        // editable. Only a valid revision may be saved or sent to the player.
+        fields.Add(new(key,InspectorKind.Edit,name,raw.GetValueOrDefault(key,text),Multiline:multi));
+        Edits.Add(key,write);
+    }
+
+    internal void Number(string key,string name,double value,Action<double> write) =>
+        Text(key,name,value.ToString("R",CultureInfo.InvariantCulture),text=>
+        {
+            if (!double.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out double x) || !double.IsFinite(x))
+                throw new InvalidDataException(name+" — укажите число с точкой.");
+            write(x);
+        });
+
+    internal void Integer(string key,string name,int value,Action<int> write) =>
+        Text(key,name,value.ToString(CultureInfo.InvariantCulture),text=>
+        {
+            if (!int.TryParse(text,NumberStyles.Integer,CultureInfo.InvariantCulture,out int x))
+                throw new InvalidDataException(name+" — укажите целое число.");
+            write(x);
+        });
+
+    internal void Choice(string key,string name,int index,string[] labels,Action<int> write)
+    {
+        Hint(key,name);
+        fields.Add(new(key,InspectorKind.Select,name,labels[Math.Clamp(index,0,labels.Length-1)],Index:index,Options:labels));
+        Edits.Add(key,s=>write(int.Parse(s,CultureInfo.InvariantCulture)));
+    }
+
+    internal void Check(string key,string name,bool value,Action<bool> write,bool enabled=true)
+    {
+        fields.Add(new(key,InspectorKind.Toggle,name,value.ToString(),Disabled:!enabled));
+        if (enabled) Commands.Add(key,()=>write(!value));
+    }
+
+    internal void Button(string key,string name,Action invoke)
+    {
+        fields.Add(new(key,InspectorKind.Button,name));
+        Commands.Add(key,invoke);
+    }
+}
