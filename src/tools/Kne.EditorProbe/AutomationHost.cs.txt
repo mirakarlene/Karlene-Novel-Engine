@@ -15,6 +15,7 @@ internal static class AutomationHost
         [FieldOffset(16)] public uint Window;
         [FieldOffset(24)] public int Scan;
         [FieldOffset(28)] public uint Key;
+        [FieldOffset(32)] public ushort Modifiers;
         [FieldOffset(36)] public byte Down;
     }
 
@@ -55,6 +56,10 @@ internal static class AutomationHost
     [STAThread]
     public static int Main(string[] args)
     {
+        // SyntaxCheckSession re-enters Environment.ProcessPath. In that
+        // process stdin carries JSON and must not be consumed by the key pump.
+        bool worker=args is ["--analyze-syntax"];
+        if (worker) args=[Environment.GetEnvironmentVariable("KNE_PROBE_EDITOR")!,args[0]];
         string directory=Path.GetDirectoryName(Path.GetFullPath(args[0]))!;
         AssemblyLoadContext.Default.Resolving+=(_,name)=>
         {
@@ -74,7 +79,8 @@ internal static class AutomationHost
                 {
                     uint kind=parts[1] switch { "down"=>0x300u,"up"=>0x301u,"blur"=>0x20fu,_=>0x20eu };
                     var input=new KeyEvent { Type=kind,Window=Window(int.Parse(parts[0])),
-                        Scan=parts.Length>2?int.Parse(parts[2]):0,Down=(byte)(kind==0x300?1:0) };
+                        Scan=parts.Length>2?int.Parse(parts[2]):0,Modifiers=parts.Length>3?ushort.Parse(parts[3]):(ushort)0,
+                        Down=(byte)(kind==0x300?1:0) };
                     if (SDL_PushEvent(ref input)==0) throw new InvalidOperationException("SDL input failed");
                     continue;
                 }
@@ -86,7 +92,7 @@ internal static class AutomationHost
                 if (SDL_PushEvent(ref e)==0) throw new InvalidOperationException("SDL key up failed");
             }
         }) {IsBackground=true};
-        keys.Start();
+        if (!worker) keys.Start();
         return (int)editor.EntryPoint!.Invoke(null,new object[]{args[1..]})!;
     }
 }

@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+
+var project=Environment.GetEnvironmentVariable("KNE_TEST_DIRECTORY")!;
+if (args.Length!=1 || string.IsNullOrEmpty(project)) return 1;
+var path=args[0];
+if (Path.GetFileName(path).StartsWith("kne-raw-lua-") && Path.GetDirectoryName(path)==Path.TrimEndingDirectorySeparator(Path.GetTempPath()))
+    File.AppendAllText(path,"\n-- external");
+else
+{
+    // Observe the parent at launch time, not after the test saves other fields.
+    File.Copy(Path.Combine(project,"main.knegraph"),Path.Combine(project,"launch.json"));
+}
+File.WriteAllText(Path.Combine(project,"opened.txt"),path);
+return 0;

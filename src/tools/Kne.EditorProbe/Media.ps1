@@ -5,7 +5,7 @@
 param([Parameter(Mandatory)][Alias('Player')][string]$Editor,
     [Parameter(Mandatory)][string]$Output,
     [ValidateSet('OpenGL','Vulkan')][string]$Api='Vulkan',[switch]$IsolatedChild,
-    [ValidateSet('Media','Events','Logic')][string]$Scenario='Media')
+    [ValidateSet('Media','Events','Logic','Commands')][string]$Scenario='Media')
 $ErrorActionPreference='Stop'
 Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/../Kne.PlayerProbe/InputDesktop.cs.txt"))
 if (!$IsolatedChild) {
@@ -15,6 +15,11 @@ if (!$IsolatedChild) {
     Copy-Item "$PSScriptRoot/AutomationHost.cs.txt" "$root/AutomationHost.cs"
     dotnet build "$root/AutomationHost.cs" -c Release -o "$root/runner" -p:NuGetAudit=false -p:PublishAot=false -p:JsonSerializerIsReflectionEnabledByDefault=true
     if($LASTEXITCODE){throw "Cannot build the SDL input host"}
+    if ($Scenario -eq 'Commands') {
+        Copy-Item "$PSScriptRoot/ExternalEditor.cs.txt" "$root/ExternalEditor.cs"
+        dotnet build "$root/ExternalEditor.cs" -c Release -o "$root/tool" -p:NuGetAudit=false -p:PublishAot=false
+        if($LASTEXITCODE){throw 'Cannot build test editor'}
+    }
     Set-Content "$root/scenario.txt" $Scenario
     $exit=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$root,$Api,(Resolve-Path $Editor).Path,600000)
     Get-Content -LiteralPath "$root/report.log"
@@ -29,7 +34,7 @@ Add-Type -Name Win -Namespace KNE -MemberDefinition '
 [DllImport("user32")] public static extern bool PostMessageW(IntPtr hwnd,int message,int key,int lparam);'
 $null=[InputDesktop]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $Scenario=Get-Content "$Output/scenario.txt"
-if ($Scenario -in 'Events','Logic') { . "$PSScriptRoot/Inspector$Scenario.ps1" }
+if ($Scenario -ne 'Media') { . "$PSScriptRoot/Inspector$Scenario.ps1" }
 function Test-Workspace([bool]$small){
     $folder=[IO.Path]::Combine($Output,"Проект-$small")
     New-Item $folder -ItemType Directory | Out-Null
@@ -59,6 +64,12 @@ function Test-Workspace([bool]$small){
     $info=[Diagnostics.ProcessStartInfo]::new("$Output/runner/AutomationHost.exe")
     $info.CreateNoWindow=$true
     $info.RedirectStandardInput=$true
+    if ($Scenario -eq 'Commands') {
+        $info.Environment['KNE_PROBE_EDITOR']=$Editor
+        New-Item "$Output/Profile" -ItemType Directory -Force | Out-Null
+        @{EditorPath=(Resolve-Path "$Output/tool/ExternalEditor.exe").Path} | ConvertTo-Json | Set-Content "$Output/Profile/settings.json"
+        $info.Environment['KNE_TEST_DIRECTORY']=$folder
+    }
     $info.ArgumentList.Add($Editor)
     $info.ArgumentList.Add($folder)
     $info.Environment['KNE_EDITOR_PROFILE']="$Output/Profile"
@@ -134,7 +145,7 @@ function Test-Workspace([bool]$small){
         function Get-ResourceWindow {
             for($i=0;$i -lt 50;$i++){
                 $child=[InputDesktop]::FindOwned($p.Id,$hwnd)
-                if (!$child) {Start-Sleep -Milliseconds 100;continue}
+                if ($child -eq [IntPtr]::Zero) {Start-Sleep -Milliseconds 100;continue}
                 [InputDesktop]::Guard($child,$p.Id,$false)
                 if ($small){[InputDesktop]::Minimum($child,640,420)}
                 Start-Sleep -Milliseconds 500
