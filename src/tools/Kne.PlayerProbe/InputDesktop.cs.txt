@@ -1,0 +1,168 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class InputDesktop
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Startup {
+        public int size;
+        public string reserved, desktop, title;
+        public int x,y,cx,cy,cols,rows,attrs,flags;
+        public short show,bytes;
+        public IntPtr buffer,input,output,error;
+    }
+    struct Child { public IntPtr process, thread; public int id, tid; }
+    [DllImport("user32", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern IntPtr CreateDesktop(string name, string device, IntPtr mode, int flags, uint access, IntPtr security);
+    [DllImport("user32")] static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("kernel32", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern bool CreateProcess(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inherit,
+        int flags, IntPtr env, string cwd, ref Startup startup, out Child child);
+    [DllImport("kernel32")] static extern bool GetExitCodeProcess(IntPtr process,out int code);
+    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr handle);
+
+    // Keep the entire client on a fresh desktop. The player's child process
+    // inherits it. Never call SwitchDesktop or use global input in this mode.
+    public static int Run(string app, string script, string cwd, string api, string player = null)
+    {
+        string name = "kne-" + Guid.NewGuid().ToString("N");
+        IntPtr desktop = CreateDesktop(name,null,IntPtr.Zero,0,0x1ff,IntPtr.Zero);
+        if (desktop == IntPtr.Zero) throw new Win32Exception();
+        try {
+            var startup = new Startup { size=Marshal.SizeOf<Startup>(), desktop=name };
+            string entry = System.IO.Path.GetFileName(app).Equals("dotnet.exe",StringComparison.OrdinalIgnoreCase)
+                ? " \"" + Environment.GetCommandLineArgs()[0] + "\"" : "";
+            var args = new StringBuilder("\"" + app + "\"" + entry + " -NoProfile -NonInteractive -File \"" + script +
+                "\" -Output \"" + cwd + "\" -Api " + api + " -IsolatedChild" +
+                (player == null ? "" : " -Player \"" + player + "\""));
+            if (!CreateProcess(app,args,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,cwd,ref startup,out Child child))
+                throw new Win32Exception();
+            try {
+                using var process = Process.GetProcessById(child.id);
+                if (!process.WaitForExit(90000)) {
+                    process.Kill(true);
+                    process.WaitForExit();
+                    throw new TimeoutException("Input probe timeout");
+                }
+                if(!GetExitCodeProcess(child.process,out var code)) throw new Win32Exception();
+                return code;
+            }
+            finally { CloseHandle(child.process); CloseHandle(child.thread); }
+        }
+        finally { CloseDesktop(desktop); }
+    }
+
+    [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32")] static extern int GetWindowThreadProcessId(IntPtr window,out int pid);
+    [DllImport("user32",SetLastError=true)] static extern bool PostMessageW(IntPtr window,int msg,int key,int data);
+    [DllImport("user32")] static extern IntPtr MonitorFromWindow(IntPtr w,int flags);
+    [DllImport("user32")] static extern bool GetMonitorInfoW(IntPtr monitor,ref MonitorInfo info);
+    struct MonitorInfo { public int size; public Rect area, work; public int flags; }
+    public static bool Fullscreen(IntPtr w)
+    {
+        var info = new MonitorInfo { size = Marshal.SizeOf<MonitorInfo>() };
+        if(!GetMonitorInfoW(MonitorFromWindow(w,2),ref info)) throw new Win32Exception();
+        var a=info.area;
+        var b=Bounds(w);
+        return b[0]==a.x && b[1]==a.y && b[2]==a.right-a.x && b[3]==a.bottom-a.y;
+    }
+    [DllImport("user32")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32")] public static extern uint GetDpiForWindow(IntPtr window);
+    [DllImport("user32")] static extern bool GetClientRect(IntPtr window, out Rect area);
+    [DllImport("user32")] static extern bool GetWindowRect(IntPtr window, out Rect area);
+    [DllImport("user32")] static extern bool ClientToScreen(IntPtr window,ref Point point);
+    [DllImport("user32")] static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int w,int h,int flags);
+    [DllImport("user32")] static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32")] static extern int GetSystemMetrics(int id);
+    [DllImport("user32")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32")] static extern uint SendInput(int count, Input[] list,int size);
+    struct Point { public int x,y; }
+    struct Rect { public int x,y,right,bottom; }
+    // Win64 INPUT is a DWORD followed by an aligned union of MOUSEINPUT
+    // and KEYBDINPUT. Send down/up as one batch so modifiers cannot stick.
+    [StructLayout(LayoutKind.Explicit,Size=40)]
+    struct Input {
+        [FieldOffset(0)] public int type;
+        [FieldOffset(8)] public ushort key;
+        [FieldOffset(10)] public ushort scan;
+        [FieldOffset(12)] public int keyFlags;
+        [FieldOffset(8)] public int x;
+        [FieldOffset(12)] public int y;
+        [FieldOffset(20)] public int mouseFlags;
+    }
+    delegate bool Callback(IntPtr window,IntPtr data);
+    [DllImport("user32")] static extern bool EnumWindows(Callback callback,IntPtr data);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32")] static extern int GetWindowTextLengthW(IntPtr window);
+    public static IntPtr Find(int id)
+    {
+        // GPU overlays may create a small, untitled top-level window first.
+        IntPtr found=IntPtr.Zero;
+        EnumWindows((w,_) => {
+            if(GetWindowThreadProcessId(w,out var pid)!=0 && pid==id && IsWindowVisible(w) &&
+                GetWindowTextLengthW(w)>0 && GetClientRect(w,out var r) && r.right>=640 && r.bottom>=480) found=w;
+            return found==IntPtr.Zero;
+        },IntPtr.Zero);
+        return found;
+    }
+    public static int[] Bounds(IntPtr window)
+    {
+        Point p=default;
+        if(!GetClientRect(window,out var r) || !ClientToScreen(window,ref p)) throw new Win32Exception();
+        return new[]{p.x,p.y,r.right,r.bottom};
+    }
+    public static void Minimum(IntPtr window)
+    {
+        if(!GetWindowRect(window,out var outer)) throw new Win32Exception();
+        int[] a=Bounds(window);
+        double dpi=GetDpiForWindow(window)/96.0;
+        if(!SetWindowPos(window,IntPtr.Zero,0,0,outer.right-outer.x-a[2]+(int)Math.Round(640*dpi),
+            outer.bottom-outer.y-a[3]+(int)Math.Round(480*dpi),0x16)) throw new Win32Exception();
+    }
+    public static void Guard(IntPtr window,int id,bool interactive)
+    {
+        if(window==IntPtr.Zero || GetWindowThreadProcessId(window,out var pid)==0 || pid!=id)
+            throw new InvalidOperationException("Window ownership changed");
+        if(!interactive) return;
+        if(GetForegroundWindow()!=window) throw new InvalidOperationException("Lost foreground");
+        foreach(int key in new[]{1,2,16,17,18,91,92})
+            if(GetAsyncKeyState(key)<0) throw new InvalidOperationException("User input in progress");
+    }
+    static void Send(IntPtr w,int pid,params Input[] events)
+    {
+        Guard(w,pid,true);
+        if(SendInput(events.Length,events,Marshal.SizeOf<Input>())!=events.Length)
+            throw new InvalidOperationException("Input incomplete");
+    }
+    public static void Key(IntPtr w,int pid,ushort key,bool alt)
+    {
+        Input K(ushort v,int f) => new Input { type=1, key=v, keyFlags=f };
+        if(alt) Send(w,pid,K(18,0),K(key,0),K(key,2),K(18,2));
+        else Send(w,pid,K(key,0),K(key,2));
+    }
+    public static void Text(IntPtr w,int pid,string text)
+    {
+        foreach(char c in text)
+            Send(w,pid,new Input{type=1,scan=c,keyFlags=4},new Input{type=1,scan=c,keyFlags=6});
+    }
+    public static void Click(IntPtr w,int pid,bool interactive,int x,int y)
+    {
+        Guard(w,pid,interactive);
+        int[] b=Bounds(w);
+        if(x<b[0] || y<b[1] || x>=b[0]+b[2] || y>=b[1]+b[3]) throw new InvalidOperationException("Outside client");
+        if(!interactive) {
+            int p=(x-b[0]) | ((y-b[1])<<16);
+            if(!PostMessageW(w,512,0,p) || !PostMessageW(w,513,1,p) || !PostMessageW(w,514,0,p)) throw new Win32Exception();
+            return;
+        }
+        if(WindowFromPoint(new Point{x=x,y=y})!=w) throw new InvalidOperationException("Occluded target");
+        int Axis(int p,int i) => (int)(((long)(p-GetSystemMetrics(i))*65536+32768)/GetSystemMetrics(i+2));
+        Send(w,pid,new Input{x=Axis(x,76),y=Axis(y,77),mouseFlags=0xc001},new Input{mouseFlags=2},new Input{mouseFlags=4});
+    }
+}
