@@ -29,7 +29,7 @@ internal sealed partial class GameHost
     private void OpenStorage()
     {
         if (!project.Full) return;
-        string directory = verification == null ? PathSafety.ResolveRelative(project.Root, "saves") : profile;
+        string directory = verification == null && project.Draft == null ? Installation.Saves ?? PathSafety.ResolveRelative(project.Root, "saves") : profile;
         saves = new(project.Root, directory, SlotCodec.Portable);
         persistent = new(directory);
         persistent.RecordLaunch();
@@ -150,7 +150,7 @@ internal sealed partial class GameHost
     private void RefreshFooter()
     {
         if (!project.Full) return;
-        theme = theme with { Footer = InMenu ? [] : [
+        theme = theme with { Footer = InMenu || project.Draft != null ? [] : [
             new("Назад", 40, rollback.Count > 0),
             new("История", 53, true),
             new(automatic ? "Авто: вкл." : "Авто", 45, true),

@@ -5,7 +5,14 @@
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true' and '$(KneSourceProbe)' == ''" />
+  <PropertyGroup Condition="'$(KnePlayerBuild)' == 'true'">
+    <AssemblyName>Game</AssemblyName>
+    <PublishSingleFile Condition="'$(KneSourceProbe)' == 'single'">true</PublishSingleFile>
+  </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../KNE/Player/PlayerManifest.cs" Link="PlayerManifest.cs" />
+    <Compile Include="../KNE/Runtime/ScriptProtection.cs" Link="ScriptProtection.cs" />
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />
     <Compile Include="../KNE/Runtime/State/SystemFiles.cs" Link="SystemFiles.cs" />
@@ -24,4 +31,19 @@
     <ProjectReference Include="../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
     <ProjectReference Include="../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
   </ItemGroup>
+  <!-- Native symbols from SkiaSharp and HarfBuzzSharp are loose files even
+       with DebugType=embedded. Exclude them from the staged distribution. -->
+  <Target Name="RemoveNativeSymbols" AfterTargets="Publish" Condition="'$(KnePlayerBuild)' == 'true'">
+    <Delete Files="$(PublishDir)libSkiaSharp.pdb;$(PublishDir)libHarfBuzzSharp.pdb" />
+  </Target>
+  <Target Name="GetNativePlayerFiles" DependsOnTargets="Build" Returns="@(_NativePlayerFile)">
+    <ItemGroup>
+      <_NativePayload Include="$(TargetDir)**/*" Exclude="$(TargetDir)**/*.pdb" />
+      <_NativePlayerFile Include="@(_NativePayload)">
+        <TargetPath>NativePlayer/%(_NativePayload.RecursiveDir)%(_NativePayload.Filename)%(_NativePayload.Extension)</TargetPath>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </_NativePlayerFile>
+    </ItemGroup>
+  </Target>
 </Project>

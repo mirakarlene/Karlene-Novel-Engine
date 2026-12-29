@@ -39,7 +39,7 @@ internal sealed partial class GameHost
         {
             // Validate before asking. Never reuse consent granted to WPF's
             // wider file APIs, and never let a test write into the project.
-            string root = PathSafety.ResolveRelative(verification == null ? project.Root : profile, "data");
+            string root = PathSafety.ResolveRelative(verification == null ? Installation.UserDirectory ?? project.Root : profile, "data");
             string relative = String(call, 0);
             var picture = call.Operation == "take_screenshot" ? Window.Presented : null;
             if (call.Operation == "take_screenshot")
@@ -202,7 +202,7 @@ internal sealed partial class GameHost
 
     private void DemandOwnership(SessionCheckpoint checkpoint)
     {
-        if (!string.Equals(checkpoint.ProjectPath, project.Root, StringComparison.OrdinalIgnoreCase) ||
+        if (!string.Equals(checkpoint.ProjectPath, project.SaveIdentity, StringComparison.OrdinalIgnoreCase) ||
             checkpoint.Fingerprint != project.Program.Fingerprint)
             throw new InvalidDataException("Сохранение принадлежит другой игре.");
     }

@@ -16,7 +16,7 @@ namespace KNE.Player.Native;
 
 // One owner for SDL, the retained controls and the session. A pending turn
 // blocks new commands, never the STA that must handle a close or a resize.
-internal sealed partial class GameHost(GameProject project, OutputMode api, string? verification)
+internal sealed partial class GameHost(GameProject project, OutputMode api, string? verification, bool controlled = false)
 {
     private readonly SceneSession stream = new();
     private SceneTheme theme = project.Theme;
@@ -39,12 +39,32 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     private string lastInput = "";
     private bool ready, pressed, advance, closeReceived;
     private string? pressedButton;
-    private bool InMenu => stream.Current!.Snapshot.Story is { Kind: "idle" } or { EndAction: "menu" };
+    private bool InMenu => project.Draft == null && stream.Current!.Snapshot.Story is { Kind: "idle" } or { EndAction: "menu" };
+    private PreviewPanel? panel;
+    private string status = "";
+    private bool frameLocked;
+    private int ClientHeight => project.Window.Height + (project.Draft == null ? 0 :
+        (int)Math.Round(project.Window.Width * PreviewPanel.Height / 1280d));
+
+    // The editor owns the write end. EOF closes an orphaned game even while
+    // the render loop is idle. No desktop input or global hooks are needed.
+    private async Task WatchEditor(CancellationToken token)
+    {
+        try
+        {
+            while (await Console.In.ReadLineAsync(token) is { } line && line != "close")
+                if (line == "clear-cache") owner.Post(_ => { if (!token.IsCancellationRequested) ReleasePreviews(); }, null);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (IOException) { }
+        owner.Post(_ => { if (!token.IsCancellationRequested) lifetime.Cancel(); }, null);
+    }
 
     internal async Task RunAsync(CancellationToken stop)
     {
         using var session = lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var token = lifetime.Token;
+        if (controlled) _ = Task.Run(() => WatchEditor(token));
         if (verification != null) lifetime.CancelAfter(TimeSpan.FromSeconds(verification == "--verify-endurance" ? 180 : 30));
         using var display = graphics = new SceneDisplay();
         // Leave an editor-owned pipe untouched. A local debugger starts in
@@ -55,11 +75,23 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (local != null) local.Changed += DebugChanged;
         var size = project.Window;
         using var output = surface = new(stream, api, (mode, ct) =>
-            display.Open(mode, size.Title, size.Width, size.Height, ct, hidden: true));
+            display.Open(mode, project.Draft == null ? size.Title :
+                (project.Draft.Scene ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + size.Title,
+                size.Width, ClientHeight, ct, hidden: true));
         surface.Open([]);
         Console.WriteLine($"api {Window.Api}");
         using var view = dialogue = surface.CreateDialogue();
         dialogue.EditorLayout = true;
+        using var panelLifetime = panel = project.Draft != null ?
+            new(display.Metrics, theme, project.Language, () => Window.Presented) : null;
+        if (panel != null) panel.Invoke = action =>
+        {
+            if (!ready) return;
+            if (action == "next") Send(new SessionCommand.Advance());
+            if (action == "restart") Send(new SessionCommand.Start());
+            if (action == "back" && rollback.Count > 0) Queue("rewind");
+            if (action == "close") lifetime.Cancel();
+        };
         using var menuLifetime = menu = new(display.Metrics, theme.Font, project.Language, () => Window.Presented);
         using var overlayLifetime = overlay = project.Full ? new(display.Metrics, theme.Font, project.Language, () => Window.Presented) : null;
         long generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
@@ -74,6 +106,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             Attach();
             OpenProfile();
             OpenStorage();
+            if (project.Draft is { Scene: false }) theme = theme with { Animate = false };
             if (verification == "--verify-scene") preferences.Language = "en";
             area = new PresentationArea(preferences.Language ?? project.Language, size.Width, size.Height);
             worker.PlayerSpeed = preferences.TextSpeed;
@@ -81,6 +114,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             var preparing = worker.PrepareAsync(token);
             if (verification == "--verify-close") ControlRoute.Close();
             await preparing;
+            if (project.Draft != null) await worker.ExecuteAsync(new SessionCommand.Start(), token);
             token.ThrowIfCancellationRequested();
             await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Display), token);
             bool newTurn = true;
@@ -115,6 +149,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                         focus = "restart";
                     }
                 }
+                frameLocked = project.Draft is { Scene: false } && (worker.Status != null || worker.Snapshot.Story.Completed);
+                if (project.Draft is { } draft)
+                    status = draft.Scene ? "Изолированный тест сцены · " + (draft.Function ?? "сценарий") :
+                        !frameLocked && worker.Snapshot.Story.Kind is "choice" or "input" ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
+                        worker.Snapshot.Story.Completed ? "После выделенного сегмента нет текстового фрейма." :
+                        "Снимок фрейма · " + worker.Status;
                 RefreshFooter();
                 // Playback time is monotonic across turns, the choice deadline
                 // starts when this particular turn becomes interactive.
@@ -122,7 +162,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 pump.BeginInputScope();
                 ready = true;
                 Paint();
-                if (newTurn && version == 1 && verification == null) Window.Show();
+                if (newTurn && version == 1 && verification == null)
+                {
+                    Window.Show();
+                    if (controlled) Console.WriteLine("ready " + status);
+                }
                 if (verification != null)
                 {
                     while (automationFocus is { } pending) await pending.Task.WaitAsync(token);
@@ -189,6 +233,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     continue;
                 }
                 if (worker.Previous is { } before) rollback.Push(before);
+                if (project.Draft != null) continue;
                 if (worker.Snapshot.Story.EndAction == "exit") break;
                 if (worker.Snapshot.Story.EndAction is "restart" or "menu_reset")
                 {
@@ -249,7 +294,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 document != null && menu.FocusedAction == "yes" ? "yes" : "no") };
         else if (HasPage) scene = WithPage(scene);
         var hud = stream.Current!.Snapshot.Visuals;
-        if (overlay != null && prompt == null && (diagnostics || hud.FpsVisible == true || hud.InputVisible || !HasPage && notice != null))
+        if (panel == null && overlay != null && prompt == null && (diagnostics || hud.FpsVisible == true || hud.InputVisible || !HasPage && notice != null))
         {
             var visit = stream.Current!.Snapshot.Visuals.Scene;
             string status = diagnostics ? $"Lidara.UI · {Window.Api}\n{visit?.File} · {visit?.Function}\n{stream.Current.Snapshot.Story.Kind}" : "";
@@ -271,6 +316,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         if (Embedded)
             scene = scene with { Modal = scene.Modal.AddRange(console!.Build(metrics,true,Status,string.Join("\n",lines),Variables)) };
+        if (panel != null && !HasPage && !Embedded)
+        {
+            var current = stream.Current!.Snapshot.Story;
+            scene = panel.Build(scene, status, project.Draft!.Scene, current.CanAdvance && !current.WaitForKey, rollback.Count > 0, current.Completed && project.Draft.Scene);
+            panel.RefreshFocus(ref scene);
+            resources = scene;
+        }
         if (HasPage || Embedded) elapsed.Stop();
         else elapsed.Start();
         if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
@@ -300,12 +352,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             ControlRoute.Enter();
         }
         var story = stream.Current!.Snapshot.Story;
-        pump.Arm(!HasPage && (hud.FpsVisible == true || story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
+        pump.Arm(!frameLocked && !HasPage && (hud.FpsVisible == true || story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
     }
 
     private bool Expire()
     {
-        if (HasPage) return false;
+        if (HasPage || project.Draft is { Scene: false }) return false;
         var story = stream.Current!.Snapshot.Story;
         double? seconds = story.ChoiceTimer?.RemainingSeconds ?? story.RemainingSeconds;
         // Tick requests are capped at one minute. Long pauses resume in
@@ -360,6 +412,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         if (input.Action == WindowAction.Blur)
         {
+            panel?.Cancel();
             blurred = true;
             pressed = advance = false;
             pressedButton = null;
@@ -410,6 +463,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             return;
         }
         if (!surface.CanInteract || Window.Presented is not { } shown) return;
+        if (panel != null && !HasPage)
+        {
+            if (panel.Handle(input)) { if (ready) Paint(); return; }
+            if (input.Action == WindowAction.Key && input.Key == WindowKey.Escape) { lifetime.Cancel(); return; }
+            if (frameLocked) return;
+        }
         var key = input.Action == WindowAction.Key ? Key(input) : null;
         bool shift = input.Shift || input.Key == WindowKey.Up;
         SessionCommand? command = null;

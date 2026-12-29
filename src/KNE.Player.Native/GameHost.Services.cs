@@ -42,15 +42,15 @@ internal sealed partial class GameHost
     {
         if (!project.Full) return;
         // A verification run must never grant consent in a user's profile.
-        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(project.Root.ToUpperInvariant())))[..24];
-        profile = verification != null ? Directory.CreateTempSubdirectory("kne-player-").FullName :
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "persistent", key);
+        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(project.SaveIdentity.ToUpperInvariant())))[..24];
+        profile = verification != null || project.Draft != null ? Directory.CreateTempSubdirectory("kne-player-").FullName :
+            Installation.Saves ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNE", "persistent", key);
     }
 
     private void CloseProfile()
     {
         StopSound();
-        if (verification == null || profile.Length == 0) return;
+        if (verification == null && project.Draft == null || profile.Length == 0) return;
         // Only this run's private, flat directory is eligible for cleanup.
         foreach (var path in Directory.EnumerateFiles(profile)) File.Delete(path);
         var data = Path.Combine(profile, "data");
@@ -64,6 +64,8 @@ internal sealed partial class GameHost
 
     private Task<SystemReply> RequestAsync(SystemCall call, CancellationToken token)
     {
+        if (project.Draft != null)
+            return Task.FromResult(SystemReply.Failure("Системные команды недоступны в предпросмотре."));
         // WorkerClient reads on a pool thread. Only the video STA may touch
         // the modal, its input scope, the HWND or the native clipboard.
         var reply = new TaskCompletionSource<SystemReply>(TaskCreationOptions.RunContinuationsAsynchronously);

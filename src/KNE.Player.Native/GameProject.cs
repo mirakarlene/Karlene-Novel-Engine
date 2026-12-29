@@ -8,6 +8,8 @@ using System.Text.Json;
 
 namespace KNE.Player.Native;
 
+internal sealed record PreviewDraft(string File, string Source, int Line, string? NodeId, string? Function, bool Scene);
+
 // Both processes independently admit a snapshot. Only the exact A-min, A-full and
 // A-restart controls can bypass the restricted grammar for their Lua services.
 internal sealed partial class GameProject : IStoryProgramSource
@@ -26,8 +28,17 @@ internal sealed partial class GameProject : IStoryProgramSource
     internal RuntimeWindowSettings Window { get; }
     internal StoryProgram Program { get; }
 
-    internal GameProject(string path)
+    internal string SaveIdentity => Installation.Manifest is { } game ? "kne-game:" + game.GameId : Root;
+
+    internal PreviewDraft? Draft { get; }
+    private readonly string entryFunction = "main";
+
+    internal GameProject(string path, PreviewDraft? draft = null)
     {
+        Draft = draft;
+        if (draft != null && (Installation.Manifest != null || draft.Source == null || draft.File == null ||
+            Path.GetExtension(draft.File) is not (".knegraph" or ".krl") || draft.Line < 1))
+            throw Unsupported();
         Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var inventory = new List<string>();
@@ -56,16 +67,26 @@ internal sealed partial class GameProject : IStoryProgramSource
             if (++visited > 2048) throw Unsupported();
             if (item is not FileInfo file) continue;
             var name = Path.GetRelativePath(Root, item.FullName).Replace('\\', '/');
-            if (name == "log.txt") continue;
+            if (name is "log.txt" or "engine/build.json") continue;
             if (IsMedia(name))
             {
                 Media.Add(name);
                 if (name != "game/tone.wav") { inventory.Add($"media {name}\n"); continue; }
             }
             using var input = file.OpenRead();
-            if (input.Length > 8 * 1024 * 1024 || (total += input.Length) > 64 * 1024 * 1024) throw Unsupported();
+            bool packagedScript = Installation.Manifest != null && ScriptProtection.IsScript(name);
+            if (input.Length > 8 * 1024 * 1024 + (packagedScript ? 36 : 0)) throw Unsupported();
             var data = new byte[input.Length];
             input.ReadExactly(data);
+            if (packagedScript) data = ScriptProtection.Decode(data);
+            // Replace one existing file in memory before validation and hashing.
+            // No temporary script, slot or cache is written to the project.
+            if (draft?.File == name)
+            {
+                data = Encoding.UTF8.GetBytes(draft.Source);
+                if (data.Length > 8 * 1024 * 1024) throw Unsupported();
+            }
+            if ((total += data.Length) > 64 * 1024 * 1024) throw Unsupported();
             files.Add(name, data);
             inventory.Add($"{name} {Convert.ToHexString(SHA256.HashData(data))}\n");
         }
@@ -120,11 +141,17 @@ internal sealed partial class GameProject : IStoryProgramSource
         {
             var graph = GraphDocument.Parse(Encoding.UTF8.GetString(bytes));
             CheckGraph(graph);
-            chunks.Add(name, new ScriptCompiler().Compile(graph).Source);
+            chunks.Add(name, new ScriptCompiler().Compile(graph, editorPreview: draft is { Scene: false }).Source);
             sceneFunctions.Add(new(graph.FunctionName, name, 1));
         }
         if (!sceneFunctions.Any(f => f.Path == entry && f.Name == "main") ||
             sceneFunctions.DistinctBy(f => f.Name).Count() != sceneFunctions.Count) throw Unsupported();
+        if (draft != null)
+        {
+            entry = draft.File;
+            entryFunction = draft.Function ?? "main";
+            if (!sceneFunctions.Any(f => f.Path == entry && f.Name == entryFunction)) throw Unsupported();
+        }
         Program = new(sceneFunctions, order, entry, null, "", false, false, Fingerprint(), this);
 
         // Match ProjectProgramSource for projects without extensions or scene overrides.
@@ -151,7 +178,7 @@ internal sealed partial class GameProject : IStoryProgramSource
 
     private static InvalidDataException Unsupported() => new("Проект вне поддерживаемого набора A-min, A-full, A-restart и проверяемых KRL и графов без расширений.");
     public IEnumerable<string> OpeningScenes() => [Program.EntryPath];
-    public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? "main" : throw Unsupported();
+    public string EntryFunction(string path, bool preMenu) => path == Program.EntryPath && !preMenu ? entryFunction : throw Unsupported();
     public string ChunkPath(string path) => path;
     public string SceneCode(string path) => chunks[path];
     public string PreMenuPath() => throw Unsupported();

@@ -26,7 +26,7 @@ internal sealed partial class GameHost
         hwnd = Window.NativeHandle;
         hook = Message;
         if (!SetWindowSubclass(hwnd, hook, 1, 0)) throw new InvalidOperationException("Cannot install UIA hook");
-        Window.CenterInWorkArea(project.Window.Width, project.Window.Height);
+        Window.CenterInWorkArea(project.Window.Width, ClientHeight);
         UpdateBounds();
     }
 
@@ -78,7 +78,10 @@ internal sealed partial class GameHost
 
     private void PublishDocument()
     {
-        var root = HasPage ? menu.AutomationRoot : dialogue.AutomationRoot;
+        // The end panel temporarily owns keyboard and UI Automation focus.
+        // On rewind or restart reattach the document of the new frame.
+        var end = panel?.ModalPage;
+        var root = HasPage ? menu.AutomationRoot : end?.AutomationRoot ?? dialogue.AutomationRoot;
         if (root == null || Window.Presented is not { } frame) return;
         if (root != document)
         {
@@ -89,13 +92,14 @@ internal sealed partial class GameHost
             // runs. Retire it on every turn, even when Lidara reuses a root.
             bridge = new(hwnd, root, apply => owner.Post(_ =>
             {
-                if (!ready || lifetime.IsCancellationRequested || !surface.CanInteract) return;
+                if (!ready || frameLocked || lifetime.IsCancellationRequested || !surface.CanInteract) return;
                 try { if (!Expire()) apply(); }
                 catch (Exception ex) { failure = ex; lifetime.Cancel(); }
             }, null), () =>
             {
                 pump.BeginInputScope();
                 if (HasPage) PageAction(menu.TakeAutomationAction());
+                else if (end?.TakeAutomationAction() is { } action) panel!.Invoke?.Invoke(action);
                 else if (dialogue.TakeAutomationAction() is { } command) Send(command);
                 if (footer != null) HandleFooter();
                 if (ready) Paint();
@@ -103,7 +107,7 @@ internal sealed partial class GameHost
         }
         var p = frame.Projection;
         bridge!.PublishAutomation(p.Left, p.Top, p.ScaleX, p.ScaleY);
-        bool edit = !blurred && (HasPage ? page == "saves" && menu.FocusedAction == "edit_slot" : dialogue.Editing);
+        bool edit = end == null && !blurred && (HasPage ? page == "saves" && menu.FocusedAction == "edit_slot" : dialogue.Editing);
         if (typing != edit) Window.TextInput(typing = edit);
         if (typing)
         {

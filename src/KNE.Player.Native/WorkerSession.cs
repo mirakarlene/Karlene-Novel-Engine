@@ -4,7 +4,7 @@
 
 using System.Diagnostics;
 using System.Text;
-using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, object, KNE.RuntimeSnapshot, KNE.StorySnapshot, object>;
+using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, KNE.Player.Native.PreviewDraft, KNE.RuntimeSnapshot, KNE.StorySnapshot, object>;
 
 namespace KNE.Player.Native;
 
@@ -19,6 +19,8 @@ internal sealed class WorkerSession : IRuntimeSession
     private readonly Task<string> errors;
     private long next;
     private readonly string revision;
+    private readonly PreviewDraft? draft;
+    internal string? Status { get; private set; }
     private bool disposed;
     private bool reportedFailure;
     internal Func<SystemCall, CancellationToken, Task<SystemReply>> SystemRequest { get; init; } =
@@ -27,6 +29,7 @@ internal sealed class WorkerSession : IRuntimeSession
     internal WorkerSession(GameProject project, string? consolePipe = null)
     {
         revision = project.RevisionId;
+        draft = project.Draft;
         var info = new ProcessStartInfo(Environment.ProcessPath!)
         {
             UseShellExecute = false, CreateNoWindow = true,
@@ -71,7 +74,7 @@ internal sealed class WorkerSession : IRuntimeSession
         ObjectDisposedException.ThrowIf(disposed, this);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
-        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed, Language: command == "prepare_opening" ? Language : null),
+        var reply = await client.ExchangeAsync(new(++next, command, Option: option, Text: text, EditorSource: command == "prepare_opening" ? draft : null, Seconds: seconds, Checkpoint: point, Cancel: cancel, DialogueSpeed: PlayerSpeed, Language: command == "prepare_opening" ? Language : null),
             message =>
             {
                 // A breakpoint can outlast the watchdog. User cancellation
@@ -104,6 +107,7 @@ internal sealed class WorkerSession : IRuntimeSession
         Display = reply.Report is { } localized
             ? Snapshot with { Story = localized, DialogueJournal = reply.DialogueJournal ?? Snapshot.DialogueJournal }
             : Snapshot;
+        Status = reply.Text;
         Previous = reply.Checkpoint;
         return reply;
     }
@@ -141,8 +145,8 @@ internal sealed class WorkerSession : IRuntimeSession
         using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
         using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
         var server = new Protocol.WorkerServer(input, output);
-        var project = new GameProject(root);
         if (await server.ReadRequestAsync() is not { } first) return;
+        var project = new GameProject(root, first.EditorSource);
         // Each process inventories the project independently. A rebuild
         // between the two reads must not mix a new script with stale assets.
         if (first.Command == "prepare_opening" && first.Text != null && first.Text != project.RevisionId)
@@ -198,7 +202,7 @@ internal sealed class WorkerSession : IRuntimeSession
                 }
                 server.Send(new("log", Text: Program.CheckHost("worker")));
                 return Task.FromResult(new Protocol.WorkerMessage("result", request.Id, Snapshot: current, Checkpoint: point,
-                    Report: story.Display, DialogueJournal: story.DisplayJournal()));
+                    Text: story.PreviewStatus, Report: story.Display, DialogueJournal: story.DisplayJournal()));
             }, (request, ex) =>
             {
                 if (!abandoned) failure ??= ex;

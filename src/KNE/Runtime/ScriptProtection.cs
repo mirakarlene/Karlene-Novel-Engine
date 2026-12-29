@@ -9,11 +9,11 @@ using System.Text;
 namespace KNE;
 
 /// <summary>Authenticated release-source packaging. The player embeds its key; this deters casual extraction, not reverse engineering.</summary>
-internal static class ScriptProtection
+internal static partial class ScriptProtection
 {
     internal static bool HasEmbeddedKey { get { using var key = typeof(ScriptProtection).Assembly.GetManifestResourceStream("KNE.ScriptKey"); return key != null; } }
     private static readonly byte[] Magic = "KNESRC01"u8.ToArray();
-    internal static bool IsScript(string path) => ScriptDocument.IsExecutablePath(path) || Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsScript(string path) => ScriptPaths.IsExecutablePath(path) || Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase);
     internal static byte[] Encrypt(byte[] source, byte[] key)
     {
         byte[] data = new byte[36 + source.Length]; Magic.CopyTo(data, 0); RandomNumberGenerator.Fill(data.AsSpan(8, 12));
@@ -70,12 +70,5 @@ internal static class ScriptProtection
         }
         int count;
         while ((count = source.Read(buffer)) != 0) hash.AppendData(buffer.AsSpan(0, count));
-    }
-    internal static async Task EncryptProjectAsync(string root, byte[] key, CancellationToken token)
-    {
-        foreach (string path in ProjectLoader.EnumerateFiles(root, token).Files.Where(IsScript))
-        {
-            token.ThrowIfCancellationRequested(); byte[] plain = await File.ReadAllBytesAsync(path, token); await File.WriteAllBytesAsync(path, Encrypt(plain, key), token);
-        }
     }
 }

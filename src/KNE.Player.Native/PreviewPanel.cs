@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_HOST
 using KNE.Graphics.Abstractions;
 using KNE.Graphics.Sdl;
 using KNE.Player.UI;
@@ -19,6 +18,7 @@ internal sealed class PreviewPanel(ITextMetrics metrics, SceneTheme theme, strin
     private bool captured, modal;
     private string? highlighted;
     private (string Text, bool Scene, bool Next, bool Back, bool End, bool Error)? last;
+    internal LidaraPage? ModalPage => modal ? page : null;
     internal Action<string>? Invoke { get; set; }
     internal void Cancel()
     {
@@ -30,7 +30,7 @@ internal sealed class PreviewPanel(ITextMetrics metrics, SceneTheme theme, strin
         bool back, bool end, bool error = false, string? selected = null)
     {
         var key = (text, scene, next, back, end, error);
-        if (last == key) return resources;
+        if (last == key && (modal ? !resources.Modal.IsEmpty : !resources.Overlay.IsEmpty)) return resources;
         Cancel();
         modal = error || end;
         List<PageItem> items = [];
@@ -64,7 +64,9 @@ internal sealed class PreviewPanel(ITextMetrics metrics, SceneTheme theme, strin
 
     internal bool RefreshFocus(ref SceneResources resources)
     {
-        if (!modal || last is not { } state || page.FocusedAction is not { } action || action == highlighted)
+        // Rebuilding on pointer down cancels capture, so the first click
+        // on a non-focused button would never reach its release handler.
+        if (captured || !modal || last is not { } state || page.FocusedAction is not { } action || action == highlighted)
             return false;
         last = null;
         resources = Build(resources, state.Text, state.Scene, state.Next, state.Back, state.End, state.Error, action);
@@ -95,4 +97,3 @@ internal sealed class PreviewPanel(ITextMetrics metrics, SceneTheme theme, strin
 
     public void Dispose() => page.Dispose();
 }
-#endif

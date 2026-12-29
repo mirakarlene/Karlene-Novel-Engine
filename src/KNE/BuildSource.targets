@@ -2,7 +2,7 @@
   <!-- Only list libraries intended for redistribution here. Paths are relative
        to this file even when the query runs in a referenced project. -->
   <ItemGroup Condition="'$(KneSourceProbe)' != ''">
-    <KnePlayerProject Include="$(MSBuildThisFileDirectory)KNE.csproj" />
+    <KnePlayerProject Condition="'$(KneNativeProbe)' != 'true'" Include="$(MSBuildThisFileDirectory)KNE.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Core/KNE.Core.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Persistence/KNE.Persistence.csproj" />
@@ -22,7 +22,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(KneLidaraExport)' == 'true' and '$(KneSourceProbe)' != ''">
+  <ItemGroup Condition="('$(KneLidaraExport)' == 'true' or '$(KneNativeProbe)' == 'true') and '$(KneSourceProbe)' != ''">
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
@@ -52,12 +52,18 @@
       <_KneUnknown Remove="@(KnePlayerProject->'%(FullPath)')" />
       <_KneInput Include="$(MSBuildProjectFullPath);@(Compile);@(Page);@(ApplicationDefinition);@(Resource);@(EmbeddedResource);@(KnePlayerInput)" />
       <_KneOwn Include="@(_KneInput->'%(FullPath)')" />
+      <!-- Native and legacy hosts share these platform-neutral files. Other
+           links still fail the project boundary check below. -->
+      <_KneLocal Include="@(_KneOwn)" />
+      <_KneSharedLink Condition="'$(KneNativeProbe)' == 'true' and '$(MSBuildProjectName)' == 'KNE.Player.Native'"
+                      Include="$(MSBuildThisFileDirectory)Runtime/State/SystemFiles.cs;$(MSBuildThisFileDirectory)Runtime/State/GameSystemConsent.cs;$(MSBuildThisFileDirectory)Runtime/Debugging/*.cs;$(MSBuildThisFileDirectory)Runtime/LuaInlineText.cs;$(MSBuildThisFileDirectory)Runtime/ScriptProtection.cs;$(MSBuildThisFileDirectory)Player/GameTerminal.cs;$(MSBuildThisFileDirectory)Player/GamePreferences.cs;$(MSBuildThisFileDirectory)Player/PlayerManifest.cs;$(MSBuildThisFileDirectory)Projects/ScreenLayouts.Shared.cs" />
+      <_KneLocal Remove="@(_KneSharedLink->'%(FullPath)')" />
     </ItemGroup>
     <Error Condition="'@(_KneUnknown)' != ''" Text="ProjectReference outside KnePlayerProject: @(_KneUnknown)" />
     <Error Condition="'@(ProjectReference)' != '' and !$([System.String]::Copy('%(ProjectReference.FullPath)').StartsWith('$(_KneSrc)'))"
            Text="Project outside src: %(ProjectReference.FullPath)" />
-    <Error Condition="!$([System.String]::Copy('%(_KneOwn.Identity)').StartsWith('$(_KneProjectDir)'))"
-           Text="Source outside project: %(_KneOwn.Identity)" />
+    <Error Condition="!$([System.String]::Copy('%(_KneLocal.Identity)').StartsWith('$(_KneProjectDir)'))"
+           Text="Source outside project: %(_KneLocal.Identity)" />
     <RemoveDuplicates Inputs="@(_KneOwn)">
       <Output TaskParameter="HadAnyDuplicates" PropertyName="_KneConflict" />
     </RemoveDuplicates>
@@ -71,25 +77,38 @@
   </Target>
 
   <ItemGroup Condition="'$(KnePlayerBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <EmbeddedResource Condition="'$(KneNativeProbe)' != 'true'" Include="$(IntermediateOutputPath)kne-native-source.zip" LogicalName="KNE.NativeSource.zip" />
     <EmbeddedResource Include="$(IntermediateOutputPath)kne-build-source.zip" LogicalName="KNE.BuildSource.zip" />
   </ItemGroup>
+
+  <!-- Run the same inventory and packaging checks with a different entry
+       project. Never merge the two graphs or stage them in the same folder. -->
+  <Target Name="CreateNativeSource" BeforeTargets="AssignTargetPaths"
+          Condition="'$(KneNativeProbe)' != 'true' and '$(KnePlayerBuild)' != 'true' and '$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectName)' == 'KNE'">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="CreateKneBuildSource" Properties="KneNativeProbe=true"/>
+  </Target>
 
   <Target Name="CollectKneBuildSource" Condition="'$(KnePlayerBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_KneRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</_KneRoot>
+      <_KneEntry>$(MSBuildThisFileDirectory)KNE.csproj</_KneEntry>
+      <_KneEntry Condition="'$(KneNativeProbe)' == 'true'">$(MSBuildThisFileDirectory)../KNE.Player.Native/KNE.Player.Native.csproj</_KneEntry>
       <_KneStage>$(IntermediateOutputPath)kne-build-source</_KneStage>
+      <_KneStage Condition="'$(KneNativeProbe)' == 'true'">$(IntermediateOutputPath)kne-native-source</_KneStage>
       <_KneIndex>$(IntermediateOutputPath)kne-source.files</_KneIndex>
+      <_KneIndex Condition="'$(KneNativeProbe)' == 'true'">$(IntermediateOutputPath)native/kne-source.files</_KneIndex>
     </PropertyGroup>
     <ItemGroup>
-      <_KneShared Include="BuildSource.targets;../Directory.Build.props;../Directory.Packages.props;../global.json;../../LICENSE;../../LICENSE-EXCEPTION" />
-      <_KneShared Condition="'$(KneLidaraExport)' == 'true'"
+      <_KneShared Condition="'$(KneNativeProbe)' != 'true'" Include="BuildSource.targets" />
+      <_KneShared Include="../Directory.Build.props;../Directory.Packages.props;../global.json;../../LICENSE;../../LICENSE-EXCEPTION" />
+      <_KneShared Condition="'$(KneLidaraExport)' == 'true' or '$(KneNativeProbe)' == 'true'"
                   Include="../KNE.Graphics.Typography/Directory.Packages.props;../KNE.Graphics.Vulkan/Directory.Packages.props;../KNE.Graphics.Abstractions/Graphics.Dependencies.targets;../KNE.Graphics.Abstractions/Output.Dependencies.targets;../KNE.Graphics.Backends/Backend.Dependencies.targets;../Lidara.UI/Directory.Build.props;../Lidara.UI/Directory.Packages.props;../Lidara.UI/LICENSE;../Lidara.UI/README.md" />
       <_KneAll Include="@(_KneShared->'%(FullPath)')" />
       <!-- Portable and MSIX use the same project graph as self-contained. -->
       <_KneProfile Include="framework" SelfContained="false" />
       <_KneProfile Include="standalone;single" SelfContained="true" />
     </ItemGroup>
-    <MSBuild Projects="$(MSBuildThisFileDirectory)KNE.csproj" Targets="GetKnePlayerSources"
+    <MSBuild Projects="$(_KneEntry)" Targets="GetKnePlayerSources"
              RemoveProperties="TargetFramework;PublishSingleFile;PublishDir;OutputPath;OutDir"
              Properties="CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileFullPath);KnePlayerBuild=true;KneLidaraExport=$(KneLidaraExport);KneSourceProbe=%(_KneProfile.Identity);Configuration=Release;RuntimeIdentifier=win-x64;SelfContained=%(_KneProfile.SelfContained)">
       <Output TaskParameter="TargetOutputs" ItemName="_KneAll" />
@@ -108,20 +127,20 @@
            Text="Forbidden build source: %(_KneSource.Entry)" />
     <!-- The index changes on additions and deletions too, so incremental
          builds cannot silently keep files removed from the project. -->
-    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_KneIndex)'))" />
     <WriteLinesToFile File="$(_KneIndex)" Lines="@(_KneSource->'%(Entry)')" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
     <ItemGroup>
-      <FileWrites Include="$(_KneIndex);$(IntermediateOutputPath)kne-build-source.zip" />
+      <FileWrites Include="$(_KneIndex);$(_KneStage).zip" />
     </ItemGroup>
   </Target>
 
   <Target Name="CreateKneBuildSource" BeforeTargets="AssignTargetPaths" DependsOnTargets="CollectKneBuildSource"
           Condition="'$(KnePlayerBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(_KneSource);$(_KneIndex)" Outputs="$(IntermediateOutputPath)kne-build-source.zip">
+          Inputs="@(_KneSource);$(_KneIndex)" Outputs="$(_KneStage).zip">
     <RemoveDir Directories="$(_KneStage)" />
     <Copy SourceFiles="@(_KneSource)" DestinationFiles="@(_KneSource->'$(_KneStage)/%(Entry)')" />
     <Copy SourceFiles="$(_KneIndex)" DestinationFolder="$(_KneStage)" />
-    <ZipDirectory SourceDirectory="$(_KneStage)" DestinationFile="$(IntermediateOutputPath)kne-build-source.zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(_KneStage)" DestinationFile="$(_KneStage).zip" Overwrite="true" />
     <RemoveDir Directories="$(_KneStage)" />
   </Target>
 </Project>

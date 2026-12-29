@@ -17,6 +17,11 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     private LuaMachine? machine;
     private StorySnapshot story = StorySnapshot.Empty;
     private int? initialSpeed;
+    private PreviewLocation? location;
+    private bool reached, seekText;
+    internal string? PreviewStatus => project.Draft == null || project.Draft is { Scene: false } && !reached ? null :
+        story.Completed ? "Сцена завершена" :
+        location is { } at ? at.File + (at.NodeId == null ? $":{at.Line}" : " · блок " + at.NodeId) : project.Draft.File;
     private long journalFrame;
     private int speed;
     private static readonly JsonSerializerOptions Settings = new()
@@ -53,7 +58,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     internal SessionCheckpoint Capture()
     {
         if (story.Kind == "idle" || story.Completed) throw new InvalidOperationException("Нет активной сцены.");
-        return new(1, project.Root, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, State())
+        return new(1, project.SaveIdentity, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, State())
         {
             Lists = project.Full ? CaptureLists() : null,
             InitialDialogueSpeed = initialSpeed,
@@ -65,7 +70,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     internal RuntimeSnapshot Restore(SessionCheckpoint point)
     {
         if (point.Version != 1 || point.Fingerprint != project.Program.Fingerprint ||
-            !string.Equals(project.Root, point.ProjectPath, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(project.SaveIdentity, point.ProjectPath, StringComparison.OrdinalIgnoreCase) ||
             point.State.ValueKind != JsonValueKind.Object || point.History.IsDefault ||
             point.Lists is { } lists && (lists.ValueKind != JsonValueKind.Object || !project.Full && lists.EnumerateObject().Any()))
             throw new InvalidDataException("Слот несовместим с этой версией проекта.");
@@ -127,6 +132,32 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         else if (machine != null)
             history.Execute(command, option, command == "tick" ? seconds.ToString("R", CultureInfo.InvariantCulture) : text, cancel);
         else throw new InvalidDataException("Session not prepared");
+        // Seek inside the worker. Intermediate frames need no rendering or IPC.
+        // Never invent an answer or skip input while looking for the target.
+        if (project.Draft is { Scene: false } target && !reached)
+        {
+            for (int step = 0; !story.Completed; ++step)
+            {
+                if (step >= 2000) throw new InvalidDataException("Предпросмотр остановлен после 2000 шагов.");
+                if (location is { } here && here.File.Replace('\\', '/').Equals(target.File, StringComparison.OrdinalIgnoreCase) &&
+                    (target.NodeId != null ? here.NodeId == target.NodeId : here.Line >= target.Line))
+                {
+                    seekText = true;
+                }
+                // Structural nodes yield before the next visible line. Freeze
+                // that line, even when it belongs to a different graph node.
+                if (seekText && story.Kind is not ("preview" or "wait"))
+                {
+                    reached = true;
+                    break;
+                }
+                if (story.Kind is "choice" or "input") break;
+                if (story.CanAdvance) history.Execute("advance", 0, null, false);
+                else if (story.NeedsTick) history.Execute("tick", 0,
+                    Math.Clamp(story.RemainingSeconds ?? 1, .001, 60).ToString("R", CultureInfo.InvariantCulture), false);
+                else break;
+            }
+        }
         FinishSaves(true);
         return Snapshot();
     }
@@ -237,6 +268,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             lua.Register(this, nameof(ReceiveVariables), "kne_receive_variables", true);
             lua.DoString("kne_diagnostics_baseline()", "KNE debugger");
         }
+        if (project.Draft is { Scene: false }) lua["kne_editor"] = true;
         lua.InstallHook();
         lua.DeclareSceneFunctions(project.Program, default);
         lua.InitializeScripts(project.Program);
@@ -300,6 +332,9 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         // display until that callback has read the localized option label.
         story = machine!.Resume((e, table) =>
         {
+            if (project.Draft != null)
+                location = table?["file"] is string file ? new PreviewLocation(file, Convert.ToInt32(table["line"]),
+                    table["node"] as string, Convert.ToInt32(table["functionline"])) : null;
             Display = null;
             var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options]) { PresentationId = Convert.ToInt64(table?["presentation_id"] ?? 0) };
             var frame = e.Kind switch
@@ -316,6 +351,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                         Convert.ToDouble(table["remaining"] ?? value), (string)table["timer_display"]) : null
                 },
                 "input" => InputFrame(next, (string)table!["input"]),
+                "preview" when project.Draft != null => next,
                 "system_save" => next,
                 "completed" when e.EndAction is null or "menu" or "restart" or "menu_reset" or "exit" => next with { EndAction = e.EndAction ?? "menu" },
                 _ => throw new InvalidDataException($"Unsupported Lua event {e.Kind}")
