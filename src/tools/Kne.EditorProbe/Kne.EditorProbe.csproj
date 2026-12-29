@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Model/**/*.cs" />
+    <None Update="InspectorDifferences.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../KNE.Tests/Compatibility/Fixtures/D/game/scenes/main.knegraph"
           Link="references/D.knegraph" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="Model/Kne.EditorProbe.Model.csproj" />
