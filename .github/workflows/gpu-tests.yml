@@ -25,6 +25,8 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Build
         run: dotnet build KNE.slnx -c Release
+      - name: Build WPF reference suite
+        run: dotnet build control/KNE.Control.slnx -c Release
       - name: Test
         run: ./tools/Invoke-KneTests.ps1 -Profile GPU
       - name: Upload test results

@@ -24,13 +24,11 @@
     <File Path="Lidara.UI/samples/Skia/Program.cs" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="KNE.Tests/KNE.Tests.csproj" />
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sdk.Tests.csproj" />
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sample/KNE.Plugins.Sample.csproj" />
     <Project Path="tools/Kne.EditorProbe/Kne.EditorProbe.csproj" />
     <Project Path="tools/Kne.GraphicsPrototype/Tests/Kne.GraphicsPrototype.Tests.csproj" />
   </Folder>
-  <Project Path="KNE/KNE.csproj" />
   <Project Path="KNE.Assets/KNE.Assets.csproj" />
   <Project Path="KNE.Core/KNE.Core.csproj" />
   <Project Path="KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
@@ -44,6 +42,7 @@
   <Project Path="KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
   <Project Path="KNE.Diagnostics/KNE.Diagnostics.csproj" />
   <Project Path="KNE.Editor.Core/KNE.Editor.Core.csproj" />
+  <Project Path="KNE.Editor.Native/KNE.Editor.Native.csproj" />
   <Project Path="KNE.Editor.Sdl/KNE.Editor.Sdl.csproj" />
   <Project Path="KNE.Editor.UI/KNE.Editor.UI.csproj" />
   <Project Path="KNE.Editor.Workspace/KNE.Editor.Workspace.csproj" />
@@ -70,7 +69,6 @@
   <Folder Name="/tools/">
     <Project Path="tools/Kne.PlayerProbe/Kne.PlayerProbe.csproj" />
     <Project Path="tools/Kne.EditorProbe/Model/Kne.EditorProbe.Model.csproj" />
-    <Project Path="tools/Kne.Baseline/Kne.Baseline.csproj" />
     <Project Path="tools/Kne.DependencyMap/Kne.DependencyMap.csproj" />
     <Project Path="tools/Kne.GraphicsPrototype/Adapter/Kne.GraphicsPrototype.Adapter.csproj" />
     <Project Path="tools/Kne.GraphicsPrototype/WindowProbe/Kne.GraphicsPrototype.WindowProbe.csproj" />

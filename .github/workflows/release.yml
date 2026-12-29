@@ -64,6 +64,10 @@ jobs:
         run: |
           dotnet build KNE.slnx -c Release --no-restore -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
 
+      - name: Build WPF reference suite
+        working-directory: src
+        run: dotnet build control/KNE.Control.slnx -c Release -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+
       - name: Test
         working-directory: src
         shell: pwsh
@@ -72,7 +76,9 @@ jobs:
       - name: Publish Windows x64
         working-directory: src
         run: |
-          dotnet publish KNE/KNE.csproj -c Release -r win-x64 --self-contained true -o ../publish/win-x64 -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+          dotnet publish KNE.Editor.Native/KNE.Editor.Native.csproj -c Release -r win-x64 --self-contained true -o ../publish/win-x64 -p:Version=$env:KNE_VERSION -p:InformationalVersion=$env:KNE_DISPLAY_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/Test-EditorPackage.ps1 -Directory ../publish/win-x64
 
       - name: Package release
         env:

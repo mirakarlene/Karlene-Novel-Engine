@@ -22,7 +22,11 @@ function Invoke-ProfileTests {
     if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 
     Write-Output "Running KNE tests ($Profile) as a non-administrator."
-    dotnet test (Join-Path $source 'KNE.slnx') -c Release --no-build --verbosity normal `
+    # Keep the WPF reference suite independent of the product solution. A
+    # shared TRX name across projects can overwrite the reference results.
+    dotnet test (Join-Path $source 'KNE.slnx') -c Release --no-build --verbosity normal
+    if ($LASTEXITCODE -ne 0) { throw "Product tests failed (exit code $LASTEXITCODE)." }
+    dotnet test (Join-Path $source 'control/KNE.Control.slnx') -c Release --no-build --verbosity normal `
         --logger 'trx;LogFileName=KneTests.trx' --results-directory $results
     if ($LASTEXITCODE -ne 0) { throw "dotnet test failed (exit code $LASTEXITCODE)." }
 
