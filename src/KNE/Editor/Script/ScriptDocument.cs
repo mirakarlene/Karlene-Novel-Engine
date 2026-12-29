@@ -33,7 +33,7 @@ public sealed partial class ScriptDocument
 
     private string Content => Graph?.Serialize() ?? Code;
 
-    private ScriptDocument(string root, string path, string content, byte[]? fingerprint = null)
+    private ScriptDocument(string root, string path, string content, byte[]? fingerprint = null, Encoding? encoding = null)
     {
         this.root = PathSafety.NormalizeDirectory(root);
         FilePath = path;
@@ -46,7 +46,7 @@ public sealed partial class ScriptDocument
         }
 
         file = new(this.root, path, Content, fingerprint ?? System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(content)),
-            SizeLimit, SizeError, "Файл изменён или удалён вне редактора. Сохраните копию либо откройте файл заново.");
+            SizeLimit, SizeError, "Файл изменён или удалён вне редактора. Сохраните копию либо откройте файл заново.", encoding);
     }
 
     /// <summary>Recognizes the visual source extension without accessing the filesystem.</summary>
@@ -77,8 +77,9 @@ public sealed partial class ScriptDocument
         path = PathSafety.EnsureInside(root, path);
         if (!IsGraphPath(path) && !IsCodePath(path))
             throw new ArgumentException("Редактор поддерживает .lua, .vlua, .krl, .knegraph и .kneshader.");
-        var source = await ProjectDocumentFile.ReadAsync(path, SizeLimit, SizeError, cancellationToken);
-        return new ScriptDocument(root, path, source.Text, source.Fingerprint);
+        bool code=IsCodePath(path);
+        var source = await ProjectDocumentFile.ReadSourceAsync(path, SizeLimit, SizeError, cancellationToken, strict:code);
+        return new ScriptDocument(root, path, source.Text, source.Fingerprint, code ? source.Encoding : null);
     }
 
     /// <summary>Creates a runnable visual scene without replacing an existing file.</summary>

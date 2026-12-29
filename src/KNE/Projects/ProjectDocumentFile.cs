@@ -10,10 +10,12 @@ namespace KNE;
 // One owner per open document. A graph may serialize differently from the input
 // JSON, so the dirty baseline and the identity of the bytes on disk are separate.
 internal sealed class ProjectDocumentFile(string root, string path, string initial, byte[]? fingerprint,
-    int limit, string sizeError, string conflictError)
+    int limit, string sizeError, string conflictError, Encoding? encoding = null)
 {
     internal sealed record Revision(long Number, string Content);
     private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly Encoding[] Marked = [new UTF32Encoding(false,true,true), new UTF32Encoding(true,true,true),
+        new UnicodeEncoding(false,true,true), new UnicodeEncoding(true,true,true), new UTF8Encoding(true,true)];
     private byte[]? disk = fingerprint;
     private long next;
     private int writing;
@@ -26,14 +28,32 @@ internal sealed class ProjectDocumentFile(string root, string path, string initi
     internal static async Task<(string Text, byte[] Fingerprint)> ReadAsync(string path, int limit,
         string sizeError, CancellationToken token)
     {
+        var source = await ReadSourceAsync(path,limit,sizeError,token,strict:false);
+        return (source.Text,source.Fingerprint);
+    }
+
+    internal static async Task<(string Text, byte[] Fingerprint, Encoding Encoding)> ReadSourceAsync(
+        string path,int limit,string sizeError,CancellationToken token,bool strict=true)
+    {
         await using var stream = OpenRead(path);
         if (stream.Length > limit) throw new InvalidDataException(sizeError);
         byte[] bytes = new byte[(int)stream.Length];
         await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
+        // Layouts and graph JSON keep their original StreamReader behavior.
+        if (!strict)
+        {
+            using var reader=new StreamReader(new MemoryStream(bytes),Encoding.UTF8,true);
+            return (reader.ReadToEnd(),SHA256.HashData(bytes),reader.CurrentEncoding);
+        }
         // Keep the existing BOM detection for Lua and KRL. A BOM-only change
         // must still count as an external edit when we next replace the file.
-        using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true);
-        return (reader.ReadToEnd(), SHA256.HashData(bytes));
+        // UTF-32 LE shares the first two bytes of the UTF-16 LE marker.
+        // Match it first and reject malformed sequences before any rewrite.
+        foreach (var codec in Marked)
+            if (bytes.AsSpan().StartsWith(codec.Preamble))
+                return (codec.GetString(bytes,codec.Preamble.Length,bytes.Length-codec.Preamble.Length),
+                    SHA256.HashData(bytes),codec);
+        return (Utf8.GetString(bytes),SHA256.HashData(bytes),Utf8);
     }
 
     private static FileStream OpenRead(string path) => new(path, FileMode.Open, FileAccess.Read,
@@ -78,10 +98,14 @@ internal sealed class ProjectDocumentFile(string root, string path, string initi
             // Capture before the first await. The live document can change during
             // staging. Only the revision actually committed becomes the baseline.
             var revision = new Revision(++next, content);
-            if (Utf8.GetByteCount(content) > limit) throw new InvalidDataException(sizeError);
+            var codec = encoding ?? Utf8;
+            int length=codec.GetByteCount(content);
+            if ((long)length + codec.Preamble.Length > limit) throw new InvalidDataException(sizeError);
             PathSafety.EnsureInside(root, path);
             if (disk == null) Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            byte[] bytes = Utf8.GetBytes(revision.Content);
+            byte[] bytes = new byte[codec.Preamble.Length+length];
+            codec.Preamble.CopyTo(bytes);
+            codec.GetBytes(revision.Content,bytes.AsSpan(codec.Preamble.Length));
             disk = await CommitAsync(bytes, token);
             Saved = revision;
         }
