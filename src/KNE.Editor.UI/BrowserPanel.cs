@@ -13,7 +13,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private sealed class Element : UiComponent<Part>
     {
         protected override UiVisual Describe() => Parameters.Visual;
-        protected override void OnEdited() { if (Parameters.Key == "search") Parameters.Owner.Filter(); else if (Parameters.Key=="function") Parameters.Owner.Graph?.Rename(); }
+        protected override void OnEdited() { if (Parameters.Key == "search") Parameters.Owner.Filter(); else if (Parameters.Key=="function") Parameters.Owner.Graph?.Rename(); else Parameters.Owner.EditColor(Parameters.Key); }
         protected override void OnScroll(int first) => Parameters.Owner.Scroll(Parameters.Key,first);
     }
 
@@ -78,6 +78,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private void Invoke(long id)
     {
         var node = Frame.Nodes.First(n => n.Id == id);
+        if (Picking && !node.Key.StartsWith("picker-")) return;
         if (InComponent(id)) return;
         if (Graph?.Inspector is {} inspector && inspector.Owns(node.Key)) { inspector.Invoke(id); return; }
         string key = node.Key;
@@ -154,7 +155,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private UiElement Node(string key,UiRect box,string label="",string role="text",Action? click=null,
         uint? fill=null,uint? stroke=null,bool? selected=null,string? name=null,bool wrap=false,
         bool skip=false,string? image=null,UiElement[]? children=null,UiScroll? scroll=null,
-        uint? color=null,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false)
+        uint? color=null,double size=14,double padding=0,double scale=1,UiEditor? field=null,bool disabled=false,bool modal=false)
     {
         if (click != null && Available?.Invoke(key)==false)
         {
@@ -167,7 +168,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         var editor = key == "search" ? search : field;
         string? command = editor != null ? "setValue" : click == null ? null : role == "row" ? "select" : "invoke";
         var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:padding),
-            new(box.X,box.Y,Scale:scale),new(role,name ?? label,Disabled:blocked && (command != null || scroll != null),Selected:selected,Action:blocked ? null : command,SkipTab:skip,Scroll:blocked ? null : scroll),
+            new(box.X,box.Y,Scale:scale),new(role,name ?? label,Disabled:blocked && (command != null || scroll != null),Selected:selected,Action:blocked ? null : command,SkipTab:skip,Modal:modal,Scroll:blocked ? null : scroll),
             HitTest:!blocked && command != null,Fill:fill,Outline:stroke,FocusColor:Accent,Editor:editor,Image:image,
             Text:label == "" && editor == null ? null : new(label,size,color??Foreground,wrap));
         return UiElement.Create<Element,Part>(key,new(visual,this,key),children ?? []);
@@ -228,6 +229,17 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         }
         StatusLine(w,h);
         if (menu is {} request && Model.Current(request)) Popup(request,w,h);
+        if (Picking)
+        {
+            // The popup is a sibling of the entire workspace, outside the
+            // 210-DIP inspector clip. It owns keyboard and automation focus.
+            int start=parts.Count;
+            PickerLayout(w,h);
+            var overlay=parts.GetRange(start,parts.Count-start).ToArray();
+            parts.RemoveRange(start,overlay.Length);
+            parts.Add(Node("graph-picker",new(0,0,w,h),role:"dialog",name:SpeakerColor!=null?
+                "Палитра цвета имени":"Персонажи сценария",children:overlay,modal:true));
+        }
         Root.SetContent(Node("workspace/"+epoch,new(0,0,w,h),role:"group",name:"Проект",
             fill:0xff241e32,children:parts.ToArray()));
         Root.TryPresent();

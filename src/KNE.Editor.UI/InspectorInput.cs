@@ -136,6 +136,20 @@ internal sealed partial class InspectorPanel
         Root.TryPresent();
     }
 
+    // Traverse the logical order, including off-screen properties. At either
+    // end the workspace owns Tab again, so the inspector is not a focus trap.
+    internal bool Navigate(UiKey key,bool shift,bool alt,IUiClipboard? clipboard)
+    {
+        if (!Owns(Focused)) return false;
+        if (key==UiKey.Tab)
+        {
+            int index=order.FindIndex(row=>row.Key==Focused);
+            if (index<0 || index==(shift?0:order.Count-1)) return false;
+        }
+        Key(key,shift,alt,clipboard);
+        return true;
+    }
+
     internal void Key(UiKey key,bool shift=false,bool alt=false,IUiClipboard? clipboard=null)
     {
         string? active = Focused;

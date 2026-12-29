@@ -222,7 +222,19 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
         if (Panel.WelcomeVisible) WelcomeArt(c);
         renderer.Draw(c,Panel.Frame);
         if (Panel.Sheet != null) return;
-        DrawGraph(c);
+        using (new SKAutoCanvasRestore(c))
+        {
+            // Skia paints the canvas after the retained UI. Do not cover the
+            // popup or its focus outline when it overlaps the scene.
+            if (Panel.Picking)
+            {
+                var r=Panel.PickerBox;
+                float scale=(float)Panel.View.Projection.Scale;
+                c.ClipRect(SKRect.Create((float)r.X*scale,(float)r.Y*scale,(float)r.Width*scale,(float)r.Height*scale),SKClipOperation.Difference);
+            }
+            DrawGraph(c);
+        }
+        if (Panel.SpeakerColor is {} picker) PaintPicker(c,picker);
         // Draw chevrons as strokes. Segoe UI does not contain every
         // directional glyph and missing glyphs obscure the expansion state.
         using (var arrow = new SKPaint { Color=SKColors.White,IsAntialias=true,StrokeWidth=1.5f })

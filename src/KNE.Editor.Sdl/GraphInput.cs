@@ -41,6 +41,18 @@ internal partial class EditorSurface<TBinding,TIcons>
 
     private bool GraphInput(WindowInput e)
     {
+        if (Panel.Picking)
+        {
+            switch(e.Action)
+            {
+                case WindowAction.Press: case WindowAction.Release: case WindowAction.Move:
+                    Panel.PickerPointer(e.X,e.Y,e.Action==WindowAction.Press,e.Action==WindowAction.Release);
+                    return true;
+                case WindowAction.Wheel: Panel.ScrollCharacters(e.Steps); return true;
+                case WindowAction.Blur: Panel.ClosePicker(); return true;
+                default: return false;
+            }
+        }
         if (Panel.Graph is not {} graph) return false;
         var inspector=graph.Inspector;
         var gestures=graph.Gestures;
