@@ -10,6 +10,7 @@ namespace KNE;
 internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposable
 {
     private readonly BrowserPanel panel;
+    private readonly string projectRoot;
     private EditorPreferences preferences;
     private int Capacity => Script && preferences.ExtendedSceneBlockLimit ? GraphDocument.ExtendedBlockLimit : GraphDocument.DefaultBlockLimit;
     private readonly GraphHistory<string> history=new(s=>s.Length*2L);
@@ -26,8 +27,9 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     internal string Source { get; private set; }
     private GraphNode? Selected=>graph.Nodes.Find(n=>n.Id==Canvas.Selected);
 
-    internal GraphSession(BrowserPanel panel,string path,string source,EditorPreferences preferences)
+    internal GraphSession(BrowserPanel panel,string path,string source,EditorPreferences preferences,string projectRoot)
     {
+        this.projectRoot=projectRoot;
         this.preferences=preferences;
         this.panel=panel;
         graph=GraphDocument.Parse(source);
@@ -83,8 +85,10 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
 
     public void Select(string[] ids)
     {
+        buttonIds=null;
         Canvas.SetSelection(ids);
         expanded=-1;
+        ResetRecipe();
         properties.Reset();
         Inspector.Set(++revision,Fields());
         Canvas.Update(Canvas.View);
@@ -94,7 +98,7 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     {
         Canvas.Replace(Index());
         Canvas.Update(Canvas.View);
-        if (reset) { revision++; properties.Reset(); }
+        if (reset) { revision++; ResetRecipe(); properties.Reset(); }
         Inspector.Set(revision,Fields(),focus);
     }
 

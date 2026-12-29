@@ -115,6 +115,8 @@ internal sealed partial class Workspace : IEditorBinding
 
     internal bool Input(WindowInput input)
     {
+        if (recording!=null && CaptureInput(input)) return true;
+        if (input.Action==WindowAction.KeyUp) return true;
         if (operation!=null)
         {
             if (input.Action==WindowAction.Key && !input.Repeat)
@@ -195,6 +197,9 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void Command(string verb,string? id)
     {
+        if (verb.StartsWith("formula.") && id!=null) { FormulaCommand(verb,id); return; }
+        if (verb=="graph.capture" && id!=null) { StartCapture(id); return; }
+        if (verb=="graph.cancelCapture") { StopCapture(); return; }
         if (verb=="graph.resource" && id!=null) { BrowseResource(id); return; }
         if (verb=="graph.characters" && id!=null) { Characters(id); return; }
         if (HandleTool(verb,id)) return;

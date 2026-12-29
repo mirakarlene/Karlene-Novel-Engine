@@ -8,7 +8,7 @@ using static SDL.SDL_EventType;
 
 namespace KNE.Graphics.Sdl;
 
-public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel, Composition }
+public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel, Composition, KeyUp }
 public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp, PageDown }
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null)
@@ -130,6 +130,10 @@ public sealed unsafe class WindowEvents : IDisposable
             if (EditorInput && e.Type==SDL_EVENT_MOUSE_MOTION)
                 return new WindowInput(WindowAction.Move,X:e.motion.x,Y:e.motion.y)
                     { LeftPressed=((uint)e.motion.state & 1)!=0 };
+            // The editor completes a recorded chord on the last release.
+            // Player input retains its key-down-only contract.
+            if (EditorInput && e.Type==SDL_EVENT_KEY_UP)
+                return new WindowInput(WindowAction.KeyUp,Key(e.key.scancode)) { ScanCode=(int)e.key.scancode };
             if (e.Type==SDL_EVENT_KEY_DOWN)
             {
                 var code=e.key.scancode;

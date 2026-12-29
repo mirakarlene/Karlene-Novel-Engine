@@ -12,6 +12,7 @@ internal sealed record ResourceListing(string Directory,string? Parent,ResourceI
 /// <summary>One directory snapshot. All disk operations belong to the host.</summary>
 internal sealed class ResourceSheet(string title,string root,string[] drives,FormColors colors) : CommandForm(title,colors)
 {
+    internal string SuggestedName { get; init; }="";
     internal readonly TextValue Location=new("location","Текущая папка",root);
     internal readonly TextValue Name=new("name","Имя файла","");
     internal ResourceListing Listing { get; private set; }=new(root,null,[]);
@@ -25,7 +26,7 @@ internal sealed class ResourceSheet(string title,string root,string[] drives,For
     {
         Listing=listing;
         Location.Replace(listing.Directory);
-        Name.Replace("");
+        Name.Replace(SuggestedName);
         first=0;
         selected=-1;
         generation++;

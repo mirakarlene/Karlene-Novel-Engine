@@ -41,11 +41,14 @@ internal sealed partial class GraphSession
         Label("title",Title(n));
         Narrative(n,properties);
         FlowFields(n,properties);
+        EventFields(n,properties);
+        if (Recipe(n)) RecipeFields(recipeDraft??n,properties);
+        else if (n.Kind==ScriptNodeKind.Random) LogicFields(n,properties);
         MediaFields(n,properties);
         if (n.Kind==ScriptNodeKind.TextInput) InputFields(n,properties);
         if (n.Kind==ScriptNodeKind.TimedChoice) TimerFields(n,properties);
         properties.Finish();
-        if (!IsDialogue(n.Kind) && n.Kind!=ScriptNodeKind.Animation && (IsChoice(n) || n.Kind is ScriptNodeKind.Title or ScriptNodeKind.Comment
+        if (!IsDialogue(n.Kind) && n.Kind is not (ScriptNodeKind.Animation or ScriptNodeKind.Anchor) && (IsChoice(n) || n.Kind is ScriptNodeKind.Title or ScriptNodeKind.Comment
             or ScriptNodeKind.ConsoleWrite || n.Text.Length>0))
             Field("body",IsChoice(n)?"Текст вопроса":"Текст",n.Text,true);
         if (n.Path.Length>0 && !properties.Edits.ContainsKey("path")) Field("path","Путь",n.Path);
@@ -98,7 +101,12 @@ internal sealed partial class GraphSession
                 if (properties.Error==panel.Status) panel.Status="";
                 properties.SetDraft(key,value);
             }
-            Change(()=>write(value),field:typed?key:null);
+            if (Recipe(n))
+            {
+                if (key.StartsWith("cell")) Inspector.TableRow=int.Parse(key.AsSpan(4,key.IndexOf('_')-4));
+                EditRecipe(()=>write(value),key);
+            }
+            else Change(()=>write(value),field:typed?key:null);
             return;
         }
         int.TryParse(value,out int index);
@@ -135,7 +143,12 @@ internal sealed partial class GraphSession
     private void Invoke(string key)
     {
         if (key is "undo" or "redo") { History(key=="redo"); return; }
-        if (properties.Commands.TryGetValue(key,out var run)) { Change(run); return; }
+        if (properties.Commands.TryGetValue(key,out var run))
+        {
+            if (Selected is {} node && Recipe(node)) EditRecipe(run,key);
+            else Change(run);
+            return;
+        }
         if (Selected is not {} n || !IsChoice(n)) return;
         if (key.StartsWith("settings/answer") && Row(n,key[9..]) is int i && i>=0)
         {

@@ -72,7 +72,7 @@ internal sealed class Document : IDisposable
     {
         var full=PathSafety.ResolveRelative(project.Root,path);
         var source=await ProjectDocumentFile.ReadSourceAsync(full,Limit,SizeError,token);
-        var graph=ScriptPaths.IsGraphPath(path) ? new GraphSession(panel,path,source.Text,preferences) : null;
+        var graph=ScriptPaths.IsGraphPath(path) ? new GraphSession(panel,path,source.Text,preferences,project.Root) : null;
         return new()
         {
             Path=path,Graph=graph,View=new(new CodeBuffer(graph==null ? source.Text : "")),

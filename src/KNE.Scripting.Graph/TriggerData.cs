@@ -45,10 +45,14 @@ public record TriggerData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? HoldSeconds { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? DoubleClickMilliseconds { get; init; }
 
-    protected double ResolvedHoldSeconds => HoldSeconds ?? 5;
-    protected double ResolvedDoubleClickMilliseconds => DoubleClickMilliseconds ?? 300;
-    protected string ResolvedMouseButton => MouseButton ?? "left";
-    protected string ResolvedMode => Mode ?? (Kind switch { "resize" => "finished", "clipboard" => "copy", "gesture" => "circle", _ => "both" });
+    [JsonIgnore]
+    public double ResolvedHoldSeconds => HoldSeconds ?? 5;
+    [JsonIgnore]
+    public double ResolvedDoubleClickMilliseconds => DoubleClickMilliseconds ?? 300;
+    [JsonIgnore]
+    public string ResolvedMouseButton => MouseButton ?? "left";
+    [JsonIgnore]
+    public string ResolvedMode => Mode ?? (Kind switch { "resize" => "finished", "clipboard" => "copy", "gesture" => "circle", _ => "both" });
 
     protected internal void ValidateData(Func<string, string> chord, Func<string, string> sequence, Func<string, string> singleKey)
     {

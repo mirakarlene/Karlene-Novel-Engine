@@ -78,6 +78,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     private void Invoke(long id)
     {
         var node = Frame.Nodes.First(n => n.Id == id);
+        if (TriggerPrompt!=null && node.Key!="cancel-trigger") return;
         if (Picking && !node.Key.StartsWith("picker-")) return;
         if (InComponent(id)) return;
         if (Graph?.Inspector is {} inspector && inspector.Owns(node.Key)) { inspector.Invoke(id); return; }
@@ -242,6 +243,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
             parts.Add(Node("graph-picker",new(0,0,w,h),role:"dialog",name:SpeakerColor!=null?
                 "Палитра цвета имени":"Персонажи сценария",children:overlay,modal:true));
         }
+        if (TriggerPrompt!=null) TriggerOverlay(w,h);
         Root.SetContent(Node("workspace/"+epoch,new(0,0,w,h),role:"group",name:"Проект",
             fill:0xff241e32,children:parts.ToArray()));
         Root.TryPresent();

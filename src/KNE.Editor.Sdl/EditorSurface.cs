@@ -232,6 +232,19 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
                 float scale=(float)Panel.View.Projection.Scale;
                 c.ClipRect(SKRect.Create((float)r.X*scale,(float)r.Y*scale,(float)r.Width*scale,(float)r.Height*scale),SKClipOperation.Difference);
             }
+            if (Panel.TriggerPrompt!=null)
+            {
+                // The card is in the retained tree. Keep it above the custom
+                // canvas and darken the graph pixels drawn after that tree.
+                var box=Panel.TriggerBox;
+                float scale=(float)Panel.View.Projection.Scale;
+                c.ClipRect(SKRect.Create((float)box.X*scale,(float)box.Y*scale,(float)box.Width*scale,(float)box.Height*scale),SKClipOperation.Difference);
+                DrawGraph(c);
+                var a=Panel.CanvasArea;
+                using var shade=new SKPaint { Color=new SKColor(0xb0101827) };
+                c.DrawRect(SKRect.Create((float)a.X*scale,(float)a.Y*scale,(float)a.Width*scale,(float)a.Height*scale),shade);
+                return;
+            }
             DrawGraph(c);
         }
         if (Panel.SpeakerColor is {} picker) PaintPicker(c,picker);

@@ -21,12 +21,30 @@ internal interface IGraphTab
     void ShowLibrary(bool search);
     void Delete();
     void Rename();
+    bool OpenNested(string id);
     void Zoom(double change,double x,double y);
     void History(bool redo);
 }
 
 internal sealed partial class BrowserPanel
 {
+    internal string? TriggerPrompt { get; set; }
+    internal UiRect TriggerBox { get; private set; }
+
+    private void TriggerOverlay(double w,double h)
+    {
+        double height=Math.Max(30,metrics.Shape(TriggerPrompt!,20,390)?.Metrics.Height??60);
+        TriggerBox=new((w-430)/2,(h-height-120)/2,430,height+120);
+        parts.Add(Node("trigger-overlay",new(0,0,w,h),role:"dialog",name:TriggerPrompt,
+            fill:0xb0101827,modal:true,children:[
+                Node("trigger-card",TriggerBox,fill:Surface,children:[
+                    Node("trigger-prompt",new(20,20,390,height+4),TriggerPrompt!,wrap:true,size:20),
+                    Node("cancel-trigger",new(20,height+64,390,36),"Отмена","button",
+                        ()=>Command?.Invoke("graph.cancelCapture",null),Background,Muted,padding:7)
+                ])
+            ]));
+    }
+
     internal GraphStyle Style { get; set; }=new();
     internal IUiTextMetrics Metrics => metrics;
     internal IGraphTab? Graph => Sheet==null ? Code?.Graph : null;

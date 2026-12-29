@@ -9,6 +9,13 @@ namespace KNE;
 
 internal sealed partial class GraphSession
 {
+    public bool OpenNested(string id)
+    {
+        if (Selected is not {Kind:ScriptNodeKind.Subsystem} node || node.Id!=id) return false;
+        panel.Command?.Invoke("graph.resource",id);
+        return true;
+    }
+
     internal GraphNode? ResourceTarget(string id)=>Selected is {} node && node.Id==id &&
         (properties.Commands.ContainsKey("browseResource") || properties.Commands.ContainsKey("browseTexture"))?node:null;
 
@@ -28,9 +35,16 @@ internal sealed partial class Workspace
         if (session.ActiveDocument is not {Graph:{} graph} document || graph.ResourceTarget(id) is not {} node) return;
         bool texture=node.Kind is ScriptNodeKind.ConfigureButton or ScriptNodeKind.ConfigureDialogue;
         string root=Root;
-        var title=texture?"Загрузить текстуру":node.Kind==ScriptNodeKind.CallVisualLua?
+        bool nested=node.Kind==ScriptNodeKind.Subsystem;
+        if (nested && !string.IsNullOrWhiteSpace(node.Path))
+        {
+            OpenSubsystem(document,graph,node,PathSafety.ResolveRelative(root,node.Path));
+            return;
+        }
+        var title=nested?"Создать или открыть подсистему":texture?"Загрузить текстуру":node.Kind==ScriptNodeKind.CallVisualLua?
             "Выберите модуль Visual Lua":"Выберите ресурс внутри проекта";
-        var sheet=new ResourceSheet(title,root,texture?Directory.GetLogicalDrives():[],Colors){Loading=true};
+        var sheet=new ResourceSheet(title,root,texture?Directory.GetLogicalDrives():[],Colors)
+            {Loading=true,SuggestedName=nested?"subsystem.knegraph":""};
         using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(session.ProjectCancellation);
         var token=lifetime.Token;
         Task<ResourceSelection>? reading=Read(root,root,false);
@@ -67,6 +81,7 @@ internal sealed partial class Workspace
         finally { lifetime.Cancel(); }
 
         if (selected==null || session.ActiveDocument!=document || graph.ResourceTarget(id)!=node) return;
+        if (nested) { OpenSubsystem(document,graph,node,selected); return; }
         string relative;
         if (texture)
         {
@@ -79,13 +94,49 @@ internal sealed partial class Workspace
             RefreshFiles();
 
         Task<ResourceSelection> Read(string current,string request,bool allowFile)=>
-            Task.Run(()=>ResourceSelection.Read(root,current,request,texture,allowFile,token),token);
+            Task.Run(()=>ResourceSelection.Read(root,current,request,texture,allowFile,token,nested),token);
+    }
+
+    private void OpenSubsystem(Document document,GraphSession graph,GraphNode node,string path)
+    {
+        var root=Root;
+        path=ResourceSelection.SubsystemPath(root,path);
+        var relative=Path.GetRelativePath(root,path).Replace('\\','/');
+        if (!File.Exists(path))
+        {
+            var project=Current();
+            var content=Run("Создание подсистемы…",async token=>
+            {
+                var scene=GraphDocument.Parse(await ProjectCreator.NewGraphAsync(root,path,token));
+                foreach (var end in scene.Nodes.Where(n=>n.Kind==ScriptNodeKind.End))
+                    end.EndAction=ScriptEndAction.Return;
+                return scene.Serialize();
+            });
+            if (session.ActiveDocument!=document || graph.ResourceTarget(node.Id)!=node) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(PathSafety.EnsureInside(root,path))!);
+            // CreateNew protects an existing graph even when it appeared
+            // while we were looking up available scene function names.
+            new ProjectFiles(project).Create(path,content);
+            RefreshFiles(path);
+        }
+        // Open validates the graph and reuses an existing unsaved tab. Only
+        // bind the caller after success, without reloading the parent graph.
+        Open(relative);
+        graph.ApplyResource(node,relative);
     }
 }
 
 internal sealed record ResourceSelection(string FullPath,ResourceListing? Listing)
 {
-    internal static ResourceSelection Read(string root,string current,string request,bool texture,bool allowFile,CancellationToken token)
+    internal static string SubsystemPath(string root,string path)
+    {
+        if (!Path.HasExtension(path)) path+=".knegraph";
+        if (!ScriptPaths.IsVisualPath(path)) throw new InvalidDataException("Для подсистемы нужен файл .knegraph.");
+        PathSafety.ValidateFileName(Path.GetFileName(path));
+        return PathSafety.EnsureInside(root,path);
+    }
+
+    internal static ResourceSelection Read(string root,string current,string request,bool texture,bool allowFile,CancellationToken token,bool nested=false)
     {
         token.ThrowIfCancellationRequested();
         // Validate even manually entered paths before reading the destination.
@@ -97,6 +148,7 @@ internal sealed record ResourceSelection(string FullPath,ResourceListing? Listin
         else PathSafety.RejectLinks(path);
         if (!Directory.Exists(path))
         {
+            if (nested && allowFile) return new(SubsystemPath(root,path),null);
             if (!allowFile || !File.Exists(path)) throw new IOException("Файл или папка не найдены.");
             if (texture) CheckTexture(path);
             return new(path,null);

@@ -100,10 +100,10 @@ internal sealed class PropertyFields
         Edits.Add(key,s=>write(options[int.Parse(s,CultureInfo.InvariantCulture)]));
     }
 
-    internal void Choice(string key,string name,int index,string[] labels,Action<int> write)
+    internal void Choice(string key,string name,int index,string[] labels,Action<int> write,bool caption=true)
     {
-        Hint(key,name);
-        fields.Add(new(key,InspectorKind.Select,name,labels[Math.Clamp(index,0,labels.Length-1)],Index:index,Options:labels));
+        if (caption) Hint(key,name);
+        fields.Add(new(key,InspectorKind.Select,name,(uint)index<labels.Length?labels[index]:"",Disabled:labels.Length==0,Index:index,Options:labels));
         Edits.Add(key,s=>write(int.Parse(s,CultureInfo.InvariantCulture)));
     }
 
@@ -113,9 +113,31 @@ internal sealed class PropertyFields
         if (enabled) Commands.Add(key,()=>write(!value));
     }
 
-    internal void Button(string key,string name,Action invoke)
+    internal void Button(string key,string name,Action invoke,int column=-1,bool enabled=true)
     {
-        fields.Add(new(key,InspectorKind.Button,name));
-        Commands.Add(key,invoke);
+        fields.Add(new(key,InspectorKind.Button,name,Disabled:!enabled,Column:column));
+        if (enabled) Commands.Add(key,invoke);
+    }
+
+    internal void Heading(int column,string name)=>
+        fields.Add(new("heading"+column,InspectorKind.Caption,name,Column:column));
+
+    internal void Cell(int row,int column,string name,string text,Action<string> write)
+    {
+        string key=$"cell{row}_{column}";
+        fields.Add(new(key,InspectorKind.Edit,name+" · "+(row+1),raw.GetValueOrDefault(key,text),Column:column));
+        Edits.Add(key,write);
+    }
+
+    internal void RemoveRow(int index,int total)
+    {
+        for (int i=index;i<total;i++)
+            for (int c=0;c<2;c++)
+            {
+                string key=$"cell{i}_{c}",next=$"cell{i+1}_{c}";
+                Forget(key);
+                if (raw.TryGetValue(next,out var v)) raw[key]=v;
+                if (errors.TryGetValue(next,out var error)) errors[key]=error;
+            }
     }
 }

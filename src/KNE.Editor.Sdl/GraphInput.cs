@@ -114,7 +114,7 @@ internal partial class EditorSurface<TBinding,TIcons>
                 case WindowAction.Press: inspectorPressed=true; inspector.Press(e.X,e.Y,e.Shift); break;
                 case WindowAction.Release: inspectorPressed=false; inspector.Release(e.X,e.Y); break;
                 case WindowAction.Move: inspector.Motion(e.X,e.Y); break;
-                case WindowAction.Wheel: inspector.Wheel(e.Steps); break;
+                case WindowAction.Wheel: inspector.Wheel(e.Steps,py); break;
             }
             return true;
         }
@@ -125,6 +125,8 @@ internal partial class EditorSurface<TBinding,TIcons>
         {
             case WindowAction.Press:
                 Panel.Root.Input.ClearFocus();
+                if (e.DoubleClick && !e.RightButton && graph.Canvas.Frame.Hit(x*p.Scale,y*p.Scale) is {Semantics.Role:"button"} block &&
+                    graph.OpenNested(graph.Canvas.Index.Blocks[graph.Canvas.Part(block).Index].Id)) return true;
                 gestures.Press(x*p.Scale,y*p.Scale,e.RightButton,e.Shift,e.Control);
                 break;
             case WindowAction.Release: gestures.Release(x*p.Scale,y*p.Scale,e.RightButton); break;
