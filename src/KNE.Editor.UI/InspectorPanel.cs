@@ -32,6 +32,11 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
     private long revision = -1;
     private string? popup, dragging, sliding, hover;
     private double scroll, maximum;
+    private double tableStart,tableEnd;
+    private string[] cells=[];
+    private int firstRow,visibleRows;
+    internal int TableRow { get; set; }=-1;
+    private bool Cell(string key)=>model.GetValueOrDefault(key) is {Kind:InspectorKind.Edit,Column:>=0};
     private const uint Foreground = 0xfff3f1fa, Accent = 0xffffa450;
     internal UiRoot Root { get; }
     private readonly BrowserPanel? host;
@@ -102,6 +107,8 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             wrapped.Clear();
             popup = hover = null;
             scroll = 0;
+            firstRow=0;
+            TableRow=-1;
         }
         model.Clear();
         foreach (var item in items) model.Add(item.Key,item);
@@ -134,7 +141,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             uint? fill = !hit || !visible || badge ? null :
                 field != null ? 0xff191527 : selected == true ? 0xff574068 : 0xff352e45;
             var semantics = new UiSemantics(role,name,value,disabled,selected,
-                hit ? field != null || role == "slider" ? "setValue" : "invoke" : null);
+                hit ? field != null || role == "slider" ? "setValue" : role=="listitem" ? "select" : "invoke" : null);
             var visual = new UiVisual(new(Width:box.Width,Height:box.Height,Padding:hit ? 4 : 0),
                 new(box.X,box.Y-scroll),semantics,HitTest:hit && visible,Fill:fill,
                 Outline:fill != null ? 0xff675e79u : null,FocusColor:Accent,Editor:field,
@@ -143,6 +150,18 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
         }
         double tableHeader = model.Values.Where(f => f.Column >= 0 && f.Kind == InspectorKind.Caption)
             .Select(f => Height(f.Name,(w-2)/2)).DefaultIfEmpty().Max();
+        // Keep only complete rows below the shared header. Tab still walks
+        // all cells, including those outside the inner scroll viewport.
+        cells=model.Values.Where(f=>f.Column>=0 && f.Kind==InspectorKind.Edit).Select(f=>f.Key).ToArray();
+        visibleRows=Math.Min(cells.Length/2,Math.Max(1,(int)((240-tableHeader-2)/34)));
+        firstRow=Math.Clamp(firstRow,0,cells.Length/2-visibleRows);
+        if (focus!=null && Cell(focus))
+        {
+            TableRow=Array.IndexOf(cells,focus)/2;
+            firstRow=Math.Clamp(firstRow,TableRow-visibleRows+1,TableRow);
+        }
+        int cell=0;
+        tableStart=tableEnd=0;
         foreach (var f in model.Values)
         {
             string key = f.Key;
@@ -153,8 +172,25 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             if (f.Column >= 0 && f.Kind == InspectorKind.Caption)
             {
                 Add(key,new(inset+f.Column*(columnWidth+2),y,columnWidth,tableHeader),f.Name,"text",f.Name,wrap:true);
-                if (f.Column == 1) y += tableHeader + 2;
+                if (f.Column == 1)
+                {
+                    y+=tableHeader+2;
+                    tableStart=y;
+                    tableEnd=y+visibleRows*34;
+                }
                 continue;
+            }
+            if (f.Column>=0 && f.Kind==InspectorKind.Button)
+            {
+                if (f.Column==0) y=Math.Max(y,tableStart+100-tableHeader-2);
+                Add(key,new(inset+f.Column*(columnWidth+2),y,columnWidth,30),f.Name,"button",f.Name,f.Disabled);
+                if (f.Column==1) y+=36;
+                continue;
+            }
+            if (f.Column>=0)
+            {
+                int row=cell++/2;
+                if (row<firstRow || row>=firstRow+visibleRows) continue;
             }
             bool answer = f.Kind == InspectorKind.Answer;
             if (answer || f.Kind == InspectorKind.Edit)
@@ -219,6 +255,10 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
         double offset = Math.Clamp(scroll,0,maximum);
         if (focus != null && order.FirstOrDefault(p => p.Key == focus) is { Key: not null, Box: var box })
         {
+            // A selector at the bottom of the inspector must expose at least
+            // its first option when expanded, keeping the selector in view.
+            if (focus==popup && order.FirstOrDefault(p=>p.Key=="option/0/"+focus) is {Key:not null,Box:var first})
+                box=box with {Height=Math.Min(Area.Height,first.Y+first.Height-box.Y)};
             if (box.Y < offset || box.Height > Area.Height) offset = Math.Max(0,box.Y-inset);
             else if (box.Y+box.Height > offset+Area.Height) offset = Math.Min(maximum,box.Y+box.Height+inset-Area.Height);
         }

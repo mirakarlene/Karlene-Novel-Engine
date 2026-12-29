@@ -60,6 +60,7 @@ internal sealed partial class InspectorPanel
             return;
         }
         if (hit.Value.Semantics.Role == "slider") sliding = key;
+        if (Cell(key)) TableRow=Array.IndexOf(cells,key)/2;
         Root.Input.Press(x,y,extend);
         if (sliding != null) SetSlider(x);
         Layout();
@@ -124,8 +125,18 @@ internal sealed partial class InspectorPanel
         Root.Input.CancelPress();
     }
 
-    internal void Wheel(int steps)
+    internal void Wheel(int steps,double? pointerY=null)
     {
+        if (pointerY is {} y && y>=Area.Y+tableStart-scroll && y<Area.Y+tableEnd-scroll)
+        {
+            int target=Math.Clamp(firstRow-steps,0,cells.Length/2-visibleRows);
+            if (firstRow!=target)
+            {
+                firstRow=target;
+                Layout();
+                return;
+            }
+        }
         scroll = Math.Clamp(scroll-steps*44,0,maximum);
         Layout();
     }
@@ -143,6 +154,12 @@ internal sealed partial class InspectorPanel
         if (!Owns(Focused)) return false;
         if (key==UiKey.Tab)
         {
+            int position=Array.IndexOf(cells,Focused);
+            if (position>=0 && (uint)(position+(shift?-1:1))<cells.Length)
+            {
+                Layout(cells[position+(shift?-1:1)]);
+                return true;
+            }
             int index=order.FindIndex(row=>row.Key==Focused);
             if (index<0 || index==(shift?0:order.Count-1)) return false;
         }
@@ -177,7 +194,9 @@ internal sealed partial class InspectorPanel
             int index = order.FindIndex(p => p.Key == active);
             bool back = key == UiKey.Up || key == UiKey.Tab && shift;
             if (index < 0 && back) index = 0;
-            Layout(order[(index+(back ? -1 : 1)+order.Count)%order.Count].Key);
+            var next=order[(index+(back ? -1 : 1)+order.Count)%order.Count].Key;
+            if (Cell(next) && !Cell(active??"")) next=back?cells[^1]:cells[0];
+            Layout(next);
         }
         else if (active != null && model.GetValueOrDefault(active) is { Kind:InspectorKind.Slider } f &&
             key is UiKey.Left or UiKey.Right)
