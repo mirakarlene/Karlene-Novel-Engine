@@ -23,8 +23,14 @@ internal sealed partial class InspectorPanel
             var parts = key.Split('/',3);
             if (popup != parts[2]) return;
             popup = null;
-            edit(parts[2],parts[1]);
-            Layout(parts[2]);
+            var target=parts[2];
+            if (target.StartsWith("suggest/"))
+            {
+                target=target[8..];
+                edit(target,model[target].Options![int.Parse(parts[1],CultureInfo.InvariantCulture)]);
+            }
+            else edit(target,parts[1]);
+            Layout(target);
         }
         else if (key.StartsWith("wrap/"))
         {
@@ -33,7 +39,7 @@ internal sealed partial class InspectorPanel
             Layout(row);
         }
         else if (key.StartsWith("badge/")) Layout(key[6..]);
-        else if (model.GetValueOrDefault(key)?.Kind == InspectorKind.Select)
+        else if (key.StartsWith("suggest/") || model.GetValueOrDefault(key)?.Kind == InspectorKind.Select)
         {
             popup = popup == key ? null : key;
             Layout(key);
@@ -127,6 +133,17 @@ internal sealed partial class InspectorPanel
 
     internal void Wheel(int steps,double? pointerY=null)
     {
+        if (pointerY is {} py)
+            foreach (var (key,box) in order)
+            {
+                if (!codeScroll.TryGetValue(key,out var state) || py<Area.Y+box.Y-scroll ||
+                    py>=Area.Y+box.Y+box.Height-scroll) continue;
+                double target=Math.Clamp(state.Offset-steps*44,0,state.Limit);
+                if (target==state.Offset) break;
+                codeScroll[key]=state with {Offset=target};
+                Layout();
+                return;
+            }
         if (pointerY is {} y && y>=Area.Y+tableStart-scroll && y<Area.Y+tableEnd-scroll)
         {
             int target=Math.Clamp(firstRow-steps,0,cells.Length/2-visibleRows);
@@ -140,6 +157,8 @@ internal sealed partial class InspectorPanel
         scroll = Math.Clamp(scroll-steps*44,0,maximum);
         Layout();
     }
+
+    internal bool InCode=>Focused is {} key && model.GetValueOrDefault(key)?.Code==true;
 
     internal void Text(string text)
     {
@@ -207,7 +226,11 @@ internal sealed partial class InspectorPanel
         }
         else if (key == UiKey.Enter && active != null && model.GetValueOrDefault(active)?.Multiline == true)
             Text("\n");
-        else Root.Input.Key(key,shift,clipboard:clipboard);
+        else
+        {
+            Root.Input.Key(key,shift,clipboard:clipboard);
+            if (InCode) Layout(active);
+        }
         Root.TryPresent();
     }
 }

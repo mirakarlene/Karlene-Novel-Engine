@@ -86,6 +86,12 @@ internal partial class EditorSurface<TBinding,TIcons>
         }
         if (e.Action==WindowAction.Key)
         {
+            if (inspector.InCode && e.Key==WindowKey.Tab)
+            {
+                if (e.Control) Panel.Key(UiKey.Tab,e.Shift);
+                else inspector.Text("\t");
+                return true;
+            }
             if (Panel.Focused==null && e.Key==WindowKey.Tab) { graph.ShowLibrary(true); return true; }
             if (Panel.Focused==null && e.Key==WindowKey.Delete) { graph.Delete(); return true; }
             if (e.Control && e.Shortcut is 'Z' or 'Y') { graph.History(e.Shortcut=='Y'); return true; }

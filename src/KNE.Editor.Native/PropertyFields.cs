@@ -66,6 +66,19 @@ internal sealed class PropertyFields
         Edits.Add(key,write);
     }
 
+    internal void Code(string key,string name,string text,Action<string> write)
+    {
+        Text(key,name,text,write,true);
+        fields[^1]=fields[^1] with {Code=true};
+    }
+
+    internal void Operand(string key,string name,string text,Action<string> write,string[] choices)
+    {
+        fields.Add(new(key,InspectorKind.Edit,name,raw.GetValueOrDefault(key,text),
+            Options:choices,Index:Array.IndexOf(choices,text)));
+        Edits.Add(key,write);
+    }
+
     internal void Number(string key,string name,double value,Action<double> write) =>
         Text(key,name,value.ToString("R",CultureInfo.InvariantCulture),text=>
         {

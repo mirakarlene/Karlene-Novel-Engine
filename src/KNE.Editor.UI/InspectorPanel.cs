@@ -10,7 +10,7 @@ internal enum InspectorKind { Caption, Edit, Answer, Select, Toggle, Button, Sli
 internal sealed record InspectorField(string Key, InspectorKind Kind, string Name, string Value = "",
     bool Disabled = false, bool Multiline = false, string[]? Options = null, int Index = -1,
     double Min = 0, double Max = 1, uint Color = 0, bool Number = false, bool Chevron = false,
-    bool Expanded = false, bool CanRemove = false, int Column = -1);
+    bool Expanded = false, bool CanRemove = false, int Column = -1, bool Code = false);
 
 internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
 {
@@ -24,6 +24,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
     private readonly IUiTextMetrics metrics;
     private readonly Dictionary<string,UiEditor> fields = [];
     private readonly HashSet<string> wrapped = [];
+    private readonly Dictionary<string,(double Offset,double Limit,int Caret,string Value)> codeScroll=[];
     private readonly List<(string Key,UiRect Box)> order = [];
     private readonly Dictionary<string,InspectorField> model = [];
     private readonly Action<string,string> edit;
@@ -104,6 +105,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             Root.Input.ClearFocus();
             revision = generation;
             fields.Clear();
+            codeScroll.Clear();
             wrapped.Clear();
             popup = hover = null;
             scroll = 0;
@@ -117,7 +119,7 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             fields.Remove(key);
             wrapped.Remove(key);
         }
-        if (popup != null && !model.ContainsKey(popup)) popup = null;
+        if (popup != null && !Owns(popup)) popup = null;
         if (dragging != null && !model.ContainsKey(dragging)) Cancel();
         Layout(focus);
     }
@@ -197,7 +199,37 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             {
                 if (!fields.TryGetValue(key,out var field) || field.Value != f.Value)
                     fields[key] = field = new(f.Value,singleLine:!f.Multiline && !answer);
-                double width = answer ? w-108 : f.Column >= 0 ? columnWidth : w;
+                bool suggestions=f.Options is {Length:>0};
+                double width = answer ? w-108 : f.Column >= 0 ? columnWidth : suggestions ? w-30 : w;
+                if (f.Code)
+                {
+                    var plan=metrics.Monospace.Shape(f.Value,13,double.PositiveInfinity);
+                    double extent=(plan?.Metrics.Height??metrics.Monospace.Measure(f.Value,13).Height)+10;
+                    double page=Math.Clamp(extent,72,200);
+                    var state=codeScroll.GetValueOrDefault(key);
+                    // Scroll the actual editor under a fixed clip so hit tests,
+                    // IME and selection share one transform even at high DPI.
+                    double top=state.Offset;
+                    if (plan!=null && (state.Caret!=field.Caret || state.Value!=field.Value))
+                    {
+                        var caret=plan.Caret(field.Caret);
+                        top=Math.Min(caret.Y,Math.Max(top,caret.Y+caret.Height+8-page));
+                    }
+                    double limit=Math.Max(0,extent-page);
+                    top=Math.Clamp(top,0,limit);
+                    codeScroll[key]=(top,limit,field.Caret,field.Value);
+                    var slot=new UiRect(inset,y,w,page);
+                    order.Add((key,slot));
+                    var clip=new UiVisual(new(Width:w,Height:page),new(inset,y-scroll),
+                        Fill:0xff191527,Outline:Focused==key?Accent:0xff675e79);
+                    var input=new UiVisual(new(Width:w,Height:Math.Max(page,extent),Padding:4),new(0,-top),
+                        new("edit",f.Name,Action:"setValue"),HitTest:true,Editor:field,
+                        Text:new UiText("",13,Foreground){ Monospace=true },FocusColor:Accent);
+                    children.Add(UiElement.Create<Item,Parameter>("clip/"+key,new(clip,"",edit),
+                        UiElement.Create<Item,Parameter>(key,new(input,key,edit))));
+                    y+=page+6;
+                    continue;
+                }
                 bool overflow = answer && (f.Value.AsSpan().IndexOfAny('\n','\r') >= 0 ||
                     metrics.Measure(f.Value,13).Width > width-8);
                 if (!overflow) wrapped.Remove(key);
@@ -218,7 +250,10 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
                         f.CanRemove ? "Удалить вариант. "+f.Name : "Нужен минимум два варианта",
                         "button",disabled:!f.CanRemove,icon:true);
                 }
+                if (suggestions)
+                    Add("suggest/"+key,new(inset+w-28,y,28,28),"Варианты · "+f.Name,"combobox","⌄",value:f.Value);
                 if (f.Column != 0) y += h + 6;
+                Options(f,"suggest/"+key);
                 continue;
             }
 
@@ -240,6 +275,11 @@ internal sealed partial class InspectorPanel : IFrameReceiver, IDisposable
             Add(key,new(inset,y,w,height),f.Name,role,label,f.Disabled,
                 f.Kind == InspectorKind.Toggle ? f.Value == "True" : null,wrap:true,value:f.Value);
             y += height + (caption ? 2 : 6);
+            Options(f,key);
+        }
+
+        void Options(InspectorField f,string key)
+        {
             if (key == popup && f.Options != null)
             {
                 for (int i=0;i<f.Options.Length;i++)
