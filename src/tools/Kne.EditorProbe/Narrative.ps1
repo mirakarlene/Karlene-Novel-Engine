@@ -140,6 +140,13 @@ function Test-Workspace([bool]$small){
         }
         Select-Block 50 280
         Set-Text inputPrompt 'Ваше имя?'
+        # A partial invalid number must remain editable without replacing
+        # the previous revision on disk. Repair it before saving the tab.
+        Set-Text inputLength '0'
+        $draft=(Find-Item inputLength).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+        if ($draft.Current.Value -ne '0' -or (Get-Content $path -Raw|ConvertFrom-Json).Nodes[3].Input.MaximumLength -eq 0) {
+            throw 'Invalid length was discarded or committed'
+        }
         Set-Text inputLength '42'
         function Click-Field([string]$id) {
             $r=(Find-Item $id).Current.BoundingRectangle
@@ -162,6 +169,9 @@ function Test-Workspace([bool]$small){
         "Timer saved"
         Select-Block 553 280
         Set-Text branches "Первая`nВторая`nТретья"
+        Set-Text weights "2`n-1`n1.5"
+        $draft=(Find-Item weights).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+        if (!$draft.Current.Value.Contains('-1')){throw 'Invalid weight was discarded'}
         Set-Text weights "2`n0`n1.5"
         Invoke-Item code-save
         $options=(Get-Content $path -Raw|ConvertFrom-Json).Nodes[5].Options

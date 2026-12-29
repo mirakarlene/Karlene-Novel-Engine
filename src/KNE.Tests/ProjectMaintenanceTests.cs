@@ -11,6 +11,28 @@ namespace KNE.Tests;
 public sealed class ProjectMaintenanceTests
 {
     [Fact]
+    public void Maintenance_WaitsForAllGamesAndBackupsEvenAfterReopeningTheProject()
+    {
+        var guard=new Editing.ProjectMaintenanceGuard();
+        var game=new TaskCompletionSource();
+        var preview=new TaskCompletionSource();
+        var backup=new TaskCompletionSource();
+        string root=Path.GetFullPath("test-project");
+        guard.Track(root,game.Task);
+        guard.Track(root,preview.Task);
+        guard.RequireIdle(root+"-other",Task.CompletedTask);
+        Assert.Throws<IOException>(()=>guard.RequireIdle(root,Task.CompletedTask));
+        game.SetResult();
+        Assert.Throws<IOException>(()=>guard.RequireIdle(root.ToUpperInvariant()+Path.DirectorySeparatorChar,Task.CompletedTask));
+        preview.SetResult();
+        Assert.Throws<IOException>(()=>guard.RequireIdle(root,backup.Task));
+        backup.SetResult();
+        guard.RequireIdle(root,backup.Task);
+        guard.Track(root,Task.FromCanceled(new CancellationToken(true)));
+        Assert.Throws<IOException>(()=>guard.RequireIdle(root,backup.Task));
+    }
+
+    [Fact]
     public async Task Rename_UpdatesOnlyDisplayNamesAndPreservesFolderEntryPointsAndManifestExtensionData()
     {
         using var fixture = new TempProject();

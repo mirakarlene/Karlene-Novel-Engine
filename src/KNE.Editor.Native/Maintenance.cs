@@ -12,22 +12,13 @@ internal sealed partial class Workspace
 {
     // StopGames requests a graceful exit. Keep the lease until the OS actually
     // signals exit, including when a project is immediately reopened.
-    private readonly List<(string Root,Task Exit)> runningGames=[];
+    private readonly Editing.ProjectMaintenanceGuard maintenance=new();
 
     private void TrackGame(Process process,bool standalone)
     {
         var exit=process.WaitForExitAsync();
-        runningGames.RemoveAll(x=>x.Exit.IsCompletedSuccessfully);
-        runningGames.Add((Root,exit));
+        maintenance.Track(Root,exit);
         if (standalone) _=exit.ContinueWith(_=>process.Dispose(),TaskScheduler.Default);
-    }
-
-    private void RequireIdle(string root)
-    {
-        if (!backups.IsCompleted)
-            throw new IOException("Дождитесь завершения резервного копирования.");
-        if (runningGames.Any(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Root,root) && !x.Exit.IsCompletedSuccessfully))
-            throw new IOException("Сначала закройте игру и окна предпросмотра проекта.");
     }
 
     private bool Maintain(ProjectInfo project,ProjectParameterBinding binding,string action,Host child,ref bool changed)
@@ -35,7 +26,7 @@ internal sealed partial class Workspace
         var sheet=binding.Sheet;
         var deletion=binding.Deletion;
         var root=project.Path;
-        RequireIdle(root);
+        maintenance.RequireIdle(root,backups);
         if (action=="delete" && deletion.IsArmed)
         {
             var ready=deletion.RecordClick();
@@ -74,7 +65,7 @@ internal sealed partial class Workspace
         bool warning=action is "clear" or "reportsDelete";
         var question=new ParameterQuestion(title,message,warning,sheet.Colors,yes=>answer??=yes?"yes":"no"){NextFocus="no"};
         if (Dialog(question,warning?470:460,action=="delete"?268:164,response:()=>answer,owner:child)!="yes") return false;
-        RequireIdle(root);
+        maintenance.RequireIdle(root,backups);
         if (action=="delete")
         {
             deletion.Begin();

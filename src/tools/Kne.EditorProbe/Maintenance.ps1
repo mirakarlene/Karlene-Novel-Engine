@@ -122,9 +122,12 @@ function Test-Workspace([bool]$small){
         Invoke-Item danger
         Invoke-Item danger
         Confirm-Command delete yes $folder
+        # Read the action once after arming. Invoke still traverses the
+        # real UIA provider and the SDL event loop for every single click.
+        $remove=(Find-Item delete).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
         for($i=1;$i -lt 72;$i++){
-            (Find-Item delete).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-            Start-Sleep -Milliseconds 50
+            $remove.Invoke()
+            Start-Sleep -Milliseconds 100
         }
         if(!(Test-Path "$folder/project.json") -or (Find-Item count).Current.Name -notmatch ' 1$'){throw 'Premature deletion or wrong count'}
         Invoke-Item delete
