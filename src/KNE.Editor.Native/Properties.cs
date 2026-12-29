@@ -41,10 +41,11 @@ internal sealed partial class GraphSession
         Label("title",Title(n));
         Narrative(n,properties);
         FlowFields(n,properties);
+        MediaFields(n,properties);
         if (n.Kind==ScriptNodeKind.TextInput) InputFields(n,properties);
         if (n.Kind==ScriptNodeKind.TimedChoice) TimerFields(n,properties);
         properties.Finish();
-        if (!IsDialogue(n.Kind) && (IsChoice(n) || n.Kind is ScriptNodeKind.Title or ScriptNodeKind.Comment
+        if (!IsDialogue(n.Kind) && n.Kind!=ScriptNodeKind.Animation && (IsChoice(n) || n.Kind is ScriptNodeKind.Title or ScriptNodeKind.Comment
             or ScriptNodeKind.ConsoleWrite || n.Text.Length>0))
             Field("body",IsChoice(n)?"Текст вопроса":"Текст",n.Text,true);
         if (n.Path.Length>0 && !properties.Edits.ContainsKey("path")) Field("path","Путь",n.Path);

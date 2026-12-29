@@ -32,6 +32,9 @@ public record GameplayStyleData
 
     protected static readonly string[] Targets = ["choice", "save", "load", "auto_save", "pause", "rollback", "history"];
 
+    /// <summary>Buttons offered for a new style. Legacy targets remain readable.</summary>
+    public static IReadOnlyList<string> ConfigurableButtons { get; } = Array.AsReadOnly(Targets);
+
     // Keep saved UI configurations readable. The removed button has no visual target.
     public static bool SupportsTarget(string target) => target is "dialogue" or "next" || Targets.Contains(target);
 

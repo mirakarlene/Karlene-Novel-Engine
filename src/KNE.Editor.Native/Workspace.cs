@@ -195,6 +195,7 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void Command(string verb,string? id)
     {
+        if (verb=="graph.resource" && id!=null) { BrowseResource(id); return; }
         if (verb=="graph.characters" && id!=null) { Characters(id); return; }
         if (HandleTool(verb,id)) return;
         var tab=id==null ? null : session.FindDocument(id);

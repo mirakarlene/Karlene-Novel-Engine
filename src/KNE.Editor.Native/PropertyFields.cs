@@ -82,6 +82,24 @@ internal sealed class PropertyFields
             write(x);
         });
 
+    internal void Bounded(string key,string name,double value,double min,double max,Action<double> write) =>
+        Number(key,name,value,v=>
+        {
+            if (v<min || v>max)
+                throw new InvalidDataException(FormattableString.Invariant($"{name} — допустимо от {min} до {max}."));
+            write(v);
+        });
+
+    internal void Options(string key,string name,string value,string[] options,Action<string> write)
+    {
+        // Old graphs can contain a retired option (next, stretch, ...).
+        // Keep its actual label until the user deliberately chooses a replacement.
+        int index=Array.IndexOf(options,value);
+        Hint(key,name);
+        fields.Add(new(key,InspectorKind.Select,name,value,Index:index,Options:options));
+        Edits.Add(key,s=>write(options[int.Parse(s,CultureInfo.InvariantCulture)]));
+    }
+
     internal void Choice(string key,string name,int index,string[] labels,Action<int> write)
     {
         Hint(key,name);
