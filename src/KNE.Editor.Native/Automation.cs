@@ -17,6 +17,8 @@ internal sealed partial class Workspace
     {
         CheckBreak(window);
         if (Done || pending || operation!=null || session.Project==null || Panel.Sheet!=null) return;
+        // Leave the deadline pending until the current edit has been committed.
+        if (Panel.Root.Input.Composing || Panel.Graph?.Gestures.Captured==true || Panel.Root.Input.Captured!=0) return;
         var now=clock.Elapsed;
         var policy=preferences.Editor;
         var save=schedule.TakeAutosaveDue(now,policy);
@@ -143,7 +145,6 @@ internal sealed partial class Workspace
         var active=session.Project;
         if ((active?.Root??Choose(window.Handle,"Выберите проект для резервной копии / истории")) is not {} folder) return;
         var project=Project.Read(folder);
-        backups.GetAwaiter().GetResult();
         if (action=="backupNow")
         {
             var draft=parent.Snapshot();
@@ -151,12 +152,18 @@ internal sealed partial class Workspace
             var store=new ProjectSnapshots(ValidateBackup(draft));
             _=store.DirectoryFor(project.Root,"backup");
             if (active!=null) SaveDocuments(session.Tabs.Select(t=>t.Document!),manualBackup:true);
-            var copy=store.CreateAsync(project.Root,"backup",draft.Editor.BackupCopies).GetAwaiter().GetResult();
+            var prior=backups;
+            parent.Sheet.Status="Резервное копирование…";
+            var copy=Run("Резервное копирование…",async token=>
+            {
+                await prior.WaitAsync(token);
+                return await store.CreateAsync(project.Root,"backup",draft.Editor.BackupCopies,token:token);
+            });
             parent.Sheet.Status="Резервная копия: "+copy?.Archive;
             return;
         }
         var historyStore=History;
-        var versions=historyStore.List(project.Root,"history");
+        var versions=Run("Чтение истории…",token=>Task.FromResult(historyStore.List(project.Root,"history")));
         string? command=null;
         var sheet=new HistorySheet(project.Name,versions.Select(s=>new SavedVersion(s.Label,
             s.Manifest.Files.Select(f=>f.Path).ToArray())).ToArray(),parent.Sheet.Colors,id=>command=id);
@@ -169,13 +176,33 @@ internal sealed partial class Workspace
             string? answer=null;
             var question=new ConfirmRestoreSheet(sheet.Colors,value=>answer=value){NextFocus="no"};
             if (Dialog(question,470,148,response:()=>answer,owner:child)!="yes") return false;
+            bool restored=false;
             try
             {
                 var opened=session.Tabs.Select(t=>t.Document!).ToArray();
                 var current=Panel.Code?.Id;
                 if (!Confirm(opened.Where(d=>selected.Manifest.Files.Any(f=>f.Path.Equals(d.Path,StringComparison.OrdinalIgnoreCase))),child)) return false;
-                backups.GetAwaiter().GetResult();
-                historyStore.RestoreAsync(project.Root,selected,keep:preferences.Editor.AutosaveVersions).GetAwaiter().GetResult();
+                // Keep both windows responsive while the snapshot store makes
+                // its rollback copy. Never interrupt the disk transaction on close.
+                var prior=backups;
+                var keep=preferences.Editor.AutosaveVersions;
+                var restore=Task.Run(async ()=>
+                {
+                    await prior;
+                    await historyStore.RestoreAsync(project.Root,selected,keep:keep);
+                });
+                sheet.Status="Восстановление версии…";
+                child.Panel.Layout();
+                child.Draw();
+                while (!restore.IsCompleted)
+                {
+                    window.Pump();
+                    child.Pump();
+                    if (child.Repaint) child.Draw();
+                    Thread.Sleep(8);
+                }
+                restore.GetAwaiter().GetResult();
+                restored=true;
                 if (active!=null)
                 {
                     // The disk fingerprint and undo history belong to the old
@@ -200,7 +227,7 @@ internal sealed partial class Workspace
             }
             catch(Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
             {
-                sheet.Status="Откат не выполнен: "+e.Message;
+                sheet.Status=(restored ? "Версия восстановлена, ошибка обновления вкладок: " : "Откат не выполнен: ")+e.Message;
                 return false;
             }
         },response:()=>command);

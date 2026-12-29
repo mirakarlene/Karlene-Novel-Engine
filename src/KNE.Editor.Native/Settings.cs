@@ -28,6 +28,8 @@ internal sealed partial class Workspace
             p.Editor.Validate();
             p.Hotkeys=EditorHotkeys.Validate(p.Hotkeys);
             p.Graphics.Validate();
+            // The old Windows renderer could persist a backend SDL does not expose.
+            if (p.Graphics.Api=="directx") p.Graphics.Api="auto";
             return p;
         }
         catch(Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
@@ -41,6 +43,9 @@ internal sealed partial class Workspace
     {
         preferences=next;
         shortcuts=EditorHotkeys.Lookup(next.Hotkeys);
+        string Binding(string id)=>EditorHotkeys.Keys(EditorHotkeys.Actions.Single(a=>a.Id==id),next.Hotkeys);
+        Panel.SaveKeys=Binding("file.save");
+        Panel.SearchKeys=Binding("blocks.search");
         Panel.Decoration=next.WelcomeObjects;
         Panel.Palette=next.Theme=="kne"?null:SettingsBinding.PaletteFor(next.Theme);
         var map=GraphMinimapSettings.Normalize(next.GraphMinimap);
@@ -146,6 +151,7 @@ internal sealed partial class Workspace
                     binding.Sheet.Status="Настройки сохранены.";
                 }
             }
+            catch(OperationCanceledException) { binding.Sheet.Status="Операция отменена."; }
             catch(Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
             {
                 binding.Sheet.Status=e.Message;

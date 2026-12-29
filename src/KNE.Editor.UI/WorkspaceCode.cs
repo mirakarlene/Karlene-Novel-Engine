@@ -9,6 +9,8 @@ internal sealed record CodeTab(string Id,string Title,CodeView View,bool Lua,boo
 
 internal sealed partial class BrowserPanel
 {
+    internal string SaveKeys { get; set; }="Ctrl+S";
+    internal string SearchKeys { get; set; }="Tab";
     internal CodeTab? Code { get; private set; }
     internal CodeView? Viewport => Sheet switch
     {
@@ -147,7 +149,10 @@ internal sealed partial class BrowserPanel
                 stroke:Muted,name:"Поиск по коду",padding:6,field:view.Query));
         }
         y=rect.Y+rect.Height+8;
-        string status=view.Status.Length>0 ? view.Status : tab.Graph!=null ? "Блок-схема · Tab — поиск · Ctrl+S — сохранить." : "Lua/KRL · Tab — 4 пробела · Shift+Tab — убрать отступ · Ctrl+S — сохранить.";
+        string Hint(string keys,string description)=>keys.Length==0?"":" · "+keys+" — "+description;
+        string status=view.Status.Length>0 ? view.Status :
+            (tab.Graph!=null ? "Блок-схема"+Hint(SearchKeys,"поиск") : "Lua/KRL · Tab — 4 пробела · Shift+Tab — убрать отступ")
+            +Hint(SaveKeys,"сохранить")+".";
         parts.Add(Node("code-status",new(x,y,area.Width-196,34),Fit(status,area.Width-198),"status",name:status));
         parts.Add(Node("mode-code",new(x+area.Width-188,y,62,32),"Код","radio",tab.Convertible==true && tab.Graph!=null?()=>Command!("code.convert",tab.Id):null,selected:tab.Graph==null,padding:6));
         parts.Add(Node("mode-graph",new(x+area.Width-119,y,119,32),"Блок-схема","radio",

@@ -362,7 +362,11 @@ internal sealed partial class Workspace : IEditorBinding
                 new(Pixels(width),Pixels(height),96*scale),title:form.Title,minWidth:minWidth==0?width:minWidth,minHeight:minHeight==0?height:minHeight,parent:parent,initial:form);
             child.FrameRate=preferences.Graphics.MaxFps;
             child.Cache(preferences.Graphics.CacheBudgetBytes);
-            child.ShellInput=input;
+            // Once Tab moves to a command, Enter and Space activate that
+            // command even if the previous binding is still being edited.
+            child.ShellInput=form is HotkeySheet && input!=null
+                ? e=>child.Panel.Focused?.StartsWith("bind/")==true && input(e)
+                : input;
             DialogArea.Place(parent.Handle,child.Handle);
             child.Draw();
             child.Visible(true);

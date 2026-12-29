@@ -19,7 +19,7 @@ internal sealed partial class Workspace
     // on a worker. While it owns the project the sole interactive action is cancel.
     private T Run<T>(string message,Func<CancellationToken,Task<T>> work)
     {
-        using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(session.ProjectCancellation);
+        using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(session.Project==null?CancellationToken.None:session.ProjectCancellation);
         operation=lifetime;
         Panel.Progress(true,message,true);
         try
