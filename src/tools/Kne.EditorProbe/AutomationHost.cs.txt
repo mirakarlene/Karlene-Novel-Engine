@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.Loader;
+
+internal static class AutomationHost
+{
+    // SDL3 SDL_KeyboardEvent lives in a 128-byte SDL_Event union.
+    [StructLayout(LayoutKind.Explicit,Size=128)]
+    private struct KeyEvent
+    {
+        [FieldOffset(0)] public uint Type;
+        [FieldOffset(16)] public uint Window;
+        [FieldOffset(24)] public int Scan;
+        [FieldOffset(28)] public uint Key;
+        [FieldOffset(36)] public byte Down;
+    }
+
+    [DllImport("SDL3",CallingConvention=CallingConvention.Cdecl)]
+    private static extern byte SDL_PushEvent(ref KeyEvent value);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void Callback(IntPtr data);
+
+    [DllImport("SDL3",CallingConvention=CallingConvention.Cdecl)]
+    private static extern byte SDL_RunOnMainThread(Callback callback,IntPtr data,byte wait);
+    [DllImport("SDL3",CallingConvention=CallingConvention.Cdecl)]
+    private static extern IntPtr SDL_GetWindows(out int count);
+    [DllImport("SDL3",CallingConvention=CallingConvention.Cdecl)]
+    private static extern void SDL_free(IntPtr data);
+    [DllImport("SDL3",CallingConvention=CallingConvention.Cdecl)]
+    private static extern uint SDL_GetWindowID(IntPtr window);
+
+    private static uint Window(int position)
+    {
+        // IDs also count internal SDL resources. Never assume that the first
+        // visible window has ID 1, or touch the video API off its owner thread.
+        uint id=0;
+        if (SDL_RunOnMainThread(_=>
+        {
+            var list=SDL_GetWindows(out int count);
+            if (list==IntPtr.Zero) return;
+            try
+            {
+                id=Enumerable.Range(0,count).Select(i=>SDL_GetWindowID(Marshal.ReadIntPtr(list,i*IntPtr.Size)))
+                    .Order().ElementAtOrDefault(position-1);
+            }
+            finally { SDL_free(list); }
+        },IntPtr.Zero,1)==0 || id==0) throw new InvalidOperationException("SDL target not found");
+        return id;
+    }
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        string directory=Path.GetDirectoryName(Path.GetFullPath(args[0]))!;
+        AssemblyLoadContext.Default.Resolving+=(_,name)=>
+        {
+            string file=Path.Combine(directory,name.Name+".dll");
+            return File.Exists(file)?Assembly.LoadFrom(file):null;
+        };
+        NativeLibrary.Load(Path.Combine(directory,"SDL3.dll"));
+        var editor=Assembly.LoadFrom(Path.ChangeExtension(args[0],"dll"));
+        var keys=new Thread(()=>
+        {
+            while (Console.ReadLine() is {} line)
+            {
+                var parts=line.Split(' ');
+                int scan=57+int.Parse(parts[1]);
+                var e=new KeyEvent { Type=0x300, Window=Window(int.Parse(parts[0])), Scan=scan, Key=0x40000000u+(uint)scan, Down=1 };
+                if (SDL_PushEvent(ref e)==0) throw new InvalidOperationException("SDL key down failed");
+                e.Type++; e.Down=0;
+                if (SDL_PushEvent(ref e)==0) throw new InvalidOperationException("SDL key up failed");
+            }
+        }) {IsBackground=true};
+        keys.Start();
+        return (int)editor.EntryPoint!.Invoke(null,new object[]{args[1..]})!;
+    }
+}

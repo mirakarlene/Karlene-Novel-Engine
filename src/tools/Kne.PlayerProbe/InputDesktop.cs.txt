@@ -127,13 +127,14 @@ public static class InputDesktop
         if(!GetClientRect(window,out var r) || !ClientToScreen(window,ref p)) throw new Win32Exception();
         return new[]{p.x,p.y,r.right,r.bottom};
     }
-    public static void Minimum(IntPtr window)
+    public static void Minimum(IntPtr window)=>Minimum(window,640,480);
+    public static void Minimum(IntPtr window,int width,int height)
     {
         if(!GetWindowRect(window,out var outer)) throw new Win32Exception();
         int[] a=Bounds(window);
         double dpi=GetDpiForWindow(window)/96.0;
-        if(!SetWindowPos(window,IntPtr.Zero,0,0,outer.right-outer.x-a[2]+(int)Math.Round(640*dpi),
-            outer.bottom-outer.y-a[3]+(int)Math.Round(480*dpi),0x16)) throw new Win32Exception();
+        if(!SetWindowPos(window,IntPtr.Zero,0,0,outer.right-outer.x-a[2]+(int)Math.Round(width*dpi),
+            outer.bottom-outer.y-a[3]+(int)Math.Round(height*dpi),0x16)) throw new Win32Exception();
     }
     public static void Guard(IntPtr window,int id,bool interactive)
     {
