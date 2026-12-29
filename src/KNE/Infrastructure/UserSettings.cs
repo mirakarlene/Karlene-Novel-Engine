@@ -32,7 +32,7 @@ public sealed class UserSettings
     /// <summary>Absolute C# and Lua extension paths registered in this KNE user profile.</summary>
     public List<string> ApplicationPlugins { get; set; } = [];
     public List<string> DisabledApplicationPlugins { get; set; } = [];
-    public string PluginSandboxMode { get; set; } = PluginSandbox.Limited;
+    public string PluginSandboxMode { get; set; } = "limited";
     internal IEnumerable<string> ActiveApplicationPlugins => ApplicationPlugins
         .Except(DisabledApplicationPlugins, StringComparer.OrdinalIgnoreCase);
     public EditorPreferences Editor { get; set; } = new();
@@ -57,6 +57,7 @@ public sealed class UserSettings
     }
 }
 
+#if !KNE_NATIVE_EDITOR
 public sealed class UserSettingsStore
 {
     private readonly string? legacyConfigPath;
@@ -126,3 +127,4 @@ public sealed class UserSettingsStore
         }
     }
 }
+#endif

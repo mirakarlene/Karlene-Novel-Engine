@@ -53,7 +53,7 @@ internal sealed partial class Workspace
                 }
                 sheet.Changed(id);
             }
-            if (action=="external") Process.Start(EditorLauncher.CreateStartInfo(null,PathSafety.ResolveRelative(Root,"project.json")))?.Dispose();
+            if (action=="external") Process.Start(EditorLauncher.CreateStartInfo(preferences.EditorPath,PathSafety.ResolveRelative(Root,"project.json")))?.Dispose();
             if (action=="record" && options!=null) options.Sheet.Recording=!options.Sheet.Recording;
             return false;
         },input=>

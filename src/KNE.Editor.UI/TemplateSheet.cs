@@ -13,6 +13,7 @@ internal sealed class TemplateSheet(FormColors colors,LicenseChoice[] licenses,F
     internal readonly TextValue Holder=new("holder","Правообладатель проекта","");
     internal int License { get; private set; }=licenses.Length-1;
     internal bool Visual,Selected,Expanded;
+    internal string ScriptDescription { get; init; }="скрипт диагностики";
     internal bool RequiresHolder => licenses[License].RequiresHolder;
     internal override string? Default => Selected && (!RequiresHolder || validHolder(Holder.Text.Trim())) ? "confirm" : null;
     internal int DesiredHeight => 478+(Expanded ? 222+(RequiresHolder?38:0) : 0);
@@ -99,7 +100,7 @@ internal sealed class TemplateSheet(FormColors colors,LicenseChoice[] licenses,F
             if(Selected)
             {
                 string scene=Visual?"main.knegraph":"main.krl";
-                s.Label("description",new(4,182-first,608,64),$"Пустой шаблон создаёт системные папки, project.json, README.txt, стартовую сцену {scene} и скрипт диагностики gamelogic.lua.",14,Colors.Muted,true);
+                s.Label("description",new(4,182-first,608,64),$"Пустой шаблон создаёт системные папки, project.json, README.txt, стартовую сцену {scene} и {ScriptDescription} gamelogic.lua.",14,Colors.Muted,true);
                 string[] files=["game","engine","plugins","saves","metadata","project.json","README.txt",scene,"gamelogic.lua"];
                 for(int i=0;i<files.Length;i++)
                 {

@@ -21,6 +21,7 @@ internal sealed partial class SettingsSheet(IReadOnlyDictionary<string,FormValue
         "Проекты и Рендер","Плагины"];
     internal override FormColors Colors => palette();
     internal override string Title => "Настройки";
+    internal Func<string,bool> Available { get; set; } = _=>true;
     internal int Page { get; private set; }
     internal string Status { get; set; } = "";
     internal PluginCard? Plugins { get; set; }
@@ -230,7 +231,7 @@ internal sealed partial class SettingsSheet(IReadOnlyDictionary<string,FormValue
         internal void Action(string action,string label)
         {
             owner.positions[action] = (top,top+36);
-            s.Button(action,new(X,Y,Math.Min(W,s.Measure(label)+30),36),label);
+            s.Button(action,new(X,Y,Math.Min(W,s.Measure(label)+30),36),label,owner.Available(action));
             top += 42;
         }
     }

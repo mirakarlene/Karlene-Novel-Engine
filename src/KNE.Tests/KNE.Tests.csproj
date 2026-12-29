@@ -59,6 +59,6 @@
     <EmbeddedResource Include="Phase3/DeterministicSession.cs" LogicalName="DeterministicSession.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../KNE.Editor.Native/Parameters/*.cs" Link="Phase9/%(Filename)%(Extension)" />
+    <Compile Include="../KNE.Editor.Native/Parameters/*.cs;../KNE.Editor.Native/Appearance/*.cs" Link="Phase9/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

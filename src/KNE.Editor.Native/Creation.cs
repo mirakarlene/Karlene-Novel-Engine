@@ -9,7 +9,8 @@ internal sealed partial class Workspace
 {
     private string Profile=>Path.GetDirectoryName(history)!;
     private string StorageFile=>Path.Combine(Profile,"storage.txt");
-    private string Storage=>File.Exists(StorageFile)?File.ReadAllText(StorageFile):"";
+    private string Storage=>preferences.ProjectsStoragePath is {Length:>0} path && Directory.Exists(path)
+        ? path : File.Exists(StorageFile)?File.ReadAllText(StorageFile):preferences.ProjectsStoragePath??"";
 
     private static SetupSheet Configuration(FormColors colors)
     {
@@ -57,7 +58,7 @@ internal sealed partial class Workspace
         var prompt=new CreationPrompt("Создание проекта","Введите имя нового проекта:","",Colors);
         var mode=new AuthoringSheet(Colors);
         var template=new TemplateSheet(Colors,ProjectLicenses.Cards.Select(c=>
-            new LicenseChoice(c.Title,c.Description,c.RequiresHolder)).ToArray(),ProjectLicenses.IsValidHolder);
+            new LicenseChoice(c.Title,c.Description,c.RequiresHolder)).ToArray(),ProjectLicenses.IsValidHolder){ScriptDescription="скрипт инициализации"};
         var setup=Configuration(Colors);
         CreationForm page=prompt;
         bool retry=false;
@@ -111,8 +112,10 @@ internal sealed partial class Workspace
                     Directory.CreateDirectory(folder);
                     Directory.CreateDirectory(Profile);
                     File.WriteAllText(StorageFile,folder);
+                    preferences.ProjectsStoragePath=folder;
                 }
-                root=ProjectCreator.CreateProject(name,folder,mode.Visual?ProjectAuthoringMode.Visual:ProjectAuthoringMode.Code,options);
+                root=ProjectCreator.CreateEmptyProjectAsync(name,folder,mode.Visual?ProjectAuthoringMode.Visual:ProjectAuthoringMode.Code,
+                    options).GetAwaiter().GetResult();
             }
             catch(Exception ex) when (ex is not OutOfMemoryException)
             {

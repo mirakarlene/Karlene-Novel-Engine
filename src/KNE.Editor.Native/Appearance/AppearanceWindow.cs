@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
+#if KNE_LIDARA_PLAYTEST || KNE_NATIVE_EDITOR
 using System.IO;
 using KNE.Editor.UI;
 using KNE.Graphics.Abstractions;
@@ -11,9 +11,13 @@ using Lidara.UI.Core;
 using Lidara.UI.Skia;
 using SkiaSharp;
 
+#if KNE_NATIVE_EDITOR
+namespace KNE;
+#else
 namespace KNE.Tests.Phase9;
+#endif
 
-// Test host only. Check the entire document before allocating an SDL window,
+// Check the entire document before allocating an SDL window,
 // including screens which won't be visible on the first frame.
 internal sealed partial class AppearanceWindow : IDisposable
 {
@@ -52,8 +56,12 @@ internal sealed partial class AppearanceWindow : IDisposable
             Minimum(view);
             face = SKTypeface.FromFamilyName("Segoe UI");
             receiver = new(() => null,typeface:face);
-            Form = new(view,receiver,Snapshot(),Edit,Execute,new Clipboard());
+            Form = new(view,receiver,Snapshot(),Edit,Execute,new Clipboard(window.NativeHandle));
+#if KNE_NATIVE_EDITOR
+            KNE.Editor.Sdl.EditorCanvas.Attach(window,Paint);
+#else
             window.Layer.CanvasContent = Paint;
+#endif
             if (show) window.Show();
         }
         catch
@@ -67,19 +75,14 @@ internal sealed partial class AppearanceWindow : IDisposable
         }
     }
 
-    private sealed class Clipboard : IUiClipboard
+    private sealed class Clipboard(nint owner) : IUiClipboard
     {
-        public string? Read()
-        {
-            try { return System.Windows.Clipboard.GetText(); }
-            catch (System.Runtime.InteropServices.COMException) { return null; }
-        }
-        public bool Write(string text)
-        {
-            try { System.Windows.Clipboard.SetText(text); return true; }
-            catch (System.Runtime.InteropServices.COMException) { return false; }
-        }
+        public string? Read() => Lidara.UI.Platform.Windows.WindowsClipboard.Read(owner);
+        public bool Write(string text) => Lidara.UI.Platform.Windows.WindowsClipboard.Write(owner,text);
     }
+
+    internal SceneWindow Surface => window;
+    internal bool Animating => motion != null;
 
     private void Minimum(UiViewport view) => window.MinimumSize((int)Math.Ceiling(960*view.Projection.Scale),
         (int)Math.Ceiling(600*view.Projection.Scale));
@@ -192,7 +195,7 @@ internal sealed partial class AppearanceWindow : IDisposable
 
     internal void Input(WindowInput e)
     {
-        if (disposed || Closed || e.RightButton) return;
+        if (disposed || Closed || e.RightButton || session.Saving) return;
         var input = Form.Root.Input;
         var point = Local(e.X,e.Y);
         switch (e.Action)
@@ -262,7 +265,11 @@ internal sealed partial class AppearanceWindow : IDisposable
         if (Closed || !resize && !window.RefreshPending) return;
         Cancel();
         var metrics = window.Metrics();
+#if KNE_NATIVE_EDITOR
+        var (w,h) = KNE.Editor.Sdl.EditorCanvas.Size(metrics);
+#else
         var (w,h) = SceneWindow.Size(metrics);
+#endif
         if (w == 0 || h == 0) return;
         window.Rebuild(metrics,OutputLoss.Outdated);
         var view = new UiViewport(w,h,metrics.DpiX*96);
@@ -279,11 +286,16 @@ internal sealed partial class AppearanceWindow : IDisposable
         var plan = FramePlan.Compose([new(bounds,bounds,new Rectangle(0xff171423))],ResourceTable.Empty);
         var frame = new DrawingFrame(new(1,1,1,++revision),new(0,0,1,1),TimeSpan.FromSeconds(seconds),plan)
             { Width=view.PixelWidth, Height=view.PixelHeight };
+#if KNE_NATIVE_EDITOR
+        KNE.Editor.Sdl.EditorCanvas.TryPresent(window,frame);
+        return null;
+#else
         byte[]? pixels = null;
         if (capture) window.Device.Capture = data => pixels = data.ToArray();
         try { window.Present(frame); }
         finally { window.Device.Capture = null; }
         return pixels;
+#endif
     }
 
     public void Dispose()

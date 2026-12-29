@@ -52,6 +52,7 @@ internal sealed partial class GraphSession
             var option=n.Options[i];
             var dest=graph.Nodes.Find(b=>b.Id==option.Target);
             fields.Add(new(Key(option),Answer,"Вариант "+(i+1),option.Text,Index:i,Color:dest==null?0xffffa450:Color(dest),
+                Number:preferences.NumberChoiceBadges,Chevron:preferences.ChoiceChevron,
                 Expanded:expanded==i,CanRemove:n.Options.Count>ChoiceEdits.Minimum));
             if (expanded!=i) continue;
             fields.Add(new("lock",Toggle,"Блокировать при выполнении условия",(option.Lock!=null).ToString()));

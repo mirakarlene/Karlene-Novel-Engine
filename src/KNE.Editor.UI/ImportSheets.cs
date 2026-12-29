@@ -5,16 +5,17 @@ using Lidara.UI.Core;
 
 namespace KNE.Editor.UI;
 
-internal sealed class ImportPicker(FileTile[] tiles,FormColors colors) : TransferForm("Импорт файла",colors)
+internal sealed class ImportPicker(FileTile[] tiles,FormColors colors,bool create=false) : TransferForm(create?"Создать файл":"Импорт файла",colors)
 {
     internal override bool Resizable => false;
     internal override void Draw(FormSurface s,double w,double h)
     {
+        int columns=create?3:4;
         for(int i=0;i<tiles.Length;i++)
         {
             var tile=tiles[i];
             string id="format/"+i;
-            double x=19+i%4*154,y=19+i/4*94;
+            double x=19+i%columns*154,y=19+i/columns*94;
             s.Button(id,new(x,y,148,82),"",name:tile.Title+" "+tile.Extension);
             if(tile.Placeholder)
             {

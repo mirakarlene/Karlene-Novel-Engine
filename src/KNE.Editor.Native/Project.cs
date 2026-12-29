@@ -67,11 +67,11 @@ internal sealed class Document : IDisposable
     internal bool Dirty=>Source!=File.Saved.Content;
     internal CodeTab Tab=>new(Path,Title,View,!Path.EndsWith(".krl",StringComparison.OrdinalIgnoreCase) && Graph?.Script!=true,Graph==null,Graph,ScriptPaths.IsLuaPath(Path),true);
 
-    internal static async Task<Document> Read(BrowserPanel panel,Project project,string path,CancellationToken token)
+    internal static async Task<Document> Read(BrowserPanel panel,Project project,string path,CancellationToken token,EditorPreferences preferences)
     {
         var full=PathSafety.ResolveRelative(project.Root,path);
         var source=await ProjectDocumentFile.ReadSourceAsync(full,Limit,SizeError,token);
-        var graph=ScriptPaths.IsGraphPath(path) ? new GraphSession(panel,path,source.Text) : null;
+        var graph=ScriptPaths.IsGraphPath(path) ? new GraphSession(panel,path,source.Text,preferences) : null;
         return new()
         {
             Path=path,Graph=graph,View=new(new CodeBuffer(graph==null ? source.Text : "")),

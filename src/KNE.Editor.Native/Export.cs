@@ -11,7 +11,7 @@ internal sealed partial class Workspace
     private void Export()
     {
         var settings=ProjectBuildSettingsStore.Load(Root);
-        if (settings.BuildShell!="lidara") throw new InvalidDataException("Для сборки требуется Lidara.UI.");
+        if (settings.BuildShell!="lidara") throw new InvalidDataException("В «Параметрах проекта» откройте «Релизный билд» и выберите Lidara.UI в поле «Оболочка сборки».");
         var analysis=CheckProject();
         var sheet=new ReleaseSheet(analysis.Findings.Select(f=>
         {
@@ -36,7 +36,7 @@ internal sealed partial class Workspace
         var settings=ProjectBuildSettingsStore.Load(Root);
         SaveAll();
         if (settings.TestMode=="vm") { Launch(null,false); return; }
-        if (settings.BuildShell!="lidara") throw new InvalidDataException("Для сборки требуется Lidara.UI.");
+        if (settings.BuildShell!="lidara") throw new InvalidDataException("В «Параметрах проекта» откройте «Релизный билд» и выберите Lidara.UI в поле «Оболочка сборки».");
         var project=Current();
         var test=settings with {GameId=settings.GameId==""?Guid.NewGuid().ToString("N"):settings.GameId};
         var build=Run("Сборка тестового EXE…",token=>new GameBuildExporter().BuildAsync(project,test,test.TestPath,true,token:token));

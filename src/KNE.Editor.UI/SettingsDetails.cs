@@ -26,7 +26,7 @@ internal sealed partial class SettingsSheet
         a.Field("cache",false);
         a.Hint("Кэш хранит подготовленные ресурсы. Лимит не включает активные изображения и память драйвера. API готовит графику один раз; движение выполняет композитор WPF.");
         a.Hint(Backend);
-        s.Button("clearCache",new(18,740,156,38),"Удалить весь кэш");
+        s.Button("clearCache",new(18,740,156,38),"Удалить весь кэш",Available("clearCache"));
         s.Field(fields["motion"],new(185,735,260,55));
         var b = new Column(this,s,480,820,0);
         b.Card("design","Дизайн KNE",820);
@@ -40,7 +40,7 @@ internal sealed partial class SettingsSheet
             var mode = modes[i];
             int index = i;
             double x = 498+(i%3)*262, y = 282+(i/3)*198;
-            s.Button("mode/"+mode.Id,new(x,y,254,190),"",selected:i==selected.Index,
+            s.Button("mode/"+mode.Id,new(x,y,254,190),"",selected.Enabled,selected:i==selected.Index,
                 name:mode.Title+" · "+mode.Description,command:() => { selected.Index = index; Changed("mode"); });
             s.Box("vision/"+mode.Id,new(x+17,y+14,220,84),0xff1b1d27);
             string[] labels = ["Реплика","Условие","Фон"];
@@ -95,8 +95,8 @@ internal sealed partial class SettingsSheet
         bool selected = data.Selected >= 0;
         s.Box("pluginBox",new(left,top,w,height),Colors.Surface,Colors.Border);
         s.Label("heading/plugins",new(x,top+16,w-36,34),"Плагины",21);
-        s.Button("addPlugin",new(x,top+58,108,36),"Добавить…");
-        s.Button("createPlugin",new(x+116,top+58,106,36),"Создать…");
+        s.Button("addPlugin",new(x,top+58,108,36),"Добавить…",Available("addPlugin"));
+        s.Button("createPlugin",new(x+116,top+58,106,36),"Создать…",Available("createPlugin"));
         s.Button("removePlugin",new(x+230,top+58,170,36),"Убрать из списка",selected);
         s.Label("pluginStatus",new(x,top+104,w-36,46),data.Status,wrap:true,status:true);
         s.Label("hint",new(x,top+151,w-36,51),"C# и Lua. Изменения применяются после сохранения настроек. Удаление из списка оставляет файл на диске.",12,Colors.Muted,true);
@@ -151,9 +151,9 @@ internal sealed partial class SettingsSheet
         for (int i=0;i<sandbox.Options.Length;i++)
         {
             int index = i;
-            s.Button("sandbox/"+i,new(start+184+i*142,bottom,140,40),sandbox.Options[i],
+            s.Button("sandbox/"+i,new(start+184+i*142,bottom,140,40),sandbox.Options[i],sandbox.Enabled,
                 selected:i == sandbox.Index,command:() => { sandbox.Index = index; Changed("sandbox"); });
         }
-        s.Button("reloadAll",new(start+618,bottom,174,40),"Перезагрузить все");
+        s.Button("reloadAll",new(start+618,bottom,174,40),"Перезагрузить все",Available("reloadAll"));
     }
 }

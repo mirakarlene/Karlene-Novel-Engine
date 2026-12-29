@@ -40,7 +40,7 @@ internal sealed partial class Workspace
 
     private string? PickFile(nint owner,string title,string filter,string? suggested=null)
     {
-        var dialog=new FilePicker{Owner=owner,Title=title,Initial=Root,Filter=filter.Replace('|','\0')+"\0\0"};
+        var dialog=new FilePicker{Owner=owner,Title=title,Initial=session.Project?.Root,Filter=filter.Replace('|','\0')+"\0\0"};
         dialog.Flags|=suggested==null ? 0x1000 : 2;
         dialog.DefaultExtension=suggested==null ? null : Path.GetExtension(suggested).TrimStart('.');
         if (suggested?.Length>=dialog.Max) throw new PathTooLongException();
@@ -136,15 +136,41 @@ internal sealed partial class Workspace
         return PathSafety.EnsureInside(root,Path.Combine(folder,name));
     }
 
-    private void Import()
+    private ProjectFileFormat? SelectFormat(bool create)
     {
-        var formats=ProjectFormatCatalog.ImportGroups.SelectMany(group=>group).ToArray();
+        var formats=(create?ProjectFormatCatalog.CreateGroups:ProjectFormatCatalog.ImportGroups)
+            .SelectMany(group=>group).ToArray();
         var tiles=formats.Select(f=>new FileTile(f.Title,f.Extension,f.Symbol,
             Convert.ToUInt32("ff"+f.Color[1..],16),f.IsDirectory,f.IsPlaceholder)).ToArray();
-        var selected=Dialog(new ImportPicker(tiles,Colors){NextFocus="format/0"},648,438);
-        if (selected=="cancel") return;
+        var selected=Dialog(new ImportPicker(tiles,Colors,create){NextFocus="format/0"},create?494:648,438);
+        if (selected=="cancel") return null;
         var format=formats[int.Parse(selected[7..])];
-        if (format.IsPlaceholder) { Notify("KNE ещё на стадии разработки."); return; }
+        if (!format.IsPlaceholder) return format;
+        Notify("KNE ещё на стадии разработки.");
+        return null;
+    }
+
+    private void CreateFile()
+    {
+        if (SelectFormat(true) is not {} format ||
+            Destination(Root,format.IsDirectory?"Новая папка":"new_file",format.Extension) is not {} target) return;
+        var project=Current();
+        if (format.IsDirectory) ProjectDirectories.Create(Root,target);
+        else
+        {
+            string content=ScriptPaths.IsGraphPath(target)
+                ?Run("Создание файла…",token=>ProjectCreator.NewGraphAsync(project.Path,target,token))
+                :Path.GetExtension(target).Equals(".json",StringComparison.OrdinalIgnoreCase)?"{}":"";
+            new ProjectFiles(project).Create(target,content);
+        }
+        RefreshFiles(target);
+        if (!format.IsDirectory && (ScriptPaths.IsCodePath(target) || ScriptPaths.IsGraphPath(target)))
+            Open(Path.GetRelativePath(Root,target).Replace('\\','/'));
+    }
+
+    private void Import()
+    {
+        if (SelectFormat(false) is not {} format) return;
         string? path=format.IsDirectory?Choose(window.Handle,"Выберите папку для импорта"):
             PickFile(window.Handle,"Выберите файл для импорта",format.Filter);
         if (path==null) return;

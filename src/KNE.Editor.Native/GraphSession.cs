@@ -10,6 +10,8 @@ namespace KNE;
 internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposable
 {
     private readonly BrowserPanel panel;
+    private readonly EditorPreferences preferences;
+    private int Capacity => Script && preferences.ExtendedSceneBlockLimit ? GraphDocument.ExtendedBlockLimit : GraphDocument.DefaultBlockLimit;
     private readonly GraphHistory<string> history=new(s=>s.Length*2L);
     private GraphDocument graph;
     private long revision;
@@ -24,8 +26,9 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     internal string Source { get; private set; }
     private GraphNode? Selected=>graph.Nodes.Find(n=>n.Id==Canvas.Selected);
 
-    internal GraphSession(BrowserPanel panel,string path,string source)
+    internal GraphSession(BrowserPanel panel,string path,string source,EditorPreferences preferences)
     {
+        this.preferences=preferences;
         this.panel=panel;
         graph=GraphDocument.Parse(source);
         if (graph.IsShader!=ScriptPaths.IsShaderPath(path) || graph.IsVisualLua!=ScriptPaths.IsVisualLuaPath(path))

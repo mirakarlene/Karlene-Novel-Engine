@@ -21,6 +21,7 @@
     <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
     <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
     <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
+    <ProjectReference Include="../KNE.Rendering/KNE.Rendering.csproj" />
     <ProjectReference Include="../KNE.Analysis/KNE.Analysis.csproj" />
     <ProjectReference Include="../KNE.Assets/KNE.Assets.csproj" />
     <Compile Include="../KNE/Projects/ProjectDocumentFile.cs" Link="ProjectDocumentFile.cs" />
@@ -32,12 +33,14 @@
     <Using Include="KNE.GraphDocument" Alias="VisualScript" />
     <ProjectReference Include="../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj" />
     <Compile Include="../KNE/Projects/*.cs" Exclude="../KNE/Projects/ProjectDocumentFile.cs;../KNE/Projects/ProjectBrowserEntry.cs;../KNE/Projects/ProjectIcon.cs;../KNE/Projects/ProjectStorage.cs;../KNE/Projects/ProjectGraphSource.cs;../KNE/Projects/SubsystemFiles.cs;../KNE/Projects/ProjectChangeMonitor.cs" />
+    <Compile Include="../KNE/Editor/Appearance/AppearanceSession.cs" />
     <Compile Include="../KNE/Graphics/GraphicsSettings.cs;../KNE/Build/ProjectBuild*.cs" />
     <Compile Include="../KNE/Editor/Workspace/ProjectFormatCatalog.cs;../KNE/Editor/Workspace/TutorialCatalog.cs;../KNE/Editor/Workspace/*ParameterSession.cs;../KNE/Editor/Workspace/ParameterMetadata.cs" />
     <Compile Include="../KNE/Editor/Dialogs/TranslationSession.cs;../KNE/Editor/Dialogs/ScriptImportConverter.cs" />
     <Compile Include="../KNE/Analysis/*.cs" />
     <Compile Include="../KNE/Runtime/Debugging/*.cs;../KNE/Runtime/Diagnostics/FrameCatalog.cs;../KNE/Runtime/StartupScripts.cs;../KNE/Infrastructure/HostBinary.cs;../KNE/Infrastructure/EditorLauncher.cs;../KNE/Editor/Script/ScriptDocument.LuaConversion.cs;../KNE/Editor/Workspace/PerformanceWindows.cs;../KNE/Build/GameBuildExporter.cs;../KNE/Build/MsixPackage.cs;../KNE/Player/PlayerManifest.cs;../KNE/Player/UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/Plugins/PluginDialogues.cs;../KNE/Runtime/Narrative/NarrativeModels.cs" />
+    <Compile Include="../KNE/Infrastructure/EditorPreferences.cs;../KNE/Infrastructure/GraphMinimapSettings.cs;../KNE/Infrastructure/UserSettings.cs" />
     <Compile Include="../KNE/Editor/Themes/EditorThemeCatalog.cs" />
     <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
     <ProjectReference Include="../KNE.Shaders.Compiler/KNE.Shaders.Compiler.csproj" />

@@ -11,6 +11,22 @@ using SkiaSharp;
 
 namespace KNE.Editor.Sdl;
 
+// Standalone design surfaces use the same presentation layer without
+// exposing the graphics device to the editor assembly.
+internal static class EditorCanvas
+{
+    // The next SDL pump rebuilds the surface using fresh client metrics.
+    // Device/surface loss and readback failures still reach the owner.
+    internal static bool TryPresent(SceneWindow window,DrawingFrame frame)
+    {
+        try { window.Present(frame); return true; }
+        catch (OutputFault error) when (error.Loss==OutputLoss.Outdated && window.RefreshPending) { return false; }
+    }
+
+    internal static void Attach(SceneWindow surface,Action<SKCanvas> paint) => surface.Layer.CanvasContent=paint;
+    internal static (int W,int H) Size(GameViewport metrics) => SceneWindow.Size(metrics);
+}
+
 internal interface IEditorBinding : IDisposable
 {
     BrowserPanel Panel { get; }
@@ -41,6 +57,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     internal bool Repaint { get; private set; }
     internal bool Closed { get; private set; }
     internal nint Handle => window.NativeHandle;
+    internal void Own(SceneWindow child) => child.SetModalParent(window);
 
     internal Func<string,SKImage?>? ShellImage { get; set; }
     internal Func<bool>? Enabled { get; set; }
@@ -177,6 +194,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
             if (Math.Abs(dpi-Panel.View.Dpi)>.01)
                 window.MinimumSize((int)Math.Round(minimumWidth*dpi/96),(int)Math.Round(minimumHeight*dpi/96));
             Panel.Resize(new(width,height,dpi));
+            Repaint=true;
         }
         Refresh();
     }
@@ -249,7 +267,12 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
             { Width=view.PixelWidth,Height=view.PixelHeight };
         byte[]? pixels = null;
         if (capture) window.Device.Capture = data => pixels = data.ToArray();
-        try { window.Present(frame); Repaint=false; }
+        try
+        {
+            if (capture) window.Present(frame);
+            else if (!EditorCanvas.TryPresent(window,frame)) { Repaint=false; return null; }
+            Repaint=false;
+        }
         finally { window.Device.Capture = null; }
         return pixels;
     }

@@ -34,6 +34,32 @@ public static class ProjectCreator
         ProjectCreationOptions options, CancellationToken cancellationToken = default)
         => Task.Run(() => CreateProjectCore(projectName, basePath, authoringMode, options, empty: true, cancellationToken), cancellationToken);
 
+    // Both editors choose a free scene entry point before creating the file.
+    // The destination is still opened with CreateNew to protect against races.
+    internal static async Task<string> NewGraphAsync(string root, string path, CancellationToken cancellationToken)
+    {
+        if (ScriptPaths.IsVisualLuaPath(path)) return VisualLua.ParseSource("").Serialize();
+        if (ScriptPaths.IsShaderPath(path)) return ShaderCompiler.Create().Serialize();
+        var graph = CreateIntro();
+        graph.Nodes.Single(node => node.Kind == ScriptNodeKind.End).EndAction = ScriptEndAction.Menu;
+        string stem = Path.GetFileNameWithoutExtension(path);
+        string name = "scene_" + new string(stem.Select(c => char.IsAsciiLetterOrDigit(c) || c == '_' ? c : '_').ToArray());
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string file in ProjectLoader.EnumerateFiles(root, cancellationToken).Files)
+        {
+            if (!ScriptPaths.IsCodePath(file) && !ScriptPaths.IsVisualPath(file)) continue;
+            PathSafety.EnsureInside(root, file);
+            if (new FileInfo(file).Length > 8 * 1024 * 1024) continue;
+            string source = await File.ReadAllTextAsync(file, cancellationToken);
+            if (ScriptPaths.IsCodePath(file)) used.UnionWith(LuaSource.Functions(source).Select(f => f.Name));
+            else used.Add(VisualScript.Parse(source).FunctionName);
+        }
+        string unique = name;
+        for (int suffix = 2; used.Contains(unique); suffix++) unique = name + "_" + suffix;
+        graph.FunctionName = unique;
+        return graph.Serialize();
+    }
+
     private static VisualScript CreateIntro() => new()
     {
         Nodes =

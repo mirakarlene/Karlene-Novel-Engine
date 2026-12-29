@@ -55,7 +55,6 @@ internal sealed partial class Workspace : IEditorBinding
             if (verb=="cancel") operation?.Cancel();
             else Queue(()=>Command(verb,id));
         };
-        Panel.Available=key=>key is not ("general.settings" or "appearance" or "file.new");
     }
 
     internal void Start(Host owner,SceneDisplay graphics,string? initial)
@@ -72,7 +71,14 @@ internal sealed partial class Workspace : IEditorBinding
         {
             Panel.Status=ex.Message;
         }
+        RestorePreferences();
         Mount();
+        if (initial==null)
+        {
+            if (preferences.Editor.Startup=="settings") Queue(Settings);
+            if (preferences.Editor.Startup=="last") initial=recent.FirstOrDefault()?.Path;
+            if (preferences.Editor.Startup=="project") initial=preferences.Editor.StartupProject;
+        }
         if (initial!=null) Queue(()=>Load(File.Exists(initial) ? Path.GetDirectoryName(Path.GetFullPath(initial))! : initial));
     }
 
@@ -104,6 +110,11 @@ internal sealed partial class Workspace : IEditorBinding
         if (input.Action==WindowAction.Close)
         {
             Queue(()=>Done=Confirm(session.Tabs.Select(t=>t.Document!)));
+            return true;
+        }
+        if (Panel.Sheet is SettingsSheet && input.Action==WindowAction.Key && input.Key==WindowKey.Escape)
+        {
+            Queue(()=>Panel.PresentForm(null));
             return true;
         }
         if (input.Action==WindowAction.Key && input.Control && input.Shortcut=='S')
@@ -146,7 +157,7 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void Mount()
     {
-        Panel.Mount(new(session.Project==null,session.Project?.Name??"Добро пожаловать в Karlene Novel Engine!",
+        Panel.Mount(new(session.Project==null,session.Project?.Name??Greeting,
             recent.ToArray(),session.Tabs.Select(t=>new Editor.UI.WorkspaceTab(t.Document!.Path,t.Document.Title))
                 .Concat(ToolTabs()).ToArray()));
     }
@@ -156,7 +167,7 @@ internal sealed partial class Workspace : IEditorBinding
         if (Path.GetExtension(path).ToLowerInvariant() is not (".lua" or ".krl" or ".json" or ".txt" or ".md" or
             ".knegraph" or ".kneshader" or ".vlua" or ".cs" or ".js" or ".html" or ".css" or ".py"))
             throw new InvalidDataException("Просмотр этого типа файлов пока недоступен.");
-        var tab=session.OpenDocumentAsync(path,(project,token)=>Document.Read(Panel,project,path,token)).GetAwaiter().GetResult();
+        var tab=session.OpenDocumentAsync(path,(project,token)=>Document.Read(Panel,project,path,token,preferences.Editor)).GetAwaiter().GetResult();
         session.Select(tab);
         Mount();
         BindDebugger(tab.Document!);
@@ -170,10 +181,13 @@ internal sealed partial class Workspace : IEditorBinding
         switch(verb)
         {
             case "new": Create(); break;
+            case "general.settings": Settings(); break;
             case "debug.analyze": Analyze(); break;
             case "project" or "scene": Parameters(verb=="scene"); break;
+            case "appearance": Design(); break;
             case "translations": Translate(); break;
             case "import": Import(); break;
+            case "file.new": CreateFile(); break;
             case "file.open":
                 if (Choose(window.Handle) is {} folder) Load(folder);
                 break;
@@ -209,7 +223,7 @@ internal sealed partial class Workspace : IEditorBinding
                 break;
             case "code.external" when tab!=null:
                 tab.Document!.Save(tab.Cancellation).GetAwaiter().GetResult();
-                Process.Start(EditorLauncher.CreateStartInfo(null,PathSafety.ResolveRelative(Root,id!)))?.Dispose();
+                Process.Start(EditorLauncher.CreateStartInfo(preferences.EditorPath,PathSafety.ResolveRelative(Root,id!)))?.Dispose();
                 break;
             case "code.export" when tab!=null:
                 if (PickFile(window.Handle,"Копия как KRL","Сценарий KRL|*.krl",Path.ChangeExtension(tab.Document!.Title,".krl")) is {} destination)
@@ -231,6 +245,7 @@ internal sealed partial class Workspace : IEditorBinding
                 tab.Document!.Dispose();
                 Mount();
                 break;
+            case "code.shader" when tab?.Document?.Graph!=null && ScriptPaths.IsShaderPath(tab.Document.Path): PreviewShader(tab.Document); break;
             case "debug.build": Export(); break;
             case "debug.run": RunProject(); break;
             case "code.preview" or "code.test" when tab!=null: Launch(tab.Document,verb=="code.test"); break;
@@ -273,7 +288,7 @@ internal sealed partial class Workspace : IEditorBinding
         {
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true,
             RedirectStandardOutput=true,StandardInputEncoding=new UTF8Encoding(false),StandardErrorEncoding=Encoding.UTF8,
-            ArgumentList={draft==null?"--editor":"--preview",session.Project!.Root,"Auto"}
+            ArgumentList={draft==null?"--editor":"--preview",session.Project!.Root,preferences.Editor.PlayerApi??"auto"}
         };
         var game=Process.Start(start)??throw new IOException("Не удалось запустить плеер.");
         games.Add(game);
@@ -431,5 +446,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
 }

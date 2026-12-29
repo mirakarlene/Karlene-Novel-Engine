@@ -17,7 +17,7 @@ internal sealed partial class Workspace
 
     private void BindDebugger(Document doc)
     {
-        if (!ScriptPaths.IsVisualPath(doc.Path) && doc.Path.EndsWith(".krl",StringComparison.OrdinalIgnoreCase))
+        if (doc.Path.EndsWith(".krl",StringComparison.OrdinalIgnoreCase))
         {
             var relative=doc.Path.Replace('\\','/');
             doc.View.IsBreakpoint=line=>points.Contains(new(relative,line));

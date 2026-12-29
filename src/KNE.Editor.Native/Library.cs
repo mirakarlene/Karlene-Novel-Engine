@@ -57,7 +57,7 @@ internal sealed partial class GraphSession
             ShaderCommands.CanPlace(kind,graph.IsShader)).Select(kind=>
             {
                 var node=new GraphNode {Kind=kind};
-                var reason=GraphEdits.Portable.UnavailableReason(graph,kind,GraphDocument.DefaultBlockLimit,true);
+                var reason=GraphEdits.Portable.UnavailableReason(graph,kind,Capacity,true);
                 return new CanvasEntry(kind.ToString(),Title(node),reason??"",reason==null,Color(node));
             }).Where(e=>Match(e.Title)).ToArray();
     }
@@ -71,7 +71,7 @@ internal sealed partial class GraphSession
         {
             var node=graph.IsVisualLua ? VisualLuaCatalog.Create(id) : Create(Enum.Parse<ScriptNodeKind>(id));
             Change(()=>GraphEdits.Portable.Insert(graph,node,new(world.X+world.Width/2,world.Y+world.Height/2),
-                GraphDocument.DefaultBlockLimit,()=>{}));
+                Capacity,()=>{}));
             if (graph.Nodes.Contains(node)) Select([node.Id]);
         }
         else if (graph.Nodes.Find(n=>n.Id==id) is {} target)

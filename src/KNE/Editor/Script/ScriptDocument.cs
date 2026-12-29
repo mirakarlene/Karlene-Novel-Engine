@@ -92,36 +92,7 @@ public sealed partial class ScriptDocument
     {
         path = PathSafety.EnsureInside(root, path);
         if (!IsGraphPath(path)) throw new ArgumentException("Выберите расширение .knegraph или .kneshader.");
-        if (IsVisualLuaPath(path))
-        {
-            string luaContent = VisualLua.ParseSource("").Serialize();
-            await WriteNewAsync(root, path, luaContent, cancellationToken);
-            return new ScriptDocument(root, path, luaContent);
-        }
-        if (IsShaderPath(path))
-        {
-            string shaderContent = ShaderGraphCompiler.Create().Serialize();
-            await WriteNewAsync(root, path, shaderContent, cancellationToken);
-            return new ScriptDocument(root, path, shaderContent);
-        }
-        var graph = VisualScript.Create();
-        graph.Nodes.Single(node => node.Kind == ScriptNodeKind.End).EndAction = ScriptEndAction.Menu;
-        string stem = Path.GetFileNameWithoutExtension(path);
-        string name = "scene_" + new string(stem.Select(c => char.IsAsciiLetterOrDigit(c) || c == '_' ? c : '_').ToArray());
-        var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string file in ProjectLoader.EnumerateFiles(root, cancellationToken).Files)
-        {
-            if (!IsCodePath(file) && !IsVisualPath(file)) continue;
-            PathSafety.EnsureInside(root, file);
-            if (new FileInfo(file).Length > 8 * 1024 * 1024) continue;
-            string source = await File.ReadAllTextAsync(file, cancellationToken);
-            if (IsCodePath(file)) used.UnionWith(LuaSource.Functions(source).Select(f => f.Name));
-            else used.Add(VisualScript.Parse(source).FunctionName);
-        }
-        string unique = name;
-        for (int suffix = 2; used.Contains(unique); suffix++) unique = name + "_" + suffix;
-        graph.FunctionName = unique;
-        string content = graph.Serialize();
+        string content = await ProjectCreator.NewGraphAsync(root, path, cancellationToken);
         await WriteNewAsync(root, path, content, cancellationToken);
         return new ScriptDocument(root, path, content);
     }

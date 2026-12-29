@@ -88,7 +88,8 @@ internal sealed partial class Workspace
         if (id!=page.Id) return false;
         if (verb=="dismiss")
         {
-            ResetTools();
+            report=null;
+            Panel.PresentAnalysis(null);
             Mount();
         }
         else if (verb=="document")

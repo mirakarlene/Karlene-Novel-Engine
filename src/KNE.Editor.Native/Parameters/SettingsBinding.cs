@@ -1,33 +1,45 @@
 // SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if KNE_LIDARA_PLAYTEST
+#if KNE_LIDARA_PLAYTEST || KNE_NATIVE_EDITOR
 using KNE.Editor.UI;
 using System.IO;
 
+#if KNE_NATIVE_EDITOR
+namespace KNE;
+#else
 namespace KNE.Tests.Phase9;
+#endif
 
 // Stable values travel with each label, so translating or reordering the list
 // cannot silently change the serialized preference.
 internal sealed partial class SettingsBinding
 {
+#if !KNE_NATIVE_EDITOR
     private readonly MainWindow owner;
+#endif
     private readonly Dictionary<string,FormValue> fields = [];
     private readonly Dictionary<string,Array> options = [];
     internal SettingsSheet Sheet { get; }
     internal Dictionary<string,string> Keys { get; set; }
     private readonly GraphicsSettings graphics;
 
+#if KNE_NATIVE_EDITOR
+    internal SettingsBinding(UserSettings p,string backup,Action<string> dispatch,string backend)
+    {
+#else
     internal SettingsBinding(MainWindow owner,Action<string> dispatch,string backend)
     {
         this.owner = owner;
         var p = owner.ShellProfile;
+        string backup=owner.DefaultBackup;
+        plugins=new(p);
+#endif
         var e = p.Editor;
         var m = GraphMinimapSettings.Normalize(p.GraphMinimap);
         var g = graphics = p.Graphics with {};
         Keys = new(p.Hotkeys);
-        plugins=new(p);
-        Text("backupPath","Путь хранения",e.BackupPath.Length == 0 ? owner.DefaultBackup : e.BackupPath);
+        Text("backupPath","Путь хранения",e.BackupPath.Length == 0 ? backup : e.BackupPath);
         Choice("frequency","Частота создания",e.BackupMinutes,
             [new(-1, "При каждом сохранении проекта"), new(120, "Раз в два часа"), new(60, "Раз в час"), new(30, "Раз в 30 минут"), new(10, "Раз в 10 минут"), new(0, "Вручную (только по кнопке)")]);
         Choice("copies","Хранить последних копий",e.BackupCopies,
@@ -49,11 +61,19 @@ internal sealed partial class SettingsBinding
             Numbers(EditorPreferences.HistoryLimits));
         Flag("history","Сохранять историю изменений",e.KeepHistory);
         Choice("startup","При запуске KNE…",e.Startup,
-            [new("home", "Открыть главный экран"), new("last", "Открыть последний проект"), new("project", "Открыть назначенный проект"), new("new_scene", "Создать новую пустую сцену в назначенном проекте"), new("settings", "Открыть экран настроек")]);
+            [new("home", "Открыть главный экран"), new("last", "Открыть последний проект"), new("project", "Открыть назначенный проект"),
+#if !KNE_NATIVE_EDITOR
+             new("new_scene", "Создать новую пустую сцену в назначенном проекте"),
+#endif
+             new("settings", "Открыть экран настроек")]);
         Text("startupProject","Назначенный проект",e.StartupProject,true);
         Flag("multiple","Разрешить открытие нескольких KNE одновременно",e.AllowMultipleInstances);
+#if KNE_NATIVE_EDITOR
+        Choice("player","Игровая оболочка","lidara",[new("lidara","Lidara.UI")]);
+#else
         Choice("player","Игровая оболочка",e.PlayerShell ?? "wpf",
             [ new("wpf", "WPF"), new("lidara", "Lidara.UI")]);
+#endif
         Choice("api","Графический API Lidara.UI",e.PlayerApi ?? "auto",
             [ new("auto", "Автоматически"), new("vulkan", "Vulkan"), new("opengl", "OpenGL")]);
         Flag("break","Включить напоминания о перерыве",e.BreakReminders);
@@ -86,10 +106,15 @@ internal sealed partial class SettingsBinding
             GraphicsSettings.CacheLimits);
         Flag("motion","Не отображать плавающие символы Lua и VLua",!e.LuaLibraryMotion);
         Text("name","Имя пользователя",p.UserName);
+#if KNE_NATIVE_EDITOR
+        Choice("theme","Тема оформления",p.Theme,EditorTheme.BuiltInThemes.Select(t=>new GraphicsOption<string>(t.Id,t.Label)).ToArray());
+        Choice("welcome","Летающие объекты главного экрана",p.WelcomeObjects,[new("bubbles","Мыльные пузыри")]);
+#else
         Choice("theme","Тема оформления",p.Theme,
             EditorTheme.Themes.Select(t=>new GraphicsOption<string>(t.Id,t.Label)).ToArray());
         Choice("welcome","Летающие объекты главного экрана",p.WelcomeObjects,
             WelcomeBubbles.Objects.Select(o=>new GraphicsOption<string>(o.Id,o.Label)).ToArray());
+#endif
         Choice("files","Отображение файлов проекта",p.ProjectBrowserView,
             [new("tiles","Плитки"),new("table","Таблица")]);
         Choice("long","Длинные имена в дереве файлов",p.ScrollLongProjectTreeNames,
@@ -100,6 +125,14 @@ internal sealed partial class SettingsBinding
             GraphMinimapSettings.Sizes);
         Choice("corner","Угол миникарты",m.Corner,
             GraphMinimapSettings.Corners);
+#if KNE_NATIVE_EDITOR
+        VisionMode[] modes=[new("normal", "Обычное зрение", "Исходные цвета категорий",[]),
+        new("protanopia", "Протанопия", "Слабая чувствительность к красному",[]),
+        new("deuteranopia", "Дейтеранопия", "Слабая чувствительность к зелёному",[]),
+        new("tritanopia", "Тританопия", "Различение синего и жёлтого",[]),
+        new("achromatopsia", "Ахроматопсия", "Различение по яркости и значкам",[]),
+        new("high_contrast", "Высокий контраст", "Усиленные границы и значки",[])];
+#else
         var modes = BlockAccessibility.Modes.Select(o=>new VisionMode(o.Id,o.Title,o.Description,
             new[] { "narrative","logic","visual" }.Select(group =>
             {
@@ -107,12 +140,18 @@ internal sealed partial class SettingsBinding
                 return new BlockSample(Rgba(ColorVisionFilter.Transform(item.Color,o.Id)),
                     Rgba(ColorVisionFilter.Transform(item.Foreground,o.Id)),item.Badges);
             }).ToArray())).ToArray();
+#endif
         Choice("mode","Доступность блоков",p.AccessibilityMode,modes.Select(m=>new GraphicsOption<string>(m.Id,m.Title)).ToArray());
         Choice("sandbox","Режим песочницы плагинов",p.PluginSandboxMode,
-            [new(PluginSandbox.Strict,"Строгий"),new(PluginSandbox.Limited,"Ограниченный"),new(PluginSandbox.Trusted,"Доверенный")]);
+            [new("strict","Строгий"),new("limited","Ограниченный"),new("trusted","Доверенный")]);
         Sheet = new(fields,modes,Palette,dispatch,Update) { Backend = "Действующий API этого окна: "+backend };
         Update("");
+#if KNE_NATIVE_EDITOR
+        Sheet.Available=key=>key=="clearRecent";
+        Sheet.Plugins=new([],-1,"Расширения будут доступны после подключения SDK v2.","",[],false,false,false,"Включить");
+#else
         ReadPlugins();
+#endif
     }
 
     private static GraphicsOption<int>[] Numbers(IEnumerable<int> numbers,string suffix="") =>
@@ -138,7 +177,14 @@ internal sealed partial class SettingsBinding
         fields["interval"].Enabled = fields["breakType"].Enabled = On("break");
         fields["duration"].Enabled = On("break") && Selected<bool>("breakType");
         fields["cache"].Enabled = On("limit");
+#if KNE_NATIVE_EDITOR
+        // Keep the four-page layout but never accept changes for missing services.
+        foreach (var (id,value) in fields)
+            if (id is not ("startup" or "startupProject" or "extended" or "badge" or "expand" or "api" or
+                "name" or "long" or "files" or "storage" or "editor")) value.Enabled=false;
+#else
         if (key == "sandbox") ReadPlugins();
+#endif
     }
 
     internal UserSettings Snapshot() => new()
@@ -151,8 +197,10 @@ internal sealed partial class SettingsBinding
         ProjectBrowserView = Selected<string>("files"),
         ScrollLongProjectTreeNames = Selected<bool>("long"),
         ShowGraphGrid = On("grid"),
+#if !KNE_NATIVE_EDITOR
         ApplicationPlugins = [..plugins.Paths],
         DisabledApplicationPlugins = plugins.Disabled.ToList(),
+#endif
         PluginSandboxMode = Selected<string>("sandbox"),
         GraphMinimap = new(On("colors"),Selected<double>("size"),Selected<string>("corner")),
         AccessibilityMode = Selected<string>("mode"),
@@ -201,17 +249,21 @@ internal sealed partial class SettingsBinding
         }
     };
 
+#if !KNE_NATIVE_EDITOR
     private static uint Rgba(System.Windows.Media.Color c) => (uint)(c.A<<24 | c.R<<16 | c.G<<8 | c.B);
 
+#endif
     private FormColors Palette() => PaletteFor(Selected<string>("theme"));
 
     internal static FormColors PaletteFor(string theme)
     {
+#if !KNE_NATIVE_EDITOR
         if (PluginCatalog.Current?.Palettes.FirstOrDefault(p=>p.Id==theme) is {} p)
         {
             static uint Parse(string css) => Rgba((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(css));
             return new(Parse(p.Background),Parse(p.Surface),Parse(p.Text),Parse(p.Muted),Parse(p.Muted),Parse(p.Surface),Parse(p.Accent));
         }
+#endif
         // Built-in samples mirror the editor's theme data without loading a
         // ResourceDictionary or installing the preview on any other window.
         return theme switch

@@ -120,6 +120,7 @@ internal sealed partial class BrowserPanel
             x+=w+5;
         }
         Tool("save","Сохранить");
+        if (tab.Graph!=null && tab.Id.EndsWith(".kneshader",StringComparison.OrdinalIgnoreCase)) Tool("shader","Предпросмотр шейдера");
         if (!tab.Lua)
         {
             Tool("preview","Предпросмотр фрейма");
