@@ -4,6 +4,8 @@
 
 using System.Runtime.InteropServices;
 using KNE.Graphics.Abstractions;
+using KNE.Graphics.Output;
+using KNE.Rendering;
 using KNE.Graphics.Sdl;
 using Lidara.UI.Core;
 using Lidara.UI.Platform.Windows;
@@ -17,17 +19,45 @@ internal sealed partial class GameHost
     private readonly SynchronizationContext owner = SynchronizationContext.Current!;
     private Subclass? hook;
     private nint hwnd;
+    private SceneWindow? observed;
     private bool typing, fullscreen, blurred;
     private (int Width, int Height) minimum;
     private bool HasPage => InMenu || page != null || prompt != null;
 
     private void Attach()
     {
+        pump = new WindowPump(Window, Input, error => { failure = error; lifetime.Cancel(); }, playerInput: true);
+        pump.PointerMotion = Embedded;
+        pump.BeginInputScope();
+        observed = Window;
         hwnd = Window.NativeHandle;
         hook = Message;
         if (!SetWindowSubclass(hwnd, hook, 1, 0)) throw new InvalidOperationException("Cannot install UIA hook");
-        Window.CenterInWorkArea(project.Window.Width, ClientHeight);
+        if (resize == 0) Window.CenterInWorkArea(project.Window.Width, ClientHeight);
+        minimum = default;
         UpdateBounds();
+        if (console != null && detached == null)
+        {
+            // Disposing the previous WindowsBridge suspends the retained
+            // console tree. Resume its selected field with the new HWND.
+            console.Root.Input.Activate(!blurred);
+            BindConsole();
+        }
+    }
+
+    private void RetireWindow(IFrameOutput retiring)
+    {
+        if (observed != retiring) return;
+        // A rejected replacement may be disposed without ever receiving input.
+        // Dispose the old pump before SDL destroys its window ID and HWND.
+        observed = null;
+        pump.Dispose();
+        if (detached == null)
+        {
+            consoleBridge?.Dispose();
+            consoleBridge = null;
+        }
+        Detach();
     }
 
     private void UpdateBounds()

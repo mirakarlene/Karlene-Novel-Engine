@@ -221,7 +221,7 @@ internal sealed partial class GameHost
     private void ReleasePreviews()
     {
         if (!slots.Any(s => s.Thumbnail != null)) return;
-        Window.ReplaceImages([.. images.Values]);
+        Upload([.. images.Values]);
         slots = slots.Select(s => s with { Thumbnail = null }).ToArray();
     }
 
@@ -241,7 +241,7 @@ internal sealed partial class GameHost
             if (bitmap != null) previews.Add(slot.Name, new(new($"slot:{revision}:{slot.Name}", resources.Revision, project.Root), 320, 180, bitmap.Bytes));
         }
         token.ThrowIfCancellationRequested();
-        if (previews.Count > 0 || slots.Any(s => s.Thumbnail != null)) Window.ReplaceImages([.. images.Values, .. previews.Values]);
+        if (previews.Count > 0 || slots.Any(s => s.Thumbnail != null)) Upload([.. images.Values, .. previews.Values]);
         slots = slots.Select(slot => slot with { Thumbnail = previews.GetValueOrDefault(slot.Name)?.Key }).ToArray();
     }
 

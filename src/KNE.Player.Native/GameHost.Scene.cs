@@ -4,6 +4,7 @@
 
 using System.Collections.Immutable;
 using KNE.Graphics.Output;
+using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 using SkiaSharp;
 
@@ -13,6 +14,23 @@ internal sealed partial class GameHost
 {
     private readonly ProjectShaderCache shaders = new();
     private readonly Dictionary<string,SceneImage> images = [];
+    private SceneImage[] resident = [];
+    private OutputFault? pendingLoss;
+
+    // Implemented only in the acceptance build under tools/Kne.PlayerProbe.
+    partial void BeforeDevice(OutputMode mode);
+    partial void BeforeFrame(ref OutputFault? loss);
+    partial void AfterFrame();
+
+    private void Upload(SceneImage[] next)
+    {
+        // Retain references to the decoded pixels, including visible slot
+        // thumbnails. A replacement device needs them before its first draw.
+        resident = next;
+        if (pendingLoss != null) return;
+        try { Window.ReplaceImages(next); }
+        catch (OutputFault loss) { pendingLoss = loss; }
+    }
 
     private HashSet<string> previousImages = [];
 
@@ -55,7 +73,7 @@ internal sealed partial class GameHost
         }
         if (changed)
         {
-            Window.ReplaceImages([.. images.Values]);
+            Upload([.. images.Values]);
             resources = resources with { Images = images.ToImmutableDictionary(p => p.Key,
                 p => new Texture(p.Key,p.Value.Width,p.Value.Height)) };
         }

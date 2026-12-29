@@ -142,16 +142,21 @@ internal sealed partial class GameHost
                 elapsed.Stop();
                 pump.BeginInputScope();
             }
-            var current = console;
-            consoleBridge = new((detached ?? Window).NativeHandle, console.Root,
-                action => owner.Post(_ =>
-                {
-                    if (console == current && !lifetime.IsCancellationRequested && prompt == null) action();
-                }, null), () => { Command(current.TakeAction()); RedrawConsole(); });
+            BindConsole();
         }
         Log(scriptError ?? Status);
         Command("help");
         RedrawConsole();
+    }
+
+    private void BindConsole()
+    {
+        var current = console!;
+        consoleBridge = new((detached ?? Window).NativeHandle, current.Root,
+            action => owner.Post(_ =>
+            {
+                if (console == current && !lifetime.IsCancellationRequested && prompt == null) action();
+            }, null), () => { Command(current.TakeAction()); RedrawConsole(); });
     }
 
     private async Task ObserveTerminal(GameTerminal session)
@@ -181,7 +186,7 @@ internal sealed partial class GameHost
         }
         console?.Dispose();
         console = null;
-        if (embedded)
+        if (embedded && observed != null)
         {
             pump.PointerMotion = false;
             Window.TextInput(false);

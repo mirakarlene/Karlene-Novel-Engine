@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
+
+using KNE.Graphics.Abstractions;
+
+namespace KNE.Player.Native;
+
+// Linked only by KnePlayerAcceptance. Faults cross the same boundary as a
+// failed texture upload. Creation, rebuilding, presentation and SDL input
+// still use the real drivers. This does not reset a physical GPU.
+internal sealed partial class GameHost
+{
+    private readonly string? faultRoute = Environment.GetEnvironmentVariable("KNE_ACCEPTANCE_FAULT");
+    private long injected;
+    private int devices;
+    private long checkPublication;
+    private bool sampled;
+
+    partial void BeforeDevice(OutputMode mode)
+    {
+        Console.WriteLine($"candidate {++devices} {mode}");
+        if (faultRoute == "none" || faultRoute == "reserve" && mode == OutputMode.Vulkan ||
+            faultRoute == "exhaust" && devices > 1)
+            throw new OutputFault("probe-open", "Rejected by the acceptance fixture");
+    }
+
+    partial void BeforeFrame(ref OutputFault? loss)
+    {
+        if (injected == 0 && loss == null && stream.Current is { } active &&
+            (faultRoute == "input" && active.Snapshot.Story.Input != null ||
+             faultRoute == "slots" && page == "saves" && slots.Any(s => s.Thumbnail != null) ||
+             faultRoute == "console" && Embedded))
+        {
+            checkPublication = injected = active.Version;
+            loss = new OutputFault("probe-ui", "Synthetic loss");
+            return;
+        }
+        if (verification != "--verify-scene" || loss != null || stream.Current is not { } current ||
+            current.Version % 4 != 3 || current.Version == injected) return;
+        // The third publication of each visit has both images and a shader.
+        // Fail once per publication, never again on a timer redraw.
+        var kind = faultRoute switch
+        {
+            "surface" when injected == 0 => OutputLoss.Surface,
+            "once" when injected == 0 => OutputLoss.Device,
+            "switch" when current.Version <= 15 => OutputLoss.Device,
+            "exhaust" or "repeat" => OutputLoss.Device,
+            _ => (OutputLoss?)null
+        };
+        if (kind == null) return;
+        checkPublication = injected = current.Version;
+        Console.WriteLine($"inject {kind} {injected}");
+        loss = new OutputFault("probe-upload", "Synthetic loss", kind.Value);
+    }
+
+    partial void AfterFrame()
+    {
+        if (verification == "--verify-scene" &&
+            (checkPublication != 0 || !sampled && stream.Current?.Version == 3))
+        {
+            // The same static inversion, background and character are visible
+            // here in every route. Exclude the live HUD and the dialogue.
+            var shown = Window.Presented!;
+            var bgra = Window.CaptureBgra(shown);
+            var band = bgra.AsSpan(shown.Height / 3 * shown.Width * 4, shown.Height / 5 * shown.Width * 4);
+            var pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(band);
+            if (pixels.IsEmpty || !pixels.ContainsAnyExcept(pixels[0]))
+                throw new InvalidDataException("Empty scene readback");
+            string digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(band));
+            Console.WriteLine($"pixels {Window.Api} {shown.Width}x{shown.Height} {digest}");
+            sampled = true;
+        }
+        if (checkPublication == 0) return;
+        var frame = Window.Presented;
+        if (frame == null || frame.Id.Publication != checkPublication ||
+            stream.Current?.Version != checkPublication || observed != Window || hwnd != Window.NativeHandle ||
+            verification == "--verify-scene" && (frame.Plan.Kernels.Count != 1 || resident.Length < 2) ||
+            faultRoute == "console" && consoleBridge == null ||
+            faultRoute == "slots" && !resident.Any(image => slots.Any(slot => slot.Thumbnail == image.Key)))
+            throw new InvalidDataException("Replacement did not replay the confirmed project frame");
+        Console.WriteLine($"replay {checkPublication} {Window.Api}");
+        checkPublication = 0;
+    }
+}

@@ -75,9 +75,12 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (local != null) local.Changed += DebugChanged;
         var size = project.Window;
         using var output = surface = new(stream, api, (mode, ct) =>
-            display.Open(mode, project.Draft == null ? size.Title :
+        {
+            BeforeDevice(mode);
+            return display.Open(mode, project.Draft == null ? size.Title :
                 (project.Draft.Scene ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + size.Title,
-                size.Width, ClientHeight, ct, hidden: true));
+                size.Width, ClientHeight, ct, resident, hidden: true);
+        });
         surface.Open([]);
         Console.WriteLine($"api {Window.Api}");
         using var view = dialogue = surface.CreateDialogue();
@@ -100,7 +103,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         WorkerSession StartWorker() => new(project,local?.PipeName) { SystemRequest = RequestAsync };
         var worker = StartWorker();
         if (project.Full) dialogue.FooterInvoked += index => footer = index;
-        using var events = pump = new WindowPump(Window, Input, error => { failure = error; lifetime.Cancel(); }, playerInput: true);
+        surface.Retiring += RetireWindow;
         try
         {
             Attach();
@@ -273,7 +276,8 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             lifetime.Cancel();
             prompt?.TrySetCanceled();
             CloseConsole();
-            Detach();
+            surface.Retiring -= RetireWindow;
+            if (observed != null) RetireWindow(observed);
             try { await worker.DisposeAsync(); }
             finally { CloseProfile(); }
         }
@@ -325,7 +329,23 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         if (HasPage || Embedded) elapsed.Stop();
         else elapsed.Start();
-        if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
+        BeforeFrame(ref pendingLoss);
+        if (pendingLoss is { } loss)
+        {
+            pendingLoss = null;
+            surface.Recover(loss, metrics, theme, scene, () => Window.ReplaceImages(resident));
+        }
+        else if (!surface.Resize(++resize, metrics, theme, scene) && !surface.Paint(theme, scene)) return;
+        if (observed != Window)
+        {
+            // Only replay the last confirmed snapshot. Asking the worker to
+            // advance here would execute the turn and its side effects twice.
+            Attach();
+            if (fullscreen) { Window.Fullscreen(true); Window.Sync(); }
+            if (verification == null) Window.Show();
+            Console.WriteLine($"recovered {Window.Api}");
+        }
+        AfterFrame();
         // Count completed submissions only, excluding idle time spent in menus.
         if (hud.FpsVisible == true && !HasPage && !Embedded)
         {
@@ -351,8 +371,22 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             Console.WriteLine("transition-complete");
             ControlRoute.Enter();
         }
+        if (frameLocked || HasPage) { pump.Arm(null); return; }
         var story = stream.Current!.Snapshot.Story;
-        pump.Arm(!frameLocked && !HasPage && (hud.FpsVisible == true || story.NeedsTick || story.TextEffect != null || automatic || surface.Deadline != null) ? TimeSpan.FromSeconds(1d / 60) : null);
+        // The scene clock already accounts for work since the last frame.
+        // Waiting another 16.67 ms *after* Present costs a third scan at
+        // 120 Hz. Align only the time left until the absolute deadline.
+        var playTime = elapsed.Elapsed;
+        var next = surface.Deadline;
+        if (next == null && (hud.FpsVisible == true || story.HasBackgroundTasks))
+        {
+            long tick = playTime.Ticks * 60 / TimeSpan.TicksPerSecond + 1;
+            next = TimeSpan.FromTicks((tick * TimeSpan.TicksPerSecond + 59) / 60);
+        }
+        double? seconds = story.ChoiceTimer?.RemainingSeconds ?? story.RemainingSeconds;
+        if (!seconds.HasValue && automatic && story.CanAdvance) seconds = 3;
+        TimeSpan? timeout = seconds.HasValue ? turnStart + TimeSpan.FromSeconds(Math.Min(60, seconds.Value)) - playTime : null;
+        pump.Arm(next - playTime, timeout);
     }
 
     private bool Expire()

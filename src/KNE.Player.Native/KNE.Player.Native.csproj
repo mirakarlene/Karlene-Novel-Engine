@@ -11,6 +11,8 @@
     <PublishSingleFile Condition="'$(KneSourceProbe)' == 'single'">true</PublishSingleFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../tools/Kne.PlayerProbe/Recovery.cs.txt" Link="Recovery.cs"
+             Condition="'$(KnePlayerAcceptance)' == 'true' and '$(KnePlayerBuild)' != 'true'" />
     <Compile Include="../KNE/Player/PlayerManifest.cs" Link="PlayerManifest.cs" />
     <Compile Include="../KNE/Player/UnsupportedProjectException.cs" Link="UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/ScriptProtection.cs" Link="ScriptProtection.cs" />
