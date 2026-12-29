@@ -4,7 +4,9 @@ Karlene Novel Engine (KNE) — конструктор визуальных но�
 
 - Двусторонняя работа с Lua/KRL и блок-схемами `.knegraph`. Сцену можно редактировать визуально и просматривать генерируемый код.
 - Визуальный редактор шейдеров `.kneshader` с превью и экспортом GLSL и HLSL.
-- Модульный рендер на WPF и Veldrid с поддержкой SkiaSharp (Skia для .NET) и ImGui.NET.
+- Редактор Lidara.UI с выводом через SDL3, Vulkan и OpenGL. Текст и примитивы рисует SkiaSharp.
+
+В ветке миграции `KNE.exe` уже открывает новый редактор. Часть команд временно отключена. [Список доступных операций и запуск контрольной версии WPF](docs/architecture/phase-9-editor.md). Скриншоты ниже показывают контрольную версию.
 
 ![Главный экран Karlene Novel Engine в акварельной теме](docs/images/editor-watercolor.png)
 
@@ -22,7 +24,7 @@ Karlene Novel Engine (KNE) — конструктор визуальных но�
 - **Wine на Linux или macOS.** Откройте распакованную папку в терминале и выполните `WINEPREFIX="$HOME/.wine-kne" wine ./KNE.exe`. При сбое из-за отсутствия Arial установите его командой `WINEPREFIX="$HOME/.wine-kne" winetricks arial`.
 - **Proton на Linux и Steam Deck.** Добавьте `KNE.exe` в Steam как стороннюю игру, укажите папку с EXE в качестве рабочей и выберите Proton в свойствах ярлыка на вкладке «Совместимость».
 
-Для запуска из исходников выполните `dotnet run --project KNE/KNE.csproj` из каталога `src` в Windows с .NET 11 SDK.
+Для запуска из исходников выполните `dotnet run --project KNE.Editor.Native/KNE.Editor.Native.csproj` из каталога `src` в Windows с .NET 11 SDK.
 
 ## Документация
 

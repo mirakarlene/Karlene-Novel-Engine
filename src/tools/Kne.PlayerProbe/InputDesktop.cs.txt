@@ -29,7 +29,7 @@ public static class InputDesktop
 
     // Keep the entire client on a fresh desktop. The player's child process
     // inherits it. Never call SwitchDesktop or use global input in this mode.
-    public static int Run(string app, string script, string cwd, string api, string player = null)
+    public static int Run(string app, string script, string cwd, string api, string player = null, int timeoutMilliseconds = 90000)
     {
         string name = "kne-" + Guid.NewGuid().ToString("N");
         IntPtr desktop = CreateDesktop(name,null,IntPtr.Zero,0,0x1ff,IntPtr.Zero);
@@ -45,7 +45,7 @@ public static class InputDesktop
                 throw new Win32Exception();
             try {
                 using var process = Process.GetProcessById(child.id);
-                if (!process.WaitForExit(90000)) {
+                if (!process.WaitForExit(timeoutMilliseconds)) {
                     process.Kill(true);
                     process.WaitForExit();
                     throw new TimeoutException("Input probe timeout");
@@ -100,6 +100,16 @@ public static class InputDesktop
     [DllImport("user32")] static extern bool EnumWindows(Callback callback,IntPtr data);
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32")] static extern int GetWindowTextLengthW(IntPtr window);
+    public static IntPtr FindOwned(int id,IntPtr owner)
+    {
+        IntPtr found=IntPtr.Zero;
+        EnumWindows((w,_) => {
+            if(GetWindowThreadProcessId(w,out var pid)!=0 && pid==id && IsWindowVisible(w) &&
+                w!=owner && GetWindowTextLengthW(w)>0) found=w;
+            return found==IntPtr.Zero;
+        },IntPtr.Zero);
+        return found;
+    }
     public static IntPtr Find(int id)
     {
         // GPU overlays may create a small, untitled top-level window first.

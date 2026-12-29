@@ -1,6 +1,6 @@
 # Руководство Karlene Novel Engine
 
-WPF-приложение для создания и запуска визуальных новелл на Lua/KRL. Для сборки требуются Windows и стабильный .NET 11 SDK (11.0.100 или новее в ветке 11.0). `src/global.json` выбирает последнюю установленную стабильную версию SDK 11.0. [Лицензия](../LICENSE)
+Редактор проектов на Lua/KRL. На этапе [9.8б](architecture/phase-9-editor.md) по умолчанию запускается Lidara.UI. Описание ещё не перенесённых операций ниже относится к контрольной сборке WPF. Для сборки требуются Windows и стабильный .NET 11 SDK (11.0.100 или новее в ветке 11.0). `src/global.json` выбирает последнюю установленную стабильную версию SDK 11.0. [Лицензия](../LICENSE)
 
 ## Сборка и запуск
 
@@ -8,16 +8,17 @@ WPF-приложение для создания и запуска визуал�
 Set-Location src
 dotnet build KNE.slnx
 dotnet test KNE.slnx
-dotnet run --project KNE/KNE.csproj
+dotnet run --project KNE.Editor.Native/KNE.Editor.Native.csproj
 ```
 
-Для запуска сборки без встроенной среды требуется .NET Desktop Runtime 11 для Windows соответствующей архитектуры. Приложение и тесты используют `net11.0-windows`.
+Для запуска нового редактора без встроенной среды требуется .NET Runtime 11 для Windows соответствующей архитектуры. Для контрольного редактора и тестов WPF нужен .NET Desktop Runtime 11.
 
 Открывайте решение `src/KNE.slnx` в IDE. Общие свойства сборки находятся в `src/Directory.Build.props`, версии NuGet-пакетов — в `src/Directory.Packages.props`.
 
 | Каталог | Содержимое |
 | --- | --- |
-| `src/KNE` | Проект приложения, точка входа `App.xaml` и ресурсы |
+| `src/KNE.Editor.Native` | Поставляемый `KNE.exe` с точкой входа `Program.cs` |
+| `src/KNE` | Контрольное приложение WPF, точка входа `App.xaml` и ресурсы |
 | `src/KNE/Editor` | Рабочее окно, редактор сценариев, каталог блоков, оформление, диалоги и тестирование сцен |
 | `src/KNE/Language` | Lua/KRL, подсветка, отступы, модель и компилятор блок-схем |
 | `src/KNE/Runtime` | Исполнение, планировщик, профили, состояние, диагностика, плагины и отдельный worker |
@@ -29,10 +30,10 @@ dotnet run --project KNE/KNE.csproj
 | `src/KNE.Tests` | Тесты |
 | `src/docs`, `src/examples` | Документация и примеры SDK |
 
-Для публикации под Windows x64 с установленным Desktop Runtime выполните команду из каталога `src`.
+Для публикации под Windows x64 с установленным .NET Runtime выполните команду из каталога `src`.
 
 ```powershell
-dotnet publish KNE/KNE.csproj -c Release -r win-x64 --self-contained false -o artifacts/publish/win-x64
+dotnet publish KNE.Editor.Native/KNE.Editor.Native.csproj -c Release -r win-x64 --self-contained false -o artifacts/publish/win-x64
 ```
 
 ### Linux и macOS через Wine
@@ -44,7 +45,7 @@ KNE использует WPF. Режим совместимости Windows-сб
 На Windows следующая команда из каталога `src` подготовит самодостаточную сборку с .NET Desktop Runtime в комплекте.
 
 ```powershell
-dotnet publish KNE/KNE.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64-wine
+dotnet publish KNE.Editor.Native/KNE.Editor.Native.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64-wine
 ```
 
 Перенесите весь каталог сборки и расположите его, например, в `$HOME/KNE`.
