@@ -25,14 +25,18 @@
       <!-- Keep the device-independent graph free of host and GPU references. -->
       <_AllowedLibrary Condition="'$(MSBuildProjectName)' == 'KNE.Editor.UI'">Lidara.UI.Core</_AllowedLibrary>
       <_AllowedProject Condition="'$(MSBuildProjectName)' == 'KNE.Editor.UI'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'Lidara.UI', 'src', 'Lidara.UI.Core', 'Lidara.UI.Core.csproj'))</_AllowedProject>
+      <!-- Code panes use the editor model and its transitive graph and token contracts. -->
+      <_CodeModel Condition="'$(MSBuildProjectName)' == 'KNE.Editor.UI'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Editor.Core', 'KNE.Editor.Core.csproj'))</_CodeModel>
+      <_CodeSyntax Condition="'$(_CodeModel)' != ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Syntax', 'KNE.Scripting.Syntax.csproj'))</_CodeSyntax>
       <_StorageCore Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Core', 'KNE.Core.csproj'))</_StorageCore>
       <_StorageProjects Condition="'$(MSBuildProjectName)' == 'KNE.Persistence'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Projects', 'KNE.Projects.csproj'))</_StorageProjects>
-      <_GraphProject Condition="'$(MSBuildProjectName)' == 'KNE.Editor.Core' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
+      <_GraphProject Condition="'$(_CodeModel)' != '' or '$(MSBuildProjectName)' == 'KNE.Editor.Core' or '$(MSBuildProjectName)' == 'KNE.Runtime.Contracts' or '$(MSBuildProjectName)' == 'KNE.Scripting.Compiler' or '$(MSBuildProjectName)' == 'KNE.Analysis' or '$(MSBuildProjectName)' == 'KNE.Shaders.Compiler'">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'KNE.Scripting.Graph', 'KNE.Scripting.Graph.csproj'))</_GraphProject>
     </PropertyGroup>
     <ItemGroup>
       <_UnexpectedPackage Include="@(PackageReference)" Condition="'$(_LuaCore)' == '' or '%(PackageReference.Identity)' != 'NLua' or '%(PackageReference.VersionOverride)' != ''" />
       <_UnexpectedProject Include="@(ProjectReference)"
                           Condition="'%(ProjectReference.FullPath)' != '$(_AllowedProject)' and '%(ProjectReference.FullPath)' != '$(_GraphProject)'
+                                     and '%(ProjectReference.FullPath)' != '$(_CodeModel)' and '%(ProjectReference.FullPath)' != '$(_CodeSyntax)'
                                      and '%(ProjectReference.FullPath)' != '$(_LuaCore)' and '%(ProjectReference.FullPath)' != '$(_StorageCore)' and '%(ProjectReference.FullPath)' != '$(_StorageProjects)'" />
       <_UnexpectedFramework Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
       <!-- Match the source project as well as the file. A local DLL with
@@ -47,6 +51,12 @@
                                and ('%(ReferencePathWithRefAssemblies.ReferenceSourceTarget)' != 'ProjectReference'
                                     or (('%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_AllowedProject)'
                                          or '%(ReferencePathWithRefAssemblies.Filename)' != '$(_AllowedLibrary)')
+                                        and ('$(_CodeModel)' == ''
+                                             or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_CodeModel)'
+                                             or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Editor.Core')
+                                        and ('$(_CodeSyntax)' == ''
+                                             or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_CodeSyntax)'
+                                             or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Scripting.Syntax')
                                         and ('$(_LuaCore)' == ''
                                              or '%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != '$(_LuaCore)'
                                              or '%(ReferencePathWithRefAssemblies.Filename)' != 'KNE.Runtime.Core')

@@ -123,7 +123,7 @@ public sealed unsafe class WindowEvents : IDisposable
 
     private WindowInput? Translate(SDL_Event e)
     {
-        if (PlayerInput && e.Type == SDL_EVENT_TEXT_EDITING)
+        if ((PlayerInput || EditorInput) && e.Type == SDL_EVENT_TEXT_EDITING)
             return new(WindowAction.Composition, Text: Marshal.PtrToStringUTF8((nint)e.edit.text));
         if (EditorInput || PlayerInput)
         {

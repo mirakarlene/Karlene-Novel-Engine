@@ -27,6 +27,7 @@ internal sealed partial class BrowserPanel
 
     private void Scroll(string key,int first)
     {
+        if (Debug!=null && form==null && key is "options" or "debug-list") { debugControls!.Scroll(key,first); return; }
         if (form != null) { form.Scroll(key,first); return; }
         if (key == "tree") firstTree = first;
         else if (key == "extension-list" && Extension != null) Extension.First = first;
@@ -50,6 +51,17 @@ internal sealed partial class BrowserPanel
         HideTip();
         if (menu != null) return;
         var (px,py) = View.Projection.ToLocal(x,y);
+        if (Debug!=null && form==null && debugArea.Contains(px,py))
+        {
+            debugControls!.Wheel(px-debugArea.X,py-debugArea.Y,steps);
+            return;
+        }
+        if (Viewport is {} code && code.Bounds.Contains(px,py))
+        {
+            code.Scroll(shift ? 0 : -steps*3,shift ? -steps*6 : 0);
+            Layout();
+            return;
+        }
         if (form != null) { form.Wheel(px,py,steps); return; }
         if (shell is { Home:true }) { PageRecent(-steps); return; }
         if (Scenes != null && Map.Contains(px,py))
@@ -98,7 +110,9 @@ internal sealed partial class BrowserPanel
             if (key == "zoom") { zooming = true; Focus(key); ZoomAt(px); return; }
         }
         bool before = Typing;
+        Viewport?.BeginPress();
         Root.Input.Press(x,y,shift);
+        UpdateCode();
         if (before != Typing) Layout();
         Root.TryPresent();
     }
@@ -116,7 +130,7 @@ internal sealed partial class BrowserPanel
             (pointerX,pointerY) = (px,py);
             Layout();
         }
-        else if (Root.Input.Captured != 0) { Root.Input.Drag(x,y); Root.TryPresent(); }
+        else if (Root.Input.Captured != 0) { Root.Input.Drag(x,y); UpdateCode(); Root.TryPresent(); }
         else if (menu == null && form == null)
         {
             var hit = Frame.Hit(x,y);
@@ -151,7 +165,10 @@ internal sealed partial class BrowserPanel
     internal void Key(UiKey key,bool shift=false,bool alt=false,IUiClipboard? clipboard=null)
     {
         HideTip();
+        if (EditKey(key,shift,clipboard)) return;
         var active = Focused;
+        if (Debug!=null && form==null && active!=null && (active.StartsWith("debug-") || active=="variables" ||
+            active.StartsWith("option/")) && key!=UiKey.Tab && debugControls!.Key(active,key,shift)) return;
         if (form != null)
         {
             if(form.PointerGuide)

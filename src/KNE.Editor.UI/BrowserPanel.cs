@@ -39,7 +39,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
     private FormSurface? form;
     internal FormSheet? Sheet { get; private set; }
-    internal bool Typing => form?.Typing(Focused) ?? (Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
+    internal bool Typing => form?.Typing(Focused) ?? (InCode && !Viewport!.ReadOnly || Focused?.StartsWith("query/")==true || Focused=="debug-line" || Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
 
     internal void PresentForm(FormSheet? model)
     {
@@ -80,6 +80,13 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
             var box = node.Bounds;
             var (x,y) = View.Projection.ToLocal(box.X,box.Y);
             form.Execute(key,new(x,y,box.Width/View.Projection.Scale,box.Height/View.Projection.Scale));
+            return;
+        }
+        if (Debug!=null && (key.StartsWith("debug-") || key.StartsWith("option/") || key=="dismiss-options"))
+        {
+            var bounds=node.Bounds;
+            var (dx,dy)=View.Projection.ToLocal(bounds.X,bounds.Y);
+            debugControls!.Execute(key,new(dx-debugArea.X,dy-debugArea.Y,bounds.Width/View.Projection.Scale,bounds.Height/View.Projection.Scale));
             return;
         }
         if (actions.TryGetValue(key,out var execute)) execute();
@@ -165,6 +172,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         var (w,h) = View.LogicalSize;
         if (Sheet is {} sheet && form != null)
         {
+            form.CodeFocused=InCode;
             Root.SetContent(form.Build(sheet,w,h,() => Layout(),Running && sheet is not BreakSheet));
             Root.TryPresent();
             if (sheet.NextFocus is {} target)
@@ -188,7 +196,9 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         if (shell == null && Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
         var area = new UiRect(228,top+46,w-228,h-80-top-(shell == null ? 0 : 92));
         Tree(area.Height,reveal,area.Y);
-        if (Extension is {} extension) ExtensionBody(extension,area);
+        if (Code is {} code) CodeBody(code,area);
+        else if (Debug is {} debug) DebugBody(debug,area);
+        else if (Extension is {} extension) ExtensionBody(extension,area);
         else if (ShowingAnalysis) Findings(area);
         else if (Scenes != null) Navigation(area);
         else Browser(area,reveal);
@@ -206,6 +216,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         Root.SetContent(Node("workspace/"+epoch,new(0,0,w,h),role:"group",name:"Проект",
             fill:0xff241e32,children:parts.ToArray()));
         Root.TryPresent();
+        if (Debug?.NextFocus is {} targetKey) { Debug.NextFocus=null; Focus(targetKey); }
     }
 
     private static int Offset(int first,int page,int count,int selected)

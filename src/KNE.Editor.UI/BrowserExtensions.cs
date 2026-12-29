@@ -48,6 +48,7 @@ internal sealed partial class BrowserPanel
     {
         Cancel();
         menu=null;
+        Code=null; Debug=null;
         ShowingAnalysis=false;
         Scenes=null;
         Extension=page;

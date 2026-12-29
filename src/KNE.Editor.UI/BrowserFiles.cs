@@ -147,6 +147,7 @@ internal sealed partial class BrowserPanel
         Extension = null;
         ShowingAnalysis = false;
         if (twice && !item.Folder) { Open(item); return; }
+        if (Code!=null || Debug!=null) Command?.Invoke("navigation.files",null);
         if (item.Folder)
         {
             if (twice) Model.Toggle(item.Path);

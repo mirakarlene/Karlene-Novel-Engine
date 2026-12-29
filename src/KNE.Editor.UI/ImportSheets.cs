@@ -34,7 +34,9 @@ internal sealed class ScriptReviewSheet(string file,string source,string convert
     : TransferForm("Экспериментальный импорт — "+file,colors)
 {
     private const string Note="Экспериментальная функция: адаптация может содержать ошибки и терять возможности исходного сценария. Используйте осторожно. Проверьте и отредактируйте KRL перед сохранением. Исходный файл не изменяется.";
-    internal TextValue Code { get; }=new("code","Адаптация KRL — можно редактировать",converted,Multiline:true);
+    internal Editing.CodeBuffer Code { get; }=new(converted);
+    internal CodeView View => view ??= new(Code);
+    private CodeView? view;
     private readonly TextViewport notes=new("warnings");
     private readonly SliderValue divider=new("divider","Ширина исходного сценария",50);
     internal override void Invoke(string action)
@@ -43,7 +45,7 @@ internal sealed class ScriptReviewSheet(string file,string source,string convert
         {
             Error="Добавьте код адаптации перед сохранением.";
             notes.First=0;
-            NextFocus=Code.Key;
+            NextFocus="code";
             return;
         }
         base.Invoke(action);
@@ -70,12 +72,12 @@ internal sealed class ScriptReviewSheet(string file,string source,string convert
         double y=16+banner+12;
         double left=Math.Clamp((w-40)*divider.Value/100,190,w-320),right=w-40-left;
         s.Label("originalTitle",new(16,y,left,24),s.Fit("Исходный сценарий — "+file,left));
-        s.Label("adaptedTitle",new(24+left,y,right,24),Code.Name);
+        s.Label("adaptedTitle",new(24+left,y,right,24),"Адаптация KRL — можно редактировать");
         y+=27;
         double body=h-170-y;
         Content.Text(s,new(16,y,left,body),source,"Исходный сценарий — "+file);
         s.Splitter(divider,new(16+left,y,8,body),new(16,y,w-32,body));
-        s.Compact(Code,new(24+left,y,right,body),14);
+        s.CodeField(View,new(24+left,y,right,body));
         notes.Text(s,new(16,h-160,w-32,100),Error!=""?Error:warnings,"Предупреждения импорта");
         s.Button("save",new(w-320,h-50,206,34),"Сохранить адаптацию…");
         s.Button("cancel",new(w-106,h-50,90,34),"Отмена");
@@ -84,6 +86,16 @@ internal sealed class ScriptReviewSheet(string file,string source,string convert
 
 internal sealed partial class FormSurface
 {
+    internal void CodeField(CodeView view,UiRect area)
+    {
+        typing.Add("code");
+        order.Add("code");
+        view.Light=(Colors.Background & 0xff)>128;
+        parts.Add(view.Build(metrics,"code","Адаптация KRL — можно редактировать",area,
+            CodeFocused,false,disabled || popup!=null));
+    }
+    internal bool CodeFocused { get; set; }
+
     // Use the narrow handle for hit testing, but map drag positions to the
     // whole column pair. Existing slider routing also supports arrow keys.
     internal void Splitter(SliderValue divider,UiRect handle,UiRect range)

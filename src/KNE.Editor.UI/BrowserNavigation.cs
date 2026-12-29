@@ -24,6 +24,7 @@ internal sealed partial class BrowserPanel
             PanX = PanY = 0;
             scene = null;
         }
+        Code=null; Debug=null;
         Extension = null;
         ShowingAnalysis = false;
         Scenes = scenes;

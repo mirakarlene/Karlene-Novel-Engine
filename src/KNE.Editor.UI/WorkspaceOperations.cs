@@ -23,7 +23,7 @@ internal sealed partial class BrowserPanel
         if (page != Analysis) firstFinding = finding = firstTab = 0;
         Analysis = page;
         ShowingAnalysis = page != null;
-        if (ShowingAnalysis) { Scenes = null; Extension = null; }
+        if (ShowingAnalysis) { Code=null; Debug=null; Scenes = null; Extension = null; }
         Cancel();
         Layout();
         if (ShowingAnalysis)

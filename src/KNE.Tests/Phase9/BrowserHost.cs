@@ -16,7 +16,7 @@ internal sealed class BrowserHost : IDisposable
 {
     private readonly SceneWindow window;
     private readonly WindowEvents events;
-    private readonly SKTypeface face;
+    private readonly SKTypeface face,mono;
     private readonly SkiaReceiver renderer;
     private readonly FormIcons formIcons = new();
     private readonly InspectorAutomation automation;
@@ -70,7 +70,8 @@ internal sealed class BrowserHost : IDisposable
             events = window.Observe(() => {});
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");
-            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face);
+            mono = SKTypeface.FromFamilyName("Consolas");
+            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face,mono);
             Binding = new(workspace,renderer);
             Panel.Resize(view,initial);
             window.Layer.CanvasContent = Paint;
@@ -83,6 +84,7 @@ internal sealed class BrowserHost : IDisposable
             automation?.Dispose();
             Binding?.Dispose();
             renderer?.Dispose();
+            mono?.Dispose();
             face?.Dispose();
             events?.Dispose();
             window.Dispose();
@@ -93,9 +95,12 @@ internal sealed class BrowserHost : IDisposable
     internal void Refresh()
     {
         if (Closed || disposed) return;
+        Panel.UpdateCode();
         Panel.Root.TryPresent();
         automation.Publish();
         if (typing != Panel.Typing) window.TextInput(typing = Panel.Typing);
+        if (typing && Panel.InCode && Panel.Root.Input.Caret is {} cursor)
+            window.InputArea((int)cursor.X,(int)cursor.Y,1,Math.Max(1,(int)Math.Ceiling(cursor.Height)));
     }
 
     internal void Input(WindowInput input)
@@ -117,8 +122,16 @@ internal sealed class BrowserHost : IDisposable
             case WindowAction.Release: Panel.Release(input.X,input.Y,input.DoubleClick); break;
             case WindowAction.Move: Panel.Move(input.X,input.Y); break;
             case WindowAction.Wheel: Panel.Wheel(input.X,input.Y,input.Steps,input.Control,input.Shift); break;
+            case WindowAction.Composition when Panel.InCode:
+                Panel.Root.Input.Compose(string.IsNullOrEmpty(input.Text) ? null : input.Text);
+                break;
             case WindowAction.Text: Panel.Root.Input.Text(input.Text ?? ""); break;
+            case WindowAction.Key when Panel.InCode && input.Control && input.Key==WindowKey.Tab:
+                Panel.Root.Input.MoveFocus(input.Shift);
+                break;
             case WindowAction.Key:
+                if ((input.Control && input.Shortcut=='F' || input.ScanCode==66) &&
+                    Panel.CodeShortcut(input.Shortcut,input.ScanCode==66 && !input.Repeat)) break;
                 if (input.Repeat && input.Key is WindowKey.Enter or WindowKey.Space) break;
                 if (input.Control && input.Shortcut is 'A' or 'V' or 'X' or 'C' or 'Z' or 'Y')
                     Panel.Key(input.Shortcut switch
@@ -236,6 +249,7 @@ internal sealed class BrowserHost : IDisposable
         Icons.Dispose();
         formIcons.Dispose();
         renderer.Dispose();
+        mono.Dispose();
         face.Dispose();
         window.Dispose();
     }

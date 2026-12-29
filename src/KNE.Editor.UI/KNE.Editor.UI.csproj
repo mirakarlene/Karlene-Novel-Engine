@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
+    <ProjectReference Include="../KNE.Editor.Core/KNE.Editor.Core.csproj" />
     <InternalsVisibleTo Include="Kne.EditorProbe" />
     <InternalsVisibleTo Include="KNE.Tests" />
   </ItemGroup>
