@@ -6,22 +6,13 @@ using KNE.Editing;
 using KNE.Graphics.Sdl;
 using Lidara.UI.Core;
 using Host = KNE.Editor.Sdl.EditorSurface<KNE.Workspace,KNE.Artwork>;
+using Key = KNE.Graphics.Sdl.PhysicalKey;
 
 namespace KNE;
 
 internal static partial class EditorHotkeys
 {
     [Flags] internal enum ModifierKeys { None=0, Control=1, Alt=2, Shift=4, Windows=8 }
-    internal enum Key
-    {
-        None,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,
-        D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,
-        F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,F13,F14,F15,F16,F17,F18,F19,F20,F21,F22,F23,F24,
-        Insert,Delete,Tab,Home,End,PageUp,PageDown,Space,Enter,Escape,Left,Right,Up,Down,Backspace,
-        OemMinus,OemPlus,OemOpenBrackets,OemCloseBrackets,OemPipe,OemSemicolon,OemQuotes,
-        OemTilde,OemComma,OemPeriod,OemQuestion,Divide,Multiply,Subtract,Add,Decimal,
-        NumPad0,NumPad1,NumPad2,NumPad3,NumPad4,NumPad5,NumPad6,NumPad7,NumPad8,NumPad9
-    }
 
     internal static Dictionary<(Key,ModifierKeys),string> Lookup(Dictionary<string,string> profile)=>
         Actions.SelectMany(a=>Keys(a,profile).Split(';',StringSplitOptions.RemoveEmptyEntries)
@@ -29,22 +20,7 @@ internal static partial class EditorHotkeys
 
     internal static (Key,ModifierKeys) Translate(WindowInput input)
     {
-        // USB positions are invariant under a switch between RU and EN.
-        var key = input.ScanCode switch
-        {
-            >= 4 and <= 29 => Key.A+(input.ScanCode-4),
-            >= 30 and <= 38 => Key.D1+(input.ScanCode-30),
-            39 => Key.D0,
-            45 => Key.OemMinus,46 => Key.OemPlus,47 => Key.OemOpenBrackets,48 => Key.OemCloseBrackets,
-            49 => Key.OemPipe,51 => Key.OemSemicolon,52 => Key.OemQuotes,53 => Key.OemTilde,
-            54 => Key.OemComma,55 => Key.OemPeriod,56 => Key.OemQuestion,
-            >= 58 and <= 69 => Key.F1+(input.ScanCode-58),
-            >= 104 and <= 115 => Key.F13+(input.ScanCode-104),
-            73 => Key.Insert,84 => Key.Divide,85 => Key.Multiply,86 => Key.Subtract,87 => Key.Add,
-            >= 89 and <= 97 => Key.NumPad1+(input.ScanCode-89),
-            98 => Key.NumPad0,99 => Key.Decimal,
-            _ => Enum.TryParse<Key>(input.Key.ToString(),out var parsed) ? parsed : Key.None
-        };
+        var key = TriggerKeys.Physical(input);
         ModifierKeys modifiers = (input.Control ? ModifierKeys.Control : 0) |
             (input.Shift ? ModifierKeys.Shift : 0) | (input.Alt ? ModifierKeys.Alt : 0) |
             (input.Win ? ModifierKeys.Windows : 0);
@@ -54,7 +30,7 @@ internal static partial class EditorHotkeys
 
 internal sealed partial class Workspace
 {
-    private Dictionary<(EditorHotkeys.Key,EditorHotkeys.ModifierKeys),string> shortcuts=EditorHotkeys.Lookup([]);
+    private Dictionary<(Key,EditorHotkeys.ModifierKeys),string> shortcuts=EditorHotkeys.Lookup([]);
 
     private void Shortcuts(SettingsBinding parent)
     {

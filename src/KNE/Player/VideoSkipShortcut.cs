@@ -4,7 +4,7 @@
 
 using System.IO;
 #if KNE_NATIVE_EDITOR
-using Key = KNE.EditorHotkeys.Key;
+using Key = KNE.Graphics.Sdl.PhysicalKey;
 using ModifierKeys = KNE.EditorHotkeys.ModifierKeys;
 #else
 using System.Windows.Input;

@@ -6,6 +6,8 @@ using System.Text.Json;
 #if !KNE_NATIVE_EDITOR
 using System.Windows;
 using System.Windows.Input;
+#else
+using Key = KNE.Graphics.Sdl.PhysicalKey;
 #endif
 
 namespace KNE;

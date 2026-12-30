@@ -8,11 +8,12 @@ using static SDL.SDL_EventType;
 
 namespace KNE.Graphics.Sdl;
 
-public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel, Composition, KeyUp }
+public enum WindowAction { Close, Resize, Repaint, Blur, Focus, Key, Text, Move, Press, Release, Wheel, Composition, KeyUp, PointerLeave }
 public enum WindowKey { Other, Enter, Space, Tab, Escape, Up, Down, Left, Right, Backspace, Delete, Home, End, PageUp, PageDown }
 public readonly record struct WindowInput(WindowAction Action, WindowKey Key = default, bool Shift = false,
     bool Repeat = false, double X = 0, double Y = 0, int Steps = 0, string? Text = null)
 {
+    public bool MiddleButton { get; init; }
     public bool RightButton { get; init; }
     // Missing button-up (e.g. another window took capture). Only editor
     // motion reports button state. Synthetic input may leave it unknown.
@@ -44,6 +45,7 @@ public sealed unsafe class WindowEvents : IDisposable
 
     // SDL commits and preedit must reach the same editor. Keep optional
     // events out of legacy clients that only consume committed text.
+    public bool TriggerInput { get; set; }
     public bool PlayerInput { get; set; }
 
     internal WindowEvents(SdlWindow window, Action wake)
@@ -130,9 +132,10 @@ public sealed unsafe class WindowEvents : IDisposable
             if (EditorInput && e.Type==SDL_EVENT_MOUSE_MOTION)
                 return new WindowInput(WindowAction.Move,X:e.motion.x,Y:e.motion.y)
                     { LeftPressed=((uint)e.motion.state & 1)!=0 };
-            // The editor completes a recorded chord on the last release.
-            // Player input retains its key-down-only contract.
-            if (EditorInput && e.Type==SDL_EVENT_KEY_UP)
+            // The player needs key-up for simultaneous keys and holds only
+            // while a scene subscribes to events.
+            if (TriggerInput && e.Type == SDL_EVENT_WINDOW_MOUSE_LEAVE) return new(WindowAction.PointerLeave);
+            if ((EditorInput || TriggerInput) && e.Type==SDL_EVENT_KEY_UP)
                 return new WindowInput(WindowAction.KeyUp,Key(e.key.scancode)) { ScanCode=(int)e.key.scancode };
             if (e.Type==SDL_EVENT_KEY_DOWN)
             {
@@ -149,13 +152,14 @@ public sealed unsafe class WindowEvents : IDisposable
                         ? (char)('A'+(int)code-(int)SDL_Scancode.SDL_SCANCODE_A) : default
                 };
             }
-            if (EditorInput && e.Type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && e.button.button is 1 or 3)
+            if (e.Type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP &&
+                (EditorInput && e.button.button is 1 or 3 || TriggerInput && e.button.button is 1 or 2 or 3))
             {
                 var mods=SDL_GetModState();
                 return new WindowInput(e.Type==SDL_EVENT_MOUSE_BUTTON_DOWN ? WindowAction.Press : WindowAction.Release,
                     Shift:(mods & SDL_Keymod.SDL_KMOD_SHIFT)!=0,X:e.button.x,Y:e.button.y)
                     { Control=(mods & SDL_Keymod.SDL_KMOD_CTRL)!=0,RightButton=e.button.button==3,
-                        DoubleClick=e.button.clicks==2 };
+                        MiddleButton=e.button.button==2, DoubleClick=e.button.clicks==2 };
             }
             if (e.Type==SDL_EVENT_MOUSE_WHEEL)
                 return new WindowInput(WindowAction.Wheel,X:e.wheel.mouse_x,Y:e.wheel.mouse_y,Steps:Math.Sign(e.wheel.y))

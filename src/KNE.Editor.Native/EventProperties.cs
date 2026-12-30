@@ -3,6 +3,7 @@
 
 
 using KNE.Editor.UI;
+using KNE.Graphics.Sdl;
 using static KNE.ScriptNodeKind;
 
 namespace KNE;
