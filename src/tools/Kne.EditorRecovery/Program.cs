@@ -12,7 +12,7 @@ namespace Kne.EditorRecovery;
 
 // Exercise the real editor objects in a separate process. Fault injection is
 // confined to this executable and uses the existing backend diagnostics seam.
-internal static class Recovery
+internal static partial class Recovery
 {
     private sealed class Losses(OutputMode api) : OutputDiagnostics(api,new(),new(),false,false)
     {
@@ -33,6 +33,11 @@ internal static class Recovery
         var api=Enum.Parse<OutputMode>(args[0]);
         string root=Directory.CreateDirectory(Path.Combine(args[1],api+"-"+Guid.NewGuid().ToString("N"))).FullName;
         Environment.SetEnvironmentVariable("KNE_EDITOR_PROFILE",Path.Combine(root,"profile"));
+        if (args.Length==3 || (args.Length==4 && args[3]=="--export"))
+        {
+            Routes(api,root,Path.GetFullPath(args[2]),args.Length==4);
+            return;
+        }
         string project=Directory.CreateDirectory(Path.Combine(root,"project")).FullName;
         File.WriteAllText(Path.Combine(project,"project.json"),"""{"name":"Recovery","kne_format_version":2}""");
         const string text="function main()\nend";
