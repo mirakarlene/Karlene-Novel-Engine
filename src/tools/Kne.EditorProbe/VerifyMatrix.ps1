@@ -76,6 +76,9 @@ foreach($backend in $Api){
             }
             ConcurrentPreviews { 'R04 unsupported screen button rejected by file, node and id (exit 3)' }
             VerifyRoutes {
+                if(@($lines -eq 'R05 pipes retired on dismissal, early cancellation, rejected startup and player exit').Count -ne 2){
+                    throw "Missing preview teardown checks in $log"
+                }
                 'R16 loss=True, saved both tabs, reloaded graph'
                 'R16 loss=False, saved both tabs, reloaded graph'
                 'R16 baseline equals recovery'

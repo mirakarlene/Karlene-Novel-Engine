@@ -81,6 +81,7 @@ internal static partial class Recovery
     private static void Preview(Workspace app,BrowserPanel panel,string path,Action<string,string?> command,Action drain)
     {
         command("code.embed",path);
+        var pipes=PlayerPipes.Observe(app);
         string tab=panel.Testing!;
         object preview=Field(app,"testing")!;
         void PumpUntil(Func<bool> ready)
@@ -127,7 +128,45 @@ internal static partial class Recovery
         panel.Resize(view);
         command("dismiss",tab);
         PumpUntil(()=>((System.Collections.ICollection)Field(app,"games")!).Count==0);
+        pipes.CheckClosed("tab dismissed");
         command("document",path);
+
+        // Cancel before the child reports a surface. Also exercise stderr
+        // and a non-zero exit after the cancelled tab is no longer current.
+        var preferences=(UserSettings)Field(app,"preferences")!;
+        var saved=preferences.Editor.PlayerApi;
+        foreach(bool reject in new[]{false,true})
+        {
+            try
+            {
+                if(reject) preferences.Editor.PlayerApi="invalid-preview-probe";
+                command("code.embed",path);
+            }
+            finally { preferences.Editor.PlayerApi=saved; }
+            var pending=Field(app,"testing")!;
+            Check((nint)Field(pending,"child")! == 0,"Expected a pending surface");
+            var pendingPipes=PlayerPipes.Observe(app);
+            var game=((IEnumerable<System.Diagnostics.Process>)Field(app,"games")!).Single();
+            using var observer=System.Diagnostics.Process.GetProcessById(game.Id);
+            // Keep a handle while the workspace is free to dispose its Process.
+            _=observer.SafeHandle;
+            command("dismiss",panel.Testing!);
+            PumpUntil(()=>((System.Collections.ICollection)Field(app,"games")!).Count==0);
+            Check(observer.HasExited && (!reject || observer.ExitCode!=0),"Expected player exit");
+            pendingPipes.CheckClosed(reject?"failed startup":"early cancellation");
+            command("document",path);
+        }
+
+        // Let the player initiate shutdown with the editor tab still open.
+        command("code.embed",path);
+        var last=Field(app,"testing")!;
+        var childPipes=PlayerPipes.Observe(app);
+        PumpUntil(()=>(nint)Field(last,"child")! != 0);
+        Check(PostMessageW((nint)Field(last,"child")!,16,0,0),"Close child");
+        PumpUntil(()=>Field(app,"testing")==null && ((System.Collections.ICollection)Field(app,"games")!).Count==0);
+        childPipes.CheckClosed("player closed");
+        command("document",path);
+        Console.WriteLine("R05 pipes retired on dismissal, early cancellation, rejected startup and player exit");
         Console.WriteLine("R05 preview, menu exclusion, restored native region and process retirement");
     }
 

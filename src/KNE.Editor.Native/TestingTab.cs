@@ -21,12 +21,12 @@ internal sealed partial class Workspace
     {
         awaitingPreview.Remove(game);
         games.Remove(game);
-        try { game.StandardInput.Close(); } catch(IOException) { }
+        CloseGameInput(game);
     }
 
-    private async Task ReadPreview(Process game)
+    private async Task ReadPreview(Process game,StreamReader output)
     {
-        while (await game.StandardOutput.ReadLineAsync().ConfigureAwait(false) is {} line)
+        while (await output.ReadLineAsync().ConfigureAwait(false) is {} line)
         {
             if (line.StartsWith("ready ",StringComparison.Ordinal))
             {
@@ -56,7 +56,7 @@ internal sealed partial class Workspace
         testing=null;
         if (Panel.Testing==old.Id) Panel.ShowFiles();
         old.Hide();
-        try { old.Process.StandardInput.Close(); } catch(IOException) { }
+        CloseGameInput(old.Process);
     }
 
     // Modal loops own the SDL event queue as well. Discard input addressed

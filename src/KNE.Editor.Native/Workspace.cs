@@ -350,9 +350,16 @@ internal sealed partial class Workspace : IEditorBinding
         string? failure=null;
         try
         {
-            var error=game.StandardError.ReadToEndAsync();
-            await Task.WhenAll(error,preview ? ReadPreview(game) : game.StandardOutput.BaseStream.CopyToAsync(Stream.Null),game.WaitForExitAsync());
-            if (game.ExitCode!=0) failure=error.Result;
+            // Reading the redirected streams directly gives this observer
+            // ownership of both readers. Process.Dispose alone leaves their
+            // pipe handles open. Drain both concurrently through EOF, even if
+            // the tab has already closed, then release them before posting.
+            using var output=game.StandardOutput;
+            using var errors=game.StandardError;
+            var error=errors.ReadToEndAsync();
+            var drain=preview ? ReadPreview(game,output) : output.BaseStream.CopyToAsync(Stream.Null);
+            await Task.WhenAll(error,drain,game.WaitForExitAsync()).ConfigureAwait(false);
+            if (game.ExitCode!=0) failure=await error.ConfigureAwait(false);
         }
         catch(IOException ex) { failure=ex.Message; }
 
@@ -364,9 +371,18 @@ internal sealed partial class Workspace : IEditorBinding
             if (current) { CloseTesting(); Mount(); }
             awaitingPreview.Remove(game);
             bool owned=games.Remove(game);
+            // The player can also exit on its own, without a prior UI close.
+            CloseGameInput(game);
             game.Dispose();
             if (failure!=null && owned && (!embedded || current) && !token.IsCancellationRequested) Notify(failure);
         });
+    }
+
+    // The UI thread owns stdin: closing it requests an orderly shutdown.
+    // Repeated closes are safe if cancellation races with the process exit.
+    private static void CloseGameInput(Process game)
+    {
+        try { game.StandardInput.Close(); } catch(IOException) { }
     }
 
     private void StopGames()
@@ -374,8 +390,7 @@ internal sealed partial class Workspace : IEditorBinding
         CloseTesting();
         // EOF is also the player's owner-disconnect signal. Never kill a
         // process by a stale PID when closing a project.
-        foreach (var game in games)
-            try { game.StandardInput.Close(); } catch(IOException) { }
+        foreach (var game in games) CloseGameInput(game);
         games.Clear();
         awaitingPreview.Clear();
     }
