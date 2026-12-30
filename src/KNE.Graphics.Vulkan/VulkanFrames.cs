@@ -204,6 +204,9 @@ internal unsafe sealed partial class VulkanOutput : ISceneOutput
     {
         bridge?.Dispose();
         while (releases.TryPop(out var release)) release();
+#if KNE_CHURN_PROBE
+        FinishAllocationProbe();
+#endif
     }
 
     private void Wait(Slot slot) => Check(vk.WaitForFences(device, 1, in slot.Done, true, Timeout), "frame fence");

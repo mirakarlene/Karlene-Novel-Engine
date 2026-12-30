@@ -14,5 +14,11 @@
     <InternalsVisibleTo Include="KNE.Tests" />
     <InternalsVisibleTo Include="Kne.GraphicsPrototype.WindowProbe" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(KnePlayerAcceptance)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+    <DefineConstants>$(DefineConstants);KNE_CHURN_PROBE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(KnePlayerAcceptance)' == 'true' and '$(KnePlayerBuild)' != 'true'">
+    <Compile Include="../tools/Kne.PlayerProbe/ChurnAllocation.cs.txt" Link="ChurnAllocation.cs" />
+  </ItemGroup>
   <Import Project="../KNE.Graphics.Backends/Backend.Dependencies.targets" />
 </Project>

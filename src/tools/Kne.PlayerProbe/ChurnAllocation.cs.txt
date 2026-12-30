@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
+
+using Silk.NET.Vulkan;
+
+namespace KNE.Graphics.Vulkan;
+
+// Isolate device-local allocation churn from image creation, copies and
+// descriptor turnover. Never share memory across outputs or reuse a live
+// allocation. This code exists only in the acceptance build.
+internal unsafe sealed partial class VulkanOutput
+{
+    private readonly bool reuseTexture=Environment.GetEnvironmentVariable("KNE_ACCEPTANCE_FAULT")=="memory-reuse";
+    private (MemoryRequirements Requirements,DeviceMemory Memory,Action Release)? spare;
+    private int reused,created;
+
+    private (DeviceMemory Memory,Action Release) ProbeTextureMemory(MemoryRequirements req)
+    {
+        if(req.Size is < 1048576 or > 16777216) return Allocate(req,MemoryPropertyFlags.DeviceLocalBit);
+
+        (DeviceMemory Memory,Action Release) block;
+        if(spare is { } old && old.Requirements.Size==req.Size &&
+            old.Requirements.Alignment==req.Alignment && old.Requirements.MemoryTypeBits==req.MemoryTypeBits)
+        {
+            block=(old.Memory,old.Release);
+            spare=null;
+            reused++;
+        }
+        else
+        {
+            block=Allocate(req,MemoryPropertyFlags.DeviceLocalBit);
+            if(created++==0) Console.WriteLine($"texture allocation bytes={req.Size}");
+        }
+        // CreateImage pushes DestroyImage last, so this action runs after
+        // destruction. Replace has drained both slots before eviction.
+        return (block.Memory,() =>
+        {
+            if(disposed || deviceLost || spare!=null) block.Release();
+            else spare=(req,block.Memory,block.Release);
+        });
+    }
+
+    private void FinishAllocationProbe()
+    {
+        if(!reuseTexture) return;
+        spare?.Release();
+        spare=null;
+        Console.WriteLine($"texture reuse created={created} reused={reused} remaining={allocated}");
+    }
+}

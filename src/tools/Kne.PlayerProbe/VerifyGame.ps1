@@ -58,17 +58,9 @@ function main()
 end
 '@
     [IO.File]::WriteAllText("$media/game/scenes/main.krl", $script, $utf)
-    $churn=Join-Path $dir 'Смена ресурсов'
-    Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $churn -Recurse
-    dotnet run --project "$src/tools/Kne.PlayerProbe" -c Release --no-build -- --images "$churn/game"
-    if ($LASTEXITCODE) { throw 'Cannot prepare images' }
+    . "$PSScriptRoot/ChurnProject.ps1"
     $last=if ($Endurance) {399} else {79}
-    $lines=foreach ($i in 0..$last) {
-        "    background('game/change$($i%20).png')"
-        "    d(nil, 'Кадр $i')"
-    }
-    $churnScript="function main()`n    set_text_speed(0)`n    show_character('game/actor.png', 'right')`n$($lines -join "`n")`n    kne_end('menu', '')`nend"
-    [IO.File]::WriteAllText("$churn/game/scenes/main.krl",$churnScript,$utf)
+    $churn=New-ChurnProject $dir $last
     $invalidData=Join-Path $dir 'Путь вне data'
     Copy-Item -LiteralPath "$src/KNE.Tests/Compatibility/Fixtures/C" -Destination $invalidData -Recurse
     [IO.File]::WriteAllText("$invalidData/game/scenes/main.krl", "function main()`n    write_text_file('../saves/test', 'bad')`nend",$utf)

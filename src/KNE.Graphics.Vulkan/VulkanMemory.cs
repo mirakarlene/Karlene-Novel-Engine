@@ -61,7 +61,12 @@ internal unsafe sealed partial class VulkanOutput
         {
             vk.GetImageMemoryRequirements(device, image, out var req);
             Resources.CheckAllocation(checked((long)req.Size), target);
+#if KNE_CHURN_PROBE
+            var (memory, release) = !target && reuseTexture
+                ? ProbeTextureMemory(req) : Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
+#else
             var (memory, release) = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
+#endif
             cleanup.Push(release);
             Check(vk.BindImageMemory(device, image, memory, 0), "image memory");
             allocation = new() { Memory = memory.Handle, Size = req.Size };

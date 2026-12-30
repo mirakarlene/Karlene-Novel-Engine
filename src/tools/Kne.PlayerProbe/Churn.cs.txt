@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
+
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using KNE.Graphics.Output;
+
+namespace KNE.Player.Native;
+
+// Only linked into the acceptance player. Observe a published frame, never
+// a pending decode. Do not retain the window or any of its texture objects.
+internal sealed partial class GameHost
+{
+    private long measuredVersion;
+    private readonly bool compareChurnPixels = Environment.GetEnvironmentVariable("KNE_CHURN_PIXELS")=="1";
+    private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private void MeasureImages()
+    {
+        if (verification!="--verify-endurance" || stream.Current is not { } current ||
+            current.Version<=measuredVersion || Window.Presented?.Id.Publication!=current.Version) return;
+        measuredVersion=current.Version;
+        long step=measuredVersion-1;
+        // Readbacks add allocations and their own submissions. Check the
+        // first and final lap in a separate run, never in the RAM series.
+        if (compareChurnPixels && step is (>=1 and <=20) or (>=381 and <=400))
+        {
+            var frame=Window.Presented!;
+            var pixels=Window.CaptureBgra(frame);
+            var strip=pixels.AsSpan(frame.Width*4*(frame.Height/3),frame.Width*4*(frame.Height/6));
+            Console.WriteLine($"background {step} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(strip))}");
+        }
+        if (step%20!=0 && step!=401) return;
+        if (step==0)
+        {
+            // VideoLoop has returned and all using scopes have ended before
+            // ProcessExit. A diagnostic collection here cannot affect play.
+            AppDomain.CurrentDomain.ProcessExit+=static (_,_) =>
+            {
+                SampleMemory("disposed");
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                SampleMemory("collected");
+            };
+        }
+
+        // Read internal counters without adding a public API, a new friend
+        // assembly or a reference from the production graphics code to tests.
+        var device=typeof(SceneWindow).GetField("gpu",Instance)!.GetValue(Window)!;
+        var cache=device.GetType().GetProperty("Resources",Instance)!.GetValue(device)!;
+        if (step==0 && faultRoute=="memory-resident")
+        {
+            // Counterfactual for this device only: hold all 20 backgrounds
+            // on the GPU. The CPU still decodes every change and the host
+            // publishes the same three RGBA images. Never persist a setting.
+            var limits=cache.GetType().GetField("limits",Instance)!.GetValue(cache)!;
+            foreach(string name in new[]{"Textures","Optional"})
+                limits.GetType().GetProperty(name,Instance)!.SetValue(limits,192L << 20);
+        }
+        var stats=cache.GetType().GetProperty("Stats",Instance)!.GetValue(cache)!;
+        long Count(string name) => Convert.ToInt64(stats.GetType().GetProperty(name,Instance)!.GetValue(stats));
+        var vk=device.GetType().GetField("allocated",Instance)?.GetValue(device);
+        string gpu=$"{Count("Textures")},{Count("Targets")},{Count("Idle")},{Count("Uploads")},{Count("UploadedBytes")},{Count("Evictions")},{vk}";
+        SampleMemory(step==401?"menu":step.ToString(),gpu);
+    }
+
+    // Windows x64 MEMORY_BASIC_INFORMATION. Walk only this process and
+    // aggregate committed private regions. Mapped GPU heaps and other
+    // commit charges need not be represented in this address-space total.
+    [StructLayout(LayoutKind.Explicit, Size=48)]
+    private struct Region
+    {
+        [FieldOffset(0)] public nuint Base;
+        [FieldOffset(24)] public nuint Size;
+        [FieldOffset(32)] public uint State;
+        [FieldOffset(40)] public uint Type;
+    }
+
+    [DllImport("kernel32.dll",SetLastError=true)]
+    private static extern nuint VirtualQuery(nuint address,out Region region,nuint size);
+
+    private static void SampleMemory(string step,string gpu=",,,,,,")
+    {
+        if (!Environment.Is64BitProcess || !OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        using var process=Process.GetCurrentProcess();
+        long bytes=process.PrivateMemorySize64;
+        long regions=0;
+        var groups=new Dictionary<long,(int Count,long Bytes)>();
+        nuint address=0;
+        while(true)
+        {
+            if(VirtualQuery(address,out var r,48)!=48)
+            {
+                // ERROR_INVALID_PARAMETER is expected past the last user address.
+                int error=Marshal.GetLastPInvokeError();
+                if(address!=0 && error==87) break;
+                throw new System.ComponentModel.Win32Exception(error);
+            }
+            if(checked(r.Base+r.Size)<=address) throw new InvalidOperationException("Invalid virtual region.");
+            if(r.State==0x1000 && r.Type==0x20000)
+            {
+                long bytesHere=checked((long)r.Size);
+                regions+=bytesHere;
+                // Do not log addresses. A size class is not an allocator ID.
+                long key=bytesHere<1048576 ? 0 : bytesHere;
+                var group=groups.GetValueOrDefault(key);
+                groups[key]=(group.Count+1,group.Bytes+bytesHere);
+            }
+            address=checked(r.Base+r.Size);
+        }
+        foreach(var (size,group) in groups)
+            Console.WriteLine($"region {step},{size},{group.Count},{group.Bytes}");
+        var gc=GC.GetGCMemoryInfo();
+        // GC memory info describes the last completed collection. It is
+        // not an instantaneous live-object census or an additive breakdown.
+        Console.WriteLine($"memory {step},{Stopwatch.GetTimestamp()},{bytes},{process.WorkingSet64},{process.HandleCount},{regions},"+
+            $"{GC.GetTotalMemory(false)},{gc.TotalCommittedBytes},{gc.HeapSizeBytes},{gc.FragmentedBytes},{GC.GetTotalAllocatedBytes()},"+
+            $"{GC.CollectionCount(0)},{GC.CollectionCount(2)},{GC.GetTotalPauseDuration().Ticks},{gpu}");
+    }
+}
