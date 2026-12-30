@@ -3,6 +3,11 @@
 
 using Kne.DependencyMap;
 
+if (args is ["--package", var package, var reportFile])
+{
+    PackageMap.Write(package, reportFile);
+    return;
+}
 if (args is ["--self-test"])
 {
     Verification.CheckCycles();

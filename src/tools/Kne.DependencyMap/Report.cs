@@ -60,12 +60,12 @@ internal sealed partial class Report
                 if (library.Value.GetProperty("type").GetString() == "project" &&
                     (role, library.Value.GetProperty("msbuildProject").GetString()?.Replace('\\', '/')) is
                         ("Assets" or "Persistence", "../KNE.Core/KNE.Core.csproj") or
-                        ("Editor.UI", "../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj") or
+                        ("Editor.UI", "../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" or "../KNE.Editor.Core/KNE.Editor.Core.csproj") or
                         ("Persistence", "../KNE.Projects/KNE.Projects.csproj") or
                         ("Scripting.Lua", "../KNE.Runtime.Core/KNE.Runtime.Core.csproj") or
                         ("Scripting.Lua" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence", "../KNE.Runtime.Contracts/KNE.Runtime.Contracts.csproj") or
-                        ("Editor.Core" or "Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
-                        ("Editor.Core" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
+                        ("Editor.UI" or "Editor.Core" or "Scripting.Graph" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Syntax/KNE.Scripting.Syntax.csproj") or
+                        ("Editor.UI" or "Editor.Core" or "Scripting.Compiler" or "Shaders.Compiler" or "KNE.Analysis" or "Runtime.Contracts" or "Runtime.Core" or "Runtime.Ipc" or "Runtime.Presentation" or "Persistence" or "Scripting.Lua", "../KNE.Scripting.Graph/KNE.Scripting.Graph.csproj"))
                     continue;
                 throw new InvalidDataException($"{role} has an unexpected dependency: {library.Name}");
             }
