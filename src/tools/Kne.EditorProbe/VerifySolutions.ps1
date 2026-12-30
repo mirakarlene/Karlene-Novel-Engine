@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('CI','Compatibility','GPU','RoundTrip','Inspectors','Reference','ControlExport','Playtest')][string]$Profile,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('CI','Compatibility','GPU','RoundTrip','Inspectors','Reference','ControlExport','Playtest','Graphics','Worker')][string]$Profile,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -46,7 +46,7 @@ try {
                 $counts=$result.TestRun.ResultSummary.Counters
                 if([int]$counts.passed -lt 13 -or $counts.passed -ne $counts.total){throw 'Incomplete preview control'}
             }
-            Reference {
+            {$_ -in 'Reference','Graphics'} {
                 # Exercise the actual archive inventory after building the control
                 # solution, plus the WPF and v1 routes skipped by a software-only run.
                 $env:KNE_GPU_TEST='1'
@@ -56,17 +56,34 @@ try {
                     'AccessibilityUiTests','AccessibilityPresentationTests','CompactParameterWindowsTests',
                     'Phase4.PluginBindingTests','Phase4.RoleCompositionTests','PluginSdkIntegrationTests','PluginSdkPresentationTests',
                     'PluginSdkRuntimeTests','ShaderAuthoringTests','WavePostProcessingTests'
+                if($Profile -eq 'Graphics'){
+                    # Exercise GPU-gated WPF families outside the default CI run.
+                    $families='NativeGraphicsIntegrationTests','NativeGraphicsRendererTests','Phase4.PreviewGpuTests',
+                        'SceneTransitionPresenterTests','ShaderGraphTests','ShaderPerformanceTests','ShaderRemovalTests'
+                }
                 $filter=($families | ForEach-Object {"FullyQualifiedName~KNE.Tests.$_."}) -join '|'
                 # Foundation build isolation runs in the full CI profile.
                 $filter="($filter)&FullyQualifiedName!~ProjectBuildTests.Foundation_&FullyQualifiedName!~ProjectBuildTests.Publish_"
-                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter $filter --results-directory $Output --logger 'trx;LogFileName=Reference.trx'
-                if($LASTEXITCODE){throw 'Reference profile failed'}
-                [xml]$result=Get-Content "$Output/Reference.trx" -Raw
+                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter $filter --results-directory $Output --logger "trx;LogFileName=$Profile.trx"
+                if($LASTEXITCODE){throw "$Profile profile failed"}
+                [xml]$result=Get-Content "$Output/$Profile.trx" -Raw
                 $cases=@($result.TestRun.Results.UnitTestResult)
                 if($cases.Where({$_.outcome -ne 'Passed'}).Count){throw 'Reference profile skipped a case'}
                 foreach($family in $families){
                     if(!($cases.testName -like "KNE.Tests.$family.*")){throw "Missing family $family"}
                 }
+            }
+            Worker {
+                # Check the player shipped with this editor, then the legacy v1
+                # bootstrap with a fresh disposable project and its own Game.dll.
+                $env:KNE_NATIVE_SLOT_PROBE=(Resolve-Path "$Output/editor/NativePlayer/KNE.Player.Native.exe").Path
+                $env:KNE_EXPORT_SMOKE='1'
+                $filter='FullyQualifiedName~KNE.Tests.Phase8.NativeSlotTests.|FullyQualifiedName~KNE.Tests.Phase4.GameLaunchTests.'
+                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter $filter --results-directory $Output --logger 'trx;LogFileName=Worker.trx'
+                if($LASTEXITCODE){throw 'Worker profile failed'}
+                [xml]$result=Get-Content "$Output/Worker.trx" -Raw
+                $counts=$result.TestRun.ResultSummary.Counters
+                if([int]$counts.passed -lt 5 -or $counts.passed -ne $counts.total){throw 'Incomplete worker control'}
             }
             RoundTrip {
                 # Read both the successful run and the recovered run in the control

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using KNE.Tests.Compatibility;
@@ -14,6 +15,29 @@ namespace KNE.Tests.Phase8;
 
 public sealed class NativeSlotTests
 {
+    // The test replaces the player side of the handshake for unpackaged
+    // fixtures without extensions. Compute the revision independently so a
+    // missing or changed worker-side check cannot be masked by a test flag.
+    private static string OpeningRevision(CompatibilityProject copy)
+    {
+        var entries = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(copy.Root, "*", SearchOption.AllDirectories))
+        {
+            string name = Path.GetRelativePath(copy.Root, file).Replace('\\', '/');
+            if (name is "log.txt" or "engine/build.json" ||
+                name.StartsWith("saves/", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("data/", StringComparison.OrdinalIgnoreCase)) continue;
+
+            // Streamed media contributes only its name, except the fixture tone.
+            bool media = Path.GetExtension(name).ToLowerInvariant() is
+                ".mp3" or ".wav" or ".wma" or ".m4a" or ".mp4" or ".wmv" or ".mov" or ".avi";
+            entries.Add(media && name != "game/tone.wav" ? $"media {name}\n"
+                : $"{name} {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))}\n");
+        }
+        entries.Sort(StringComparer.Ordinal);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(entries))));
+    }
+
     private sealed class NativeFactAttribute : FactAttribute
     {
         public NativeFactAttribute()
@@ -61,7 +85,8 @@ public sealed class NativeSlotTests
             using var child = Process.Start(start)!;
             var errors = child.StandardError.ReadToEndAsync();
             var client = new Protocol.WorkerClient(child.StandardOutput, child.StandardInput);
-            Task<Protocol.WorkerMessage> Call(int id, string command) => client.ExchangeAsync(new(id, command), _ => { },
+            Task<Protocol.WorkerMessage> Call(int id, string command) => client.ExchangeAsync(
+                new(id, command, Text: command == "prepare_opening" ? OpeningRevision(copy) : null), _ => { },
                 (request, _) => request.Operation == "save_list"
                     ? Task.FromResult(SystemReply.From(new[] { "Первый", "Второй" }))
                     : throw new InvalidOperationException(request.Operation), token);
@@ -147,7 +172,7 @@ public sealed class NativeSlotTests
         Assert.Equal(3, turns.Length);
         await Replay(copy, async call =>
         {
-            await call(new(1, "prepare_opening"));
+            await call(new(1, "prepare_opening", Text: OpeningRevision(copy)));
             int id = 1;
             foreach (var turn in turns)
             {
@@ -209,7 +234,7 @@ public sealed class NativeSlotTests
             Assert.IsType<JsonElement>(message.Report).Deserialize<StorySnapshot>()!;
         await Replay(copy, async call =>
         {
-            await call(new(1, "prepare_opening", Language: "en"));
+            await call(new(1, "prepare_opening", Language: "en", Text: OpeningRevision(copy)));
             Assert.Equal("Name", Display(await call(new(2,"start"))).Input!.Prompt);
             var line = await call(new(3, "input", Text: "Лира"));
             Assert.Equal("Mira", Display(line).Speaker);
@@ -228,7 +253,7 @@ public sealed class NativeSlotTests
         });
         await Replay(copy, async call =>
         {
-            await call(new(1,"prepare_opening"));
+            await call(new(1, "prepare_opening", Text: OpeningRevision(copy)));
             var restored = await call(new(2,"restore", Checkpoint: saved));
             Assert.Null(restored.Report);
             Assert.Equal("Привет, Лира!", restored.Snapshot!.Story.Text);
@@ -271,7 +296,7 @@ public sealed class NativeSlotTests
             client.ExchangeAsync(new(++id, command, Option: option, Checkpoint: point, Text: text), _ => { }, Invoke, token);
         try
         {
-            await Call("prepare_opening");
+            await Call("prepare_opening", text: OpeningRevision(copy));
             await Call("start");
             foreach (var step in new[] { "advance", "choose", "choose", "input", "advance", "done" })
             {
