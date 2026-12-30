@@ -4,6 +4,8 @@
 
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
+using KNE.Plugins.Sdk;
 using Protocol = KNE.WorkerProtocol<KNE.SessionCheckpoint, KNE.Player.Native.PreviewDraft, KNE.RuntimeSnapshot, KNE.StorySnapshot, object>;
 
 namespace KNE.Player.Native;
@@ -42,6 +44,7 @@ internal sealed class WorkerSession : IRuntimeSession
         if (consolePipe != null) info.Environment[RemoteDebugConnection.EnvironmentName] = consolePipe;
         info.ArgumentList.Add("--worker");
         info.ArgumentList.Add(project.Root);
+        info.Environment.Remove("KNE_EDITOR_EXTENSIONS");
         child = Process.Start(info) ?? throw new IOException("Lua-worker was not started.");
         Exit = child.WaitForExitAsync();
         errors = child.StandardError.ReadToEndAsync();
@@ -57,7 +60,10 @@ internal sealed class WorkerSession : IRuntimeSession
     internal int? PlayerSpeed { get; set; }
     internal Task ChangeSpeedAsync(int speed, CancellationToken token) => Exchange("text_speed", speed, token);
 
-    internal Task PrepareAsync(CancellationToken token) => Exchange("prepare_opening", 0, token, revision);
+    private sealed record Opening(string Revision, Dictionary<string,string> Grants);
+    internal Task PrepareAsync(CancellationToken token, ExtensionCatalog? extensions=null) =>
+        Exchange("prepare_opening", 0, token, extensions==null ? revision :
+            JsonSerializer.Serialize(new Opening(revision,new(extensions.Ticket()))));
 
     public Task ExecuteAsync(SessionCommand command, CancellationToken token = default) => command switch
     {
@@ -150,8 +156,15 @@ internal sealed class WorkerSession : IRuntimeSession
         var project = new GameProject(root, first.EditorSource);
         // Each process inventories the project independently. A rebuild
         // between the two reads must not mix a new script with stale assets.
-        if (first.Command == "prepare_opening" && first.Text != null && first.Text != project.RevisionId)
+        var catalog=project.Modules(ExtensionRole.Worker);
+        var opening=catalog==null ? null : JsonSerializer.Deserialize<Opening>(first.Text??"")
+            ?? throw new InvalidDataException("Нет допуска расширений.");
+        if (first.Command!="prepare_opening" || (opening?.Revision ?? first.Text) != project.RevisionId)
             throw new InvalidDataException("Состав проекта изменился при запуске.");
+        // Only the role-specific revision map travels through the private
+        // parent pipe. No path, profile settings or stored consent is accepted.
+        catalog?.Accept(opening!.Grants);
+        await using var extensions=catalog==null ? null : await catalog.StartAsync();
         // EOF during a nested request means that the window closed. Lua may
         // catch that failure with pcall, so remember the channel loss outside
         // the VM and never start another operation on the closed connection.
@@ -167,7 +180,7 @@ internal sealed class WorkerSession : IRuntimeSession
                 abandoned = true;
                 throw;
             }
-        }, debug?.Debugger, first.Language);
+        }, debug?.Debugger, first.Language) { Extensions=extensions };
         var story = Create();
         RuntimeSnapshot? current = null;
         long expected = 0;

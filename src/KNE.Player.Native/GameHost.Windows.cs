@@ -22,7 +22,7 @@ internal sealed partial class GameHost
     private SceneWindow? observed;
     private bool typing, fullscreen, blurred, previewAccepted, previewOffered;
     private (int Width, int Height) minimum;
-    private bool HasPage => InMenu || page != null || prompt != null;
+    private bool HasPage => InMenu || page != null || prompt != null || extensionView != null;
 
     private void Attach()
     {
@@ -147,7 +147,11 @@ internal sealed partial class GameHost
         }
         var p = frame.Projection;
         bridge!.PublishAutomation(p.Left, p.Top, p.ScaleX, p.ScaleY);
-        bool edit = end == null && !blurred && (HasPage ? page == "saves" && menu.FocusedAction == "edit_slot" : dialogue.Editing);
+        bool edit = end == null && !blurred && (HasPage
+            ? extensionView!=null
+                ? menu.Frame.Nodes.Any(node=>node.Id==menu.Focus && node.Semantics.Role=="edit")
+                : page=="saves" && menu.FocusedAction=="edit_slot"
+            : dialogue.Editing);
         if (typing != edit) Window.TextInput(typing = edit);
         if (typing)
         {

@@ -15,6 +15,7 @@ public sealed record PageItem(string Id, string Type, string Action, string Text
     double Width, double Height, double FontSize, double Opacity = 1, bool Enabled = true)
 {
     internal bool PromptPanel { get; init; }
+    internal bool FixedPrompt { get; init; }
     public string? SourceId { get; init; }
     public string? Image { get; init; }
     public PageMotion? Motion { get; init; }
@@ -110,7 +111,7 @@ public sealed partial class LidaraPage : IDisposable
         var actions = new Dictionary<string,string>();
         var elements = items.ToArray();
         bool prompt = elements is [{ PromptPanel:true }, ..];
-        if (prompt) ArrangePrompt(elements,theme);
+        if (prompt && !elements[0].FixedPrompt) ArrangePrompt(elements,theme);
         foreach (var source in elements)
         {
             var item = theme.Animate && elapsed is { } time && source.Motion != null

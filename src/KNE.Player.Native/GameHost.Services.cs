@@ -64,7 +64,7 @@ internal sealed partial class GameHost
 
     private Task<SystemReply> RequestAsync(SystemCall call, CancellationToken token)
     {
-        if (project.Draft != null)
+        if (project.Draft != null && call.Operation!="kne_show_extension")
             return Task.FromResult(SystemReply.Failure("Системные команды недоступны в предпросмотре."));
         // WorkerClient reads on a pool thread. Only the video STA may touch
         // the modal, its input scope, the HWND or the native clipboard.
@@ -83,6 +83,7 @@ internal sealed partial class GameHost
 
     private async Task<SystemReply> HandleRequest(SystemCall call, CancellationToken token)
     {
+        if (call.Operation=="kne_show_extension") return await OpenScreen(call,token);
         if (project.Full && call.Operation == "show_video" && call.Arguments.ValueKind == JsonValueKind.Array &&
             call.Arguments.GetArrayLength() is 1 or 2 or 5 or 6)
         {
@@ -130,6 +131,7 @@ internal sealed partial class GameHost
                 pump.BeginInputScope();
                 ready = true;
                 Paint();
+                if (items!=null && !controlled && !readyForGame) Window.Show();
                 if (verification == "--verify-uia") Console.WriteLine("uia prompt");
                 else if (verification != null) ControlRoute.Permission(questions, menu.FocusedAction, verification);
             }

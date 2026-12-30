@@ -124,6 +124,7 @@ internal sealed partial class GameProject : IStoryProgramSource
             throw Unsupported("В engine/window.json требуется размер окна от 320×180 до 8192×8192.");
         if (Game.TryGetProperty("auto_save_actions", out var count) && count.GetInt32() is < 1 or > 1000)
             throw Unsupported("В engine/game.json задайте auto_save_actions от 1 до 1000.");
+        SeparateModules(files);
         ReadSettings(files);
         var startup = new List<(int Priority, string Name)>();
         foreach (var (name, bytes) in files)

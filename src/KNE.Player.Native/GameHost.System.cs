@@ -107,7 +107,8 @@ internal sealed partial class GameHost
                 string key = String(call, 1);
                 PersistentGameStore.ValidateKey(key);
                 var checkpoint = await LoadOwnedAsync(String(call, 0), token).ConfigureAwait(false);
-                return checkpoint.State.TryGetProperty(key, out var value) ? SystemReply.From(value) : SystemReply.From<object?>(null);
+                return key!=ExtensionSnapshot.Key && checkpoint.State.TryGetProperty(key, out var value)
+                    ? SystemReply.From(value) : SystemReply.From<object?>(null);
             }
             case "save_delete":
             {
@@ -125,7 +126,7 @@ internal sealed partial class GameHost
                 var checkpoint = Arg(call, 1).Deserialize<SessionCheckpoint>() ?? throw new InvalidDataException("Пустая точка сохранения.");
                 DemandOwnership(checkpoint);
                 if (saves.Exists(String(call, 0))) await LoadOwnedAsync(String(call, 0), token);
-                await saves.SaveAsync(String(call, 0), checkpoint, token).ConfigureAwait(false);
+                await saves.SaveAsync(String(call, 0), await CapturePlayer(checkpoint,token), token).ConfigureAwait(false);
                 break;
             }
             case "real_time":

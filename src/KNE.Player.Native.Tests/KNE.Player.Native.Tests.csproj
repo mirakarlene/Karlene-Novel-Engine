@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <None Include="../examples/plugins/*" Link="examples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../examples/plugins/game/**/*" Link="E-v2/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../examples/plugins/component/*" Link="component/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../KNE.Tests/Compatibility/Fixtures/C/**/*" Link="fixture/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../KNE.Tests/Compatibility/Fixtures/B/game/scenes/chapter.knegraph" Link="fixture/game/scenes/chapter.knegraph" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

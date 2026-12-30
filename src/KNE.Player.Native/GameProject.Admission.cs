@@ -54,7 +54,7 @@ internal sealed partial class GameProject
             if (name.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase) ||
                 Path.GetExtension(name).ToLowerInvariant() is ".cs" or ".vlua" or ".dll" ||
                 name.StartsWith("plugins/", StringComparison.OrdinalIgnoreCase))
-                throw Unsupported($"«{name}» — расширения, сторонние сборки и Visual Lua пока не поддерживаются.");
+                throw Unsupported($"«{name}» — требуется манифест SDK v2 для исходника в plugins. Сторонние сборки не поддерживаются.");
             if (Path.GetExtension(name).ToLowerInvariant() is ".ttf" or ".otf") FontFiles.Add(name);
             if (Path.GetExtension(name).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp")
                 Images.Add(name, data);
@@ -146,6 +146,7 @@ internal sealed partial class GameProject
     // a broader filesystem or presentation contract out of this profile.
     internal static readonly HashSet<string> Services = new(StringComparer.Ordinal)
     {
+        "kne_show_extension", "kne_execute_plugin_block",
         "persistent_set", "persistent_get", "persistent_has", "persistent_clear", "persistent_delete",
         "save_named", "save_exists", "save_read", "save_delete", "save_list",
         "real_time", "real_date", "play_time", "build_version", "launch_count",
@@ -186,6 +187,18 @@ internal sealed partial class GameProject
             if (line == "end") { inside = false; continue; }
             var match = Statement.Match(line);
             ScriptConsole |= match.Groups["call"].Value == "enable_console";
+            if (match.Success && match.Groups["call"].Value is "kne_show_extension" or "kne_execute_plugin_block")
+            {
+                // Statement accepts only literal arguments. A contribution ID
+                // cannot contain an escape or a comma, even inside quotes.
+                var args=line[(line.IndexOf('(')+1)..^1].Trim();
+                bool screen=match.Groups["call"].Value=="kne_show_extension";
+                int comma=args.IndexOf(',');
+                string first=(comma<0 ? args : args[..comma]).TrimEnd();
+                if (first.Length<3 || first[0] is not ('\'' or '"') || screen!=(comma<0) ||
+                    !(screen?screens:blocks).Contains(first[1..^1]))
+                    throw Unsupported($"{name}:{number} — проверьте ID и регистрацию SDK v2 {first}.");
+            }
             if (!match.Success || !Services.Contains(match.Groups["call"].Value) && match.Groups["call"].Value is not ("set_text_speed" or "d" or "kne_end" or
                 "kne_choice" or "text_input" or "restart_game" or "background" or "hide_background" or
                 "show_character" or "hide_character" or "play_music" or "play_sound" or "stop_music" or
@@ -227,7 +240,14 @@ internal sealed partial class GameProject
                     !trigger.Button.Equals("next", StringComparison.OrdinalIgnoreCase))
                     throw Unsupported($"«{file}», блок «{node.Id}» — кнопка «{trigger.Button}» недоступна при ожидании без диалоговой панели. Используйте триггер без входящей связи.");
             }
-            bool supported = node.IsTrigger || LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
+            if (node.Kind==ScriptNodeKind.Plugin)
+            {
+                if (node.Plugin is not {} spec || !blocks.Contains(spec.BlockId))
+                    throw Unsupported($"«{file}», блок «{node.Id}» — нет регистрации SDK v2 для {node.Plugin?.BlockId}.");
+                if (!ports.TryAdd(spec.BlockId,node.Options.Count) && ports[spec.BlockId]!=node.Options.Count)
+                    throw Unsupported($"«{file}» — разное число выходов у блока {spec.BlockId}.");
+            }
+            bool supported = node.Kind == ScriptNodeKind.Plugin && HasExtensions || node.IsTrigger || LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
             if (!supported && node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.Comment or ScriptNodeKind.Dialogue or
                 ScriptNodeKind.EffectDialogue or ScriptNodeKind.End or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or
                 ScriptNodeKind.TextInput or ScriptNodeKind.SetDialogueSpeed or ScriptNodeKind.SetVariable or

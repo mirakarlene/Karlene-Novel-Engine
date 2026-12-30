@@ -208,7 +208,7 @@ internal sealed partial class GameHost
     private async Task SaveAsync(WorkerSession worker, string name, CancellationToken token)
     {
         if (InMenu) return;
-        var point = await worker.GetCheckpointAsync(token);
+        var point = await CapturePlayer(await worker.GetCheckpointAsync(token),token);
         point = point with { Rollback = [.. rollback.Snapshot()] };
         var frame = gameFrame ?? Window.Presented;
         if (frame == null) await saves.SaveAsync(name, point, token);
@@ -267,6 +267,7 @@ internal sealed partial class GameHost
                 if (rewind && point.DialoguePosition is { } pos && worker.Snapshot.DialogueJournal is { } journal)
                     point = point with { DialogueJournal = journal.Rewind(pos) };
                 await worker.RestoreAsync(point, token);
+                if (gameModules!=null) await gameModules.RestoreAsync(point.State,token);
                 if (rewind) rollback.Pop();
                 else rollback.Restore(point.Rollback);
                 StopSound();

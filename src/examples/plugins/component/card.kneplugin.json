@@ -1,0 +1,21 @@
+{
+  "apiVersion": 2,
+  "id": "card",
+  "source": "plugins/Card.cs",
+  "roles": [
+    "Player"
+  ],
+  "permissions": [
+    "ExecuteCode",
+    "UserInterface"
+  ],
+  "lidaraCoreVersion": "0.5.0.0",
+  "contributions": [
+    {
+      "id": "card",
+      "title": "Карточка",
+      "kind": "GameScreen",
+      "view": "Lidara"
+    }
+  ]
+}

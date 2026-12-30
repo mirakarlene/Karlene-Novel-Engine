@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
+using KNE.Plugins.Sdk;
 using KNE.Player.UI;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
@@ -43,8 +44,6 @@ public sealed class SurfaceHostTests
         public void Dispose() => Closed++;
     }
 
-    private static PluginDescriptor Plugin(PluginRequirements requirements) =>
-        new("example", 1, PluginRole.Player, System.Collections.Immutable.ImmutableDictionary<string, int>.Empty, requirements, true);
 
     [Fact]
     public async Task RestartDropsDraftAndPreparedFrameWithoutReopeningDevice()
@@ -134,11 +133,12 @@ public sealed class SurfaceHostTests
         var count = 0;
         using var host = new SurfaceHost(new(), OutputMode.Auto, (api, _) => { count++; return new Target(api); });
         Assert.Throws<NotSupportedException>(() => host.Open(null));
-        Assert.Throws<NotSupportedException>(() => host.Open([Plugin(PluginRequirements.Unknown)]));
-        Assert.Throws<NotSupportedException>(() => host.Open([Plugin(PluginRequirements.Wpf)]));
-        var portable = Plugin(PluginRequirements.Portable);
-        Assert.Throws<NotSupportedException>(() => host.Open([portable with { SchemaVersion = 2 }]));
-        Assert.Throws<NotSupportedException>(() => host.Open([portable with { Contributions = portable.Contributions.Add("screens", 1) }]));
+        var portable = new ExtensionManifest(2,"example","plugins/example.lua",
+            [new("example",ExtensionKind.GameScreen,ViewMode.Declarative)])
+        {Roles=[ExtensionRole.Player],Permissions=[ExtensionPermission.UserInterface]};
+        Assert.Throws<InvalidDataException>(()=>host.Open([portable with {ApiVersion=1}]));
+        Assert.Throws<InvalidDataException>(()=>host.Open([portable with {Permissions=[]}]));
+        Assert.Throws<NotSupportedException>(()=>host.Open([portable with {Roles=[ExtensionRole.Editor]}]));
         Assert.Equal(0, count);
         host.Open([portable]);
         Assert.Equal(OutputMode.Vulkan, host.Active!.Api);

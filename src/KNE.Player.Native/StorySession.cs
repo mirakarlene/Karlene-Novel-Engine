@@ -13,6 +13,8 @@ namespace KNE.Player.Native;
 // player, which owns consent, storage and the native window.
 internal sealed partial class StorySession(GameProject project, Func<SystemCall, Task<SystemReply>> system, RuntimeDebugger? debugger, string? language) : IDisposable, IStoryExecutor
 {
+    internal ExtensionSession? Extensions { get; init; }
+    private Dictionary<string,JsonElement>? restoredExtensions;
     private readonly LuaExecutionBudget budget = new();
     private LuaMachine? machine;
     private StorySnapshot story = StorySnapshot.Empty;
@@ -58,7 +60,14 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
     internal SessionCheckpoint Capture()
     {
         if (story.Kind == "idle" || story.Completed) throw new InvalidOperationException("Нет активной сцены.");
-        return new(1, project.SaveIdentity, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, State())
+        var state=State();
+        if (state.TryGetProperty(ExtensionSnapshot.Key,out _))
+            throw new InvalidDataException("Ключ "+ExtensionSnapshot.Key+" зарезервирован для SDK v2.");
+        // Keep unavailable module data in the host, never in the script's
+        // variable table. Active modules overwrite their own restored values.
+        if (restoredExtensions!=null) state=ExtensionSnapshot.Merge(state,restoredExtensions);
+        if (Extensions!=null) state=Extensions.CaptureAsync(state).GetAwaiter().GetResult();
+        return new(1, project.SaveIdentity, project.Program.Fingerprint, seed, [.. history.Snapshot()], story, state)
         {
             Lists = project.Full ? CaptureLists() : null,
             InitialDialogueSpeed = initialSpeed,
@@ -74,8 +83,16 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             point.State.ValueKind != JsonValueKind.Object || point.History.IsDefault ||
             point.Lists is { } lists && (lists.ValueKind != JsonValueKind.Object || !project.Full && lists.EnumerateObject().Any()))
             throw new InvalidDataException("Слот несовместим с этой версией проекта.");
-        SessionStateRules.ValidateValue(point.State);
         if (point.Lists is { } saved) SessionStateRules.ValidateLists(saved);
+        // Keep host-owned JSON (including arrays and nulls) out of Lua state.
+        var scriptState=point.State;
+        var savedModules=ExtensionSnapshot.Read(point.State);
+        if (point.State.TryGetProperty(ExtensionSnapshot.Key,out _))
+        {
+            scriptState=JsonSerializer.SerializeToElement(point.State.EnumerateObject()
+                .Where(p=>!p.NameEquals(ExtensionSnapshot.Key)).ToDictionary(p=>p.Name,p=>p.Value));
+        }
+        SessionStateRules.ValidateValue(scriptState);
         initialSpeed = point.InitialDialogueSpeed;
         if (initialSpeed is < 0 or > CommandDefaults.MaximumDialogueSpeed) throw new InvalidDataException("Скорость текста.");
         seed = point.Seed;
@@ -87,12 +104,14 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             point.InitialDialogueSpeed, () =>
             {
                 machine!.DoString("for k in pairs(state) do state[k]=nil end; local saved=" +
-                    LuaValues.StateLiteral(point.State) + "; for k,v in pairs(saved) do state[k]=v end", "KNE restore");
+                    LuaValues.StateLiteral(scriptState) + "; for k,v in pairs(saved) do state[k]=v end", "KNE restore");
                 if (project.Full && point.Lists is { } entries)
                     machine.DoString("kne_list_restore(" + LuaValues.StateLiteral(entries) + ")", "KNE restore lists");
                 if (point.DialogueJournal != null) journal.Restore(point.DialogueJournal);
             });
         FinishSaves(false);
+        Extensions?.RestoreAsync(point.State).GetAwaiter().GetResult();
+        restoredExtensions=savedModules;
         // Effects heard before the checkpoint must not play a second time.
         visuals = visuals with { AudioChannels = [.. visuals.AudioChannels.Where(c => c.Loop || c.Channel == "music")] };
         return Snapshot();
@@ -127,6 +146,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 journal = new();
                 Initialize();
             }
+            restoredExtensions=null;
             history.Start();
         }
         else if (machine != null)
@@ -325,6 +345,16 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         {
             // The coroutine is synchronous. Exclude time spent awaiting the
             // player (including the human response) from its CPU deadline.
+            // The history records the port. Replay consumes that result
+            // without re-running plugin code or reopening a game screen.
+            if (operation=="kne_execute_plugin_block")
+            {
+                if (Extensions==null || arguments.GetArrayLength()!=2) throw new InvalidDataException("Блок SDK v2 недоступен.");
+                var id=arguments[0].GetString()!;
+                var payload=JsonElement.Parse(arguments[1].GetString()!);
+                var port=Extensions.ExecuteBlockAsync(id,payload,project.PortCount(id)).GetAwaiter().GetResult();
+                return new(operation,arguments,JsonSerializer.SerializeToElement(port),null);
+            }
             var result = system(new(operation, arguments)).GetAwaiter().GetResult();
             return new(operation, arguments, result.Value, result.Error);
         }

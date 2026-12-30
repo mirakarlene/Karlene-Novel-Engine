@@ -1,0 +1,1 @@
+{"apiVersion":2,"id":"form","source":"plugins/form.lua","roles":["Player"],"permissions":["UserInterface"],"loadOnDemand":true,"contributions":[{"id":"profile","title":"Профиль игрока","kind":"GameScreen","view":"Declarative"}]}

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using KNE;
+using KNE.Plugins.Sdk;
 using KNE.Graphics.Abstractions;
 using KNE.Rendering;
 
@@ -72,16 +73,19 @@ public sealed class SurfaceHost(SceneSession session, OutputMode mode,
     public TimeSpan Elapsed { get; set; }
     public string Draft { get; set; } = "";
 
-    public void Open(IReadOnlyList<PluginDescriptor>? plugins) => Open(plugins, singleAttempt: false);
+    public void Open(IReadOnlyList<ExtensionManifest>? plugins) => Open(plugins, singleAttempt: false);
 
-    public void Open(IReadOnlyList<PluginDescriptor>? plugins, bool singleAttempt)
+    public void Open(IReadOnlyList<ExtensionManifest>? plugins, bool singleAttempt)
     {
         ObjectDisposedException.ThrowIf(closed, this);
         if (stopped) throw new OutputUnavailable(attempts.ToArray());
         if (Active != null) throw new InvalidOperationException("Already open");
-        if (plugins == null || plugins.Any(p => p == null || p.Role is not (PluginRole.Player or PluginRole.Worker) ||
-            !p.Supports(p.Role, PluginShell.Portable)))
-            throw new NotSupportedException("Plugin metadata requires the compatible shell");
+        if (plugins == null || plugins.Any(p => p == null || p.Roles.IsDefaultOrEmpty ||
+            !p.Roles.Any(role=>role is ExtensionRole.Player or ExtensionRole.Worker)))
+            throw new NotSupportedException("Для игровой поверхности требуется расширение SDK v2 с игровой ролью.");
+        // This is a structural check only. Authorization belongs to the host
+        // and can require the surface itself to display the permission prompt.
+        foreach (var plugin in plugins) plugin.Validate();
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         var api = mode == OutputMode.Auto ? OutputMode.Vulkan : mode;
         if (TryOpen(api) || !singleAttempt && mode == OutputMode.Auto && TryOpen(OutputMode.OpenGL)) return;

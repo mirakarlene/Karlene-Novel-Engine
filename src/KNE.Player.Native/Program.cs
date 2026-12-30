@@ -28,7 +28,9 @@ internal static class Program
                 args = [Installation.Content, Environment.GetEnvironmentVariable("KNE_PLAYER_API") ?? "Auto"];
             else if (args is ["--inspect", var folder])
             {
-                _ = new GameProject(folder);
+                var candidate = new GameProject(folder);
+                _ = candidate.Modules(Plugins.Sdk.ExtensionRole.Player);
+                _ = candidate.Modules(Plugins.Sdk.ExtensionRole.Worker);
                 return 0;
             }
             bool controlled = Installation.Manifest == null && args is ["--editor" or "--preview", _, _];

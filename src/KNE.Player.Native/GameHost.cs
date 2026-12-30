@@ -37,6 +37,15 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     private long fpsStart;
     private int frames, fps;
     private string lastInput = "";
+    private bool readyForGame, outputAnnounced;
+
+    private void AnnounceOutput()
+    {
+        if (verification!=null || outputAnnounced) return;
+        ShowOutput();
+        outputAnnounced=true;
+        if (controlled) Console.WriteLine("ready " + status);
+    }
     private bool ready, pressed, advance, closeReceived;
     private string? pressedButton;
     private bool InMenu => project.Draft == null && stream.Current!.Snapshot.Story is { Kind: "idle" } or { EndAction: "menu" };
@@ -92,7 +101,10 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 (project.Draft.Scene ? "Тестировать сцену · " : "Предпросмотр фрейма · ") + size.Title,
                 size.Width, ClientHeight, ct, resident, hidden: true);
         });
-        surface.Open([]);
+        var playerCatalog=project.Modules(Plugins.Sdk.ExtensionRole.Player);
+        var workerCatalog=project.Modules(Plugins.Sdk.ExtensionRole.Worker);
+        surface.Open(playerCatalog==null ? [] : playerCatalog.Entries.Concat(workerCatalog!.Entries)
+            .Select(e=>e.Manifest).DistinctBy(m=>m.Id).ToArray());
         Console.WriteLine($"api {Window.Api}");
         using var view = dialogue = surface.CreateDialogue();
         dialogue.EditorLayout = true;
@@ -113,6 +125,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         long version = 0;
         WorkerSession StartWorker() => new(project,local?.PipeName) { SystemRequest = RequestAsync };
         var worker = StartWorker();
+        // Module approval precedes prepare_opening and all script execution.
         if (project.Full) dialogue.FooterInvoked += index => footer = index;
         surface.Retiring += RetireWindow;
         try
@@ -125,10 +138,30 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             area = new PresentationArea(preferences.Language ?? project.Language, size.Width, size.Height);
             worker.PlayerSpeed = preferences.TextSpeed;
             worker.Language = preferences.Language;
-            var preparing = worker.PrepareAsync(token);
+            if (project.HasExtensions)
+            {
+                // A real retained frame for permission prompts before the first
+                // script or extension runs. The preview stays hidden until ready.
+                await stream.ConfirmAsync(generation,1,area,_=>Task.FromResult(
+                    new RuntimeSnapshot(size,StorySnapshot.Empty,SceneSnapshot.Empty)),token);
+            }
+            var admission=playerCatalog==null ? null : await PrepareModules(playerCatalog,workerCatalog!,token);
+            if (project.HasExtensions) generation=surface.BeginPlayback(display.Metrics,project:project.Root,dialogue:dialogue);
+            readyForGame=true;
+            var preparing = worker.PrepareAsync(token,admission);
             if (verification == "--verify-close") ControlRoute.Close();
             await preparing;
-            if (project.Draft != null) await worker.ExecuteAsync(new SessionCommand.Start(), token);
+            if (project.Draft != null)
+            {
+                if (project.HasExtensions)
+                    await stream.ConfirmAsync(generation,++version,area,_=>Task.FromResult(worker.Display),token);
+                await worker.ExecuteAsync(new SessionCommand.Start(), token);
+                if (project.HasExtensions)
+                {
+                    generation=surface.BeginPlayback(display.Metrics,project:project.Root,dialogue:dialogue);
+                    version=0;
+                }
+            }
             token.ThrowIfCancellationRequested();
             await stream.ConfirmAsync(generation, ++version, area, _ => Task.FromResult(worker.Display), token);
             bool newTurn = true;
@@ -180,11 +213,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 UpdateTriggers();
                 Paint();
                 DispatchPending();
-                if (newTurn && version == 1 && verification == null)
-                {
-                    ShowOutput();
-                    if (controlled) Console.WriteLine("ready " + status);
-                }
+                if (newTurn && version == 1) AnnounceOutput();
                 if (verification != null)
                 {
                     while (automationFocus is { } pending) await pending.Task.WaitAsync(token);
@@ -222,6 +251,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     worker.PlayerSpeed = preferences.TextSpeed;
                     if (command is not SessionCommand.Start) await worker.ChangeSpeedAsync(preferences.TextSpeed, token);
                 }
+                beforeScreen=null;
                 var previous = worker.Snapshot.Story;
                 if (command is SessionCommand.Start)
                 {
@@ -251,7 +281,10 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     continue;
                 }
                 RememberTurn(command, previous, worker.Snapshot.Story);
-                if (worker.Previous is { } before) rollback.Push(before);
+                if (worker.Previous is { } before)
+                    rollback.Push(beforeScreen is { } saved
+                        ? before with {State=ExtensionSnapshot.Merge(before.State,ExtensionSnapshot.Read(saved))}
+                        : await CapturePlayer(before,token));
                 if (project.Draft != null) continue;
                 if (worker.Snapshot.Story.EndAction == "exit") break;
                 if (worker.Snapshot.Story.EndAction is "restart" or "menu_reset")
@@ -264,7 +297,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                         project.Game.TryGetProperty("auto_save_interval", out var interval) ? interval.GetString()! : "dialogue",
                         project.Game.TryGetProperty("auto_save_actions", out var count) ? count.GetInt32() : 10, previous.Kind))
                 {
-                    try { await saves.SaveAsync("auto", (await worker.GetCheckpointAsync(token)) with { Rollback = [.. rollback.Snapshot()] }, token); }
+                    try { await saves.SaveAsync("auto", (await CapturePlayer(await worker.GetCheckpointAsync(token),token)) with { Rollback = [.. rollback.Snapshot()] }, token); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Console.Error.WriteLine(ex.Message); }
                 }
 
@@ -280,12 +313,14 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     worker = StartWorker();
                     worker.Language = preferences.Language;
                     worker.PlayerSpeed = preferences.TextSpeed;
-                    await worker.PrepareAsync(token);
+                    await worker.PrepareAsync(token,admission);
                     generation = surface.BeginPlayback(display.Metrics, project: project.Root, dialogue: dialogue);
                 }
             }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        // Declining trust or permissions closes a standalone launch normally.
+        catch (OperationCanceledException) when (token.IsCancellationRequested ||
+            !controlled && !readyForGame && project.HasExtensions) { }
         finally
         {
             ready = false;
@@ -295,7 +330,11 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             surface.Retiring -= RetireWindow;
             if (observed != null) RetireWindow(observed);
             try { await worker.DisposeAsync(); }
-            finally { CloseProfile(); }
+            finally
+            {
+                try { if (gameModules!=null) await gameModules.DisposeAsync(); }
+                finally { CloseProfile(); }
+            }
         }
         if (failure != null) throw failure;
         long expected = verification switch { "--verify-error" or "--verify-media-close" => 3, "--verify-console" => 2, "--verify-services" => 6, "--verify-endurance" => 402, "--verify-churn" => 82, "--verify-media" => 4, "--verify-pages" => 5, "--verify-scene" => SceneTurns, "--verify-restart" => 4, "--verify" => 7, "--verify-uia" => 8, "--verify-full" => 22, "--verify-prompt-close" => 7, _ => 0 };
@@ -312,12 +351,13 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             UpdateTriggers();
         surface.Elapsed = elapsed.Elapsed;
         var scene = resources;
-        if (prompt != null)
+        if (extensionView!=null) scene=scene with { Modal=menu.BuildExtension(extensionView,theme) };
+        else if (prompt != null)
             scene = scene with { Modal = menu.Build("permission", question, theme,
                 document != null && menu.FocusedAction == "yes" ? "yes" : "no") };
         else if (HasPage) scene = WithPage(scene);
         var hud = stream.Current!.Snapshot.Visuals;
-        if (panel == null && overlay != null && prompt == null && (diagnostics || hud.FpsVisible == true || hud.InputVisible || !HasPage && notice != null))
+        if (panel == null && overlay != null && prompt == null && extensionView==null && (diagnostics || hud.FpsVisible == true || hud.InputVisible || !HasPage && notice != null))
         {
             var visit = stream.Current!.Snapshot.Visuals.Scene;
             string status = diagnostics ? $"Lidara.UI · {Window.Api}\n{visit?.File} · {visit?.Function}\n{stream.Current.Snapshot.Story.Kind}" : "";
@@ -447,9 +487,15 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
 
     private void PageAction(string? action)
     {
+        if (extensionAction!=null)
+        {
+            if (action!=null) extensionAction.TrySetResult(action);
+            else Paint();
+            return;
+        }
         if (prompt != null)
         {
-            if (action is not ("yes" or "no")) return;
+            if (action is not ("yes" or "no")) { Paint(); return; }
             ready = false;
             ReleaseDocument();
             var pending = prompt;
@@ -509,7 +555,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         if (events.Active && ready && !Embedded && input.Action != WindowAction.KeyUp && Expire()) return;
         if (TriggerInput(input) || !Embedded && (input.MiddleButton || input.RightButton)) return;
-        if (prompt == null && ((consoleEnabled ?? diagnostics) || ConsoleOpen) &&
+        if (extensionView==null && prompt == null && ((consoleEnabled ?? diagnostics) || ConsoleOpen) &&
             GameConsoleShortcut.Matches(input,project.ConsoleHotkey))
         {
             if (ConsoleOpen) CloseConsole(); else OpenConsole();

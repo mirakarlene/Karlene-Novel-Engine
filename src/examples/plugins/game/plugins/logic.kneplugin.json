@@ -1,0 +1,1 @@
+{"apiVersion":2,"id":"logic","source":"plugins/logic.lua","roles":["Editor","Worker"],"permissions":["Blocks"],"loadOnDemand":true,"contributions":[{"id":"count","kind":"Block"}]}
