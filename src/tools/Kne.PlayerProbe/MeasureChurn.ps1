@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[string]$Player,
+param([Parameter(Mandatory)][string]$Output,[string]$Player,[ValidateRange(0,32)][int]$Adapter,
       [ValidateRange(1,10)][int]$Pairs=5,[switch]$CheckPixels,[ValidateSet("Baseline","Resident","Reuse")][string]$Experiment="Baseline",[string]$Api,[switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -12,6 +12,10 @@ if(!$IsolatedChild){
     . "$PSScriptRoot/ChurnProject.ps1"
     $null=New-ChurnProject $root 399
     Set-Content "$root/experiment.txt" $Experiment
+    if($PSBoundParameters.ContainsKey('Adapter')){
+        if($Experiment -ne 'Reuse'){throw 'Adapter selection requires Vulkan reuse trials'}
+        Set-Content "$root/adapter.txt" $Adapter
+    }
     if($CheckPixels){Set-Content "$root/readback.txt" 'Ignore memory from the pixel check'}
     Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/InputDesktop.cs.txt"))
     $code=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$root,"$Pairs",$exe,800000*$Pairs)
@@ -31,6 +35,7 @@ function Run-Trial($backend,$pair,$variant){
     $start.RedirectStandardOutput=$start.RedirectStandardError=$true
     $start.Environment['KNE_ACCEPTANCE_FAULT']=if($variant -eq 'default'){'memory'}else{"memory-$variant"}
     $start.Environment['KNE_CHURN_PIXELS']=if($pixels){'1'}else{'0'}
+    $start.Environment['KNE_CHURN_ADAPTER']=if(Test-Path "$Output/adapter.txt"){Get-Content "$Output/adapter.txt"}else{''}
     foreach($a in $game,$backend,'--verify-endurance'){$start.ArgumentList.Add($a)}
     $p=[Diagnostics.Process]::Start($start)
     try{

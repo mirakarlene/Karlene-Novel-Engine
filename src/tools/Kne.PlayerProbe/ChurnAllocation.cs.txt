@@ -2,50 +2,43 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
-using Silk.NET.Vulkan;
-
 namespace KNE.Graphics.Vulkan;
 
-// Isolate device-local allocation churn from image creation, copies and
-// descriptor turnover. Never share memory across outputs or reuse a live
-// allocation. This code exists only in the acceptance build.
+// Old allocation strategy for paired acceptance tests only. Regular
+// builds have no environment switch and always run the production path.
 internal unsafe sealed partial class VulkanOutput
 {
-    private readonly bool reuseTexture=Environment.GetEnvironmentVariable("KNE_ACCEPTANCE_FAULT")=="memory-reuse";
-    private (MemoryRequirements Requirements,DeviceMemory Memory,Action Release)? spare;
-    private int reused,created;
+    private readonly string? churnMode = Environment.GetEnvironmentVariable("KNE_ACCEPTANCE_FAULT");
+    private bool disableRecycling => churnMode is "memory" or "memory-resident" or "pace-before";
+    private int reused, created;
+    // One fault per scenario across all replacement devices in this process.
+    private static int freshAttempts, transferAttempts;
+    private bool failBind;
 
-    private (DeviceMemory Memory,Action Release) ProbeTextureMemory(MemoryRequirements req)
+    private void ObserveAllocation(ulong bytes, bool hit)
     {
-        if(req.Size is < 1048576 or > 16777216) return Allocate(req,MemoryPropertyFlags.DeviceLocalBit);
-
-        (DeviceMemory Memory,Action Release) block;
-        if(spare is { } old && old.Requirements.Size==req.Size &&
-            old.Requirements.Alignment==req.Alignment && old.Requirements.MemoryTypeBits==req.MemoryTypeBits)
+        if (bytes is < 1048576 or > 16777216) return;
+        if (churnMode == "mixed")
         {
-            block=(old.Memory,old.Release);
-            spare=null;
-            reused++;
+            if (!hit && ++freshAttempts == 12)
+            {
+                Console.WriteLine("reject allocation");
+                Check(Silk.NET.Vulkan.Result.ErrorOutOfDeviceMemory, "test allocation");
+            }
+            failBind = hit && ++transferAttempts == 30;
         }
-        else
+        else if (churnMode != "memory-reuse") return;
+        if (hit) reused++;
+        else if (created++ == 0)
         {
-            block=Allocate(req,MemoryPropertyFlags.DeviceLocalBit);
-            if(created++==0) Console.WriteLine($"texture allocation bytes={req.Size}");
+            Console.WriteLine($"texture adapter={driver.Adapter}");
+            Console.WriteLine($"texture allocation bytes={bytes}");
         }
-        // CreateImage pushes DestroyImage last, so this action runs after
-        // destruction. Replace has drained both slots before eviction.
-        return (block.Memory,() =>
-        {
-            if(disposed || deviceLost || spare!=null) block.Release();
-            else spare=(req,block.Memory,block.Release);
-        });
     }
 
     private void FinishAllocationProbe()
     {
-        if(!reuseTexture) return;
-        spare?.Release();
-        spare=null;
-        Console.WriteLine($"texture reuse created={created} reused={reused} remaining={allocated}");
+        if (churnMode is "memory-reuse" or "mixed")
+            Console.WriteLine($"texture reuse created={created} reused={reused} remaining={allocated}");
     }
 }

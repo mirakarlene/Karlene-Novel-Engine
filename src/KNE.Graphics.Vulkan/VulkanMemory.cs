@@ -48,10 +48,56 @@ internal unsafe sealed partial class VulkanOutput
         finally { cleanup.Push(() => vk.DestroyBuffer(device, b, null)); }
     }
 
+    // The device uses ordinary, non-dedicated allocations. Only uploaded
+    // RGBA textures share a binding contract. Never pool targets or staging.
+    private sealed class TextureLease(MemoryRequirements requirements, DeviceMemory memory, Action release)
+    {
+        private Action? free = release;
+        internal DeviceMemory Memory => memory;
+
+        internal bool Matches(MemoryRequirements request) =>
+            requirements.Size == request.Size && requirements.Alignment == request.Alignment &&
+            requirements.MemoryTypeBits == request.MemoryTypeBits;
+
+        internal Action Detach()
+        {
+            var owner = free ?? throw new InvalidOperationException("Texture memory already detached");
+            free = null;
+            return owner;
+        }
+
+        internal void Release() => free?.Invoke();
+    }
+
+    private TextureLease TakeTextureMemory(Extent2D size, MemoryRequirements req)
+    {
+        TextureLease? next = null;
+        bool eligible = !deviceLost && !disposed && req.Size is >= 1048576 and <= 16777216;
+#if KNE_CHURN_PROBE
+        eligible &= !disableRecycling;
+#endif
+        // Replace drained both frame slots and detached Skia. Move a single
+        // block directly between equal images. No spare survives the call.
+        if (eligible)
+            Resources.TryRecycleTexture<Resident>((long)req.Size, old =>
+            {
+                if (old.Width != size.Width || old.Height != size.Height || !old.Lease.Matches(req)) return false;
+                next = new(req, old.Lease.Memory, old.Lease.Detach());
+                return true;
+            });
+#if KNE_CHURN_PROBE
+        ObserveAllocation(req.Size, next != null);
+#endif
+        if (next != null) return next;
+        var block = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
+        return new(req, block.Memory, block.Release);
+    }
+
     private static ImageSubresourceRange Color => new(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
     private Image CreateImage(Extent2D size, Format format, ImageUsageFlags usage, out SkiaSharp.GRVkAlloc allocation,
-        Stack<Action> cleanup, bool target)
+        Stack<Action> cleanup, bool target, out TextureLease? lease)
     {
+        lease = null;
         var info = new ImageCreateInfo(StructureType.ImageCreateInfo, imageType: ImageType.Type2D, format: format,
             extent: new(size.Width, size.Height, 1), mipLevels: 1, arrayLayers: 1, samples: SampleCountFlags.Count1Bit,
             usage: usage | ImageUsageFlags.SampledBit);
@@ -61,13 +107,26 @@ internal unsafe sealed partial class VulkanOutput
         {
             vk.GetImageMemoryRequirements(device, image, out var req);
             Resources.CheckAllocation(checked((long)req.Size), target);
+            DeviceMemory memory;
+            if (target)
+            {
+                var block = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
+                memory = block.Memory;
+                cleanup.Push(block.Release);
+            }
+            else
+            {
+                lease = TakeTextureMemory(size, req);
+                memory = lease.Memory;
+                cleanup.Push(lease.Release);
 #if KNE_CHURN_PROBE
-            var (memory, release) = !target && reuseTexture
-                ? ProbeTextureMemory(req) : Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
-#else
-            var (memory, release) = Allocate(req, MemoryPropertyFlags.DeviceLocalBit);
+                if (failBind)
+                {
+                    Console.WriteLine("reject transferred binding");
+                    Check(Result.ErrorOutOfDeviceMemory, "test binding");
+                }
 #endif
-            cleanup.Push(release);
+            }
             Check(vk.BindImageMemory(device, image, memory, 0), "image memory");
             allocation = new() { Memory = memory.Handle, Size = req.Size };
             return image;
@@ -117,7 +176,7 @@ internal unsafe sealed partial class VulkanOutput
         var cleanup = new Stack<Action>();
         try
         {
-            var image = CreateImage(extent, Sdr, usage, out var allocation, cleanup, true);
+            var image = CreateImage(extent, Sdr, usage, out var allocation, cleanup, true, out _);
             return new(new(image, allocation), checked((long)allocation.Size), () => Free(cleanup));
         }
         catch { Free(cleanup); throw; }
@@ -200,7 +259,7 @@ internal unsafe sealed partial class VulkanOutput
             // Ganesh requires both transfer capabilities for borrowed sampled
             // textures. Importing the image itself issues no transfer.
             const ImageUsageFlags uploadUsage = ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit;
-            var image = CreateImage(new(pixels.Width, pixels.Height), format, uploadUsage, out var allocation, cleanup, false);
+            var image = CreateImage(new(pixels.Width, pixels.Height), format, uploadUsage, out var allocation, cleanup, false, out var lease);
             Barrier(cmd, image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 0, AccessFlags.TransferWriteBit,
                 PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit);
             var copy = new BufferImageCopy(imageSubresource: new(ImageAspectFlags.ColorBit, 0, 0, 1),
@@ -220,7 +279,7 @@ internal unsafe sealed partial class VulkanOutput
                 ImageUsageFlags=(uint)(uploadUsage | ImageUsageFlags.SampledBit),
                 SampleCount=1, LevelCount=1, CurrentQueueFamily=family, SharingMode=(uint)SharingMode.Exclusive
             };
-            return new(new(descriptor,info,(int)pixels.Width,(int)pixels.Height), checked((long)allocation.Size), () => Free(cleanup));
+            return new(new(descriptor,info,(int)pixels.Width,(int)pixels.Height,lease!), checked((long)allocation.Size), () => Free(cleanup));
         }
         catch
         {

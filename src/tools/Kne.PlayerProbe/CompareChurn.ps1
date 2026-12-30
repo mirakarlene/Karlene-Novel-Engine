@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Resident,[Parameter(Mandatory)][string]$Reuse,
+param([string]$Resident,[Parameter(Mandatory)][string]$Reuse,
       [Parameter(Mandatory)][string]$Output)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -15,7 +15,9 @@ if($sizes.Count -ne 5 -or @($sizes|Sort-Object -Unique).Count -ne 1){throw 'Expe
 $size=$sizes[0]
 $steps=@(0..20|ForEach-Object {20*$_})+@('menu','disposed','collected')
 $samples=[Collections.Generic.List[object]]::new()
-$summary=foreach($series in 'resident','reuse'){
+# Follow-up trials of the allocator do not require a separate enlarged-cache run.
+$experiments=if($Resident){'resident','reuse'}else{'reuse'}
+$summary=foreach($series in $experiments){
     $dir=if($series -eq 'reuse'){$Reuse}else{$Resident}
     if((Get-Content "$dir/experiment.txt") -ne $series -or (Test-Path "$dir/readback.txt")){throw "Wrong series $dir"}
     $apis=if($series -eq 'reuse'){@('Vulkan')}else{@('Vulkan','OpenGL')}

@@ -122,6 +122,21 @@ internal sealed class DeviceResources : IDisposable
         }
     }
 
+    // Only the oldest idle texture may donate its allocation. A miss must
+    // not bypass cheaper LRU entries, touch a target, or evict a later hit
+    // in the same replacement (all hits have already been pinned).
+    internal bool TryRecycleTexture<T>(long bytes, Predicate<T> detach)
+    {
+        Check();
+        if (bytes <= limits.Optional - optional ||
+            idle.First?.Value is not { Target: false } victim || victim.Bytes != bytes ||
+            victim.Resource is not Entry<T> entry || !detach(entry.Value)) return false;
+        // The donor has relinquished memory ownership. Destroy its view and
+        // image synchronously before the caller binds the replacement.
+        Remove(victim);
+        return true;
+    }
+
     // Vulkan knows the aligned allocation only after querying the image.
     internal void CheckAllocation(long bytes, bool target) => MakeRoom(bytes, target);
 

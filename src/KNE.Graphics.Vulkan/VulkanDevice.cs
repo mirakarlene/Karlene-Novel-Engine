@@ -159,6 +159,11 @@ internal unsafe sealed class VulkanDevice : IDisposable
         {
             // A diagnostic run must not silently select a different adapter.
             if (plan?.AdapterIndex is int selected && selected != index) continue;
+#if KNE_CHURN_PROBE
+            if (Environment.GetEnvironmentVariable("KNE_ACCEPTANCE_FAULT") is "memory" or "memory-reuse" &&
+                int.TryParse(Environment.GetEnvironmentVariable("KNE_CHURN_ADAPTER"), out int requested) &&
+                index != requested) continue;
+#endif
             var adapter = adapters[index];
             vk.GetPhysicalDeviceProperties(adapter, out var props);
             if (props.DeviceType == PhysicalDeviceType.Cpu) continue;
