@@ -13,8 +13,9 @@ internal static partial class Recovery
         public bool Contains(int x, int y) => x >= X && x < X + Width && y >= Y && y < Y + Height;
     }
 
-    private static void CompareFrames(string layers, string visible, string reference, string output)
+    private static void CompareFrames(string layers, string visible, string reference, string output, bool strict)
     {
+        var failed = new List<string>();
         Directory.CreateDirectory(output);
         using var report = File.CreateText(Path.Combine(output, "pixels.csv"));
         report.WriteLine("pair,pixels,different,over1,maxR,maxG,maxB");
@@ -30,7 +31,7 @@ internal static partial class Recovery
                 {
                     string vk = Folder(path, "Vulkan"), gl = Folder(path, "OpenGL");
                     int w = width * scale / 100, h = height * scale / 100;
-                    Compare($"{key}-{screen}-api", vk, screen, gl, screen, w, h);
+                    Compare($"{key}-{screen}-api", vk, screen, gl, screen, w, h, checkApi: true);
                     foreach (string api in new[] { "Vulkan", "OpenGL" })
                         Compare($"{key}-{screen}-WPF-{api}", Path.Combine(reference, key), screen,
                             Folder(path, api), screen, w, h);
@@ -54,28 +55,47 @@ internal static partial class Recovery
             int pw = sample.Width, ph = sample.Height;
             Check(pw * height == ph * width && child.X + child.Width <= pw && child.Y + child.Height <= ph,
                 "Invalid client or preview size");
-            Compare($"{width}-host-api", vulkan, "host-menu", openGl, "host-menu", pw, ph);
-            foreach (string stage in new[] { "first", "scene", "menu", "restored" })
-                Compare($"{width}-{stage}-api", vulkan, stage, openGl, stage, pw, ph);
-            foreach (string api in new[] { "Vulkan", "OpenGL" })
+            Compare($"{width}-host-api", vulkan, "host-menu", openGl, "host-menu", pw, ph, checkApi: true);
+            bool linear = File.Exists(Path.Combine(vulkan, "linear-menu.png"));
+            Check(linear == File.Exists(Path.Combine(openGl, "linear-menu.png")), "Missing FP16 pair");
+            if (strict && !linear) failed.Add($"{width}: missing linear capture");
+            foreach (string prefix in linear ? new[] { "", "linear-" } : new[] { "" })
             {
-                string path = Folder(run, api);
-                string key = $"{width}-{api}";
-                Compare(key + "-rows", path, "host-menu", path, "menu", pw, ph, menu);
-                int progress = Compare(key + "-next", path, "first", path, "scene", pw, ph, child);
-                int covered = Compare(key + "-change", path, "scene", path, "menu", pw, ph, menu);
-                int other = Compare(key + "-outside", path, "scene", path, "menu", pw, ph, child, menu);
-                int stale = Compare(key + "-return", path, "scene", path, "restored", pw, ph, child);
-                // The fixture is static between clicks. A blank capture or a menu
-                // behind the child would also have a perfect Escape comparison.
-                Check(progress > 0 && covered > 0 && other == 0 && stale == 0, "Review R05 maps for " + key);
+                foreach (string stage in new[] { "first", "scene", "menu", "restored" })
+                    Compare($"{width}-{prefix}{stage}-api", vulkan, prefix + stage, openGl, prefix + stage, pw, ph,
+                        checkApi: prefix.Length != 0);
+                Compare($"{width}-{prefix}preview-api", vulkan, prefix + "scene", openGl, prefix + "scene", pw, ph, child);
+                Compare($"{width}-{prefix}parent-api", vulkan, prefix + "scene", openGl, prefix + "scene", pw, ph, exclude: child);
+                foreach (string api in new[] { "Vulkan", "OpenGL" })
+                {
+                    string path = Folder(run, api);
+                    string key = $"{width}-{prefix}{api}";
+                    string scene = prefix + "scene", popup = prefix + "menu";
+                    Compare(key + "-rows", path, "host-menu", path, popup, pw, ph, menu);
+                    int progress = Compare(key + "-next", path, prefix + "first", path, scene, pw, ph, child);
+                    int covered = Compare(key + "-change", path, scene, path, popup, pw, ph, menu);
+                    int other = Compare(key + "-outside", path, scene, path, popup, pw, ph, child, menu);
+                    int stale = Compare(key + "-return", path, scene, path, prefix + "restored", pw, ph, child);
+                    // The fixture is static between clicks. A blank capture or a menu
+                    // behind the child would also have a perfect Escape comparison.
+                    Check(progress > 0 && covered > 0 && other == 0 && stale == 0, "Review R05 maps for " + key);
+                }
             }
+        }
+
+        // WPF has a different layout. GDI compresses HDR content differently
+        // across swapchain formats. Keep both in the report, never mix them
+        // with like-for-like API comparisons. Finish all maps before failing.
+        if (strict && failed.Count != 0)
+        {
+            Console.Error.WriteLine("Strict API comparison failed: " + string.Join(", ", failed));
+            Environment.ExitCode = 1;
         }
 
         // Maps are in client coordinates. Red marks a strict failure, cyan a single
         // quantization step. The CSV counts every changed pixel once, regardless of channels.
         int Compare(string name, string left, string a, string right, string b, int w, int h,
-            Area? region = null, Area? exclude = null)
+            Area? region = null, Area? exclude = null, bool checkApi = false)
         {
             byte[] Read(string dir, string stage)
             {
@@ -106,6 +126,7 @@ internal static partial class Recovery
                 else map[i] = map[i+1] = 255;
             }
             report.WriteLine($"{name},{pixels},{changed},{over},{red},{green},{blue}");
+            if (checkApi && over != 0) failed.Add($"{name} ({over})");
             SavePixels(output, name, map, w, h);
             return over;
         }

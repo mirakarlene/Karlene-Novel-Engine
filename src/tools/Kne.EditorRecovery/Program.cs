@@ -30,9 +30,10 @@ internal static partial class Recovery
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args is ["--compare", var layers, var visible, var reference, var output])
+        if (args is ["--compare", var layers, var visible, var reference, var output, ..]
+            && (args.Length == 5 || args is [.., "--strict"]))
         {
-            CompareFrames(layers, visible, reference, output);
+            CompareFrames(layers, visible, reference, output, args.Length == 6);
             return;
         }
         var api=Enum.Parse<OutputMode>(args[0]);

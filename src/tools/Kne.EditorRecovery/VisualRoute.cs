@@ -20,6 +20,9 @@ internal static partial class Recovery
     [DllImport("user32")] private static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32")] private static extern bool PostMessageW(nint hwnd,int message,nint w,nint l);
 
+    [DllImport("KneLinear")]
+    private static extern int CaptureClient(nint window,int width,int height,[Out] byte[] pixels,out float white);
+
     private static void VisualRoute(OutputMode api,string root,string fixtures,bool desktop,int width,int scale)
     {
         Check(width is 1500 or 1100 && scale is 100 or 125 or 150 or 200,"Unsupported viewport");
@@ -27,11 +30,13 @@ internal static partial class Recovery
         int height=width==1500 ? 950 : 700;
         int w=width*scale/100,h=height*scale/100,dpi=96*scale/100;
         Console.WriteLine($"{root} {api} requested={width}x{height} DIP {scale}% desktop={desktop}");
-        using var display=new SceneDisplay();
+        using var display=new SceneDisplay { MatchDesktopWhite=true };
         var queue=new System.Collections.Concurrent.ConcurrentQueue<Action>();
         using var host=new EditorSurface<Workspace,Artwork>(display,api,m=>new(m,queue.Enqueue),queue.Enqueue,
             new(w,h,dpi),title:"KNE · R05 · "+api);
         if (!desktop) host.SimulationDpi=dpi;
+        var surface=(SceneWindow)Field(host,"window")!;
+        Console.WriteLine($"Swapchain {surface.Device.Info.Format}");
         var app=host.Binding;
         var panel=host.Panel;
         // The file browser renders its absolute path. Both backends must open
@@ -89,6 +94,24 @@ internal static partial class Recovery
             .GetMethod("Menu",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!
             .Invoke(panel,[panel.Model.Files.First(),380d,260d]);
 
+        void Record(string name)
+        {
+            nint hwnd=host.Handle;
+            DesktopFrame(root,name,hwnd,w,h);
+            if (Environment.GetEnvironmentVariable("KNE_VISUAL_FP16")!="1") return;
+            // Windows can send synchronous messages while starting a capture.
+            // Keep the SDL thread pumping while WGC runs in its own apartment.
+            var pixels=new byte[checked(w*h*4)];
+            var task=Task.Run(()=>
+            {
+                Marshal.ThrowExceptionForHR(CaptureClient(hwnd,w,h,pixels,out float white));
+                return white;
+            });
+            Wait(()=>task.IsCompleted);
+            Console.WriteLine($"FP16 {name} white={task.GetAwaiter().GetResult()}");
+            SavePixels(root,"linear-"+name,pixels,w,h);
+        }
+
         Drain();
         Capture("files");
         if (!desktop)
@@ -105,6 +128,9 @@ internal static partial class Recovery
         panel.Command!("document",chapter);
         Drain();
         var graph=(GraphSession)panel.Graph!;
+        var blocks=graph.Canvas.Index.Blocks;
+        Check(blocks.Single(b=>b.Title=="Начало").Summary=="Команда сцены","Start caption");
+        Check(blocks.Single(b=>b.Title=="Конец").Summary=="Завершить ветку / вернуться","Return caption");
         graph.Select(["line"]);
         Drain();
         Capture("graph");
@@ -124,6 +150,23 @@ internal static partial class Recovery
             Check(code.Text.Contains("仮名"),"Composition commit");
             code.History(false);
             Check(code.Text==original,"Undo composition");
+            // Exercise the same index as the canvas without modifying the project.
+            var draft=GraphDocument.Parse(graph.Source);
+            var end=draft.Nodes.Single(node=>node.Kind==ScriptNodeKind.End);
+            foreach (var (action,caption) in new[]
+            {
+                (ScriptEndAction.Return,"Завершить ветку / вернуться"),
+                (ScriptEndAction.Menu,"Главное меню"),
+                (ScriptEndAction.Screen,"Экран: credits"),
+                (ScriptEndAction.Exit,"Закрыть игру")
+            })
+            {
+                end.EndAction=action;
+                end.Path="credits";
+                using var sample=new GraphSession(panel,chapter,draft.Serialize(),new(),folder);
+                var block=sample.Canvas.Index.Blocks.Single(b=>b.Id==end.Id);
+                Check(block.Title=="Конец" && block.Summary==caption,"End action "+action);
+            }
             return;
         }
         Check(GetDpiForWindow(host.Handle)==dpi,"Select the physical display scale");
@@ -142,13 +185,13 @@ internal static partial class Recovery
             var bounds=new int[4];
             Check(GetClientRect(hwnd,bounds),"No preview client");
             Console.WriteLine($"Client {w}x{h} dpi={dpi}, preview {bounds[2]}x{bounds[3]}");
-            DesktopFrame(root,"first",host.Handle,w,h);
+            Record("first");
             double zoom=Math.Min(bounds[2]/1280d,bounds[3]/784d);
             int point=(int)(bounds[2]/2+480*zoom) | ((int)(bounds[3]/2+358*zoom)<<16);
             foreach (int msg in new[]{512,513,514})
                 Check(PostMessageW(hwnd,msg,msg==513?1:0,point),"Next frame");
             Settle(750);
-            DesktopFrame(root,"scene",host.Handle,w,h);
+            Record("scene");
             ShowMenu();
             Settle(300);
             var rows=panel.Frame.Nodes.Where(n=>n.Key.StartsWith("menu/",StringComparison.Ordinal)).ToArray();
@@ -157,10 +200,10 @@ internal static partial class Recovery
             var boxes=rows.Select(n=>n.Visible).ToArray();
             File.WriteAllText(Path.Combine(root,"boxes.json"),System.Text.Json.JsonSerializer.Serialize(new{child,boxes}));
             Capture("host-menu");
-            DesktopFrame(root,"menu",host.Handle,w,h);
+            Record("menu");
             panel.Key(UiKey.Escape);
             Settle(400);
-            DesktopFrame(root,"restored",host.Handle,w,h);
+            Record("restored");
             Console.WriteLine("Captured scene, menu and return");
         }
         finally
