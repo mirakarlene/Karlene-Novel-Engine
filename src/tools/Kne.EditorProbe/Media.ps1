@@ -106,6 +106,7 @@ function Test-Workspace([bool]$small){
         }
 
         function Invoke-Field([string]$id) {
+           if ($id -in 'removeRow','addRow','deleteGroup0'){Show-Field $id $hwnd}
            (Find-Field $id).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
            Start-Sleep -Milliseconds 250
         }
@@ -132,9 +133,23 @@ function Test-Workspace([bool]$small){
         $inspector=(Find-Field 'inspector/1').Current.BoundingRectangle
         if ([Math]::Abs($inspector.Width/$dpi-210) -gt 1 -or [Math]::Abs(($inspector.Left-$box.Right)/$dpi-8) -gt 1) {throw 'Graph geometry'}
         if (!(Find-Field 'debug.build').Current.IsEnabled) {throw 'Missing release command'}
-        function Click-Field([string]$id,[IntPtr]$owner=$hwnd) {
+        function Show-Field([string]$id,[IntPtr]$owner=$hwnd) {
             $r=(Find-Field $id).Current.BoundingRectangle
+            # The dock command reduces available height. Reveal options by
+            # scrolling the inspector before sending the real pointer click.
+            for ($step=0;$step -lt 6 -and $r.IsEmpty -and $owner -eq $hwnd;$step++){
+                $x=[int]($inspector.X+60*$dpi)
+                $y=[int]($inspector.Y+75*$dpi)
+                $null=[KNE.Win]::PostMessageW($hwnd,512,0,(($x-$bounds[0]) -bor (($y-$bounds[1]) -shl 16)))
+                $null=[KNE.Win]::PostMessageW($hwnd,522,(-120 -shl 16),($x -bor ($y -shl 16)))
+                Start-Sleep -Milliseconds 200
+                $r=(Find-Field $id).Current.BoundingRectangle
+            }
             if ($r.IsEmpty){throw "Off-screen $id"}
+        }
+        function Click-Field([string]$id,[IntPtr]$owner=$hwnd) {
+            Show-Field $id $owner
+            $r=(Find-Field $id).Current.BoundingRectangle
             [InputDesktop]::Click($owner,$p.Id,$false,[int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
             Start-Sleep -Milliseconds 350
         }

@@ -65,58 +65,7 @@ function Test-Workspace([bool]$small){
          if(!$small -and ([math]::Abs($bounds[2]/$dpi-1500) -gt 1 -or [math]::Abs($bounds[3]/$dpi-950) -gt 1)){throw "Normal window size"}
          if($small -and ([math]::Abs($bounds[2]/$dpi-1100) -gt 1 -or [math]::Abs($bounds[3]/$dpi-700) -gt 1)){throw "Minimum window size"}
          if($p.Modules.ModuleName -match '^(PresentationFramework|PresentationCore|wpfgfx|ICSharpCode\.AvalonEdit|KNE\.Tests)'){throw 'WPF module loaded'}
-        function Find-EditorElement([string]$id) {
-           $cond=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,$id)
-           for($i=0;$i -lt 15;$i++){
-            $el=$ui.FindFirst([Windows.Automation.TreeScope]::Descendants,$cond)
-            if($el){return $el}
-            Start-Sleep -Milliseconds 80
-           }
-           $ids=$ui.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) | ForEach-Object {$_.Current.AutomationId}
-           throw "Missing $id · $ids"
-        }
-
-        function Invoke-EditorButton([string]$id) {
-           (Find-EditorElement $id).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-           Start-Sleep -Milliseconds 250
-        }
-        function Open-EditorFile([string]$file) {
-           [InputDesktop]::Guard($hwnd,$p.Id,$false)
-           $rect=(Find-EditorElement "file/$file").Current.BoundingRectangle
-           $b=[InputDesktop]::Bounds($hwnd)
-           $xy=([int]($rect.X+$rect.Width/2)-$b[0]) -bor (([int]($rect.Y+$rect.Height/2)-$b[1]) -shl 16)
-           $null=[KNE.Win]::PostMessageW($hwnd,512,0,$xy)
-           $null=[KNE.Win]::PostMessageW($hwnd,516,2,$xy)
-           $null=[KNE.Win]::PostMessageW($hwnd,517,0,$xy)
-           Invoke-EditorButton 'menu/0'
-        }
-        function Set-Text([string]$id,[string]$text) {
-           $field=(Find-EditorElement $id).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-           $field.SetValue($text)
-           Start-Sleep -Milliseconds 250
-        }
-        function Confirm-EditorDialog([string]$action) {
-           "Dialog $action"
-           $button=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,$action)
-           for ($i=0;$i -lt 50;$i++) {
-              $modal=[InputDesktop]::FindOwned($p.Id,$hwnd)
-              if ($modal -ne [IntPtr]::Zero) {
-                  if ($i -eq 0) { "Modal $modal" }
-                  $child=[Windows.Automation.AutomationElement]::FromHandle($modal)
-                  if ($i -eq 0) { "Provider $($child.Current.Name)" }
-                  $answer=$child.FindFirst([Windows.Automation.TreeScope]::Descendants,$button)
-                  if ($answer) {
-                      $box=$answer.Current.BoundingRectangle
-                      "Press $action $box"
-                      [InputDesktop]::Click($modal,$p.Id,$false,[int]($box.X+$box.Width/2),[int]($box.Y+$box.Height/2))
-                      Start-Sleep -Milliseconds 300
-                      return
-                  }
-              }
-              Start-Sleep -Milliseconds 100
-           }
-           throw "Missing modal action $action"
-        }
+        . "$PSScriptRoot/EditorActions.ps1"
         Open-EditorFile game
         Open-EditorFile game\scenes
         Open-EditorFile $graph
@@ -261,40 +210,8 @@ function Test-Workspace([bool]$small){
                 if ($zip){break}
             }
             if(!$zip){throw 'Release timeout'}
-            [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName,"$Output/Standalone")
-            $exe=Get-ChildItem "$Output/Standalone/*.exe"|Select-Object -First 1
-            if(!$exe){throw 'Missing EXE'}
-            $launch=[Diagnostics.ProcessStartInfo]::new($exe.FullName)
-            $launch.Environment['KNE_PLAYER_API']=$Api
-            $launch.WorkingDirectory=$exe.DirectoryName
-            $launch.RedirectStandardError=$true
-            $player=[Diagnostics.Process]::Start($launch)
-            try {
-                for($i=0;$i -lt 150;$i++){
-                    if($player.HasExited){throw $player.StandardError.ReadToEnd()}
-                    $win=[InputDesktop]::Find($player.Id)
-                    if ($win -ne [IntPtr]::Zero){break}
-                    Start-Sleep -Milliseconds 100
-                }
-                [InputDesktop]::Guard($win,$player.Id,$false)
-                . "$PSScriptRoot/../Kne.PlayerProbe/InputActions.ps1"
-                function Step([string]$message){Write-Host $message}
-                $window=$win
-                $playerProcess=$player
-                $errors=$player.StandardError.ReadToEndAsync()
-                $Interactive=$false
-                Click-Control start
-                $null=Control speaker 'Мира'
-                Click-Control body
-                $null=Control body 'Черновик текста'
-                if ($player.Modules.ModuleName -match 'PresentationFramework|wpfgfx|AvalonEdit|KNE.Editor'){throw 'Editor in player'}
-                $null=[KNE.Win]::PostMessageW($win,16,0,0)
-                if(!$player.WaitForExit(8000) -or $player.ExitCode){throw 'Standalone exit'}
-                "Standalone OK"
-            } finally {
-                if(!$player.HasExited){$player.Kill($true)}
-                $player.Dispose()
-            }
+            . "$PSScriptRoot/Archive.ps1"
+            Test-Archive $zip 'Черновик текста'
         }
         $null=[KNE.Win]::PostMessageW($hwnd,16,0,0)
         if(!$p.WaitForExit(6000) -or $p.ExitCode -ne 0){throw 'Exit'}
