@@ -17,7 +17,7 @@ internal sealed record AdmittedExtension(ExtensionManifest Manifest, string Sour
 }
 
 /// <summary>Validated sources for a single session. No calls to extension code.</summary>
-internal sealed class ExtensionCatalog
+internal sealed partial class ExtensionCatalog
 {
     private sealed record Candidate(string File, string Root, string Source, ExtensionManifest Manifest, byte[] Snapshot, bool Global);
 
@@ -35,7 +35,9 @@ internal sealed class ExtensionCatalog
         token.ThrowIfCancellationRequested();
         var result = new ExtensionCatalog(admission);
         if (!admission.Enabled) return result;
+#if !KNE_SDK_HOST
         PluginPrivileges.EnsureUserProcess();
+#endif
         var candidates = new List<Candidate>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -48,8 +50,16 @@ internal sealed class ExtensionCatalog
             token.ThrowIfCancellationRequested();
             if (admission.Disabled(file) || selected != null && !selected.ContainsKey(file)) return;
             byte[] snapshot = ReadManifest(root, file);
-            var manifest = ExtensionManifest.Parse(snapshot.AsSpan().StartsWith(Encoding.UTF8.Preamble)
-                ? snapshot.AsSpan(Encoding.UTF8.Preamble.Length) : snapshot);
+            ExtensionManifest manifest;
+            try
+            {
+                manifest = ExtensionManifest.Parse(snapshot.AsSpan().StartsWith(Encoding.UTF8.Preamble)
+                    ? snapshot.AsSpan(Encoding.UTF8.Preamble.Length) : snapshot);
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidDataException)
+            {
+                throw new InvalidDataException($"{file} — требуется манифест SDK v2. {e.Message}", e);
+            }
             // A profile pins both path and ID, even for modules requesting
             // zero permissions (which never need to call the grant provider).
             if (selected != null && selected[file] != manifest.Id)
@@ -72,7 +82,7 @@ internal sealed class ExtensionCatalog
         int count = 0;
         foreach (var path in applicationManifests ?? [])
         {
-            if (++count > ApplicationPluginFiles.MaximumCount)
+            if (++count > 64)
                 throw new InvalidDataException("Не более 64 глобальных расширений.");
             if (!Path.IsPathFullyQualified(path) || path.Length > 4096 ||
                 !path.EndsWith(".kneplugin.json", StringComparison.OrdinalIgnoreCase))
@@ -98,7 +108,11 @@ internal sealed class ExtensionCatalog
         foreach (var item in candidates)
         {
             token.ThrowIfCancellationRequested();
+#if KNE_SDK_HOST
+            admission.Validate(item.Manifest, item.Source);
+#else
             admission.Demand(item.Manifest, item.File, item.Source);
+#endif
         }
 
         var entries = ImmutableArray.CreateBuilder<AdmittedExtension>(candidates.Count);
@@ -106,6 +120,10 @@ internal sealed class ExtensionCatalog
         {
             token.ThrowIfCancellationRequested();
             bool defer = !item.Global && item.Manifest.LoadOnDemand && admission.Role != ExtensionRole.Editor;
+#if KNE_SDK_HOST
+            // No executable bytes enter a session until all prompts have succeeded.
+            defer = true;
+#endif
             result.admitted.Add(item.Manifest.Id, item);
             entries.Add(result.Prepare(item, defer));
         }
@@ -135,6 +153,9 @@ internal sealed class ExtensionCatalog
     // running. Recheck before executing or lending access to a resource.
     internal void Demand(string id)
     {
+#if KNE_SDK_HOST
+        if (!approved) throw new UnauthorizedAccessException("Нет согласия на подключение расширений.");
+#endif
         var item = admitted[id];
         if (!admission.Enabled || admission.Disabled(item.File))
             throw new InvalidOperationException("Загрузка расширения отключена.");
@@ -151,7 +172,12 @@ internal sealed class ExtensionCatalog
         if (!string.Equals(item.Source, source, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Изменился путь исходника плагина {manifest.Id}.");
         return new(manifest, item.Source, [.. manifest.Contributions.Where(c => c.AppliesTo(admission.Role))],
-            readme, license, defer ? null : ScriptProtection.ReadText(item.Source));
+            readme, license, defer ? null :
+#if KNE_SDK_HOST
+            ReadReviewed(item));
+#else
+            ScriptProtection.ReadText(item.Source));
+#endif
     }
 
     private static byte[] ReadManifest(string root, string file)

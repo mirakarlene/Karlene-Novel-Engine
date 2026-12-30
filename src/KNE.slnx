@@ -38,6 +38,7 @@
   <Project Path="KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
   <Project Path="KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
   <Project Path="KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
+  <Project Path="KNE.Plugins.Host/KNE.Plugins.Host.csproj" />
   <Project Path="KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
   <Project Path="KNE.Plugins.Sdk/KNE.Plugins.Sdk.csproj" />
   <Project Path="KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />

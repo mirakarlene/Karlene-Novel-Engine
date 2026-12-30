@@ -28,7 +28,12 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
     private int closing;
 
     internal ExtensionSession(ExtensionCatalog catalog, string root, ProjectSecuritySettings policy,
-        GameCheckpoint? checkpoint, IReadOnlyDictionary<string,string>? reviewedSources = null)
+#if KNE_SDK_HOST
+        JsonElement? checkpoint,
+#else
+        GameCheckpoint? checkpoint,
+#endif
+        IReadOnlyDictionary<string,string>? reviewedSources = null)
     {
         if (reviewedSources != null && !reviewedSources.Keys.ToHashSet(StringComparer.Ordinal)
                 .SetEquals(catalog.Entries.Select(e => e.Manifest.Id)))
@@ -36,7 +41,11 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
         this.reviewedSources = reviewedSources;
         // Restore the complete map before startup. Filtering by today's catalog
         // would erase data for disabled, missing and not-yet-loaded modules.
+#if KNE_SDK_HOST
+        snapshots = ExtensionSnapshot.Read(checkpoint ?? default);
+#else
         snapshots = ExtensionSnapshot.Read(checkpoint?.State ?? default);
+#endif
         sourceCatalog = catalog;
         // Index only the contributions admitted for this role, including
         // deferred ones. No reflection or full catalog scan on block execution.
@@ -44,34 +53,26 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
             foreach (var registration in item.Contributions)
                 routes.Add((registration.Kind, registration.Id), item.Manifest.Id);
         this.root = root;
+#if KNE_SDK_HOST
+        assets = new PluginAssets(policy);
+#else
         assets = new PluginAssets(root, policy);
+#endif
     }
 
-    internal Task<GameCheckpoint> CaptureCheckpointAsync(GameCheckpoint checkpoint, CancellationToken token = default)
+#if KNE_SDK_HOST
+    internal Task RestoreAsync(JsonElement state, CancellationToken token = default) => RunAsync(ct =>
     {
-        var state = checkpoint.State.Clone();
-        return RunAsync(ct =>
-        {
-            // Serialize on the callback lane so a save cannot observe a
-            // partially updated turn. Do not initialize modules to save them.
-            ct.ThrowIfCancellationRequested();
-            return ValueTask.FromResult(checkpoint with { State = ExtensionSnapshot.Merge(state, snapshots) });
-        }, token);
-    }
+        var saved = ExtensionSnapshot.Read(state);
+        snapshots.Clear();
+        foreach (var entry in Catalog.Entries)
+            if (saved.TryGetValue(entry.Manifest.Id,out var value)) snapshots.Add(entry.Manifest.Id,value);
+        return ValueTask.FromResult(true);
+    }, token);
 
-    // Replay reconstructs the script position from its initial state. Apply
-    // saved module snapshots afterwards, without replaying save callbacks.
-    internal Task RestoreSnapshotsAsync(GameCheckpoint checkpoint, bool preserveUnknown, CancellationToken token)
-        => RunAsync(ct =>
-        {
-            var saved = ExtensionSnapshot.Read(checkpoint.State);
-            ct.ThrowIfCancellationRequested();
-            snapshots.Clear();
-            foreach (var (id,value) in saved)
-                if (preserveUnknown || Catalog.Entries.Any(e => e.Manifest.Id == id))
-                    snapshots.Add(id,value);
-            return ValueTask.FromResult(true);
-        },token);
+    internal Task<JsonElement> CaptureAsync(JsonElement state, CancellationToken token = default)
+        => RunAsync(ct => ValueTask.FromResult(ExtensionSnapshot.Merge(state, snapshots)), token);
+#endif
 
     private ExtensionTurn BeginTurn(AdmittedExtension entry, CancellationToken token,
         List<ExtensionSubscription>? subscriptions = null) =>
@@ -94,7 +95,7 @@ internal sealed partial class ExtensionSession : IAsyncDisposable
             throw new InvalidDataException($"Изменён исходник расширения {item.Manifest.Id}.");
         if (!ScriptPaths.IsLuaPath(item.Source)) return (0, item.Code!);
         var source = VisualLua.PrepareProjectSource(item.Source, item.Code!);
-        var (priority, body) = StartupScripts.Declaration(source);
+        var (priority, body) = LuaInitialization.Declaration(source);
         return (priority ?? 0, body);
     }
 

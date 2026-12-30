@@ -9,7 +9,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Core/KNE.Runtime.Core.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Ipc/KNE.Runtime.Ipc.csproj" />
-    <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
+    <KnePlayerProject Condition="'$(KneNativeProbe)' != 'true'" Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Contracts/KNE.Plugins.Contracts.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Sdk/KNE.Plugins.Sdk.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Runtime.Presentation/KNE.Runtime.Presentation.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Assets/KNE.Assets.csproj" />
@@ -34,6 +34,7 @@
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Player.UI/KNE.Player.UI.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Player.Sdl/KNE.Player.Sdl.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
+    <KnePlayerProject Condition="'$(KneNativeProbe)' == 'true'" Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Host/KNE.Plugins.Host.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Core/Lidara.UI.Core.csproj" />
     <KnePlayerProject Include="$(MSBuildThisFileDirectory)../Lidara.UI/src/Lidara.UI.Controls/Lidara.UI.Controls.csproj" />
@@ -57,6 +58,8 @@
       <_KneLocal Include="@(_KneOwn)" />
       <_KneSharedLink Condition="'$(KneNativeProbe)' == 'true' and '$(MSBuildProjectName)' == 'KNE.Player.Native'"
                       Include="$(MSBuildThisFileDirectory)Runtime/State/SystemFiles.cs;$(MSBuildThisFileDirectory)Runtime/State/GameSystemConsent.cs;$(MSBuildThisFileDirectory)Runtime/Debugging/*.cs;$(MSBuildThisFileDirectory)Runtime/LuaInlineText.cs;$(MSBuildThisFileDirectory)Runtime/ScriptProtection.cs;$(MSBuildThisFileDirectory)Runtime/TriggerSettings.cs;$(MSBuildThisFileDirectory)Rendering/TriggerSignalQueue.cs;$(MSBuildThisFileDirectory)Rendering/MouseGesture.cs;$(MSBuildThisFileDirectory)Player/GameTerminal.cs;$(MSBuildThisFileDirectory)Player/GamePreferences.cs;$(MSBuildThisFileDirectory)Player/PlayerManifest.cs;$(MSBuildThisFileDirectory)Player/UnsupportedProjectException.cs;$(MSBuildThisFileDirectory)Projects/ScreenLayouts.Shared.cs" />
+      <_KneSharedLink Condition="'$(KneNativeProbe)' == 'true' and '$(MSBuildProjectName)' == 'KNE.Plugins.Host'"
+                      Include="$(MSBuildThisFileDirectory)Player/Lidara/ExtensionSession.Views.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionCatalog.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionTurn.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionSession.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionInstance.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionSnapshot.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/LuaExtension.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/CSharpPluginCompiler.cs;$(MSBuildThisFileDirectory)Runtime/Plugins/ExtensionAdmission.cs" />
       <_KneLocal Remove="@(_KneSharedLink->'%(FullPath)')" />
     </ItemGroup>
     <Error Condition="'@(_KneUnknown)' != ''" Text="ProjectReference outside KnePlayerProject: @(_KneUnknown)" />

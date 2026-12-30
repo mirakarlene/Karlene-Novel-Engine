@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);KNE_LIDARA_HOST;KNE_SDK_HOST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="KNE" />
+    <InternalsVisibleTo Include="Kne.EditorRecovery" />
+    <InternalsVisibleTo Include="KNE.Player.Native" />
+    <InternalsVisibleTo Include="Game" />
+    <InternalsVisibleTo Include="KNE.Player.Native.Tests" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <ProjectReference Include="../KNE.Scripting.Lua/KNE.Scripting.Lua.csproj" />
+    <ProjectReference Include="../KNE.Plugins.Sdk.Lidara/KNE.Plugins.Sdk.Lidara.csproj" />
+    <ProjectReference Include="../KNE.Persistence/KNE.Persistence.csproj" />
+    <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+    <ProjectReference Include="../KNE.Diagnostics/KNE.Diagnostics.csproj" />
+    <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
+    <Compile Include="../KNE/Player/Lidara/ExtensionSession.Views.cs" Link="ExtensionSession.Views.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionCatalog.cs" Link="ExtensionCatalog.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionTurn.cs" Link="ExtensionTurn.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionSession.cs" Link="ExtensionSession.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionInstance.cs" Link="ExtensionInstance.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionSnapshot.cs" Link="ExtensionSnapshot.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/LuaExtension.cs" Link="LuaExtension.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/CSharpPluginCompiler.cs" Link="CSharpPluginCompiler.cs" />
+    <Compile Include="../KNE/Runtime/Plugins/ExtensionAdmission.cs" Link="ExtensionAdmission.cs" />
+  </ItemGroup>
+</Project>

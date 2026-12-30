@@ -19,36 +19,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace KNE;
 
 /// <summary>Compiles project-owned C# source in memory, without invoking an installed SDK or writing executable files.</summary>
-internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposable
+internal sealed partial class CSharpPluginCompiler
 {
-    private readonly Dictionary<string, CompiledPlugin<IKnePlugin>> cache = new(StringComparer.Ordinal);
-    private static readonly Lazy<MetadataReference[]> References = new(CreateReferences);
-
-    public void Execute(string relativePath, string source, IPluginContext context, StartupTrace? trace = null)
-    {
-        ObjectDisposedException.ThrowIf(disposed, this);
-        context.CancellationToken.ThrowIfCancellationRequested();
-        string key = relativePath + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
-        if (!cache.TryGetValue(key, out var plugin))
-        {
-            plugin = Compile<IKnePlugin>(relativePath, source, context.CancellationToken, trace);
-            cache.Add(key, plugin);
-            // Register before Execute so a partial registration is also cleaned up.
-            if (owner != null && plugin.Instance is IDisposable resource) owner.Own(resource);
-        }
-        using var execute = trace?.Stage("Вызов IKnePlugin.Execute");
-        var api = trace == null ? null : context.Api;
-        var priorTrace = api?.StartupTrace;
-        if (api != null) api.StartupTrace = execute?.Children;
-        try { plugin.Instance.Execute(context); }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            throw new PluginSourceException(relativePath, FindLine(error, relativePath),
-                "Ошибка C#-плагина: " + error.Message, error);
-        }
-        finally { if (api != null) api.StartupTrace = priorTrace; }
-    }
-
     // V2 shares Roslyn and the collectible loader, but the compile-time surface
     // excludes the host, v1 and the project's other extensions. The editor
     // supplies the optional UI references only for a declared component.
@@ -66,7 +38,11 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
         string name = "KnePlugin_" + Guid.NewGuid().ToString("N");
         MetadataReference[] references;
         using (trace?.Stage("Roslyn · подготовка ссылок на .NET"))
+#if KNE_SDK_HOST
+            references = ExtensionReferences.Value;
+#else
             references = typeof(T) == typeof(IExtension) ? ExtensionReferences.Value : References.Value;
+#endif
 #if KNE_LIDARA_HOST
         if (component) references = ComponentReferences.Value;
 #else
@@ -157,24 +133,6 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
             !name.StartsWith("System.Windows.", StringComparison.Ordinal);
     }
 
-    private static MetadataReference[] CreateReferences()
-    {
-        var paths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            // Roslyn needs the defining assembly as well as the host's type forwarder.
-            .Append(typeof(IKnePlugin).Assembly.Location)
-            .Append(typeof(PluginDescriptor).Assembly.Location)
-            .Append(typeof(PathSafety).Assembly.Location)
-            .Append(typeof(StoryAction).Assembly.Location)
-            .Append(typeof(ResourcePaths).Assembly.Location)
-            .Append(typeof(ScriptNodeKind).Assembly.Location)
-            .Append(typeof(ScriptCompiler).Assembly.Location)
-            .Append(typeof(ShaderCompiler).Assembly.Location)
-            .Append(typeof(LuaSource).Assembly.Location)
-            .Append(typeof(ProjectConfiguration).Assembly.Location)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        return paths.Select(ReadReference).ToArray();
-    }
-
     private static MetadataReference ReadReference(string path)
     {
         // Roslyn's default reference API copies every complete DLL into
@@ -192,23 +150,6 @@ internal sealed class CSharpPluginCompiler(PluginApi? owner = null) : IDisposabl
         // Preserve netmodule resolution for multi-module references.
         metadata.Dispose();
         return AssemblyMetadata.CreateFromFile(path).GetReference(filePath: path);
-    }
-
-    private bool disposed;
-    public void Dispose()
-    {
-        if (disposed) return;
-        disposed = true;
-        foreach (var plugin in cache.Values)
-        {
-            try
-            {
-                if (owner == null && plugin.Instance is IDisposable resource) resource.Dispose();
-            }
-            catch (Exception error) { EngineDiagnostics.Trace("Освобождение плагина", error.Message); }
-            finally { PluginAssemblyLifetime.Unload(plugin.Context, plugin.Instance.GetType().Assembly); }
-        }
-        cache.Clear();
     }
 
     internal sealed record CompiledPlugin<T>(AssemblyLoadContext Context, T Instance);

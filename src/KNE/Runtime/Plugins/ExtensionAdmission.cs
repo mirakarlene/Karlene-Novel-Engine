@@ -9,32 +9,6 @@ using KNE.Plugins.Sdk;
 
 namespace KNE;
 
-internal sealed partial class PluginHost
-{
-    // This opt-in route has no v1 fallback. Reading a v2 manifest must never
-    // invoke the legacy attribute reader, compile a plugin or register a view.
-    internal ExtensionCatalog InspectV2(IEnumerable<string>? applicationManifests = null,
-        ExtensionGrants? grants = null, Version? lidaraCoreVersion = null,
-        bool includeProject = true, CancellationToken token = default,
-        IReadOnlyDictionary<string, string>? selected = null)
-    {
-        // A retained inspection must not extend the lifetime of a retired
-        // window, plugin registry or VM via the policy callback.
-        var owner = new WeakReference<PluginHost>(this);
-        PluginPreflight Current()
-        {
-            if (!owner.TryGetTarget(out var host) || host.disposed)
-                throw new ObjectDisposedException(nameof(PluginHost));
-            host.policy.Validate();
-            return host.Preflight;
-        }
-
-        var admission = new ExtensionAdmission(Current, policy, PluginSandbox.Normalize(sandboxMode),
-            grants, lidaraCoreVersion);
-        return ExtensionCatalog.Discover(Api.ProjectDirectory, admission, applicationManifests, includeProject, token, selected);
-    }
-}
-
 // The host can distinguish identical IDs in different locations and revoke
 // grants before first use. These are paths, not a guarantee of content identity.
 internal delegate ImmutableHashSet<ExtensionPermission> ExtensionGrants(string manifestPath, string sourcePath, string id);
@@ -46,7 +20,9 @@ internal sealed class ExtensionAdmission(Func<PluginPreflight> current, ProjectS
     // own version separately so both hosts enforce exactly the same range.
     internal const string EngineVersionKey = "KNE.EngineVersion";
     internal static Version EngineVersion { get; } =
-#if KNE_PLAYER
+#if KNE_SDK_HOST
+        NativePolicy.Version;
+#elif KNE_PLAYER
         Version.Parse(typeof(PluginHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(attribute => attribute.Key == EngineVersionKey).Value!);
 #else
@@ -65,6 +41,16 @@ internal sealed class ExtensionAdmission(Func<PluginPreflight> current, ProjectS
     internal bool Disabled(string path) => current().Disabled.Contains(path);
 
     internal void Demand(ExtensionManifest manifest, string file, string source)
+    {
+        Validate(manifest, source);
+        if (manifest.Permissions.IsEmpty) return;
+        var allowed = grants?.Invoke(file, source, manifest.Id);
+        foreach (var right in manifest.Permissions)
+            if (allowed?.Contains(right) != true)
+                throw new InvalidOperationException($"Плагину {manifest.Id} не предоставлено право {right}.");
+    }
+
+    internal void Validate(ExtensionManifest manifest, string source)
     {
         var access = current();
         if (access.Access(source) != PluginAccess.Allowed || !manifest.Roles.Contains(Role))
@@ -97,10 +83,5 @@ internal sealed class ExtensionAdmission(Func<PluginPreflight> current, ProjectS
             };
             if (prohibited) throw new InvalidOperationException($"Право {right} запрещено политикой.");
         }
-        if (manifest.Permissions.IsEmpty) return;
-        var allowed = grants?.Invoke(file, source, manifest.Id);
-        foreach (var right in manifest.Permissions)
-            if (allowed?.Contains(right) != true)
-                throw new InvalidOperationException($"Плагину {manifest.Id} не предоставлено право {right}.");
     }
 }
