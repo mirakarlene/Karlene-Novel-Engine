@@ -8,11 +8,13 @@ namespace Kne.PlayerProbe;
 
 internal static partial class Program
 {
-    internal static void WriteImages(string dir)
+    internal static void WriteImages(string dir, bool mixed = false)
     {
-        using var bitmap = new SKBitmap(1920,1080);
         for (int i = 0; i < 20; i++)
         {
+            // Include a close but unequal extent and a smaller allocation.
+            using var bitmap = mixed && i == 18 ? new SKBitmap(1920,1079)
+                : mixed && i == 19 ? new SKBitmap(1280,720) : new SKBitmap(1920,1080);
             bitmap.Erase(new SKColor((byte)(i*11), 86, 164));
             using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
             using var target = File.Open(Path.Combine(dir, $"change{i}.png"), FileMode.CreateNew);

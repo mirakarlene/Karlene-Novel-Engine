@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product','Cycles','Tabs','Pipes')][string]$Route,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Recovery','Layers','Reference','Pan','Product','Cycles','Tabs','Pipes')][string]$Route,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -28,6 +28,9 @@ try{
                 dotnet test KNE.slnx -c Release --no-build --results-directory "$Output/product" --logger trx
                 if($LASTEXITCODE){throw 'Product tests'}
                 if(!(Get-ChildItem "$Output/product" -Filter *.trx)){throw 'Missing test reports'}
+            }
+            Recovery {
+                & ./tools/Kne.PlayerProbe/VerifyRecovery.ps1 -Matrix "$Output/game" -Output "$Output/recovery"
             }
             Game {
                 & ./tools/Kne.PlayerProbe/VerifyGame.ps1 -Gpu -Endurance -SampleChurn -Output "$Output/game" -PublishedPlayer "$Output/editor/NativePlayer"

@@ -50,6 +50,10 @@ internal sealed partial class GameHost
 
     private const int SceneTurns = 41;
 
+    // Compiled away outside the acceptance player. Stamp the actual SDL
+    // input request, including the trip through the worker and the upload.
+    partial void BeforeChurnInput(long version);
+
     private void CheckTurn(WorkerSession worker, long version, bool newTurn)
     {
         if (verification == "--verify-console")
@@ -128,6 +132,7 @@ internal sealed partial class GameHost
         {
             if ((version == 1 || version == (verification == "--verify-churn" ? 82 : 402)) && InMenu)
             {
+                BeforeChurnInput(version);
                 if (version == 1) ControlRoute.Enter();
                 else ControlRoute.Close();
                 return;
@@ -141,6 +146,7 @@ internal sealed partial class GameHost
                 using var process = System.Diagnostics.Process.GetCurrentProcess();
                 Console.WriteLine($"churn {version} images={images.Count} bytes={images.Values.Sum(i => i.Rgba.LongLength)} private={process.PrivateMemorySize64} handles={process.HandleCount}");
             }
+            BeforeChurnInput(version);
             ControlRoute.Enter();
         }
         else if (verification == "--verify-error")

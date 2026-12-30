@@ -14,6 +14,30 @@ namespace KNE.Player.Native;
 internal sealed partial class GameHost
 {
     private long measuredVersion;
+    private long paintStart, inputStart;
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    partial void BeforeChurnInput(long version)
+    {
+        if (faultRoute is not ("pace-before" or "pace-after") || verification != "--verify-endurance") return;
+        if (version == 1)
+        {
+            ShowOutput();
+            Console.WriteLine("ready " + hwnd);
+            // The parent starts PresentMon for this PID before releasing
+            // the first command. No delay or readback inside the sample.
+            if (Console.ReadLine() != "start") throw new OperationCanceledException("No monitor");
+        }
+        else if (version <= 401)
+        {
+            if (Window.Presented?.Id.Publication != version) throw new InvalidDataException("Stale frame");
+            Console.WriteLine($"turn {version-1} {inputStart} {paintStart} {Stopwatch.GetTimestamp()}");
+        }
+        if (GetForegroundWindow() != hwnd) throw new InvalidOperationException("Lost foreground " + version);
+        inputStart = Stopwatch.GetTimestamp();
+    }
     private readonly bool compareChurnPixels = Environment.GetEnvironmentVariable("KNE_CHURN_PIXELS")=="1";
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -32,7 +56,7 @@ internal sealed partial class GameHost
             var strip=pixels.AsSpan(frame.Width*4*(frame.Height/3),frame.Width*4*(frame.Height/6));
             Console.WriteLine($"background {step} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(strip))}");
         }
-        if (step%20!=0 && step!=401) return;
+        if (faultRoute == "mixed" || step%20!=0 && step!=401) return;
         if (step==0)
         {
             // VideoLoop has returned and all using scopes have ended before

@@ -19,6 +19,7 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--mixed-images", var mixed]) { WriteImages(mixed, true); return; }
         if (args is ["--images", var dir]) { WriteImages(dir); return; }
         if (args is ["--movie", var file]) { WriteMovie(file); return; }
         if (args is ["--clipboard"])

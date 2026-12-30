@@ -27,6 +27,17 @@ internal sealed partial class GameHost
 
     partial void BeforeFrame(ref OutputFault? loss)
     {
+        if (faultRoute is "pace-before" or "pace-after") paintStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (faultRoute == "mixed" && stream.Current is { } turn)
+        {
+            if (turn.Version == 251 && injected != turn.Version)
+            {
+                injected = turn.Version;
+                loss = new OutputFault("probe-churn", "Synthetic surface loss", OutputLoss.Surface);
+            }
+            if (loss != null) checkPublication = turn.Version;
+            return;
+        }
         if (injected == 0 && loss == null && stream.Current is { } active &&
             (faultRoute == "input" && active.Snapshot.Story.Input != null ||
              faultRoute == "slots" && page == "saves" && slots.Any(s => s.Thumbnail != null) ||
@@ -56,7 +67,7 @@ internal sealed partial class GameHost
 
     partial void AfterFrame()
     {
-        if (faultRoute is "memory" or "memory-resident" or "memory-reuse") MeasureImages();
+        if (faultRoute is "mixed" or "memory" or "memory-resident" or "memory-reuse") MeasureImages();
         if (verification == "--verify-scene" &&
             (checkPublication != 0 || !sampled && stream.Current?.Version == 3))
         {
