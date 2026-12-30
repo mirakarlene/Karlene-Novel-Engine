@@ -115,7 +115,7 @@ internal static partial class Recovery
         finally { DeleteObject(region); }
         // Exercise logical DPI changes without touching the user's monitor.
         var view=panel.View;
-        foreach (var dpi in new[]{144,192,96})
+        foreach (var dpi in new[]{120,144,192,96})
         {
             panel.Resize(new(1100*dpi/96,700*dpi/96,dpi));
             app.UpdateTesting();

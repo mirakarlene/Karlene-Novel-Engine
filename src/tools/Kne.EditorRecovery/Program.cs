@@ -50,9 +50,9 @@ internal static partial class Recovery
             VisualRoute(api,root,Path.GetFullPath(fixtures),args[3]=="--desktop",int.Parse(width),int.Parse(scale));
             return;
         }
-        if (args.Length==3 || (args.Length==4 && args[3]=="--export"))
+        if (args.Length==3 || (args.Length==4 && args[3] is "--export" or "--baseline"))
         {
-            Routes(api,root,Path.GetFullPath(args[2]),args.Length==4);
+            Routes(api,root,Path.GetFullPath(args[2]),args.Length==4,args.ElementAtOrDefault(3)!="--baseline");
             return;
         }
         string project=Directory.CreateDirectory(Path.Combine(root,"project")).FullName;

@@ -17,7 +17,7 @@ internal static partial class Recovery
         if (!success) throw new InvalidOperationException(step);
     }
 
-    private static void Routes(OutputMode api,string root,string fixtures,bool export)
+    private static void Routes(OutputMode api,string root,string fixtures,bool export,bool loseDevice)
     {
         // Use the same documents, presentation and graphics device as the
         // installed editor. No user preferences or clipboard are involved.
@@ -116,9 +116,13 @@ internal static partial class Recovery
             Preview(app,panel,main,Command,Drain);
             Check(panel.Code?.View.Buffer==code && code.Caret==caret,"Returned to draft");
         }
-        plan.Pending=1;
-        Check(host.Draw(true) is {Length:>0} && plan.Pending==0 && code.Caret==caret,"Device replacement");
-        Check(File.ReadAllText(Path.Combine(folder,main))==original,"Premature save");
+        // The two runs differ only in fault injection. Keep the same frame
+        // request, script text and edits so we can compare the saved files.
+        plan.Pending=loseDevice ? 1 : 0;
+        Check(host.Draw(true) is {Length:>0} && plan.Pending==0 && code.Caret==caret,"Frame before saving");
+        Check(File.ReadAllText(Path.Combine(folder,main))==original &&
+            File.ReadAllBytes(Path.Combine(folder,chapter)).SequenceEqual(File.ReadAllBytes(Path.Combine(fixtures,"B",chapter))),
+            "Premature save");
         Command("file.save_all");
         Check(File.ReadAllText(Path.Combine(folder,chapter))==changed &&
             File.ReadAllText(Path.Combine(folder,main))==code.Text && code.Text.Contains("После сбоя"),"Recovered save");
@@ -126,7 +130,7 @@ internal static partial class Recovery
         Command("dismiss",chapter);
         Command("document",chapter);
         Check(((GraphSession)panel.Graph!).Source==changed,"Reload after recovery");
-        Console.WriteLine("R16 recovered both tabs before Save All, reloaded graph");
+        Console.WriteLine($"R16 loss={loseDevice}, saved both tabs, reloaded graph");
         if (export)
         {
             Settings(panel,Command,Drain);

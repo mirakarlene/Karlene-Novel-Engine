@@ -29,6 +29,39 @@ try {
         if ($archives.Count -ne 1){throw "Expected exactly one new archive"}
         . "$PSScriptRoot/../Kne.EditorProbe/Archive.ps1"
         Test-Archive $archives[0] 'После сбоя'
+
+        # Re-run the same session in a fresh process without the fault. Each
+        # run gets its own project, user profile and unpacked game directory.
+        $recovered=(Resolve-Path "$Output/$Api-*/project").Path
+        & {
+            param($Output)
+            & $Editor $Api $Output "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures" --baseline
+            if ($LASTEXITCODE) {throw "Baseline routes failed: $LASTEXITCODE"}
+            $zip=@(Get-ChildItem "$Output/*/Release/release-framework_dependent/*.zip")
+            if ($zip.Count -ne 1) {throw 'Expected one baseline release'}
+            Test-Archive $zip[0] 'После сбоя'
+            $saved=(Resolve-Path "$Output/$Api-*/project").Path
+            foreach($key in 'project.json','game/scenes/main.krl','game/scenes/chapter.knegraph','game/copy.png'){
+                if((Get-FileHash "$recovered/$key").Hash -ne (Get-FileHash "$saved/$key").Hash){throw "Recovery changed $key"}
+            }
+            function Read-Layout([string]$root) {
+                # New elements have random IDs. Keep their reference topology by
+                # assigning a distinct ordinal to each ID in order of appearance.
+                $ids=@{}
+                $json=Get-Content "$root/engine/screens.json" -Raw
+                $json -creplace '"[a-f0-9]{32}"', {
+                    if(!$ids.ContainsKey($_.Value)){$ids[$_.Value]=$ids.Count}
+                    '"id-'+$ids[$_.Value]+'"'
+                }
+            }
+            if ((Read-Layout $saved) -cne (Read-Layout $recovered)){throw 'Recovery changed layout'}
+            'R16 baseline equals recovery'
+        } "$Output/baseline"
+
+        # A separate process exhausts the recovery budget. Its two emergency
+        # drafts must match memory, leaving both original project files intact.
+        & $Editor $Api "$Output/exhausted"
+        if ($LASTEXITCODE) {throw "Recovery budget failed: $LASTEXITCODE"}
     } *> "$Output/report.log"
 } catch {
     $_ | Out-String >> "$Output/report.log"
