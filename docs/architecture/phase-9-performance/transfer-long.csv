@@ -1,0 +1,157 @@
+series,pair,mode,step,path,firstFlip,inputToSubmit,afterSubmit,latency
+queue,1,before,1,Composed: Flip,146,54.864,10.857,65.722
+queue,1,before,143,Composed: Flip,146,7.824,,
+queue,1,before,144,Composed: Flip,146,9.932,,
+queue,1,before,145,Composed: Flip,146,8.17,,
+queue,1,before,148,Hardware Composed: Independent Flip,146,7.904,57.038,64.941
+queue,1,before,149,Hardware Composed: Independent Flip,146,56.091,0.467,56.558
+queue,1,after,1,Composed: Flip,154,55.41,15.448,70.857
+queue,1,after,2,Composed: Flip,154,16.949,14.679,31.628
+queue,1,after,151,Composed: Flip,154,7.845,,
+queue,1,after,152,Composed: Flip,154,7.816,,
+queue,1,after,153,Composed: Flip,154,7.555,,
+queue,1,after,156,Hardware Composed: Independent Flip,154,13.394,41.521,54.915
+queue,1,after,157,Hardware Composed: Independent Flip,154,46.075,0.473,46.548
+queue,2,after,1,Composed: Flip,158,55.577,9.35,64.927
+queue,2,after,2,Composed: Flip,158,17.28,16.584,33.864
+queue,2,after,155,Composed: Flip,158,7.6,,
+queue,2,after,156,Composed: Flip,158,7.291,,
+queue,2,after,157,Composed: Flip,158,7.646,,
+queue,2,after,158,Hardware Composed: Independent Flip,158,7.692,22.634,30.326
+queue,2,after,159,Hardware Composed: Independent Flip,158,21.652,8.019,29.671
+queue,2,after,160,Hardware Composed: Independent Flip,158,20.808,41.618,62.426
+queue,2,after,161,Hardware Composed: Independent Flip,158,49.224,0.496,49.721
+queue,2,after,162,Hardware Composed: Independent Flip,158,40.12,2.205,42.324
+queue,2,before,1,Composed: Flip,151,55.498,11.268,66.767
+queue,2,before,142,Composed: Flip,151,11.59,16.986,28.577
+queue,2,before,148,Composed: Flip,151,8.578,,
+queue,2,before,149,Composed: Flip,151,8.227,,
+queue,2,before,150,Composed: Flip,151,8.37,,
+queue,2,before,153,Hardware Composed: Independent Flip,151,11.036,35.204,46.24
+queue,2,before,154,Hardware Composed: Independent Flip,151,38.141,0.597,38.738
+queue,3,before,1,Composed: Flip,149,53.667,12.159,65.825
+queue,3,before,2,Composed: Flip,149,16.787,11.218,28.004
+queue,3,before,64,Composed: Flip,149,19.457,12.005,31.462
+queue,3,before,146,Composed: Flip,149,8.184,,
+queue,3,before,147,Composed: Flip,149,8.159,,
+queue,3,before,148,Composed: Flip,149,7.751,,
+queue,3,before,151,Hardware Composed: Independent Flip,149,10.885,45.742,56.627
+queue,3,before,152,Hardware Composed: Independent Flip,149,46.777,0.497,47.274
+queue,3,after,1,Composed: Flip,157,53.668,11.884,65.552
+queue,3,after,2,Composed: Flip,157,16.66,11.489,28.149
+queue,3,after,154,Composed: Flip,157,7.143,,
+queue,3,after,155,Composed: Flip,157,7.556,,
+queue,3,after,156,Composed: Flip,157,7.386,,
+queue,3,after,159,Hardware Composed: Independent Flip,157,11.275,49.996,61.271
+queue,3,after,160,Hardware Composed: Independent Flip,157,52.862,0.58,53.442
+queue,4,after,1,Composed: Flip,153,55.409,11.573,66.981
+queue,4,after,47,Composed: Flip,153,10.967,17.171,28.138
+queue,4,after,150,Composed: Flip,153,7.211,,
+queue,4,after,151,Composed: Flip,153,7.373,,
+queue,4,after,152,Composed: Flip,153,7.367,,
+queue,4,after,155,Hardware Composed: Independent Flip,153,11.574,33.309,44.883
+queue,4,after,156,Hardware Composed: Independent Flip,153,36.02,0.49,36.51
+queue,4,before,1,Composed: Flip,153,54.599,11.785,66.384
+queue,4,before,150,Composed: Flip,153,7.92,,
+queue,4,before,151,Composed: Flip,153,8.072,,
+queue,4,before,152,Composed: Flip,153,7.817,,
+queue,4,before,155,Hardware Composed: Independent Flip,153,16.82,41.559,58.379
+queue,4,before,156,Hardware Composed: Independent Flip,153,48.612,0.508,49.12
+queue,5,before,1,Composed: Flip,148,54.493,11.939,66.432
+queue,5,before,2,Composed: Flip,148,16.901,11.175,28.076
+queue,5,before,145,Composed: Flip,148,7.796,,
+queue,5,before,146,Composed: Flip,148,9.641,,
+queue,5,before,147,Composed: Flip,148,8.369,,
+queue,5,before,150,Hardware Composed: Independent Flip,148,10.139,33.29,43.429
+queue,5,before,151,Hardware Composed: Independent Flip,148,35.389,0.479,35.868
+queue,5,after,1,Composed: Flip,153,55.434,16.279,71.714
+queue,5,after,2,Composed: Flip,153,17.436,14.992,32.428
+queue,5,after,150,Composed: Flip,153,6.998,,
+queue,5,after,151,Composed: Flip,153,7.635,,
+queue,5,after,152,Composed: Flip,153,7.227,,
+queue,5,after,155,Hardware Composed: Independent Flip,153,14.186,33.14,47.326
+queue,5,after,156,Hardware Composed: Independent Flip,153,38.553,0.512,39.066
+repeat,1,before,1,Composed: Flip,144,54.74,14.286,69.026
+repeat,1,before,2,Composed: Flip,144,17.008,13.457,30.465
+repeat,1,before,141,Composed: Flip,144,8.028,,
+repeat,1,before,142,Composed: Flip,144,10.397,,
+repeat,1,before,143,Composed: Flip,144,7.894,,
+repeat,1,before,146,Hardware Composed: Independent Flip,144,15.358,33.984,49.341
+repeat,1,before,147,Hardware Composed: Independent Flip,144,40.783,0.734,41.517
+repeat,1,after,1,Composed: Flip,157,54.643,13.006,67.649
+repeat,1,after,2,Composed: Flip,157,17.119,12.002,29.12
+repeat,1,after,153,Composed: Flip,157,7.669,,
+repeat,1,after,154,Composed: Flip,157,7.466,,
+repeat,1,after,155,Composed: Flip,157,7.328,,
+repeat,1,after,156,Composed: Flip,157,7.301,,
+repeat,1,after,157,Hardware Composed: Independent Flip,157,15.664,23.449,39.112
+repeat,1,after,158,Hardware Composed: Independent Flip,157,30.289,8.155,38.444
+repeat,1,after,159,Hardware Composed: Independent Flip,157,28.697,41.559,70.256
+repeat,1,after,160,Hardware Composed: Independent Flip,157,61.616,0.414,62.03
+repeat,1,after,161,Hardware Composed: Independent Flip,157,48.499,1.246,49.745
+repeat,2,after,1,Composed: Flip,158,55.772,16.851,72.623
+repeat,2,after,2,Composed: Flip,158,17.106,15.855,32.961
+repeat,2,after,155,Composed: Flip,158,7.62,,
+repeat,2,after,156,Composed: Flip,158,7.212,,
+repeat,2,after,157,Composed: Flip,158,7.035,,
+repeat,2,after,160,Hardware Composed: Independent Flip,158,10.281,41.634,51.915
+repeat,2,after,161,Hardware Composed: Independent Flip,158,38.452,0.46,38.912
+repeat,2,before,1,Composed: Flip,152,56.045,11.436,67.482
+repeat,2,before,2,Composed: Flip,152,18.684,17.134,35.819
+repeat,2,before,46,Composed: Flip,152,12.511,17.291,29.802
+repeat,2,before,52,Composed: Flip,152,12.481,16.55,29.031
+repeat,2,before,53,Composed: Flip,152,11.648,16.5,28.148
+repeat,2,before,148,Composed: Flip,152,7.889,,
+repeat,2,before,149,Composed: Flip,152,7.719,,
+repeat,2,before,150,Composed: Flip,152,7.92,,
+repeat,2,before,151,Composed: Flip,152,8.991,,
+repeat,2,before,154,Hardware Composed: Independent Flip,152,15.933,43.047,58.981
+repeat,2,before,155,Hardware Composed: Independent Flip,152,50.419,0.509,50.928
+repeat,2,before,156,Hardware Composed: Independent Flip,152,30.93,0.953,31.883
+repeat,3,before,1,Composed: Flip,150,54.737,14.414,69.15
+repeat,3,before,2,Composed: Flip,150,17.25,13.299,30.55
+repeat,3,before,48,Composed: Flip,150,11.596,17.14,28.736
+repeat,3,before,65,Composed: Flip,150,11.565,16.553,28.118
+repeat,3,before,147,Composed: Flip,150,8.781,,
+repeat,3,before,148,Composed: Flip,150,8.319,,
+repeat,3,before,149,Composed: Flip,150,7.991,,
+repeat,3,before,150,Hardware Composed: Independent Flip,150,8.142,21.207,29.349
+repeat,3,before,151,Hardware Composed: Independent Flip,150,21.5,7.998,29.499
+repeat,3,before,152,Hardware Composed: Independent Flip,150,21.657,50.03,71.687
+repeat,3,before,153,Hardware Composed: Independent Flip,150,62.862,0.489,63.351
+repeat,3,before,154,Hardware Composed: Independent Flip,150,54.877,0.622,55.498
+repeat,3,after,1,Composed: Flip,157,56.674,11.326,68
+repeat,3,after,154,Composed: Flip,157,7.049,,
+repeat,3,after,155,Composed: Flip,157,6.974,,
+repeat,3,after,156,Composed: Flip,157,7.529,,
+repeat,3,after,157,Hardware Composed: Independent Flip,157,7.061,22.66,29.721
+repeat,3,after,158,Hardware Composed: Independent Flip,157,20.953,8.057,29.009
+repeat,3,after,159,Hardware Composed: Independent Flip,157,20.211,50.002,70.213
+repeat,3,after,160,Hardware Composed: Independent Flip,157,62.231,0.44,62.671
+repeat,3,after,161,Hardware Composed: Independent Flip,157,49.7,1.024,50.724
+repeat,4,after,1,Composed: Flip,158,55.284,16.411,71.695
+repeat,4,after,2,Composed: Flip,158,17.19,15.336,32.526
+repeat,4,after,155,Composed: Flip,158,7.283,,
+repeat,4,after,156,Composed: Flip,158,7.593,,
+repeat,4,after,157,Composed: Flip,158,7.312,,
+repeat,4,after,160,Hardware Composed: Independent Flip,158,9.675,41.748,51.423
+repeat,4,after,161,Hardware Composed: Independent Flip,158,38.817,0.576,39.393
+repeat,4,before,1,Composed: Flip,149,55.161,11.596,66.756
+repeat,4,before,146,Composed: Flip,149,9.593,,
+repeat,4,before,147,Composed: Flip,149,8.093,,
+repeat,4,before,148,Composed: Flip,149,8.314,,
+repeat,4,before,151,Hardware Composed: Independent Flip,149,10.557,50.047,60.605
+repeat,4,before,152,Hardware Composed: Independent Flip,149,52.977,0.541,53.519
+repeat,5,before,1,Composed: Flip,152,55.143,12.2,67.344
+repeat,5,before,2,Composed: Flip,152,18.24,10.079,28.319
+repeat,5,before,149,Composed: Flip,152,8.206,,
+repeat,5,before,150,Composed: Flip,152,8.049,,
+repeat,5,before,151,Composed: Flip,152,8.005,,
+repeat,5,before,154,Hardware Composed: Independent Flip,152,12.674,48.563,61.237
+repeat,5,before,155,Hardware Composed: Independent Flip,152,53.18,0.614,53.794
+repeat,5,after,1,Composed: Flip,153,55.569,11.538,67.106
+repeat,5,after,150,Composed: Flip,153,7.459,,
+repeat,5,after,151,Composed: Flip,153,7.259,,
+repeat,5,after,152,Composed: Flip,153,6.94,,
+repeat,5,after,155,Hardware Composed: Independent Flip,153,12.616,50.014,62.63
+repeat,5,after,156,Hardware Composed: Independent Flip,153,54.085,0.801,54.885
