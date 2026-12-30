@@ -130,7 +130,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             history.Start();
         }
         else if (machine != null)
-            history.Execute(command, option, command == "tick" ? seconds.ToString("R", CultureInfo.InvariantCulture) : text, cancel);
+            ExecuteTurn(command, option, command == "tick" ? seconds.ToString("R", CultureInfo.InvariantCulture) : text, cancel);
         else throw new InvalidDataException("Session not prepared");
         // Seek inside the worker. Intermediate frames need no rendering or IPC.
         // Never invent an answer or skip input while looking for the target.
@@ -151,9 +151,9 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                     reached = true;
                     break;
                 }
-                if (story.Kind is "choice" or "input") break;
-                if (story.CanAdvance) history.Execute("advance", 0, null, false);
-                else if (story.NeedsTick) history.Execute("tick", 0,
+                if (story.Kind is "choice" or "input" || story.Kind == "wait" && !story.Triggers.IsEmpty) break;
+                if (story.CanAdvance) ExecuteTurn("advance", 0, null, false);
+                else if (story.NeedsTick) ExecuteTurn("tick", 0,
                     Math.Clamp(story.RemainingSeconds ?? 1, .001, 60).ToString("R", CultureInfo.InvariantCulture), false);
                 else break;
             }
@@ -162,10 +162,23 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         return Snapshot();
     }
 
+    private void ExecuteTurn(string command, int option, string? text, bool cancel)
+    {
+        bool panelVisible = story.Kind is "dialogue" or "choice" or "input";
+        history.Execute(command, option, text, cancel);
+        // Hiding the panel is itself an event. Record it once, outside
+        // IStoryExecutor, so replay consumes the recorded action exactly once.
+        if (panelVisible && story.Kind == "wait" && story.Triggers.Any(t => t.Kind == "text_closed"))
+            history.Execute("trigger", command: Encode(new("text_closed")));
+    }
+
     bool IStoryExecutor.Execute(StoryAction action, StoryExecutionMode mode, PluginInput? liveInput)
     {
         switch (action.Kind)
         {
+            case "trigger" when action.Command is { Length: <= 8192 } signal:
+                DispatchTrigger(signal);
+                break;
             case "system_continue" when story.Kind == "system_save":
             case "advance" when story.CanAdvance:
                 Resume(null);
@@ -220,6 +233,9 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
         lua.Register(this, nameof(GetSpeed), "kne_dialogue_speed", true);
         lua.Register(this, nameof(PrepareInput), "kne_prepare_input", true);
         lua.Register(this, nameof(RecordChoice), "kne_record_history_choice", true);
+        lua.Register(this, nameof(ValidateTrigger), "kne_validate_trigger", true);
+        lua.Register(this, nameof(TriggerMatches), "kne_trigger_matches", true);
+        lua.Register(this, nameof(TriggerOnce), "kne_trigger_once", true);
         lua.InstallBase();
         lua.DoString("state = " + LuaValues.StateLiteral(project.InitialState), "KNE initial state");
         lua.ApplyPolicy(true);
@@ -237,6 +253,8 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             function kne_record_script_error() end
             function kne_scene_check_call(_, depth) return depth < 64 and "" or "Call depth exceeded" end
             function kne_scene_select() end
+            -- Admission rejects scenes that disable triggers.
+            function kne_scene_trigger() return true end
             function kne_scene_present() end
             function kne_scene_leave() end
             function kne_scene_restore() end
@@ -326,7 +344,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
 
     public string Inline(string text) => InlineText.ToMarkup(LuaInlineText.Resolve(machine!, text, visuals.Fonts.ContainsKey));
 
-    private void Resume(object? answer, double seconds = 0)
+    private void Resume(object? answer, double seconds = 0, string? signal = null)
     {
         // Lua records the chosen option during resume. Retain the previous
         // display until that callback has read the localized option label.
@@ -336,7 +354,11 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 location = table?["file"] is string file ? new PreviewLocation(file, Convert.ToInt32(table["line"]),
                     table["node"] as string, Convert.ToInt32(table["functionline"])) : null;
             Display = null;
-            var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options]) { PresentationId = Convert.ToInt64(table?["presentation_id"] ?? 0) };
+            var next = new StorySnapshot(e.Kind, e.Speaker, e.Text, [.. e.Options])
+            {
+                PresentationId = Convert.ToInt64(table?["presentation_id"] ?? 0),
+                Triggers = ReadTriggers(table)
+            };
             var frame = e.Kind switch
             {
                 "dialogue" => Dialogue(next, table!),
@@ -352,6 +374,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
                 },
                 "input" => InputFrame(next, (string)table!["input"]),
                 "preview" when project.Draft != null => next,
+                "wait" when !next.Triggers.IsEmpty => next,
                 "system_save" => next,
                 "completed" when e.EndAction is null or "menu" or "restart" or "menu_reset" or "exit" => next with { EndAction = e.EndAction ?? "menu" },
                 _ => throw new InvalidDataException($"Unsupported Lua event {e.Kind}")
@@ -359,7 +382,7 @@ internal sealed partial class StorySession(GameProject project, Func<SystemCall,
             if (language != null && language != project.Language && table != null)
                 Display = Translate(frame, table);
             return frame;
-        }, answer, seconds, tick: seconds > 0);
+        }, answer, seconds, tick: seconds > 0, signal: signal);
         // Reveal and final display are two events for the same authored line.
         if (story.Kind == "dialogue" && (story.PresentationId == 0 || story.PresentationId != journalFrame))
         {

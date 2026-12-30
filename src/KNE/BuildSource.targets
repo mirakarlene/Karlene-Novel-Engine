@@ -56,7 +56,7 @@
            links still fail the project boundary check below. -->
       <_KneLocal Include="@(_KneOwn)" />
       <_KneSharedLink Condition="'$(KneNativeProbe)' == 'true' and '$(MSBuildProjectName)' == 'KNE.Player.Native'"
-                      Include="$(MSBuildThisFileDirectory)Runtime/State/SystemFiles.cs;$(MSBuildThisFileDirectory)Runtime/State/GameSystemConsent.cs;$(MSBuildThisFileDirectory)Runtime/Debugging/*.cs;$(MSBuildThisFileDirectory)Runtime/LuaInlineText.cs;$(MSBuildThisFileDirectory)Runtime/ScriptProtection.cs;$(MSBuildThisFileDirectory)Player/GameTerminal.cs;$(MSBuildThisFileDirectory)Player/GamePreferences.cs;$(MSBuildThisFileDirectory)Player/PlayerManifest.cs;$(MSBuildThisFileDirectory)Player/UnsupportedProjectException.cs;$(MSBuildThisFileDirectory)Projects/ScreenLayouts.Shared.cs" />
+                      Include="$(MSBuildThisFileDirectory)Runtime/State/SystemFiles.cs;$(MSBuildThisFileDirectory)Runtime/State/GameSystemConsent.cs;$(MSBuildThisFileDirectory)Runtime/Debugging/*.cs;$(MSBuildThisFileDirectory)Runtime/LuaInlineText.cs;$(MSBuildThisFileDirectory)Runtime/ScriptProtection.cs;$(MSBuildThisFileDirectory)Runtime/TriggerSettings.cs;$(MSBuildThisFileDirectory)Rendering/TriggerSignalQueue.cs;$(MSBuildThisFileDirectory)Rendering/MouseGesture.cs;$(MSBuildThisFileDirectory)Player/GameTerminal.cs;$(MSBuildThisFileDirectory)Player/GamePreferences.cs;$(MSBuildThisFileDirectory)Player/PlayerManifest.cs;$(MSBuildThisFileDirectory)Player/UnsupportedProjectException.cs;$(MSBuildThisFileDirectory)Projects/ScreenLayouts.Shared.cs" />
       <_KneLocal Remove="@(_KneSharedLink->'%(FullPath)')" />
     </ItemGroup>
     <Error Condition="'@(_KneUnknown)' != ''" Text="ProjectReference outside KnePlayerProject: @(_KneUnknown)" />

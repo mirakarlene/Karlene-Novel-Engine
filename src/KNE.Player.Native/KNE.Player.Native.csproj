@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);KNE_NATIVE_PLAYER</DefineConstants>
   </PropertyGroup>
   <Import Project="KnePlayer.props" Condition="'$(KnePlayerBuild)' == 'true' and '$(KneSourceProbe)' == ''" />
   <PropertyGroup Condition="'$(KnePlayerBuild)' == 'true'">
@@ -16,6 +17,8 @@
     <Compile Include="../KNE/Player/PlayerManifest.cs" Link="PlayerManifest.cs" />
     <Compile Include="../KNE/Player/UnsupportedProjectException.cs" Link="UnsupportedProjectException.cs" />
     <Compile Include="../KNE/Runtime/ScriptProtection.cs" Link="ScriptProtection.cs" />
+    <Compile Include="../KNE/Runtime/TriggerSettings.cs;../KNE/Rendering/TriggerSignalQueue.cs;../KNE/Rendering/MouseGesture.cs" Link="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="KNE.Player.Native.Tests" Condition="'$(KnePlayerBuild)' != 'true'" />
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NAudio.Wasapi" />
     <Compile Include="../KNE/Runtime/State/SystemFiles.cs" Link="SystemFiles.cs" />

@@ -163,6 +163,10 @@ internal sealed partial class GameHost
     {
         var index = footer;
         footer = null;
+        if (ButtonTrigger(index switch
+        {
+            0 => "rollback", 1 => "history", 2 => "auto_save", 3 => "save", 4 => "load", 5 => "pause", _ => null
+        })) return;
         switch (index)
         {
             case 0: if (rollback.Count > 0) Queue("rewind"); break;

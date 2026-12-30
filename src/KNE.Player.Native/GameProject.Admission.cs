@@ -198,15 +198,36 @@ internal sealed partial class GameProject
         if (inside) throw new InvalidDataException($"«{name}» — функция не закрыта словом end.");
     }
 
+    private static bool SupportedButton(string id) => id.ToLowerInvariant() is
+        "next" or "save" or "load" or "auto_save" or "pause" or "rollback" or "history" or "input_submit" or "input_cancel"
+        || id.StartsWith("choice:", StringComparison.OrdinalIgnoreCase) && int.TryParse(id.AsSpan(7), out int option)
+            && option > 0 && id[7..] == option.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private void CheckGraph(string file, GraphDocument graph)
     {
         if (graph.IsShader || graph.IsVisualLua || graph.LuaTrailingSource != null)
             throw Unsupported($"«{file}» — ожидается граф сцены без дополнительного Lua-кода.");
         graph.ValidateStructure();
+        // An incoming edge makes a trigger a blocking wait. Only the
+        // advance action is available without a dialogue panel.
+        var connected = graph.Nodes.SelectMany(node => node.Outputs()).Select(p => p.Target)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
         foreach (var node in graph.Nodes)
         {
             ScriptConsole |= node.Kind == ScriptNodeKind.EnableConsole;
-            bool supported = LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
+            if (node.IsTrigger)
+            {
+                if (node.Trigger is not { } trigger || trigger.Kind != TriggerData.Events[node.Kind])
+                    throw Unsupported($"«{file}», блок «{node.Id}» — неверный тип события.");
+                try { new TriggerSettings(trigger).Validate(); }
+                catch (ArgumentException error) { throw Unsupported($"«{file}», блок «{node.Id}» — {error.Message}"); }
+                if (trigger.Kind == "button" && !SupportedButton(trigger.Button))
+                    throw Unsupported($"«{file}», блок «{node.Id}» — не поддерживается кнопка «{trigger.Button}».");
+                if (trigger.Kind == "button" && connected.Contains(node.Id) &&
+                    !trigger.Button.Equals("next", StringComparison.OrdinalIgnoreCase))
+                    throw Unsupported($"«{file}», блок «{node.Id}» — кнопка «{trigger.Button}» недоступна при ожидании без диалоговой панели. Используйте триггер без входящей связи.");
+            }
+            bool supported = node.IsTrigger || LuaSystemFunctions.NamesById.TryGetValue(node.Kind.ToString(), out var function) && Services.Contains(function);
             if (!supported && node.Kind is not (ScriptNodeKind.Start or ScriptNodeKind.Comment or ScriptNodeKind.Dialogue or
                 ScriptNodeKind.EffectDialogue or ScriptNodeKind.End or ScriptNodeKind.Choice or ScriptNodeKind.TimedChoice or
                 ScriptNodeKind.TextInput or ScriptNodeKind.SetDialogueSpeed or ScriptNodeKind.SetVariable or

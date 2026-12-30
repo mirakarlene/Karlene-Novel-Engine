@@ -101,7 +101,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         if (panel != null) panel.Invoke = action =>
         {
             if (!ready) return;
-            if (action == "next") Send(new SessionCommand.Advance());
+            if (action == "next") Send(new SessionCommand.Advance(), userAction: false);
             if (action == "restart") Send(new SessionCommand.Start());
             if (action == "back" && rollback.Count > 0) Queue("rewind");
             if (action == "close") lifetime.Cancel();
@@ -146,7 +146,8 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     focus = InMenu ? "start" : null;
                     notice = null;
                     gameFrame = null;
-                    turnStart = elapsed.Elapsed;
+                    turnStart = elapsed.Elapsed - (continueTurn ?? TimeSpan.Zero);
+                    continueTurn = null;
                 }
                 if (project.Full && scriptError == null)
                 {
@@ -166,6 +167,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 frameLocked = project.Draft is { Scene: false } && (worker.Status != null || worker.Snapshot.Story.Completed);
                 if (project.Draft is { } draft)
                     status = draft.Scene ? "Изолированный тест сцены · " + (draft.Function ?? "сценарий") :
+                        !frameLocked && worker.Snapshot.Story.Kind == "wait" ? "Ожидание события триггера." :
                         !frameLocked && worker.Snapshot.Story.Kind is "choice" or "input" ? "Выберите ветку или введите ответ, чтобы построить снимок фрейма." :
                         worker.Snapshot.Story.Completed ? "После выделенного сегмента нет текстового фрейма." :
                         "Снимок фрейма · " + worker.Status;
@@ -175,7 +177,9 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 if (!HasPage) elapsed.Start();
                 pump.BeginInputScope();
                 ready = true;
+                UpdateTriggers();
                 Paint();
+                DispatchPending();
                 if (newTurn && version == 1 && verification == null)
                 {
                     ShowOutput();
@@ -246,6 +250,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                     focus = "restart";
                     continue;
                 }
+                RememberTurn(command, previous, worker.Snapshot.Story);
                 if (worker.Previous is { } before) rollback.Push(before);
                 if (project.Draft != null) continue;
                 if (worker.Snapshot.Story.EndAction == "exit") break;
@@ -302,6 +307,9 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
     private void Paint()
     {
         if ((!ready && !Embedded) || lifetime.IsCancellationRequested || stream.Current == null) return;
+        if (events.Active && (HasPage || Embedded) ||
+            !events.Active && !HasPage && !Embedded && !frameLocked && !stream.Current.Snapshot.Story.Triggers.IsEmpty)
+            UpdateTriggers();
         surface.Elapsed = elapsed.Elapsed;
         var scene = resources;
         if (prompt != null)
@@ -397,6 +405,8 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         double? seconds = story.ChoiceTimer?.RemainingSeconds ?? story.RemainingSeconds;
         if (!seconds.HasValue && automatic && story.CanAdvance) seconds = 3;
         TimeSpan? timeout = seconds.HasValue ? turnStart + TimeSpan.FromSeconds(Math.Min(60, seconds.Value)) - playTime : null;
+        if (events.Deadline is { } deadline && (timeout == null || deadline - playTime < timeout))
+            timeout = deadline - playTime;
         pump.Arm(next - playTime, timeout);
     }
 
@@ -409,13 +419,26 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         // bounded increments without making the player wait twice.
         if ((elapsed.Elapsed - turnStart).TotalSeconds < Math.Min(60, seconds ?? 3)) return false;
         if (seconds.HasValue) Send(new SessionCommand.Tick(Math.Min(60, seconds.Value)));
-        else if (automatic && story.CanAdvance) Send(new SessionCommand.Advance());
+        else if (automatic && story.CanAdvance) Send(new SessionCommand.Advance(), userAction: false);
         else return false;
         return true;
     }
 
-    private void Send(SessionCommand command)
+    private void Send(SessionCommand command, bool userAction = true)
     {
+        if (command is SessionCommand.Start or SessionCommand.Process)
+            interrupted.Clear();
+        if (events.Active && command is not SessionCommand.Trigger)
+        {
+            if (userAction && ButtonTrigger(command switch
+            {
+                SessionCommand.Advance => "next",
+                SessionCommand.Choose choice => "choice:" + choice.Option,
+                SessionCommand.Submit submit => submit.Cancel ? "input_cancel" : "input_submit",
+                _ => null
+            })) return;
+            if (command is SessionCommand.Start or SessionCommand.Process) events.Reset();
+        }
         ready = false;
         pump.Arm(null);
         ReleaseDocument();
@@ -468,6 +491,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             dialogue.AutomationRoot?.Input.CancelPress();
             menu.AutomationRoot?.Input.CancelPress();
             RestoreAutomationFocus();
+            if (events.Active) { events.Blur(); DispatchPending(); }
             return;
         }
         if (input.Action == WindowAction.Focus)
@@ -477,6 +501,14 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             automationFocus?.TrySetResult();
             automationFocus = null;
         }
+        if (ready && !Embedded && input.Action == WindowAction.Key && (input.ScanCode == (int)SDL_Scancode.SDL_SCANCODE_F11 ||
+            input.Alt && input.Key == WindowKey.Enter))
+        {
+            if (!input.Repeat) ToggleScreen();
+            return;
+        }
+        if (events.Active && ready && !Embedded && input.Action != WindowAction.KeyUp && Expire()) return;
+        if (TriggerInput(input) || !Embedded && (input.MiddleButton || input.RightButton)) return;
         if (prompt == null && ((consoleEnabled ?? diagnostics) || ConsoleOpen) &&
             GameConsoleShortcut.Matches(input,project.ConsoleHotkey))
         {
@@ -484,14 +516,8 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             return;
         }
         if (Embedded) { ConsoleInput(input); return; }
-        if (!ready || lifetime.IsCancellationRequested || Expire()) return;
+        if (!ready || lifetime.IsCancellationRequested || !events.Active && Expire()) return;
         if (input.Action == WindowAction.Focus) { Paint(); return; }
-        if (input.Action == WindowAction.Key && (input.ScanCode == (int)SDL_Scancode.SDL_SCANCODE_F11 ||
-            input.Alt && input.Key == WindowKey.Enter))
-        {
-            if (!input.Repeat) ToggleScreen();
-            return;
-        }
         if (input.Repeat && !typing) return;
         // Never echo text, password characters or a clipboard payload.
         if (!typing && input.Action is WindowAction.Key or WindowAction.Press)
@@ -503,7 +529,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         }
         if (input.Action is WindowAction.Repaint or WindowAction.Resize)
         {
-            if (input.Action == WindowAction.Resize) UpdateBounds();
+            if (input.Action == WindowAction.Resize && !events.Active) UpdateBounds();
             Paint();
             return;
         }

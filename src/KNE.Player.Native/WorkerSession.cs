@@ -63,6 +63,7 @@ internal sealed class WorkerSession : IRuntimeSession
     {
         SessionCommand.Start => Exchange("start", 0, token),
         SessionCommand.Advance => Exchange("advance", 0, token),
+        SessionCommand.Trigger input => Exchange("trigger", 0, token, StorySession.Encode(input)),
         SessionCommand.Choose choice => Exchange("choose", choice.Option, token),
         SessionCommand.Submit input => Exchange("input", 0, token, input.Text, cancel: input.Cancel),
         SessionCommand.Tick tick => Exchange("tick", 0, token, seconds: tick.Seconds),
@@ -196,7 +197,7 @@ internal sealed class WorkerSession : IRuntimeSession
                     // Return the previous rollback position with the new turn.
                     // A second round trip for every click would stall presentation.
                     if (project.Full && project.Depth > 0 && current?.Story.Kind is "dialogue" or "choice" &&
-                        request.Command is "advance" or "choose" or "tick")
+                        request.Command is "advance" or "choose" or "tick" or "trigger")
                         point = story.Capture() with { DialogueJournal = null };
                     current = story.Execute(request.Command, request.Option, request.Text, request.Seconds, request.Cancel, request.DialogueSpeed);
                 }

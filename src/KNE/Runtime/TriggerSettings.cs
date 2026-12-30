@@ -3,7 +3,11 @@
 // Additional permission under GNU GPLv3 section 7: see LICENSE-EXCEPTION (KNE Runtime Library Exception).
 
 using System.Text.Json.Serialization;
+#if KNE_NATIVE_PLAYER
+using KNE.Graphics.Sdl;
+#else
 using System.Windows.Input;
+#endif
 
 namespace KNE;
 
@@ -97,6 +101,9 @@ public sealed record TriggerSettings : TriggerData
     public static string NormalizeKeys(string chord)
     {
         if (chord == null || chord.Length > 160) throw new ArgumentException("Укажите клавишу или сочетание клавиш.");
+#if KNE_NATIVE_PLAYER
+        return TriggerKeys.Chord(chord);
+#else
         var keys = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string part in chord.Split('+', StringSplitOptions.TrimEntries))
         {
@@ -113,5 +120,6 @@ public sealed record TriggerSettings : TriggerData
         }
         if (keys.Count is < 1 or > 8) throw new ArgumentException("Сочетание должно содержать от 1 до 8 клавиш.");
         return string.Join('+', keys);
+#endif
     }
 }
