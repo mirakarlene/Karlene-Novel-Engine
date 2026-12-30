@@ -46,7 +46,7 @@ internal sealed partial class Workspace
             {
                 while(!child.Closed)
                 {
-                    window.Pump();
+                    PumpBlockedWorkspace();
                     child.Pump();
                     local.Drain();
                     if (child.Closed) break;
@@ -70,6 +70,7 @@ internal sealed partial class Workspace
         {
             SynchronizationContext.SetSynchronizationContext(previous);
             window.Enabled=null;
+            testing?.EnableInput(true);
         }
         RefreshFiles();
     }

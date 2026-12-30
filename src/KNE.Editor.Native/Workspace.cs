@@ -50,6 +50,8 @@ internal sealed partial class Workspace : IEditorBinding
                 Jump(target.File,target.Line,null,null);
             else FileAction(request);
         }));
+        Panel.AllowDetach=true;
+        Panel.AllowTesting=true;
         Panel.Command=(verb,id)=>
         {
             if (verb=="cancel") operation?.Cancel();
@@ -108,7 +110,7 @@ internal sealed partial class Workspace : IEditorBinding
         {
             try { task(); }
             catch(OperationCanceledException) { Panel.Status="Отменено"; Panel.Layout(); }
-            catch(Exception ex) { Notify(ex.Message); }
+            catch(Exception ex) when (ex is not KNE.Graphics.Abstractions.OutputFault) { Notify(ex.Message); }
             finally { pending=false; }
         });
     }
@@ -198,6 +200,7 @@ internal sealed partial class Workspace : IEditorBinding
     private void Command(string verb,string? id)
     {
         if (verb.StartsWith("formula.") && id!=null) { FormulaCommand(verb,id); return; }
+        if (verb=="graph.detach") { DetachInspector(id); return; }
         if (verb=="graph.capture" && id!=null) { StartCapture(id); return; }
         if (verb=="graph.cancelCapture") { StopCapture(); return; }
         if (verb is "graph.resource" or "graph.nested" or "graph.script" && id!=null) { BrowseResource(id,verb); return; }
@@ -276,6 +279,7 @@ internal sealed partial class Workspace : IEditorBinding
             case "code.check" when tab?.Document?.Graph!=null && ScriptPaths.IsVisualLuaPath(tab.Document.Path): CheckLua(tab.Document); break;
             case "debug.build": Export(); break;
             case "debug.run": RunProject(); break;
+            case "code.embed" when tab!=null: Launch(tab.Document,true,embedded:true); break;
             case "code.preview" or "code.test" when tab!=null: Launch(tab.Document,verb=="code.test"); break;
         }
     }
@@ -299,7 +303,7 @@ internal sealed partial class Workspace : IEditorBinding
         return answer is "yes" or "no";
     }
 
-    private void Launch(Document? draft,bool scene)
+    private void Launch(Document? draft,bool scene,bool embedded=false)
     {
         // Resolve the entry before starting the process. A chapter may not
         // contain main, and a bad draft must not leave a child waiting on stdin.
@@ -310,7 +314,7 @@ internal sealed partial class Workspace : IEditorBinding
             var function=draft.Graph?.Function.Value ??
                 LuaSource.Functions(draft.Source).LastOrDefault(f=>f.Line<=line)?.Name;
             preview=JsonSerializer.Serialize(new{File=draft.Path.Replace('\\','/'),draft.Source,
-                Line=line,NodeId=draft.Graph?.Canvas.Selected,Function=function,Scene=scene});
+                Line=line,NodeId=draft.Graph?.Canvas.Selected,Function=function,Scene=scene,InTab=embedded});
         }
         var start=new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,"NativePlayer","KNE.Player.Native.exe"))
         {
@@ -321,22 +325,32 @@ internal sealed partial class Workspace : IEditorBinding
         var game=Process.Start(start)??throw new IOException("Не удалось запустить плеер.");
         games.Add(game);
         TrackGame(game,standalone:false);
-        _=Observe(game,session.ProjectCancellation);
+        if (embedded)
+        {
+            CloseTesting();
+            testing=new(game);
+            session.Select(null);
+            Mount();
+            Panel.PresentTesting(testing.Id);
+        }
+        _=Observe(game,session.ProjectCancellation,embedded);
         if (preview!=null) game.StandardInput.WriteLine(preview);
     }
 
-    private async Task Observe(Process game,CancellationToken token)
+    private async Task Observe(Process game,CancellationToken token,bool embedded)
     {
         try
         {
             var error=game.StandardError.ReadToEndAsync();
-            await Task.WhenAll(error,game.StandardOutput.BaseStream.CopyToAsync(Stream.Null),game.WaitForExitAsync());
+            await Task.WhenAll(error,embedded ? ReadSurface(game) : game.StandardOutput.BaseStream.CopyToAsync(Stream.Null),game.WaitForExitAsync());
             var failed=game.ExitCode!=0;
             post(()=>
             {
+                bool current=testing?.Process==game;
+                if (current) { CloseTesting(); Mount(); }
                 games.Remove(game);
                 game.Dispose();
-                if (failed && !token.IsCancellationRequested) Notify(error.Result);
+                if (failed && (!embedded || current) && !token.IsCancellationRequested) Notify(error.Result);
             });
         }
         catch(IOException ex) { post(()=> { if (!token.IsCancellationRequested) Notify(ex.Message); }); }
@@ -344,6 +358,7 @@ internal sealed partial class Workspace : IEditorBinding
 
     private void StopGames()
     {
+        CloseTesting();
         // EOF is also the player's owner-disconnect signal. Never kill a
         // process by a stale PID when closing a project.
         foreach (var game in games)
@@ -414,7 +429,7 @@ internal sealed partial class Workspace : IEditorBinding
                     }
                 }
                 else CheckBreak(child);
-                window.Pump();
+                PumpBlockedWorkspace();
                 if (parent!=window) parent.Pump();
                 child.Pump();
                 while(callbacks.TryDequeue(out var callback)) callback();
@@ -461,6 +476,7 @@ internal sealed partial class Workspace : IEditorBinding
         finally
         {
             parent.Enabled=enabled;
+            testing?.EnableInput(window.Enabled?.Invoke()!=false && !Panel.Running);
             if (opener!=null) parent.Panel.Focus(opener);
         }
     }
@@ -496,5 +512,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { StopNotifications(); backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { StopNotifications(); backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); propertiesWindow?.Dispose(); session.Dispose(); Panel.Dispose(); }
 }

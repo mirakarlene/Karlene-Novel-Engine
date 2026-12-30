@@ -37,6 +37,7 @@ internal sealed partial class BrowserPanel
             Root.Input.ClearFocus();
             Scenes=null;
             ShowingAnalysis=false;
+            Testing=null;
             Extension=null;
             Debug=null;
             debugControls=null;
@@ -128,6 +129,7 @@ internal sealed partial class BrowserPanel
         {
             Tool("preview","Предпросмотр фрейма");
             Tool("test","Тестировать сцену");
+            if (AllowTesting) Tool("embed","Встроенный предпросмотр");
         }
         if (tab.External) Tool("external","Внешний редактор");
         if (!tab.Lua)

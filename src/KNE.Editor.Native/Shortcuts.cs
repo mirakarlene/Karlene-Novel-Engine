@@ -137,7 +137,7 @@ internal sealed partial class Workspace
                 case "file.save": Command("code.save",id); break;
                 case "file.close":
                     if (Panel.Scenes!=null) Panel.ShowFiles();
-                    else Command("dismiss",id??Panel.Debug?.Id??(Panel.ShowingAnalysis ? Panel.Analysis?.Id : null));
+                    else Command("dismiss",id??Panel.Testing??Panel.Debug?.Id??(Panel.ShowingAnalysis ? Panel.Analysis?.Id : null));
                     break;
                 case "debug.test": Command("code.test",id); break;
                 case "navigation.scenes": session.Select(null); Panel.ShowFiles(); Navigate(); break;

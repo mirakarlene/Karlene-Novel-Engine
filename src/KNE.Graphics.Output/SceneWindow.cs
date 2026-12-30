@@ -20,6 +20,8 @@ public class SceneWindow : IFrameOutput
     private ISceneOutput? gpu;
     private SkiaLayer? layer;
     private bool closed, submitted;
+    private readonly ITextPainter typography;
+    private readonly bool vSync;
     private IReadOnlyDictionary<Asset,EffectKernel>? kernels;
     internal int Labels { get; private set; }
     internal Action<SceneWindow>? Closed { private get; set; }
@@ -47,6 +49,8 @@ public class SceneWindow : IFrameOutput
     {
         Api = api;
         this.plan = plan;
+        this.typography = typography;
+        this.vSync = vSync;
         bool vk = api == OutputMode.Vulkan;
         try
         {
@@ -151,6 +155,40 @@ public class SceneWindow : IFrameOutput
         }
         submitted = true;
         Presented = frame;
+    }
+
+    // Only the editor's canvas uses this path. Its scene contains the blank
+    // descriptor alone. A game with textures must replay its own asset set.
+    internal void ReplaceCanvasDevice(GameViewport view)
+    {
+        ObjectDisposedException.ThrowIf(closed,this);
+        var (w,h)=Size(view);
+        if (w<=0 || h<=0 || layer?.CanvasContent==null) throw new InvalidOperationException("No active canvas");
+        var old=gpu;
+        gpu=null;
+        submitted=false;
+        Presented=null;
+        kernels=null;
+        try
+        {
+            // Keep the native window, automation provider and input queue.
+            // Never put a failed Vulkan device back into the idle slot.
+            old?.Dispose();
+            var previous=layer;
+            layer=new(typography,(_,_)=>Labels++)
+            {
+                CanvasContent=previous.CanvasContent, CanvasCacheLimit=previous.CanvasCacheLimit, Faults=plan
+            };
+            previous.Dispose();
+            var request=new SurfaceRequest(w,h,VSync:vSync,Validation:plan?.Validation==true,Readback:plan!=null);
+            gpu=Api==OutputMode.Vulkan ? new VulkanOutput(window,request,plan,layer) : new GlOutput(window,request,plan,layer);
+            gpu.Initialize(SceneDisplay.Prepare(null),ScenePrograms.For(Api));
+            View=view;
+        }
+        catch (Exception ex) when (ex is SdlFailure or NotSupportedException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            throw new OutputFault("replace-canvas",ex.Message,cause:ex);
+        }
     }
 
     public virtual void Rebuild(GameViewport view, OutputLoss loss)

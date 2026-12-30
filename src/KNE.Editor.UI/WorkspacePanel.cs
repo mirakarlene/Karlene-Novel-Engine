@@ -101,7 +101,7 @@ internal sealed partial class BrowserPanel
         for (int i=firstTab;i<Math.Min(firstTab+count,tabs.Length);i++,x+=200)
         {
             var tab = tabs[i];
-            Button("document/"+tab.Id,new(x,52,160,36),Fit(tab.Title,143),() => Command!("document",tab.Id),tab.Id == Code?.Id || tab.Id == Debug?.Id || tab.Id == Extension?.Id || tab.Id == Analysis?.Id && ShowingAnalysis,name:tab.Title);
+            Button("document/"+tab.Id,new(x,52,160,36),Fit(tab.Title,143),() => Command!("document",tab.Id),tab.Id == Testing || tab.Id == Code?.Id || tab.Id == Debug?.Id || tab.Id == Extension?.Id || tab.Id == Analysis?.Id && ShowingAnalysis,name:tab.Title);
             Button("dismiss/"+tab.Id,new(x+160,52,34,36),"×",() => Command!("dismiss",tab.Id),name:"Закрыть "+tab.Title);
         }
         if (firstTab+count < tabs.Length)
@@ -127,9 +127,22 @@ internal sealed partial class BrowserPanel
         else send(Model.Request(BrowserVerb.Refresh,""));
     }
 
+    internal bool AllowTesting { get; set; }
+    internal string? Testing { get; private set; }
+
+    internal void PresentTesting(string id)
+    {
+        ShowFiles();
+        Cancel();
+        Root.Input.ClearFocus();
+        Testing=id;
+        firstTab=Math.Max(0,Array.FindIndex(shell!.Tabs,t=>t.Id==id));
+        Layout();
+    }
+
     internal void ShowFiles()
     {
-        if (ShowingAnalysis || Extension != null || Code!=null || Debug!=null) { Code=null; Debug=null; debugControls=null; ShowingAnalysis = false; Extension = null; Layout(); }
+        if (Testing!=null || ShowingAnalysis || Extension != null || Code!=null || Debug!=null) { Testing=null; Code=null; Debug=null; debugControls=null; ShowingAnalysis = false; Extension = null; Layout(); }
         if (Scenes != null) CloseTab();
     }
 }

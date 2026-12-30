@@ -44,7 +44,11 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
     internal string? Focused => Frame.Nodes?.FirstOrDefault(n => n.Id == Root.Input.Focused).Key;
     private FormSurface? form;
     internal FormSheet? Sheet { get; private set; }
-    internal bool Typing => form?.Typing(Focused) ?? (Graph!=null && (Focused=="function" || Graph.Inspector.Typing || Graph.Overlay is {Panel:not CanvasPanel.None}) || InCode && !Viewport!.ReadOnly || Focused?.StartsWith("query/")==true || Focused=="debug-line" || Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
+    internal bool InspectorWindow { get; init; }
+    internal bool AllowDetach { get; set; }
+    internal IGraphTab? FloatingGraph { get; set; }
+    internal InspectorPanel? LocalInspector => (FloatingGraph??Graph)?.Inspector is {} p && p.Root==Root ? p : null;
+    internal bool Typing => InspectorWindow ? LocalInspector?.Typing==true : form?.Typing(Focused) ?? (Graph!=null && (Focused=="function" || LocalInspector?.Typing==true || Graph.Overlay is {Panel:not CanvasPanel.None}) || InCode && !Viewport!.ReadOnly || Focused?.StartsWith("query/")==true || Focused=="debug-line" || Focused == "search" || Extension?.Fields.ContainsKey(Focused ?? "") == true || InComponent(Root.Input.Focused));
 
     internal void PresentForm(FormSheet? model)
     {
@@ -81,7 +85,7 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         if (TriggerPrompt!=null && node.Key!="cancel-trigger") return;
         if (Picking && !node.Key.StartsWith("picker-")) return;
         if (InComponent(id)) return;
-        if (Graph?.Inspector is {} inspector && inspector.Owns(node.Key)) { inspector.Invoke(id); return; }
+        if (LocalInspector is {} inspector && inspector.Owns(node.Key)) { inspector.Invoke(id); return; }
         string key = node.Key;
         if (form != null)
         {
@@ -189,6 +193,14 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         Icons.Clear();
         tracks.Clear();
         var (w,h) = View.LogicalSize;
+        if (InspectorWindow)
+        {
+            if (LocalInspector is {} inspector) parts.Add(inspector.Embed(View,new(0,0,w,h)));
+            Root.SetContent(Node("properties/"+epoch,new(0,0,w,h),role:"group",name:"Свойства блока",
+                fill:Background,children:parts.ToArray()));
+            Root.TryPresent();
+            return;
+        }
         if (Sheet is {} sheet && form != null)
         {
             form.CodeFocused=InCode;
@@ -215,7 +227,9 @@ internal sealed partial class BrowserPanel : IFrameReceiver, IDisposable
         if (shell == null && Scenes == null) Button("navigator",new(228,0,166,36),"Навигатор сцен",() => send(Model.Request(BrowserVerb.Refresh,"")));
         var area = new UiRect(228,top+46,w-228,h-80-top-(shell == null ? 0 : 92));
         Tree(area.Height,reveal,area.Y);
-        if (Code is {} code) CodeBody(code,area);
+        if (Testing!=null)
+            parts.Add(Node("testing-surface",area,role:"group",name:"Тестирование",fill:Background));
+        else if (Code is {} code) CodeBody(code,area);
         else if (Debug is {} debug) DebugBody(debug,area);
         else if (Extension is {} extension) ExtensionBody(extension,area);
         else if (ShowingAnalysis) Findings(area);

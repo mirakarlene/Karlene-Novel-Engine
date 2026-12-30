@@ -36,7 +36,7 @@ internal partial class EditorSurface<TBinding,TIcons>
             canvasInk!.Style=Panel.Style;
             canvasInk.DrawEditing(c,graph.Gestures,overlay,overlay!=null);
         }
-        InspectorInk.Paint(c,graph.Inspector,face);
+        if (Panel.LocalInspector is {} inspector) InspectorInk.Paint(c,inspector,face);
     }
 
     private bool GraphInput(WindowInput e)
@@ -53,8 +53,25 @@ internal partial class EditorSurface<TBinding,TIcons>
                 default: return false;
             }
         }
+        if (Panel.InspectorWindow)
+        {
+            if (Panel.LocalInspector is not {} floating) return false;
+            switch(e.Action)
+            {
+                case WindowAction.Blur: floating.Cancel(); return false;
+                case WindowAction.Press: floating.Press(e.X,e.Y,e.Shift); return true;
+                case WindowAction.Release: floating.Release(e.X,e.Y); return true;
+                case WindowAction.Move: floating.Motion(e.X,e.Y); return true;
+                case WindowAction.Wheel: floating.Wheel(e.Steps,e.Y/Panel.View.Projection.Scale); return true;
+                case WindowAction.Key when floating.InCode && e.Key==WindowKey.Tab && !e.Control:
+                    floating.Text("\t"); return true;
+                case WindowAction.Key when e.Control && e.Shortcut is 'Z' or 'Y':
+                    Panel.FloatingGraph?.History(e.Shortcut=='Y'); return true;
+            }
+            return false;
+        }
         if (Panel.Graph is not {} graph) return false;
-        var inspector=graph.Inspector;
+        var inspector=Panel.LocalInspector;
         var gestures=graph.Gestures;
         var area=Panel.CanvasArea;
         var p=Panel.View.Projection;
@@ -64,7 +81,7 @@ internal partial class EditorSurface<TBinding,TIcons>
         if (e.Action==WindowAction.Blur)
         {
             gestures.Cancel();
-            inspector.Cancel();
+            inspector?.Cancel();
             inspectorPressed=sliding=false;
             Panel.Layout();
             return false;
@@ -86,7 +103,7 @@ internal partial class EditorSurface<TBinding,TIcons>
         }
         if (e.Action==WindowAction.Key)
         {
-            if (inspector.InCode && e.Key==WindowKey.Tab)
+            if (inspector?.InCode==true && e.Key==WindowKey.Tab)
             {
                 if (e.Control) Panel.Key(UiKey.Tab,e.Shift);
                 else inspector.Text("\t");
@@ -96,7 +113,7 @@ internal partial class EditorSurface<TBinding,TIcons>
             if (Panel.Focused==null && e.Key==WindowKey.Delete) { graph.Delete(); return true; }
             if (e.Control && e.Shortcut is 'Z' or 'Y') { graph.History(e.Shortcut=='Y'); return true; }
             if (e.Key==WindowKey.Escape && gestures.Captured) { gestures.Cancel(); Panel.Layout(); return true; }
-            if (e.Alt && inspector.Typing && e.Key is WindowKey.Up or WindowKey.Down)
+            if (e.Alt && inspector?.Typing==true && e.Key is WindowKey.Up or WindowKey.Down)
             {
                 inspector.Key(e.Key==WindowKey.Up ? UiKey.Up : UiKey.Down,alt:true);
                 return true;
@@ -113,7 +130,7 @@ internal partial class EditorSurface<TBinding,TIcons>
             graph.Zoom(target-graph.Canvas.View.Camera.Scale,area.Width/2,area.Height/2);
             return true;
         }
-        if (!gestures.Captured && (inspectorPressed || inspector.Area.Contains(px,py) && Panel.Root.Input.Captured==0))
+        if (inspector!=null && !gestures.Captured && (inspectorPressed || inspector.Area.Contains(px,py) && Panel.Root.Input.Captured==0))
         {
             switch(e.Action)
             {

@@ -19,7 +19,20 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
     private int expanded=-1;
     public FlowCanvas Canvas { get; }
     public CanvasGestures Gestures { get; }
-    public InspectorPanel Inspector { get; }
+    public InspectorPanel Inspector { get; private set; }
+    private bool disposed;
+
+    internal void HostInspector(BrowserPanel owner)
+    {
+        if (disposed || Inspector.Root==owner.Root) return;
+        // A provider id belongs to just one window and one revision. Keep
+        // the document and its field drafts, never reuse the old input root.
+        Inspector.Cancel();
+        Inspector.Dispose();
+        Inspector=new(owner.Metrics,Edit,Invoke,MoveAnswer,owner);
+        Inspector.Set(++revision,Fields());
+        panel.Layout();
+    }
     public UiEditor Function { get; private set; }
     public bool Script=>!graph.IsShader && !graph.IsVisualLua;
     public bool CanUndo=>history.UndoSnapshots.Count>0;
@@ -176,6 +189,7 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
 
     public void Dispose()
     {
+        disposed=true;
         Overlay?.Dispose();
         Inspector.Dispose();
         Canvas.Dispose();

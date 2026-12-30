@@ -28,7 +28,7 @@ internal sealed partial class Workspace
             long last=-1;
             while (!pendingTask.IsCompleted)
             {
-                window.Pump();
+                PumpBlockedWorkspace();
                 if (lifetime.IsCancellationRequested) Panel.Progress(true,"Отмена…",false);
                 if (window.Repaint || last!=Panel.Frame.Revision)
                 {
@@ -43,11 +43,13 @@ internal sealed partial class Workspace
         {
             operation=null;
             Panel.Progress(false,"",false);
+            testing?.EnableInput(window.Enabled?.Invoke()!=false);
         }
     }
 
     private IEnumerable<Editor.UI.WorkspaceTab> ToolTabs()
     {
+        if (testing!=null) yield return new(testing.Id,"Тестирование");
         if (debugPage!=null) yield return new(debugPage.Id,"Remote Debug");
         if (Panel.Analysis is {} page) yield return new(page.Id,"Анализ проекта");
     }
@@ -62,6 +64,12 @@ internal sealed partial class Workspace
 
     private bool HandleTool(string verb,string? id)
     {
+        if (testing!=null && id==testing.Id)
+        {
+            if (verb=="dismiss") { CloseTesting(); Mount(); }
+            else if (verb=="document") { session.Select(null); Panel.PresentTesting(id); }
+            return true;
+        }
         if (debugPage!=null && id==debugPage.Id)
         {
             if (verb=="dismiss")

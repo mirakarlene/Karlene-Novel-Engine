@@ -93,7 +93,7 @@ internal sealed partial class Workspace
     {
         while (!operation.IsCompleted)
         {
-            window.Pump();
+            PumpBlockedWorkspace();
             child.Pump();
             if (child.Repaint) child.Draw();
             Thread.Sleep(8);

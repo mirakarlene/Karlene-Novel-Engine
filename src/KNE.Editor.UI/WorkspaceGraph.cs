@@ -52,7 +52,7 @@ internal sealed partial class BrowserPanel
 
     private void GraphBody(IGraphTab graph,UiRect area)
     {
-        double x=area.X,y=area.Y,w=area.Width-218;
+        double x=area.X,y=area.Y,w=area.Width-(LocalInspector==null ? 0 : 218);
         if (graph.Script)
         {
             parts.Add(Node("function-label",new(x,y+5,73,25),"Функция"));
@@ -86,6 +86,11 @@ internal sealed partial class BrowserPanel
         graph.Gestures.UpdateMap(new(Style.Corner.EndsWith("left")?8:size.Width-mw-8,
             Style.Corner.StartsWith("top")?8:size.Height-mh-8,mw,mh));
         parts.Add(Node("canvas",CanvasArea,role:"group",name:"Блок-схема",fill:Background));
-        parts.Add(graph.Inspector.Embed(View,new(area.X+w+8,area.Y,210,area.Height)));
+        if (LocalInspector is not {} inspector) return;
+        double inset=AllowDetach ? 36 : 0;
+        if (AllowDetach)
+            Button("detach-inspector",new(area.X+w+8,area.Y,210,30),"Отобразить в новом окне",
+                ()=>Command?.Invoke("graph.detach",Code?.Id));
+        parts.Add(inspector.Embed(View,new(area.X+w+8,area.Y+inset,210,area.Height-inset)));
     }
 }

@@ -70,7 +70,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     {
         if (Panel.View.PixelHeight==pixels) return;
         var metrics=window.Resize(Panel.View.PixelWidth,pixels);
-        window.Rebuild(metrics,OutputLoss.Outdated);
+        ResizeOutput(metrics);
         var (w,h)=SceneWindow.Size(metrics);
         Panel.Resize(new(w,h,Panel.View.Projection.Scale*96));
     }
@@ -207,7 +207,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
             var metrics = window.Metrics();
             var (width,height) = SceneWindow.Size(metrics);
             if (width <= 0 || height <= 0) return;
-            window.Rebuild(metrics,OutputLoss.Outdated);
+            ResizeOutput(metrics);
             var dpi=SimulationDpi ?? metrics.DpiX*96;
             if (Math.Abs(dpi-Panel.View.Dpi)>.01)
                 window.MinimumSize((int)Math.Round(minimumWidth*dpi/96),(int)Math.Round(minimumHeight*dpi/96));
@@ -222,6 +222,11 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
         if (Panel.WelcomeVisible) WelcomeArt(c);
         renderer.Draw(c,Panel.Frame);
         if (Panel.Sheet != null) return;
+        if (Panel.InspectorWindow)
+        {
+            if (Panel.LocalInspector is {} inspector) InspectorInk.Paint(c,inspector,face);
+            return;
+        }
         using (new SKAutoCanvasRestore(c))
         {
             // Skia paints the canvas after the retained UI. Do not cover the
@@ -301,6 +306,35 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
         }
     }
 
+    private int replacements;
+    private void ResizeOutput(GameViewport view)
+    {
+        try { window.Rebuild(view,OutputLoss.Outdated); }
+        catch (OutputFault error) { RestoreOutput(view,error); }
+    }
+
+    private void RestoreOutput(GameViewport view,OutputFault error)
+    {
+        Panel.Cancel();
+        Panel.Graph?.Gestures.Cancel();
+        Panel.LocalInspector?.Cancel();
+        inspectorPressed=sliding=false;
+        if (error.Loss!=OutputLoss.Device)
+        {
+            try { window.Rebuild(view,error.Loss); return; }
+            catch (OutputFault retry) { error=retry; }
+        }
+        // The lifetime limit includes a replacement that fails on its first
+        // real frame. Normal resizes and surface-only repairs cost no retries.
+        while (replacements < (Api==OutputMode.Vulkan ? 3 : 1))
+        {
+            replacements++;
+            try { window.ReplaceCanvasDevice(view); return; }
+            catch (OutputFault retry) { error=retry; }
+        }
+        throw new OutputFault("editor-recovery",error.Message,cause:error);
+    }
+
     internal byte[]? Draw(bool capture=false)
     {
         // Keep pumping input between frame deadlines. Repaint retains the
@@ -317,6 +351,29 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
         var plan = FramePlan.Compose([new(r,r,new Rectangle(0xff191527))],ResourceTable.Empty);
         var frame = new DrawingFrame(new(1,1,1,++revision),new(0,0,1,1),default,plan)
             { Width=view.PixelWidth,Height=view.PixelHeight };
+        // Retry only presentation of the retained revision. Never dispatch
+        // the input or the command that produced this frame a second time.
+        for (int attempt=0;;attempt++)
+        {
+            try { return Submit(frame,capture); }
+            catch (OutputFault error)
+            {
+                var metrics=window.Metrics();
+                var (w,h)=SceneWindow.Size(metrics);
+                if (w<=0 || h<=0) { Repaint=true; return null; }
+                RestoreOutput(metrics,attempt==0 ? error : new OutputFault(error.Stage,error.Message,cause:error));
+                if (w!=frame.Width || h!=frame.Height)
+                {
+                    Panel.Resize(new(w,h,SimulationDpi??metrics.DpiX*96));
+                    Repaint=true;
+                    return null;
+                }
+            }
+        }
+    }
+
+    private byte[]? Submit(DrawingFrame frame,bool capture)
+    {
         byte[]? pixels = null;
         if (capture) window.Device.Capture = data => pixels = data.ToArray();
         try

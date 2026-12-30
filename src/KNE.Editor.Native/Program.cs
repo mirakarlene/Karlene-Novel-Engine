@@ -49,34 +49,51 @@ internal static class Program
             using (window)
             {
                 var app=window.Binding;
-                if (!duplicate)
+                try
                 {
-                    window.ShellInput=app.Input;
-                    app.Start(window,display,args.FirstOrDefault(),startup,problem);
-                }
-                else window.FixedSize();
-                window.Draw();
-                window.Visible(true);
-                long shown=-1;
-                while (!app.Done && !window.Closed)
-                {
-                    window.Pump();
-                    // Run dialogs and tab changes after SDL finishes dispatching.
-                    // Never re-enter the gesture that requested a modal window.
-                    while (!app.Done && queue.TryDequeue(out var callback)) callback();
-                    if (app.Done) break;
                     if (!duplicate)
                     {
-                        app.Automation();
-                        app.UpdateShader();
+                        window.ShellInput=app.Input;
+                        app.Start(window,display,args.FirstOrDefault(),startup,problem);
                     }
-                    window.Refresh();
-                    if (window.Repaint || shown!=window.Panel.Frame.Revision)
+                    else window.FixedSize();
+                    window.Draw();
+                    window.Visible(true);
+                    long shown=-1;
+                    while (!app.Done && !window.Closed)
                     {
-                        window.Draw();
-                        shown=window.Panel.Frame.Revision;
+                        window.Pump();
+                        // Run dialogs and tab changes after SDL finishes dispatching.
+                        // Never re-enter the gesture that requested a modal window.
+                        while (!app.Done && queue.TryDequeue(out var callback)) callback();
+                        if (app.Done) break;
+                        if (!duplicate)
+                        {
+                            app.Automation();
+                            app.UpdateShader();
+                            app.UpdateProperties();
+                            app.UpdateTesting();
+                        }
+                        window.Refresh();
+                        if (window.Repaint || shown!=window.Panel.Frame.Revision)
+                        {
+                            window.Draw();
+                            shown=window.Panel.Frame.Revision;
+                        }
+                        else Thread.Sleep(8);
                     }
-                    else Thread.Sleep(8);
+                }
+                catch (OutputFault failure)
+                {
+                    // The UI can no longer display an SDL dialog. Copy the
+                    // live buffers before Dispose releases their workspace.
+                    var report=app.RescueDrafts();
+                    var message="Не удалось восстановить графический вывод. "+failure.Message+"\n"+report;
+                    Console.Error.WriteLine(message);
+                    // A WinExe launched by Explorer can have no stderr at all.
+                    // Always give the user the path before releasing the process.
+                    MessageBoxW(0,message,"Karlene Novel Engine",16);
+                    return 1;
                 }
             }
             return 0;

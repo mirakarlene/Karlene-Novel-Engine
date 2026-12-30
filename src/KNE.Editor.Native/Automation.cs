@@ -196,7 +196,7 @@ internal sealed partial class Workspace
                 child.Draw();
                 while (!restore.IsCompleted)
                 {
-                    window.Pump();
+                    PumpBlockedWorkspace();
                     child.Pump();
                     if (child.Repaint) child.Draw();
                     Thread.Sleep(8);

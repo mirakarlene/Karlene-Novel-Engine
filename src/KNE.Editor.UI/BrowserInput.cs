@@ -166,7 +166,7 @@ internal sealed partial class BrowserPanel
     {
         HideTip();
         if (Picking) { PickerKey(key,shift,clipboard); return; }
-        if (Graph?.Inspector.Navigate(key,shift,alt,clipboard)==true) return;
+        if (LocalInspector?.Navigate(key,shift,alt,clipboard)==true) return;
         if (EditKey(key,shift,clipboard)) return;
         var active = Focused;
         if (Debug!=null && form==null && active!=null && (active.StartsWith("debug-") || active=="variables" ||
