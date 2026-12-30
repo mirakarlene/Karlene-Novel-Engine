@@ -119,6 +119,15 @@ function Test-Workspace([bool]$small){
         if ([Math]::Abs($inspector.Width/$dpi-210) -gt 1 -or [Math]::Abs(($inspector.Left-$box.Right)/$dpi-8) -gt 1) {throw 'Graph geometry'}
         if (!(Find-Item 'debug.build').Current.IsEnabled) {throw 'Missing release command'}
         Set-Text 'answer0' 'Ответ А'
+        if($small){
+            # The dock command consumes one row. Scroll the inspector itself
+            # before invoking the last button via its visible UIA provider.
+            $x=[int]($inspector.X+60*$dpi)
+            $y=[int]($inspector.Y+75*$dpi)
+            $null=[KNE.Win]::PostMessageW($hwnd,512,0,(($x-$bounds[0]) -bor (($y-$bounds[1]) -shl 16)))
+            $null=[KNE.Win]::PostMessageW($hwnd,522,(-480 -shl 16),($x -bor ($y -shl 16)))
+            Start-Sleep -Milliseconds 350
+        }
         Invoke-Item 'answer-add'
         Set-Text 'answer2' 'Ответ В'
         Invoke-Item 'code-undo'

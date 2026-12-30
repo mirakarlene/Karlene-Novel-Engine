@@ -84,11 +84,12 @@ public sealed class InspectorAuditTests
 
     private static void VerifyLayout(InspectorPanel sample,IReadOnlyCollection<InspectorField> fields,int revision)
     {
-        // Exercise the fixed 210 DIP column in isolation. Whole-window checks
-        // (including the toolbar and the available height) use SDL separately.
-        foreach (var (w,h,dpi) in new[]{(1100,700,96),(1500,950,96),(1100,700,144),(1500,950,144)})
+        // Isolate both property layouts here. The SDL probe separately
+        // exercises the real toolbar and the available document height.
+        foreach (int dpi in new[] {96,144})
+        foreach (var (w,h,detached) in new[]{(1100,700,false),(1500,950,false),(320,320,true),(420,580,true)})
         {
-            sample.Resize(new(w*dpi/96,h*dpi/96,dpi),false);
+            sample.Resize(new(w*dpi/96,h*dpi/96,dpi),detached);
             sample.Set(revision,fields);
             var active=sample.Frame.Nodes.Where(n=>n.Visible.Width>0 && n.Visible.Height>0 &&
                 fields.Any(f=>f.Key==n.Key && !f.Disabled && f.Kind is not (InspectorKind.Caption or InspectorKind.Divider))).ToArray();
@@ -97,7 +98,7 @@ public sealed class InspectorAuditTests
             for (int i=0;i<active.Length;i++)
             {
                 var a=active[i].Visible;
-                Assert.InRange(a.X,(w-210)*dpi/96d,w*dpi/96d-a.Width);
+                Assert.InRange(a.X,detached ? 0 : (w-210)*dpi/96d,w*dpi/96d-a.Width);
                 foreach (var other in active.Take(i))
                 {
                     var b=other.Visible;
