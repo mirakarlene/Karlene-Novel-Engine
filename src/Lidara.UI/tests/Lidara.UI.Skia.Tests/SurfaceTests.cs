@@ -55,6 +55,39 @@ public sealed class SurfaceTests
     }
 
     [Fact]
+    public void FractionalIconsCanUseLinearFilteringWithoutChangingOtherImagesOrHitTargets()
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(60, 30));
+        using var tile = new SKBitmap(2, 1);
+        tile.SetPixel(0, 0, SKColors.Black);
+        tile.SetPixel(1, 0, SKColors.White);
+        using var image = SKImage.FromBitmap(tile);
+        using var sink = new SkiaReceiver(() => surface, _ => image)
+        {
+            SnapControlEdges = true,
+            ImageSampling = key => key == "icon" ? new(SKFilterMode.Linear) : default
+        };
+        using var root = new UiRoot(sink);
+        root.SetViewport(new(60, 30, 144));
+        root.SetContent(Item("container", new(Fill: 0xff000000),
+            Item("icon", new(new(Width: 10, Height: 10), new(0, 0),
+                new("image", "Icon"), true, Image: "icon")),
+            Item("other", new(new(Width: 10, Height: 10), new(20, 0),
+                new("image", "Map"), true, Image: "map")),
+            Item("box", new(new(Width: 10, Height: 4), new(0, 12.06),
+                new("button", "Box"), true, Fill: 0xffffffff))));
+        Assert.True(root.TryPresent());
+        var frame = root.LastPresented!.Value;
+        using var snapshot = surface.Snapshot();
+        using var pixels = SKBitmap.FromImage(snapshot);
+        Assert.InRange(pixels.GetPixel(7, 7).Red, (byte)120, (byte)135);
+        Assert.Contains(pixels.GetPixel(37, 7).Red, new byte[] { 0, 255 });
+        Assert.Equal(18.09, frame.Nodes[3].Bounds.Y, 4);
+        Assert.Equal(SKColors.White, pixels.GetPixel(3, 18));
+        Assert.Equal("box", frame.Hit(3.5, 18.5)?.Key);
+    }
+
+    [Fact]
     public void MissingSurfaceOrImageRetriesWithoutTakingOwnershipOfHostResources()
     {
         using var replacement = SKSurface.Create(new SKImageInfo(40, 40));

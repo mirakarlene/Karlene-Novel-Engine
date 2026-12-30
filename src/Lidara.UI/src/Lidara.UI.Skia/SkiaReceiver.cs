@@ -17,6 +17,12 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
     private readonly Func<string, SKImage?>? resolve;
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly SKFont font;
+
+    /// <summary>Align fills and outlines to quarter pixels without changing layout or hit targets.</summary>
+    public bool SnapControlEdges { get; init; }
+
+    /// <summary>Sampling for raster images supplied by the host.</summary>
+    public Func<string, SKSamplingOptions>? ImageSampling { get; init; }
     private bool disposed;
     private readonly SkiaReceiver? fixedPitch;
     private readonly Dictionary<int,SkiaReceiver?> substitutes=new();
@@ -91,27 +97,43 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
             int previous = -1;
             foreach (var draw in frame.Commands)
             {
+                var node = frame.Nodes[draw.Node];
                 if (previous != draw.Node)
                 {
                     if (previous >= 0) canvas.Restore();
                     canvas.Save();
                     previous = draw.Node;
-                    var node = frame.Nodes[draw.Node];
                     canvas.ClipRect(Rect(node.Visible), SKClipOperation.Intersect, false);
                     canvas.Translate((float)node.Transform.X, (float)node.Transform.Y);
                     canvas.Scale((float)node.Transform.Scale);
                 }
-                (draw.Monospace ? fixedPitch ?? this : this).Execute(canvas, draw);
+                (draw.Monospace ? fixedPitch ?? this : this).Execute(canvas, draw, node.Transform);
             }
         }
         finally { canvas.RestoreToCount(saved); }
     }
 
-    private void Execute(SKCanvas canvas, UiDraw draw)
+    private void Execute(SKCanvas canvas, UiDraw draw, UiTransform transform)
     {
         paint.Style = SKPaintStyle.Fill;
         paint.Color = new SKColor(draw.Color);
         var rect = Rect(draw.Rect);
+        if (SnapControlEdges && draw.Kind is UiPrimitive.Fill or UiPrimitive.Outline)
+        {
+            // Map both edges independently. Fractional coverage of a fill followed
+            // by a stroke can otherwise accumulate backend-specific rounding.
+            // Quarter pixels preserve 125% and 150% coordinates. Whole pixels
+            // would move half-pixel edges and change the coverage of thin lines.
+            float scale = (float)transform.Scale;
+            static float Snap(float v, float scale, float offset) =>
+                (MathF.Round((v * scale + offset) * 4) / 4 - offset) / scale;
+            if (rect.Width * scale >= 1 && rect.Height * scale >= 1)
+            {
+                float x = (float)transform.X, y = (float)transform.Y;
+                rect = new(Snap(rect.Left, scale, x), Snap(rect.Top, scale, y),
+                    Snap(rect.Right, scale, x), Snap(rect.Bottom, scale, y));
+            }
+        }
         switch (draw.Kind)
         {
             case UiPrimitive.Fill:
@@ -130,7 +152,7 @@ public sealed partial class SkiaReceiver : IFrameReceiver, IUiTextMetrics, IDisp
             case UiPrimitive.Image:
                 var image = resolve?.Invoke(draw.Data!) ??
                     throw new InvalidOperationException($"Missing UI image '{draw.Data}'.");
-                canvas.DrawImage(image, rect);
+                canvas.DrawImage(image, rect, ImageSampling?.Invoke(draw.Data!) ?? default(SKSamplingOptions));
                 break;
             case UiPrimitive.Text:
                 font.Size = (float)draw.Size;

@@ -98,7 +98,14 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
             events.EditorInput = true;
             face = SKTypeface.FromFamilyName("Segoe UI");
             mono = SKTypeface.FromFamilyName("Consolas");
-            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face,mono);
+            renderer = new(() => null,key => key.StartsWith("form/") ? formIcons.Resolve(key) : ShellImage?.Invoke(key) ?? Icons.Resolve(Panel,key),face,mono)
+            {
+                SnapControlEdges = true,
+                // Fractional scaling can place a sample exactly between two icon
+                // texels. Keep the existing sampling for minimaps and other artwork.
+                ImageSampling = static key => key.StartsWith("icon/",StringComparison.Ordinal)
+                    ? new(SKFilterMode.Linear) : default
+            };
             Binding = create(renderer);
             Panel.Resize(view,initial);
             window.Layer.CanvasContent = Paint;

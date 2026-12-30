@@ -40,6 +40,9 @@ internal sealed partial class BrowserPanel
     private void ActionButton(string action,string label,double x,double y,double width,double height=36)
     {
         double left = Math.Max(0,(width-metrics.Measure(label,14).Width)/2);
+        // Quantize only the label inset, preserving the button origin and hit area.
+        double scale = View.Projection.Scale;
+        left = Math.Max(0, Math.Round(left * scale) / scale);
         parts.Add(Node(action,new(x,y,width,height),role:"button",click:() => Command!(action,null),
             fill:action == "new" ? Accent : Surface,stroke:0xff686079,name:label,
             children:[Node("caption",new(left,(height-20)/2,width-left,20),label,
