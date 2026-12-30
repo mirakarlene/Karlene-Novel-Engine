@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using KNE.Plugins.Sdk;
+using KNE.Plugins.Sdk.Lidara;
+using Lidara.UI.Core;
+
+public sealed class R12 : ILidaraViewProvider
+{
+    static void Report(string step,object value) => ((Action<string,object>)AppContext.GetData("KNE.R12")!)(step,value);
+    private int executions;
+    public UiElement CreateView(ExtensionEvent e)
+    {
+        if(executions!=1) throw new InvalidOperationException("Expected one command before mounting the tab");
+        return UiElement.Create<Card,string>("r12-card","R12");
+    }
+    public ValueTask<JsonElement> InvokeAsync(ExtensionEvent e,CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        // Exercise the real graph handler without dirtying the document.
+        if(e.Action!="execute" || e.ContributionId!="probe" || e.Payload.GetProperty("Nodes").GetArrayLength()==0)
+            throw new InvalidOperationException("Unexpected command");
+        executions++;
+        return ValueTask.FromResult(e.Payload);
+    }
+    public void Dispose()=>Report("dispose",this);
+    public sealed class Card : UiComponent<string>
+    {
+        private bool attached;
+        protected override void OnParametersChanged()
+        {
+            if(!attached) Report("attach",this);
+            attached=true;
+        }
+        protected override UiVisual Describe()=>new(new(Padding:36),
+            Semantics:new("text",Parameters),Text:new(Parameters,28,0xffffffff));
+        protected override void OnDetached()=>Report("detach",this);
+    }
+}
