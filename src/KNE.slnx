@@ -24,6 +24,7 @@
     <File Path="Lidara.UI/samples/Skia/Program.cs" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="KNE.Player.Native.Tests/KNE.Player.Native.Tests.csproj" />
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sdk.Tests.csproj" />
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sample/KNE.Plugins.Sample.csproj" />
     <Project Path="tools/Kne.EditorProbe/Kne.EditorProbe.csproj" />

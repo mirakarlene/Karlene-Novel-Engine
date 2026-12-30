@@ -39,18 +39,36 @@ internal static class AutomationHost
         // IDs also count internal SDL resources. Never assume that the first
         // visible window has ID 1, or touch the video API off its owner thread.
         uint id=0;
-        if (SDL_RunOnMainThread(_=>
+        using var completed=new ManualResetEventSlim();
+        Callback callback=_=>
         {
             var list=SDL_GetWindows(out int count);
-            if (list==IntPtr.Zero) return;
+            if (list==IntPtr.Zero) { completed.Set(); return; }
             try
             {
                 id=Enumerable.Range(0,count).Select(i=>SDL_GetWindowID(Marshal.ReadIntPtr(list,i*IntPtr.Size)))
                     .Order().ElementAtOrDefault(position-1);
             }
-            finally { SDL_free(list); }
-        },IntPtr.Zero,1)==0 || id==0) throw new InvalidOperationException("SDL target not found");
+            finally { SDL_free(list); completed.Set(); }
+        };
+        // A static game scene waits for an SDL event. Enqueue a private
+        // wake after posting the callback so that the video thread polls.
+        if (SDL_RunOnMainThread(callback,IntPtr.Zero,0)==0) throw new InvalidOperationException("SDL callback failed");
+        var wake=new KeyEvent { Type=0x8000 };
+        SDL_PushEvent(ref wake);
+        completed.Wait();
+        GC.KeepAlive(callback);
+        if (id==0) throw new InvalidOperationException("SDL target not found");
         return id;
+    }
+
+    internal static void Push(string[] parts)
+    {
+        uint kind=parts[1] switch { "down"=>0x300u,"up"=>0x301u,"blur"=>0x20fu,_=>0x20eu };
+        var input=new KeyEvent { Type=kind,Window=Window(int.Parse(parts[0])),
+            Scan=parts.Length>2?int.Parse(parts[2]):0,Modifiers=parts.Length>3?ushort.Parse(parts[3]):(ushort)0,
+            Down=(byte)(kind==0x300?1:0) };
+        if (SDL_PushEvent(ref input)==0) throw new InvalidOperationException("SDL input failed");
     }
 
     [STAThread]
@@ -77,11 +95,7 @@ internal static class AutomationHost
                 // has the Unicode keycode 9 and its own physical location.
                 if (parts[1]=="down" || parts[1]=="up" || parts[1]=="blur" || parts[1]=="focus")
                 {
-                    uint kind=parts[1] switch { "down"=>0x300u,"up"=>0x301u,"blur"=>0x20fu,_=>0x20eu };
-                    var input=new KeyEvent { Type=kind,Window=Window(int.Parse(parts[0])),
-                        Scan=parts.Length>2?int.Parse(parts[2]):0,Modifiers=parts.Length>3?ushort.Parse(parts[3]):(ushort)0,
-                        Down=(byte)(kind==0x300?1:0) };
-                    if (SDL_PushEvent(ref input)==0) throw new InvalidOperationException("SDL input failed");
+                    Push(parts);
                     continue;
                 }
                 bool tab=parts[1]=="Tab";

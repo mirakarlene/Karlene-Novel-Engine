@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Compiled together with the editor probe's SDL event writer. Only the two
+// test preview processes opt in. Never take stdin away from editor IPC.
+internal static class StartupHook
+{
+    public static void Initialize()
+    {
+        if (Environment.GetCommandLineArgs().ElementAtOrDefault(1) != "--preview" ||
+            Environment.GetEnvironmentVariable("KNE_PROBE_KEYS") is not { } name) return;
+        Environment.SetEnvironmentVariable("DOTNET_STARTUP_HOOKS", null);
+        Environment.SetEnvironmentVariable("KNE_PROBE_KEYS", null);
+        new Thread(() =>
+        {
+            using var channel = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.In);
+            channel.Connect(10000);
+            using var reader = new StreamReader(channel);
+            try
+            {
+                NativeLibrary.Load(Path.Combine(AppContext.BaseDirectory, "SDL3.dll"));
+                while (reader.ReadLine() is { } line)
+                    AutomationHost.Push(("1 " + line).Split(' '));
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex); }
+        }) { IsBackground = true }.Start();
+    }
+}
