@@ -167,7 +167,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
                 Paint();
                 if (newTurn && version == 1 && verification == null)
                 {
-                    Window.Show();
+                    ShowOutput();
                     if (controlled) Console.WriteLine("ready " + status);
                 }
                 if (verification != null)
@@ -342,7 +342,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
             // advance here would execute the turn and its side effects twice.
             Attach();
             if (fullscreen) { Window.Fullscreen(true); Window.Sync(); }
-            if (verification == null) Window.Show();
+            if (verification == null) ShowOutput();
             Console.WriteLine($"recovered {Window.Api}");
         }
         AfterFrame();

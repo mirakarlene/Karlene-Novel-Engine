@@ -60,10 +60,18 @@ internal sealed partial class GameHost
         Detach();
     }
 
+    private void ShowOutput()
+    {
+        // The editor verifies the HWND against the child PID and attaches
+        // the hidden surface before revealing it. Send replacements too.
+        if (project.Draft?.InTab==true) Console.WriteLine("surface "+Window.NativeHandle);
+        else Window.Show();
+    }
+
     private void UpdateBounds()
     {
         var metrics = Window.Metrics();
-        if (metrics.Width <= 0 || fullscreen) return;
+        if (metrics.Width <= 0 || fullscreen || project.Draft?.InTab==true) return;
         // Re-evaluate the work area on display changes even at equal DPI.
         var available = Window.AvailableClientSize;
         var next = (Math.Min(available.Width, Projection.Physical(640, metrics.DpiX)),
@@ -75,6 +83,7 @@ internal sealed partial class GameHost
 
     private void ToggleScreen()
     {
+        if (project.Draft?.InTab==true) return;
         // SDL stores the last floating client bounds when entering borderless
         // fullscreen. Wait for the actual extent before reprojecting UIA/IME.
         if (verification != null) ControlRoute.CheckWindow(fullscreen);

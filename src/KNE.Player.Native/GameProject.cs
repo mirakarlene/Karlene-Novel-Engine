@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace KNE.Player.Native;
 
-internal sealed record PreviewDraft(string File, string Source, int Line, string? NodeId, string? Function, bool Scene);
+internal sealed record PreviewDraft(string File, string Source, int Line, string? NodeId, string? Function, bool Scene, bool InTab=false);
 
 // Both processes independently admit a snapshot. Only the exact A-min, A-full and
 // A-restart controls can bypass the restricted grammar for their Lua services.
@@ -114,7 +114,9 @@ internal sealed partial class GameProject : IStoryProgramSource
             size.GetProperty("height").GetInt32(), "#FF201134");
         using var game = JsonDocument.Parse(Required("engine/game.json"));
         Game = game.RootElement.Clone();
-        if (!Game.GetProperty("main_menu").GetBoolean()) throw Unsupported("В engine/game.json отключено главное меню.");
+        // Previews start at the requested function and never open the main
+        // menu. Keep the menu requirement for normal and exported games.
+        if (draft == null && !Game.GetProperty("main_menu").GetBoolean()) throw Unsupported("В engine/game.json отключено главное меню.");
         Depth = Game.TryGetProperty("rollback_depth", out var depth) ? depth.GetInt32() : 100;
         if (Depth is < 0 or > 1000) throw Unsupported("В engine/game.json глубина отката должна быть от 0 до 1000.");
 

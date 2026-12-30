@@ -41,9 +41,16 @@ try {
     Copy-Item -LiteralPath "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/C" -Destination $game -Recurse
     $scriptFile="$game/game/scenes/main.krl"
     $original=[IO.File]::ReadAllText($scriptFile)
-    $routes=if ([IO.Path]::GetFileName($Player) -eq 'KNE.Player.Native.exe') { 'frame','graph','scene','editor' } else { 'export' }
+    $routes=if ([IO.Path]::GetFileName($Player) -eq 'KNE.Player.Native.exe') { 'frame','graph','scene','editor','large-frame','large-scene' } else { 'export' }
     foreach ($route in $routes) {
         Step "$route $Api"
+        $large=$route -like 'large-*'
+        if($large){
+            $game="$Output/$route"
+            Copy-Item -LiteralPath "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/D" -Destination $game -Recurse
+            $scriptFile="$game/game/scenes/main.knegraph"
+            $original=[IO.File]::ReadAllText($scriptFile)
+        }
         $info=[Diagnostics.ProcessStartInfo]::new($Player)
         $info.UseShellExecute=$false
         $info.CreateNoWindow=$true
@@ -62,7 +69,11 @@ try {
         try {
             $errors=$playerProcess.StandardError.ReadToEndAsync()
             $log=$playerProcess.StandardOutput.ReadToEndAsync()
-            if ($route -in 'frame','scene','graph') {
+            if ($large) {
+                $draft=@{File='game/scenes/main.knegraph';Source=$original.Replace('Строка 101','Проверка 101')
+                    Line=1;NodeId='line101';Function='main';Scene=$route -eq 'large-scene'}
+                $playerProcess.StandardInput.WriteLine(($draft | ConvertTo-Json -Compress))
+            } elseif ($route -in 'frame','scene','graph') {
                 $draft=@{File='game/scenes/main.krl';Source=$original.Replace('Инверсия','Черновик');Line=7;Function='main';Scene=$route -eq 'scene'}
                 if ($route -eq 'graph') {
                     $graph=[IO.File]::ReadAllText("$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/B/game/scenes/chapter.knegraph")
@@ -76,11 +87,16 @@ try {
                 if ($h -ne 0) { $h }
             }
             if ($route -in 'editor','export') { Click-Control start }
-            if ($route -notin 'frame','graph') {
+            # Both modes need a player's answer before line101. The frame
+            # search must never choose the branch on the player's behalf.
+            if ($large) {
+                $null=Control answer-2 'Середина'
+                Click-Control answer-2
+            } elseif (!$large -and $route -notin 'frame','graph') {
                 $null=Control speaker 'Мира'
                 if ($route -eq 'scene') { Click-Panel 1120 750 } else { Click-Control body }
             }
-            $label=if ($route -in 'frame','scene','graph') { 'Черновик' } else { 'Инверсия' }
+            $label=if ($large){'Проверка 101'} elseif ($route -in 'frame','scene','graph') { 'Черновик' } else { 'Инверсия' }
             $null=Control body $label
             $null=Wait-Until 'minimum' {
                 [InputDesktop]::Minimum($window)
@@ -100,7 +116,7 @@ try {
             else { $playerProcess.StandardInput.Close() }
             if (!$playerProcess.WaitForExit(7000) -or $playerProcess.ExitCode) { throw "Exit $($errors.Result)" }
             if ($log.Result -notmatch 'worker \d+ no-desktop' -or $log.Result -notmatch 'player \d+ no-desktop') { throw "Module check failed $($log.Result)" }
-            if ($route -in 'frame','scene','graph' -and ((Test-Path "$game/saves") -or $original -cne [IO.File]::ReadAllText($scriptFile))) { throw 'Preview changed project' }
+            if (($large -or $route -in 'frame','scene','graph') -and ((Test-Path "$game/saves") -or $original -cne [IO.File]::ReadAllText($scriptFile))) { throw 'Preview changed project' }
             Step "passed $route"
         } finally {
             if (!$playerProcess.HasExited) { $playerProcess.Kill($true); $playerProcess.WaitForExit() }

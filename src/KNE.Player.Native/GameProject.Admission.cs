@@ -163,7 +163,7 @@ internal sealed partial class GameProject
         {
             // The fixture initializers are literal, reviewed data. Never
             // generalize this exception to other files with the same names.
-            if (name == "game/scripts/gamelogic.lua" && source.Trim() is "init(0) -- A" or "init(0) -- C" or "init(0)" or "" ||
+            if (name == "game/scripts/gamelogic.lua" && source.Trim() is "init(0) -- A" or "init(0) -- C" or "init(0) -- D" or "init(0)" or "" ||
                 name == "game/scripts/a.lua" && source.Trim() == "init(10) state.order = state.order .. '|second'" ||
                 name == "game/scripts/z.lua" && source.Trim() == "init(-10) state.order = 'first'") return;
             throw Unsupported($"«{name}» — произвольный Lua пока не поддерживается.");
