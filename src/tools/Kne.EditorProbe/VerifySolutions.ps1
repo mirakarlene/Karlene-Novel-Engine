@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('CI','Compatibility','GPU','RoundTrip','Inspectors','Reference','ControlExport','Playtest','Graphics','Worker')][string]$Profile,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('CI','Compatibility','GPU','RoundTrip','Inspectors','Reference','ControlExport','NativeExport','Playtest','Graphics','Worker')][string]$Profile,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -26,14 +26,22 @@ try {
         switch($Profile){
             Compatibility { & ./tools/Invoke-KneCompatibility.ps1 -Profile All }
             Inspectors { & ./tools/Kne.EditorProbe/CompareInspectors.ps1 -Editor "$Output/editor/KNE.exe" -Output "$Output/comparison" -NoBuild }
-            ControlExport {
-                # Two opt-in theories reconstruct the WPF player from the embedded
-                # sources. This is separate from the SDK v2 delivery tests.
+            {$_ -in 'ControlExport','NativeExport'} {
+                # Build from each embedded archive separately. The control export
+                # has a sixth case without the checkout. SDK v2 launches run separately.
                 $env:KNE_EXPORT_SMOKE='1'
-                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter FullyQualifiedName~KNE.Tests.ProjectBuildTests.Publish_ --results-directory $Output --logger 'trx;LogFileName=ControlExport.trx'
-                if($LASTEXITCODE){throw 'Control export failed'}
-                [xml]$result=Get-Content "$Output/ControlExport.trx" -Raw
-                if([int]$result.TestRun.ResultSummary.Counters.passed -lt 6){throw 'Incomplete control export'}
+                if($Profile -eq 'NativeExport'){
+                    $filter='FullyQualifiedName~KNE.Tests.Compatibility.NativeExportTests.NativeBuild'
+                    $minimum=5
+                }else{
+                    $filter='FullyQualifiedName~KNE.Tests.ProjectBuildTests.Publish_'
+                    $minimum=6
+                }
+                dotnet test KNE.Tests/KNE.Tests.csproj -c Release --no-build --filter $filter --results-directory $Output --logger "trx;LogFileName=$Profile.trx"
+                if($LASTEXITCODE){throw "$Profile failed"}
+                [xml]$result=Get-Content "$Output/$Profile.trx" -Raw
+                $counts=$result.TestRun.ResultSummary.Counters
+                if([int]$counts.passed -lt $minimum -or $counts.passed -ne $counts.total){throw "Incomplete $Profile"}
             }
             Playtest {
                 # The historical SDL + WPF bridge is compiled out of KNE.Control.

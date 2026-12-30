@@ -1,5 +1,7 @@
 # Проверки этапа 9. Редактор на Lidara.UI
 
+[9.9. Решение по каждому маршруту, границы автоматической проверки и команды повторения](phase-9-editor-final.md)
+
 [План и границы возврата](phase-9.md) · [Контрольные проекты](compatibility.md) · [Стенд редактора](phase-7-editor.md) · [Проверки плеера](phase-8-checks.md) · [Результаты 9.0а и команды повторения](phase-9-inventory.md) · [Журналы и покрытие 9.0б](phase-9-replay.md) · [Пары WPF/WPF и профиль D 9.0в](phase-9-costs.md) · [Повтор из чистого клона 9.0г](phase-9-reproduction.md) · [Рабочая область WPF 9.1а](phase-9-workspace.md) · [Операции графа и история 9.1б](phase-9-graph-editing.md) · [Сохранение и конфликты 9.1в](phase-9-revisions.md) · [Смена получателя 9.2а](phase-9-preview.md) · [Окна SDL 9.2б](phase-9-sdl-preview.md) · [Встраивание 9.2в](phase-9-embedding.md)
 
 ## 9.0. Что положить в исходную запись
