@@ -27,6 +27,7 @@
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sdk.Tests.csproj" />
     <Project Path="KNE.Plugins.Sdk.Tests/KNE.Plugins.Sample/KNE.Plugins.Sample.csproj" />
     <Project Path="tools/Kne.EditorProbe/Kne.EditorProbe.csproj" />
+    <Project Path="tools/Kne.EditorRecovery/Kne.EditorRecovery.csproj" />
     <Project Path="tools/Kne.GraphicsPrototype/Tests/Kne.GraphicsPrototype.Tests.csproj" />
   </Folder>
   <Project Path="KNE.Assets/KNE.Assets.csproj" />

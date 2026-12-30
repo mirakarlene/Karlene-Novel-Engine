@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Kne.EditorRecovery" />
     <ProjectReference Include="../KNE.Editor.UI/KNE.Editor.UI.csproj" />
     <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <ProjectReference Include="../KNE.Graphics.Output/KNE.Graphics.Output.csproj" />

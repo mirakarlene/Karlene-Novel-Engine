@@ -5,6 +5,7 @@
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Kne.EditorRecovery" />
     <ProjectReference Include="../KNE.Graphics.Abstractions/KNE.Graphics.Abstractions.csproj" />
     <ProjectReference Include="../KNE.Graphics.Backends/KNE.Graphics.Backends.csproj" />
     <ProjectReference Include="../KNE.Graphics.OpenGL/KNE.Graphics.OpenGL.csproj" />
