@@ -30,9 +30,19 @@ internal static partial class Recovery
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--compare", var layers, var visible, var reference, var output])
+        {
+            CompareFrames(layers, visible, reference, output);
+            return;
+        }
         var api=Enum.Parse<OutputMode>(args[0]);
         string root=Directory.CreateDirectory(Path.Combine(args[1],api+"-"+Guid.NewGuid().ToString("N"))).FullName;
         Environment.SetEnvironmentVariable("KNE_EDITOR_PROFILE",Path.Combine(root,"profile"));
+        if (args is [_,_,var fixtures,"--visual" or "--desktop",var width,var scale])
+        {
+            VisualRoute(api,root,Path.GetFullPath(fixtures),args[3]=="--desktop",int.Parse(width),int.Parse(scale));
+            return;
+        }
         if (args.Length==3 || (args.Length==4 && args[3]=="--export"))
         {
             Routes(api,root,Path.GetFullPath(args[2]),args.Length==4);
