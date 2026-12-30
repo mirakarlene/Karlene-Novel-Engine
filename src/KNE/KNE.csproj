@@ -32,6 +32,10 @@
     <Compile Remove="Language/KrlCodeEditor.cs;Editor/**/*.cs" />
     <Page Remove="Editor/**/*.xaml" />
     <Page Include="Editor/Themes/Theme.xaml;Editor/Themes/EditorStyles.xaml;Editor/Themes/ScrollChrome.xaml" />
+    <!-- The reference player still shares these data types with WPF. They
+         moved out of BlockLibrary, EditorTheme, CategoryIcon and WelcomeBubbles for SDL. -->
+    <Compile Include="Editor/Accessibility/CategorySymbols.cs" />
+    <Compile Include="Editor/Blocks/BlockGroups.cs;Editor/Themes/EditorThemeCatalog.cs;Editor/Welcome/BubbleField.cs" />
     <Compile Include="Editor/Accessibility/BlockAccessibility.cs;Editor/Accessibility/CategoryIcon.cs;Editor/Blocks/BlockLibrary.cs" />
     <Compile Include="Editor/Blocks/LuaPalette.cs;Editor/Dialogs/KneMessageBox.cs;Editor/Script/ScriptDocument.cs" />
     <Compile Include="Editor/Script/ScriptDocument.LuaConversion.cs;Editor/Testing/EditorPreviewSource.cs;Editor/Themes/CategoryHover.cs" />
