@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product','Cycles','Tabs')][string]$Route,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product','Cycles','Tabs','Pipes')][string]$Route,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -38,8 +38,8 @@ try{
                 dotnet test KNE.Tests/KNE.Tests.csproj -c Release -p:KneLidaraPlaytest=true --filter $filter
                 if($LASTEXITCODE -or !(Test-Path "$Output/control")){throw 'WPF reference'}
             }
-            {$_ -in 'Cycles','Tabs'} {
-                $mode=if($Route -eq 'Cycles'){'--cycles'}else{'--tabs'}
+            {$_ -in 'Cycles','Tabs','Pipes'} {
+                $mode='--'+$Route.ToLowerInvariant()
                 foreach($api in 'Vulkan','OpenGL'){
                     & "$Output/probe/Kne.EditorRecovery.exe" $api "$Output/$Route/$api" KNE.Tests/Compatibility/Fixtures $mode
                     if($LASTEXITCODE){throw "Preview cycles $api"}

@@ -118,6 +118,10 @@ internal static partial class Recovery
             // Compare like-for-like snapshots after the child has exited and
             // the editor is back on the same tab. Let the GC run normally during the loop.
             using var editor=Process.GetCurrentProcess();
+            using var handles=new PreviewHandles(root);
+            using var pipes=new StreamWriter(Path.Combine(root,"pipes.csv")) { AutoFlush=true };
+            pipes.WriteLine("cycle,inputClosed,outputClosed,errorClosed");
+            bool quick=cycleMode=="--pipes";
             using var samples=new StreamWriter(Path.Combine(root,"cycles.csv"));
             samples.WriteLine("api,cycle,ms,working,private,handles,dedicated,shared,gen0,gen2");
             var elapsed=Stopwatch.StartNew();
@@ -129,7 +133,8 @@ internal static partial class Recovery
                 samples.WriteLine($"{api},{stage},{elapsed.ElapsedMilliseconds},{editor.WorkingSet64},{editor.PrivateMemorySize64},{editor.HandleCount},{dedicated},{shared},{GC.CollectionCount(0)},{GC.CollectionCount(2)}");
                 samples.Flush();
             }
-            for(int i=1;i<=30;i++)
+            int cycles=quick?10:30;
+            for(int i=1;i<=cycles;i++)
             {
                 panel.Command!("document",chapter);
                 Drain();
@@ -139,23 +144,32 @@ internal static partial class Recovery
                 Check(panel.Code!=null,"Missing code");
                 // The control run switches the same two documents without
                 // creating a player. Keep the dwell time on the tab equal.
+                handles.Record(i,"code");
                 if (cycleMode=="--tabs") Settle(1800);
                 else
                 {
                     panel.Command("code.embed",main);
                     Drain();
+                    handles.Record(i,"launched");
                     var session=Field(app,"testing") ?? throw new InvalidOperationException(panel.Status);
+                    var streams=PlayerPipes.Observe(app);
                     Wait(()=>(nint)Field(session,"child")! != 0);
-                    Settle(1800);
+                    handles.Record(i,"attached");
+                    Settle(quick?30:1800);
                     panel.Command("dismiss",panel.Testing ?? throw new InvalidOperationException("Missing preview"));
                     Wait(()=>Field(app,"testing")==null && ((System.Collections.ICollection)Field(app,"games")!).Count==0);
+                    pipes.WriteLine($"{i},{!streams.Input.CanWrite},{!streams.Output.CanRead},{!streams.Error.CanRead}");
+                    // The short --pipes route also measures the unfixed build.
+                    // Enforce the production contract in the long regression run.
+                    if(!quick) streams.CheckClosed("cycle "+i);
                 }
                 panel.Command("document",chapter);
                 Wait(()=>panel.Graph!=null);
-                Settle(250);
+                Settle(quick?50:250);
+                handles.Record(i,"closed");
                 Measure(i.ToString());
             }
-            Settle(3000);
+            Settle(quick?200:3000);
             Measure("idle");
             // Only the probe runs this final diagnostic. Comparing it with
             // idle distinguishes finalizer cleanup from normal handle release.
@@ -163,6 +177,7 @@ internal static partial class Recovery
             GC.WaitForPendingFinalizers();
             GC.Collect();
             Settle(500);
+            handles.Record(cycles,"after-gc");
             Measure("after-gc");
             return;
         }
