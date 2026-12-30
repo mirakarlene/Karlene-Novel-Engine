@@ -12,23 +12,56 @@ namespace Kne.EditorRecovery;
 
 internal static partial class Recovery
 {
-    private static void ExportExtensions(string sample,string target)
+    private static void ExportExtensions(string sample,string target,string mode)
     {
         var project=ProjectLoader.LoadProjectAsync(Path.GetFullPath(sample)).GetAwaiter().GetResult();
         var profile=new ProjectBuildSettings
         {
-            BuildShell="lidara",GameId=Guid.NewGuid().ToString("N"),ReleaseMode="framework_dependent"
+            BuildShell="lidara",GameId=Guid.NewGuid().ToString("N"),ReleaseMode=mode,
+            SaveLocation=mode=="single_file"?"local":"appdata"
         };
-        var result=new GameBuildExporter().BuildAsync(project,profile,Path.GetFullPath(target)).GetAwaiter().GetResult();
+        using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(8));
+        var exporter=new GameBuildExporter();
+        GameBuildResult Publish()=>exporter.BuildAsync(project,profile,Path.GetFullPath(target),
+            token:limit.Token).GetAwaiter().GetResult();
+        var result=Publish();
+        if (!File.Exists(result.Executable)) throw new FileNotFoundException(result.Executable);
+        var folder=Path.GetDirectoryName(result.Executable)!;
+        if (mode=="portable")
+        {
+            // Rebuilding must preserve the local installation without leaking
+            // the owner's saves into the distributable archive.
+            string marker=Path.Combine(Directory.CreateDirectory(Path.Combine(folder,"saves")).FullName,"owner.txt");
+            using(var owner=new StreamWriter(new FileStream(marker,FileMode.CreateNew,FileAccess.Write)))
+                owner.Write(profile.GameId);
+            result=Publish();
+            if(File.ReadAllText(marker)!=profile.GameId) throw new InvalidDataException("Lost portable save");
+        }
+        foreach(var name in new[]{"LICENSE","LICENSE-EXCEPTION","LICENSE-Lidara.UI","KNE-Runtime-Source.zip"})
+            if(!File.Exists(Path.Combine(result.Directory,"runtime-source",name))) throw new FileNotFoundException(name);
+        if(mode=="single_file")
+        {
+            if(Directory.GetFiles(folder).Length!=1 || result.Package!=null) throw new InvalidDataException("Single-file layout");
+            Console.WriteLine("SDK v2 export OK "+result.Executable);
+            return;
+        }
         using var zip=System.IO.Compression.ZipFile.OpenRead(result.Package!);
         foreach (var file in Directory.GetFiles(Path.Combine(sample,"plugins")))
         {
             var entry=zip.GetEntry("project/plugins/"+Path.GetFileName(file));
             if (entry==null || entry.Length==0) throw new InvalidDataException("Missing extension "+file);
+            if(Path.GetExtension(file) is ".lua" or ".cs")
+            {
+                using var input=entry.Open();
+                Span<byte> header=new byte[8];
+                input.ReadExactly(header);
+                if(header.SequenceEqual("KNESRC01"u8)!=project.Engine.Security.EncryptScripts)
+                    throw new InvalidDataException("Extension protection mismatch "+entry.FullName);
+            }
         }
         foreach(var file in new[]{"KNE.Plugins.Host.dll","KNE.Plugins.Sdk.dll","KNE.Plugins.Sdk.Lidara.dll"})
             if(zip.GetEntry(file)==null) throw new InvalidDataException("Missing "+file);
-        if (zip.Entries.Any(e=>e.Name is "KNE.Plugins.Contracts.dll" or "KNE.dll" or "PresentationFramework.dll"
+        if (zip.Entries.Any(e=>e.Name is "owner.txt" or "KNE.Plugins.Contracts.dll" or "KNE.dll" or "PresentationFramework.dll"
             or "PresentationCore.dll" or "ICSharpCode.AvalonEdit.dll" or "System.Xaml.dll" || e.Name.EndsWith(".grant")))
             throw new InvalidDataException("Unexpected legacy host or grant in export");
         Console.WriteLine("SDK v2 export OK "+result.Executable);

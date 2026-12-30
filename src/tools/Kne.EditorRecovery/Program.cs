@@ -31,7 +31,11 @@ internal static partial class Recovery
     private static void Main(string[] args)
     {
         if (args is ["--sdk-v2"]) { ExtensionForms(); return; }
-        if (args is ["--sdk-v2-export",var sample,var target]) { ExportExtensions(sample,target); return; }
+        if (args is ["--sdk-v2-export",var sample,var target,..] && args.Length<=4)
+        {
+            ExportExtensions(sample,target,args.ElementAtOrDefault(3)??"framework_dependent");
+            return;
+        }
         if (args is ["--compare", var layers, var visible, var reference, var output, ..]
             && (args.Length == 5 || args is [.., "--strict"]))
         {
