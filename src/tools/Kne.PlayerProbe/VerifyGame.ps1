@@ -3,7 +3,7 @@
 
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[switch]$Gpu,[switch]$Endurance)
+param([Parameter(Mandatory)][string]$Output,[switch]$Gpu,[switch]$Endurance,[string]$PublishedPlayer)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if (!$IsWindows) { throw 'Windows x64 is required' }
@@ -201,10 +201,30 @@ function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(
     } finally { $process.Dispose() }
 }
 
-foreach ($mode in 'false','true') {
-    $publish=Join-Path $dir $mode
-    dotnet publish "$src/KNE.Player.Native/KNE.Player.Native.csproj" -c Release -r win-x64 --self-contained $mode -o $publish
-    if ($LASTEXITCODE) { throw "Publish failed $mode" }
+# These two generated IPC fixtures contain plain files only. Reproduce the
+# player's opening inventory before any slots are written, independently of
+# the child. Keep a separate stale-revision rejection below.
+function New-OpeningRequest([string]$folder,[int]$id=1) {
+    [string[]]$entries=foreach($file in Get-ChildItem -LiteralPath $folder -File -Recurse -Force){
+        $relative=[IO.Path]::GetRelativePath($folder,$file.FullName).Replace('\','/')
+        "$relative $((Get-FileHash -LiteralPath $file.FullName).Hash)`n"
+    }
+    [Array]::Sort($entries,[StringComparer]::Ordinal)
+    $revision=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($utf.GetBytes(($entries -join ''))))
+    @{Id=$id;Command='prepare_opening';Text=$revision}|ConvertTo-Json -Compress
+}
+$prepare=New-OpeningRequest $project
+$wrongSequence=New-OpeningRequest $project 2
+$graphOpening=New-OpeningRequest $graph
+$modes=if($PublishedPlayer){'true'}else{'false','true'}
+foreach ($mode in $modes) {
+    if($PublishedPlayer){
+        $publish=(Resolve-Path -LiteralPath $PublishedPlayer).Path
+    }else{
+        $publish=Join-Path $dir $mode
+        dotnet publish "$src/KNE.Player.Native/KNE.Player.Native.csproj" -c Release -r win-x64 --self-contained $mode -o $publish
+        if ($LASTEXITCODE) { throw "Publish failed $mode" }
+    }
     $config=Get-Content "$publish/KNE.Player.Native.runtimeconfig.json" -Raw | ConvertFrom-Json -AsHashtable
     $frameworks=@(foreach ($key in 'framework','frameworks','includedFrameworks') {
         foreach ($framework in $config.runtimeOptions[$key]) { $framework.name }
@@ -228,7 +248,7 @@ foreach ($mode in 'false','true') {
     if ($reject.Code -ne 3 -or $reject.Text -match 'worker-start' -or $reject.Errors -notmatch '(game/scripts/a\.lua|game/scenes/main\.krl:3)') { throw 'Unexpected project admission' }
     # The first request may contain an editor draft. EOF alone now exits
     # before the worker opens the project, so it cannot prove rejection.
-    $prepare='{"Id":1,"Command":"prepare_opening"}'
+    # A bad source must be rejected before the revision is consumed.
     $reject=Invoke-Player changedWorker @('--worker',$changed) @($prepare) -Reject
     if ($reject.Code -ne 3 -or $reject.Errors -notmatch '(game/scripts/a\.lua|game/scenes/main\.krl:3)') { throw 'Worker did not validate the project' }
     $start='{"Id":2,"Command":"start"}'
@@ -236,14 +256,14 @@ foreach ($mode in 'false','true') {
     if ($reject.Code -ne 3 -or $reject.Text -match 'worker-start' -or $reject.Errors -notmatch 'game/scenes/main\.krl:2') { throw 'Unexpected KRL admission' }
     $reject=Invoke-Player revision @('--worker',$project) @('{"Id":1,"Command":"prepare_opening","Text":"stale"}') -Reject
     if ($reject.Errors -notmatch 'изменился') { throw 'Stale project revision accepted' }
-    $check=Invoke-Player graph @('--worker',$graph) @($prepare,$start)
+    $check=Invoke-Player graph @('--worker',$graph) @($graphOpening,$start)
     $events=@($check.Text.Trim().Split([char]10) | ConvertFrom-Json)
     if ($events[-1].Snapshot.Story.Text -cne 'Граф') { throw 'Unexpected graph result' }
     $worker=Invoke-Player eof @('--worker',$project) @($prepare,$start)
     $rows=@($worker.Text.Trim().Split([char]10) | ConvertFrom-Json)
     if ($rows.Count -ne 4 -or $rows[3].Id -ne 2 -or $rows[3].Snapshot.Story.Text -cne 'first|second' -or
         $rows[2].Text -ne "worker $($worker.Id) no-desktop") { throw 'Unexpected worker transcript' }
-    $bad=Invoke-Player sequence @('--worker',$project) @($start) -Reject
+    $bad=Invoke-Player sequence @('--worker',$project) @($wrongSequence) -Reject
     if ($bad.Errors -notmatch 'Invalid Lua command sequence') { throw 'Bad sequence accepted' }
     $bad=Invoke-Player turn @('--worker',$project) @($prepare,$start,'{"Id":3,"Command":"choose","Option":1}') -Reject
     if ($bad.Text -notmatch 'Unexpected command choose in dialogue') { throw 'Wrong turn accepted' }

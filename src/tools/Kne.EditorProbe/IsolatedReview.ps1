@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Mira Karlene, YotPhiligan, Anily Karlene
+# SPDX-License-Identifier: GPL-3.0-or-later
+#requires -Version 7.2
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Output,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan')][string]$Route,
+    [switch]$IsolatedChild)
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+if(!$IsolatedChild){
+    $root=(Resolve-Path -LiteralPath $Output).Path
+    if(Test-Path "$root/$Route.log"){throw 'Use a fresh directory'}
+    Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/../Kne.PlayerProbe/InputDesktop.cs.txt"))
+    $code=[InputDesktop]::Run([Environment]::ProcessPath,$PSCommandPath,$root,$Route,
+        [System.Management.Automation.Language.NullString]::Value,3600000)
+    Get-Content "$root/$Route.log" -Tail 6
+    if($code){throw "$Route failed ($code)"}
+    return
+}
+
+# These results describe application frames and actions. Only the separate
+# visible runs can be used to measure actual display intervals.
+Set-Location "$PSScriptRoot/../.."
+try{
+    & {
+        switch($Route){
+            Game {
+                & ./tools/Kne.PlayerProbe/VerifyGame.ps1 -Gpu -Endurance -Output "$Output/game" -PublishedPlayer "$Output/editor/NativePlayer"
+            }
+            Reference {
+                $env:KNE_VISUAL_REFERENCE="$Output/control"
+                $filter='FullyQualifiedName~EditorVisualReferenceTests|FullyQualifiedName~AccessibilityUiTests|FullyQualifiedName~AccessibilityPresentationTests|FullyQualifiedName~ScenePreviewUiTests|FullyQualifiedName~CompactParameterWindowsTests'
+                dotnet test KNE.Tests/KNE.Tests.csproj -c Release -p:KneLidaraPlaytest=true --filter $filter
+                if($LASTEXITCODE -or !(Test-Path "$Output/control")){throw 'WPF reference'}
+            }
+            Pan {
+                foreach($api in 'Vulkan','OpenGL'){
+                    foreach($width in 1100,1500){
+                        & "$Output/probe/Kne.EditorRecovery.exe" $api "$Output/pan/$width" KNE.Tests/Compatibility/Fixtures --offscreen $width 2
+                        if($LASTEXITCODE){throw "$api $width"}
+                    }
+                }
+            }
+            Layers {
+                $probe='./tools/Kne.EditorRecovery/bin/Release/net11.0/Kne.EditorRecovery.exe'
+                foreach($api in 'Vulkan','OpenGL'){
+                    foreach($dpi in 100,125,150,200){
+                        foreach($w in 1100,1500){
+                            & $probe $api "$Output/layers/$dpi-$w" KNE.Tests/Compatibility/Fixtures --visual $w $dpi
+                            if($LASTEXITCODE){throw "$api $w $dpi"}
+                        }
+                    }
+                }
+            }
+        }
+    } *> "$Output/$Route.log"
+}catch{
+    $_ | Out-String >> "$Output/$Route.log"
+    $_.ScriptStackTrace >> "$Output/$Route.log"
+    exit 1
+}

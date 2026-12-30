@@ -45,6 +45,11 @@ internal static partial class Recovery
         var api=Enum.Parse<OutputMode>(args[0]);
         string root=Directory.CreateDirectory(Path.Combine(args[1],api+"-"+Guid.NewGuid().ToString("N"))).FullName;
         Environment.SetEnvironmentVariable("KNE_EDITOR_PROFILE",Path.Combine(root,"profile"));
+        if (args is [_,_,var data,"--motion" or "--offscreen",var size,var duration])
+        {
+            Motion(api,root,Path.GetFullPath(data),int.Parse(size),int.Parse(duration),args[3]=="--motion");
+            return;
+        }
         if (args is [_,_,var fixtures,"--visual" or "--desktop",var width,var scale])
         {
             VisualRoute(api,root,Path.GetFullPath(fixtures),args[3]=="--desktop",int.Parse(width),int.Parse(scale));
