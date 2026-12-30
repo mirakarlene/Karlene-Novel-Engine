@@ -28,7 +28,7 @@ internal static class Program
             var startup=Workspace.ReadPreferences(out var problem);
             using var instance=EditorInstance.Enter(Workspace.PreferencesFile,startup.Editor.AllowMultipleInstances);
             bool duplicate=instance==null;
-            using var display = new SceneDisplay { VSync=startup.Graphics.VSync };
+            using var display = new SceneDisplay { VSync=startup.Graphics.VSync, MatchDesktopWhite=true };
             var queue = new ConcurrentQueue<Action>();
             EditorSurface<Workspace,Artwork> Open(OutputMode api) =>
                 new(display,api,metrics=>new Workspace(metrics,queue.Enqueue),queue.Enqueue,

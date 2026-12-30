@@ -22,6 +22,7 @@ public class SceneWindow : IFrameOutput
     private bool closed, submitted;
     private readonly ITextPainter typography;
     private readonly bool vSync;
+    private readonly bool matchDesktopWhite;
     private IReadOnlyDictionary<Asset,EffectKernel>? kernels;
     internal int Labels { get; private set; }
     internal Action<SceneWindow>? Closed { private get; set; }
@@ -45,12 +46,15 @@ public class SceneWindow : IFrameOutput
 
     internal SceneWindow(OutputMode api, string title, ITextPainter typography, ShaderPair programs,
         IReadOnlyDictionary<Asset, Pixels> assets, int width, int height, OutputDiagnostics? plan = null,
-        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false, DisplayArea? area = null, bool vSync = true)
+        GpuSamples? timing = null, VulkanDeviceSlot? slot = null, bool hidden = false, DisplayArea? area = null,
+        bool vSync = true, bool matchDesktopWhite = false)
     {
         Api = api;
         this.plan = plan;
         this.typography = typography;
         this.vSync = vSync;
+        // Diagnostic readbacks of the swapchain expect an 8-bit target.
+        this.matchDesktopWhite = matchDesktopWhite && plan == null && timing == null;
         bool vk = api == OutputMode.Vulkan;
         try
         {
@@ -66,7 +70,7 @@ public class SceneWindow : IFrameOutput
             // experiment showed long stalls and belongs to the probe only.
             var request = new SurfaceRequest(size.W, size.H, VSync: vSync, Validation: plan?.Validation == true, Readback: plan != null,
                 PreferredImages: vk ? plan?.PreferredImages ?? 0u : 0u);
-            gpu = vk ? new VulkanOutput(window, request, plan, layer, slot) { Timing = timing }
+            gpu = vk ? CreateVulkan(request, slot, timing)
                 : new GlOutput(window, request, plan, layer) { Timing = timing };
             gpu.Initialize(assets, programs);
         }
@@ -80,6 +84,23 @@ public class SceneWindow : IFrameOutput
                 throw new OutputFault(plan?.Stage ?? "initialize", ex.Message, cause: ex);
             throw;
         }
+    }
+
+    private VulkanOutput CreateVulkan(SurfaceRequest request, VulkanDeviceSlot? slot = null, GpuSamples? timing = null)
+    {
+        // Only the final display pass converts the SDR canvas to linear scRGB.
+        // Never change texture encoding, screenshots or the input to project effects.
+        float white = matchDesktopWhite ? window.White : 1;
+        if (white > 1 && float.IsFinite(white))
+        {
+            try { return new VulkanOutput(window, request with { White = white }, plan, layer, slot); }
+            catch (NotSupportedException)
+            {
+                // Older drivers may lack the colorspace extension or the FP16
+                // surface format. Retry SDR once before normal API fallback.
+            }
+        }
+        return new VulkanOutput(window, request, plan, layer, slot) { Timing = timing };
     }
 
     internal static (int W, int H) Size(GameViewport view) =>
@@ -181,7 +202,7 @@ public class SceneWindow : IFrameOutput
             };
             previous.Dispose();
             var request=new SurfaceRequest(w,h,VSync:vSync,Validation:plan?.Validation==true,Readback:plan!=null);
-            gpu=Api==OutputMode.Vulkan ? new VulkanOutput(window,request,plan,layer) : new GlOutput(window,request,plan,layer);
+            gpu=Api==OutputMode.Vulkan ? CreateVulkan(request) : new GlOutput(window,request,plan,layer);
             gpu.Initialize(SceneDisplay.Prepare(null),ScenePrograms.For(Api));
             View=view;
         }

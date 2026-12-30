@@ -24,6 +24,10 @@ public sealed class SceneDisplay : IDisposable
 
     public bool VSync { get; init; }=true;
 
+    // Editor surfaces and their embedded previews share the desktop SDR reference.
+    // Keep diagnostic and ordinary game swapchains on their original profile.
+    public bool MatchDesktopWhite { get; init; }
+
     public ITextMetrics Metrics => fonts?.Engine ?? throw new InvalidOperationException("Display not open");
 
     public void ClearTextCache()
@@ -56,7 +60,8 @@ public sealed class SceneDisplay : IDisposable
             video ??= new();
             fonts ??= new(new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)));
             var window = new SceneWindow(api, title, fonts, ScenePrograms.For(api), assets, width, height,
-                plan: Probe, slot: api == OutputMode.Vulkan ? slot ??= new() : null, hidden: hidden, area: area, vSync: VSync);
+                plan: Probe, slot: api == OutputMode.Vulkan ? slot ??= new() : null, hidden: hidden, area: area,
+                vSync: VSync, matchDesktopWhite: MatchDesktopWhite);
             windows.Add(window);
             window.Closed = released => windows.Remove(released);
             return window;

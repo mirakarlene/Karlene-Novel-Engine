@@ -77,7 +77,7 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         var token = lifetime.Token;
         if (controlled) _ = Task.Run(() => WatchEditor(token));
         if (verification != null) lifetime.CancelAfter(TimeSpan.FromSeconds(verification == "--verify-endurance" ? 180 : 30));
-        using var display = graphics = new SceneDisplay();
+        using var display = graphics = new SceneDisplay { MatchDesktopWhite = project.Draft?.InTab == true };
         // Leave an editor-owned pipe untouched. A local debugger starts in
         // run mode, including on each reconnect after an in-place restart.
         await using var local = localDebug = project.Full &&
