@@ -189,7 +189,7 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     }
 
     internal Action? BeforePump { get; set; }
-    private long nextDraw;
+    private EditorFrameClock clock;
     internal int FrameRate { get; set; }
     internal void Cache(long budget,bool clear=false)
     {
@@ -346,11 +346,12 @@ internal partial class EditorSurface<TBinding,TIcons> : IDisposable
     {
         // Keep pumping input between frame deadlines. Repaint retains the
         // latest revision even when the caller already marked it as shown.
-        if (!capture && FrameRate>0)
+        if (!capture && !clock.TryStart(System.Diagnostics.Stopwatch.GetTimestamp(),
+            System.Diagnostics.Stopwatch.Frequency,FrameRate))
         {
-            long now=System.Diagnostics.Stopwatch.GetTimestamp();
-            if (nextDraw>now) { Repaint=true; Thread.Sleep(1); return null; }
-            nextDraw=now+System.Diagnostics.Stopwatch.Frequency/FrameRate;
+            Repaint=true;
+            Thread.Sleep(1);
+            return null;
         }
         Refresh();
         var view = Panel.View;
