@@ -5,10 +5,15 @@
 param([Parameter(Mandatory)][string]$Before,[Parameter(Mandatory)][string]$After,
       [Parameter(Mandatory)][string]$Output,[Parameter(Mandatory)][string]$PresentMon,
       [ValidateRange(1,10)][int]$Pairs=5,[ValidateSet(10,90)][int]$Seconds=10,
-      [ValidateSet(1100,1500)][int]$Width=1500,[switch]$Summarize)
+      [ValidateSet(1100,1500)][int]$Width=1500,[switch]$Summarize,
+      [ValidateSet('Vulkan','OpenGL')][string[]]$Backend=@('Vulkan','OpenGL'),[switch]$Dwm,[ValidateRange(-1,99)][int]$Phase=-1,[switch]$CompareTimer)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 [Threading.Thread]::CurrentThread.CurrentCulture=[Globalization.CultureInfo]::InvariantCulture
+if($CompareTimer -and $Phase -lt 0){throw 'Timer comparison requires a fixed phase'}
+if($Phase -ge 0 -and (!$Dwm -or $Backend.Count -ne 1 -or $Backend[0] -ne 'OpenGL')){
+    throw 'The DWM phase experiment requires -Dwm -Backend OpenGL'
+}
 $fixtures=(Resolve-Path "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures").Path
 $frequency=[Diagnostics.Stopwatch]::Frequency
 function Quantile([double[]]$data,[double]$q){
@@ -21,6 +26,11 @@ function Read-Trial($folder,$api,$variant,$pair){
     if($path.Count -ne 1){throw "Missing or ambiguous $folder"}
     $report=$path[0].FullName
     $info=Get-Content "$report/summary.json" -Raw|ConvertFrom-Json
+    $timer=$CompareTimer -and $variant -eq 'candidate'
+    $actualTimer=$info.PSObject.Properties['precise'] -and $info.precise
+    if($timer -ne $actualTimer){throw "Wrong timer $folder"}
+    $expected=if($CompareTimer -or $variant -eq 'candidate'){$Phase}else{-1}
+    if($Dwm -and ($info.phase -ne $expected -or !(Test-Path "$report/dwm.csv"))){throw "Missing DWM trace or wrong phase $folder"}
     $frames=@(Import-Csv "$report/frames.csv")
     if(!$info.visible -or $info.frequency -ne $frequency -or $info.count -ne $frames.Count -or
        $info.api -ne $api -or $info.width -ne $Width -or $info.FrameRate -ne 60 -or !$info.VSync){throw "Configuration $folder"}
@@ -55,6 +65,13 @@ function Read-Trial($folder,$api,$variant,$pair){
     $intervals=@(for($i=1;$i -lt $time.Count;$i++){ $time[$i]-$time[$i-1] })
     if(($intervals|Measure-Object -Minimum).Minimum -le 0){throw "Display ordering $folder"}
     $cpu=@($frames|ForEach-Object {([long]$_.ready-[long]$_.input)*1000.0/$frequency})
+    if($Dwm){
+        if([long]$frames[-1].submitted-$info.start -lt $frequency*($Seconds-.01) -or
+           [long]$frames[-1].input-$info.start -gt $frequency*($Seconds+1)){
+            throw "Wrong measurement duration $folder"
+        }
+        & "$PSScriptRoot/EditorPhase.ps1" $report $info $frames $present $variant $pair
+    }
     $warm=$info.warm
     $end=$info.end
     [pscustomobject]@{
@@ -79,11 +96,14 @@ function Read-Trial($folder,$api,$variant,$pair){
         handles=$end.HandleCount;deltaHandles=$end.HandleCount-$warm.HandleCount
     }
 }
-function Start-Trial($exe,$folder,$api){
+function Start-Trial($exe,$folder,$api,$variant){
     $app=[Diagnostics.ProcessStartInfo]::new((Resolve-Path $exe).Path)
     $app.UseShellExecute=$false
     $app.CreateNoWindow=$true
     $app.RedirectStandardError=$true
+    $app.Environment['KNE_PROBE_EDITOR_DWM']=if($Dwm){'1'}else{'0'}
+    $app.Environment['KNE_PROBE_EDITOR_TIMER']=if($CompareTimer -and $variant -eq 'candidate'){'1'}else{'0'}
+    $app.Environment['KNE_PROBE_EDITOR_PHASE']=if($CompareTimer -or $variant -eq 'candidate'){"$Phase"}else{'-1'}
     foreach($arg in $api,$folder,$fixtures,'--motion',"$Width","$Seconds"){$app.ArgumentList.Add($arg)}
     $stamp=[Diagnostics.Stopwatch]::GetTimestamp()
     $p=[Diagnostics.Process]::Start($app)
@@ -122,14 +142,14 @@ if(!$Summarize){
 }
 $failed=0
 $results=foreach($pair in 1..$Pairs){
-    foreach($api in 'Vulkan','OpenGL'){
+    foreach($api in $Backend){
         $order=if($pair%2){'base','candidate'}else{'candidate','base'}
         foreach($variant in $order){
             $folder=Join-Path $Output "$api-$pair-$variant"
             if(!$Summarize){
                 $exe=if($variant -eq 'base'){$Before}else{$After}
                 $null=New-Item $folder -ItemType Directory
-                Start-Trial $exe $folder $api
+                Start-Trial $exe $folder $api $variant
             }
             try{Read-Trial $folder $api $variant $pair}
             catch{Write-Warning $_; $failed++}
@@ -139,3 +159,12 @@ $results=foreach($pair in 1..$Pairs){
 $results|Export-Csv "$Output/runs.csv" -NoTypeInformation
 $results|Format-Table api,variant,pair,fps,p95,p99,inputP95,bytes
 if($failed){throw "$failed incomplete traces"}
+if($Dwm){
+    foreach($table in 'phase','bins','windows'){
+        $combined=foreach($run in $results){
+            $name="$($run.api)-$($run.pair)-$($run.variant)"
+            Import-Csv "$Output/$name/$($run.api)-*/$table.csv"
+        }
+        $combined|Export-Csv "$Output/$table.csv" -NoTypeInformation
+    }
+}
