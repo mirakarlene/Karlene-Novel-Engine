@@ -10,6 +10,7 @@ internal sealed partial class GraphSession
         ScriptNodeKind.RemoveLayerShaders => "Удалить шейдер с слоя",
         ScriptNodeKind.RemoveAllShaders => "Удалить все шейдеры",
         ScriptNodeKind.Start => "Начало",
+        ScriptNodeKind.End => "Конец",
         ScriptNodeKind.Dialogue => "Реплика",
         ScriptNodeKind.Choice => "Выбор",
         ScriptNodeKind.TimedChoice => "Выбор с таймером",
