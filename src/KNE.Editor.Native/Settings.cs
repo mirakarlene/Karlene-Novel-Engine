@@ -47,7 +47,7 @@ internal sealed partial class Workspace
         Panel.SaveKeys=Binding("file.save");
         Panel.SearchKeys=Binding("blocks.search");
         Panel.Decoration=next.WelcomeObjects;
-        Panel.Palette=next.Theme=="kne"?null:SettingsBinding.PaletteFor(next.Theme);
+        ApplyPalette(next.Theme);
         var map=GraphMinimapSettings.Normalize(next.GraphMinimap);
         Panel.Style=new(next.ShowGraphGrid,map.ColorCategories,map.Width,map.Corner,next.Editor.GlowMode.ToString(),
             next.Editor.SmoothBlockGlow,next.Editor.DynamicShaderGradient,next.AccessibilityMode,next.Editor.LuaLibraryMotion);
@@ -75,7 +75,7 @@ internal sealed partial class Workspace
         preferences.ProjectsStoragePath=Storage;
         SettingsBinding? active=null;
         active=new SettingsBinding(preferences,EditorPreferences.DefaultBackupPath(Storage,PreferencesFile),
-            action=>Queue(()=>SettingsAction(action)),window.Api.ToString());
+            action=>Queue(()=>SettingsAction(action)),window.Api.ToString(),extensionPalettes);
         Panel.PresentForm(active.Sheet);
 
         void SettingsAction(string action)
@@ -121,6 +121,7 @@ internal sealed partial class Workspace
                     var path=id=="soundFile"?PickFile(window.Handle,field.Name,"Аудио WAV|*.wav"):id=="editor"?PickFile(window.Handle,field.Name,"Программа|*.exe"):Choose(window.Handle,field.Name);
                     if (path!=null) field.Replace(path);
                 }
+                else if (CatalogAction(binding,action)) { }
                 else if (action=="save")
                 {
                     var p=binding.Snapshot();
@@ -138,6 +139,10 @@ internal sealed partial class Workspace
                     if (p.Editor.Startup is "project" or "new_scene" && !File.Exists(Path.Combine(p.Editor.StartupProject,"project.json")))
                         throw new InvalidDataException("Выберите папку с project.json.");
                     ValidateBackup(p);
+                    if (p.PluginSandboxMode!=preferences.PluginSandboxMode ||
+                        !p.ApplicationPlugins.SequenceEqual(preferences.ApplicationPlugins) ||
+                        !p.DisabledApplicationPlugins.SequenceEqual(preferences.DisabledApplicationPlugins))
+                        ReloadCatalog(p);
                     Directory.CreateDirectory(Profile);
                     var temp=PreferencesFile+"."+Guid.NewGuid().ToString("N");
                     try
@@ -152,7 +157,7 @@ internal sealed partial class Workspace
                 }
             }
             catch(OperationCanceledException) { binding.Sheet.Status="Операция отменена."; }
-            catch(Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+            catch(Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or InvalidOperationException or JsonException or PluginSourceException)
             {
                 binding.Sheet.Status=e.Message;
             }

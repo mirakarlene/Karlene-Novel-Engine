@@ -154,9 +154,11 @@ internal sealed partial class Workspace : IEditorBinding
             if (!Compatible(root)) return;
         }
         var next=Project.Read(root);
-        if (session.Project!=null && !session.IsCurrentProject(next))
+        bool switching = !session.IsCurrentProject(next);
+        if (session.Project!=null && switching && !Confirm(session.Tabs.Select(t=>t.Document!))) return;
+        if (switching) ConnectExtensions(next.Root, preferences);
+        if (session.Project!=null && switching)
         {
-            if (!Confirm(session.Tabs.Select(t=>t.Document!))) return;
             ResetTools();
             StopGames();
             Panel.ShowFiles();
@@ -194,6 +196,7 @@ internal sealed partial class Workspace : IEditorBinding
         session.Select(tab);
         Mount();
         BindDebugger(tab.Document!);
+        if (tab.Document!.Graph is {} graph) { lastGraph = tab.Document; graph.ExtensionBlocks=extensionBlocks; }
         Panel.PresentCode(tab.Document!.Tab);
     }
 
@@ -210,6 +213,7 @@ internal sealed partial class Workspace : IEditorBinding
         var tab=id==null ? null : session.FindDocument(id);
         switch(verb)
         {
+            case "extensions": case "extension": ExtensionCommand(verb=="extensions"?null:id); break;
             case "new": Create(); break;
             case "general.settings": Settings(); break;
             case "debug.analyze": Analyze(); break;
@@ -230,6 +234,7 @@ internal sealed partial class Workspace : IEditorBinding
                 StopGames();
                 Panel.ShowFiles();
                 DisposeDocuments();
+                StopExtensions();
                 session.CloseProject();
                 Panel.Status="";
                 Mount();
@@ -323,6 +328,7 @@ internal sealed partial class Workspace : IEditorBinding
             RedirectStandardOutput=true,StandardInputEncoding=new UTF8Encoding(false),StandardErrorEncoding=Encoding.UTF8,
             ArgumentList={draft==null?"--editor":"--preview",session.Project!.Root,preferences.Editor.PlayerApi??"auto"}
         };
+        GrantGame(start);
         var game=Process.Start(start)??throw new IOException("Не удалось запустить плеер.");
         games.Add(game);
         TrackGame(game,standalone:false);
@@ -520,5 +526,5 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var tab in session.Tabs) tab.Document?.Dispose();
     }
 
-    public void Dispose() { StopNotifications(); backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); propertiesWindow?.Dispose(); session.Dispose(); Panel.Dispose(); }
+    public void Dispose() { StopExtensions(); StopNotifications(); backups.GetAwaiter().GetResult(); shader?.Dispose(); CloseDebug(); StopGames(); DisposeDocuments(); propertiesWindow?.Dispose(); session.Dispose(); Panel.Dispose(); }
 }

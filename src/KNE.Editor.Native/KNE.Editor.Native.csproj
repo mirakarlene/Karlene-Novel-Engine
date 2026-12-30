@@ -20,6 +20,7 @@
     <ProjectReference Include="../KNE.Editor.Workspace/KNE.Editor.Workspace.csproj" />
     <ProjectReference Include="../KNE.Editor.Core/KNE.Editor.Core.csproj" />
     <ProjectReference Include="../KNE.Core/KNE.Core.csproj" />
+    <ProjectReference Include="../KNE.Plugins.Host/KNE.Plugins.Host.csproj" />
     <ProjectReference Include="../KNE.Projects/KNE.Projects.csproj" />
     <ProjectReference Include="../KNE.Scripting.Compiler/KNE.Scripting.Compiler.csproj" />
     <ProjectReference Include="../KNE.Rendering/KNE.Rendering.csproj" />
@@ -51,6 +52,7 @@
     <Compile Include="../KNE/Infrastructure/EditorSessionClock.cs;../KNE/Infrastructure/EditorNotifications.cs;../KNE/Infrastructure/EditorInstance.cs;../KNE/Infrastructure/WineCompatibility.cs" />
     <PackageReference Include="NAudio.WinMM" />
     <PackageReference Include="NLua" />
+    <EmbeddedResource Include="../examples/plugins/Demo.cs;../examples/plugins/LuaDemo.lua" LogicalName="Templates.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../KNE/Resources/ProjectLicenses/*.txt" LogicalName="KNE.ProjectLicenses.%(Filename)%(Extension)" />
     <Content Include="../../docs/user-guide.md" Link="docs/user-guide.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <Content Include="../Lidara.UI/LICENSE" Link="Lidara.UI.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />

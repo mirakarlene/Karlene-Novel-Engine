@@ -77,7 +77,7 @@ internal sealed record Notice(string Title,string Text,NoticeIcon Icon,NoticeBut
     internal string Resolve(string action) => Options.Contains(action) ? action : Dismiss;
 }
 
-internal sealed class NoticeSheet(Notice message,FormColors colors) : TransferForm(message.Title,colors)
+internal sealed class NoticeSheet(Notice message,FormColors colors,bool extension = false) : TransferForm(message.Title,colors)
 {
     internal override bool Resizable => false;
     internal int DesiredHeight { get; private set; }=384;
@@ -91,8 +91,10 @@ internal sealed class NoticeSheet(Notice message,FormColors colors) : TransferFo
         Content.Draw(s,new(x,18,w-x-18,h-84),height,message.Title,first=>
             s.Label("message",new(0,-first,w-x-24,height),message.Text,wrap:true,status:true));
         var options=message.Options;
+        double step=extension ? 126 : 84;
         for(int i=0;i<options.Length;i++)
-            s.Button(options[i],new(w-10-(options.Length-i)*84,h-48,76,30),
+            s.Button(options[i],new(w-10-(options.Length-i)*step,h-48,step-8,30),
+                extension ? (options[i]=="yes" ? "Разрешить" : "Отклонить") :
                 options[i] switch {"yes"=>"Да","no"=>"Нет","cancel"=>"Отмена",_=>"OK"});
     }
 }

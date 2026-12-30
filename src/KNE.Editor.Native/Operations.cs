@@ -49,6 +49,7 @@ internal sealed partial class Workspace
 
     private IEnumerable<Editor.UI.WorkspaceTab> ToolTabs()
     {
+        foreach (var extension in pluginTabs.Values) yield return new(extension.Id,extension.Title);
         if (testing!=null) yield return new(testing.Id,"Тестирование");
         if (debugPage!=null) yield return new(debugPage.Id,"Remote Debug");
         if (Panel.Analysis is {} page) yield return new(page.Id,"Анализ проекта");
@@ -64,6 +65,21 @@ internal sealed partial class Workspace
 
     private bool HandleTool(string verb,string? id)
     {
+        if (id!=null && pluginTabs.TryGetValue(id,out var extension))
+        {
+            if (verb=="dismiss")
+            {
+                pluginTabs.Remove(id);
+                if (Panel.Extension==extension) Panel.ShowFiles();
+                Mount();
+            }
+            else if (verb=="document")
+            {
+                if (id==ExtensionIndex) ExtensionCommand(null);
+                else ShowExtension(extension);
+            }
+            return true;
+        }
         if (testing!=null && id==testing.Id)
         {
             if (verb=="dismiss") { CloseTesting(); Mount(); }

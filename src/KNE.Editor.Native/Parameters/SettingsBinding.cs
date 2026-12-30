@@ -25,8 +25,13 @@ internal sealed partial class SettingsBinding
     private readonly GraphicsSettings graphics;
 
 #if KNE_NATIVE_EDITOR
-    internal SettingsBinding(UserSettings p,string backup,Action<string> dispatch,string backend)
+    private readonly Dictionary<string,(string Title,FormColors Colors)> palettes;
+    internal SettingsBinding(UserSettings p,string backup,Action<string> dispatch,string backend,
+        Dictionary<string,(string Title,FormColors Colors)>? themes=null)
     {
+        palettes=themes??[];
+        manifests.AddRange(p.ApplicationPlugins);
+        disabled.UnionWith(p.DisabledApplicationPlugins);
 #else
     internal SettingsBinding(MainWindow owner,Action<string> dispatch,string backend)
     {
@@ -109,7 +114,8 @@ internal sealed partial class SettingsBinding
         Flag("motion","Не отображать плавающие символы Lua и VLua",!e.LuaLibraryMotion);
         Text("name","Имя пользователя",p.UserName);
 #if KNE_NATIVE_EDITOR
-        Choice("theme","Тема оформления",p.Theme,EditorTheme.BuiltInThemes.Select(t=>new GraphicsOption<string>(t.Id,t.Label)).ToArray());
+        Choice("theme","Тема оформления",p.Theme,EditorTheme.BuiltInThemes.Select(t=>new GraphicsOption<string>(t.Id,t.Label))
+            .Concat(palettes.Select(t=>new GraphicsOption<string>(t.Key,t.Value.Title))).ToArray());
         Choice("welcome","Летающие объекты главного экрана",p.WelcomeObjects,[new("bubbles","Мыльные пузыри"),new("stars","Звёзды"),new("petals","Лепестки"),new("crystals","Кристаллы"),new("fireflies","Светлячки")]);
 #else
         Choice("theme","Тема оформления",p.Theme,
@@ -142,11 +148,9 @@ internal sealed partial class SettingsBinding
 #if KNE_NATIVE_EDITOR
         Sheet.NativeGraphics=true;
         Sheet.Backend=backend+" · API и VSync после перезапуска KNE";
-        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen" or "keysOpen" or "reset" or "notify" or "clearCache";
-        Sheet.Plugins=new([],-1,"Расширения будут доступны после подключения SDK v2.","",[],false,false,false,"Включить");
-#else
-        ReadPlugins();
+        Sheet.Available=key=>key is "clearRecent" or "backupNow" or "versionsOpen" or "keysOpen" or "reset" or "notify" or "clearCache" or "addPlugin" or "createPlugin" or "reloadAll";
 #endif
+        ReadPlugins();
     }
 
     private static GraphicsOption<int>[] Numbers(IEnumerable<int> numbers,string suffix="") =>
@@ -180,10 +184,9 @@ internal sealed partial class SettingsBinding
                 "theme" or "colors" or "size" or "corner" or "grid" or "mode" or "glow" or "smooth" or "gradient" or
                 "motion" or "welcome" or "fps" or "limit" or "cache" or "graphicsApi" or "vsync" or "multiple" or "break" or "interval" or "breakType" or "duration" or "work" or
                 "soundEnabled" or "sound" or "soundFile" or "toasts" or "aggregate" or "minimized" or "tips" or
-                "name" or "long" or "files" or "storage" or "editor")) value.Enabled=false;
-#else
-        if (key == "sandbox") ReadPlugins();
+                "name" or "long" or "files" or "storage" or "editor" or "sandbox")) value.Enabled=false;
 #endif
+        if (key == "sandbox") ReadPlugins();
     }
 
     internal UserSettings Snapshot() => new()
@@ -196,7 +199,10 @@ internal sealed partial class SettingsBinding
         ProjectBrowserView = Selected<string>("files"),
         ScrollLongProjectTreeNames = Selected<bool>("long"),
         ShowGraphGrid = On("grid"),
-#if !KNE_NATIVE_EDITOR
+#if KNE_NATIVE_EDITOR
+        ApplicationPlugins = [..manifests],
+        DisabledApplicationPlugins = [..disabled],
+#else
         ApplicationPlugins = [..plugins.Paths],
         DisabledApplicationPlugins = plugins.Disabled.ToList(),
 #endif
@@ -254,7 +260,14 @@ internal sealed partial class SettingsBinding
     private static uint Rgba(System.Windows.Media.Color c) => (uint)(c.A<<24 | c.R<<16 | c.G<<8 | c.B);
 
 #endif
-    private FormColors Palette() => PaletteFor(Selected<string>("theme"));
+    private FormColors Palette()
+    {
+        string id=Selected<string>("theme");
+#if KNE_NATIVE_EDITOR
+        if (palettes.TryGetValue(id,out var custom)) return custom.Colors;
+#endif
+        return PaletteFor(id);
+    }
 
     internal static FormColors PaletteFor(string theme)
     {

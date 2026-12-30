@@ -24,6 +24,7 @@ internal sealed partial class GraphSession
         new("shaders","Шейдеры",Color:0xffAF5CFF),
         new("plugins","Плагины",Color:0xff6B7280),
     ];
+    internal IReadOnlyDictionary<string,string> ExtensionBlocks { get; set; }=new Dictionary<string,string>();
     private UiViewport librarySize;
     public CanvasPanels? Overlay { get; private set; }
 
@@ -61,7 +62,8 @@ internal sealed partial class GraphSession
                 var node=new GraphNode {Kind=kind};
                 var reason=GraphEdits.Portable.UnavailableReason(graph,kind,Capacity,true);
                 return new CanvasEntry(kind.ToString(),Title(node),reason??"",reason==null,Color(node));
-            }).Where(e=>Match(e.Title)).ToArray();
+            }).Concat(group=="plugins" ? ExtensionBlocks.Select(p=>new CanvasEntry("v2/"+p.Key,p.Value,p.Key,
+                graph.Nodes.Count<Capacity,0xff6B7280)) : []).Where(e=>Match(e.Title)).ToArray();
     }
 
     internal void RevealNode(string id) => Pick(CanvasPanel.Search,id);
@@ -71,7 +73,13 @@ internal sealed partial class GraphSession
         var world=Canvas.View.World;
         if (action==CanvasPanel.Library)
         {
-            var node=graph.IsVisualLua ? VisualLuaCatalog.Create(id) : Create(Enum.Parse<ScriptNodeKind>(id));
+            var node=graph.IsVisualLua ? VisualLuaCatalog.Create(id) :
+                id.StartsWith("v2/") ? new GraphNode
+                {
+                    Kind=ScriptNodeKind.Plugin, Category="plugins",
+                    Plugin=new(){BlockId=id[3..],Title=ExtensionBlocks[id[3..]]},
+                    Options=[new(){Text="Далее"}]
+                } : Create(Enum.Parse<ScriptNodeKind>(id));
             Change(()=>GraphEdits.Portable.Insert(graph,node,new(world.X+world.Width/2,world.Y+world.Height/2),
                 Capacity,()=>{}));
             if (!graph.Nodes.Contains(node)) return;

@@ -9,7 +9,7 @@ namespace KNE.Tests;
 public sealed class PluginSdkExampleTests
 {
     [Fact]
-    public async Task ShippedExamples_RegisterInEditor_AndRunTogetherInWorker_WithTypedQuestAndLuaCounter()
+    public async Task HistoricalV1Examples_RegisterInEditor_AndRunTogetherInWorker_WithTypedQuestAndLuaCounter()
     {
         using var fixture = new TempProject();
         var assembly = typeof(PluginSdkExampleTests).Assembly;

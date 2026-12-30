@@ -87,6 +87,7 @@ internal sealed partial class Workspace
             ResetTools();
             Panel.ShowFiles();
             DisposeDocuments();
+            StopExtensions();
             session.CloseProject();
             recent.RemoveAll(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Path,project.Path));
             Panel.Status="Проект удалён.";
