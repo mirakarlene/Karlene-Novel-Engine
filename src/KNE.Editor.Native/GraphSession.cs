@@ -98,6 +98,15 @@ internal sealed partial class GraphSession : IGraphTab,ICanvasActions,IDisposabl
         };
     }).ToArray());
 
+    // Pan and minimap drags change only the canvas origin. The inspector,
+    // tabs and zoom slider keep their layout. UpdateMap freezes the transform
+    // while the pointer is dragging the minimap itself.
+    void ICanvasActions.Camera(UiTransform camera)
+    {
+        Canvas.Update(new(Canvas.View.Viewport,camera));
+        Gestures.UpdateMap(Gestures.Map?.Area);
+    }
+
     public void Camera(UiTransform camera)
     {
         Canvas.Update(new(Canvas.View.Viewport,camera));

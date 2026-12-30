@@ -155,6 +155,14 @@ internal partial class EditorSurface<TBinding,TIcons>
             case WindowAction.Release: gestures.Release(x*p.Scale,y*p.Scale,e.RightButton); break;
             case WindowAction.Move:
                 if (!gestures.Captured) return false;
+                if (gestures.MovingCamera)
+                {
+                    // Camera already rebuilt the visible graph. Its retained
+                    // root is separate from Panel, so request paint explicitly.
+                    gestures.Move(x*p.Scale,y*p.Scale);
+                    Repaint=true;
+                    return true;
+                }
                 gestures.Move(x*p.Scale,y*p.Scale);
                 break;
             case WindowAction.Wheel: graph.Zoom(e.Steps*.1,x,y); return true;

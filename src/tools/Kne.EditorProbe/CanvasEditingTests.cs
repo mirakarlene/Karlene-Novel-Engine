@@ -138,17 +138,22 @@ public sealed class CanvasEditingTests
         var g=new CanvasGestures(c,sink);
         var v=new CanvasView(new(1200,900,144),new(-300,-100,1.5));
         c.Update(v);
-        g.Press(100,300,true); g.Release(250,375,true);
+        g.Press(100,300,true);
+        Assert.True(g.MovingCamera);
+        g.Release(250,375,true);
+        Assert.False(g.MovingCamera);
         Assert.Equal(new UiTransform(-200,-50,1.5),sink.View);
         UiRect area=new(660,500,126,88);
         g.UpdateMap(area);
         var first=g.Map!.Value;
         g.Press(700*1.5,535*1.5);
+        Assert.True(g.MovingCamera);
         g.Move(10000,10000);
         c.Update(v with {Camera=sink.View}); g.UpdateMap(area);
         Assert.Equal(first,g.Map);
         Assert.Equal(400-(first.World.X+first.World.Width)*1.5,sink.View.X,6);
         g.Release(10000,10000);
+        Assert.False(g.MovingCamera);
         g.UpdateMap(area);
         Assert.NotEqual(first,g.Map);
     }

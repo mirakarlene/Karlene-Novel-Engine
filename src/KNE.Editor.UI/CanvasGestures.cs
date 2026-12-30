@@ -29,6 +29,7 @@ internal sealed class CanvasGestures(FlowCanvas canvas,ICanvasActions actions)
     private CanvasPort port;
     private CanvasPort? pending;
     internal bool Captured => mode!=Mode.Idle;
+    internal bool MovingCamera => mode is Mode.Pan or Mode.Map;
     internal bool Right => mode is Mode.Pan or Mode.Disconnect;
     internal UiRect? Marquee { get; private set; }
     internal Wire? Preview { get; private set; }
