@@ -203,7 +203,22 @@ function Test-Workspace([bool]$small){
         Invoke-Item next
         Set-Text name "Ирина"
         Invoke-Item next
-        if ((Find-Item 'addPlugin').Current.IsEnabled) {throw 'Expected disabled SDK v1'}
+        # A disabled catalog was only correct before the SDK v2 switch.
+        # Verify the real language selector without opening a system file dialog.
+        foreach($key in 'addPlugin','createPlugin'){
+            if(!(Find-Item $key).Current.IsEnabled){throw "Disabled SDK v2 command $key"}
+        }
+        Invoke-Item createPlugin
+        $modal=[InputDesktop]::FindOwned($p.Id,$hwnd)
+        [InputDesktop]::Guard($modal,$p.Id,$false)
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($modal)
+        foreach($language in '.cs','.lua','.vlua'){
+            if(!(Find-Item $language).Current.IsEnabled){throw "Missing template $language"}
+        }
+        $null=[KNE.Win]::PostMessageW($modal,16,0,0)
+        Start-Sleep -Milliseconds 500
+        $ui=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+        'SDK v2 catalog, three templates and cancel'
         Invoke-Item save
         if ((Get-Content "$Output/Profile/settings.json" -Raw|ConvertFrom-Json).UserName -ne "Ирина"){throw 'Settings'}
         Invoke-Item back

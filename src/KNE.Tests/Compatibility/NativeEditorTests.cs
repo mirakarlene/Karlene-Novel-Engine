@@ -54,7 +54,9 @@ public sealed class NativeEditorTests
     }
 
     [Theory]
-    [InlineData("game/plugins/custom.kneplugin.json", "{}", "расширения")]
+    // SDK v2 supports extensions. This manifest is rejected for its location.
+    [InlineData("game/plugins/custom.kneplugin.json", "{}", "поместите манифест SDK v2 непосредственно в plugins")]
+    [InlineData("plugins/sub/custom.kneplugin.json", "{}", "поместите манифест SDK v2 непосредственно в plugins")]
     [InlineData("game/scripts/extra.lua", "return 42", "произвольный Lua")]
     [InlineData("engine/game.json", "{\"main_menu\":false}", "главное меню")]
     [InlineData("game/scenes/chapter.knegraph", "{\"Version\":1,\"FunctionName\":\"chapter\",\"Nodes\":[{\"Id\":\"start\",\"Kind\":\"Start\",\"Next\":\"clear\"},{\"Id\":\"clear\",\"Kind\":\"ClearText\",\"Next\":\"end\"},{\"Id\":\"end\",\"Kind\":\"End\"}]}", "блок «clear»")]
