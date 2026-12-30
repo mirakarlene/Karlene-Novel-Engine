@@ -41,7 +41,7 @@ try {
     Copy-Item -LiteralPath "$PSScriptRoot/../../KNE.Tests/Compatibility/Fixtures/C" -Destination $game -Recurse
     $scriptFile="$game/game/scenes/main.krl"
     $original=[IO.File]::ReadAllText($scriptFile)
-    $routes=if ([IO.Path]::GetFileName($Player) -eq 'KNE.Player.Native.exe') { 'frame','graph','scene','editor','large-frame','large-scene' } else { 'export' }
+    $routes=if ([IO.Path]::GetFileName($Player) -eq 'KNE.Player.Native.exe') { 'frame','graph','scene','editor','large-cancel','large-frame','large-scene' } else { 'export' }
     foreach ($route in $routes) {
         Step "$route $Api"
         $large=$route -like 'large-*'
@@ -68,10 +68,11 @@ try {
         $playerProcess=[Diagnostics.Process]::Start($info)
         try {
             $errors=$playerProcess.StandardError.ReadToEndAsync()
-            $log=$playerProcess.StandardOutput.ReadToEndAsync()
+            $log=$null
+            $prefix=''
             if ($large) {
                 $draft=@{File='game/scenes/main.knegraph';Source=$original.Replace('Строка 101','Проверка 101')
-                    Line=1;NodeId='line101';Function='main';Scene=$route -eq 'large-scene'}
+                    Line=1;NodeId='line101';Function='main';Scene=$route -eq 'large-scene';WaitForEditor=$true}
                 $playerProcess.StandardInput.WriteLine(($draft | ConvertTo-Json -Compress))
             } elseif ($route -in 'frame','scene','graph') {
                 $draft=@{File='game/scenes/main.krl';Source=$original.Replace('Инверсия','Черновик');Line=7;Function='main';Scene=$route -eq 'scene'}
@@ -82,6 +83,28 @@ try {
                 }
                 $playerProcess.StandardInput.WriteLine(($draft | ConvertTo-Json -Compress))
             }
+            if ($large) {
+                # Stop at the same boundary as the editor. A superseded
+                # request must exit without ever exposing its rendered frame.
+                $timeout=[Threading.CancellationTokenSource]::new(15000)
+                try {
+                    do {
+                        $line=$playerProcess.StandardOutput.ReadLineAsync($timeout.Token).AsTask().GetAwaiter().GetResult()
+                        if($null -eq $line){throw "No first frame $($errors.Result)"}
+                        $prefix+=$line+"`n"
+                    } until($line.StartsWith('ready '))
+                } finally { $timeout.Dispose() }
+                if([InputDesktop]::Find($playerProcess.Id) -ne 0){throw 'Premature preview'}
+            }
+            $log=$playerProcess.StandardOutput.ReadToEndAsync()
+            if($route -eq 'large-cancel'){
+                $playerProcess.StandardInput.Close()
+                if(!$playerProcess.WaitForExit(7000) -or $playerProcess.ExitCode -or (Test-Path "$game/saves") -or
+                    $original -cne [IO.File]::ReadAllText($scriptFile)){throw 'Cancelled preview'}
+                Step "passed $route"
+                continue
+            }
+            if($large){$playerProcess.StandardInput.WriteLine('show')}
             $window=Wait-Until 'window' {
                 $h=[InputDesktop]::Find($playerProcess.Id)
                 if ($h -ne 0) { $h }
@@ -115,12 +138,13 @@ try {
             if ($route -eq 'export') { Click-Control body; Click-Control exit }
             else { $playerProcess.StandardInput.Close() }
             if (!$playerProcess.WaitForExit(7000) -or $playerProcess.ExitCode) { throw "Exit $($errors.Result)" }
-            if ($log.Result -notmatch 'worker \d+ no-desktop' -or $log.Result -notmatch 'player \d+ no-desktop') { throw "Module check failed $($log.Result)" }
+            if (($prefix+$log.Result) -notmatch 'worker \d+ no-desktop' -or ($prefix+$log.Result) -notmatch 'player \d+ no-desktop') { throw "Module check failed $($log.Result)" }
             if (($large -or $route -in 'frame','scene','graph') -and ((Test-Path "$game/saves") -or $original -cne [IO.File]::ReadAllText($scriptFile))) { throw 'Preview changed project' }
             Step "passed $route"
         } finally {
             if (!$playerProcess.HasExited) { $playerProcess.Kill($true); $playerProcess.WaitForExit() }
-            Step $log.Result
+            Step $prefix
+            if ($log){Step $log.Result}
             Step $errors.Result
             $playerProcess.Dispose()
         }

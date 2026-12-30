@@ -314,7 +314,8 @@ internal sealed partial class Workspace : IEditorBinding
             var function=draft.Graph?.Function.Value ??
                 LuaSource.Functions(draft.Source).LastOrDefault(f=>f.Line<=line)?.Name;
             preview=JsonSerializer.Serialize(new{File=draft.Path.Replace('\\','/'),draft.Source,
-                Line=line,NodeId=draft.Graph?.Canvas.Selected,Function=function,Scene=scene,InTab=embedded});
+                Line=line,NodeId=draft.Graph?.Canvas.Selected,Function=function,Scene=scene,InTab=embedded,
+                WaitForEditor=!embedded});
         }
         var start=new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,"NativePlayer","KNE.Player.Native.exe"))
         {
@@ -333,27 +334,33 @@ internal sealed partial class Workspace : IEditorBinding
             Mount();
             Panel.PresentTesting(testing.Id);
         }
-        _=Observe(game,session.ProjectCancellation,embedded);
+        else if (draft!=null) awaitingPreview.Add(game,draft);
+        _=Observe(game,session.ProjectCancellation,embedded,draft!=null);
         if (preview!=null) game.StandardInput.WriteLine(preview);
     }
 
-    private async Task Observe(Process game,CancellationToken token,bool embedded)
+    private async Task Observe(Process game,CancellationToken token,bool embedded,bool preview)
     {
+        string? failure=null;
         try
         {
             var error=game.StandardError.ReadToEndAsync();
-            await Task.WhenAll(error,embedded ? ReadSurface(game) : game.StandardOutput.BaseStream.CopyToAsync(Stream.Null),game.WaitForExitAsync());
-            var failed=game.ExitCode!=0;
-            post(()=>
-            {
-                bool current=testing?.Process==game;
-                if (current) { CloseTesting(); Mount(); }
-                games.Remove(game);
-                game.Dispose();
-                if (failed && (!embedded || current) && !token.IsCancellationRequested) Notify(error.Result);
-            });
+            await Task.WhenAll(error,preview ? ReadPreview(game) : game.StandardOutput.BaseStream.CopyToAsync(Stream.Null),game.WaitForExitAsync());
+            if (game.ExitCode!=0) failure=error.Result;
         }
-        catch(IOException ex) { post(()=> { if (!token.IsCancellationRequested) Notify(ex.Message); }); }
+        catch(IOException ex) { failure=ex.Message; }
+
+        // Even a broken pipe must retire the matching process. A cancelled
+        // request cannot close its successor or report an obsolete failure.
+        post(()=>
+        {
+            bool current=testing?.Process==game;
+            if (current) { CloseTesting(); Mount(); }
+            awaitingPreview.Remove(game);
+            bool owned=games.Remove(game);
+            game.Dispose();
+            if (failure!=null && owned && (!embedded || current) && !token.IsCancellationRequested) Notify(failure);
+        });
     }
 
     private void StopGames()
@@ -364,6 +371,7 @@ internal sealed partial class Workspace : IEditorBinding
         foreach (var game in games)
             try { game.StandardInput.Close(); } catch(IOException) { }
         games.Clear();
+        awaitingPreview.Clear();
     }
 
     private FormColors Colors=>Panel.Palette??new FormColors(0xff171322,0xff241e32,0xffffffff,0xff686079,0xffc7bed7,0xff453658,0xfff49a47);

@@ -53,7 +53,18 @@ internal sealed partial class GameHost(GameProject project, OutputMode api, stri
         try
         {
             while (await Console.In.ReadLineAsync(token) is { } line && line != "close")
+            {
                 if (line == "clear-cache") owner.Post(_ => { if (!token.IsCancellationRequested) ReleasePreviews(); }, null);
+                // The native editor accepts a ready preview only while its
+                // source tab still owns the request. Older hosts show directly.
+                if (line == "show" && project.Draft is {WaitForEditor:true,InTab:false})
+                    owner.Post(_ =>
+                    {
+                        if (token.IsCancellationRequested || previewAccepted || !previewOffered) return;
+                        previewAccepted=true;
+                        Window.Show();
+                    },null);
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
         catch (IOException) { }

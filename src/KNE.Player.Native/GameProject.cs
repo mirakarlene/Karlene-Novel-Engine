@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace KNE.Player.Native;
 
-internal sealed record PreviewDraft(string File, string Source, int Line, string? NodeId, string? Function, bool Scene, bool InTab=false);
+internal sealed record PreviewDraft(string File, string Source, int Line, string? NodeId, string? Function, bool Scene, bool InTab=false, bool WaitForEditor=false);
 
 // Both processes independently admit a snapshot. Only the exact A-min, A-full and
 // A-restart controls can bypass the restricted grammar for their Lua services.

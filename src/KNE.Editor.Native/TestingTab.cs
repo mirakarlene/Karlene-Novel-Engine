@@ -12,10 +12,34 @@ internal sealed partial class Workspace
 {
     private TestingTab? testing;
 
-    private async Task ReadSurface(Process game)
+    private readonly Dictionary<Process,Document> awaitingPreview=[];
+
+    private bool StillSelected(Document document) =>
+        session.ActiveDocument==document && Panel.Code?.View==document.View;
+
+    private void CancelPending(Process game)
+    {
+        awaitingPreview.Remove(game);
+        games.Remove(game);
+        try { game.StandardInput.Close(); } catch(IOException) { }
+    }
+
+    private async Task ReadPreview(Process game)
     {
         while (await game.StandardOutput.ReadLineAsync().ConfigureAwait(false) is {} line)
         {
+            if (line.StartsWith("ready ",StringComparison.Ordinal))
+            {
+                post(()=>
+                {
+                    // A path may be reopened as a new document while the old
+                    // player is starting. Never accept it by path alone.
+                    if (!awaitingPreview.Remove(game,out var document) || game.HasExited) return;
+                    if (!StillSelected(document)) { CancelPending(game); return; }
+                    try { game.StandardInput.WriteLine("show"); } catch(IOException) { }
+                });
+                continue;
+            }
             if (!line.StartsWith("surface ",StringComparison.Ordinal) || !nint.TryParse(line.AsSpan(8),out var hwnd)) continue;
             post(()=>
             {
@@ -47,7 +71,13 @@ internal sealed partial class Workspace
 
     internal void UpdateTesting()
     {
+        // Once the first frame is accepted a separate preview is independent.
+        // An embedded one remains attached but hidden on the other tabs.
+        if (awaitingPreview.Count!=0)
+            foreach (var (game,document) in awaitingPreview.ToArray())
+                if (!StillSelected(document)) CancelPending(game);
         if (testing is not {} tab) return;
+        if (!tab.Accepted && Panel.Testing!=tab.Id) { CloseTesting(); Mount(); return; }
         try { tab.Update(Panel); }
         catch (Win32Exception error) { CloseTesting(); Mount(); Notify(error.Message); }
     }
@@ -60,6 +90,7 @@ internal sealed partial class Workspace
         internal Process Process=>process;
         private nint child;
         private bool shown;
+        internal bool Accepted { get; private set; }
         private long revision=-1;
 
         private bool Owns(nint handle)=>handle!=0 && !process.HasExited &&
@@ -121,7 +152,7 @@ internal sealed partial class Workspace
             }
             finally { if (region!=0) DeleteObject(region); }
             if (!SetWindowPos(child,0,x,y,w,h,0x10|0x20|0x40)) throw new Win32Exception();
-            shown=true;
+            shown=Accepted=true;
         }
 
         [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint hwnd,out uint pid);

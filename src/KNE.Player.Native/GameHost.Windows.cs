@@ -20,7 +20,7 @@ internal sealed partial class GameHost
     private Subclass? hook;
     private nint hwnd;
     private SceneWindow? observed;
-    private bool typing, fullscreen, blurred;
+    private bool typing, fullscreen, blurred, previewAccepted, previewOffered;
     private (int Width, int Height) minimum;
     private bool HasPage => InMenu || page != null || prompt != null;
 
@@ -65,7 +65,8 @@ internal sealed partial class GameHost
         // The editor verifies the HWND against the child PID and attaches
         // the hidden surface before revealing it. Send replacements too.
         if (project.Draft?.InTab==true) Console.WriteLine("surface "+Window.NativeHandle);
-        else Window.Show();
+        else if (project.Draft?.WaitForEditor!=true || previewAccepted) Window.Show();
+        else previewOffered=true;
     }
 
     private void UpdateBounds()
