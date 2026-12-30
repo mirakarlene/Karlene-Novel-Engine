@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product')][string]$Route,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product','Cycles','Tabs')][string]$Route,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -37,6 +37,13 @@ try{
                 $filter='FullyQualifiedName~EditorVisualReferenceTests|FullyQualifiedName~AccessibilityUiTests|FullyQualifiedName~AccessibilityPresentationTests|FullyQualifiedName~ScenePreviewUiTests|FullyQualifiedName~CompactParameterWindowsTests'
                 dotnet test KNE.Tests/KNE.Tests.csproj -c Release -p:KneLidaraPlaytest=true --filter $filter
                 if($LASTEXITCODE -or !(Test-Path "$Output/control")){throw 'WPF reference'}
+            }
+            {$_ -in 'Cycles','Tabs'} {
+                $mode=if($Route -eq 'Cycles'){'--cycles'}else{'--tabs'}
+                foreach($api in 'Vulkan','OpenGL'){
+                    & "$Output/probe/Kne.EditorRecovery.exe" $api "$Output/$Route/$api" KNE.Tests/Compatibility/Fixtures $mode
+                    if($LASTEXITCODE){throw "Preview cycles $api"}
+                }
             }
             Pan {
                 foreach($api in 'Vulkan','OpenGL'){

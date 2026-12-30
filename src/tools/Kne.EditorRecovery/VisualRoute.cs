@@ -23,7 +23,7 @@ internal static partial class Recovery
     [DllImport("KneLinear")]
     private static extern int CaptureClient(nint window,int width,int height,[Out] byte[] pixels,out float white);
 
-    private static void VisualRoute(OutputMode api,string root,string fixtures,bool desktop,int width,int scale)
+    private static void VisualRoute(OutputMode api,string root,string fixtures,bool desktop,int width,int scale,string? cycleMode=null)
     {
         Check(width is 1500 or 1100 && scale is 100 or 125 or 150 or 200,"Unsupported viewport");
         SetThreadDpiAwarenessContext(-4);
@@ -113,6 +113,59 @@ internal static partial class Recovery
         }
 
         Drain();
+        if (cycleMode!=null)
+        {
+            // Compare like-for-like snapshots after the child has exited and
+            // the editor is back on the same tab. Let the GC run normally during the loop.
+            using var editor=Process.GetCurrentProcess();
+            using var samples=new StreamWriter(Path.Combine(root,"cycles.csv"));
+            samples.WriteLine("api,cycle,ms,working,private,handles,dedicated,shared,gen0,gen2");
+            var elapsed=Stopwatch.StartNew();
+            void Measure(string stage)
+            {
+                editor.Refresh();
+                var dedicated=GpuMemory.Read("Dedicated").GetValueOrDefault(editor.Id,-1);
+                var shared=GpuMemory.Read("Shared").GetValueOrDefault(editor.Id,-1);
+                samples.WriteLine($"{api},{stage},{elapsed.ElapsedMilliseconds},{editor.WorkingSet64},{editor.PrivateMemorySize64},{editor.HandleCount},{dedicated},{shared},{GC.CollectionCount(0)},{GC.CollectionCount(2)}");
+                samples.Flush();
+            }
+            for(int i=1;i<=30;i++)
+            {
+                panel.Command!("document",chapter);
+                Drain();
+                Check(panel.Graph!=null,"Missing graph");
+                panel.Command("document",main);
+                Drain();
+                Check(panel.Code!=null,"Missing code");
+                // The control run switches the same two documents without
+                // creating a player. Keep the dwell time on the tab equal.
+                if (cycleMode=="--tabs") Settle(1800);
+                else
+                {
+                    panel.Command("code.embed",main);
+                    Drain();
+                    var session=Field(app,"testing") ?? throw new InvalidOperationException(panel.Status);
+                    Wait(()=>(nint)Field(session,"child")! != 0);
+                    Settle(1800);
+                    panel.Command("dismiss",panel.Testing ?? throw new InvalidOperationException("Missing preview"));
+                    Wait(()=>Field(app,"testing")==null && ((System.Collections.ICollection)Field(app,"games")!).Count==0);
+                }
+                panel.Command("document",chapter);
+                Wait(()=>panel.Graph!=null);
+                Settle(250);
+                Measure(i.ToString());
+            }
+            Settle(3000);
+            Measure("idle");
+            // Only the probe runs this final diagnostic. Comparing it with
+            // idle distinguishes finalizer cleanup from normal handle release.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Settle(500);
+            Measure("after-gc");
+            return;
+        }
         Capture("files");
         if (!desktop)
         {

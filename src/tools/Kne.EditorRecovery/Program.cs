@@ -50,6 +50,11 @@ internal static partial class Recovery
             Motion(api,root,Path.GetFullPath(data),int.Parse(size),int.Parse(duration),args[3]=="--motion");
             return;
         }
+        if (args is [_,_,var cycleFixtures,"--cycles" or "--tabs"])
+        {
+            VisualRoute(api,root,Path.GetFullPath(cycleFixtures),false,1500,150,args[3]);
+            return;
+        }
         if (args is [_,_,var fixtures,"--visual" or "--desktop",var width,var scale])
         {
             VisualRoute(api,root,Path.GetFullPath(fixtures),args[3]=="--desktop",int.Parse(width),int.Parse(scale));
