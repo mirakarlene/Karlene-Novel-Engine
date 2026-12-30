@@ -49,11 +49,21 @@ internal static partial class Recovery
             while(queue.TryDequeue(out var callback)) callback();
             Check(!host.Closed && !app.Done,"Closed");
         }
+        bool trace=Environment.GetEnvironmentVariable("KNE_PROBE_EDITOR_DWM")=="1";
+        int phase=trace && int.TryParse(Environment.GetEnvironmentVariable("KNE_PROBE_EDITOR_PHASE"),out int value)?value:-1;
+        Check(phase==-1 || (api==OutputMode.OpenGL && phase is >=0 and <100),"Invalid phase");
+        MotionDeadline? clock=phase<0?null:new(phase);
+        bool precise=clock!=null && Environment.GetEnvironmentVariable("KNE_PROBE_EDITOR_TIMER")=="1";
+        using var timerSignal=precise ? new MotionTimer() : null;
+        long draw=0,deadline=0;
         void Present()
         {
             var limit=Stopwatch.GetTimestamp()+Stopwatch.Frequency*3;
             do
             {
+                // The limiter can skip Draw multiple times. Only retain the
+                // start of the final attempt that submitted a frame.
+                if(trace) draw=Stopwatch.GetTimestamp();
                 host.Draw();
                 Check(Stopwatch.GetTimestamp()<limit,"No submission");
             }while(host.Repaint);
@@ -86,6 +96,7 @@ internal static partial class Recovery
         Check(graph.Gestures.Captured,"No pan");
         var initial=canvas.View.Camera;
         var data=new Tick[seconds*500+1000];
+        var samples=trace ? new (long Draw,MotionClock Clock,long Read,long Deadline)[data.Length] : null;
         int i=0;
         Tick Step(int frame)
         {
@@ -102,8 +113,29 @@ internal static partial class Recovery
             host.Input(new(WindowAction.Move,X:x-offset*scale,Y:y){RightButton=true});
             long ready=Stopwatch.GetTimestamp();
             Check(Math.Abs(canvas.View.Camera.X-(initial.X-offset))<.01,"Pan mismatch");
+            int rate=host.FrameRate;
+            if(clock!=null)
+            {
+                deadline=clock.Next;
+                // The probe replaces only this frame's wait. Keep the same
+                // SDL surface, swap interval and scene submission.
+                if(timerSignal!=null) timerSignal.WaitUntil(deadline);
+                else while(Stopwatch.GetTimestamp()<deadline) Thread.Sleep(1);
+                host.FrameRate=0;
+            }
             Present();
-            return new(input,ready,Stopwatch.GetTimestamp(),GC.GetAllocatedBytesForCurrentThread()-bytes,
+            long submitted=Stopwatch.GetTimestamp();
+            if(samples!=null)
+            {
+                var sample=MotionClock.Read();
+                samples[i]=(draw,sample,Stopwatch.GetTimestamp(),deadline);
+                if(clock!=null)
+                {
+                    host.FrameRate=rate;
+                    clock.Advance(sample,draw,rate);
+                }
+            }
+            return new(input,ready,submitted,GC.GetAllocatedBytesForCurrentThread()-bytes,
                 canvas.Frame.Revision-old,GC.GetTotalPauseDuration().Ticks-pause,GC.CollectionCount(0)-gen0);
         }
         for(int j=0;j<60;j++)Step(j);
@@ -126,8 +158,18 @@ internal static partial class Recovery
         var end=Sample();
         host.Input(new(WindowAction.Release,X:x,Y:y){RightButton=true});
         Check(!graph.Gestures.Captured && !graph.CanUndo,"Gesture changed history");
-        File.WriteAllText(Path.Combine(root,"summary.json"),JsonSerializer.Serialize(new{api=api.ToString(),width,visible,
+        File.WriteAllText(Path.Combine(root,"summary.json"),JsonSerializer.Serialize(new{api=api.ToString(),width,visible,phase,precise,
             process.Id,frequency,host.FrameRate,settings.Graphics.VSync,begin,opened,loaded,start,count=i,warm,end}));
+        if(samples!=null)
+        {
+            using var timing=new StreamWriter(Path.Combine(root,"dwm.csv"));
+            timing.WriteLine("submitted,draw,period,blank,refresh,compose,frame,read,deadline");
+            for(int j=0;j<i;j++)
+            {
+                var (at,c,read,target)=samples[j];
+                timing.WriteLine(FormattableString.Invariant($"{data[j].Submitted},{at},{c.Period},{c.Blank},{c.Refresh},{c.Compose},{c.Frame},{read},{target}"));
+            }
+        }
         using var writer=new StreamWriter(Path.Combine(root,"frames.csv"));
         writer.WriteLine("input,ready,submitted,allocated,updates,pauseTicks,collections");
         foreach(var row in data.AsSpan(0,i))
