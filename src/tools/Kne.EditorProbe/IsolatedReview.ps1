@@ -3,7 +3,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Output,
-    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan')][string]$Route,
+    [Parameter(Mandatory)][Alias('Api')][ValidateSet('Game','Layers','Reference','Pan','Product')][string]$Route,
     [switch]$IsolatedChild)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -24,8 +24,13 @@ Set-Location "$PSScriptRoot/../.."
 try{
     & {
         switch($Route){
+            Product {
+                dotnet test KNE.slnx -c Release --no-build --results-directory "$Output/product" --logger trx
+                if($LASTEXITCODE){throw 'Product tests'}
+                if(!(Get-ChildItem "$Output/product" -Filter *.trx)){throw 'Missing test reports'}
+            }
             Game {
-                & ./tools/Kne.PlayerProbe/VerifyGame.ps1 -Gpu -Endurance -Output "$Output/game" -PublishedPlayer "$Output/editor/NativePlayer"
+                & ./tools/Kne.PlayerProbe/VerifyGame.ps1 -Gpu -Endurance -SampleChurn -Output "$Output/game" -PublishedPlayer "$Output/editor/NativePlayer"
             }
             Reference {
                 $env:KNE_VISUAL_REFERENCE="$Output/control"
@@ -42,7 +47,7 @@ try{
                 }
             }
             Layers {
-                $probe='./tools/Kne.EditorRecovery/bin/Release/net11.0/Kne.EditorRecovery.exe'
+                $probe="$Output/probe/Kne.EditorRecovery.exe"
                 foreach($api in 'Vulkan','OpenGL'){
                     foreach($dpi in 100,125,150,200){
                         foreach($w in 1100,1500){

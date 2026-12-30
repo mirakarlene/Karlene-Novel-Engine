@@ -3,7 +3,8 @@
 
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output,[switch]$Gpu,[switch]$Endurance,[string]$PublishedPlayer)
+param([Parameter(Mandatory)][string]$Output,[switch]$Gpu,[switch]$Endurance,[string]$PublishedPlayer,
+      [switch]$SampleChurn)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if (!$IsWindows) { throw 'Windows x64 is required' }
@@ -23,6 +24,11 @@ function Get-ProjectFiles([string]$root = $project) {
     }
 }
 $before=Get-ProjectFiles
+if($SampleChurn){
+    if(!$Gpu){throw 'SampleChurn requires Gpu'}
+    $counter=[IO.File]::ReadAllText("$PSScriptRoot/../Kne.Baseline/GpuMemory.cs")
+    Add-Type -TypeDefinition ("using System; using System.Collections.Generic;`n"+$counter.Replace('internal static','public static'))
+}
 if ($Gpu) {
     # The existing fixture writer also verifies the reviewed A-full digest.
     # A new empty directory ensures no real profile or source project is used.
@@ -183,22 +189,54 @@ function Invoke-Player([string]$name,[string[]]$arguments,[string[]]$commands=@(
     foreach ($arg in $arguments) { $info.ArgumentList.Add($arg) }
     $process=[Diagnostics.Process]::Start($info)
     try {
-        $stdout=$process.StandardOutput.ReadToEndAsync()
+        $sample=$SampleChurn -and $name.EndsWith('-churn')
+        if(!$sample){$stdout=$process.StandardOutput.ReadToEndAsync()}
         $stderr=$process.StandardError.ReadToEndAsync()
         foreach ($command in $commands) { $process.StandardInput.WriteLine($command) }
         # The worker must exit on EOF, including when a turn is still pending.
         $process.StandardInput.Close()
-        if (!$process.WaitForExit($(if ($Endurance) {190000} else {45000}))) {
+        $limit=if($Endurance){190000}else{45000}
+        if($sample){
+            # Read at the existing 20-image markers without pausing the game.
+            # PDH reflects the process shortly after the marker. It is not a
+            # per-texture allocation counter. Keep absent instances empty.
+            $timer=[Diagnostics.Stopwatch]::StartNew()
+            $buffer=[Text.StringBuilder]::new()
+            while($timer.ElapsedMilliseconds -lt $limit){
+                $next=$process.StandardOutput.ReadLineAsync()
+                if(!$next.Wait([Math]::Max(0,[int]($limit-$timer.ElapsedMilliseconds)))){break}
+                $line=$next.Result
+                if($null -eq $line){break}
+                [void]$buffer.AppendLine($line)
+                if($line -notmatch '^churn (\d+) images=(\d+) bytes=(\d+) private=(\d+) handles=(\d+)'){continue}
+                $video=[GpuMemory]::Read('Dedicated')
+                $shared=[GpuMemory]::Read('Shared')
+                $process.Refresh()
+                $id=$process.Id
+                [pscustomobject]@{
+                    route=$name; step=[int]$Matches[1]-1; images=$Matches[2]; bytes=$Matches[3]
+                    private=$Matches[4]; handles=$Matches[5]
+                    working=if(!$process.HasExited){$process.WorkingSet64}
+                    dedicated=if($video.ContainsKey($id)){$video[$id]}
+                    shared=if($shared.ContainsKey($id)){$shared[$id]}
+                }|Export-Csv "$dir/churn.csv" -NoTypeInformation -Append
+            }
+            $limit=[Math]::Max(0,[int]($limit-$timer.ElapsedMilliseconds))
+        }
+        if (!$process.WaitForExit($limit)) {
             $process.Kill($true)
             $process.WaitForExit()
             throw "Timeout $name"
         }
-        $log=$stdout.GetAwaiter().GetResult()
+        $log=if($sample){$buffer.ToString()}else{$stdout.GetAwaiter().GetResult()}
         $errors=$stderr.GetAwaiter().GetResult()
         [IO.File]::WriteAllText("$dir/$mode-$name.log",$log+$errors,$utf)
         if (($process.ExitCode -ne 0) -ne $Reject.IsPresent) { throw "Unexpected exit $name $errors $log" }
         return @{Id=$process.Id;Text=$log;Errors=$errors;Code=$process.ExitCode}
-    } finally { $process.Dispose() }
+    } finally {
+        if(!$process.HasExited){$process.Kill($true);$process.WaitForExit()}
+        $process.Dispose()
+    }
 }
 
 # These two generated IPC fixtures contain plain files only. Reproduce the

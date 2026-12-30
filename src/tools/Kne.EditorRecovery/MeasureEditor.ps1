@@ -35,6 +35,7 @@ function Read-Trial($folder,$api,$variant,$pair){
     $time=[Collections.Generic.List[double]]::new()
     $latency=[Collections.Generic.List[double]]::new()
     $matched=[Collections.Generic.HashSet[int]]::new()
+    $untilPresent=[Collections.Generic.List[double]]::new()
     foreach($row in $present){
         $qpc=[long]$row.QPCTime
         while($index+1 -lt $frames.Count -and
@@ -43,12 +44,14 @@ function Read-Trial($folder,$api,$variant,$pair){
            [Math]::Abs($qpc-[long]$frames[$index].submitted) -gt $frequency*.006 -or !$matched.Add($index)){
             throw "Ambiguous Present at $qpc in $folder"
         }
+        $untilPresent.Add(($qpc-[long]$frames[$index].ready)*1000.0/$frequency)
         if([int]$row.Dropped -eq 0 -and [double]$row.msUntilDisplayed -gt 0){
             $time.Add(($qpc-$info.start)*1000.0/$frequency+[double]$row.msUntilDisplayed)
             $latency.Add(($qpc-[long]$frames[$index].input)*1000.0/$frequency+[double]$row.msUntilDisplayed)
         }
     }
-    if($time.Count -lt 2 -or $matched.Count -lt .99*$frames.Count){throw "Incomplete PresentMon data $folder"}
+    if($time.Count -lt 2 -or $matched.Count -ne $frames.Count -or
+       @($present.SwapChainAddress|Sort-Object -Unique).Count -ne 1){throw "Incomplete PresentMon data $folder"}
     $intervals=@(for($i=1;$i -lt $time.Count;$i++){ $time[$i]-$time[$i-1] })
     if(($intervals|Measure-Object -Minimum).Minimum -le 0){throw "Display ordering $folder"}
     $cpu=@($frames|ForEach-Object {([long]$_.ready-[long]$_.input)*1000.0/$frequency})
@@ -61,6 +64,11 @@ function Read-Trial($folder,$api,$variant,$pair){
         p95=Quantile $intervals .95;p99=Quantile $intervals .99
         over20=@($intervals.Where({$_ -gt 20})).Count
         inputP95=Quantile $latency .95;dispatchP95=Quantile $cpu .95
+        # The wait for the frame limiter is included here. GPU work and
+        # display latency may overlap and must not be added as independent costs.
+        untilPresentP95=Quantile $untilPresent .95
+        renderP95=Quantile $present.msUntilRenderComplete .95
+        updates=[Math]::Round(($frames|Measure-Object updates -Average).Average,3)
         gpuP95=Quantile $present.msGPUActive .95;presentP95=Quantile $present.msUntilDisplayed .95
         bytes=[Math]::Round(($frames|Measure-Object allocated -Average).Average)
         gen0=($frames|Measure-Object collections -Sum).Sum
