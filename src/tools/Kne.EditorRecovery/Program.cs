@@ -30,6 +30,8 @@ internal static partial class Recovery
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--sdk-v2"]) { ExtensionForms(); return; }
+        if (args is ["--sdk-v2-export",var sample,var target]) { ExportExtensions(sample,target); return; }
         if (args is ["--compare", var layers, var visible, var reference, var output, ..]
             && (args.Length == 5 || args is [.., "--strict"]))
         {

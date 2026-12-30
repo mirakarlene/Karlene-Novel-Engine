@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../KNE.UI.Adapter/KNE.UI.Adapter.csproj" />
     <ProjectReference Include="../../KNE.Editor.Native/KNE.Editor.Native.csproj" />
   </ItemGroup>
 </Project>
